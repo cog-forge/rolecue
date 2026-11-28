@@ -1,4 +1,4 @@
-<p align="center"><img src="frontend/public/rolecue-logo.svg" alt="RoleCue logo" width="96" height="96"></p>
+<p align="center"><img src="frontend/public/rolecue-cue.png" alt="RoleCue logo" width="120" height="120"></p>
 
 <h1 align="center">RoleCue</h1>
 
