@@ -301,15 +301,13 @@ Follow the instructions for the component you change, including [`frontend/AGENT
 RoleCue Team, SEP490 Group 09, FPT University Ho Chi Minh City.
 Supervisor: Mr. Nguyễn Thế Hoàng.
 
-| Name                  | Role        | GitHub                                        |
-| --------------------- | ----------- | --------------------------------------------- |
-| Nguyễn Huỳnh Nhật Anh | Team Leader | [lunarcd](https://github.com/lunarcd)         |
-| Tô Chí Bảo            | Full Stack  | [BaoTo12](https://github.com/BaoTo12)         |
-| Huỳnh Minh Khang      | Full Stack  | [akagiyuu](https://github.com/akagiyuu)       |
-| Nguyễn Tấn Trọng      | Full Stack  | [2amateur](https://github.com/2amateur)       |
-| Đặng Phương Nam       | Full Stack  | [namdang-fdp](https://github.com/namdang-fdp) |
-
-Nhật Anh leads the team and is also a Full Stack developer.
+| Name                  | Role       | GitHub                                        |
+| --------------------- | ---------- | --------------------------------------------- |
+| Nguyễn Huỳnh Nhật Anh | Full Stack | [lunarcd](https://github.com/lunarcd)         |
+| Tô Chí Bảo            | Full Stack | [BaoTo12](https://github.com/BaoTo12)         |
+| Huỳnh Minh Khang      | Full Stack | [akagiyuu](https://github.com/akagiyuu)       |
+| Nguyễn Tấn Trọng      | Full Stack | [2amateur](https://github.com/2amateur)       |
+| Đặng Phương Nam       | Full Stack | [namdang-fdp](https://github.com/namdang-fdp) |
 
 ## License
 
