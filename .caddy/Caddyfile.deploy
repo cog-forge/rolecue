@@ -1,5 +1,11 @@
 {
 	admin off
+	# TLS ends at Cloudflare's edge; the tunnel reaches Caddy over plain HTTP, so there are no certificates or redirects.
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
 	# Request error logs may contain OAuth or password-reset tokens in URLs.
 	log default {
 		exclude http.log.error
@@ -19,7 +25,7 @@
 	}
 }
 
-{$APP_DOMAIN} {
+http://{$APP_DOMAIN} {
 	import security_headers
 	encode zstd gzip
 	handle /api/auth/* {
@@ -27,6 +33,7 @@
 			header_up -X-RoleCue-Admin-Secret
 			header_up -X-RoleCue-Account-Notification
 			header_up -Forwarded
+			header_up X-Forwarded-For {client_ip}
 			transport http {
 				dial_timeout 5s
 				response_header_timeout 30s
@@ -34,12 +41,16 @@
 		}
 	}
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
 
-{$API_DOMAIN} {
+http://{$API_DOMAIN} {
 	import security_headers
 	encode zstd gzip
-	reverse_proxy api:8080
+	reverse_proxy api:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
 }
