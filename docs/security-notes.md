@@ -378,7 +378,7 @@ only (a spoofed multi-value header falls into one shared bucket rather than bypa
 Caddy has no built-in rate limiter; it needs the third-party `caddy-ratelimit` module, which means a
 custom image built with `xcaddy build --with` that module instead of the stock `caddy` image, plus
 tracking its releases. Not done here. If edge limiting becomes necessary, add to the `/api/*` handler
-in `.caddy/Caddyfile.deploy`:
+in `.caddy/deploy.snippets.caddy` (`api_site`):
 `rate_limit { zone api { key {remote_host} events 300 window 1m } }` (directive order set with
 `order rate_limit before reverse_proxy`). The application-level limits above already cover the
 expensive routes and need no extra image.

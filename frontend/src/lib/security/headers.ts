@@ -1,5 +1,5 @@
 // Security headers for the Next.js app. Pure functions so next.config.ts, the CSP proxy and the
-// unit tests share one definition. Keep the header snippet in .caddy/Caddyfile.deploy in sync.
+// unit tests share one definition. Keep the header snippet in .caddy/deploy.snippets.caddy in sync.
 
 const DENIED_FEATURES =
   "geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), interest-cohort=()";

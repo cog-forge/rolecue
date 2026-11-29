@@ -24,7 +24,7 @@ export const rateLimitOptions = {
   },
 } satisfies NonNullable<BetterAuthOptions["rateLimit"]>;
 
-// The client IP decides the rate-limit key. Caddy (.caddy/Caddyfile.deploy) does not set X-Real-IP;
+// The client IP decides the rate-limit key. Caddy (.caddy/deploy.snippets.caddy) does not set X-Real-IP;
 // its reverse proxy appends the peer address to X-Forwarded-For, so a client-supplied value
 // arrives as an extra entry. Better Auth accepts only a single-valued X-Forwarded-For when no
 // trustedProxies are configured, so a spoofed header yields no IP and falls into one shared

@@ -15,6 +15,12 @@
 	}
 }
 
+# Every upstream gets a single-valued X-Forwarded-For holding the client address Caddy resolved: the peer itself
+# on a public host, the visitor behind a trusted proxy such as the Cloudflare tunnel (see Caddyfile.tunnel).
+# Auth's rate limiter accepts only a single-valued header (auth/src/rate-limit.ts) and the API reads it behind
+# SERVER_TRUSTED_PROXIES; without this a trusted proxy's chain would add an entry and merge every visitor into
+# one rate-limit bucket.
+
 # Body of the APP_DOMAIN site: /api/auth/* goes straight to auth, everything else to the frontend.
 (app_site) {
 	import security_headers
@@ -24,6 +30,7 @@
 			header_up -X-RoleCue-Admin-Secret
 			header_up -X-RoleCue-Account-Notification
 			header_up -Forwarded
+			header_up X-Forwarded-For {client_ip}
 			transport http {
 				dial_timeout 5s
 				response_header_timeout 30s
@@ -31,7 +38,9 @@
 		}
 	}
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
 
@@ -39,5 +48,7 @@
 (api_site) {
 	import security_headers
 	encode zstd gzip
-	reverse_proxy api:8080
+	reverse_proxy api:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
 }
