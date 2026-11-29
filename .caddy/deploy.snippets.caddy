@@ -1,0 +1,43 @@
+# Routing and response headers shared by every deploy Caddyfile: Caddyfile.deploy (public ports, automatic
+# HTTPS) and Caddyfile.tunnel (plain HTTP behind a Cloudflare tunnel). Each Caddyfile keeps its own global
+# options and site addresses and imports these snippets, so the two cannot drift apart.
+
+# Response security headers shared by both site blocks. The frontend also sets its own copy and
+# a nonce-based CSP (frontend/src/lib/security/headers.ts); keep the values in sync.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self \"{$AVATURN_ORIGIN:https://rolecue.avaturn.dev}\"), microphone=(self), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), interest-cohort=()"
+		-Server
+	}
+}
+
+# Body of the APP_DOMAIN site: /api/auth/* goes straight to auth, everything else to the frontend.
+(app_site) {
+	import security_headers
+	encode zstd gzip
+	handle /api/auth/* {
+		reverse_proxy auth:3001 {
+			header_up -X-RoleCue-Admin-Secret
+			header_up -X-RoleCue-Account-Notification
+			header_up -Forwarded
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+
+# Body of the API_DOMAIN site.
+(api_site) {
+	import security_headers
+	encode zstd gzip
+	reverse_proxy api:8080
+}

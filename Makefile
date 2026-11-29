@@ -4,10 +4,14 @@ SHELL := /bin/sh
 PYTHON ?= python3
 TRIVY ?= trivy
 
-.PHONY: setup tooling precommit check frontend-check frontend-audit auth-audit ci image-scan image-build ensure-local-env dev dev-api dev-frontend dev-down deploy-pull deploy-up deploy-down
+.PHONY: setup tooling precommit check frontend-check frontend-audit auth-audit ci image-scan image-build ensure-local-env dev dev-api dev-frontend dev-down deploy-pull deploy-up deploy-up-selfhost deploy-down
 
 DEPLOY_ENV_FILE ?= .docker/deploy.env
-DEPLOY_COMPOSE := --env-file "$(DEPLOY_ENV_FILE)" -p rolecue -f .docker/compose.deploy.yaml
+# Set DEPLOY_OVERLAY=.docker/compose.selfhost.yaml (or use deploy-up-selfhost) to put the stack behind a Cloudflare tunnel
+# with no public ports. Left empty, the stack is the public Caddy deploy (ports 80/443, automatic HTTPS).
+DEPLOY_OVERLAY ?=
+DEPLOY_SERVICES := api auth frontend caddy$(if $(DEPLOY_OVERLAY), cloudflare-tunnel)
+DEPLOY_COMPOSE := --env-file "$(DEPLOY_ENV_FILE)" -p rolecue -f .docker/compose.deploy.yaml$(if $(DEPLOY_OVERLAY), -f $(DEPLOY_OVERLAY))
 LOCAL_COMPOSE := --env-file .env -p rolecue -f .docker/compose.local.yaml
 
 setup:
@@ -74,7 +78,10 @@ deploy-pull:
 	docker compose $(DEPLOY_COMPOSE) pull
 
 deploy-up: deploy-pull
-	docker compose $(DEPLOY_COMPOSE) up --detach --remove-orphans api auth frontend caddy cloudflare-tunnel
+	docker compose $(DEPLOY_COMPOSE) up --detach --remove-orphans $(DEPLOY_SERVICES)
+
+deploy-up-selfhost:
+	$(MAKE) deploy-up DEPLOY_OVERLAY=.docker/compose.selfhost.yaml
 
 deploy-down:
 	@test -f "$(DEPLOY_ENV_FILE)" || { echo 'Copy .docker/deploy.env.example to .docker/deploy.env and configure it first.'; exit 1; }

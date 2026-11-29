@@ -1,0 +1,30 @@
+# Caddy behind a Cloudflare tunnel (selfhost overlay, .docker/compose.selfhost.yaml). cloudflared connects to
+# http://caddy:80 on the compose network and Cloudflare terminates TLS at its edge, so this file serves plain
+# HTTP only: no certificates, no HTTP -> HTTPS redirect (that redirect would loop through the tunnel).
+{
+	admin off
+	# The tunnel is the only way in. Without this Caddy would try to issue certificates and redirect to HTTPS.
+	auto_https off
+	# Request error logs may contain OAuth or password-reset tokens in URLs.
+	log default {
+		exclude http.log.error
+	}
+	servers {
+		# cloudflared reaches Caddy from the compose network (a private range). Only those peers may supply the
+		# client address; Cloudflare puts the visitor's IP in Cf-Connecting-Ip. Without this every request would
+		# look like it came from the cloudflared container and the API's per-IP rate limit would be shared.
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
+# Shared routing and security headers (also used by Caddyfile.deploy).
+import /etc/caddy/deploy.snippets.caddy
+
+http://{$APP_DOMAIN} {
+	import app_site
+}
+
+http://{$API_DOMAIN} {
+	import api_site
+}

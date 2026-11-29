@@ -1,0 +1,40 @@
+# Self-hosted staging overlay: the same stack as compose.deploy.yaml, but reached through a Cloudflare tunnel
+# instead of public ports 80/443. Use it on top of the base file:
+#
+#   docker compose -p rolecue -f .docker/compose.deploy.yaml -f .docker/compose.selfhost.yaml up -d ...
+#
+# The base file stays valid on its own for a host that serves the internet directly (Caddy with public ports and
+# automatic HTTPS). This overlay is the only place that knows about Cloudflare.
+#
+# Cloudflare Zero Trust: add public hostnames for APP_DOMAIN and API_DOMAIN that both point to http://caddy:80.
+# `ports: !reset []` needs Docker Compose >= 2.24.4.
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+
+services:
+  caddy:
+    # Nothing is published on the host: only cloudflared (same network) reaches Caddy.
+    ports: !reset []
+    # Plain-HTTP Caddyfile for the tunnel (no certificates, no redirects). The base file's snippets mount stays.
+    volumes:
+      - ../.caddy/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+
+  cloudflare-tunnel:
+    # Pinned by tag and digest (multi-arch index). Update both together.
+    image: cloudflare/cloudflared:2026.10.3@sha256:faa8e0a1475f137c910be6025f43c8e4092fdd35461b31e19fd1390657a1ff39
+    container_name: rolecue-cloudflare-tunnel
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    pids_limit: 128
+    mem_limit: 256m
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      caddy:
+        condition: service_started
+    networks: [private]

@@ -156,6 +156,39 @@ services:
       LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
       LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-4096}
       LLM_USER_DAILY_CALL_BUDGET: ${LLM_USER_DAILY_CALL_BUDGET:-200}
+      # Optional AI task routing (KAN-273, KAN-386; api/docs/ai-routing.md). Everything is empty by default, which keeps the
+      # legacy LLM_* behaviour. Credentials are env only. The TIMEOUT defaults are not empty on purpose: the API refuses to
+      # start when a duration variable is set to an empty string.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_AI_API_TOKEN: ${CLOUDFLARE_AI_API_TOKEN:-}
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:-}
+      BEDROCK_REGION: ${BEDROCK_REGION:-}
+      AI_JD_EXTRACTION_PROVIDER: ${AI_JD_EXTRACTION_PROVIDER:-}
+      AI_JD_EXTRACTION_MODEL: ${AI_JD_EXTRACTION_MODEL:-}
+      AI_JD_EXTRACTION_TIMEOUT: ${AI_JD_EXTRACTION_TIMEOUT:-30s}
+      AI_JD_EXTRACTION_MAX_RETRIES: ${AI_JD_EXTRACTION_MAX_RETRIES:-}
+      AI_JD_EXTRACTION_FALLBACK: ${AI_JD_EXTRACTION_FALLBACK:-}
+      AI_QUESTION_BANK_PROVIDER: ${AI_QUESTION_BANK_PROVIDER:-}
+      AI_QUESTION_BANK_MODEL: ${AI_QUESTION_BANK_MODEL:-}
+      AI_QUESTION_BANK_TIMEOUT: ${AI_QUESTION_BANK_TIMEOUT:-90s}
+      AI_QUESTION_BANK_MAX_RETRIES: ${AI_QUESTION_BANK_MAX_RETRIES:-}
+      AI_QUESTION_BANK_FALLBACK: ${AI_QUESTION_BANK_FALLBACK:-}
+      AI_FOLLOW_UP_PROVIDER: ${AI_FOLLOW_UP_PROVIDER:-}
+      AI_FOLLOW_UP_MODEL: ${AI_FOLLOW_UP_MODEL:-}
+      AI_FOLLOW_UP_TIMEOUT: ${AI_FOLLOW_UP_TIMEOUT:-5s}
+      AI_FOLLOW_UP_MAX_RETRIES: ${AI_FOLLOW_UP_MAX_RETRIES:-}
+      AI_FOLLOW_UP_FALLBACK: ${AI_FOLLOW_UP_FALLBACK:-}
+      AI_EVALUATION_PROVIDER: ${AI_EVALUATION_PROVIDER:-}
+      AI_EVALUATION_MODEL: ${AI_EVALUATION_MODEL:-}
+      AI_EVALUATION_TIMEOUT: ${AI_EVALUATION_TIMEOUT:-30s}
+      AI_EVALUATION_MAX_RETRIES: ${AI_EVALUATION_MAX_RETRIES:-}
+      AI_EVALUATION_FALLBACK: ${AI_EVALUATION_FALLBACK:-}
+      AI_FOLLOW_UP_DECISION_PROVIDER: ${AI_FOLLOW_UP_DECISION_PROVIDER:-}
+      AI_FOLLOW_UP_DECISION_MODEL: ${AI_FOLLOW_UP_DECISION_MODEL:-}
+      AI_FOLLOW_UP_DECISION_THRESHOLD: ${AI_FOLLOW_UP_DECISION_THRESHOLD:-}
+      AI_FOLLOW_UP_DECISION_TIMEOUT: ${AI_FOLLOW_UP_DECISION_TIMEOUT:-2s}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_LLM_PER_MINUTE: ${RATE_LIMIT_LLM_PER_MINUTE:-10}
       RATE_LIMIT_LLM_BURST: ${RATE_LIMIT_LLM_BURST:-5}
@@ -258,6 +291,7 @@ services:
       - "443:443/udp"
     volumes:
       - ../.caddy/Caddyfile.deploy:/etc/caddy/Caddyfile:ro
+      - ../.caddy/deploy.snippets.caddy:/etc/caddy/deploy.snippets.caddy:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
@@ -267,20 +301,6 @@ services:
         condition: service_started
       frontend:
         condition: service_healthy
-    networks: [private]
-
-  cloudflare-tunnel:
-    image: cloudflare/cloudflared:latest
-    container_name: rolecue-cloudflare-tunnel
-    restart: unless-stopped
-    <<: *hardening
-    read_only: true
-    command: tunnel run
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN}
-    depends_on:
-      caddy:
-        condition: service_started
     networks: [private]
 
 networks:
