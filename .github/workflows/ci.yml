@@ -350,12 +350,11 @@ jobs:
     if: >-
       github.repository == 'cog-forge/rolecue' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: [self-hosted, linux, x64, rolecue-production]
+    runs-on: self-hosted
     timeout-minutes: 20
     concurrency:
       group: rolecue-production
       cancel-in-progress: false
-    environment: production
     permissions:
       contents: read
       packages: read
@@ -398,6 +397,7 @@ jobs:
           # without them.
           APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
           API_DOMAIN: ${{ secrets.API_DOMAIN }}
+          CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
           APP_URL: ${{ secrets.APP_URL }}
           AUTH_BASE_URL: ${{ secrets.AUTH_BASE_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -412,11 +412,23 @@ jobs:
           ADMIN_AUTH_INTERNAL_SECRET: ${{ secrets.ADMIN_AUTH_INTERNAL_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GITHUB_CLIENT_ID: ${{ secrets.GITHUB_CLIENT_ID }}
-          GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
+          GITHUB_CLIENT_ID: ${{ secrets._GITHUB_CLIENT_ID }}
+          GITHUB_CLIENT_SECRET: ${{ secrets._GITHUB_CLIENT_SECRET }}
           FACEBOOK_CLIENT_ID: ${{ secrets.FACEBOOK_CLIENT_ID }}
           FACEBOOK_CLIENT_SECRET: ${{ secrets.FACEBOOK_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          EMAIL_MODERATION_APPROVED_TEMPLATE_ID: ${{ vars.EMAIL_MODERATION_APPROVED_TEMPLATE_ID }}
+          EMAIL_MODERATION_REJECTED_TEMPLATE_ID: ${{ vars.EMAIL_MODERATION_REJECTED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_SUBMITTED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_SUBMITTED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_NEW_APPLICATION_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_NEW_APPLICATION_TEMPLATE_ID }}
+          EMAIL_APPLICATION_CV_REJECTED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_CV_REJECTED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_CV_APPROVED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_CV_APPROVED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_DECISION_APPROVED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_DECISION_APPROVED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_DECISION_REJECTED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_DECISION_REJECTED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_AUTO_REJECTED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_AUTO_REJECTED_TEMPLATE_ID }}
+          EMAIL_APPLICATION_INTAKE_CLOSED_TEMPLATE_ID: ${{ vars.EMAIL_APPLICATION_INTAKE_CLOSED_TEMPLATE_ID }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           RESEND_VERIFY_EMAIL_TEMPLATE_ID: ${{ secrets.RESEND_VERIFY_EMAIL_TEMPLATE_ID }}
           RESEND_RESET_PASSWORD_TEMPLATE_ID: ${{ secrets.RESEND_RESET_PASSWORD_TEMPLATE_ID }}
@@ -444,4 +456,4 @@ jobs:
           set -eu
           docker compose -p rolecue -f .docker/compose.deploy.yaml pull
           docker compose -p rolecue -f .docker/compose.deploy.yaml up \
-            --detach --remove-orphans api auth frontend caddy
+            --detach --remove-orphans api auth frontend caddy cloudflare-tunnel
