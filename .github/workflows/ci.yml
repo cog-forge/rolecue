@@ -169,6 +169,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ env.API_URL }}
             NEXT_PUBLIC_AVATURN_PROJECT_URL=${{ secrets.NEXT_PUBLIC_AVATURN_PROJECT_URL }}
+            NEXT_PUBLIC_STORAGE_ORIGIN=${{ vars.NEXT_PUBLIC_STORAGE_ORIGIN }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
       - name: Smoke test
@@ -345,15 +346,15 @@ jobs:
           retention-days: 90
 
   deploy:
-    name: Deploy production
+    name: Deploy selfhost
     needs: publish
     if: >-
       github.repository == 'cog-forge/rolecue' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: self-hosted
+    runs-on: [self-hosted, rolecue-staging]
     timeout-minutes: 20
     concurrency:
-      group: rolecue-production
+      group: rolecue-selfhost
       cancel-in-progress: false
     permissions:
       contents: read
@@ -412,8 +413,8 @@ jobs:
           ADMIN_AUTH_INTERNAL_SECRET: ${{ secrets.ADMIN_AUTH_INTERNAL_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GITHUB_CLIENT_ID: ${{ secrets._GITHUB_CLIENT_ID }}
-          GITHUB_CLIENT_SECRET: ${{ secrets._GITHUB_CLIENT_SECRET }}
+          GITHUB_CLIENT_ID: ${{ secrets.AUTH_GITHUB_CLIENT_ID }}
+          GITHUB_CLIENT_SECRET: ${{ secrets.AUTH_GITHUB_CLIENT_SECRET }}
           FACEBOOK_CLIENT_ID: ${{ secrets.FACEBOOK_CLIENT_ID }}
           FACEBOOK_CLIENT_SECRET: ${{ secrets.FACEBOOK_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -439,6 +440,32 @@ jobs:
           PAYOS_API_KEY: ${{ secrets.PAYOS_API_KEY }}
           PAYOS_CHECKSUM_KEY: ${{ secrets.PAYOS_CHECKSUM_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
+          AI_JD_EXTRACTION_PROVIDER: ${{ vars.AI_JD_EXTRACTION_PROVIDER }}
+          AI_JD_EXTRACTION_MODEL: ${{ vars.AI_JD_EXTRACTION_MODEL }}
+          AI_JD_EXTRACTION_TIMEOUT: ${{ vars.AI_JD_EXTRACTION_TIMEOUT }}
+          AI_JD_EXTRACTION_MAX_RETRIES: ${{ vars.AI_JD_EXTRACTION_MAX_RETRIES }}
+          AI_JD_EXTRACTION_FALLBACK: ${{ vars.AI_JD_EXTRACTION_FALLBACK }}
+          AI_QUESTION_BANK_PROVIDER: ${{ vars.AI_QUESTION_BANK_PROVIDER }}
+          AI_QUESTION_BANK_MODEL: ${{ vars.AI_QUESTION_BANK_MODEL }}
+          AI_QUESTION_BANK_TIMEOUT: ${{ vars.AI_QUESTION_BANK_TIMEOUT }}
+          AI_QUESTION_BANK_MAX_RETRIES: ${{ vars.AI_QUESTION_BANK_MAX_RETRIES }}
+          AI_QUESTION_BANK_FALLBACK: ${{ vars.AI_QUESTION_BANK_FALLBACK }}
+          AI_FOLLOW_UP_PROVIDER: ${{ vars.AI_FOLLOW_UP_PROVIDER }}
+          AI_FOLLOW_UP_MODEL: ${{ vars.AI_FOLLOW_UP_MODEL }}
+          AI_FOLLOW_UP_TIMEOUT: ${{ vars.AI_FOLLOW_UP_TIMEOUT }}
+          AI_FOLLOW_UP_MAX_RETRIES: ${{ vars.AI_FOLLOW_UP_MAX_RETRIES }}
+          AI_FOLLOW_UP_FALLBACK: ${{ vars.AI_FOLLOW_UP_FALLBACK }}
+          AI_EVALUATION_PROVIDER: ${{ vars.AI_EVALUATION_PROVIDER }}
+          AI_EVALUATION_MODEL: ${{ vars.AI_EVALUATION_MODEL }}
+          AI_EVALUATION_TIMEOUT: ${{ vars.AI_EVALUATION_TIMEOUT }}
+          AI_EVALUATION_MAX_RETRIES: ${{ vars.AI_EVALUATION_MAX_RETRIES }}
+          AI_EVALUATION_FALLBACK: ${{ vars.AI_EVALUATION_FALLBACK }}
+          AI_FOLLOW_UP_DECISION_PROVIDER: ${{ vars.AI_FOLLOW_UP_DECISION_PROVIDER }}
+          AI_FOLLOW_UP_DECISION_MODEL: ${{ vars.AI_FOLLOW_UP_DECISION_MODEL }}
+          AI_FOLLOW_UP_DECISION_THRESHOLD: ${{ vars.AI_FOLLOW_UP_DECISION_THRESHOLD }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
