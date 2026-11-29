@@ -74,7 +74,7 @@ deploy-pull:
 	docker compose $(DEPLOY_COMPOSE) pull
 
 deploy-up: deploy-pull
-	docker compose $(DEPLOY_COMPOSE) up --detach --remove-orphans api auth frontend caddy
+	docker compose $(DEPLOY_COMPOSE) up --detach --remove-orphans api auth frontend caddy cloudflare-tunnel
 
 deploy-down:
 	@test -f "$(DEPLOY_ENV_FILE)" || { echo 'Copy .docker/deploy.env.example to .docker/deploy.env and configure it first.'; exit 1; }
