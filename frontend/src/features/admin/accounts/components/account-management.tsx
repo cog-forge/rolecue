@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { UsersRound, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
 import { ACCOUNTS_PAGE_SIZE } from "../api/accounts";
 import { useAccountManagement } from "../hooks/use-account-management";
 import { AccountsTable } from "./accounts-table";
@@ -77,36 +77,46 @@ export function AccountManagement() {
           </Button>
         </div>
       ) : (
-        <>
-          <AccountsToolbar
-            query={params}
-            search={search}
-            onSearchChange={changeSearch}
-            disabled={lockDialog.pending}
-            onChange={changeQuery}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
-            >
-              {searchPending || list.isFetching
-                ? t("status.loading")
-                : filtered
-                  ? t("status.matchingCount", { count: total })
-                  : t("status.count", { count: total })}
-            </p>
+        <DataPanel
+          icon={UsersRound}
+          summary={
+            searchPending || list.isFetching
+              ? t("status.loading")
+              : filtered
+                ? t("status.matchingCount", { count: total })
+                : t("status.count", { count: total })
+          }
+          actions={
             <Button
               variant="ghost"
-              className="h-11"
+              className="h-10"
               disabled={list.isFetching || lockDialog.pending}
               onClick={() => void refresh()}
             >
               <RefreshCw className="size-4" aria-hidden />
               {t("status.refresh")}
             </Button>
-          </div>
+          }
+          toolbar={
+            <AccountsToolbar
+              query={params}
+              search={search}
+              onSearchChange={changeSearch}
+              disabled={lockDialog.pending}
+              onChange={changeQuery}
+            />
+          }
+          footer={
+            <PanelPagination
+              page={Math.floor(params.offset / ACCOUNTS_PAGE_SIZE) + 1}
+              pageSize={ACCOUNTS_PAGE_SIZE}
+              total={total}
+              disabled={actionsBlocked}
+              label={t("status.pagination")}
+              onPageChange={changePage}
+            />
+          }
+        >
           {notice && (
             <div
               role="status"
@@ -153,6 +163,7 @@ export function AccountManagement() {
           ) : (
             !list.error && (
               <EmptyState
+                variant="plain"
                 icons={[UsersRound]}
                 title={filtered ? t("empty.filteredTitle") : t("empty.title")}
                 description={
@@ -170,15 +181,7 @@ export function AccountManagement() {
               />
             )
           )}
-          <DataTablePagination
-            offset={params.offset}
-            pageSize={ACCOUNTS_PAGE_SIZE}
-            total={total}
-            disabled={actionsBlocked}
-            label={t("status.pagination")}
-            onPageChange={changePage}
-          />
-        </>
+        </DataPanel>
       )}
       {details.id && !accessDenied && (
         <AccountDetailsSheet

@@ -4,18 +4,23 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, ScrollText } from "lucide-react";
-import { z } from "zod";
+import { FileText, RefreshCw, ScrollText, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/data-table/data-table";
+  DataPanel,
+  PanelPagination,
+  PanelTable,
+} from "@/components/data-table/data-panel";
+import {
+  FilterPills,
+  PersonCell,
+  StatusBadge,
+  type FilterPillItem,
+} from "@/components/data-table/panel-controls";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -28,19 +33,18 @@ import {
   type AccessAuditQuery,
 } from "../api/access-audit";
 
+// The names behind an active filter, kept so the pill reads as a name and never as an ID.
+type FilterLabels = { recruiter: string | null; application: string | null };
+const noLabels: FilterLabels = { recruiter: null, application: null };
+
 // KAN-296: who read a recording or a transcript, and when. Admin only; the content itself is never shown.
 export function AdminAccessAudit() {
   const tCommon = useTranslations("common");
   const t = useTranslations("admin.accessAudit");
   const fmt = useFormatters();
-  const ids = useId();
   const viewer = useSessionUser();
   const [query, setQuery] = useState<AccessAuditQuery>(initialAccessAuditQuery);
-  const [draft, setDraft] = useState({ recruiterId: "", applicationId: "" });
-  const [invalid, setInvalid] = useState<{
-    recruiterId: boolean;
-    applicationId: boolean;
-  }>({ recruiterId: false, applicationId: false });
+  const [labels, setLabels] = useState<FilterLabels>(noLabels);
   const list = useQuery({
     queryKey: accessAuditKeys.list(viewer.id, query),
     queryFn: ({ signal }) => listAccessAudit(query, signal),
@@ -54,62 +58,119 @@ export function AdminAccessAudit() {
   const total = list.data?.total ?? 0;
   const filtered = query.recruiterId !== null || query.applicationId !== null;
 
-  const apply = (event: FormEvent) => {
-    event.preventDefault();
-    const recruiterId = draft.recruiterId.trim();
-    const applicationId = draft.applicationId.trim();
-    const bad = {
-      recruiterId:
-        recruiterId !== "" && !z.uuid().safeParse(recruiterId).success,
-      applicationId:
-        applicationId !== "" && !z.uuid().safeParse(applicationId).success,
-    };
-    setInvalid(bad);
-    if (bad.recruiterId || bad.applicationId) return;
-    setQuery({
+  const filterRecruiter = (entry: AccessAuditEntry) => {
+    setQuery((current) => ({
+      ...current,
       page: 1,
-      recruiterId: recruiterId || null,
-      applicationId: applicationId || null,
+      recruiterId: entry.recruiter_id,
+    }));
+    setLabels((current) => ({
+      ...current,
+      recruiter: entry.recruiter_name ?? t("unknown.recruiter"),
+    }));
+  };
+  const filterApplication = (entry: AccessAuditEntry) => {
+    setQuery((current) => ({
+      ...current,
+      page: 1,
+      applicationId: entry.application_id,
+    }));
+    setLabels((current) => ({
+      ...current,
+      application: entry.candidate_name ?? t("unknown.candidate"),
+    }));
+  };
+
+  const pills: FilterPillItem[] = [];
+  if (query.recruiterId !== null)
+    pills.push({
+      id: "recruiter",
+      label: t("filters.recruiter", {
+        name: labels.recruiter ?? t("unknown.recruiter"),
+      }),
+      removeLabel: t("filters.removeRecruiter"),
+      onRemove: () => {
+        setQuery((current) => ({ ...current, page: 1, recruiterId: null }));
+        setLabels((current) => ({ ...current, recruiter: null }));
+      },
     });
-  };
-  const clear = () => {
-    setDraft({ recruiterId: "", applicationId: "" });
-    setInvalid({ recruiterId: false, applicationId: false });
-    setQuery(initialAccessAuditQuery);
-  };
+  if (query.applicationId !== null)
+    pills.push({
+      id: "application",
+      label: t("filters.candidate", {
+        name: labels.application ?? t("unknown.candidate"),
+      }),
+      removeLabel: t("filters.removeCandidate"),
+      onRemove: () => {
+        setQuery((current) => ({ ...current, page: 1, applicationId: null }));
+        setLabels((current) => ({ ...current, application: null }));
+      },
+    });
 
   const columns: DataTableColumn<AccessAuditEntry>[] = [
     {
-      id: "time",
-      header: t("table.time"),
-      cell: (row) => fmt.date(row.created_at, "moment"),
+      id: "recruiter",
+      header: t("table.recruiter"),
+      cell: (row) => {
+        const name = row.recruiter_name ?? t("unknown.recruiter");
+        return (
+          <PersonCell
+            id={row.recruiter_id}
+            name={name}
+            subtitle={row.recruiter_email}
+            filterLabel={t("filters.showRecruiter", { name })}
+            onFilter={() => filterRecruiter(row)}
+          />
+        );
+      },
     },
     {
       id: "action",
       header: t("table.action"),
-      cell: (row) => t(`action.${row.action}`),
-    },
-    {
-      id: "recruiter",
-      header: t("table.recruiter"),
       cell: (row) => (
-        <span className="break-all font-mono text-xs">{row.recruiter_id}</span>
+        <StatusBadge
+          tone={row.action === "recording_view" ? "outline" : "neutral"}
+        >
+          {row.action === "recording_view" ? (
+            <Video aria-hidden />
+          ) : (
+            <FileText aria-hidden />
+          )}
+          {t(`action.${row.action}`)}
+        </StatusBadge>
       ),
     },
     {
-      id: "application",
-      header: t("table.application"),
-      cell: (row) => (
-        <span className="break-all font-mono text-xs">
-          {row.application_id}
-        </span>
-      ),
+      id: "candidate",
+      header: t("table.candidate"),
+      cell: (row) => {
+        const name = row.candidate_name ?? t("unknown.candidate");
+        return (
+          <div className="flex min-w-0 max-w-64 flex-col">
+            <button
+              type="button"
+              title={t("filters.showCandidate", { name })}
+              aria-label={t("filters.showCandidate", { name })}
+              onClick={() => filterApplication(row)}
+              className="truncate rounded-sm text-left font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {name}
+            </button>
+            <span className="truncate text-xs text-muted-foreground">
+              {row.job_posting_title ?? t("unknown.posting")}
+            </span>
+          </div>
+        );
+      },
     },
     {
-      id: "interview",
-      header: t("table.interview"),
+      id: "time",
+      header: t("table.time"),
+      className: "whitespace-nowrap text-xs text-muted-foreground",
       cell: (row) => (
-        <span className="break-all font-mono text-xs">{row.interview_id}</span>
+        <time dateTime={row.created_at}>
+          {fmt.date(row.created_at, "moment")}
+        </time>
       ),
     },
   ];
@@ -140,82 +201,46 @@ export function AdminAccessAudit() {
           </Button>
         </div>
       ) : (
-        <>
-          <form
-            aria-label={t("filters.label")}
-            noValidate
-            onSubmit={apply}
-            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start"
-          >
-            {(
-              [
-                ["recruiterId", t("filters.recruiterId")],
-                ["applicationId", t("filters.applicationId")],
-              ] as const
-            ).map(([name, label]) => (
-              <div key={name} className="flex flex-col gap-2">
-                <label
-                  htmlFor={`${ids}-${name}`}
-                  className="text-xs font-medium"
-                >
-                  {label}
-                </label>
-                <Input
-                  id={`${ids}-${name}`}
-                  className="h-11 bg-background shadow-none"
-                  autoComplete="off"
-                  disabled={list.isFetching}
-                  value={draft[name]}
-                  aria-invalid={invalid[name] ? true : undefined}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      [name]: event.target.value,
-                    }))
-                  }
-                />
-                {invalid[name] && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {t("filters.invalidId")}
-                  </p>
-                )}
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-2 sm:pt-6">
-              <Button type="submit" className="h-11" disabled={list.isFetching}>
-                {t("filters.apply")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11"
-                disabled={list.isFetching}
-                onClick={clear}
-              >
-                {t("filters.clear")}
-              </Button>
-            </div>
-          </form>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
-            >
-              {list.isFetching
-                ? t("loading")
-                : t("count", { total, filtered: String(filtered) })}
-            </p>
+        <DataPanel
+          icon={ScrollText}
+          summary={
+            list.isFetching
+              ? t("loading")
+              : t("count", { total, filtered: String(filtered) })
+          }
+          actions={
             <Button
               variant="ghost"
-              className="h-11"
+              className="h-10"
               disabled={list.isFetching}
               onClick={() => void list.refetch()}
             >
               <RefreshCw className="size-4" aria-hidden />
               {t("refresh")}
             </Button>
-          </div>
+          }
+          toolbar={
+            pills.length ? (
+              <FilterPills items={pills} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {t("filters.hint")}
+              </p>
+            )
+          }
+          footer={
+            <PanelPagination
+              page={query.page}
+              pageSize={ACCESS_AUDIT_PAGE_SIZE}
+              total={total}
+              disabled={list.isFetching}
+              label={t("paginationLabel")}
+              onPageChange={(page) =>
+                setQuery((current) => ({ ...current, page }))
+              }
+            />
+          }
+        >
           {list.error && (
             <ErrorState
               variant="inline"
@@ -228,7 +253,7 @@ export function AdminAccessAudit() {
           {list.isPending ? (
             <TableSkeleton label={t("loadingLabel")} />
           ) : rows.length ? (
-            <DataTable
+            <PanelTable
               rows={rows}
               columns={columns}
               getRowId={(row) => row.id}
@@ -237,23 +262,14 @@ export function AdminAccessAudit() {
           ) : (
             !list.error && (
               <EmptyState
+                variant="plain"
                 icons={[ScrollText]}
                 title={filtered ? t("emptyFilteredTitle") : t("emptyTitle")}
                 description={filtered ? t("emptyFilteredHint") : t("emptyHint")}
               />
             )
           )}
-          <DataTablePagination
-            offset={(query.page - 1) * ACCESS_AUDIT_PAGE_SIZE}
-            pageSize={ACCESS_AUDIT_PAGE_SIZE}
-            total={total}
-            disabled={list.isFetching}
-            label={t("paginationLabel")}
-            onPageChange={(page) =>
-              setQuery((current) => ({ ...current, page }))
-            }
-          />
-        </>
+        </DataPanel>
       )}
     </section>
   );

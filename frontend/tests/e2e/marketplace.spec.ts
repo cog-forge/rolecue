@@ -156,7 +156,7 @@ test("admin reviews rights, approves the version and can suspend with a reason",
 }) => {
   const calls = await mockMarketplace(page, { role: "admin" });
   await page.goto("/admin/marketplace");
-  await page.getByRole("heading", { name: "Refund Bot" }).click();
+  await page.getByRole("link", { name: "Review Refund Bot" }).click();
   await expect(
     page.getByText("I created this avatar and own its commercial rights."),
   ).toBeVisible();

@@ -166,15 +166,15 @@ test("admin reviews a pending posting and rejects it with a reason", async ({
 test("queue filters live in the URL", async ({ page }) => {
   await mockModeration(page);
   await page.goto("/admin/job-postings");
-  await page.getByRole("link", { name: "All" }).click();
+  await page.getByRole("tab", { name: "All" }).click();
   await expect(page).toHaveURL(/status=all/);
-  await expect(page.getByRole("link", { name: "All" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  await expect(page.getByRole("tab", { name: "All" })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
   await page.reload();
-  await expect(page.getByRole("link", { name: "All" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  await expect(page.getByRole("tab", { name: "All" })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
 });

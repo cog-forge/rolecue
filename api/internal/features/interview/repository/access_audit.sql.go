@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countRecruiterAccessAudit = `-- name: CountRecruiterAccessAudit :one
@@ -56,11 +57,19 @@ func (q *Queries) InsertRecruiterAccess(ctx context.Context, arg InsertRecruiter
 }
 
 const listRecruiterAccessAudit = `-- name: ListRecruiterAccessAudit :many
-SELECT id, recruiter_id, application_id, interview_id, action, created_at
-FROM public.recruiter_access_audit
-WHERE ($1::uuid IS NULL OR recruiter_id = $1::uuid)
-  AND ($2::uuid IS NULL OR application_id = $2::uuid)
-ORDER BY created_at DESC, id DESC
+SELECT ra.id, ra.recruiter_id, ra.application_id, ra.interview_id, ra.action, ra.created_at,
+       ru.name AS recruiter_name,
+       ru.email AS recruiter_email,
+       cu.name AS candidate_name,
+       jp.title AS job_posting_title
+FROM public.recruiter_access_audit ra
+LEFT JOIN public.users ru ON ru.id = ra.recruiter_id
+LEFT JOIN public.applications a ON a.id = ra.application_id
+LEFT JOIN public.users cu ON cu.id = a.candidate_id
+LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE ($1::uuid IS NULL OR ra.recruiter_id = $1::uuid)
+  AND ($2::uuid IS NULL OR ra.application_id = $2::uuid)
+ORDER BY ra.created_at DESC, ra.id DESC
 LIMIT $4 OFFSET $3
 `
 
@@ -71,7 +80,22 @@ type ListRecruiterAccessAuditParams struct {
 	PageSize      int32
 }
 
-func (q *Queries) ListRecruiterAccessAudit(ctx context.Context, arg ListRecruiterAccessAuditParams) ([]RecruiterAccessAudit, error) {
+type ListRecruiterAccessAuditRow struct {
+	ID              uuid.UUID
+	RecruiterID     uuid.UUID
+	ApplicationID   uuid.UUID
+	InterviewID     uuid.UUID
+	Action          string
+	CreatedAt       pgtype.Timestamptz
+	RecruiterName   *string
+	RecruiterEmail  *string
+	CandidateName   *string
+	JobPostingTitle *string
+}
+
+// The ids are not foreign keys (the audit outlives the data it records), so every join is a LEFT JOIN:
+// a name or title is NULL once the account, application or posting is gone. Names only, never content.
+func (q *Queries) ListRecruiterAccessAudit(ctx context.Context, arg ListRecruiterAccessAuditParams) ([]ListRecruiterAccessAuditRow, error) {
 	rows, err := q.db.Query(ctx, listRecruiterAccessAudit,
 		arg.RecruiterID,
 		arg.ApplicationID,
@@ -82,9 +106,9 @@ func (q *Queries) ListRecruiterAccessAudit(ctx context.Context, arg ListRecruite
 		return nil, err
 	}
 	defer rows.Close()
-	var items []RecruiterAccessAudit
+	var items []ListRecruiterAccessAuditRow
 	for rows.Next() {
-		var i RecruiterAccessAudit
+		var i ListRecruiterAccessAuditRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.RecruiterID,
@@ -92,6 +116,10 @@ func (q *Queries) ListRecruiterAccessAudit(ctx context.Context, arg ListRecruite
 			&i.InterviewID,
 			&i.Action,
 			&i.CreatedAt,
+			&i.RecruiterName,
+			&i.RecruiterEmail,
+			&i.CandidateName,
+			&i.JobPostingTitle,
 		); err != nil {
 			return nil, err
 		}

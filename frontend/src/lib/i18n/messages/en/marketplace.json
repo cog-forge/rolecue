@@ -145,5 +145,17 @@
     "delisted": "Delisted",
     "suspended": "Suspended"
   },
-  "signIn": "Sign in"
+  "signIn": "Sign in",
+  "columns": {
+    "listing": "Avatar listing",
+    "seller": "Seller",
+    "updated": "Last updated",
+    "price": "Price",
+    "status": "Status",
+    "review": "Review"
+  },
+  "reviewListing": "Review {title}",
+  "personalityPlaceholder": "e.g. Friendly but probing. Starts with the basics, then asks for concrete examples and follows up on vague answers.",
+  "rightsPlaceholder": "e.g. I created this avatar myself and hold every right to sell it. It contains no third-party assets or licensed material.",
+  "pricePlaceholder": "e.g. 25"
 }

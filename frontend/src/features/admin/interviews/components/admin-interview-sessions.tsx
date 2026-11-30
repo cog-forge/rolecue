@@ -7,21 +7,58 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useTranslations } from "next-intl";
 import { RefreshCw, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { ADMIN_INTERVIEWS_PAGE_SIZE } from "../api/interviews";
+import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
+import {
+  FilterChips,
+  FilterPills,
+  type FilterPillItem,
+} from "@/components/data-table/panel-controls";
+import {
+  ADMIN_INTERVIEWS_PAGE_SIZE,
+  type InterviewType,
+} from "../api/interviews";
 import { useAdminInterviews } from "../hooks/use-admin-interviews";
-import { InterviewFilters } from "./interview-filters";
 import { InterviewsTable } from "./interviews-table";
 
 export function AdminInterviewSessions() {
   const tCommon = useTranslations("common");
   const t = useTranslations("admin.interviews");
-  const { list, query, denied, applyFilters, changePage } =
-    useAdminInterviews();
+  const types = useTranslations("admin.interviews.type");
+  const {
+    list,
+    query,
+    labels,
+    denied,
+    filterType,
+    filterCandidate,
+    filterJobPosting,
+    changePage,
+  } = useAdminInterviews();
   const total = list.data?.total ?? 0;
   const filtered =
     query.type !== null || !!query.candidateId || !!query.jobPostingId;
   const rows = list.data?.items ?? [];
+
+  const pills: FilterPillItem[] = [];
+  if (query.candidateId)
+    pills.push({
+      id: "candidate",
+      label: t("filters.candidate", {
+        name: labels.candidate ?? t("table.noName"),
+      }),
+      removeLabel: t("filters.removeCandidate"),
+      onRemove: () => filterCandidate(null, null),
+    });
+  if (query.jobPostingId)
+    pills.push({
+      id: "posting",
+      label: t("filters.jobPosting", {
+        title: labels.jobPosting ?? t("table.noPosting"),
+      }),
+      removeLabel: t("filters.removeJobPosting"),
+      onRemove: () => filterJobPosting(null, null),
+    });
+
   return (
     <section className="min-w-0 space-y-7" aria-label={t("sessions.label")}>
       <header className="space-y-2">
@@ -48,32 +85,57 @@ export function AdminInterviewSessions() {
           </Button>
         </div>
       ) : (
-        <>
-          <InterviewFilters
-            query={query}
-            disabled={list.isFetching}
-            onApply={applyFilters}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
-            >
-              {list.isFetching
-                ? t("sessions.loading")
-                : t("sessions.count", { total, filtered: String(filtered) })}
-            </p>
+        <DataPanel
+          icon={Mic}
+          summary={
+            list.isFetching
+              ? t("sessions.loading")
+              : t("sessions.count", { total, filtered: String(filtered) })
+          }
+          actions={
             <Button
               variant="ghost"
-              className="h-11"
+              className="h-10"
               disabled={list.isFetching}
               onClick={() => void list.refetch()}
             >
               <RefreshCw className="size-4" aria-hidden />
               {t("sessions.refresh")}
             </Button>
-          </div>
+          }
+          toolbar={
+            <>
+              <FilterChips<InterviewType | "all">
+                label={t("filters.type")}
+                value={query.type ?? "all"}
+                disabled={list.isFetching}
+                onChange={(value) => filterType(value === "all" ? null : value)}
+                options={[
+                  { id: "all", label: t("filters.allTypes") },
+                  { id: "practice", label: types("practice") },
+                  { id: "recruitment", label: types("recruitment") },
+                ]}
+              />
+              {pills.length ? (
+                <FilterPills items={pills} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t("filters.hint")}
+                </p>
+              )}
+            </>
+          }
+          footer={
+            <PanelPagination
+              page={query.page}
+              pageSize={ADMIN_INTERVIEWS_PAGE_SIZE}
+              total={total}
+              disabled={list.isFetching}
+              label={t("sessions.paginationLabel")}
+              onPageChange={changePage}
+            />
+          }
+        >
           {list.error && (
             <ErrorState
               variant="inline"
@@ -86,10 +148,23 @@ export function AdminInterviewSessions() {
           {list.isPending ? (
             <TableSkeleton label={t("sessions.loadingLabel")} />
           ) : rows.length ? (
-            <InterviewsTable rows={rows} />
+            <InterviewsTable
+              rows={rows}
+              onFilterCandidate={(row) =>
+                filterCandidate(
+                  row.owner.id,
+                  row.owner.name || t("table.noName"),
+                )
+              }
+              onFilterJobPosting={(row) =>
+                row.job_posting &&
+                filterJobPosting(row.job_posting.id, row.job_posting.title)
+              }
+            />
           ) : (
             !list.error && (
               <EmptyState
+                variant="plain"
                 icons={[Mic]}
                 title={
                   filtered
@@ -104,15 +179,7 @@ export function AdminInterviewSessions() {
               />
             )
           )}
-          <DataTablePagination
-            offset={(query.page - 1) * ADMIN_INTERVIEWS_PAGE_SIZE}
-            pageSize={ADMIN_INTERVIEWS_PAGE_SIZE}
-            total={total}
-            disabled={list.isFetching}
-            label={t("sessions.paginationLabel")}
-            onPageChange={changePage}
-          />
-        </>
+        </DataPanel>
       )}
     </section>
   );

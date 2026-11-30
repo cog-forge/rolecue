@@ -6,8 +6,15 @@ export const ACCESS_AUDIT_PAGE_SIZE = 20;
 
 export const accessActions = ["recording_view", "transcript_view"] as const;
 
-// Mirrors domain.AccessAuditPage (KAN-296). IDs and times only: the audit never carries the content that
-// was read.
+// A name that is gone (erased account, removed posting) arrives as null; an older API without the field
+// is read the same way.
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? null);
+
+// Mirrors domain.AccessAuditPage (KAN-296). Who, what and when, with display names for the ids: the audit
+// never carries the content that was read. The ids stay for filtering and links and are never shown.
 const entrySchema = z.object({
   id: z.uuid(),
   recruiter_id: z.uuid(),
@@ -15,6 +22,10 @@ const entrySchema = z.object({
   interview_id: z.uuid(),
   action: z.enum(accessActions),
   created_at: z.iso.datetime({ offset: true }),
+  recruiter_name: optionalText,
+  recruiter_email: optionalText,
+  candidate_name: optionalText,
+  job_posting_title: optionalText,
 });
 
 const pageSchema = z.object({

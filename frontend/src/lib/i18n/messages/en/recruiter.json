@@ -662,11 +662,64 @@
       "loadFailed": "We couldn't load this count.",
       "atLeast": "{count} or more"
     },
-    "glance": {
-      "title": "Your postings at a glance",
-      "live": "Live",
-      "intakeClosed": "Intake closed"
-    }
+    "attention": {
+      "title": "Needs your attention",
+      "description": "Work waiting for you, with where to do it."
+    },
+    "window": {
+      "label": "Reporting period",
+      "option": "{days} days"
+    },
+    "compare": {
+      "up": "{percent} up",
+      "down": "{percent} down",
+      "flat": "No change",
+      "new": "New this period",
+      "pointsUp": "{points} pts up",
+      "pointsDown": "{points} pts down",
+      "previous": "Previous {days} days: {value}"
+    },
+    "kpi": {
+      "received": "Applications received",
+      "completed": "Interviews completed",
+      "score": "Average interview score",
+      "live": "Live postings",
+      "intakeClosed": "{count} with intake closed",
+      "noScore": "No scored interviews yet"
+    },
+    "activity": {
+      "title": "Activity",
+      "daily": "Per day, against the previous period",
+      "weekly": "Per week, against the previous period",
+      "applications": "Applications",
+      "interviews": "Interviews",
+      "mode": "Choose what the chart shows",
+      "current": "This period",
+      "previous": "Previous period",
+      "chartLabel": "{mode} per period, this period against the previous one",
+      "empty": "Nothing happened in this period or the one before.",
+      "totalApplications": "{count, plural, one {# application received} other {# applications received}}",
+      "totalInterviews": "{count, plural, one {# interview completed} other {# interviews completed}}"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "description": "Where all your applications stand now.",
+      "empty": "No applications yet.",
+      "pending": "CV awaiting review",
+      "interview_eligible": "Cleared for interview",
+      "interviewed": "Interviewed",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "top": {
+      "title": "Top postings",
+      "description": "Most applications in the last {days} days.",
+      "empty": "No applications arrived in this period.",
+      "applications": "{count, plural, one {# application} other {# applications}}",
+      "before": "Previous period: {count}"
+    },
+    "loadFailed": "We couldn't load the activity figures. Try again.",
+    "loading": "Loading the dashboard…"
   },
   "capacity": {
     "title": "Interview capacity",

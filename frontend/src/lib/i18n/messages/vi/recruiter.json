@@ -662,11 +662,64 @@
       "loadFailed": "Không thể tải con số này.",
       "atLeast": "{count} trở lên"
     },
-    "glance": {
-      "title": "Tóm tắt các tin tuyển dụng của bạn",
-      "live": "Đang đăng",
-      "intakeClosed": "Đã đóng nhận đơn"
-    }
+    "attention": {
+      "title": "Cần bạn chú ý",
+      "description": "Những việc đang chờ bạn, kèm nơi xử lý."
+    },
+    "window": {
+      "label": "Kỳ báo cáo",
+      "option": "{days} ngày"
+    },
+    "compare": {
+      "up": "Tăng {percent}",
+      "down": "Giảm {percent}",
+      "flat": "Không đổi",
+      "new": "Mới trong kỳ này",
+      "pointsUp": "Tăng {points} điểm",
+      "pointsDown": "Giảm {points} điểm",
+      "previous": "{days} ngày trước: {value}"
+    },
+    "kpi": {
+      "received": "Hồ sơ nhận được",
+      "completed": "Phỏng vấn hoàn thành",
+      "score": "Điểm phỏng vấn trung bình",
+      "live": "Tin đang tuyển",
+      "intakeClosed": "{count} tin đã đóng nhận hồ sơ",
+      "noScore": "Chưa có phỏng vấn nào có điểm"
+    },
+    "activity": {
+      "title": "Hoạt động",
+      "daily": "Theo ngày, so với kỳ trước",
+      "weekly": "Theo tuần, so với kỳ trước",
+      "applications": "Hồ sơ",
+      "interviews": "Phỏng vấn",
+      "mode": "Chọn dữ liệu hiển thị trên biểu đồ",
+      "current": "Kỳ này",
+      "previous": "Kỳ trước",
+      "chartLabel": "{mode} theo từng kỳ, kỳ này so với kỳ trước",
+      "empty": "Không có hoạt động nào trong kỳ này hoặc kỳ trước.",
+      "totalApplications": "Nhận {count} hồ sơ",
+      "totalInterviews": "Hoàn thành {count} phỏng vấn"
+    },
+    "pipeline": {
+      "title": "Quy trình tuyển",
+      "description": "Hiện trạng của mọi hồ sơ bạn đã nhận.",
+      "empty": "Chưa có hồ sơ nào.",
+      "pending": "CV chờ duyệt",
+      "interview_eligible": "Đã qua CV, chờ phỏng vấn",
+      "interviewed": "Đã phỏng vấn",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối"
+    },
+    "top": {
+      "title": "Tin được quan tâm nhất",
+      "description": "Nhiều hồ sơ nhất trong {days} ngày qua.",
+      "empty": "Chưa có hồ sơ nào trong kỳ này.",
+      "applications": "{count} hồ sơ",
+      "before": "Kỳ trước: {count}"
+    },
+    "loadFailed": "Không thể tải số liệu hoạt động. Vui lòng thử lại.",
+    "loading": "Đang tải bảng điều khiển…"
   },
   "capacity": {
     "title": "Sức chứa phỏng vấn",
