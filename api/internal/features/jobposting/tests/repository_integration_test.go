@@ -175,7 +175,7 @@ func (f fixture) create(t *testing.T, ctx context.Context, title string) uuid.UU
 		SalaryMax: ptr(int32(2000)), InterviewDuration: ptr(int32(30)), RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{
 			{Name: "Go", Target: "programming_language", Type: domain.Required},
-			{Name: "Kafka", Target: "technologies", Type: domain.Preferred},
+			{Name: "Kafka", Target: "technology", Type: domain.Preferred},
 		},
 	}})
 	if err != nil {
@@ -352,7 +352,7 @@ func TestUpdateGuards(t *testing.T) {
 		same := domain.Edit{
 			SeniorityLevel: domain.StringChange{Present: true, Value: ptr("senior")},
 			Requirements: domain.RequirementsChange{Present: true, Value: &[]domain.PostingRequirement{
-				{Name: "Kafka", Target: "technologies", Type: domain.Preferred},
+				{Name: "Kafka", Target: "technology", Type: domain.Preferred},
 				{Name: "Go", Target: "programming_language", Type: domain.Required},
 			}},
 		}
@@ -362,7 +362,7 @@ func TestUpdateGuards(t *testing.T) {
 		changed := same
 		changed.Requirements = domain.RequirementsChange{Present: true, Value: &[]domain.PostingRequirement{
 			{Name: "Go", Target: "programming_language", Type: domain.Preferred},
-			{Name: "Kafka", Target: "technologies", Type: domain.Preferred},
+			{Name: "Kafka", Target: "technology", Type: domain.Preferred},
 		}}
 		if err := f.repo.Update(ctx, f.recruiter, id, changed, nil); !errors.Is(err, domain.ErrRequirementsLocked) {
 			t.Fatalf("changed requirement type: %v", err)

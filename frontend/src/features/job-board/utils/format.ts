@@ -17,7 +17,6 @@ const targetKeys = {
   database: "database",
   tool: "tool",
   technology: "technology",
-  technologies: "technology",
   domain_knowledge: "domain_knowledge",
   other: "other",
 } as const;

@@ -23,7 +23,6 @@ export const requirementTargets = [
   "tool",
   "technology",
   "other",
-  "technologies",
   "domain_knowledge",
 ] as const;
 export const requirementTypes = ["required", "preferred"] as const;
