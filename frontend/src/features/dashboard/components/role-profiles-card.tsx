@@ -1,10 +1,10 @@
 "use client";
 
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { useTranslations } from "next-intl";
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FileText } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -109,9 +109,12 @@ function RoleProfilesBody({
           </li>
         ))}
       </ul>
-      <Button asChild variant="link" className="h-11 px-0">
-        <Link href={routes.roleProfiles.root}>{t("manage")}</Link>
-      </Button>
+      <ArrowButton
+        variant="link"
+        className="px-0"
+        href={routes.roleProfiles.root}
+        label={t("manage")}
+      />
     </div>
   );
 }

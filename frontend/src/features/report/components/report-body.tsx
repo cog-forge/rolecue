@@ -1,4 +1,5 @@
 import { AiLoader } from "@/components/ui/ai-loader";
+import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ReportExport } from "./report-export";
 import type { ReactNode } from "react";
@@ -259,14 +260,11 @@ function StatusNotice({
         <p role="status" className="text-sm text-muted-foreground">
           {autoRefresh ? t("autoRefresh") : t("autoRefreshStopped")}
         </p>
-        <Button
-          variant="outline"
-          className="h-auto min-h-11 whitespace-normal py-2"
-          disabled={checking}
+        <RotateButton
+          label={t("checkAgain")}
+          busy={checking}
           onClick={onCheckAgain}
-        >
-          {t("checkAgain")}
-        </Button>
+        />
       </section>
     );
 
@@ -281,14 +279,12 @@ function StatusNotice({
       <p className="mt-2 text-sm text-muted-foreground">
         {t(`notice.${status}.text`)}
       </p>
-      <Button
-        variant="outline"
-        className="mt-4 h-auto min-h-11 py-2 whitespace-normal bg-background"
-        disabled={checking}
+      <RotateButton
+        className="mt-4 bg-background"
+        label={t("checkAgain")}
+        busy={checking}
         onClick={onCheckAgain}
-      >
-        {t("checkAgain")}
-      </Button>
+      />
     </section>
   );
 }
