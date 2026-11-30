@@ -154,5 +154,8 @@
     "status": "Trạng thái",
     "review": "Duyệt"
   },
-  "reviewListing": "Duyệt {title}"
+  "reviewListing": "Duyệt {title}",
+  "personalityPlaceholder": "Ví dụ: Thân thiện nhưng hay đào sâu. Bắt đầu từ kiến thức nền, sau đó hỏi ví dụ cụ thể và hỏi tiếp khi câu trả lời còn mơ hồ.",
+  "rightsPlaceholder": "Ví dụ: Tôi tự tạo avatar này và có toàn quyền bán nó. Avatar không chứa tài nguyên của bên thứ ba hay tư liệu có bản quyền.",
+  "pricePlaceholder": "Ví dụ: 25"
 }
