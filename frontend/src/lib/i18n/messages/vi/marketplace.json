@@ -145,5 +145,14 @@
     "delisted": "Đã ngừng bán",
     "suspended": "Đã đình chỉ"
   },
-  "signIn": "Đăng nhập"
+  "signIn": "Đăng nhập",
+  "columns": {
+    "listing": "Avatar đăng bán",
+    "seller": "Người bán",
+    "updated": "Cập nhật lần cuối",
+    "price": "Giá",
+    "status": "Trạng thái",
+    "review": "Duyệt"
+  },
+  "reviewListing": "Duyệt {title}"
 }
