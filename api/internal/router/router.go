@@ -17,30 +17,31 @@ import (
 )
 
 type Router struct {
-	cfg                    *config.Config
-	logger                 *logger.Logger
-	authHandler            *handler.AuthHandler
-	healthHandler          *handler.HealthHandler
-	roleProfileHandler     *handler.RoleProfileHandler
-	profileHandler         *handler.ProfileHandler
-	walletHandler          *handler.WalletHandler
-	questionBankHandler    *handler.QuestionBankHandler
-	moderationHandler      *handler.ModerationHandler
-	onboardingHandler      *handler.OnboardingHandler
-	accountsHandler        *handler.AccountsHandler
-	inventoryHandler       *handler.InventoryHandler
-	avatarCreateHandler    *handler.AvatarCreateHandler
-	voiceCatalogHandler    *handler.VoiceCatalogHandler
-	jobPostingHandler      *handler.JobPostingHandler
-	voiceHandler           *handler.VoiceHandler
-	jobBoardHandler        *handler.JobBoardHandler
-	evaluationHandler      *handler.EvaluationHandler
-	rubricHandler          *handler.RubricHandler
-	applicationHandler     *handler.ApplicationHandler
-	adminInterviewsHandler *handler.AdminInterviewsHandler
-	adminOverviewHandler   *handler.AdminOverviewHandler
-	interviewHandlers      *handler.InterviewHandlers
-	llmBudget              llmbudget.Guard
+	cfg                      *config.Config
+	logger                   *logger.Logger
+	authHandler              *handler.AuthHandler
+	healthHandler            *handler.HealthHandler
+	roleProfileHandler       *handler.RoleProfileHandler
+	profileHandler           *handler.ProfileHandler
+	walletHandler            *handler.WalletHandler
+	questionBankHandler      *handler.QuestionBankHandler
+	moderationHandler        *handler.ModerationHandler
+	onboardingHandler        *handler.OnboardingHandler
+	accountsHandler          *handler.AccountsHandler
+	inventoryHandler         *handler.InventoryHandler
+	avatarCreateHandler      *handler.AvatarCreateHandler
+	voiceCatalogHandler      *handler.VoiceCatalogHandler
+	jobPostingHandler        *handler.JobPostingHandler
+	voiceHandler             *handler.VoiceHandler
+	jobBoardHandler          *handler.JobBoardHandler
+	evaluationHandler        *handler.EvaluationHandler
+	rubricHandler            *handler.RubricHandler
+	applicationHandler       *handler.ApplicationHandler
+	adminInterviewsHandler   *handler.AdminInterviewsHandler
+	adminOverviewHandler     *handler.AdminOverviewHandler
+	recruiterOverviewHandler *handler.RecruiterOverviewHandler
+	interviewHandlers        *handler.InterviewHandlers
+	llmBudget                llmbudget.Guard
 	// roadmapHandler is set with WithRoadmapHandler (KAN-352). Without it the Roadmap read routes are not registered.
 	roadmapHandler *handler.RoadmapHandler
 	// marketplaceHandler is set with WithMarketplaceHandler (KAN-363/365/367).
@@ -74,6 +75,12 @@ func (r *Router) WithInterviewSetupHandler(h *handler.InterviewSetupHandler) *Ro
 // WithMarketplaceHandler adds the Avatar Marketplace seller, admin and catalog routes.
 func (r *Router) WithMarketplaceHandler(h *handler.MarketplaceHandler) *Router {
 	r.marketplaceHandler = h
+	return r
+}
+
+// WithRecruiterOverviewHandler adds the Recruiter dashboard overview route.
+func (r *Router) WithRecruiterOverviewHandler(h *handler.RecruiterOverviewHandler) *Router {
+	r.recruiterOverviewHandler = h
 	return r
 }
 
@@ -288,6 +295,9 @@ func (r *Router) Setup() *gin.Engine {
 	// Candidate's own list.
 	recruiter := router.Group("/recruiter", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
 	recruiter.GET("/applications", r.applicationHandler.ListOwn)
+	if r.recruiterOverviewHandler != nil {
+		recruiter.GET("/overview", r.recruiterOverviewHandler.Get)
+	}
 
 	// Scoring rubrics (KAN-326). Admins manage the system rubrics and Recruiters their own; the service applies
 	// the ownership rules, this group only keeps Candidates out.
