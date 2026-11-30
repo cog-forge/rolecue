@@ -1,6 +1,8 @@
 "use client";
 
 import { CreateButton } from "@/components/ui/create-button";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -34,6 +36,7 @@ export function MarketplaceShell({
   own?: boolean;
 }) {
   const t = useTranslations("marketplace");
+  const router = useRouter();
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 pb-10">
       <header className="space-y-6">
@@ -48,44 +51,33 @@ export function MarketplaceShell({
           </div>
           <CreateButton href={marketplaceRoutes.new} label={t("sell")} />
         </div>
-        <nav
-          aria-label={t("title")}
-          className="flex flex-wrap items-center gap-1 border-b"
-        >
-          {[
-            {
-              href: marketplaceRoutes.catalog,
-              label: t("catalog"),
-              active: !own,
-            },
-            {
-              href: marketplaceRoutes.own,
-              label: t("myListings"),
-              active: own,
-            },
-          ].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={cn(
-                "min-h-11 border-b-2 px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none",
-                item.active
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+        <div className="flex items-center gap-2 border-b">
+          <SlidingTabs
+            aria-label={t("title")}
+            value={own ? "own" : "catalog"}
+            onValueChange={(tab) =>
+              router.push(
+                tab === "own"
+                  ? marketplaceRoutes.own
+                  : marketplaceRoutes.catalog,
+              )
+            }
+            tabs={[
+              { value: "catalog", label: t("catalog") },
+              { value: "own", label: t("myListings") },
+            ]}
+            className="min-w-0 flex-1"
+            listClassName="border-b-0"
+            triggerClassName="min-h-11"
+          />
           <Link
             href="/avatar-studio"
-            className="ml-auto flex min-h-11 items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground"
           >
             {t("studio")}
             <ArrowUpRight aria-hidden className="size-4" />
           </Link>
-        </nav>
+        </div>
       </header>
       {children}
     </div>
