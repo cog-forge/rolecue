@@ -1,0 +1,242 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { DataTableColumn } from "./data-table";
+
+/**
+ * The frame of a list, with no card around it: a summary and actions on top, a toolbar of filters under them, then the table
+ * and its footer. Everything the reader acts on sits above the rows.
+ */
+export function DataPanel({
+  icon: Icon,
+  summary,
+  description,
+  actions,
+  toolbar,
+  footer,
+  children,
+  className,
+}: {
+  icon: LucideIcon;
+  /** Live text such as the entry count; announced politely when it changes. */
+  summary: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  toolbar?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-slot="data-panel"
+      className={cn("flex w-full min-w-0 flex-col gap-4", className)}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-lg font-semibold tracking-[-0.01em]"
+            >
+              {summary}
+            </p>
+            {description && (
+              <p className="text-sm leading-5 text-muted-foreground">
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
+        {actions && <div className="shrink-0">{actions}</div>}
+      </div>
+      {toolbar && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {toolbar}
+        </div>
+      )}
+      {children}
+      {footer}
+    </div>
+  );
+}
+
+/** The rows of a DataPanel. `rowAction` is a trailing icon cell, such as an "open" link. */
+export function PanelTable<T>({
+  rows,
+  columns,
+  getRowId,
+  label,
+  rowAction,
+  rowActionLabel,
+}: {
+  rows: T[];
+  columns: DataTableColumn<T>[];
+  getRowId: (row: T) => string;
+  label: string;
+  rowAction?: (row: T) => ReactNode;
+  /** Screen-reader header of the trailing cell. */
+  rowActionLabel?: string;
+}) {
+  return (
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border">
+      <Table aria-label={label} className="min-w-160 text-left">
+        <TableHeader className="bg-muted/40">
+          <TableRow className="hover:bg-transparent">
+            {columns.map((column) => (
+              <TableHead
+                key={column.id}
+                scope="col"
+                className="h-10 px-4 text-xs font-medium text-muted-foreground"
+              >
+                {column.header}
+              </TableHead>
+            ))}
+            {rowAction && (
+              <TableHead scope="col" className="w-12 px-3">
+                <span className="sr-only">{rowActionLabel}</span>
+              </TableHead>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={getRowId(row)} className="border-border/70">
+              {columns.map((column) => (
+                <TableCell
+                  key={column.id}
+                  className={cn("px-4 py-3", column.className)}
+                >
+                  {column.cell(row)}
+                </TableCell>
+              ))}
+              {rowAction && (
+                <TableCell className="px-3 py-3 text-right">
+                  {rowAction(row)}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+/** Compact footer: where the reader is in the list, a jump to any page, and previous / next. */
+export function PanelPagination({
+  page,
+  pageSize,
+  total,
+  disabled,
+  label,
+  onPageChange,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  disabled: boolean;
+  label: string;
+  onPageChange: (page: number) => void;
+}) {
+  const t = useTranslations("common.dataTable");
+  const jumpId = useId();
+  const [jump, setJump] = useState("");
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const offset = (page - 1) * pageSize;
+  const jumpPage = Number(jump);
+  const validJump =
+    jump !== "" &&
+    Number.isInteger(jumpPage) &&
+    jumpPage >= 1 &&
+    jumpPage <= pages &&
+    jumpPage !== page;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+      <p className="tabular-nums">
+        {total
+          ? t("results", {
+              start: String(offset + 1),
+              end: String(Math.min(offset + pageSize, total)),
+              total: String(total),
+              page: String(page),
+              pages: String(pages),
+            })
+          : t("noResults")}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {pages > 1 && (
+          <form
+            aria-label={t("goToPage")}
+            className="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (disabled || !validJump) return;
+              onPageChange(jumpPage);
+              setJump("");
+            }}
+          >
+            <label htmlFor={jumpId}>{t("jumpTo")}</label>
+            <Input
+              id={jumpId}
+              type="number"
+              min={1}
+              max={pages}
+              step={1}
+              inputMode="numeric"
+              className="h-10 w-20 bg-background text-sm shadow-none"
+              value={jump}
+              disabled={disabled}
+              onChange={(event) => setJump(event.target.value)}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              className="h-10"
+              disabled={disabled || !validJump}
+            >
+              {t("go")}
+            </Button>
+          </form>
+        )}
+        <nav aria-label={label} className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            className="size-10"
+            aria-label={t("previousPage")}
+            disabled={disabled || page <= 1}
+            onClick={() => onPageChange(page - 1)}
+          >
+            <ChevronLeft aria-hidden />
+          </Button>
+          <Button
+            variant="outline"
+            className="size-10"
+            aria-label={t("nextPage")}
+            disabled={disabled || page >= pages}
+            onClick={() => onPageChange(page + 1)}
+          >
+            <ChevronRight aria-hidden />
+          </Button>
+        </nav>
+      </div>
+    </div>
+  );
+}
