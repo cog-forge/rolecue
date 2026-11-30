@@ -81,12 +81,7 @@ it("shows the cost in xu, the balance, and a Vietnamese start button", async () 
   wallet(1500);
   renderPanel();
   expect(
-    screen.getByRole("heading", { name: "Phỏng vấn luyện tập" }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "5 xu sẽ được trừ một lần khi cuộc phỏng vấn bắt đầu. Tiếp tục lại sau đó là miễn phí.",
-    ),
+    screen.getByRole("region", { name: "Bắt đầu phỏng vấn" }),
   ).toBeInTheDocument();
   expect(screen.getByText("Giá")).toBeInTheDocument();
   expect(await screen.findByText("1.500 xu")).toBeInTheDocument();

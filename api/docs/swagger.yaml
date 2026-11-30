@@ -3857,6 +3857,17 @@ definitions:
       display_name:
         type: string
     type: object
+  handler.SpeechCheckResponse:
+    properties:
+      status:
+        enum:
+        - ok
+        - no_speech
+        - unavailable
+        type: string
+      text:
+        type: string
+    type: object
   handler.SuspendListingRequest:
     properties:
       reason:
@@ -7109,6 +7120,65 @@ paths:
       security:
       - SessionCookie: []
       summary: Answer the next question of an interview session
+      tags:
+      - interviews
+  /interviews/speech-check:
+    post:
+      consumes:
+      - audio/webm
+      - audio/ogg
+      - audio/mp4
+      - audio/wav
+      description: Candidates only. The body is one short audio recording (about four
+        seconds, at most 512 KiB) with a Content-Type of audio/webm, audio/ogg, audio/mp4
+        or audio/wav. It goes through the same speech-to-text engine as the live interview
+        and the words heard come back, so the page can show that speaking works. Nothing
+        is stored or logged, no session is needed and no coins are used. A silent
+        recording or an unavailable speech service is a 200 with that status, so the
+        page can offer a retry.
+      parameters:
+      - description: Audio recording
+        format: binary
+        in: body
+        name: recording
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.SpeechCheckResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Check speech recognition before an interview
       tags:
       - interviews
   /inventory:

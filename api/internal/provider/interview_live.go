@@ -47,6 +47,17 @@ func ProvideTranscriber(cfg *config.Config, log *logger.Logger) (runtime.Transcr
 	return nil, fmt.Errorf("unknown interview.stt_provider %q", cfg.Interview.STTProvider)
 }
 
+// ProvideSpeechChecker runs the preflight speech check over the same transcriber as the live interview, bounded
+// by the same STT timeout.
+func ProvideSpeechChecker(transcriber runtime.Transcriber, cfg *config.Config) *runtime.SpeechChecker {
+	return runtime.NewSpeechChecker(transcriber, cfg.Interview.STTTimeout)
+}
+
+// ProvideSpeechCheckHandler serves POST /interviews/speech-check.
+func ProvideSpeechCheckHandler(checker *runtime.SpeechChecker) *handler.SpeechCheckHandler {
+	return handler.NewSpeechCheckHandler(checker)
+}
+
 // ProvideInterviewLiveEngine wires the live interview engine over the interview service, the shared
 // synthesizer and the transcriber. Its hub hears every session the service ends, so an open socket
 // reports a leave or an abandonment at once.

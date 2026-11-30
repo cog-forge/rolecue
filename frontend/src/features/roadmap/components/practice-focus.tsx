@@ -12,11 +12,14 @@ export function PracticeFocus({
   focusItemId,
   requestedFocusId,
   resumed = false,
+  inline = false,
 }: {
   profileId: string;
   focusItemId?: string | null;
   requestedFocusId?: string;
   resumed?: boolean;
+  /** One quiet line for a page that already has a summary above it, instead of a card. */
+  inline?: boolean;
 }) {
   const t = useTranslations("candidate.roadmap");
   const user = useSessionUser();
@@ -32,7 +35,11 @@ export function PracticeFocus({
     resumed && (focusItemId ?? null) !== (requestedFocusId ?? null);
   return (
     <div
-      className="space-y-2 rounded-lg border bg-muted/20 p-4 text-sm"
+      className={
+        inline
+          ? "space-y-1 text-sm text-muted-foreground"
+          : "space-y-2 rounded-lg border bg-muted/20 p-4 text-sm"
+      }
       role="status"
     >
       <p className="flex items-start gap-2 font-medium">

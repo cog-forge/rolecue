@@ -9,6 +9,8 @@ type InterviewHandlers struct {
 	Report    *InterviewReportHandler
 	Recording *InterviewRecordingHandler
 	Live      *InterviewLiveHandler
+	// SpeechCheck is the preflight "speak and see it" check over the live interview's speech-to-text engine.
+	SpeechCheck *SpeechCheckHandler
 	// Guidelines is the Admin side of the interview behavior (KAN-276): it shapes the interviewer, so it
 	// travels with the interview handlers and is routed under /admin.
 	Guidelines *AdminGuidelinesHandler
@@ -21,7 +23,8 @@ func NewInterviewHandlers(
 	report *InterviewReportHandler,
 	recording *InterviewRecordingHandler,
 	live *InterviewLiveHandler,
+	speechCheck *SpeechCheckHandler,
 	guidelines *AdminGuidelinesHandler,
 ) *InterviewHandlers {
-	return &InterviewHandlers{Sessions: sessions, History: history, Report: report, Recording: recording, Live: live, Guidelines: guidelines}
+	return &InterviewHandlers{Sessions: sessions, History: history, Report: report, Recording: recording, Live: live, SpeechCheck: speechCheck, Guidelines: guidelines}
 }

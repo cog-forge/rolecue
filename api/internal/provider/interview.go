@@ -79,7 +79,8 @@ func ProvideInterviewHandlers(
 	report *handler.InterviewReportHandler,
 	recording *handler.InterviewRecordingHandler,
 	live *handler.InterviewLiveHandler,
+	speechCheck *handler.SpeechCheckHandler,
 	guidelines *handler.AdminGuidelinesHandler,
 ) *handler.InterviewHandlers {
-	return handler.NewInterviewHandlers(sessions, history, report, recording, live, guidelines)
+	return handler.NewInterviewHandlers(sessions, history, report, recording, live, speechCheck, guidelines)
 }

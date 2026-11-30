@@ -237,6 +237,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	interviewLiveHandler := provider.ProvideInterviewLiveHandler(service15, engine, config, authService)
+	speechChecker := provider.ProvideSpeechChecker(transcriber, config)
+	speechCheckHandler := provider.ProvideSpeechCheckHandler(speechChecker)
 	repository17 := provider.ProvideAdminGuidelinesRepository(pool)
 	service16, err := provider.ProvideAdminGuidelinesService(repository17, config)
 	if err != nil {
@@ -246,7 +248,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	adminGuidelinesHandler := provider.ProvideAdminGuidelinesHandler(service16)
-	interviewHandlers := provider.ProvideInterviewHandlers(interviewHandler, interviewHistoryHandler, interviewReportHandler, interviewRecordingHandler, interviewLiveHandler, adminGuidelinesHandler)
+	interviewHandlers := provider.ProvideInterviewHandlers(interviewHandler, interviewHistoryHandler, interviewReportHandler, interviewRecordingHandler, interviewLiveHandler, speechCheckHandler, adminGuidelinesHandler)
 	repository18 := provider.ProvideAccountRepository(pool)
 	service17 := provider.ProvideAccountService(repository18, store)
 	handler := provider.ProvideAccountHandler(service17)

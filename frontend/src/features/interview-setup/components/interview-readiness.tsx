@@ -54,6 +54,7 @@ import { PracticeProgress, ResumeCallout } from "./resume-callout";
 import { RecruitmentEnvironment } from "./recruitment-environment";
 import { SetupBlockers } from "./setup-blockers";
 import { SetupHeader } from "./setup-header";
+import { SetupSummaryLine } from "./setup-summary-line";
 import { StartPanel } from "./start-panel";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -62,9 +63,7 @@ import {
   type RoomBackgroundId,
 } from "@/features/interview/components/room-backgrounds";
 
-// Step 5: the microphone check and the one real operation of setup, start or resume. The layout
-// reads summary, microphone, start on a phone; on a desktop the microphone takes the main column
-// and the summary and start panel sit beside it.
+// Step 5: review the saved setup, check the microphone, then start or resume.
 export function InterviewReadiness(params: SetupParams) {
   const t = useTranslations("candidate.setup");
   const [readiness, setReadiness] = useState<MicrophoneReadiness>("not-ready");
@@ -86,9 +85,6 @@ export function InterviewReadiness(params: SetupParams) {
     },
     [sessionUser.id],
   );
-  const tRecording = useTranslations(
-    "candidate.interviewRoom.recording.preflight",
-  );
   const microphone = <PreflightCheck onReadinessChange={onReadiness} />;
   if (params.applicationId)
     return (
@@ -99,10 +95,7 @@ export function InterviewReadiness(params: SetupParams) {
         consentGiven={consentGiven}
         microphone={
           <>
-            <PreflightCheck
-              onReadinessChange={onReadiness}
-              releaseNote={tRecording("releaseNote")}
-            />
+            <PreflightCheck onReadinessChange={onReadiness} />
             <RecordingPreflight
               onReadyChange={setCameraReady}
               onConsentChange={onConsentChange}
@@ -164,23 +157,13 @@ function Layout({
   side: ReactNode;
 }) {
   return (
-    // The microphone spans both rows; its extra height goes to the 1fr row, so the summary and
-    // the start panel stay stacked at the top of the side column instead of stretching.
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10">
-      {summary && (
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">{summary}</div>
-      )}
-      <div className="min-w-0 rounded-xl border bg-card p-5 sm:p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-        {microphone}
-      </div>
-      <div
-        className={
-          summary
-            ? "min-w-0 lg:col-start-2 lg:row-start-2"
-            : "min-w-0 lg:col-start-2 lg:row-start-1"
-        }
-      >
-        {side}
+    <div className="space-y-4 sm:space-y-5">
+      {summary}
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_clamp(18rem,36%,24rem)]">
+        <div className="min-w-0 space-y-6 rounded-2xl border bg-card p-4 sm:p-6">
+          {microphone}
+        </div>
+        <div className="contents lg:block lg:min-w-0 lg:space-y-4">{side}</div>
       </div>
     </div>
   );
@@ -253,16 +236,11 @@ function PracticeReadiness({
   });
   const header = (
     <SetupHeader
-      context={t("context")}
+      description={t("readiness.practice.description")}
       title={
         resume
           ? t("readiness.practice.resumeTitle")
           : t("readiness.practice.startTitle")
-      }
-      description={
-        resume
-          ? t("readiness.practice.resumeDescription")
-          : t("readiness.practice.startDescription")
       }
     />
   );
@@ -272,7 +250,7 @@ function PracticeReadiness({
     (profile.data !== undefined && profile.data.status !== "confirmed")
   )
     return (
-      <section className="space-y-6">
+      <section className="mx-auto w-full max-w-[60rem] space-y-5">
         {header}
         <ErrorState
           description={
@@ -309,114 +287,115 @@ function PracticeReadiness({
       </section>
     );
 
-  const editLink = (href: string, label: string) => (
-    <Link
-      href={href}
-      className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
-      aria-label={label}
-    >
-      {t("readiness.summary.edit")}
-    </Link>
-  );
-
   const summary = (
-    <section
-      aria-label={t("readiness.summary.title")}
-      className="rounded-xl border bg-card p-5"
-    >
-      <h2 className="font-semibold">{t("readiness.summary.title")}</h2>
-      <dl className="mt-3 divide-y text-sm">
-        <SummaryRow
-          label={t("readiness.summary.roleProfile")}
-          action={editLink(
-            setupHref(routes.interviews.new.setup, {
-              roleProfileId,
-              focusItemId,
-            }),
-            t("readiness.summary.changeProfile"),
-          )}
-        >
-          {profile.data ? (
-            profile.data.title
-          ) : (
-            <Skeleton className="h-5 w-40" />
-          )}
-        </SummaryRow>
-        {resume ? (
-          <SummaryRow label={t("readiness.summary.keptLabel")}>
-            {t("readiness.summary.kept")}
-          </SummaryRow>
+    <SetupSummaryLine
+      title={t("readiness.summary.title")}
+      profile={{
+        label: t("readiness.summary.roleProfile"),
+        value: profile.data ? (
+          profile.data.title
         ) : (
-          <>
-            <SummaryRow
-              label={t("readiness.summary.interviewer")}
-              action={editLink(
-                setupHref(routes.interviews.new.interviewer, {
-                  roleProfileId,
-                  focusItemId,
-                  avatarId,
-                  voiceId,
-                }),
-                t("readiness.summary.changeInterviewer"),
-              )}
-            >
-              {!view ? (
+          <Skeleton className="h-5 w-40 max-w-full" />
+        ),
+      }}
+      interviewer={
+        resume
+          ? {
+              label: t("readiness.summary.keptLabel"),
+              value: t("readiness.summary.kept"),
+            }
+          : {
+              label: t("readiness.summary.interviewer"),
+              value: !view ? (
                 setup.isError ? (
                   t("readiness.summary.avatarError")
                 ) : (
-                  <Skeleton className="h-10 w-32" />
+                  <Skeleton className="h-8 w-24" />
                 )
               ) : !view.avatar ? (
                 t("readiness.summary.notChosen")
               ) : avatar.data ? (
-                <span className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
                   <AvatarPortrait
                     avatar={avatar.data}
                     userId={user.id}
                     compact
-                    className="w-10 shrink-0 rounded-md"
+                    className="size-12 shrink-0 rounded-lg"
                   />
-                  <span className="[overflow-wrap:anywhere]">
+                  <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                     {avatar.data.name}
                   </span>
-                </span>
+                </div>
               ) : avatar.isError ? (
                 view.avatar.name
               ) : (
-                <Skeleton className="h-10 w-32" />
-              )}
-            </SummaryRow>
-            <SummaryRow label={t("readiness.summary.voice")}>
-              {!view ? (
-                setup.isError ? (
-                  t("readiness.summary.voiceError")
+                <Skeleton className="h-8 w-24" />
+              ),
+            }
+      }
+      details={
+        resume
+          ? undefined
+          : [
+              {
+                label: t("readiness.summary.voice"),
+                value: !view ? (
+                  setup.isError ? (
+                    t("readiness.summary.voiceError")
+                  ) : (
+                    <Skeleton className="h-5 w-20 max-w-full" />
+                  )
                 ) : (
-                  <Skeleton className="h-5 w-28" />
-                )
-              ) : (
-                (view.voice?.name ?? t("readiness.summary.notChosen"))
-              )}
-            </SummaryRow>
-            <SummaryRow label={t("readiness.summary.environment")}>
-              {!view ? (
-                <Skeleton className="h-5 w-24" />
-              ) : view.environment ? (
-                <RoomName id={view.environment} />
-              ) : (
-                t("readiness.summary.notChosen")
-              )}
-            </SummaryRow>
-          </>
-        )}
-      </dl>
-    </section>
+                  (view.voice?.name ?? t("readiness.summary.notChosen"))
+                ),
+              },
+              {
+                label: t("readiness.summary.environment"),
+                value: !view ? (
+                  <Skeleton className="h-5 w-20 max-w-full" />
+                ) : view.environment ? (
+                  <RoomName id={view.environment} />
+                ) : (
+                  t("readiness.summary.notChosen")
+                ),
+              },
+            ]
+      }
+      editHref={
+        resume
+          ? setupHref(routes.interviews.new.setup, {
+              roleProfileId,
+              focusItemId,
+            })
+          : setupHref(routes.interviews.new.interviewer, {
+              roleProfileId,
+              focusItemId,
+              avatarId,
+              voiceId,
+            })
+      }
+      editLabel={t("readiness.summary.edit")}
+      editAriaLabel={
+        resume
+          ? t("readiness.summary.changeProfile")
+          : t("readiness.summary.changeInterviewer")
+      }
+    >
+      <PracticeFocus
+        inline
+        profileId={roleProfileId}
+        focusItemId={resume ? resume.focusItemId : focusItemId}
+        requestedFocusId={focusItemId}
+        resumed={Boolean(resume)}
+      />
+    </SetupSummaryLine>
   );
 
   const focusReady =
     !focusItemId ||
     (roadmap.data?.generation_status === "ready" &&
       roadmap.data.items.some((item) => item.id === focusItemId));
-  const side =
+  const actions =
     !resume && !focusReady ? (
       <div className="space-y-3 rounded-xl border p-5">
         <p role="status" className="text-sm">
@@ -485,7 +464,7 @@ function PracticeReadiness({
     );
 
   return (
-    <section className="space-y-8">
+    <section className="mx-auto w-full max-w-[60rem] space-y-5">
       {header}
       <Suspense fallback={null}>
         <PaymentStatusBanner
@@ -493,13 +472,13 @@ function PracticeReadiness({
           onPaymentReturn={onPaymentReturn}
         />
       </Suspense>
-      <PracticeFocus
-        profileId={roleProfileId}
-        focusItemId={resume ? resume.focusItemId : focusItemId}
-        requestedFocusId={focusItemId}
-        resumed={Boolean(resume)}
-      />
-      <Layout summary={summary} microphone={microphone} side={side} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {summary}
+        <div className="grid min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
+          {microphone}
+        </div>
+      </div>
+      <div className="space-y-3">{actions}</div>
     </section>
   );
 }
@@ -585,30 +564,31 @@ function RecruitmentReadiness({
     );
 
   const summary = (
-    <section
-      aria-label={t("readiness.summary.title")}
-      className="rounded-xl border bg-card p-5"
-    >
-      <h2 className="font-semibold">{t("readiness.summary.title")}</h2>
-      <dl className="mt-3 divide-y text-sm">
-        <SummaryRow label={t("readiness.summary.jobPosting")}>
-          {data.job_posting_title}
-        </SummaryRow>
-        <SummaryRow label={t("readiness.summary.keptLabel")}>
-          {data.can_start_interview &&
-          (!data.interview_deadline ||
-            now < Date.parse(data.interview_deadline)) ? (
-            <CompanyInterviewer
-              userId={user.id}
-              applicationId={applicationId}
-            />
-          ) : (
-            t("readiness.summary.companyInterviewer")
-          )}
-          <CandidateApplicationStatusBadge status={data.status} />
-        </SummaryRow>
-      </dl>
-    </section>
+    <SetupSummaryLine
+      title={t("readiness.summary.title")}
+      profile={{
+        label: t("readiness.summary.jobPosting"),
+        value: data.job_posting_title,
+      }}
+      interviewer={{
+        label: t("readiness.summary.keptLabel"),
+        value: (
+          <span className="flex flex-wrap items-center gap-2">
+            {data.can_start_interview &&
+            (!data.interview_deadline ||
+              now < Date.parse(data.interview_deadline)) ? (
+              <CompanyInterviewer
+                userId={user.id}
+                applicationId={applicationId}
+              />
+            ) : (
+              t("readiness.summary.companyInterviewer")
+            )}
+            <CandidateApplicationStatusBadge status={data.status} />
+          </span>
+        ),
+      }}
+    />
   );
 
   const deadline = data.interview_deadline;
@@ -723,26 +703,6 @@ function RecruitmentReadiness({
       )}
       <Layout summary={summary} microphone={microphone} side={side} />
     </section>
-  );
-}
-
-function SummaryRow({
-  label,
-  action,
-  children,
-}: {
-  label: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-      <div className="min-w-0 space-y-1">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="font-medium [overflow-wrap:anywhere]">{children}</dd>
-      </div>
-      {action}
-    </div>
   );
 }
 
