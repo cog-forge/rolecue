@@ -128,7 +128,7 @@ describe("RoleReviewForm in Vietnamese", () => {
 });
 
 it.each(["en", "vi"] as const)(
-  "keeps the shared AI loader visible for the full confirmation request (%s)",
+  "locks the review controls until confirmation settles (%s)",
   async (locale) => {
     let finish: ((value: RoleProfile) => void) | undefined;
     const onConfirm = vi.fn(
@@ -147,26 +147,18 @@ it.each(["en", "vi"] as const)(
       />,
       { locale },
     );
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: locale === "en" ? "Confirm role" : "Xác nhận vị trí",
-      }),
-    );
+    const confirm = screen.getByRole("button", {
+      name: locale === "en" ? "Confirm role" : "Xác nhận vị trí",
+    });
+    const save = screen.getByRole("button", {
+      name: locale === "en" ? "Save review" : "Lưu bản xem lại",
+    });
+    fireEvent.click(confirm);
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
-    const status = screen
-      .getAllByRole("status")
-      .find((element) => element.querySelector(".ai-loader-circle"));
-    expect(status).toBeVisible();
-    expect(status).toHaveAttribute("aria-live", "polite");
-    expect(status).toHaveTextContent(
-      locale === "en" ? "Preparing your roadmap" : "Đang chuẩn bị lộ trình",
-    );
+    expect(confirm).toBeDisabled();
+    expect(save).toBeDisabled();
     expect(onSave).not.toHaveBeenCalled();
     finish?.(profile());
-    await waitFor(() =>
-      expect(
-        document.querySelector(".ai-loader-circle"),
-      ).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(confirm).toBeEnabled());
   },
 );

@@ -2,14 +2,18 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
+	roadmapdomain "github.com/cog-forge/rolecue/api/internal/features/roadmap/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -114,5 +118,70 @@ func TestRoleProfileWriteDeadlineFailure(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/"+uuid.NewString(), nil))
 	if service.called || w.Code != http.StatusInternalServerError {
 		t.Fatalf("called=%t status=%d", service.called, w.Code)
+	}
+}
+
+type confirmationService struct {
+	RoleProfileService
+	err error
+}
+
+func (s confirmationService) Confirm(ctx context.Context, _ uuid.UUID, _ string, id uuid.UUID) (domain.RoleProfile, error) {
+	roadmapdomain.ReportPreparationProgress(ctx, roadmapdomain.PreparingTopics)
+	if s.err != nil {
+		return domain.RoleProfile{}, s.err
+	}
+	roadmapdomain.ReportPreparationProgress(ctx, roadmapdomain.PreparingQuestions)
+	roadmapdomain.ReportPreparationProgress(ctx, roadmapdomain.PublishingRoadmap)
+	return domain.RoleProfile{ID: id, Status: domain.Confirmed}, nil
+}
+
+func TestRoleProfileConfirmationStreamsProgressAndResult(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		err    error
+		status int
+		phases []roadmapdomain.PreparationPhase
+	}{
+		{"ready", nil, http.StatusOK, []roadmapdomain.PreparationPhase{
+			roadmapdomain.PreparingTopics, roadmapdomain.PreparingQuestions, roadmapdomain.PublishingRoadmap,
+		}},
+		{"conflict", apperror.New(apperror.CodeRoadmapGenerating, "Already preparing"), http.StatusConflict,
+			[]roadmapdomain.PreparationPhase{roadmapdomain.PreparingTopics}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := NewRoleProfileHandler(confirmationService{err: tt.err}, nil)
+			r := gin.New()
+			r.POST("/:id", func(c *gin.Context) {
+				c.Set("auth.middleware.currentUser", authdomain.User{ID: uuid.New(), Role: "candidate"})
+				h.Confirm(c)
+			})
+			w := &deadlineWriter{ResponseRecorder: httptest.NewRecorder()}
+			req := httptest.NewRequest(http.MethodPost, "/"+uuid.NewString(), nil)
+			req.Header.Set("Accept", roleConfirmationStream)
+			r.ServeHTTP(w, req)
+			if w.Code != http.StatusOK || !w.Flushed || w.Header().Get("Content-Type") != roleConfirmationStream {
+				t.Fatalf("expected flushed event stream, got %d with %v", w.Code, w.Header())
+			}
+			frames := strings.Split(strings.TrimSpace(w.Body.String()), "\n\n")
+			if len(frames) != len(tt.phases)+1 {
+				t.Fatalf("unexpected frames: %v", frames)
+			}
+			for i, frame := range frames {
+				var event roleConfirmationEvent
+				if err := json.Unmarshal([]byte(strings.TrimPrefix(frame, "data: ")), &event); err != nil {
+					t.Fatal(err)
+				}
+				if i < len(tt.phases) {
+					if event.Phase != tt.phases[i] || event.Result != nil {
+						t.Fatalf("frame %d: %s", i, frame)
+					}
+					continue
+				}
+				if event.Status != tt.status || event.Result == nil || event.Result.Success != (tt.err == nil) {
+					t.Fatalf("unexpected final frame: %s", frame)
+				}
+			}
+		})
 	}
 }

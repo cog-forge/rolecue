@@ -77,14 +77,6 @@ export async function saveRoleProfile(id: string, review: RoleReview) {
   );
   return profileEnvelopeSchema.parse(response.data).data;
 }
-export async function confirmRoleProfile(id: string) {
-  const response = await apiClient.post<unknown>(
-    `${path(id)}/confirm`,
-    {},
-    { timeout: 210_000 },
-  );
-  return profileEnvelopeSchema.parse(response.data).data;
-}
 export async function analyzeRoleProfile(id: string, signal?: AbortSignal) {
   const response = await apiClient.post<unknown>(
     `${path(id)}/analyze`,
