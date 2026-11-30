@@ -11955,6 +11955,9 @@ const docTemplate = `{
                 "application_id": {
                     "type": "string"
                 },
+                "candidate_name": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -11964,7 +11967,17 @@ const docTemplate = `{
                 "interview_id": {
                     "type": "string"
                 },
+                "job_posting_title": {
+                    "type": "string"
+                },
+                "recruiter_email": {
+                    "type": "string"
+                },
                 "recruiter_id": {
+                    "type": "string"
+                },
+                "recruiter_name": {
+                    "description": "Display names for the ids above. Each is null once the account, application or posting no longer\nexists, because the audit keeps the ids after the data is erased.",
                     "type": "string"
                 }
             }
