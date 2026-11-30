@@ -21,6 +21,7 @@ import { getBrowserCapabilities } from "@/features/interview/audio/browser-capab
 import type { MicrophoneSnapshot } from "@/features/interview/audio/microphone-capture";
 import { useMicrophone } from "@/features/interview/audio/use-microphone";
 import { microphoneMessage } from "../lib/microphone-messages";
+import { useMicrophoneGranted } from "../lib/use-microphone-granted";
 import { useSpeechTest } from "../lib/use-speech-test";
 import { MorphButton, type MorphPhase } from "./morph-button";
 
@@ -46,8 +47,8 @@ export type MicrophoneReadiness = MicrophoneSnapshot["readiness"];
 
 // The whole readiness check in one card: the microphone, then a real speech test that sends a few
 // seconds to the same speech-to-text engine the interview uses. onReadinessChange tells the start
-// panel whether the microphone is live right now; Start needs it to be "ready" at the moment it is
-// pressed. The speech test is advice, never a gate: a speech service that is down must not stop practice.
+// panel whether the microphone is usable; Start needs "ready", which the browser's permission is
+// enough for. The speech test is advice, never a gate: a speech service that is down must not stop practice.
 export function PreflightCheck({
   onReadinessChange,
 }: {
@@ -57,9 +58,17 @@ export function PreflightCheck({
   const microphone = useMicrophone();
   const state = microphone.snapshot;
   const speech = useSpeechTest(state.stream);
+  // Start needs the browser's permission, not a live check: once the microphone is allowed, stopping or
+  // muting the check leaves Start available, because the interview room opens its own capture. A real
+  // fault (error, interrupted) still blocks, and so does a denied permission.
+  const granted = useMicrophoneGranted(state.stream !== null);
+  const startReadiness: MicrophoneReadiness =
+    granted && (state.readiness === "not-ready" || state.readiness === "muted")
+      ? "ready"
+      : state.readiness;
   useEffect(() => {
-    onReadinessChange?.(state.readiness);
-  }, [onReadinessChange, state.readiness]);
+    onReadinessChange?.(startReadiness);
+  }, [onReadinessChange, startReadiness]);
   const inputId = useId();
   const helpId = useId();
   // What the browser lacks is read once, in the browser; the server render shows no warning. A string
