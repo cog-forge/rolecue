@@ -3,10 +3,12 @@ import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowRight, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -43,6 +45,11 @@ export function RoleProfileDetail({ id }: { id: string }) {
   const roleError = useRoleError();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
+  const [openingRoadmap, openRoadmap] = useTransition();
+  const focusWaitingHeading = useCallback((node: HTMLHeadingElement | null) => {
+    node?.focus();
+  }, []);
   const key = roleProfileKeys.detail(user.id, id);
   const query = useQuery({
     queryKey: key,
@@ -74,6 +81,8 @@ export function RoleProfileDetail({ id }: { id: string }) {
     },
   });
   const busy = review.isPending || prepare.isPending;
+  const waitingForRoadmap =
+    (review.isPending && review.variables.kind === "confirm") || openingRoadmap;
   const profile = query.data;
   const error = review.error ?? prepare.error;
   const staleReview =
@@ -113,8 +122,12 @@ export function RoleProfileDetail({ id }: { id: string }) {
   const reviewing = profile.status === "review";
   const analysis = profile.status === "draft" || profile.status === "analyzing";
   const running = profile.status === "analyzing";
-  return (
-    <section className="mx-auto w-full max-w-6xl space-y-8">
+  // Keep the review mounted so a failed confirmation can restore the candidate’s edits.
+  const details = (
+    <section
+      hidden={waitingForRoadmap}
+      className="mx-auto w-full max-w-6xl space-y-8"
+    >
       <header className="space-y-4">
         <Link
           href={routes.roleProfiles.root}
@@ -182,10 +195,16 @@ export function RoleProfileDetail({ id }: { id: string }) {
             })
           }
           onConfirm={(values) =>
-            review.mutateAsync({
-              kind: "confirm",
-              review: values,
-            })
+            review.mutateAsync(
+              { kind: "confirm", review: values },
+              {
+                onSuccess: () => {
+                  openRoadmap(() =>
+                    router.push(routes.roleProfiles.roadmap(id)),
+                  );
+                },
+              },
+            )
           }
         />
       ) : analysis ? (
@@ -239,5 +258,36 @@ export function RoleProfileDetail({ id }: { id: string }) {
       </Accordion>
       <OriginalRoleDocument profile={profile} />
     </section>
+  );
+  return (
+    <>
+      {details}
+      {waitingForRoadmap && (
+        <section className="grid min-h-[calc(100svh-9rem)] place-items-center py-8 md:min-h-[calc(100svh-10rem)]">
+          <div role="status" className="flex flex-col items-center text-center">
+            <div
+              aria-hidden="true"
+              className="relative grid size-24 place-items-center rounded-full bg-rolecue-brand/5"
+            >
+              <span className="absolute inset-0 rounded-full border-2 border-rolecue-brand/15 border-t-rolecue-brand motion-safe:animate-spin motion-safe:[animation-duration:1.2s]" />
+              <Sparkles
+                className="size-8 text-rolecue-brand"
+                strokeWidth={1.5}
+              />
+            </div>
+            <h1
+              ref={focusWaitingHeading}
+              tabIndex={-1}
+              className="mt-8 text-3xl font-semibold tracking-tight text-balance outline-none sm:text-4xl"
+            >
+              {roadmapT("preparingTitle")}
+            </h1>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-pretty text-muted-foreground">
+              {roadmapT("confirmingDescription")}
+            </p>
+          </div>
+        </section>
+      )}
+    </>
   );
 }

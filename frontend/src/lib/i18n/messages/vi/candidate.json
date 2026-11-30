@@ -939,15 +939,13 @@
       "noteCounter": "{count} / 2.000",
       "confirmNote": "Xác nhận sẽ chuẩn bị và lưu nội dung phỏng vấn cho vị trí này.",
       "status": {
-        "confirming": "Đang chuẩn bị nội dung phỏng vấn…",
         "saving": "Đang lưu bản xem lại của bạn…",
         "unsaved": "Bạn có thay đổi chưa lưu.",
         "saved": "Bản xem lại mới nhất của bạn đã được lưu."
       },
       "save": "Lưu bản xem lại",
       "saveBusy": "Đang lưu…",
-      "confirm": "Xác nhận vị trí",
-      "confirmBusy": "Đang xác nhận…"
+      "confirm": "Xác nhận vị trí"
     },
     "requirement": {
       "legend": "Yêu cầu kỹ thuật {number}",
@@ -1801,7 +1799,7 @@
     "rules": "Mỗi chủ đề cần {count} câu hỏi khác nhau và điểm trung bình từ {threshold}. Mỗi câu chỉ lấy kết quả trả lời mới nhất. Chưa đủ câu thì điểm chỉ là tạm thời. Kết quả mới có thể làm giảm điểm và đưa chủ đề đã đạt về trạng thái đang luyện. Câu đã hỏi nhưng chưa trả lời tính 0; câu chưa hỏi hoặc không chấm được không tính.",
     "preparingTitle": "Đang chuẩn bị lộ trình",
     "preparingDescription": "Hệ thống đang chuẩn bị các chủ đề và câu hỏi luyện tập. Quá trình có thể mất vài phút. Bạn có thể giữ trang này mở.",
-    "confirmingDescription": "Hệ thống đang lưu yêu cầu và chuẩn bị lộ trình cùng câu hỏi luyện tập. Quá trình có thể mất vài phút; bạn vui lòng giữ trang này mở.",
+    "confirmingDescription": "Hệ thống đang tạo các chủ đề và câu hỏi luyện tập dựa trên yêu cầu của vị trí. Quá trình có thể mất vài phút. Hãy giữ trang này mở.",
     "stalledTitle": "Lộ trình đang mất nhiều thời gian hơn",
     "stalledDescription": "Đã dừng kiểm tra tự động sau 5 phút. Bạn có thể thử chuẩn bị lại.",
     "failedTitle": "Chưa chuẩn bị được lộ trình",

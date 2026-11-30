@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { roadmapFixture } from "../fixtures/roadmap";
 
 const id = "22222222-2222-4222-8222-222222222222";
 const uploadId = "33333333-3333-4333-8333-333333333333";
@@ -166,6 +167,9 @@ async function mockRoleProfileApi(page: Page, initial: Profile | null) {
       return ok(state.profile);
     }
     if (!state.profile) return fail(404, "NOT_FOUND", "Role Profile not found");
+    if (path === `/role-profiles/${id}/roadmap` && method === "GET") {
+      return ok(roadmapFixture({ practice_started: false }));
+    }
     if (path.endsWith("/document"))
       return ok({
         URL: "https://storage.example.test/original.pdf",
@@ -245,7 +249,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   expect(api.errors).toEqual([]);
 });
 
-test("review edits are saved before confirmation, and confirmation waits for the backend", async ({
+test("confirmation saves review edits and opens the roadmap when it is ready", async ({
   page,
 }) => {
   const api = await mockRoleProfileApi(page, roleProfile());
@@ -306,22 +310,21 @@ test("review edits are saved before confirmation, and confirmation waits for the
     .fill("Focus on caching and concurrency");
 
   await page.getByRole("button", { name: "Confirm role" }).click();
-  await expect(
-    page.getByText("Preparing interview content…", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Your role review is saved." }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("status").filter({ has: page.locator(".ai-loader-circle") }),
-  ).toContainText("Preparing your roadmap");
-  await expect(
-    page.getByRole("status").filter({ has: page.locator(".ai-loader-circle") }),
-  ).toBeVisible();
+  const waitingHeading = page.getByRole("heading", {
+    name: "Preparing your roadmap",
+  });
+  await expect(waitingHeading).toBeFocused();
+  await expect(page.getByRole("button", { name: "Confirm role" })).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));
   confirmation.open();
+  await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}/roadmap$`));
   await expect(
-    page.getByRole("heading", { name: "Your role review is saved." }),
+    page.getByRole("heading", { name: "Interview practice roadmap" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "View topic: Go concurrency" }),
+  ).toBeVisible();
+  await expect(waitingHeading).toBeHidden();
 
   expect(api.calls).toEqual([
     `PUT /role-profiles/${id}`,
@@ -346,7 +349,11 @@ test("review edits are saved before confirmation, and confirmation waits for the
       },
     ],
   });
-  // Candidates never see or approve the generated question bank.
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Your role review is saved." }),
+  ).toBeVisible();
+  // The generated question bank is private to the application.
   await expect(page.getByText(/question|blueprint/i)).toHaveCount(0);
   await expect(page.getByLabel("Proficiency for Docker")).toHaveText(
     "Proficient",

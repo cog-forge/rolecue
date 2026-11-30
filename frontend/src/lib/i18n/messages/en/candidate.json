@@ -939,15 +939,13 @@
       "noteCounter": "{count} / 2,000",
       "confirmNote": "Confirmation prepares and saves interview content for this role.",
       "status": {
-        "confirming": "Preparing interview content…",
         "saving": "Saving your review…",
         "unsaved": "You have unsaved changes.",
         "saved": "Your latest review is saved."
       },
       "save": "Save review",
       "saveBusy": "Saving…",
-      "confirm": "Confirm role",
-      "confirmBusy": "Confirming…"
+      "confirm": "Confirm role"
     },
     "requirement": {
       "legend": "Technical requirement {number}",
@@ -1801,7 +1799,7 @@
     "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. Scores with fewer questions are provisional. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
     "preparingTitle": "Preparing your roadmap",
     "preparingDescription": "We are preparing topics and practice questions together. This can take a few minutes. You can keep this page open.",
-    "confirmingDescription": "We are saving your requirements and preparing your roadmap and practice questions. This can take a few minutes; please keep this page open.",
+    "confirmingDescription": "We're turning your requirements into learning topics and practice questions. This can take a few minutes. Keep this page open while we finish.",
     "stalledTitle": "Preparation is taking longer",
     "stalledDescription": "Automatic checks have stopped after five minutes. You can retry preparation now.",
     "failedTitle": "Your roadmap is not ready",
