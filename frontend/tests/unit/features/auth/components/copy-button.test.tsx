@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CopyButton } from "@/features/auth/components/copy-button";
@@ -24,9 +24,9 @@ describe("copy button", () => {
       ),
     );
     expect(writeText).toHaveBeenCalledWith("JBSWY3DP");
-    expect(document.querySelector(".t-icon-swap")).toHaveAttribute(
+    expect(document.querySelector('[data-slot="copy-icon"]')).toHaveAttribute(
       "data-state",
-      "b",
+      "copied",
     );
   });
 
@@ -41,9 +41,31 @@ describe("copy button", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(/copy it manually/),
     );
-    expect(document.querySelector(".t-icon-swap")).toHaveAttribute(
+    expect(document.querySelector('[data-slot="copy-icon"]')).toHaveAttribute(
       "data-state",
-      "a",
+      "failed",
+    );
+  });
+
+  it("keeps the latest clipboard result when an earlier attempt finishes later", async () => {
+    const first = Promise.withResolvers<void>();
+    const writeText = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(undefined);
+    clipboard(writeText);
+    renderWithIntl(<CopyButton value="codes" label="Copy codes" />);
+    const button = screen.getByRole("button", { name: "Copy codes" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Copied to clipboard.",
+      ),
+    );
+    await act(async () => first.reject(new Error("denied")));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Copied to clipboard.",
     );
   });
 });
