@@ -1,4 +1,5 @@
 "use client";
+import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -13,7 +14,6 @@ import {
   Copy,
   FileSearch,
   LockKeyhole,
-  Plus,
   Search,
   Trash2,
 } from "lucide-react";
@@ -36,7 +36,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
-import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -237,14 +237,11 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
         }
         actions={
           !selected && (
-            <Button
-              className={pillClass}
+            <CreateButton
+              label={t("create")}
               onClick={() => open("new")}
               disabled={action.isPending}
-            >
-              <Plus aria-hidden className="size-4" />
-              {t("create")}
-            </Button>
+            />
           )
         }
       />

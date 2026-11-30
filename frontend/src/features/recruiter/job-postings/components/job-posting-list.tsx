@@ -1,4 +1,5 @@
 "use client";
+import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -17,7 +18,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -141,12 +142,10 @@ export function JobPostingList() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button asChild className={pillClass}>
-            <Link href={routes.recruiter.jobPostingNew}>
-              <Plus aria-hidden />
-              {t("create")}
-            </Link>
-          </Button>
+          <CreateButton
+            href={routes.recruiter.jobPostingNew}
+            label={t("create")}
+          />
         }
       />
 
@@ -231,9 +230,11 @@ export function JobPostingList() {
               <p className="mt-2 text-sm text-muted-foreground">
                 {t("empty.hint")}
               </p>
-              <Button asChild className={cn("mt-4", pillClass)}>
-                <Link href={routes.recruiter.jobPostingNew}>{t("create")}</Link>
-              </Button>
+              <CreateButton
+                href={routes.recruiter.jobPostingNew}
+                label={t("create")}
+                className="mt-4"
+              />
             </>
           )}
         </EmptyState>
