@@ -844,6 +844,7 @@
       "heading": "Hồ sơ vị trí",
       "description": "Lưu giữ các hồ sơ vị trí của bạn, xem lại yêu cầu và tiếp tục từ chỗ bạn đã dừng. Hồ sơ vị trí của bạn luôn được giữ riêng tư.",
       "add": "Thêm hồ sơ vị trí",
+      "summary": "{total} hồ sơ vị trí",
       "loading": "Đang tải hồ sơ vị trí",
       "retry": "Thử lại",
       "tableLabel": "Hồ sơ vị trí",

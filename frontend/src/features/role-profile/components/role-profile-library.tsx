@@ -1,5 +1,7 @@
 "use client";
 
+import { ShakeButton } from "@/components/ui/shake-button";
+import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { ErrorState } from "@/components/ui/error-state";
@@ -8,18 +10,13 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { FileText, Trash2 } from "lucide-react";
+import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
-  ArrowUpRight,
-  FileText,
-  LoaderCircle,
-  Plus,
-  Trash2,
-} from "lucide-react";
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/data-table/data-table";
-import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+  DataPanel,
+  PanelPagination,
+  PanelTable,
+} from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -79,23 +76,17 @@ export function RoleProfileLibrary() {
       id: "role",
       header: t("library.columns.role"),
       // TableCell defaults to nowrap; a long title must wrap instead of widening the table.
-      className: "px-5 py-4 whitespace-normal",
+      className: "whitespace-normal",
       cell: (profile) => (
         <Link
           href={routes.roleProfiles.detail(profile.id)}
           title={profile.title}
-          className="group flex min-h-11 flex-col justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="group flex min-h-11 max-w-96 flex-col justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <span className="flex items-center gap-2 font-semibold group-hover:underline group-hover:underline-offset-4">
-            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
-              {profile.title}
-            </span>
-            <ArrowUpRight
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
+          <span className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4">
+            {profile.title}
           </span>
-          <span className="mt-1 text-sm text-muted-foreground">
+          <span className="mt-0.5 text-xs text-muted-foreground">
             {profile.seniorityLevel
               ? seniorityLabel(labels, profile.seniorityLevel)
               : t("library.seniorityToReview")}
@@ -106,40 +97,16 @@ export function RoleProfileLibrary() {
     {
       id: "status",
       header: t("library.columns.status"),
-      className: "w-44 px-5 py-4 align-middle",
       cell: (profile) => <RoleProfileStatus status={profile.status} />,
     },
     {
       id: "created",
       header: t("library.columns.created"),
-      className: "w-36 px-5 py-4 align-middle",
+      className: "text-xs text-muted-foreground tabular-nums",
       cell: (profile) => (
-        <time
-          dateTime={profile.createdAt}
-          className="text-xs text-muted-foreground"
-        >
+        <time dateTime={profile.createdAt}>
           {fmt.date(profile.createdAt, "dayMonthYear")}
         </time>
-      ),
-    },
-    {
-      id: "actions",
-      header: t("library.columns.actions"),
-      className: "w-16 px-5 py-4 align-middle",
-      cell: (profile) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 text-muted-foreground hover:text-destructive"
-          aria-label={t("library.deleteLabel", { title: profile.title })}
-          onClick={(event) => {
-            deleteTrigger.current = event.currentTarget;
-            remove.reset();
-            setSelected(profile);
-          }}
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
       ),
     },
   ];
@@ -157,11 +124,11 @@ export function RoleProfileLibrary() {
             {t("library.description")}
           </p>
         </div>
-        <Button asChild className="h-auto min-h-11 py-2 whitespace-normal">
-          <Link href={routes.roleProfiles.new} ref={createLink}>
-            <Plus aria-hidden="true" /> {t("library.add")}
-          </Link>
-        </Button>
+        <CreateButton
+          href={routes.roleProfiles.new}
+          linkRef={createLink}
+          label={t("library.add")}
+        />
       </header>
       {query.isPending ? (
         <TableSkeleton label={t("library.loading")} />
@@ -184,26 +151,49 @@ export function RoleProfileLibrary() {
           }}
         />
       ) : (
-        <>
-          <DataTable
+        <DataPanel
+          icon={FileText}
+          summary={t("library.summary", {
+            total: query.data.pagination.total,
+          })}
+          footer={
+            query.data.pagination.total > ROLE_PROFILES_PAGE_SIZE && (
+              <PanelPagination
+                page={offset / ROLE_PROFILES_PAGE_SIZE + 1}
+                pageSize={ROLE_PROFILES_PAGE_SIZE}
+                total={query.data.pagination.total}
+                disabled={query.isFetching}
+                label={t("library.pagesLabel")}
+                onPageChange={(page) =>
+                  setOffset((page - 1) * ROLE_PROFILES_PAGE_SIZE)
+                }
+              />
+            )
+          }
+        >
+          <PanelTable
             rows={query.data.items}
             columns={columns}
             getRowId={(profile) => profile.id}
             label={t("library.tableLabel")}
+            rowActionLabel={t("library.columns.actions")}
+            rowAction={(profile) => (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                aria-label={t("library.deleteLabel", { title: profile.title })}
+                onClick={(event) => {
+                  deleteTrigger.current = event.currentTarget;
+                  remove.reset();
+                  setSelected(profile);
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            )}
           />
-          {query.data.pagination.total > ROLE_PROFILES_PAGE_SIZE && (
-            <DataTablePagination
-              offset={offset}
-              pageSize={ROLE_PROFILES_PAGE_SIZE}
-              total={query.data.pagination.total}
-              disabled={query.isFetching}
-              label={t("library.pagesLabel")}
-              onPageChange={(page) =>
-                setOffset((page - 1) * ROLE_PROFILES_PAGE_SIZE)
-              }
-            />
-          )}
-        </>
+        </DataPanel>
       )}
       <Dialog
         open={Boolean(selected)}
@@ -242,24 +232,17 @@ export function RoleProfileLibrary() {
             >
               {t("library.delete.keep")}
             </Button>
-            <Button
-              variant="destructive"
-              className="h-auto min-h-11 py-2 whitespace-normal"
+            <ShakeButton
+              label={
+                remove.isPending
+                  ? t("library.delete.pending")
+                  : t("library.delete.confirm")
+              }
               disabled={remove.isPending}
               onClick={() => {
                 if (selected) remove.mutate(selected.id);
               }}
-            >
-              {remove.isPending && (
-                <LoaderCircle
-                  className="motion-safe:animate-spin"
-                  aria-hidden="true"
-                />
-              )}
-              {remove.isPending
-                ? t("library.delete.pending")
-                : t("library.delete.confirm")}
-            </Button>
+            />
           </DialogFooter>
         </DialogContent>
       </Dialog>

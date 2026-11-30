@@ -844,6 +844,7 @@
       "heading": "Role Profiles",
       "description": "Keep your Role Profiles, review their requirements, and pick up where you left off. Your Role Profiles stay private.",
       "add": "Add Role Profile",
+      "summary": "{total, plural, one {# Role Profile} other {# Role Profiles}}",
       "loading": "Loading Role Profiles",
       "retry": "Try again",
       "tableLabel": "Role Profiles",

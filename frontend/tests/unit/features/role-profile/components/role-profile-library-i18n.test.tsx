@@ -77,7 +77,7 @@ describe("RoleProfileLibrary in Vietnamese", () => {
       screen.getByRole("link", { name: "Thêm hồ sơ vị trí" }),
     ).toBeInTheDocument();
     const table = await screen.findByRole("table", { name: "Hồ sơ vị trí" });
-    for (const header of ["Vị trí", "Trạng thái", "Ngày tạo", "Thao tác"])
+    for (const header of ["Vị trí", "Trạng thái", "Ngày tạo"])
       expect(
         within(table).getByRole("columnheader", { name: header }),
       ).toBeInTheDocument();
