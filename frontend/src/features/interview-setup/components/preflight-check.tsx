@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { Mic, MicOff } from "lucide-react";
+import {
+  AudioLines,
+  Mic,
+  MicOff,
+  RefreshCw,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -15,24 +21,33 @@ import { getBrowserCapabilities } from "@/features/interview/audio/browser-capab
 import type { MicrophoneSnapshot } from "@/features/interview/audio/microphone-capture";
 import { useMicrophone } from "@/features/interview/audio/use-microphone";
 import { microphoneMessage } from "../lib/microphone-messages";
+import { useSpeechTest } from "../lib/use-speech-test";
+import { MorphButton, type MorphPhase } from "./morph-button";
 
-// Order of the capability list, as getBrowserCapabilities() returns it.
-const capabilityNames = [
+// What the interview cannot run without. Camera and Web Audio are not needed to answer, so a browser
+// lacking them is not warned about.
+const requiredCapabilities = [
   "microphone",
-  "camera",
   "mediaRecorder",
-  "webAudio",
   "webGL",
   "online",
 ] as const satisfies readonly (keyof ReturnType<
   typeof getBrowserCapabilities
 >)[];
 
+const subscribeNothing = () => () => {};
+
+function missingCapabilities() {
+  const found = getBrowserCapabilities();
+  return requiredCapabilities.filter((name) => !found[name]);
+}
+
 export type MicrophoneReadiness = MicrophoneSnapshot["readiness"];
 
-// onReadinessChange tells the start panel whether the microphone is live right now; Start needs it
-// to be "ready" at the moment it is pressed.
-// releaseNote replaces the closing note when the page also checks the camera (recruitment).
+// The whole readiness check in one card: the microphone, then a real speech test that sends a few
+// seconds to the same speech-to-text engine the interview uses. onReadinessChange tells the start
+// panel whether the microphone is live right now; Start needs it to be "ready" at the moment it is
+// pressed. The speech test is advice, never a gate: a speech service that is down must not stop practice.
 export function PreflightCheck({
   onReadinessChange,
   releaseNote,
@@ -43,14 +58,21 @@ export function PreflightCheck({
   const t = useTranslations("candidate.setup.preflight");
   const microphone = useMicrophone();
   const state = microphone.snapshot;
+  const speech = useSpeechTest(state.stream);
   useEffect(() => {
     onReadinessChange?.(state.readiness);
   }, [onReadinessChange, state.readiness]);
   const inputId = useId();
   const helpId = useId();
-  const [capabilities, setCapabilities] = useState<ReturnType<
-    typeof getBrowserCapabilities
-  > | null>(null);
+  // What the browser lacks is read once, in the browser; the server render shows no warning. A string
+  // keeps the snapshot stable, and the cache stops the WebGL probe from running on every level update.
+  const probed = useRef<string | null>(null);
+  const missingKey = useSyncExternalStore(
+    subscribeNothing,
+    () => (probed.current ??= missingCapabilities().join(",")),
+    () => "",
+  );
+  const missing = missingKey ? missingKey.split(",") : [];
   const status =
     state.status === "requesting"
       ? t("status.requesting")
@@ -72,222 +94,266 @@ export function PreflightCheck({
         ? t("activity.silent")
         : state.activity === "unavailable"
           ? t("activity.unavailable")
-          : t("activity.inactive");
+          : null;
   const selectedMissing =
     state.selectedDeviceId !== "default" &&
     !state.devices.some((d) => d.deviceId === state.selectedDeviceId);
+  const failedSpeech =
+    speech.state === "no_speech" ||
+    speech.state === "unavailable" ||
+    speech.state === "error";
+  const speechPhase: MorphPhase =
+    speech.state === "listening" || speech.state === "checking"
+      ? "busy"
+      : speech.state === "ok"
+        ? "done"
+        : failedSpeech
+          ? "error"
+          : "idle";
+  const speechMessage =
+    speech.state === "listening"
+      ? t("speech.listening")
+      : speech.state === "checking"
+        ? t("speech.checking")
+        : speech.state === "ok"
+          ? t("speech.heard", { text: speech.text ?? "" })
+          : speech.state === "no_speech"
+            ? t("speech.noSpeech")
+            : speech.state === "unavailable"
+              ? t("speech.unavailable")
+              : speech.state === "error"
+                ? t("speech.error")
+                : t("speech.hint");
+  const testButton = !(state.stream && state.readiness !== "interrupted");
 
   return (
-    <div className="max-w-2xl space-y-8">
-      <section aria-labelledby={`${inputId}-heading`} className="space-y-5">
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg border p-2.5" aria-hidden="true">
-            {state.muted ? (
-              <MicOff className="size-5" />
-            ) : (
-              <Mic className="size-5" />
-            )}
-          </div>
-          <div className="space-y-1">
-            <h2 id={`${inputId}-heading`} className="font-semibold">
-              {t("title")}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t("intro")}</p>
-          </div>
-        </div>
+    <section
+      aria-labelledby={`${inputId}-heading`}
+      className="flex min-w-0 flex-col gap-3.5"
+    >
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rolecue-hero-surface/70 text-rolecue-brand">
+          <Mic aria-hidden="true" className="size-5" />
+        </span>
+        <h2
+          id={`${inputId}-heading`}
+          className="text-lg font-semibold tracking-tight"
+        >
+          {t("title")}
+        </h2>
+      </div>
 
-        <div className="space-y-2">
-          <label htmlFor={inputId} className="text-sm font-medium">
-            {t("inputLabel")}
-          </label>
-          <Select
-            value={state.selectedDeviceId}
-            onValueChange={(id) => {
-              void microphone.selectDevice(id);
-            }}
-            disabled={state.requestPending}
+      <div className="space-y-1.5">
+        <label htmlFor={inputId} className="text-sm font-medium">
+          {t("inputLabel")}
+        </label>
+        <Select
+          value={state.selectedDeviceId}
+          onValueChange={(id) => {
+            void microphone.selectDevice(id);
+          }}
+          disabled={state.requestPending}
+        >
+          <SelectTrigger
+            id={inputId}
+            aria-describedby={helpId}
+            className="w-full min-w-0 data-[size=default]:h-11"
           >
-            <SelectTrigger
-              id={inputId}
-              aria-describedby={helpId}
-              className="h-11 w-full min-w-0"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="default">{t("systemDefault")}</SelectItem>
-              {selectedMissing && (
-                <SelectItem value={state.selectedDeviceId} disabled>
-                  {t("selectedMissing")}
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="default">{t("systemDefault")}</SelectItem>
+            {selectedMissing && (
+              <SelectItem value={state.selectedDeviceId} disabled>
+                {t("selectedMissing")}
+              </SelectItem>
+            )}
+            {state.devices
+              .filter((d) => d.deviceId !== "default")
+              .map((device) => (
+                <SelectItem key={device.deviceId} value={device.deviceId}>
+                  {device.label}
                 </SelectItem>
-              )}
-              {state.devices
-                .filter((d) => d.deviceId !== "default")
-                .map((device) => (
-                  <SelectItem key={device.deviceId} value={device.deviceId}>
-                    {device.label}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          <p id={helpId} className="text-xs text-muted-foreground">
-            {state.actualDeviceLabel
-              ? t("currentInput", { label: state.actualDeviceLabel })
-              : t("inputsHint")}
-          </p>
-        </div>
+              ))}
+          </SelectContent>
+        </Select>
+        <p
+          id={helpId}
+          className="text-xs leading-relaxed text-muted-foreground"
+        >
+          {state.actualDeviceLabel
+            ? t("currentInput", { label: state.actualDeviceLabel })
+            : t("inputsHint")}
+        </p>
+      </div>
 
-        <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
-          <p role="status" className="text-sm font-medium">
+      <div className="space-y-2 rounded-xl bg-rolecue-hero-surface/40 px-3 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p
+            role="status"
+            className="flex items-center gap-2 text-sm font-medium"
+          >
+            {state.muted ? (
+              <MicOff aria-hidden="true" className="size-4" />
+            ) : (
+              <Mic aria-hidden="true" className="size-4" />
+            )}
             {status}
           </p>
-          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>{t("inputLevel")}</span>
-            <span>{activity}</span>
-          </div>
-          <meter
-            aria-label={t("meterLabel")}
-            min={0}
-            max={1}
-            value={state.level}
-            className="block h-3 w-full"
-          />
-          <p className="text-xs text-muted-foreground">{t("quietNote")}</p>
+          {state.stream && activity && (
+            <span className="text-xs text-muted-foreground">{activity}</span>
+          )}
         </div>
+        <meter
+          aria-label={t("meterLabel")}
+          min={0}
+          max={1}
+          value={state.level}
+          className="block h-2 w-full"
+        />
+      </div>
 
-        {state.error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
-          >
-            {microphoneMessage(state.error.message, t)}
-          </p>
-        )}
-        {state.readiness === "interrupted" && (
-          <p className="text-sm text-muted-foreground">{t("interrupted")}</p>
-        )}
-        {state.requestPending && state.status === "stopped" && (
+      {state.error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+        >
+          {microphoneMessage(state.error.message, t)}
+        </p>
+      )}
+      {state.readiness === "interrupted" && (
+        <p className="text-sm text-muted-foreground">{t("interrupted")}</p>
+      )}
+      {state.requestPending && state.status === "stopped" && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("cancelled")}
+        </p>
+      )}
+      {state.deviceWarning && (
+        <div className="space-y-2">
           <p role="status" className="text-sm text-muted-foreground">
-            {t("cancelled")}
+            {microphoneMessage(state.deviceWarning, t)}
           </p>
-        )}
-        {state.deviceWarning && (
-          <div className="space-y-2">
-            <p role="status" className="text-sm text-muted-foreground">
-              {microphoneMessage(state.deviceWarning, t)}
-            </p>
-            <Button
-              className="h-auto min-h-11 whitespace-normal py-2"
-              variant="outline"
-              onClick={() => {
-                void microphone.refreshDevices();
-              }}
-            >
-              {t("refreshInputs")}
-            </Button>
-          </div>
-        )}
-        {state.analysisWarning && (
-          <div className="space-y-2">
-            <p role="status" className="text-sm text-muted-foreground">
-              {microphoneMessage(state.analysisWarning, t)}
-            </p>
-            <Button
-              className="h-auto min-h-11 whitespace-normal py-2"
-              variant="outline"
-              onClick={microphone.retryAnalysis}
-            >
-              {t("retryAudio")}
-            </Button>
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2">
           <Button
             className="h-auto min-h-11 whitespace-normal py-2"
-            disabled={
-              state.requestPending ||
-              (state.stream !== null && state.readiness !== "interrupted")
+            variant="outline"
+            onClick={() => {
+              void microphone.refreshDevices();
+            }}
+          >
+            {t("refreshInputs")}
+          </Button>
+        </div>
+      )}
+      {state.analysisWarning && (
+        <div className="space-y-2">
+          <p role="status" className="text-sm text-muted-foreground">
+            {microphoneMessage(state.analysisWarning, t)}
+          </p>
+          <Button
+            className="h-auto min-h-11 whitespace-normal py-2"
+            variant="outline"
+            onClick={microphone.retryAnalysis}
+          >
+            {t("retryAudio")}
+          </Button>
+        </div>
+      )}
+
+      <div className="mt-auto flex flex-wrap gap-2">
+        {testButton && (
+          <MorphButton
+            variant="outline"
+            className="min-w-0 flex-1"
+            icon={
+              state.error || state.readiness === "interrupted" ? RefreshCw : Mic
             }
+            label={
+              state.error || state.readiness === "interrupted"
+                ? t("button.retry")
+                : t("button.test")
+            }
+            busyLabel={t("button.checking")}
+            phase={state.status === "requesting" ? "busy" : "idle"}
+            disabled={state.requestPending && state.status !== "requesting"}
             onClick={() => {
               void (state.error || state.stream
                 ? microphone.retry()
                 : microphone.start());
             }}
-          >
-            {state.status === "requesting"
-              ? t("button.checking")
-              : state.error || state.readiness === "interrupted"
-                ? t("button.retry")
-                : t("button.test")}
-          </Button>
-          {state.stream && (
-            <>
-              <Button
-                className="h-auto min-h-11 whitespace-normal py-2"
-                variant="outline"
-                aria-pressed={state.muted}
-                onClick={() => microphone.setMuted(!state.muted)}
-              >
-                {state.muted ? t("button.unmute") : t("button.mute")}
-              </Button>
-              <Button
-                className="h-auto min-h-11 whitespace-normal py-2"
-                variant="outline"
-                onClick={microphone.stop}
-              >
-                {t("button.stop")}
-              </Button>
-            </>
-          )}
-          {state.status === "requesting" && (
-            <Button
-              className="h-auto min-h-11 whitespace-normal py-2"
+          />
+        )}
+        {state.stream && (
+          <>
+            <MorphButton
               variant="outline"
+              icon={state.muted ? Mic : MicOff}
+              label={state.muted ? t("button.unmute") : t("button.mute")}
+              aria-pressed={state.muted}
+              onClick={() => microphone.setMuted(!state.muted)}
+            />
+            {speech.supported && (
+              <MorphButton
+                variant="outline"
+                icon={AudioLines}
+                label={failedSpeech ? t("speech.retry") : t("speech.button")}
+                busyLabel={
+                  speech.state === "checking"
+                    ? t("speech.checkingLabel")
+                    : t("speech.listeningLabel")
+                }
+                doneLabel={t("speech.done")}
+                phase={speechPhase}
+                disabled={state.readiness !== "ready"}
+                onClick={speech.start}
+              />
+            )}
+            <Button
+              className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+              variant="ghost"
               onClick={microphone.stop}
             >
-              {t("button.cancel")}
+              {t("button.stop")}
             </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {releaseNote ?? t("releaseNote")}
-        </p>
-      </section>
+          </>
+        )}
+        {state.status === "requesting" && (
+          <Button
+            className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+            variant="outline"
+            onClick={microphone.stop}
+          >
+            {t("button.cancel")}
+          </Button>
+        )}
+      </div>
 
-      <section
-        aria-label={t("capabilities.label")}
-        className="space-y-3 border-t pt-5"
-      >
-        <Button
-          className="h-auto min-h-11 whitespace-normal py-2"
-          variant="outline"
-          onClick={() => setCapabilities(getBrowserCapabilities())}
-        >
-          {t("capabilities.check")}
-        </Button>
-        <p className="text-sm text-muted-foreground">
-          {t("capabilities.note")}
+      {state.stream && speech.supported && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {state.readiness === "muted"
+            ? t("speech.unmuteFirst")
+            : speechMessage}
         </p>
-        <div aria-live="polite">
-          {capabilities && (
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              {capabilityNames.map((name) => (
-                <div key={name}>
-                  <dt className="font-medium">
-                    {t(`capabilities.name.${name}`)}
-                  </dt>
-                  <dd className="text-muted-foreground">
-                    {capabilities[name]
-                      ? t("capabilities.available")
-                      : t("capabilities.unavailable")}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      </section>
-    </div>
+      )}
+
+      {missing.length > 0 && (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+          />
+          {t("missing", {
+            items: missing
+              .map((name) =>
+                t(
+                  `capabilities.name.${name as (typeof requiredCapabilities)[number]}`,
+                ),
+              )
+              .join(", "),
+          })}
+        </p>
+      )}
+      {releaseNote && <p className="text-sm text-muted-foreground">{releaseNote}</p>}
+    </section>
   );
 }

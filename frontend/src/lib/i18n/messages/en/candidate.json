@@ -1712,22 +1712,13 @@
         "stopped": "Microphone check stopped",
         "idle": "Microphone not tested"
       },
-      "activity": {
-        "speaking": "Sound detected",
-        "silent": "Listening — speak to check your input",
-        "unavailable": "Input level unavailable",
-        "inactive": "Input level inactive"
-      },
       "title": "Check your microphone",
-      "intro": "Allow access when prompted, then say a few words. This check stays on your device and does not start an interview or use coins.",
       "inputLabel": "Microphone input",
       "systemDefault": "System default",
       "selectedMissing": "Selected microphone (unavailable)",
       "currentInput": "Current input: {label}",
       "inputsHint": "Available inputs appear after you allow microphone access.",
-      "inputLevel": "Input level",
       "meterLabel": "Microphone input level",
-      "quietNote": "Quiet moments are normal. The sound indicator only helps you check your audio.",
       "interrupted": "Your microphone has temporarily stopped providing audio. Check your device or retry the microphone check.",
       "cancelled": "Check cancelled. Close or dismiss the browser permission prompt before trying again. Any input it opens will be released.",
       "refreshInputs": "Refresh inputs",
@@ -1741,13 +1732,7 @@
         "stop": "Stop microphone check",
         "cancel": "Cancel microphone check"
       },
-      "releaseNote": "Stop the check or leave this page to release your microphone. No camera access is requested.",
       "capabilities": {
-        "label": "Other browser capabilities",
-        "check": "Check browser capabilities",
-        "note": "These checks show API availability only. Speaker playback, connection quality and full interview readiness still need separate checks.",
-        "available": "Available",
-        "unavailable": "Unavailable",
         "name": {
           "microphone": "microphone",
           "camera": "camera",
@@ -1768,6 +1753,27 @@
         "deviceLost": "The microphone disconnected. Reconnect it or choose another input, then retry.",
         "deviceListFailed": "The microphone list could not be refreshed. Your current input may still work; refresh inputs to try again.",
         "analysisUnavailable": "Input level and voice activity are unavailable. Retry the audio check to enable them."
+      },
+      "speech": {
+        "button": "Test speech",
+        "retry": "Test speech again",
+        "hint": "Say a sentence to see what the interview will hear. Nothing is saved.",
+        "listening": "Listening… say a short sentence.",
+        "listeningLabel": "Listening…",
+        "checking": "Checking what we heard…",
+        "checkingLabel": "Checking…",
+        "done": "We heard you",
+        "heard": "We heard: “{text}”",
+        "noSpeech": "We didn't hear anything. Speak closer to the microphone and try again.",
+        "unavailable": "The speech service is not available right now. You can still start; try the test again later.",
+        "error": "The speech test could not run. Check your connection and try again.",
+        "unmuteFirst": "Unmute your microphone before testing speech."
+      },
+      "missing": "Your browser does not support: {items}. The interview may not work.",
+      "activity": {
+        "speaking": "Sound detected",
+        "silent": "Listening — speak to check your input",
+        "unavailable": "Input level unavailable"
       }
     },
     "environment": {
