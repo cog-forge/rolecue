@@ -8,9 +8,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, DownloadCloud, LoaderCircle, Search } from "lucide-react";
+import { CircleAlert, Search } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { RotateButton } from "@/components/ui/rotate-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -185,27 +186,15 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button
-            className={pillClass}
-            disabled={sync.isPending}
+          <RotateButton
+            label={t("sync.action")}
+            busyLabel={t("sync.pending")}
+            busy={sync.isPending}
             onClick={() => {
               setNotice(null);
               sync.mutate();
             }}
-          >
-            <span
-              className="t-icon-swap"
-              data-state={sync.isPending ? "b" : "a"}
-              aria-hidden
-            >
-              <DownloadCloud className="t-icon size-4" data-icon="a" />
-              <LoaderCircle
-                className="t-icon size-4 animate-spin"
-                data-icon="b"
-              />
-            </span>
-            {sync.isPending ? t("sync.pending") : t("sync.action")}
-          </Button>
+          />
         }
       />
 
