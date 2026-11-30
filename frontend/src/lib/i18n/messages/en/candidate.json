@@ -623,7 +623,6 @@
         "idle": "Your camera is off.",
         "previewLabel": "Camera preview",
         "startHint": "Turn on your camera to start. This interview is recorded.",
-        "releaseNote": "Stop the checks or leave this page to release your microphone and camera.",
         "consent": {
           "label": "I consent to this interview being recorded with my camera and microphone, and to the recruiter of this job posting watching the recording as evidence for my application. I understand it is deleted 90 days after the hiring decision.",
           "version": "Consent text version {version}",
@@ -1585,8 +1584,7 @@
       "practice": {
         "resumeTitle": "Resume your interview",
         "startTitle": "Get ready to start",
-        "resumeDescription": "Check your microphone, then pick up where you left off.",
-        "startDescription": "Check your microphone, then start. The interview opens in the room right away.",
+        "description": "Review your interview details and make sure your microphone works.",
         "confirm": "Confirm this Role Profile before starting.",
         "notFound": "We couldn't find this Role Profile. Choose another one.",
         "openProfile": "Open Role Profile",
@@ -1634,9 +1632,6 @@
       }
     },
     "startPanel": {
-      "practiceTitle": "Practice interview",
-      "recruitmentTitle": "Recruitment interview",
-      "practiceNote": "{cost} are charged once, when the interview starts. Resuming it later is free.",
       "recruitmentNote": "Free for you. The company covers this interview.",
       "price": "Price",
       "balance": "Your balance",
@@ -1671,7 +1666,8 @@
         "backToApplications": "Back to applications",
         "practiceGenerally": "Practice generally",
         "openRoadmap": "View learning roadmap"
-      }
+      },
+      "barLabel": "Start your interview"
     },
     "startErrors": {
       "setupNotReady": "Your interview setup isn't ready, so nothing was started and you weren't charged. Fix what is listed in the setup, then try again.",
