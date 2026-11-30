@@ -74,3 +74,50 @@ it("can be driven from outside and reports changes", () => {
   expect(seen).toEqual(["one"]);
   expect(screen.getByText("First panel")).toBeVisible();
 });
+
+it("draws a bare list when no tab has a panel", () => {
+  const onChange = vi.fn();
+  render(
+    <SlidingTabs
+      variant="pill"
+      aria-label="Filter"
+      tabs={[
+        { value: "a", label: "A" },
+        { value: "b", label: "B" },
+      ]}
+      onValueChange={onChange}
+    />,
+  );
+  expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "A" })).not.toHaveAttribute(
+    "aria-controls",
+  );
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "B" }));
+  expect(onChange).toHaveBeenCalledWith("b");
+});
+
+it("shows the children as the panel of whichever tab is active", () => {
+  render(
+    <SlidingTabs
+      variant="pill"
+      tabs={[
+        { value: "a", label: "A" },
+        { value: "b", label: "B" },
+      ]}
+    >
+      <p>Shared panel</p>
+    </SlidingTabs>,
+  );
+  expect(screen.getByText("Shared panel")).toBeVisible();
+  const panel = screen.getByRole("tabpanel");
+  expect(panel).toHaveAttribute(
+    "aria-labelledby",
+    screen.getByRole("tab", { name: "A" }).id,
+  );
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "B" }));
+  expect(screen.getByRole("tabpanel")).toHaveAttribute(
+    "aria-labelledby",
+    screen.getByRole("tab", { name: "B" }).id,
+  );
+  expect(screen.getByText("Shared panel")).toBeVisible();
+});
