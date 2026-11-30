@@ -110,11 +110,7 @@ export function NextStepCard({
           >
             <Link
               href={
-                ready
-                  ? routes.application(ready.id)
-                  : ongoing
-                    ? routes.reports.detail(ongoing.id)
-                    : routes.interviews.new.jobDescription
+                ready ? routes.application(ready.id) : routes.interviews.root
               }
             >
               {ready

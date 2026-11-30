@@ -81,7 +81,10 @@ describe("workspace navigation", () => {
     expect(getActiveNavigation("candidate", "/jobs-other")).toBeUndefined();
     expect(
       getActiveNavigation("candidate", "/interviews/new/setup")?.href,
-    ).toBe("/role-profiles");
+    ).toBe("/interviews");
+    expect(getActiveNavigation("candidate", "/interviews")?.href).toBe(
+      "/interviews",
+    );
     expect(getActiveNavigation("candidate", "/reports/report-1")?.href).toBe(
       "/history",
     );

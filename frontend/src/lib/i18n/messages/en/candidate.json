@@ -137,6 +137,7 @@
     "emptyPractice": "You have no practice interviews yet.",
     "emptyRecruitment": "You have no recruitment interviews yet.",
     "emptyDescription": "Your practice and recruitment interviews will be listed here.",
+    "continue": "Continue",
     "dashboard": "Go to the dashboard",
     "list": "Your interviews",
     "pagination": "Interview history pagination",
@@ -157,6 +158,42 @@
     "noScore": "No score yet",
     "scoreValue": "{score} / 100",
     "scoreWithheld": "No overall score"
+  },
+  "interviewHub": {
+    "title": "Interviews",
+    "description": "Pick up an interview you left unfinished, or start a new one from one of your Role Profiles.",
+    "newInterview": "New interview",
+    "history": "Interview history",
+    "retry": "Try again",
+    "resume": {
+      "title": "Continue where you left off",
+      "note": "Resuming is free and keeps your interviewer and voice.",
+      "loading": "Checking for unfinished interviews…",
+      "error": "We couldn't check for unfinished interviews.",
+      "untitled": "Role Profile",
+      "progressLabel": "Questions answered in {title}",
+      "action": "Resume",
+      "actionLabel": "Resume interview: {title}"
+    },
+    "profiles": {
+      "title": "Your Role Profiles",
+      "loading": "Loading your Role Profiles…",
+      "loadFailed": "We couldn't load your Role Profiles. Please try again.",
+      "created": "Created {date}",
+      "unfinished": "Unfinished interview",
+      "start": "Start interview",
+      "resume": "Resume",
+      "review": "Review and confirm",
+      "checkProgress": "Check progress",
+      "actionLabel": "{action}: {title}",
+      "loadMore": "Show more Role Profiles",
+      "loadingMore": "Loading more…"
+    },
+    "empty": {
+      "title": "No Role Profiles yet",
+      "description": "Add a job description to create a Role Profile. Your interviews are built from it.",
+      "action": "Add a Role Profile"
+    }
   },
   "setupNavigation": {
     "stepsLabel": "Interview creation steps",
@@ -1421,11 +1458,6 @@
       "action": "Resume interview",
       "calloutTitle": "Unfinished interview",
       "noCharge": "No coins are charged to resume."
-    },
-    "index": {
-      "title": "Interviews",
-      "description": "Create an interview or return to a session when the session service is connected.",
-      "create": "Create an interview"
     },
     "avatar": {
       "previewUnavailable": "Preview unavailable"
