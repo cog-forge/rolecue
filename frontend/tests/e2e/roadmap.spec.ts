@@ -395,9 +395,12 @@ for (const language of ["en", "vi"] as const) {
       }),
     ).toHaveCount(0);
     // The setup now needs an avatar, a voice and a room before Start turns on.
+    // They sit in three tabs (interviewer, voice, room), in the same order in both languages.
+    const tabs = page.getByRole("tab");
     await page.getByRole("radio", { name: /mia/i }).click();
-    await page.getByRole("combobox").click();
-    await page.getByRole("option", { name: /Ava/ }).click();
+    await tabs.nth(1).click();
+    await page.getByRole("radio", { name: /Ava/ }).click();
+    await tabs.nth(2).click();
     await page.locator('button[role="radio"][value="office-3d"]').click();
     await page
       .getByRole("button", {
