@@ -54,10 +54,10 @@ const (
 )
 
 // Requirement targets are the same ones the Candidate JD flow stores: a skill category, or one of
-// the two plain-name lists.
+// the plain-name domain knowledge list.
 var requirementTargets = map[string]bool{
 	"programming_language": true, "framework": true, "database": true, "tool": true, "technology": true,
-	"other": true, "technologies": true, "domain_knowledge": true,
+	"other": true, "domain_knowledge": true,
 }
 
 func ValidTarget(target string) bool { return requirementTargets[target] }

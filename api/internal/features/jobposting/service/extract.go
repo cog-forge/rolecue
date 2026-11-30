@@ -54,7 +54,7 @@ func (e *Extraction) Suggest(ctx context.Context, role, raw string) (domain.Sugg
 }
 
 // suggestionFrom maps extraction output onto posting requirements: a skill keeps its category as
-// the target, and plain names go to the technologies and domain_knowledge lists. A skill whose JD
+// the target, and the plain technology and domain knowledge names become technology and domain_knowledge. A skill whose JD
 // does not say required or preferred is suggested as required; the Recruiter decides in review.
 // The result is kept within the limits Create checks, so confirming it unchanged is accepted.
 func suggestionFrom(jd roleprofiledomain.StructuredJD) domain.Suggestion {
@@ -86,7 +86,7 @@ func suggestionFrom(jd roleprofiledomain.StructuredJD) domain.Suggestion {
 		add(skill.Name, target, kind)
 	}
 	for _, name := range jd.Technologies {
-		add(name, "technologies", domain.Required)
+		add(name, "technology", domain.Required)
 	}
 	for _, name := range jd.DomainKnowledge {
 		add(name, "domain_knowledge", domain.Required)

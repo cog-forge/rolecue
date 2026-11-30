@@ -195,7 +195,7 @@ describe("createPostingFormSchema", () => {
       },
       {
         name: "Go",
-        target: "technologies" as const,
+        target: "technology" as const,
         type: "required" as const,
       },
     ];
