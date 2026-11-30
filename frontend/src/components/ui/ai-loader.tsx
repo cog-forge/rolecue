@@ -8,7 +8,8 @@ export interface AiLoaderProps {
   description?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
-  variant?: "panel" | "compact";
+  variant?: "panel" | "compact" | "plain";
+  panelAnimation?: "orbit" | "morph";
   headingLevel?: 2 | 3;
 }
 export function AiLoader({
@@ -18,6 +19,7 @@ export function AiLoader({
   size = "md",
   className,
   variant = "panel",
+  panelAnimation = "orbit",
   headingLevel,
 }: AiLoaderProps) {
   const t = useTranslations("common.aiLoader");
@@ -49,6 +51,33 @@ export function AiLoader({
         </div>
       </div>
     );
+  const morphShape = (
+    <span
+      aria-hidden="true"
+      className="size-11 rounded-[20%] bg-current motion-safe:animate-[ai-loader-morph_2.4s_ease-in-out_infinite]"
+    />
+  );
+  if (variant === "plain")
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "flex flex-col items-center gap-3 px-4 py-12 text-center",
+          className,
+        )}
+      >
+        <div className="mb-2 grid size-12 place-items-center text-rolecue-brand">
+          {morphShape}
+        </div>
+        <Title className="text-sm leading-snug font-medium">{text}</Title>
+        {description && (
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        )}
+      </div>
+    );
   return (
     <div
       role="status"
@@ -64,31 +93,45 @@ export function AiLoader({
           size === "sm" ? "size-36" : size === "lg" ? "size-56" : "size-48",
         )}
       >
-        <div
-          aria-hidden="true"
-          className="ai-loader-circle absolute inset-0 rounded-full"
-        />
-        <Title className="sr-only">{text}</Title>
-        <span
-          aria-hidden="true"
-          className="z-10 max-w-[75%] text-sm font-medium leading-snug"
-        >
-          {text.split(/(\s+)/).map((word, wordIndex) => (
-            <span key={wordIndex} className="inline-block whitespace-pre">
-              {Array.from(word).map((letter, letterIndex) => (
-                <span
-                  key={letterIndex}
-                  className="ai-loader-letter inline-block"
-                  style={{
-                    animationDelay: `${(wordIndex * 4 + letterIndex) * 0.1}s`,
-                  }}
-                >
-                  {letter}
+        {panelAnimation === "morph" ? (
+          <div className="flex flex-col items-center gap-5">
+            <div
+              aria-hidden="true"
+              className="grid size-24 place-items-center rounded-3xl border border-white/20 bg-white/5"
+            >
+              {morphShape}
+            </div>
+            <Title className="text-sm leading-snug font-medium">{text}</Title>
+          </div>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="ai-loader-circle absolute inset-0 rounded-full"
+            />
+            <Title className="sr-only">{text}</Title>
+            <span
+              aria-hidden="true"
+              className="z-10 max-w-[75%] text-sm font-medium leading-snug"
+            >
+              {text.split(/(\s+)/).map((word, wordIndex) => (
+                <span key={wordIndex} className="inline-block whitespace-pre">
+                  {Array.from(word).map((letter, letterIndex) => (
+                    <span
+                      key={letterIndex}
+                      className="ai-loader-letter inline-block"
+                      style={{
+                        animationDelay: `${(wordIndex * 4 + letterIndex) * 0.1}s`,
+                      }}
+                    >
+                      {letter}
+                    </span>
+                  ))}
                 </span>
               ))}
             </span>
-          ))}
-        </span>
+          </>
+        )}
       </div>
       {description && (
         <p className="max-w-sm text-sm text-white/80">{description}</p>

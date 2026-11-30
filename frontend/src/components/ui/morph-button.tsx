@@ -11,7 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { HTMLMotionProps } from "motion/react";
 import { Check, LoaderCircle, type LucideIcon } from "lucide-react";
 import type { VariantProps } from "class-variance-authority";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "./button";
 import { cn } from "@/lib/utils";
 
 export type MorphPhase = "idle" | "busy" | "done" | "error";
@@ -74,7 +74,7 @@ export function MorphButton({
 
   return (
     <motion.button
-      layout
+      layout={!reduce}
       type={type}
       disabled={disabled}
       // The old label stays in the DOM while it animates out; the name must never be both labels.

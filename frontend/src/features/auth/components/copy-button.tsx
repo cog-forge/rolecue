@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const iconMotion =
+  "col-start-1 row-start-1 size-4 motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]";
 
 // Copies a secret to the clipboard; the icon swaps to a check while it is confirmed.
 export function CopyButton({
@@ -16,12 +20,29 @@ export function CopyButton({
   children?: ReactNode;
 }) {
   const t = useTranslations("auth.security.copy");
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const [feedback, setFeedback] = useState<{
+    state: "copied" | "failed";
+  } | null>(null);
+  const request = useRef(0);
   useEffect(() => {
-    if (state === "idle") return;
-    const timer = window.setTimeout(() => setState("idle"), 2000);
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [feedback]);
+
+  async function copy() {
+    const attempt = ++request.current;
+    let state: "copied" | "failed";
+    try {
+      await navigator.clipboard.writeText(value);
+      state = "copied";
+    } catch {
+      state = "failed";
+    }
+    if (attempt === request.current) setFeedback({ state });
+  }
+
+  const copied = feedback?.state === "copied";
   return (
     <>
       <Button
@@ -30,31 +51,28 @@ export function CopyButton({
         size={children ? "default" : "icon"}
         className={children ? "min-h-11" : "size-11 shrink-0"}
         aria-label={children ? undefined : label}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setState("copied");
-          } catch {
-            setState("failed");
-          }
-        }}
+        onClick={copy}
       >
         <span
-          className="t-icon-swap"
-          data-state={state === "copied" ? "b" : "a"}
+          className="inline-grid size-4 shrink-0"
+          data-slot="copy-icon"
+          data-state={feedback?.state ?? "idle"}
           aria-hidden
         >
-          <Copy className="t-icon" data-icon="a" />
-          <Check className="t-icon" data-icon="b" />
+          <Copy
+            className={cn(iconMotion, copied && "scale-75 rotate-12 opacity-0")}
+          />
+          <Check
+            className={cn(
+              iconMotion,
+              !copied && "scale-75 -rotate-12 opacity-0",
+            )}
+          />
         </span>
         {children}
       </Button>
       <span role="status" className="sr-only">
-        {state === "copied"
-          ? t("copied")
-          : state === "failed"
-            ? t("failed")
-            : ""}
+        {copied ? t("copied") : feedback?.state === "failed" ? t("failed") : ""}
       </span>
     </>
   );

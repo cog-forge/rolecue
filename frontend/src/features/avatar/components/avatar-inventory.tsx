@@ -224,7 +224,10 @@ function PersonalInventory({
           className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
         >
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="aspect-[4/5] rounded-2xl" />
+            <Skeleton
+              key={index}
+              className="relative aspect-[4/5] animate-none overflow-hidden rounded-2xl motion-safe:before:absolute motion-safe:before:inset-0 motion-safe:before:animate-[skeleton-sweep_1.5s_linear_infinite] motion-safe:before:bg-linear-to-r motion-safe:before:from-transparent motion-safe:before:via-white/65 motion-safe:before:to-transparent dark:motion-safe:before:via-white/12"
+            />
           ))}
           <span className="sr-only">{t("loading")}</span>
         </div>
@@ -245,7 +248,7 @@ function PersonalInventory({
           </Button>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]">
           <ul
             key={page}
             aria-label={t("slotsList", {

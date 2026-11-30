@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Mic } from "lucide-react";
-import { MorphButton } from "@/features/interview-setup/components/morph-button";
+import { MorphButton } from "@/components/ui/morph-button";
 
 function reduceMotion(reduce: boolean) {
   vi.stubGlobal(
