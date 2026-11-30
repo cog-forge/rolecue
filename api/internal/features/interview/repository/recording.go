@@ -190,6 +190,8 @@ func (r *Repository) ListAccessAudit(ctx context.Context, filter domain.AccessAu
 		items = append(items, domain.AccessAuditEntry{
 			ID: row.ID, RecruiterID: row.RecruiterID, ApplicationID: row.ApplicationID,
 			InterviewID: row.InterviewID, Action: row.Action, CreatedAt: row.CreatedAt.Time,
+			RecruiterName: row.RecruiterName, RecruiterEmail: row.RecruiterEmail,
+			CandidateName: row.CandidateName, JobPostingTitle: row.JobPostingTitle,
 		})
 	}
 	return domain.AccessAuditPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize}, nil

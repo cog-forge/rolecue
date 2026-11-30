@@ -114,6 +114,12 @@ type AccessAuditEntry struct {
 	InterviewID   uuid.UUID `json:"interview_id"`
 	Action        string    `json:"action" enums:"recording_view,transcript_view"`
 	CreatedAt     time.Time `json:"created_at"`
+	// Display names for the ids above. Each is null once the account, application or posting no longer
+	// exists, because the audit keeps the ids after the data is erased.
+	RecruiterName   *string `json:"recruiter_name"`
+	RecruiterEmail  *string `json:"recruiter_email"`
+	CandidateName   *string `json:"candidate_name"`
+	JobPostingTitle *string `json:"job_posting_title"`
 }
 
 // AccessAuditFilter selects a page of the audit, newest first, optionally for one Recruiter or Application.

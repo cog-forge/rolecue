@@ -83,6 +83,10 @@ func TestRecruiterReadsAreAuditedOncePerSuccessfulRead(t *testing.T) {
 	if err != nil || page.Total != 3 || len(page.Items) != 3 || page.Items[0].Action != "transcript_view" {
 		t.Fatalf("admin list = %+v err=%v", page, err)
 	}
+	// The list names who read what, so the screen never has to show an id.
+	if first := page.Items[0]; first.RecruiterName == nil || first.RecruiterEmail == nil || first.CandidateName == nil || first.JobPostingTitle == nil {
+		t.Fatalf("audit entry carries no display names: %+v", first)
+	}
 	page, err = recording.AccessAudit(ctx, "admin", domain.AccessAuditFilter{RecruiterID: &other, Page: 1, PageSize: 10})
 	if err != nil || page.Total != 0 || len(page.Items) != 0 {
 		t.Fatalf("filter by another recruiter = %+v err=%v", page, err)
