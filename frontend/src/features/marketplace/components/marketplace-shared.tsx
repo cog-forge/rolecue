@@ -1,10 +1,11 @@
 "use client";
 
+import { CreateButton } from "@/components/ui/create-button";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowUpRight, Coins, ImageOff, Plus } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Coins, ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingMorph } from "@/components/ui/loading-morph";
@@ -45,12 +46,7 @@ export function MarketplaceShell({
               {own ? t("listingsSubtitle") : t("subtitle")}
             </p>
           </div>
-          <Button asChild className="min-h-11">
-            <Link href={marketplaceRoutes.new}>
-              <Plus aria-hidden />
-              {t("sell")}
-            </Link>
-          </Button>
+          <CreateButton href={marketplaceRoutes.new} label={t("sell")} />
         </div>
         <nav
           aria-label={t("title")}
