@@ -16,7 +16,15 @@ export const interviewSetupKeys = {
 const voicePageEnvelopeSchema = z.object({
   success: z.literal(true),
   data: z.object({
-    items: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    items: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        // Null for a legacy voice that was never synced from the provider.
+        locale: z.string().nullish().default(null),
+        gender: z.string().nullish().default(null),
+      }),
+    ),
     pagination: z.object({ total: z.number().int().nonnegative() }),
   }),
 });
@@ -31,6 +39,16 @@ export async function listActiveVoices(signal?: AbortSignal) {
     signal,
   });
   return voicePageEnvelopeSchema.parse(response.data).data.items;
+}
+
+// A short spoken sample of the voice, as an audio blob the browser can play. The sample never changes
+// for a voice, so callers keep what they got instead of asking again.
+export async function fetchVoicePreview(id: string, signal?: AbortSignal) {
+  const response = await apiClient.get<Blob>(`/voices/${id}/preview`, {
+    responseType: "blob",
+    signal,
+  });
+  return response.data;
 }
 
 export type UnfinishedPractice = {

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { envelope, practiceView } from "../saved-setup-fixtures";
@@ -16,6 +16,10 @@ const mocks = vi.hoisted(() => ({
     is_locked: false,
     image: null,
   },
+}));
+vi.mock("motion/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
 }));
 vi.mock("@/lib/api/client", () => ({
   apiClient: { get: mocks.get, put: vi.fn() },
@@ -113,10 +117,21 @@ it("translates the picker chrome and keeps avatar and voice names as data", asyn
     screen.getByText("Calm and precise; asks for trade-offs."),
   ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Mở Avatar Studio" })).toBeVisible();
-  expect(screen.getByRole("combobox", { name: "Giọng nói" })).toHaveTextContent(
-    "Chọn giọng nói",
+  expect(
+    screen.getByRole("tablist", { name: "Thiết lập phỏng vấn" }),
+  ).toBeVisible();
+  expect(screen.getByRole("tab", { name: /Giọng nói/ })).toHaveTextContent(
+    "Chưa chọn",
   );
-  expect(screen.getByRole("group", { name: "Phòng phỏng vấn" })).toBeVisible();
+  // The voice search and the room picker sit in their own tabs.
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Giọng nói/ }));
+  expect(
+    await screen.findByRole("searchbox", { name: "Tìm giọng nói" }),
+  ).toBeVisible();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Phòng/ }));
+  expect(
+    await screen.findByRole("group", { name: "Phòng phỏng vấn" }),
+  ).toBeVisible();
   expect(
     screen.getByRole("link", { name: /Quay lại hồ sơ vị trí/ }),
   ).toBeVisible();

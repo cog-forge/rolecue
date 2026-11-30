@@ -346,8 +346,9 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   ).toBeVisible();
   await expect(page.getByRole("radio", { name: /mia/i })).not.toBeChecked();
   await page.getByRole("radio", { name: /mia/i }).click();
-  await page.getByRole("combobox", { name: "Voice" }).click();
-  await page.getByRole("option", { name: "Ava – English" }).click();
+  await page.getByRole("tab", { name: /Voice/ }).click();
+  await page.getByRole("radio", { name: "Ava – English" }).click();
+  await page.getByRole("tab", { name: /Room/ }).click();
   await page.getByRole("radio", { name: "Office (3D room)" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /continue to preflight/i }).click();
@@ -584,10 +585,11 @@ test("vi: the setup steps speak Vietnamese and keep stored names as they are", a
   await expect(
     page.getByRole("heading", { level: 1, name: "Chọn người phỏng vấn" }),
   ).toBeVisible();
+  await expect(page.getByRole("radio", { name: /mia/i })).toBeVisible();
+  await page.getByRole("tab", { name: /Phòng/ }).click();
   await expect(
     page.getByRole("group", { name: "Phòng phỏng vấn" }),
   ).toBeVisible();
-  await expect(page.getByRole("radio", { name: /mia/i })).toBeVisible();
 
   await page.goto(
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
@@ -619,14 +621,16 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
   await page.goto(`/interviews/new/interviewer?roleProfileId=${profileId}`);
   // Nothing in the URL: everything comes back from the saved setup.
   await expect(page.getByRole("radio", { name: /mia/i })).toBeChecked();
-  await expect(page.getByRole("combobox", { name: "Voice" })).toContainText(
+  await expect(page.getByRole("tab", { name: /Voice/ })).toContainText(
     "Ava – English",
   );
+  await page.getByRole("tab", { name: /Room/ }).click();
   await expect(
     page.getByRole("radio", { name: "Office (3D room)" }),
   ).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: /mia/i })).toBeChecked();
+  await page.getByRole("tab", { name: /Room/ }).click();
   await expect(
     page.getByRole("radio", { name: "Office (3D room)" }),
   ).toBeChecked();
@@ -643,8 +647,12 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
   await expect(page.getByText("Finish your setup to start.")).toBeVisible();
   await blockers.getByRole("link", { name: "Fix in setup" }).click();
   await expect(page).toHaveURL(/\/interviews\/new\/interviewer.*#setup-voice/);
-  await page.getByRole("combobox", { name: "Voice" }).click();
-  await page.getByRole("option", { name: "Minh – Vietnamese" }).click();
+  // The link opens the Voice tab on its own.
+  await expect(page.getByRole("tab", { name: /Voice/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("radio", { name: "Minh – Vietnamese" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   expect(starts).toEqual([]);
 });
