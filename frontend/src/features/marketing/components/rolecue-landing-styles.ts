@@ -4,6 +4,9 @@ export const landingContainer =
 export const landingFocus =
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-(--rolecue-focus)";
 
+export const landingButtonFocus =
+  "focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(color:--rolecue-brand-blue)";
+
 export const eyebrow =
   "mb-4 font-mono text-(length:--rolecue-type-label) tracking-(--rolecue-tracking-label) text-(--rolecue-ink-muted) uppercase font-(--rolecue-weight-label)";
 

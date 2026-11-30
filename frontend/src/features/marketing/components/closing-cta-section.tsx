@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
-import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
-import { landingContainer, landingFocus } from "./rolecue-landing-styles";
+import { LandingCtaLink } from "./landing-cta-link";
+import { landingContainer } from "./rolecue-landing-styles";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -82,32 +81,17 @@ export function ClosingCtaSection() {
         <p className="mx-auto mt-6 mb-0 max-w-[34ch] text-balance text-[clamp(1.05rem,1.7vw,1.35rem)] leading-relaxed text-(--rolecue-ink-muted)">
           {t("text")}
         </p>
-        <Button
-          asChild
-          className={cn(
-            landingFocus,
-            "group/closing relative mt-9 h-16 min-w-72 gap-5 overflow-hidden rounded-2xl border border-white/10 bg-(--rolecue-button-primary) px-8 text-lg font-semibold text-(--rolecue-on-primary) shadow-[0_6px_20px_-8px_rgb(44_68_98/45%)] transition-[transform,background-color,border-color,box-shadow] duration-(--rolecue-cta-duration) ease-(--ease-smooth-out) hover:scale-[1.02] hover:border-[#b3cde8]/60 hover:bg-(--rolecue-button-primary-hover) hover:shadow-[0_8px_24px_-8px_rgb(44_68_98/45%)] focus-visible:scale-[1.02] active:scale-[0.98] active:duration-(--rolecue-cta-press-duration) motion-reduce:transform-none! motion-reduce:transition-none!",
-          )}
+        <LandingCtaLink
+          href={routes.register}
+          className="group/closing relative isolate mt-9 h-16 min-w-72 gap-5 overflow-hidden rounded-2xl px-8 text-lg"
         >
-          <Link href={routes.register} aria-label={t("cta")}>
-            <span
-              aria-hidden="true"
-              className="relative block h-7 overflow-hidden leading-7"
-            >
-              <span className="block transition-transform duration-(--duration-slow) ease-(--ease-smooth-out) group-hover/closing:-translate-y-full group-focus-visible/closing:-translate-y-full motion-reduce:transform-none! motion-reduce:transition-none!">
-                <span className="block">{t("cta")}</span>
-                <span className="absolute top-full left-0 block">
-                  {t("cta")}
-                </span>
-              </span>
-            </span>
-            <ArrowRight
-              aria-hidden="true"
-              className="size-5 shrink-0 transition-transform duration-(--duration-slow) ease-(--ease-smooth-out) group-hover/closing:-rotate-45 group-focus-visible/closing:-rotate-45 motion-reduce:transform-none! motion-reduce:transition-none!"
-              strokeWidth={1.7}
-            />
-          </Link>
-        </Button>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-2/5 -translate-x-full bg-[linear-gradient(110deg,transparent,color-mix(in_srgb,var(--rolecue-on-primary)_24%,transparent),transparent)] transition-[translate] duration-(--glare-duration) ease-[cubic-bezier(0.16,1,0.3,1)] [--glare-duration:0ms] group-hover/closing:translate-x-[250%] group-hover/closing:[--glare-duration:250ms] group-focus-visible/closing:translate-x-[250%] group-focus-visible/closing:[--glare-duration:250ms] motion-reduce:hidden"
+          />
+          {t("cta")}
+          <ArrowRight aria-hidden="true" className="size-5" strokeWidth={1.7} />
+        </LandingCtaLink>
       </motion.div>
     </motion.section>
   );

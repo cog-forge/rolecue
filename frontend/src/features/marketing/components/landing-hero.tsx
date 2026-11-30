@@ -1,13 +1,11 @@
 import { useId } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SlideArrow } from "@/components/icons/slide-arrow";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { HeroLottieSequence } from "./hero-lottie-sequence";
 import { HeroEntrance } from "./hero-entrance";
-import { landingFocus } from "./rolecue-landing-styles";
+import { LandingCtaLink } from "./landing-cta-link";
 
 const headline =
   "block text-[clamp(3rem,12vw,6rem)] min-[1024px]:text-[clamp(4rem,7.6vw,8rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.045em] [font-variation-settings:'wght'_850]";
@@ -182,30 +180,13 @@ export function LandingHero() {
             <p className="m-0 text-base font-medium tracking-tight text-(--rolecue-ink) sm:text-lg">
               {t("tagline")}
             </p>
-            <Button
-              asChild
-              className={cn(
-                landingFocus,
-                "group relative mt-5 h-16 w-64 justify-between gap-6 rounded-full border-white/30 bg-(--rolecue-button-primary) py-2 pr-2 pl-7 text-base font-semibold text-(--rolecue-on-primary) shadow-[0_8px_18px_-10px_rgb(0_0_0/35%)] transition-[transform,translate,scale,background-color,box-shadow] duration-(--rolecue-cta-duration) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:bg-(--rolecue-button-primary-hover) hover:shadow-[0_12px_22px_-10px_rgb(0_0_0/40%)] focus-visible:-translate-y-0.5 active:translate-y-0! active:scale-[0.98] active:duration-(--rolecue-press-duration) motion-reduce:scale-none! motion-reduce:translate-none! motion-reduce:transition-none!",
-              )}
+            <LandingCtaLink
+              href={routes.interviews.new.jobDescription}
+              className="mt-5 h-14 min-w-60 justify-between gap-5 rounded-full py-1.5 pr-1.5 pl-6 text-base"
             >
-              <Link href={routes.interviews.new.jobDescription}>
-                <span className="transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5 motion-reduce:translate-none! motion-reduce:transition-none!">
-                  {t("start")}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-(--rolecue-on-primary) text-(--rolecue-button-primary) transition-colors duration-(--duration-fast) group-hover:bg-(--rolecue-hero-surface) group-hover:text-(--rolecue-ink) group-focus-visible:bg-(--rolecue-hero-surface) group-focus-visible:text-(--rolecue-ink) motion-reduce:transition-none!"
-                >
-                  <span className="absolute inset-0 grid place-items-center transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover:translate-x-full group-focus-visible:translate-x-full motion-reduce:translate-none! motion-reduce:transition-none!">
-                    <ArrowRight className="size-5" strokeWidth={1.7} />
-                  </span>
-                  <span className="absolute inset-0 grid -translate-x-full place-items-center transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover:translate-x-0 group-focus-visible:translate-x-0 motion-reduce:hidden">
-                    <ArrowRight className="size-5" strokeWidth={1.7} />
-                  </span>
-                </span>
-              </Link>
-            </Button>
+              {t("start")}
+              <SlideArrow className="size-10 rounded-full bg-(--rolecue-on-primary) text-(--rolecue-button-primary)" />
+            </LandingCtaLink>
           </HeroEntrance>
 
           <HeroEntrance
