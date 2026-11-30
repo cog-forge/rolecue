@@ -38,6 +38,10 @@ import {
 } from "@/components/ui/tooltip";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import {
+  humanizeQuestionType,
+  isStarterQuestionType,
+} from "../utils/question-types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -485,7 +489,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                         </p>
                         <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           <span className="max-w-full rounded bg-muted px-1.5 py-0.5 text-muted-foreground break-all">
-                            {r.question_type}
+                            {isStarterQuestionType(r.question_type)
+                              ? t(`types.${r.question_type}.label`)
+                              : humanizeQuestionType(r.question_type)}
                           </span>
                           <span>
                             {t("criterionCount", { count: r.criteria_count })}
