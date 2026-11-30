@@ -392,6 +392,78 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   expect(starts[0].key).toMatch(uuidPattern);
 });
 
+// The browser records from the (fake) microphone for real; only the speech service is answered by a mock.
+async function mockSpeechCheck(page: Page, data: unknown) {
+  const checks: { type: string | undefined; size: number }[] = [];
+  await page.route(
+    "http://localhost:8080/interviews/speech-check",
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers: corsHeaders(route) });
+      checks.push({
+        type: request.headers()["content-type"],
+        size: request.postDataBuffer()?.length ?? 0,
+      });
+      return route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders(route), "content-type": "application/json" },
+        body: JSON.stringify({ success: true, data }),
+      });
+    },
+  );
+  return checks;
+}
+
+test("practice: the speech test records a few seconds, sends them to the speech check and shows the words heard", async ({
+  page,
+}) => {
+  await mockApi(page, { ready: true });
+  const checks = await mockSpeechCheck(page, {
+    status: "ok",
+    text: "hello from the speech test",
+  });
+  await page.goto(
+    `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
+  );
+  await expect(page.getByRole("button", { name: "Test speech" })).toHaveCount(
+    0,
+  );
+  await testMicrophone(page);
+  await page.getByRole("button", { name: "Test speech", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Listening…" })).toBeVisible();
+  await expect(
+    page.getByText("We heard: “hello from the speech test”"),
+  ).toBeVisible({ timeout: 10_000 });
+  expect(checks).toHaveLength(1);
+  expect(checks[0].type).toMatch(/^audio\//);
+  expect(checks[0].size).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("button", { name: "Start interview · 5 coins" }),
+  ).toBeEnabled();
+});
+
+test("practice: a speech service that is down is explained and does not block Start", async ({
+  page,
+}) => {
+  await mockApi(page, { ready: true });
+  await mockSpeechCheck(page, { status: "unavailable" });
+  await page.goto(
+    `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
+  );
+  await testMicrophone(page);
+  await page.getByRole("button", { name: "Test speech", exact: true }).click();
+  await expect(page.getByText(/You can still start/)).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Test speech again" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Start interview · 5 coins" }),
+  ).toBeEnabled();
+});
+
 test("practice: an unfinished interview resumes for free through the resume endpoint", async ({
   page,
 }) => {
