@@ -161,38 +161,39 @@
   },
   "interviewHub": {
     "title": "Phỏng vấn",
-    "description": "Tiếp tục cuộc phỏng vấn đang làm dở, hoặc bắt đầu một cuộc mới từ một hồ sơ vị trí của bạn.",
     "newInterview": "Phỏng vấn mới",
     "history": "Lịch sử phỏng vấn",
     "retry": "Thử lại",
+    "practice": {
+      "title": "Bắt đầu phỏng vấn thử",
+      "description": "Chọn hồ sơ vị trí, sau đó thiết lập người phỏng vấn, giọng nói và phòng."
+    },
     "resume": {
       "title": "Tiếp tục từ chỗ bạn đã dừng",
-      "note": "Tiếp tục hoàn toàn miễn phí và giữ nguyên người phỏng vấn cùng giọng nói.",
+      "note": "Tiếp tục phiên đang dở miễn phí và giữ nguyên người phỏng vấn cùng giọng nói.",
       "loading": "Đang kiểm tra các cuộc phỏng vấn chưa hoàn thành…",
-      "error": "Chúng tôi không thể kiểm tra các cuộc phỏng vấn chưa hoàn thành.",
-      "untitled": "Hồ sơ vị trí",
+      "error": "Không thể kiểm tra các cuộc phỏng vấn chưa hoàn thành.",
+      "untitled": "Phỏng vấn thử",
       "progressLabel": "Số câu đã trả lời trong {title}",
       "action": "Tiếp tục",
       "actionLabel": "Tiếp tục phỏng vấn: {title}"
     },
     "profiles": {
-      "title": "Hồ sơ vị trí của bạn",
-      "loading": "Đang tải các hồ sơ vị trí của bạn…",
-      "loadFailed": "Chúng tôi không thể tải các hồ sơ vị trí của bạn. Vui lòng thử lại.",
-      "created": "Tạo ngày {date}",
-      "unfinished": "Phỏng vấn chưa hoàn thành",
-      "start": "Bắt đầu phỏng vấn",
-      "resume": "Tiếp tục",
-      "review": "Xem lại và xác nhận",
-      "checkProgress": "Xem tiến độ",
-      "actionLabel": "{action}: {title}",
-      "loadMore": "Hiện thêm hồ sơ vị trí",
-      "loadingMore": "Đang tải thêm…"
+      "title": "Bắt đầu nhanh",
+      "description": "Luyện tập với hồ sơ vị trí đã xác nhận.",
+      "loading": "Đang tải danh sách luyện tập nhanh…",
+      "loadFailed": "Không thể tải hồ sơ vị trí của bạn.",
+      "start": "Bắt đầu",
+      "startLabel": "Bắt đầu phỏng vấn: {title}",
+      "createFirst": "Thêm hồ sơ vị trí để bắt đầu luyện tập.",
+      "noShortcuts": "Chọn Phỏng vấn mới để xem tất cả hồ sơ có thể dùng để luyện tập.",
+      "manage": "Quản lý hồ sơ vị trí"
     },
-    "empty": {
-      "title": "Chưa có hồ sơ vị trí nào",
-      "description": "Thêm mô tả công việc để tạo hồ sơ vị trí. Các cuộc phỏng vấn của bạn được xây dựng từ đó.",
-      "action": "Thêm hồ sơ vị trí"
+    "recent": {
+      "title": "Luyện tập gần đây",
+      "viewAll": "Xem lịch sử luyện tập",
+      "empty": "Các buổi luyện tập sẽ xuất hiện ở đây sau khi kết thúc.",
+      "untitled": "Phỏng vấn thử"
     }
   },
   "setupNavigation": {
