@@ -203,6 +203,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           {running ? (
             <AiLoader
               stage="generating"
+              variant="plain"
               title={t("preparingTitle")}
               description={t("preparingDescription")}
             />

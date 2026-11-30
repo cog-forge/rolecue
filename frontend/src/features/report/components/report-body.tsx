@@ -251,6 +251,7 @@ function StatusNotice({
       <section className="space-y-3" aria-label={t("notice.pending.title")}>
         <AiLoader
           stage="evaluating"
+          panelAnimation="morph"
           headingLevel={2}
           title={t("notice.pending.title")}
           description={t("notice.pending.text")}
