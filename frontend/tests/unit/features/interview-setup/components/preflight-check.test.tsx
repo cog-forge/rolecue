@@ -21,8 +21,13 @@ it("does not access media on mount, including Strict Mode; checks real readiness
   );
   expect(browser.media.getUserMedia).not.toHaveBeenCalled();
   expect(screen.getByText("Microphone not tested")).toBeVisible();
+  expect(
+    screen.queryByText(/Input level|Sound detected/),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByText("Microphone ready");
+  // The fakes have no Web Audio, so the level cue says so instead of staying silent.
+  expect(screen.getByText("Input level unavailable")).toBeVisible();
   expect(browser.media.getUserMedia).toHaveBeenCalledTimes(1);
   expect(
     screen.getByRole("combobox", { name: "Microphone input" }),

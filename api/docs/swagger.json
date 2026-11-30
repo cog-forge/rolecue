@@ -3702,6 +3702,91 @@
                 }
             }
         },
+        "/interviews/speech-check": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidates only. The body is one short audio recording (about four seconds, at most 512 KiB) with a Content-Type of audio/webm, audio/ogg, audio/mp4 or audio/wav. It goes through the same speech-to-text engine as the live interview and the words heard come back, so the page can show that speaking works. Nothing is stored or logged, no session is needed and no coins are used. A silent recording or an unavailable speech service is a 200 with that status, so the page can offer a retry.",
+                "consumes": [
+                    "audio/webm",
+                    "audio/ogg",
+                    "audio/mp4",
+                    "audio/wav"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "interviews"
+                ],
+                "summary": "Check speech recognition before an interview",
+                "parameters": [
+                    {
+                        "format": "binary",
+                        "description": "Audio recording",
+                        "name": "recording",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.SpeechCheckResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/interviews/{id}": {
             "get": {
                 "security": [
@@ -16934,6 +17019,22 @@
             "type": "object",
             "properties": {
                 "display_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.SpeechCheckResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ok",
+                        "no_speech",
+                        "unavailable"
+                    ]
+                },
+                "text": {
                     "type": "string"
                 }
             }

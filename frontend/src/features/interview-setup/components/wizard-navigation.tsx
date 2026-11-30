@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { interviewSteps } from "@/config/navigation";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { readSetupParams, setupHref } from "../lib/setup-params";
 
@@ -33,7 +34,14 @@ function WizardLinks() {
   const { roleProfileId, focusItemId, avatarId, voiceId } = params;
   const active = interviewSteps.findIndex((step) => step.href === pathname);
   return (
-    <nav aria-label={t("stepsLabel")}>
+    <nav
+      aria-label={t("stepsLabel")}
+      className={
+        roleProfileId && pathname === routes.interviews.new.preflight
+          ? "mx-auto w-full max-w-[60rem]"
+          : undefined
+      }
+    >
       <ol className="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs sm:gap-x-8">
         {interviewSteps.map((step, index) => {
           const current = index === active;

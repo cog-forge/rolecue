@@ -25,7 +25,6 @@ it("checks the microphone in Vietnamese from idle to ready and muted", async () 
     screen.getByRole("heading", { name: "Kiểm tra micro của bạn" }),
   ).toBeVisible();
   expect(screen.getByText("Chưa kiểm tra micro")).toBeVisible();
-  expect(screen.getByText("Mức âm đầu vào chưa hoạt động")).toBeVisible();
   expect(screen.getByRole("combobox", { name: "Đầu vào micro" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Kiểm tra micro" }));
   await screen.findByText("Micro đã sẵn sàng");
@@ -49,13 +48,28 @@ it("translates a permission failure shown before the room", async () => {
   expect(screen.getByRole("button", { name: "Thử lại micro" })).toBeVisible();
 });
 
-it("translates the capability list and keeps the English names byte for byte", () => {
+it("translates the speech test and the missing-capability warning", () => {
   renderWithIntl(<PreflightCheck />, { locale: "vi" });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Kiểm tra tính năng của trình duyệt" }),
-  );
-  expect(screen.getByText("Web Audio")).toBeVisible();
-  expect(screen.getAllByText(/Có sẵn|Không có sẵn/)).toHaveLength(6);
+  // jsdom offers no MediaRecorder or WebGL, so the warning names them in Vietnamese.
+  expect(screen.getByText(/Trình duyệt của bạn chưa hỗ trợ/)).toBeVisible();
+});
+
+it("has the same new keys in English and Vietnamese", () => {
+  const keys = (locale: "en" | "vi") => {
+    const t = createTranslator({
+      locale,
+      messages: messagesFor(locale),
+      namespace: "candidate.setup.preflight",
+    });
+    return [
+      t("speech.button"),
+      t("speech.retry"),
+      t("speech.heard", { text: "x" }),
+      t("missing", { items: "x" }),
+    ];
+  };
+  expect(keys("vi")).not.toEqual(keys("en"));
+  for (const text of keys("vi")) expect(text).not.toMatch(/^candidate\./);
 });
 
 it("maps every known controller sentence to its translation and passes unknown ones through", () => {

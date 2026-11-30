@@ -623,7 +623,6 @@
         "idle": "Camera đang tắt.",
         "previewLabel": "Xem trước camera",
         "startHint": "Bật camera để bắt đầu. Buổi phỏng vấn này được ghi hình.",
-        "releaseNote": "Dừng kiểm tra hoặc rời trang này để giải phóng micrô và camera.",
         "consent": {
           "label": "Tôi đồng ý cho buổi phỏng vấn này được ghi hình bằng camera và micrô của tôi, và cho nhà tuyển dụng của tin tuyển dụng này xem bản ghi làm bằng chứng cho hồ sơ của tôi. Tôi hiểu bản ghi sẽ bị xóa sau 90 ngày kể từ quyết định tuyển dụng.",
           "version": "Phiên bản nội dung đồng ý {version}",
@@ -1585,8 +1584,7 @@
       "practice": {
         "resumeTitle": "Tiếp tục cuộc phỏng vấn của bạn",
         "startTitle": "Chuẩn bị bắt đầu",
-        "resumeDescription": "Hãy kiểm tra micro, rồi tiếp tục từ chỗ bạn đã dừng.",
-        "startDescription": "Hãy kiểm tra micro, rồi bắt đầu. Cuộc phỏng vấn sẽ mở ngay trong phòng phỏng vấn.",
+        "description": "Xem lại thông tin buổi phỏng vấn và kiểm tra micro trước khi vào phòng.",
         "confirm": "Hãy xác nhận hồ sơ vị trí này trước khi bắt đầu.",
         "notFound": "Chúng tôi không tìm thấy hồ sơ vị trí này. Hãy chọn hồ sơ khác.",
         "openProfile": "Mở hồ sơ vị trí",
@@ -1634,9 +1632,6 @@
       }
     },
     "startPanel": {
-      "practiceTitle": "Phỏng vấn luyện tập",
-      "recruitmentTitle": "Phỏng vấn tuyển dụng",
-      "practiceNote": "{cost} sẽ được trừ một lần khi cuộc phỏng vấn bắt đầu. Tiếp tục lại sau đó là miễn phí.",
       "recruitmentNote": "Miễn phí cho bạn. Công ty chi trả cuộc phỏng vấn này.",
       "price": "Giá",
       "balance": "Số dư của bạn",
@@ -1671,7 +1666,8 @@
         "backToApplications": "Quay lại các đơn ứng tuyển",
         "practiceGenerally": "Luyện tổng quát",
         "openRoadmap": "Xem lộ trình luyện tập"
-      }
+      },
+      "barLabel": "Bắt đầu phỏng vấn"
     },
     "startErrors": {
       "setupNotReady": "Thiết lập phỏng vấn của bạn chưa sẵn sàng nên chưa có gì được bắt đầu và bạn không bị trừ phí. Hãy sửa các mục được liệt kê trong thiết lập rồi thử lại.",
@@ -1712,22 +1708,13 @@
         "stopped": "Đã dừng kiểm tra micro",
         "idle": "Chưa kiểm tra micro"
       },
-      "activity": {
-        "speaking": "Đã phát hiện âm thanh",
-        "silent": "Đang lắng nghe — hãy nói để kiểm tra đầu vào",
-        "unavailable": "Không có mức âm đầu vào",
-        "inactive": "Mức âm đầu vào chưa hoạt động"
-      },
       "title": "Kiểm tra micro của bạn",
-      "intro": "Hãy cho phép truy cập khi trình duyệt hỏi, rồi nói vài câu. Bước kiểm tra này chỉ diễn ra trên thiết bị của bạn, không bắt đầu cuộc phỏng vấn và không tốn xu.",
       "inputLabel": "Đầu vào micro",
       "systemDefault": "Mặc định của hệ thống",
       "selectedMissing": "Micro đã chọn (không khả dụng)",
       "currentInput": "Đầu vào hiện tại: {label}",
       "inputsHint": "Danh sách thiết bị sẽ xuất hiện sau khi bạn cho phép truy cập micro.",
-      "inputLevel": "Mức âm đầu vào",
       "meterLabel": "Mức âm đầu vào của micro",
-      "quietNote": "Có lúc yên lặng là bình thường. Chỉ báo âm thanh chỉ giúp bạn kiểm tra âm thanh của mình.",
       "interrupted": "Micro của bạn tạm thời ngừng cung cấp âm thanh. Hãy kiểm tra thiết bị hoặc thử lại bước kiểm tra micro.",
       "cancelled": "Đã hủy kiểm tra. Hãy đóng hoặc bỏ qua hộp thoại cấp quyền của trình duyệt trước khi thử lại. Mọi thiết bị đầu vào mà hộp thoại mở sẽ được giải phóng.",
       "refreshInputs": "Làm mới danh sách",
@@ -1741,13 +1728,7 @@
         "stop": "Dừng kiểm tra micro",
         "cancel": "Hủy kiểm tra micro"
       },
-      "releaseNote": "Hãy dừng kiểm tra hoặc rời khỏi trang này để giải phóng micro. Trang này không yêu cầu quyền truy cập camera.",
       "capabilities": {
-        "label": "Các tính năng khác của trình duyệt",
-        "check": "Kiểm tra tính năng của trình duyệt",
-        "note": "Các bước kiểm tra này chỉ cho biết API có sẵn hay không. Việc phát âm thanh qua loa, chất lượng kết nối và độ sẵn sàng phỏng vấn đầy đủ vẫn cần được kiểm tra riêng.",
-        "available": "Có sẵn",
-        "unavailable": "Không có sẵn",
         "name": {
           "microphone": "Micro",
           "camera": "Camera",
@@ -1768,6 +1749,27 @@
         "deviceLost": "Micro đã bị ngắt kết nối. Hãy kết nối lại hoặc chọn thiết bị đầu vào khác, rồi thử lại.",
         "deviceListFailed": "Không thể làm mới danh sách micro. Thiết bị hiện tại có thể vẫn hoạt động; hãy làm mới danh sách để thử lại.",
         "analysisUnavailable": "Mức âm đầu vào và phát hiện giọng nói không khả dụng. Hãy thử lại bước kiểm tra âm thanh để bật chúng."
+      },
+      "speech": {
+        "button": "Nói thử",
+        "retry": "Nói thử lại",
+        "hint": "Nói một câu để xem buổi phỏng vấn nghe được gì. Không có gì được lưu lại.",
+        "listening": "Đang nghe… hãy nói một câu ngắn.",
+        "listeningLabel": "Đang nghe…",
+        "checking": "Đang nhận dạng giọng nói…",
+        "checkingLabel": "Đang nhận dạng…",
+        "done": "Đã nghe thấy bạn",
+        "heard": "Chúng tôi nghe được: “{text}”",
+        "noSpeech": "Chưa nghe thấy gì. Hãy nói gần micro hơn rồi thử lại.",
+        "unavailable": "Dịch vụ nhận dạng giọng nói tạm thời chưa dùng được. Bạn vẫn có thể bắt đầu; hãy thử lại sau.",
+        "error": "Không chạy được bước nói thử. Hãy kiểm tra kết nối rồi thử lại.",
+        "unmuteFirst": "Hãy bật tiếng micro trước khi nói thử."
+      },
+      "missing": "Trình duyệt của bạn chưa hỗ trợ: {items}. Buổi phỏng vấn có thể không chạy được.",
+      "activity": {
+        "speaking": "Đã phát hiện âm thanh",
+        "silent": "Đang lắng nghe — hãy nói để kiểm tra đầu vào",
+        "unavailable": "Không có mức âm đầu vào"
       }
     },
     "environment": {

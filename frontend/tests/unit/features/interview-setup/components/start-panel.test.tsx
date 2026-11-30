@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -519,5 +519,45 @@ describe("a start the saved setup refuses (SETUP_NOT_READY)", () => {
       await screen.findByText(/setup isn't ready, so nothing was started/),
     ).toBeInTheDocument();
     expect(view.client.getQueryData<SavedSetup>(key)?.blockers).toEqual([]);
+  });
+});
+
+describe("the start bar", () => {
+  it("keeps the price, the balance and the one action together in the bar", async () => {
+    wallet(9);
+    renderPanel(practice);
+    const bar = screen.getByRole("region", { name: "Start your interview" });
+    expect(await within(bar).findByText("9 coins")).toBeInTheDocument();
+    expect(within(bar).getByText("5 coins")).toBeInTheDocument();
+    expect(
+      within(bar).getByRole("button", { name: /Start interview/ }),
+    ).toBeEnabled();
+    expect(within(bar).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("is a busy button while starting and says it is opening the room on success", async () => {
+    wallet(9);
+    let finish!: (value: unknown) => void;
+    mocks.post.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPanel(practice);
+    await screen.findByText("9 coins");
+    fireEvent.click(startButton());
+    const busy = await screen.findByRole("button", { name: "Starting…" });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toBeDisabled();
+    finish({ status: 201, data: { success: true, data: session() } });
+    expect(
+      await screen.findByRole("button", {
+        name: "Opening the interview room…",
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps the notices out of the bar", async () => {
+    wallet(2);
+    renderPanel(practice);
+    const bar = screen.getByRole("region", { name: "Start your interview" });
+    const notice = await screen.findByText(/3 more coins/);
+    expect(bar).not.toContainElement(notice);
   });
 });
