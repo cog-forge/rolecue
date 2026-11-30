@@ -103,7 +103,7 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
           ) : (
             <Badge
               variant="secondary"
-              className="max-w-28 whitespace-normal text-right"
+              className="h-auto min-h-5 max-w-28 text-center leading-tight whitespace-normal"
             >
               {item.score_outcome === "withheld"
                 ? t("scoreWithheld")
