@@ -112,7 +112,8 @@ export async function getAdminListings(
 ) {
   const result = await apiClient.get<unknown>("/admin/marketplace/listings", {
     params: {
-      status: status === "all" ? undefined : status,
+      // Without a status the API returns the pending queue; "all" is what removes the filter.
+      status,
       limit: marketplacePageSize,
       offset,
     },

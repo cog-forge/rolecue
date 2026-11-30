@@ -1,4 +1,5 @@
 "use client";
+import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { eligibleAvatarsQuery } from "@/features/marketplace/eligible-avatars-query";
 
@@ -13,7 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Coins, LoaderCircle, Plus, RotateCcw } from "lucide-react";
+import { Coins, LoaderCircle, RotateCcw } from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -192,15 +193,16 @@ function PersonalInventory({
             <Coins aria-hidden /> {t("buySlots")}
           </Button>
         ) : canCreate ? (
-          <Button asChild className="h-11">
-            <Link href={routes.avatarStudioNew}>
-              <Plus aria-hidden /> {t("createAvatar")}
-            </Link>
-          </Button>
+          <CreateButton
+            href={routes.avatarStudioNew}
+            label={t("createAvatar")}
+          />
         ) : (
-          <Button className="h-11" disabled aria-describedby="create-reason">
-            <Plus aria-hidden /> {t("createAvatar")}
-          </Button>
+          <CreateButton
+            disabled
+            aria-describedby="create-reason"
+            label={t("createAvatar")}
+          />
         )}
       </header>
       {!canCreate && !full && (

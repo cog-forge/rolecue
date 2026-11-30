@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -49,6 +49,70 @@ const zero: Totals = {
   eligible: [],
 };
 
+type OverviewOver = {
+  received?: [number, number];
+  completed?: [number, number];
+  score?: [number | null, number | null];
+  top?: { title: string; applications: number; previous: number }[];
+  buckets?: number;
+};
+// One day of activity per bucket, the way the API answers for a 30-day window.
+function overviewPayload(over: OverviewOver = {}) {
+  const [received, receivedBefore] = over.received ?? [12, 8];
+  const [completed, completedBefore] = over.completed ?? [5, 5];
+  const [score, scoreBefore] = over.score ?? [72.5, 70];
+  const buckets = Array.from({ length: over.buckets ?? 30 }, (_, i) => ({
+    applications: i % 3 === 0 ? 1 : 0,
+    interviews: i % 5 === 0 ? 1 : 0,
+    previous_applications: i % 4 === 0 ? 1 : 0,
+    previous_interviews: 0,
+  }));
+  return {
+    success: true,
+    data: {
+      generated_at: "2026-11-30T12:00:00Z",
+      window: {
+        days: 30,
+        from: "2026-10-31T12:00:00Z",
+        to: "2026-11-30T12:00:00Z",
+      },
+      previous_window: {
+        days: 30,
+        from: "2026-10-01T12:00:00Z",
+        to: "2026-10-31T12:00:00Z",
+      },
+      applications: {
+        pending: 3,
+        interview_eligible: 2,
+        interviewed: 4,
+        approved: 1,
+        rejected: 5,
+        received_in_window: received,
+        received_in_previous_window: receivedBefore,
+      },
+      interviews: {
+        completed_in_window: completed,
+        completed_in_previous_window: completedBefore,
+        average_score: score,
+        previous_average_score: scoreBefore,
+      },
+      postings: { total: 7, open: 3, intake_closed: 1 },
+      activity: { bucket_days: 1, buckets },
+      top_postings: (
+        over.top ?? [
+          { title: "Backend Engineer", applications: 9, previous: 3 },
+          { title: "QA Engineer", applications: 3, previous: 5 },
+        ]
+      ).map((item, i) => ({
+        id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+        title: item.title,
+        applications: item.applications,
+        previous_applications: item.previous,
+      })),
+    },
+  };
+}
+
 const envelope = (items: unknown[], total: number) => ({
   data: {
     success: true,
@@ -75,12 +139,15 @@ function serve(
   totals: Partial<Totals> = {},
   override: (url: string, params: Record<string, unknown>) => unknown = () =>
     undefined,
+  overview: OverviewOver = {},
 ) {
   const t = { ...zero, ...totals };
   mocks.get.mockImplementation(
     async (url: string, { params }: { params: Record<string, unknown> }) => {
       const custom = override(url, params);
       if (custom !== undefined) return custom;
+      if (url === "/recruiter/overview")
+        return { data: overviewPayload(overview) };
       if (url === "/recruiter/applications") {
         if (params.status === "pending") return envelope([], t.pending);
         const items = t.eligible.map(([h, eligible]) => ({
@@ -218,8 +285,9 @@ describe("RecruiterDashboard", () => {
   it("shows loading placeholders until the counts arrive", async () => {
     mocks.get.mockReturnValue(new Promise(() => {}));
     mount();
-    expect(await screen.findAllByRole("status")).toHaveLength(5);
-    expect(screen.getAllByText(/^Loading /)).toHaveLength(5);
+    // Five rows, and the dashboard figures.
+    expect(await screen.findAllByRole("status")).toHaveLength(6);
+    expect(screen.getAllByText(/^Loading /)).toHaveLength(6);
   });
 
   it("counts only deadlines still ahead and inside 24 hours, and shows the earliest", async () => {
@@ -305,19 +373,147 @@ describe("RecruiterDashboard", () => {
     expect(screen.queryByText("You're all caught up")).toBeNull();
   });
 
-  it("shows the live and intake-closed postings as a quiet summary", async () => {
+  it("shows the live postings with how many have intake closed, linking to the postings", async () => {
     serve({ pending: 1, live: 6, closed: 2 });
     mount();
-    expect(
-      await screen.findByRole("heading", { name: "Your postings at a glance" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Live\s*6$/ })).toHaveAttribute(
+    const card = await screen.findByRole("link", { name: /Live postings/ });
+    expect(card).toHaveAttribute("href", "/recruiter/job-postings?status=open");
+    await waitFor(() => expect(card).toHaveTextContent("2 with intake closed"));
+    expect(card).toHaveTextContent("6");
+  });
+
+  it("compares applications and interviews with the previous period, with the numbers behind it", async () => {
+    serve({ pending: 1 }, () => undefined, {
+      received: [12, 8],
+      completed: [3, 6],
+      score: [72.5, 70],
+    });
+    mount();
+    const received = (await screen.findByText("Applications received")).closest(
+      "div",
+    ) as HTMLElement;
+    await waitFor(() => expect(received).toHaveTextContent(/50(\.0)?% up/));
+    expect(received).toHaveTextContent("Previous 30 days: 8");
+
+    const completed = screen
+      .getByText("Interviews completed")
+      .closest("div") as HTMLElement;
+    expect(completed).toHaveTextContent(/50(\.0)?% down/);
+    expect(completed).toHaveTextContent("Previous 30 days: 6");
+
+    const score = screen
+      .getByText("Average interview score")
+      .closest("div") as HTMLElement;
+    expect(score).toHaveTextContent("72.5");
+    expect(score).toHaveTextContent("2.5 pts up");
+    expect(score).toHaveTextContent("Previous 30 days: 70.0");
+  });
+
+  it("says there is no average score instead of showing a zero", async () => {
+    serve({ pending: 1 }, () => undefined, { score: [null, null] });
+    mount();
+    const score = (await screen.findByText("Average interview score")).closest(
+      "div",
+    ) as HTMLElement;
+    await waitFor(() =>
+      expect(score).toHaveTextContent("No scored interviews yet"),
+    );
+    expect(score).not.toHaveTextContent("0.0");
+  });
+
+  it("says a figure is new when there was nothing before to compare with", async () => {
+    serve({ pending: 1 }, () => undefined, { received: [4, 0] });
+    mount();
+    const received = (await screen.findByText("Applications received")).closest(
+      "div",
+    ) as HTMLElement;
+    await waitFor(() => expect(received).toHaveTextContent("New this period"));
+  });
+
+  it("asks for another reporting period and keeps the old figures while it loads", async () => {
+    serve({ pending: 1 });
+    mount();
+    await screen.findByText("Applications received");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "90 days" }), {
+      button: 0,
+    });
+    await waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith("/recruiter/overview", {
+        params: { days: 90 },
+        signal: expect.any(AbortSignal),
+      }),
+    );
+    expect(screen.getByRole("tab", { name: "90 days" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("ranks the busiest postings and links each to its page, and shows where applications stand", async () => {
+    serve({ pending: 1 });
+    mount();
+    const top = within(
+      (await screen.findByRole("heading", { name: "Top postings" })).closest(
+        "section",
+      ) as HTMLElement,
+    );
+    const first = top.getByRole("link", { name: /Backend Engineer/ });
+    expect(first).toHaveAttribute(
       "href",
-      "/recruiter/job-postings?status=open",
+      "/recruiter/job-postings/00000000-0000-4000-8000-000000000001",
+    );
+    expect(first).toHaveTextContent("9 applications");
+    expect(first).toHaveTextContent("Previous period: 3");
+    expect(top.getByRole("link", { name: /QA Engineer/ })).toHaveTextContent(
+      /down/,
+    );
+
+    const pipeline = within(
+      screen
+        .getByRole("heading", { name: "Pipeline" })
+        .closest("section") as HTMLElement,
     );
     expect(
-      screen.getByRole("link", { name: /^Intake closed\s*2$/ }),
-    ).toHaveAttribute("href", "/recruiter/job-postings?status=intake_closed");
+      pipeline.getByRole("link", { name: /CV awaiting review/ }),
+    ).toHaveAttribute("href", "/recruiter/applications?status=pending");
+    expect(
+      pipeline.getByRole("link", { name: /Interviewed/ }),
+    ).toHaveTextContent("4");
+  });
+
+  it("shows no candidate names, CVs or ids anywhere in the figures", async () => {
+    serve({ pending: 1 });
+    const { container } = (() => {
+      mount();
+      return { container: document.body };
+    })();
+    await screen.findByText("Applications received");
+    expect(container).not.toHaveTextContent(
+      /00000000-0000-4000-8000-00000000000\d/,
+    );
+  });
+
+  it("keeps the to-do list when the activity figures cannot load, and retries them", async () => {
+    let failing = true;
+    serve({ pending: 2 }, (url) =>
+      url === "/recruiter/overview" && failing
+        ? Promise.reject(failure(500))
+        : undefined,
+    );
+    mount();
+    expect(
+      await screen.findByText(
+        "We couldn't load the activity figures. Try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await (await rows()).findByText("CVs awaiting review"),
+    ).toBeInTheDocument();
+    failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("Applications received"),
+    ).toBeInTheDocument();
   });
 
   it("re-checks the session when access is denied", async () => {
@@ -331,7 +527,7 @@ describe("RecruiterDashboard", () => {
 });
 
 describe("RecruiterDashboard in Vietnamese", () => {
-  it("translates the to-do rows, the actions and the at-a-glance summary", async () => {
+  it("translates the to-do rows, the actions and the figures", async () => {
     serve({ pending: 4, drafts: 2, live: 1200, closed: 2 });
     mount("vi");
     const list = await rows("vi");
@@ -341,17 +537,15 @@ describe("RecruiterDashboard in Vietnamese", () => {
       "/recruiter/applications?status=pending",
     );
     expect(list.getByText("Bản nháp cần gửi")).toBeInTheDocument();
+    const live = await screen.findByRole("link", { name: /Tin đang tuyển/ });
+    await waitFor(() =>
+      expect(live).toHaveTextContent("2 tin đã đóng nhận hồ sơ"),
+    );
+    expect(live).toHaveTextContent("1.200");
     expect(
-      screen.getByRole("heading", {
-        name: "Tóm tắt các tin tuyển dụng của bạn",
-      }),
+      screen.getByRole("heading", { name: "Quy trình tuyển" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /^Đang đăng\s*1\.200$/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /^Đã đóng nhận đơn\s*2$/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Hồ sơ nhận được")).toBeInTheDocument();
   });
 
   it("words the earliest deadline and the lower-bound count in Vietnamese", async () => {
@@ -382,7 +576,7 @@ describe("RecruiterDashboard in Vietnamese", () => {
 
     mocks.get.mockReturnValue(new Promise(() => {}));
     mount("vi");
-    expect(await screen.findAllByText(/^Đang tải /)).toHaveLength(5);
+    expect(await screen.findAllByText(/^Đang tải /)).toHaveLength(6);
     cleanup();
 
     serve({}, (url, params) =>

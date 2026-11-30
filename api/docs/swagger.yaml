@@ -261,13 +261,24 @@ definitions:
         type: string
       application_id:
         type: string
+      candidate_name:
+        type: string
       created_at:
         type: string
       id:
         type: string
       interview_id:
         type: string
+      job_posting_title:
+        type: string
+      recruiter_email:
+        type: string
       recruiter_id:
+        type: string
+      recruiter_name:
+        description: |-
+          Display names for the ids above. Each is null once the account, application or posting no longer
+          exists, because the audit keeps the ids after the data is erased.
         type: string
     type: object
   domain.AccessAuditPage:
@@ -2089,6 +2100,93 @@ definitions:
       name:
         type: string
     type: object
+  domain.RecruiterActivityBucket:
+    properties:
+      applications:
+        type: integer
+      interviews:
+        type: integer
+      previous_applications:
+        type: integer
+      previous_interviews:
+        type: integer
+    type: object
+  domain.RecruiterOverview:
+    properties:
+      activity:
+        $ref: '#/definitions/domain.RecruiterOverviewActivity'
+      applications:
+        $ref: '#/definitions/domain.RecruiterOverviewApplications'
+      generated_at:
+        type: string
+      interviews:
+        $ref: '#/definitions/domain.RecruiterOverviewInterviews'
+      postings:
+        $ref: '#/definitions/domain.RecruiterOverviewPostings'
+      previous_window:
+        $ref: '#/definitions/domain.RecruiterOverviewWindow'
+      top_postings:
+        items:
+          $ref: '#/definitions/domain.RecruiterTopPosting'
+        type: array
+      window:
+        $ref: '#/definitions/domain.RecruiterOverviewWindow'
+    type: object
+  domain.RecruiterOverviewActivity:
+    properties:
+      bucket_days:
+        type: integer
+      buckets:
+        items:
+          $ref: '#/definitions/domain.RecruiterActivityBucket'
+        type: array
+    type: object
+  domain.RecruiterOverviewApplications:
+    properties:
+      approved:
+        type: integer
+      interview_eligible:
+        type: integer
+      interviewed:
+        type: integer
+      pending:
+        type: integer
+      received_in_previous_window:
+        type: integer
+      received_in_window:
+        type: integer
+      rejected:
+        type: integer
+    type: object
+  domain.RecruiterOverviewInterviews:
+    properties:
+      average_score:
+        type: number
+      completed_in_previous_window:
+        type: integer
+      completed_in_window:
+        type: integer
+      previous_average_score:
+        type: number
+    type: object
+  domain.RecruiterOverviewPostings:
+    properties:
+      intake_closed:
+        type: integer
+      open:
+        type: integer
+      total:
+        type: integer
+    type: object
+  domain.RecruiterOverviewWindow:
+    properties:
+      days:
+        type: integer
+      from:
+        type: string
+      to:
+        type: string
+    type: object
   domain.RecruiterRecording:
     properties:
       expires_at:
@@ -2104,6 +2202,17 @@ definitions:
         - failed
         - deleted
       url:
+        type: string
+    type: object
+  domain.RecruiterTopPosting:
+    properties:
+      applications:
+        type: integer
+      id:
+        type: string
+      previous_applications:
+        type: integer
+      title:
         type: string
     type: object
   domain.Ref:
@@ -10438,6 +10547,62 @@ paths:
       summary: List the Applications across your Job Postings
       tags:
       - applications
+  /recruiter/overview:
+    get:
+      description: 'Recruiter only. Read-only aggregates over the caller''s own Job
+        Postings for a window of 7, 30 or 90 days (default 30). The window is [now-days,
+        now) and previous_window is the immediately preceding window of equal length,
+        so every windowed figure has a same-length comparison. applications by status
+        are all-time counts; received_* count applications created in a window. interviews
+        are recruitment interviews: completed_* use completed_at and average_score
+        covers only interviews that have a score (null when none). activity pairs
+        applications received and interviews completed at the same offset of each
+        window, in 24-hour buckets for 7 or 30 days and 7-day buckets for 90 days.
+        top_postings ranks up to 5 of the caller''s postings by applications received
+        in the window. The response carries no candidate names, CV content or answers.'
+      parameters:
+      - default: 30
+        description: Window in days
+        enum:
+        - 7
+        - 30
+        - 90
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.RecruiterOverview'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Get the Recruiter overview
+      tags:
+      - recruiter-overview
   /role-profiles:
     get:
       parameters:

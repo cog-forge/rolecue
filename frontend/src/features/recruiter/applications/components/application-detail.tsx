@@ -72,7 +72,7 @@ export function ApplicationDetail({
 
   if (notFound)
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="mx-auto w-full max-w-4xl space-y-6">
         <Notice role="alert" tone="locked" title={t("detail.notFoundTitle")}>
           <p className="text-muted-foreground">{t("detail.notFoundBody")}</p>
           <Button asChild variant="outline" className="mt-2 h-11 bg-background">
@@ -85,7 +85,7 @@ export function ApplicationDetail({
     );
   if (denied)
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="mx-auto w-full max-w-4xl space-y-6">
         <Notice role="alert" tone="locked" title={t("detail.deniedTitle")}>
           <p className="text-muted-foreground">{t("detail.deniedBody")}</p>
         </Notice>
@@ -94,7 +94,7 @@ export function ApplicationDetail({
   // A failed background refetch keeps the loaded Application and its decision controls on screen.
   if (query.isError && !query.data)
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="mx-auto w-full max-w-4xl space-y-6">
         <ErrorState
           variant="compact"
           title={t("detail.errorTitle")}
@@ -117,7 +117,7 @@ export function ApplicationDetail({
 
   if (query.isPending)
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="mx-auto w-full max-w-4xl space-y-6">
         <PageHeader
           back={back}
           title={<Skeleton className="h-8 w-2/3 rounded-md" />}
@@ -138,7 +138,7 @@ export function ApplicationDetail({
     application.reject_reason ??
     (missed ? t("facts.deadlinePassedReason") : null);
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
+    <section className="mx-auto w-full max-w-4xl space-y-6">
       <PageHeader
         back={back}
         title={candidate.name}

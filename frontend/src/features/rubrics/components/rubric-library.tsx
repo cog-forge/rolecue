@@ -1,4 +1,5 @@
 "use client";
+import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -13,7 +14,6 @@ import {
   Copy,
   FileSearch,
   LockKeyhole,
-  Plus,
   Search,
   Trash2,
 } from "lucide-react";
@@ -36,8 +36,12 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
-import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import {
+  humanizeQuestionType,
+  isStarterQuestionType,
+} from "../utils/question-types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -237,14 +241,11 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
         }
         actions={
           !selected && (
-            <Button
-              className={pillClass}
+            <CreateButton
+              label={t("create")}
               onClick={() => open("new")}
               disabled={action.isPending}
-            >
-              <Plus aria-hidden className="size-4" />
-              {t("create")}
-            </Button>
+            />
           )
         }
       />
@@ -488,7 +489,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                         </p>
                         <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           <span className="max-w-full rounded bg-muted px-1.5 py-0.5 text-muted-foreground break-all">
-                            {r.question_type}
+                            {isStarterQuestionType(r.question_type)
+                              ? t(`types.${r.question_type}.label`)
+                              : humanizeQuestionType(r.question_type)}
                           </span>
                           <span>
                             {t("criterionCount", { count: r.criteria_count })}

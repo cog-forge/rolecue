@@ -480,7 +480,17 @@ describe("admin", () => {
   it("defaults the queue to pending and respects status pagination", async () => {
     mocks.role = "admin";
     mount(<AdminMarketplaceScreen />);
-    await screen.findByRole("heading", { name: "Refund Bot" });
+    const table = await screen.findByRole("table", {
+      name: "Marketplace review",
+    });
+    expect(within(table).getByText("Refund Bot")).toBeVisible();
+    expect(
+      within(table).getByRole("link", { name: "Review Refund Bot" }),
+    ).toHaveAttribute("href", expect.stringContaining(listingId));
+    expect(screen.getByRole("tab", { name: "In review" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(mocks.get.mock.calls[0][1].params).toMatchObject({
       status: "pending",
       offset: 0,

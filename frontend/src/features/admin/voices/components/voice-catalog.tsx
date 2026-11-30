@@ -8,9 +8,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, DownloadCloud, LoaderCircle, Search } from "lucide-react";
+import { CircleAlert, Search } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { RotateButton } from "@/components/ui/rotate-button";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -40,6 +42,7 @@ import {
   VOICE_PAGE_SIZE,
   voiceSearch,
   voiceStatuses,
+  type VoiceStatus,
   type VoiceFilters,
 } from "../utils/voice-filters";
 import { RemoveVoiceDialog } from "./remove-voice-dialog";
@@ -57,6 +60,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
   const desktop = useDesktopLayout();
   const [removing, setRemoving] = useState<Voice | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -185,27 +189,15 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button
-            className={pillClass}
-            disabled={sync.isPending}
+          <RotateButton
+            label={t("sync.action")}
+            busyLabel={t("sync.pending")}
+            busy={sync.isPending}
             onClick={() => {
               setNotice(null);
               sync.mutate();
             }}
-          >
-            <span
-              className="t-icon-swap"
-              data-state={sync.isPending ? "b" : "a"}
-              aria-hidden
-            >
-              <DownloadCloud className="t-icon size-4" data-icon="a" />
-              <LoaderCircle
-                className="t-icon size-4 animate-spin"
-                data-icon="b"
-              />
-            </span>
-            {sync.isPending ? t("sync.pending") : t("sync.action")}
-          </Button>
+          />
         }
       />
 
@@ -242,40 +234,26 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
       )}
 
       <div className="space-y-4">
-        <div className="border-b">
-          <nav
-            aria-label={t("filters.label")}
-            className="-mb-px max-w-full overflow-x-auto"
-          >
-            <ul className="flex gap-5">
-              {voiceStatuses.map((status) => {
-                const active = filters.status === status;
-                return (
-                  <li key={status}>
-                    <Link
-                      href={catalogHref({
-                        ...filters,
-                        status,
-                        page: 1,
-                      })}
-                      scroll={false}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors duration-[var(--duration-quick)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-                        active &&
-                          "border-foreground font-medium text-foreground",
-                      )}
-                    >
-                      {status === "all"
-                        ? tCommon("labels.all")
-                        : t(`status.${status}`)}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </div>
+        <SlidingTabs
+          aria-label={t("filters.label")}
+          value={filters.status}
+          onValueChange={(status) =>
+            router.push(
+              catalogHref({
+                ...filters,
+                status: status as VoiceStatus,
+                page: 1,
+              }),
+              { scroll: false },
+            )
+          }
+          tabs={voiceStatuses.map((status) => ({
+            value: status,
+            label:
+              status === "all" ? tCommon("labels.all") : t(`status.${status}`),
+          }))}
+          triggerClassName="min-h-11"
+        />
         <div className="flex justify-end">
           <SearchForm key={filters.q} filters={filters} />
         </div>

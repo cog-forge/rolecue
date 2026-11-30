@@ -1,9 +1,7 @@
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/data-table/data-table";
+import type { DataTableColumn } from "@/components/data-table/data-table";
+import { PanelTable } from "@/components/data-table/data-panel";
+import { PersonCell } from "@/components/data-table/panel-controls";
 import { useTranslations } from "next-intl";
-import { UserAvatar } from "@/components/account/user-avatar";
 import type { AdminAccount } from "../api/accounts";
 import { AccountRoleBadge, AccountLockBadge } from "./account-badges";
 import { AccountRowActions } from "./account-row-actions";
@@ -38,21 +36,12 @@ export function AccountsTable({
       id: "account",
       header: t("table.account"),
       cell: (user) => (
-        <div className="flex items-center gap-3">
-          <UserAvatar
-            id={user.id}
-            name={accountName(user)}
-            image={user.image}
-          />
-          <div className="min-w-0 max-w-64">
-            <p className="truncate font-medium" title={accountName(user)}>
-              {accountName(user)}
-            </p>
-            <p className="mt-1 break-all text-xs text-muted-foreground">
-              {user.email}
-            </p>
-          </div>
-        </div>
+        <PersonCell
+          id={user.id}
+          name={accountName(user)}
+          subtitle={user.email}
+          image={user.image}
+        />
       ),
     },
     {
@@ -63,7 +52,7 @@ export function AccountsTable({
     {
       id: "lock",
       header: t("table.lockState"),
-      className: "max-w-72 px-5 py-4",
+      className: "max-w-72 whitespace-normal",
       cell: (user) => (
         <>
           <AccountLockBadge user={user} checkedAt={checkedAt} />
@@ -87,18 +76,22 @@ export function AccountsTable({
     {
       id: "created",
       header: t("table.created"),
-      className: "whitespace-nowrap px-5 py-4 text-xs text-muted-foreground",
+      className: "text-xs text-muted-foreground",
       cell: (user) => (
         <time dateTime={user.createdAt.toISOString()}>
           {accountDate(user.createdAt, fmt)}
         </time>
       ),
     },
-    {
-      id: "actions",
-      header: t("table.actions"),
-      className: "px-5 py-2",
-      cell: (user) => (
+  ];
+  return (
+    <PanelTable
+      rows={users}
+      columns={columns}
+      getRowId={(user) => user.id}
+      label={t("table.label")}
+      rowActionLabel={t("table.actions")}
+      rowAction={(user) => (
         <AccountRowActions
           user={user}
           checkedAt={checkedAt}
@@ -106,15 +99,7 @@ export function AccountsTable({
           onAction={onAction}
           onView={onView}
         />
-      ),
-    },
-  ];
-  return (
-    <DataTable
-      rows={users}
-      columns={columns}
-      getRowId={(user) => user.id}
-      label={t("table.label")}
+      )}
     />
   );
 }

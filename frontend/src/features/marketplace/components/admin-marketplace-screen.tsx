@@ -9,14 +9,12 @@ import { ArrowUpRight, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+  PanelPagination,
+  PanelTable,
+} from "@/components/data-table/data-panel";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -43,6 +41,17 @@ import {
 } from "./marketplace-shared";
 import { ListingActionDialog } from "./listing-action-dialog";
 
+// Pending first: it is the queue the Admin opens this screen for.
+const reviewTabs = [
+  "pending",
+  "active",
+  "rejected",
+  "suspended",
+  "delisted",
+  "draft",
+  "all",
+] as const;
+
 export function AdminMarketplaceScreen() {
   const t = useTranslations("marketplace");
   const fmt = useFormatters();
@@ -57,37 +66,77 @@ export function AdminMarketplaceScreen() {
     queryFn: ({ signal }) => getAdminListings(status, offset, signal),
     retry: false,
   });
+  const columns: DataTableColumn<AdminListing>[] = [
+    {
+      id: "listing",
+      header: t("columns.listing"),
+      cell: (item) => (
+        <div className="flex min-w-0 items-center gap-3">
+          <ListingPreview
+            path={item.preview_url}
+            title={item.title}
+            className="size-12 shrink-0 rounded-lg [&_span]:hidden [&_svg]:size-5"
+          />
+          <span className="max-w-64 truncate font-medium" title={item.title}>
+            {item.title}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: "seller",
+      header: t("columns.seller"),
+      cell: (item) => (
+        <span className="block max-w-48 truncate">
+          {item.seller.display_name}
+        </span>
+      ),
+    },
+    {
+      id: "updated",
+      header: t("columns.updated"),
+      className: "text-xs text-muted-foreground",
+      cell: (item) => (
+        <time dateTime={item.updated_at}>
+          {fmt.date(item.updated_at, "localDateTime")}
+        </time>
+      ),
+    },
+    {
+      id: "price",
+      header: t("columns.price"),
+      cell: (item) => (
+        <CoinPrice amount={item.price_coins} className="text-sm" />
+      ),
+    },
+    {
+      id: "status",
+      header: t("columns.status"),
+      cell: (item) => <ListingStatusBadge status={item.status} />,
+    },
+  ];
   return (
     <div className="mx-auto max-w-6xl space-y-7 pb-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {t("reviewQueue")}
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("reviewSubtitle")}
-          </p>
-        </div>
-        <Select
+      <header className="max-w-2xl space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t("reviewQueue")}
+        </h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {t("reviewSubtitle")}
+        </p>
+      </header>
+      <div className="max-w-full overflow-x-auto">
+        <SlidingTabs
+          aria-label={t("status")}
           value={status}
           onValueChange={(value) => update({ status: value, offset: "0" })}
-        >
-          <SelectTrigger
-            aria-label={t("status")}
-            className="min-h-11 w-full sm:w-48"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("all")}</SelectItem>
-            {listingStatusSchema.options.map((value) => (
-              <SelectItem key={value} value={value}>
-                {t(`statusLabels.${value}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </header>
+          tabs={reviewTabs.map((value) => ({
+            value,
+            label: value === "all" ? t("all") : t(`statusLabels.${value}`),
+          }))}
+          triggerClassName="min-h-11"
+        />
+      </div>
       {listings.isPending ? (
         <MarketplaceLoading />
       ) : listings.isError ? (
@@ -105,50 +154,25 @@ export function AdminMarketplaceScreen() {
               description={t("queueEmptyDescription")}
             />
           ) : (
-            <div className="divide-y border-y">
-              {listings.data.items.map((item) => (
+            <PanelTable
+              rows={listings.data.items}
+              columns={columns}
+              getRowId={(item) => item.id}
+              label={t("reviewQueue")}
+              rowActionLabel={t("columns.review")}
+              rowAction={(item) => (
                 <Link
-                  key={item.id}
                   href={marketplaceRoutes.review(item.id)}
-                  className="group flex min-w-0 items-start gap-4 py-5 sm:items-center sm:gap-6"
+                  aria-label={t("reviewListing", { title: item.title })}
+                  className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                  <ListingPreview
-                    path={item.preview_url}
-                    title={item.title}
-                    className="size-20 shrink-0 [&_span]:hidden [&_svg]:size-6"
-                  />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="break-words font-semibold">
-                        {item.title}
-                      </h2>
-                      <ListingStatusBadge status={item.status} />
-                    </div>
-                    <p className="break-words text-sm text-muted-foreground">
-                      {t("by", { name: item.seller.display_name })}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {fmt.date(item.updated_at, "localDateTime")}
-                    </p>
-                    <CoinPrice
-                      amount={item.price_coins}
-                      className="text-sm sm:hidden"
-                    />
-                  </div>
-                  <CoinPrice
-                    amount={item.price_coins}
-                    className="hidden text-sm sm:inline-flex"
-                  />
-                  <ArrowUpRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
+                  <ArrowUpRight className="size-4" aria-hidden />
                 </Link>
-              ))}
-            </div>
+              )}
+            />
           )}
-          <DataTablePagination
-            offset={offset}
+          <PanelPagination
+            page={Math.floor(offset / marketplacePageSize) + 1}
             pageSize={marketplacePageSize}
             total={Math.min(
               listings.data.pagination.total,
