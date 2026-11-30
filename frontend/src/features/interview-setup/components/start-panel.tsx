@@ -22,6 +22,7 @@ import { gooeyToast } from "goey-toast";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
+import { MorphButton } from "@/components/ui/morph-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -41,7 +42,6 @@ import {
 } from "../api/start-session";
 import { setupHref } from "../lib/setup-params";
 import { describeStartFailure, type StartAction } from "../lib/start-errors";
-import { MorphButton } from "./morph-button";
 import type { MicrophoneReadiness } from "./preflight-check";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";

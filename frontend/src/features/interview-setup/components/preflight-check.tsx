@@ -10,6 +10,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MorphButton, type MorphPhase } from "@/components/ui/morph-button";
 import {
   Select,
   SelectContent,
@@ -22,7 +23,6 @@ import type { MicrophoneSnapshot } from "@/features/interview/audio/microphone-c
 import { useMicrophone } from "@/features/interview/audio/use-microphone";
 import { microphoneMessage } from "../lib/microphone-messages";
 import { useSpeechTest } from "../lib/use-speech-test";
-import { MorphButton, type MorphPhase } from "./morph-button";
 
 // What the interview cannot run without. Camera and Web Audio are not needed to answer, so a browser
 // lacking them is not warned about.

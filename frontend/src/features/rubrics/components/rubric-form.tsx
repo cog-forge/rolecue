@@ -10,7 +10,6 @@ import {
   CircleAlert,
   ArrowLeft,
   Save,
-  LoaderCircle,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
@@ -29,6 +28,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { MorphButton } from "@/components/ui/morph-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
@@ -499,30 +499,15 @@ export function RubricForm({
                 </div>
               </dl>
               {!readOnly && (
-                <Button
+                <MorphButton
                   type="submit"
                   className="mt-5 h-11 w-full rounded-full"
                   disabled={pending || conflict}
-                  aria-busy={pending}
-                >
-                  <span
-                    aria-hidden
-                    className="t-icon-swap size-4"
-                    data-state={pending ? "b" : "a"}
-                  >
-                    <span className="t-icon" data-icon="a">
-                      <Save className="size-4 transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover/button:-translate-y-0.5 group-hover/button:scale-110 group-focus-visible/button:-translate-y-0.5 group-focus-visible/button:scale-110 motion-reduce:translate-y-0! motion-reduce:scale-100! motion-reduce:transition-none" />
-                    </span>
-                    <span className="t-icon" data-icon="b">
-                      <LoaderCircle
-                        className={
-                          pending ? "size-4 motion-safe:animate-spin" : "size-4"
-                        }
-                      />
-                    </span>
-                  </span>
-                  {pending ? t("saving") : t("save")}
-                </Button>
+                  label={t("save")}
+                  busyLabel={t("saving")}
+                  phase={pending ? "busy" : "idle"}
+                  icon={Save}
+                />
               )}
             </CardContent>
           </Card>
