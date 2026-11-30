@@ -137,6 +137,7 @@
     "emptyPractice": "Bạn chưa có buổi phỏng vấn luyện tập nào.",
     "emptyRecruitment": "Bạn chưa có buổi phỏng vấn tuyển dụng nào.",
     "emptyDescription": "Các buổi phỏng vấn luyện tập và tuyển dụng sẽ xuất hiện tại đây.",
+    "continue": "Tiếp tục",
     "dashboard": "Về trang tổng quan",
     "list": "Các buổi phỏng vấn của bạn",
     "pagination": "Phân trang lịch sử phỏng vấn",
@@ -157,6 +158,42 @@
     "noScore": "Chưa có điểm",
     "scoreValue": "{score} / 100",
     "scoreWithheld": "Chưa có điểm tổng"
+  },
+  "interviewHub": {
+    "title": "Phỏng vấn",
+    "description": "Tiếp tục cuộc phỏng vấn đang làm dở, hoặc bắt đầu một cuộc mới từ một hồ sơ vị trí của bạn.",
+    "newInterview": "Phỏng vấn mới",
+    "history": "Lịch sử phỏng vấn",
+    "retry": "Thử lại",
+    "resume": {
+      "title": "Tiếp tục từ chỗ bạn đã dừng",
+      "note": "Tiếp tục hoàn toàn miễn phí và giữ nguyên người phỏng vấn cùng giọng nói.",
+      "loading": "Đang kiểm tra các cuộc phỏng vấn chưa hoàn thành…",
+      "error": "Chúng tôi không thể kiểm tra các cuộc phỏng vấn chưa hoàn thành.",
+      "untitled": "Hồ sơ vị trí",
+      "progressLabel": "Số câu đã trả lời trong {title}",
+      "action": "Tiếp tục",
+      "actionLabel": "Tiếp tục phỏng vấn: {title}"
+    },
+    "profiles": {
+      "title": "Hồ sơ vị trí của bạn",
+      "loading": "Đang tải các hồ sơ vị trí của bạn…",
+      "loadFailed": "Chúng tôi không thể tải các hồ sơ vị trí của bạn. Vui lòng thử lại.",
+      "created": "Tạo ngày {date}",
+      "unfinished": "Phỏng vấn chưa hoàn thành",
+      "start": "Bắt đầu phỏng vấn",
+      "resume": "Tiếp tục",
+      "review": "Xem lại và xác nhận",
+      "checkProgress": "Xem tiến độ",
+      "actionLabel": "{action}: {title}",
+      "loadMore": "Hiện thêm hồ sơ vị trí",
+      "loadingMore": "Đang tải thêm…"
+    },
+    "empty": {
+      "title": "Chưa có hồ sơ vị trí nào",
+      "description": "Thêm mô tả công việc để tạo hồ sơ vị trí. Các cuộc phỏng vấn của bạn được xây dựng từ đó.",
+      "action": "Thêm hồ sơ vị trí"
+    }
   },
   "setupNavigation": {
     "stepsLabel": "Các bước tạo cuộc phỏng vấn",
@@ -1421,11 +1458,6 @@
       "action": "Tiếp tục phỏng vấn",
       "calloutTitle": "Cuộc phỏng vấn chưa hoàn thành",
       "noCharge": "Tiếp tục phỏng vấn sẽ không bị trừ xu."
-    },
-    "index": {
-      "title": "Phỏng vấn",
-      "description": "Tạo một cuộc phỏng vấn hoặc quay lại phiên đang làm khi dịch vụ phiên phỏng vấn được kết nối.",
-      "create": "Tạo cuộc phỏng vấn"
     },
     "avatar": {
       "previewUnavailable": "Không có bản xem trước"

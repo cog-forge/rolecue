@@ -246,6 +246,14 @@ function HistoryRow({ item }: { item: HistoryItem }) {
       </div>
       <div className="space-y-1 text-right text-sm">
         <p className="font-medium">{t(`status.${item.status}`)}</p>
+        {item.type === "practice" && item.status === "in_progress" && (
+          <Link
+            href={routes.interviews.root}
+            className="inline-flex min-h-11 items-center rounded-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t("continue")}
+          </Link>
+        )}
         {item.type === "practice" && (
           <p className="text-muted-foreground tabular-nums">
             {item.score !== null

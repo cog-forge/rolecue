@@ -299,9 +299,6 @@
       "invalidId": "Hãy nhập đầy đủ mã, ví dụ 3f2c…-…, hoặc để trống ô này."
     }
   },
-  "shared": {
-    "sectionPreparing": "Khu vực này đang được chuẩn bị. Các công cụ khác sẽ xuất hiện tại đây khi sẵn sàng."
-  },
   "overview": {
     "title": "Bảng điều khiển quản trị",
     "updated": "{days} ngày gần nhất · Cập nhật {updated}",

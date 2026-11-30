@@ -99,14 +99,17 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   ).toHaveAttribute("aria-current", "page");
   await page.goto("/interviews/new/setup");
   await expect(
-    page.getByRole("link", { name: "Role Profiles", exact: true }),
+    page.getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("link", { name: "Role Profiles", exact: true }),
+  ).not.toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Interview History" }).click();
   await expect(page).toHaveURL(/\/history$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/interviews\/new\/setup$/);
   await expect(
-    page.getByRole("link", { name: "Role Profiles", exact: true }),
+    page.getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 });
 

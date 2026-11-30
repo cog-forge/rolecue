@@ -17,6 +17,7 @@ const itemKeys = {
   "Avatar Marketplace": "marketplace",
   "Marketplace Review": "marketplaceReview",
   Dashboard: "dashboard",
+  Interviews: "interviews",
   "Role Profiles": "roleProfiles",
   "Learning Roadmaps": "roadmaps",
   "Interview History": "interviewHistory",

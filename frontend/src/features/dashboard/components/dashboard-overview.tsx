@@ -38,7 +38,7 @@ export function DashboardOverview() {
         description={t("description")}
         actions={
           <Button asChild className={pillClass}>
-            <Link href={routes.interviews.new.jobDescription}>
+            <Link href={routes.interviews.root}>
               {t("practice.start")}
               <ArrowUpRight aria-hidden className="size-4" />
             </Link>
