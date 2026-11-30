@@ -173,12 +173,13 @@
       "retry": "Kiểm tra lại quyền truy cập"
     },
     "filters": {
-      "label": "Lọc nhật ký truy cập",
-      "recruiterId": "ID nhà tuyển dụng",
-      "applicationId": "ID hồ sơ ứng tuyển",
-      "invalidId": "Nhập đầy đủ ID, ví dụ 3f1c2a4e-0000-4000-8000-000000000001.",
-      "apply": "Áp dụng bộ lọc",
-      "clear": "Xóa"
+      "hint": "Chọn một nhà tuyển dụng hoặc ứng viên trong danh sách để chỉ xem các mục của họ.",
+      "recruiter": "Nhà tuyển dụng: {name}",
+      "candidate": "Ứng viên: {name}",
+      "showRecruiter": "Chỉ xem các mục của {name}",
+      "showCandidate": "Chỉ xem các mục về {name}",
+      "removeRecruiter": "Bỏ bộ lọc nhà tuyển dụng",
+      "removeCandidate": "Bỏ bộ lọc ứng viên"
     },
     "loading": "Đang tải nhật ký truy cập…",
     "loadingLabel": "Đang tải nhật ký truy cập",
@@ -192,11 +193,15 @@
     "paginationLabel": "Phân trang nhật ký truy cập",
     "table": {
       "label": "Nhật ký truy cập của nhà tuyển dụng",
-      "time": "Thời gian",
+      "recruiter": "Nhà tuyển dụng",
       "action": "Hành động",
-      "recruiter": "ID nhà tuyển dụng",
-      "application": "ID hồ sơ ứng tuyển",
-      "interview": "ID phỏng vấn"
+      "candidate": "Ứng viên",
+      "time": "Thời gian"
+    },
+    "unknown": {
+      "recruiter": "Tài khoản đã xóa",
+      "candidate": "Ứng viên không rõ",
+      "posting": "Tin tuyển dụng đã bị gỡ"
     }
   },
   "interviews": {
@@ -239,29 +244,27 @@
       "paginationLabel": "Phân trang phiên phỏng vấn"
     },
     "filters": {
-      "label": "Lọc phiên phỏng vấn",
       "type": "Loại phỏng vấn",
-      "allTypes": "Tất cả loại",
-      "candidateId": "Mã ứng viên",
-      "candidatePlaceholder": "Nhập đầy đủ mã ứng viên",
-      "jobPostingId": "Mã tin tuyển dụng",
-      "jobPostingPlaceholder": "Nhập đầy đủ mã tin tuyển dụng",
-      "apply": "Áp dụng bộ lọc",
-      "clear": "Xóa"
+      "allTypes": "Tất cả",
+      "hint": "Chọn một chủ sở hữu hoặc tin tuyển dụng trong danh sách để lọc theo đó.",
+      "candidate": "Chủ sở hữu: {name}",
+      "jobPosting": "Tin tuyển dụng: {title}",
+      "removeCandidate": "Bỏ bộ lọc chủ sở hữu",
+      "removeJobPosting": "Bỏ bộ lọc tin tuyển dụng"
     },
     "table": {
       "label": "Phiên phỏng vấn",
       "interview": "Phỏng vấn",
       "owner": "Chủ sở hữu",
-      "posting": "Tin tuyển dụng",
       "score": "Điểm",
       "report": "Báo cáo",
       "recording": "Bản ghi",
       "details": "Chi tiết",
       "noName": "Chưa có tên",
-      "practiceNoPosting": "Luyện tập (không có tin)",
-      "view": "Xem",
-      "viewLabel": "Xem chi tiết phiên phỏng vấn {id}"
+      "viewLabel": "Xem chi tiết phiên phỏng vấn của {name}",
+      "noPosting": "Không có tin tuyển dụng",
+      "showOwner": "Chỉ xem các phiên của {name}",
+      "showPosting": "Chỉ xem các phiên của tin {title}"
     },
     "detail": {
       "label": "Chi tiết phiên phỏng vấn",
@@ -273,13 +276,9 @@
       "loadFailed": "Không thể tải phiên phỏng vấn này. Vui lòng thử lại.",
       "loadingLabel": "Đang tải phiên phỏng vấn",
       "fields": {
-        "id": "Mã phỏng vấn",
         "type": "Loại",
-        "owner": "Chủ sở hữu",
-        "ownerEmail": "Email chủ sở hữu",
         "roleProfile": "Hồ sơ vị trí",
         "jobPosting": "Tin tuyển dụng",
-        "applicationId": "Mã đơn ứng tuyển",
         "avatar": "Avatar",
         "voice": "Giọng nói",
         "questions": "Số câu hỏi",
@@ -292,11 +291,11 @@
       "notProvided": "Chưa cung cấp",
       "noRoleProfile": "Không có (phỏng vấn tuyển dụng)",
       "noJobPosting": "Không có (phỏng vấn luyện tập)",
-      "noApplication": "Không có (phỏng vấn luyện tập)",
-      "none": "Không có"
-    },
-    "validation": {
-      "invalidId": "Hãy nhập đầy đủ mã, ví dụ 3f2c…-…, hoặc để trống ô này."
+      "none": "Không có",
+      "sections": {
+        "setup": "Thiết lập phỏng vấn",
+        "status": "Trạng thái"
+      }
     }
   },
   "overview": {

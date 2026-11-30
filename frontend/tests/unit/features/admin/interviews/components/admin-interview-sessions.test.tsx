@@ -21,13 +21,6 @@ vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
 
-// Radix Select calls scrollIntoView when it opens; jsdom does not implement it.
-if (!HTMLElement.prototype.scrollIntoView)
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    configurable: true,
-    value: () => {},
-  });
-
 const interviewId = "11111111-1111-4111-8111-111111111111";
 const candidateId = "22222222-2222-4222-8222-222222222222";
 const postingId = "33333333-3333-4333-8333-333333333333";
@@ -89,47 +82,43 @@ function renderScreen(locale: AppLocale = "en") {
   );
 }
 
-async function chooseOption(label: string, name: string) {
-  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), {
-    key: "ArrowDown",
-  });
-  fireEvent.keyDown(await screen.findByRole("option", { name }), {
-    key: "Enter",
-  });
-}
-
 describe("AdminInterviewSessions", () => {
   beforeEach(() => {
     mocks.list.mockReset();
     mocks.list.mockResolvedValue(page());
   });
 
-  it("lists operational metadata for each interview with a detail link", async () => {
-    renderScreen();
-
+  it("lists operational metadata for each interview with a detail link and no ID", async () => {
+    const { container } = renderScreen();
     const table = await screen.findByRole("table", {
       name: "Interview sessions",
     });
     const recruitment = within(table).getByRole("row", {
       name: /Alex Candidate/,
     });
+    expect(within(recruitment).getByText("alex@example.com")).toBeVisible();
+    expect(within(recruitment).getByText("Recruitment")).toBeVisible();
     expect(within(recruitment).getByText("Backend Engineer")).toBeVisible();
     expect(within(recruitment).getByText("82")).toBeVisible();
     expect(within(recruitment).getByText("Available")).toBeVisible();
     expect(within(recruitment).getByText("Recorded")).toBeVisible();
     expect(
       within(recruitment).getByRole("link", {
-        name: `View details for interview ${interviewId}`,
+        name: "View details for the interview of Alex Candidate",
       }),
     ).toHaveAttribute("href", `/admin/interviews/${interviewId}`);
 
     const practice = within(table).getByRole("row", {
       name: /sam@example.com/,
     });
-    expect(within(practice).getByText("Practice (no posting)")).toBeVisible();
+    expect(within(practice).getByText("Practice")).toBeVisible();
+    expect(within(practice).getByText("No job posting")).toBeVisible();
     expect(within(practice).getByText("Not scored")).toBeVisible();
     expect(within(practice).getByText("Not recorded")).toBeVisible();
     expect(screen.getByText("2 interview sessions")).toBeVisible();
+    for (const id of [interviewId, candidateId, postingId]) {
+      expect(container).not.toHaveTextContent(id);
+    }
   });
 
   it("never offers a recording, transcript, edit or delete action", async () => {
@@ -144,53 +133,100 @@ describe("AdminInterviewSessions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("requests the list with the type, candidate and Job Posting filters", async () => {
+  it("filters by type with the chips above the table", async () => {
     renderScreen();
     await screen.findByRole("table", { name: "Interview sessions" });
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
 
-    await chooseOption("Interview type", "Recruitment");
-    fireEvent.change(screen.getByLabelText("Candidate ID"), {
-      target: { value: candidateId },
-    });
-    fireEvent.change(screen.getByLabelText("Job Posting ID"), {
-      target: { value: postingId },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
 
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({
         page: 1,
         page_size: 20,
         type: "recruitment",
-        candidate_id: candidateId,
-        job_posting_id: postingId,
       }),
     );
     expect(
       await screen.findByText("2 matching interview sessions"),
     ).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Recruitment" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({ page: 1, page_size: 20 }),
+    );
   });
 
-  it("blocks a malformed candidate ID before any request", async () => {
+  it("filters by the owner or Job Posting picked in a row, and removes the filter", async () => {
+    renderScreen();
+    const table = await screen.findByRole("table", {
+      name: "Interview sessions",
+    });
+
+    fireEvent.click(
+      within(table).getByRole("button", {
+        name: "Show only sessions of Alex Candidate",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        candidate_id: candidateId,
+      }),
+    );
+    expect(
+      await screen.findByText("Owner: Alex Candidate"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(
+        await screen.findByRole("table", { name: "Interview sessions" }),
+      ).getByRole("button", {
+        name: "Show only sessions for Backend Engineer",
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        candidate_id: candidateId,
+        job_posting_id: postingId,
+      }),
+    );
+    expect(
+      await screen.findByText("Job posting: Backend Engineer"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the owner filter" }),
+    );
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        job_posting_id: postingId,
+      }),
+    );
+  });
+
+  it("moves the type choice with the arrow keys", async () => {
     renderScreen();
     await screen.findByRole("table", { name: "Interview sessions" });
-    const callsBefore = mocks.list.mock.calls.length;
 
-    fireEvent.change(screen.getByLabelText("Candidate ID"), {
-      target: { value: "not-a-uuid" },
+    fireEvent.keyDown(screen.getByRole("radio", { name: "All" }), {
+      key: "ArrowRight",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
 
-    expect(
-      await screen.findByText(
-        "Enter a complete ID, such as 3f2c…-…, or leave the field empty.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByLabelText("Candidate ID")).toHaveAttribute(
-      "aria-invalid",
-      "true",
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        type: "practice",
+      }),
     );
-    expect(mocks.list.mock.calls.length).toBe(callsBefore);
+    expect(screen.getByRole("radio", { name: "Practice" })).toHaveFocus();
   });
 
   it("pages forward and requests the next page", async () => {
@@ -218,10 +254,7 @@ describe("AdminInterviewSessions", () => {
 
     expect(await screen.findByText("No interview sessions yet")).toBeVisible();
 
-    fireEvent.change(screen.getByLabelText("Candidate ID"), {
-      target: { value: candidateId },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Practice" }));
 
     expect(
       await screen.findByText("No matching interview sessions"),
@@ -262,9 +295,7 @@ describe("AdminInterviewSessions", () => {
     expect(
       screen.queryByRole("table", { name: "Interview sessions" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Apply filters" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Retry access check" }),
     ).toBeVisible();
@@ -287,36 +318,18 @@ describe("AdminInterviewSessions", () => {
     expect(within(recruitment).getByText("Có sẵn")).toBeVisible();
     expect(
       within(recruitment).getByRole("link", {
-        name: `Xem chi tiết phiên phỏng vấn ${interviewId}`,
+        name: "Xem chi tiết phiên phỏng vấn của Alex Candidate",
       }),
     ).toBeVisible();
     const practice = within(table).getByRole("row", {
       name: /sam@example.com/,
     });
-    expect(
-      within(practice).getByText("Luyện tập (không có tin)"),
-    ).toBeVisible();
+    expect(within(practice).getByText("Không có tin tuyển dụng")).toBeVisible();
     expect(within(practice).getByText("Chưa có tên")).toBeVisible();
     expect(screen.getByText("2 phiên phỏng vấn")).toBeVisible();
     expect(
-      screen.getByRole("form", { name: "Lọc phiên phỏng vấn" }),
+      screen.getByRole("radiogroup", { name: "Loại phỏng vấn" }),
     ).toBeVisible();
-    expect(screen.getByLabelText("Mã ứng viên")).toBeVisible();
-  });
-
-  it("explains a malformed ID in Vietnamese", async () => {
-    renderScreen("vi");
-    await screen.findByRole("table", { name: "Phiên phỏng vấn" });
-
-    fireEvent.change(screen.getByLabelText("Mã ứng viên"), {
-      target: { value: "not-a-uuid" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
-
-    expect(
-      await screen.findByText(
-        "Hãy nhập đầy đủ mã, ví dụ 3f2c…-…, hoặc để trống ô này.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked();
   });
 });

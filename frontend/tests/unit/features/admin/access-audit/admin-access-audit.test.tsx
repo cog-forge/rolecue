@@ -24,13 +24,18 @@ const recruiterId = "11111111-1111-4111-8111-111111111111";
 const applicationId = "22222222-2222-4222-8222-222222222222";
 const interviewId = "33333333-3333-4333-8333-333333333333";
 
-const entry = (id: string, action: string) => ({
+const entry = (id: string, action: string, over: object = {}) => ({
   id,
   recruiter_id: recruiterId,
   application_id: applicationId,
   interview_id: interviewId,
   action,
   created_at: "2026-11-05T08:00:00Z",
+  recruiter_name: "Riley Recruiter",
+  recruiter_email: "riley@example.com",
+  candidate_name: "Casey Candidate",
+  job_posting_title: "Backend Engineer",
+  ...over,
 });
 
 function renderScreen(locale: "en" | "vi" = "en") {
@@ -59,35 +64,53 @@ describe("AdminAccessAudit", () => {
     });
   });
 
-  it("lists who read what, with IDs and times only", async () => {
-    renderScreen();
+  it("lists who read what and when, by name, without showing any ID", async () => {
+    const { container } = renderScreen();
     const table = await screen.findByRole("table", {
       name: "Recruiter access audit",
     });
+    expect(within(table).getAllByText("Riley Recruiter")).toHaveLength(2);
+    expect(within(table).getAllByText("riley@example.com")).toHaveLength(2);
+    expect(within(table).getAllByText("Casey Candidate")).toHaveLength(2);
+    expect(within(table).getAllByText("Backend Engineer")).toHaveLength(2);
     expect(within(table).getByText("Read a transcript")).toBeVisible();
     expect(within(table).getByText("Opened a recording")).toBeVisible();
-    expect(within(table).getAllByText(recruiterId)).toHaveLength(2);
     expect(screen.getByText("2 entries")).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    for (const id of [recruiterId, applicationId, interviewId]) {
+      expect(container).not.toHaveTextContent(id);
+    }
     expect(mocks.list).toHaveBeenCalledWith({ page: 1, page_size: 20 });
   });
 
-  it("filters by recruiter and application and refuses a malformed ID", async () => {
+  it("filters by the recruiter or candidate picked in a row, and removes the filter", async () => {
     renderScreen();
-    await screen.findByRole("table");
-    fireEvent.change(screen.getByLabelText("Recruiter ID"), {
-      target: { value: "not-an-id" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("full ID");
-    expect(mocks.list).toHaveBeenCalledTimes(1);
+    const table = await screen.findByRole("table");
+    expect(
+      screen.getByText(/Select a recruiter or a candidate in the list/),
+    ).toBeVisible();
 
-    fireEvent.change(screen.getByLabelText("Recruiter ID"), {
-      target: { value: recruiterId },
-    });
-    fireEvent.change(screen.getByLabelText("Application ID"), {
-      target: { value: applicationId },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    fireEvent.click(
+      within(table).getAllByRole("button", {
+        name: "Show only entries by Riley Recruiter",
+      })[0],
+    );
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        recruiter_id: recruiterId,
+      }),
+    );
+    expect(
+      await screen.findByText("Recruiter: Riley Recruiter"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(await screen.findByRole("table")).getAllByRole("button", {
+        name: "Show only entries about Casey Candidate",
+      })[0],
+    );
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({
         page: 1,
@@ -95,6 +118,60 @@ describe("AdminAccessAudit", () => {
         recruiter_id: recruiterId,
         application_id: applicationId,
       }),
+    );
+    expect(
+      await screen.findByText("Candidate: Casey Candidate"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove the recruiter filter" }),
+    );
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        page: 1,
+        page_size: 20,
+        application_id: applicationId,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Recruiter: Riley Recruiter")).toBeNull(),
+    );
+  });
+
+  it("says so when a name no longer exists instead of showing an ID", async () => {
+    mocks.list.mockResolvedValue({
+      items: [
+        entry("44444444-4444-4444-8444-444444444444", "recording_view", {
+          recruiter_name: null,
+          recruiter_email: null,
+          candidate_name: null,
+          job_posting_title: null,
+        }),
+      ],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    });
+    const { container } = renderScreen();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Deleted account")).toBeVisible();
+    expect(within(table).getByText("Unknown candidate")).toBeVisible();
+    expect(within(table).getByText("Job posting removed")).toBeVisible();
+    expect(container).not.toHaveTextContent(recruiterId);
+  });
+
+  it("pages forward and requests the next page", async () => {
+    mocks.list.mockResolvedValue({
+      items: [entry("44444444-4444-4444-8444-444444444444", "recording_view")],
+      total: 45,
+      page: 1,
+      page_size: 20,
+    });
+    renderScreen();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({ page: 2, page_size: 20 }),
     );
   });
 
@@ -123,11 +200,32 @@ describe("AdminAccessAudit", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("reads an older API response without names", async () => {
+    mocks.list.mockResolvedValue({
+      items: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          recruiter_id: recruiterId,
+          application_id: applicationId,
+          interview_id: interviewId,
+          action: "recording_view",
+          created_at: "2026-11-05T08:00:00Z",
+        },
+      ],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    });
+    renderScreen();
+    expect(await screen.findByText("Deleted account")).toBeVisible();
+  });
+
   it("speaks Vietnamese", async () => {
     renderScreen("vi");
     expect(
       await screen.findByRole("heading", { name: "Nhật ký truy cập" }),
     ).toBeVisible();
+    expect(await screen.findAllByText("Riley Recruiter")).not.toHaveLength(0);
     expect(await screen.findByText("Đã đọc bản ghi lời thoại")).toBeVisible();
   });
 });
