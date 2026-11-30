@@ -162,12 +162,7 @@
   "interviewHub": {
     "title": "Phỏng vấn",
     "newInterview": "Phỏng vấn mới",
-    "history": "Lịch sử phỏng vấn",
     "retry": "Thử lại",
-    "practice": {
-      "title": "Bắt đầu phỏng vấn thử",
-      "description": "Chọn hồ sơ vị trí, sau đó thiết lập người phỏng vấn, giọng nói và phòng."
-    },
     "resume": {
       "title": "Tiếp tục từ chỗ bạn đã dừng",
       "note": "Tiếp tục phiên đang dở miễn phí và giữ nguyên người phỏng vấn cùng giọng nói.",
@@ -180,19 +175,20 @@
     },
     "profiles": {
       "title": "Bắt đầu nhanh",
-      "description": "Luyện tập với hồ sơ vị trí đã xác nhận.",
       "loading": "Đang tải danh sách luyện tập nhanh…",
       "loadFailed": "Không thể tải hồ sơ vị trí của bạn.",
       "start": "Bắt đầu",
+      "startInterview": "Bắt đầu phỏng vấn",
       "startLabel": "Bắt đầu phỏng vấn: {title}",
       "createFirst": "Thêm hồ sơ vị trí để bắt đầu luyện tập.",
+      "add": "Thêm hồ sơ vị trí",
       "noShortcuts": "Chọn Phỏng vấn mới để xem tất cả hồ sơ có thể dùng để luyện tập.",
       "manage": "Quản lý hồ sơ vị trí"
     },
     "recent": {
       "title": "Luyện tập gần đây",
-      "viewAll": "Xem lịch sử luyện tập",
-      "empty": "Các buổi luyện tập sẽ xuất hiện ở đây sau khi kết thúc.",
+      "viewAll": "Lịch sử luyện tập",
+      "empty": "Chưa có buổi luyện tập nào đã kết thúc.",
       "untitled": "Phỏng vấn thử"
     }
   },

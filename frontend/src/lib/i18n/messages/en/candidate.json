@@ -162,12 +162,7 @@
   "interviewHub": {
     "title": "Interviews",
     "newInterview": "New interview",
-    "history": "Interview history",
     "retry": "Try again",
-    "practice": {
-      "title": "Start a practice interview",
-      "description": "Choose a Role Profile, then set up your interviewer, voice, and room."
-    },
     "resume": {
       "title": "Continue where you left off",
       "note": "Resuming is free and keeps your interviewer and voice.",
@@ -180,19 +175,20 @@
     },
     "profiles": {
       "title": "Quick start",
-      "description": "Practice with a confirmed Role Profile.",
       "loading": "Loading practice shortcuts…",
       "loadFailed": "We couldn't load your Role Profiles.",
       "start": "Start",
+      "startInterview": "Start interview",
       "startLabel": "Start interview: {title}",
       "createFirst": "Add a Role Profile to start practicing.",
+      "add": "Add a Role Profile",
       "noShortcuts": "Choose New interview to see all profiles available for practice.",
       "manage": "Manage Role Profiles"
     },
     "recent": {
       "title": "Recent practice",
-      "viewAll": "View practice history",
-      "empty": "Your practice sessions will appear here after they end.",
+      "viewAll": "Practice history",
+      "empty": "No past practice sessions.",
       "untitled": "Practice interview"
     }
   },

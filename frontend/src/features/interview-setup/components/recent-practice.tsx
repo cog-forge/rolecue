@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -33,10 +33,7 @@ export function RecentPractice({ userId }: { userId: string }) {
     .slice(0, RECENT_COUNT);
 
   return (
-    <section
-      aria-labelledby="recent-practice"
-      className="min-w-0 rounded-xl border bg-card p-4 sm:p-5"
-    >
+    <section aria-labelledby="recent-practice" className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2
           id="recent-practice"
@@ -46,17 +43,20 @@ export function RecentPractice({ userId }: { userId: string }) {
         </h2>
         <Link
           href={historyHref(practiceHistory)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-rolecue-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-rolecue-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {t("viewAll")}
-          <ArrowUpRight aria-hidden className="size-4" />
+          <ArrowRight
+            aria-hidden
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+          />
         </Link>
       </div>
       {query.isPending ? (
         <Skeleton
           role="status"
           aria-label={history("loading")}
-          className="mt-2 h-36 rounded-lg"
+          className="h-36 rounded-lg"
         />
       ) : query.isError ? (
         <ErrorState
@@ -66,28 +66,24 @@ export function RecentPractice({ userId }: { userId: string }) {
           isRetrying={query.isFetching}
         />
       ) : items.length === 0 ? (
-        <div className="mt-2 flex items-center gap-3 rounded-lg bg-muted p-4">
-          <ClipboardList
-            aria-hidden
-            className="size-5 shrink-0 text-muted-foreground"
-          />
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
-        </div>
+        <p className="border-y py-4 text-sm text-muted-foreground">
+          {t("empty")}
+        </p>
       ) : (
-        <ul className="mt-1 divide-y">
+        <ol className="divide-y border-y">
           {items.map((item) => {
             const title = item.role_profile_title || t("untitled");
             return (
               <li key={item.id}>
                 <Link
                   href={routes.reports.detail(item.id)}
-                  className="group flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="group flex min-h-11 items-center justify-between gap-4 rounded-sm py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <span className="min-w-0 flex-1 basis-40">
-                    <span className="block text-sm font-medium [overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium leading-snug [overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4">
                       {title}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       <time dateTime={item.started_at}>
                         {fmt.date(item.started_at, "dayMonthYear")}
                       </time>
@@ -95,18 +91,33 @@ export function RecentPractice({ userId }: { userId: string }) {
                       {history(`status.${item.status}`)}
                     </span>
                   </span>
-                  {item.score !== null && (
-                    <span className="shrink-0 rounded-md bg-rolecue-brand/10 px-2 py-1 text-xs font-semibold text-rolecue-brand tabular-nums">
-                      {history("scoreValue", {
-                        score: formatScore(item.score, fmt.number),
-                      })}
-                    </span>
-                  )}
+                  <span className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
+                    {item.score !== null ? (
+                      <span className="font-semibold tabular-nums">
+                        {history("scoreValue", {
+                          score: formatScore(item.score, fmt.number),
+                        })}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        <span className="sr-only">
+                          {item.score_outcome === "withheld"
+                            ? history("scoreWithheld")
+                            : history("noScore")}
+                        </span>
+                        <span aria-hidden>—</span>
+                      </span>
+                    )}
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 text-muted-foreground group-hover:text-rolecue-brand motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                    />
+                  </span>
                 </Link>
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
     </section>
   );
