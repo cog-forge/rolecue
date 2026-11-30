@@ -45,14 +45,14 @@ describe("workspace navigation", () => {
       "Dashboard -> /admin/dashboard",
       "Accounts -> /admin/users",
       "Job Posting Moderation -> /admin/job-postings",
+      "Payment Transactions -> /admin/billing",
+      "Revenue Reports -> /admin/revenue",
       "Marketplace Review -> /admin/marketplace",
       "Interview Sessions -> /admin/interviews",
       "Access Audit -> /admin/access-audit",
       "Voice Profiles -> /admin/voices",
       "Interview Guidelines -> /admin/interview-guidelines",
       "Scoring rubrics -> /admin/rubrics",
-      "Payment Transactions -> /admin/billing",
-      "Revenue Reports -> /admin/revenue",
     ]);
   });
 

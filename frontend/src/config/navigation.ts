@@ -153,6 +153,21 @@ export const workspaceNavigation: Record<
       ],
     },
     {
+      label: "Finance",
+      items: [
+        {
+          label: "Payment Transactions",
+          href: routes.admin.billing,
+          icon: CreditCard,
+        },
+        {
+          label: "Revenue Reports",
+          href: routes.admin.revenue,
+          icon: ChartNoAxesCombined,
+        },
+      ],
+    },
+    {
       label: "Marketplace",
       items: [
         {
@@ -189,21 +204,6 @@ export const workspaceNavigation: Record<
           label: "Scoring rubrics",
           href: routes.admin.rubrics,
           icon: ListChecks,
-        },
-      ],
-    },
-    {
-      label: "Finance",
-      items: [
-        {
-          label: "Payment Transactions",
-          href: routes.admin.billing,
-          icon: CreditCard,
-        },
-        {
-          label: "Revenue Reports",
-          href: routes.admin.revenue,
-          icon: ChartNoAxesCombined,
         },
       ],
     },

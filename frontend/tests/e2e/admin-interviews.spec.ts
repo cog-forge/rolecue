@@ -184,14 +184,14 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     "Dashboard",
     "Accounts",
     "Job Posting Moderation",
+    "Payment Transactions",
+    "Revenue Reports",
     "Marketplace Review",
     "Interview Sessions",
     "Access Audit",
     "Voice Profiles",
     "Interview Guidelines",
     "Scoring rubrics",
-    "Payment Transactions",
-    "Revenue Reports",
   ]);
   await expect(nav.getByRole("link", { name: "AI Behaviour" })).toHaveCount(0);
   await expect(
