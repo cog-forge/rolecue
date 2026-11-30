@@ -203,9 +203,8 @@ test("admin searches, filters, confirms a preset lock and unlocks an account", a
   expect(api.mutations).toEqual([
     { userId: candidateId, banReason: "Repeated abuse", banExpiresIn: 86400 },
   ]);
-  await page.getByRole("combobox", { name: "Filter accounts" }).click();
   await page
-    .getByRole("option", { name: "Locked accounts", exact: true })
+    .getByRole("radio", { name: "Locked accounts", exact: true })
     .click();
   await expect(table.getByText("Repeated abuse")).toBeVisible();
   await page
