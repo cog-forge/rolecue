@@ -206,6 +206,7 @@ func (s *Service) generate(ctx context.Context, candidate, jdID, roadmap uuid.UU
 	if len(input.Requirements) == 0 {
 		return apperror.New(apperror.CodeRequirementsNotConfirmed, "confirm the requirements before generating the learning roadmap")
 	}
+	domain.ReportPreparationProgress(ctx, domain.PreparingTopics)
 	topics, err := s.generateTopics(ctx, topicInput(input))
 	if err != nil {
 		return err
@@ -216,6 +217,7 @@ func (s *Service) generate(ctx context.Context, candidate, jdID, roadmap uuid.UU
 		topics[i].ID = uuid.New()
 		refs[i] = questionbankdomain.RoadmapTopic{ID: topics[i].ID, Title: topics[i].Title, Description: topics[i].Description}
 	}
+	domain.ReportPreparationProgress(ctx, domain.PreparingQuestions)
 	questions, err := s.drafter.DraftPracticeBank(ctx, candidate, jdID, refs)
 	if err != nil {
 		return err
@@ -225,6 +227,7 @@ func (s *Service) generate(ctx context.Context, candidate, jdID, roadmap uuid.UU
 	hook := func(ctx context.Context, tx pgx.Tx, _ []domain.Item) error {
 		return s.banks.ReplacePracticeBank(ctx, tx, jdID, questions)
 	}
+	domain.ReportPreparationProgress(ctx, domain.PublishingRoadmap)
 	if _, err = s.store.Publish(ctx, roadmap, fence, topics, hook); err != nil {
 		switch {
 		case errors.Is(err, repository.ErrFenceLost):
