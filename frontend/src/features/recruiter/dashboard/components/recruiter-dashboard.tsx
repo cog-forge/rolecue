@@ -1,18 +1,16 @@
 "use client";
-import { ErrorState } from "@/components/ui/error-state";
-import { EmptyState } from "@/components/ui/empty-state";
 
-import { useEffect } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
+  keepPreviousData,
   useQuery,
   useQueryClient,
-  type UseQueryResult,
 } from "@tanstack/react-query";
-import { ChevronRight, CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { BentoGrid } from "@/components/ui/bento-grid";
+import { ErrorState } from "@/components/ui/error-state";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -28,14 +26,25 @@ import {
   listSearch,
   type ListStatus,
 } from "@/features/recruiter/job-postings/utils/list-filters";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   countPendingApplications,
   countPostings,
   dashboardKeys,
   summarizeDeadlines,
 } from "../api/dashboard";
-import type { Todo } from "../schemas/dashboard-schema";
-import { useFormatters } from "@/lib/i18n/use-formatters";
+import { getRecruiterOverview, overviewKeys } from "../api/overview";
+import {
+  defaultOverviewDays,
+  overviewDays,
+  type OverviewDays,
+} from "../schemas/overview-schema";
+import { percentChange, pointChange } from "../utils/compare";
+import { ActivityCard } from "./activity-card";
+import { AttentionCard, type TodoRowProps } from "./attention-card";
+import { KpiCard } from "./kpi-card";
+import { PipelineCard } from "./pipeline-card";
+import { TopPostingsCard } from "./top-postings-card";
 
 const postingsHref = (status: ListStatus) =>
   `${routes.recruiter.jobPostings}${listSearch({ ...defaultListFilters, status })}`;
@@ -54,12 +63,21 @@ function usePostingCount(status: ListStatus) {
   });
 }
 
-// What needs the Recruiter now: one row per kind of work, with how much there is and where to do it.
+// The Recruiter's home: how the last period went against the one before it, what is moving in the
+// pipeline, and the work that needs them now.
 export function RecruiterDashboard() {
   const t = useTranslations("recruiter.dashboard");
+  const tCommon = useTranslations("common");
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const [days, setDays] = useState<OverviewDays>(defaultOverviewDays);
+  const overview = useQuery({
+    queryKey: overviewKeys.window(user.id, days),
+    queryFn: ({ signal }) => getRecruiterOverview(days, signal),
+    placeholderData: keepPreviousData,
+    ...queryOptions,
+  });
   const pending = useQuery({
     queryKey: dashboardKeys.applications(user.id, "pending"),
     queryFn: ({ signal }) => countPendingApplications(signal),
@@ -134,9 +152,12 @@ export function RecruiterDashboard() {
     },
   ];
 
-  const denied = [...todos.map((todo) => todo.query), live, closed].some(
-    (query) => isAccessDenied(query.error),
-  );
+  const denied = [
+    ...todos.map((todo) => todo.query),
+    live,
+    closed,
+    overview,
+  ].some((query) => isAccessDenied(query.error));
   useEffect(() => {
     // A role or lock change shows up as 401/403; let the session gate re-check access.
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -148,171 +169,164 @@ export function RecruiterDashboard() {
       query.isSuccess && query.data.count === 0 && !query.data.atLeast,
   );
 
+  const data = overview.data;
+  const previousLabel = (value: string) =>
+    t("compare.previous", { days, value });
+  const oneDecimal = (value: number) =>
+    fmt.number(value, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-8">
-      <PageHeader title={t("title")} description={t("description")} />
+    <section className="mx-auto w-full max-w-6xl space-y-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <SlidingTabs
+            variant="pill"
+            aria-label={t("window.label")}
+            value={String(days)}
+            onValueChange={(value) => setDays(Number(value) as OverviewDays)}
+            tabs={overviewDays.map((option) => ({
+              value: String(option),
+              label: t("window.option", { days: option }),
+            }))}
+            className="w-auto"
+            listClassName="h-auto w-auto bg-muted/60 p-1"
+            triggerClassName="h-auto min-h-9 flex-none px-3 py-1.5 text-xs font-medium"
+          />
+        }
+      />
 
       {denied ? (
         <Notice role="alert" tone="locked" title={t("denied.title")}>
           <p className="text-muted-foreground">{t("denied.description")}</p>
         </Notice>
-      ) : allClear ? (
-        <EmptyState
-          icons={[CircleCheck]}
-          title={t("allClear.title")}
-          description={t("allClear.description")}
-        >
-          <Button asChild variant="outline" className="mt-4 h-11">
-            <Link href={routes.recruiter.jobPostingNew}>
-              {t("allClear.create")}
-            </Link>
-          </Button>
-        </EmptyState>
       ) : (
-        <ul
-          aria-label={t("todosLabel")}
-          className="divide-y rounded-xl border bg-card"
-        >
-          {todos.map((todo) => (
-            <TodoRow key={todo.id} {...todo} />
-          ))}
-        </ul>
+        <BentoGrid>
+          {/* Slot 1: the headline figures. */}
+          {data ? (
+            <>
+              <KpiCard
+                className="md:col-span-3 xl:col-span-3"
+                label={t("kpi.received")}
+                value={data.applications.received_in_window}
+                format={fmt.number}
+                change={percentChange(
+                  data.applications.received_in_window,
+                  data.applications.received_in_previous_window,
+                )}
+                comparison={previousLabel(
+                  fmt.number(data.applications.received_in_previous_window),
+                )}
+                spark={data.activity.buckets.map((b) => b.applications)}
+                href={routes.recruiter.applications}
+              />
+              <KpiCard
+                className="md:col-span-3 xl:col-span-3"
+                label={t("kpi.completed")}
+                value={data.interviews.completed_in_window}
+                format={fmt.number}
+                change={percentChange(
+                  data.interviews.completed_in_window,
+                  data.interviews.completed_in_previous_window,
+                )}
+                comparison={previousLabel(
+                  fmt.number(data.interviews.completed_in_previous_window),
+                )}
+                spark={data.activity.buckets.map((b) => b.interviews)}
+              />
+              <KpiCard
+                className="md:col-span-3 xl:col-span-3"
+                label={t("kpi.score")}
+                value={data.interviews.average_score}
+                format={oneDecimal}
+                change={pointChange(
+                  data.interviews.average_score,
+                  data.interviews.previous_average_score,
+                )}
+                changeUnit="points"
+                comparison={
+                  data.interviews.average_score === null
+                    ? t("kpi.noScore")
+                    : data.interviews.previous_average_score === null
+                      ? undefined
+                      : previousLabel(
+                          oneDecimal(data.interviews.previous_average_score),
+                        )
+                }
+              />
+              <KpiCard
+                className="md:col-span-3 xl:col-span-3"
+                label={t("kpi.live")}
+                value={live.isSuccess ? live.data.count : null}
+                format={fmt.number}
+                comparison={
+                  closed.isSuccess
+                    ? t("kpi.intakeClosed", { count: closed.data.count })
+                    : undefined
+                }
+                href={postingsHref("open")}
+              />
+            </>
+          ) : overview.isError ? null : (
+            <>
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton
+                  key={i}
+                  className="h-36 rounded-xl md:col-span-3 xl:col-span-3"
+                />
+              ))}
+            </>
+          )}
+          {/* Slot 2: the activity chart, or why it is missing. */}
+          {data ? (
+            <ActivityCard
+              overview={data}
+              className="md:col-span-6 xl:col-span-8 xl:col-start-1"
+            />
+          ) : overview.isError ? (
+            <div className="md:col-span-6 xl:col-span-8">
+              <ErrorState
+                variant="inline"
+                description={t("loadFailed")}
+                onRetry={() => void overview.refetch()}
+                isRetrying={overview.isFetching}
+                retryLabel={tCommon("actions.tryAgain")}
+              />
+            </div>
+          ) : (
+            <Skeleton className="h-80 rounded-xl md:col-span-6 xl:col-span-8 xl:col-start-1" />
+          )}
+          {/* Slot 3: what needs the Recruiter. It stays mounted while the figures load or fail. */}
+          <AttentionCard
+            todos={todos}
+            allClear={allClear}
+            className={
+              data || !overview.isError
+                ? "md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-2"
+                : "md:col-span-6 xl:col-span-4 xl:col-start-9"
+            }
+          />
+          {/* Slot 4: where applications stand and which postings draw them. */}
+          {data ? (
+            <>
+              <PipelineCard
+                overview={data}
+                className="md:col-span-3 xl:col-span-4"
+              />
+              <TopPostingsCard
+                overview={data}
+                className="md:col-span-3 xl:col-span-4"
+              />
+            </>
+          ) : null}
+          {!data && !overview.isError && (
+            <div role="status" className="sr-only">
+              {t("loading")}
+            </div>
+          )}
+        </BentoGrid>
       )}
-
-      <Glance live={live} closed={closed} />
-    </section>
-  );
-}
-
-type TodoRowProps = {
-  id: string;
-  query: UseQueryResult<Todo>;
-  title: string;
-  description: string;
-  action: string;
-  // Screen-reader text while the count loads.
-  loading: string;
-  href: string;
-  // Extra words that depend on the loaded numbers, shown under the description.
-  explain?: (todo: Todo) => string;
-};
-
-function TodoRow({
-  query,
-  title,
-  description,
-  action,
-  loading,
-  href,
-  explain,
-}: TodoRowProps) {
-  const t = useTranslations("recruiter.dashboard.todo");
-  const tCommon = useTranslations("common");
-  const fmt = useFormatters();
-  if (query.isPending)
-    return (
-      <li>
-        <div role="status" className="flex items-center gap-4 px-4 py-4">
-          <Skeleton className="h-8 w-12 rounded-md" />
-          <Skeleton className="h-10 flex-1 rounded-md" />
-          <span className="sr-only">{loading}</span>
-        </div>
-      </li>
-    );
-  if (query.isError)
-    return (
-      <li className="px-4 py-4">
-        <ErrorState
-          variant="compact"
-          title={title}
-          description={t("loadFailed")}
-          onRetry={() => void query.refetch()}
-          isRetrying={query.isFetching}
-          retryLabel={tCommon("actions.tryAgain")}
-        />
-      </li>
-    );
-  const todo = query.data;
-  // Nothing to do in a row means nothing to show, unless the count is only a lower bound.
-  if (todo.count === 0 && !todo.atLeast) return null;
-  const extra = explain?.(todo);
-  return (
-    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-      <div className="flex min-w-0 items-start gap-4">
-        <p
-          className="min-w-12 text-2xl leading-8 font-semibold text-rolecue-brand tabular-nums dark:text-sky-300"
-          aria-label={
-            todo.atLeast
-              ? t("atLeast", { count: fmt.number(todo.count) })
-              : fmt.number(todo.count)
-          }
-        >
-          {fmt.number(todo.count)}
-          {todo.atLeast && "+"}
-        </p>
-        <div className="min-w-0 space-y-1">
-          <p className="font-medium">{title}</p>
-          <p className="text-sm text-muted-foreground">{description}</p>
-          {extra && <p className="text-sm text-muted-foreground">{extra}</p>}
-        </div>
-      </div>
-      <Button
-        asChild
-        variant="outline"
-        className="h-11 shrink-0 self-start sm:self-center"
-      >
-        <Link href={href}>
-          {action}
-          <ChevronRight aria-hidden />
-        </Link>
-      </Button>
-    </li>
-  );
-}
-
-// Two quiet numbers for postings that need nothing from the Recruiter; hidden while loading or when
-// either count is unavailable, since the to-do list above is what matters.
-function Glance({
-  live,
-  closed,
-}: {
-  live: UseQueryResult<Todo>;
-  closed: UseQueryResult<Todo>;
-}) {
-  const t = useTranslations("recruiter.dashboard.glance");
-  const fmt = useFormatters();
-  if (!live.isSuccess || !closed.isSuccess) return null;
-  const items = [
-    { label: t("live"), count: live.data.count, href: postingsHref("open") },
-    {
-      label: t("intakeClosed"),
-      count: closed.data.count,
-      href: postingsHref("intake_closed"),
-    },
-  ];
-  if (items.every((item) => item.count === 0)) return null;
-  return (
-    <section aria-labelledby="glance-heading" className="space-y-3">
-      <h2 id="glance-heading" className="text-sm font-semibold">
-        {t("title")}
-      </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.label}>
-            <Link
-              href={item.href}
-              className="flex min-h-11 items-center justify-between gap-3 rounded-xl border px-4 py-3 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="text-sm text-muted-foreground">
-                {item.label}
-              </span>
-              <span className="text-lg font-semibold tabular-nums">
-                {fmt.number(item.count)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
