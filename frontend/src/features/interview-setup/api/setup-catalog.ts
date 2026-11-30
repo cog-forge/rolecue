@@ -36,6 +36,8 @@ export async function listActiveVoices(signal?: AbortSignal) {
 export type UnfinishedPractice = {
   id: string;
   roleProfileId: string;
+  // The Role Profile's title as the history row carries it.
+  title: string | null;
   focusItemId?: string | null;
   startedAt: string;
   answeredCount: number;
@@ -57,7 +59,7 @@ export async function listUnfinishedPractice(signal?: AbortSignal) {
     rows.map((row) => getInterviewSession(row.id, signal)),
   );
   const byProfile = new Map<string, UnfinishedPractice>();
-  for (const session of sessions) {
+  for (const [index, session] of sessions.entries()) {
     if (!session.role_profile_id || session.completed_at) continue;
     const current = byProfile.get(session.role_profile_id);
     if (
@@ -68,6 +70,7 @@ export async function listUnfinishedPractice(signal?: AbortSignal) {
     byProfile.set(session.role_profile_id, {
       id: session.id,
       roleProfileId: session.role_profile_id,
+      title: rows[index]?.role_profile_title ?? null,
       focusItemId: session.focus_item_id,
       startedAt: session.started_at,
       answeredCount: session.answered_count,

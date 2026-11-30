@@ -299,9 +299,6 @@
       "invalidId": "Enter a complete ID, such as 3f2c…-…, or leave the field empty."
     }
   },
-  "shared": {
-    "sectionPreparing": "This area is being prepared. More tools will appear here as they become available."
-  },
   "overview": {
     "title": "Admin dashboard",
     "updated": "Last {days} days · Updated {updated}",
