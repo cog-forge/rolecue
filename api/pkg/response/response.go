@@ -172,6 +172,16 @@ const ErrorCodeKey = "response_error_code"
 // Client errors (4xx) log at warn and server errors (5xx) at error, both with the request ID,
 // the application error code and the sanitized cause chain.
 func Error(c *gin.Context, err error) {
+	status, body := failure(c, err)
+	c.JSON(status, body)
+}
+
+// Failure logs the error and returns its client-safe response without writing it.
+func Failure(c *gin.Context, err error) (int, Envelope) {
+	return failure(c, err)
+}
+
+func failure(c *gin.Context, err error) (int, Envelope) {
 	var appErr *apperror.AppError
 	if errors.As(err, &appErr) && appErr != nil {
 		status, known := httpStatusByCode[appErr.Code]
@@ -179,18 +189,17 @@ func Error(c *gin.Context, err error) {
 			status = http.StatusInternalServerError
 		}
 		logFailure(c, status, string(appErr.Code), err)
-		c.JSON(status, Envelope{
+		return status, Envelope{
 			Success: false,
 			Error:   &ErrorBody{Code: appErr.Code, Message: appErr.Message, Details: appErr.Details},
-		})
-		return
+		}
 	}
 
 	logFailure(c, http.StatusInternalServerError, string(apperror.CodeInternal), err)
-	c.JSON(http.StatusInternalServerError, Envelope{
+	return http.StatusInternalServerError, Envelope{
 		Success: false,
 		Error:   &ErrorBody{Code: apperror.CodeInternal, Message: "something wrong happen"},
-	})
+	}
 }
 
 func logFailure(c *gin.Context, status int, code string, err error) {
@@ -199,8 +208,8 @@ func logFailure(c *gin.Context, status int, code string, err error) {
 	if c.Request != nil {
 		ctx = c.Request.Context()
 	}
-	// Skip logFailure and Error so the logged caller is the handler that returned the error.
-	log := logger.FromContext(ctx).WithOptions(zap.AddCallerSkip(2))
+	// Skip logFailure, failure and its public entry point to reach the handler.
+	log := logger.FromContext(ctx).WithOptions(zap.AddCallerSkip(3))
 	fields := []zap.Field{
 		logger.Code(code),
 		zap.Int("status", status),

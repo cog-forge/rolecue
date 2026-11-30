@@ -327,6 +327,12 @@ func (h *RoleProfileHandler) Confirm(c *gin.Context) {
 	if !roleWriteDeadline(c, roadmapWriteDeadline) {
 		return
 	}
+	c.Writer.Header().Add("Vary", "Accept")
+	c.Header("Cache-Control", "no-store")
+	if c.GetHeader("Accept") == roleConfirmationStream {
+		h.streamConfirmation(c, user, id)
+		return
+	}
 	p, e := h.service.Confirm(c.Request.Context(), user.ID, user.Role, id)
 	roleResult(c, p, e)
 }
