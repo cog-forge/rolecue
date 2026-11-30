@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { MorphButton } from "@/components/ui/morph-button";
+import { QuestionTypeCombobox } from "./question-type-combobox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
@@ -277,13 +278,22 @@ export function RubricForm({
                 >
                   {t("questionType")}
                 </FieldLabel>
-                <Input
-                  id="rubric-type"
-                  className={fieldClass}
-                  maxLength={64}
-                  {...form.register("question_type")}
-                  aria-invalid={!!errors.question_type}
-                  aria-describedby="type-help type-error"
+                <Controller
+                  control={form.control}
+                  name="question_type"
+                  render={({ field }) => (
+                    <QuestionTypeCombobox
+                      id="rubric-type"
+                      value={field.value}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        field.onBlur();
+                      }}
+                      invalid={!!errors.question_type}
+                      describedBy="type-help type-error"
+                      disabled={readOnly || pending}
+                    />
+                  )}
                 />
                 <FieldDescription id="type-help">
                   {t("typeHelp")}

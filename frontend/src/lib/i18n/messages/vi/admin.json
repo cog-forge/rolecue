@@ -1012,7 +1012,7 @@
     "name": "Tên barem",
     "description": "Mô tả (không bắt buộc)",
     "questionType": "Loại câu hỏi",
-    "typeHelp": "Dùng chữ thường, số và dấu gạch dưới.",
+    "typeHelp": "Chọn loại câu hỏi mà barem này chấm, hoặc nhập loại mới. AI dùng nó để chọn barem phù hợp với câu hỏi được tạo.",
     "criteria": "Tiêu chí",
     "criterion": "Tiêu chí",
     "removeCriterion": "Xóa tiêu chí {number}",
@@ -1064,6 +1064,30 @@
     "archiveHelp": "Các tham chiếu hiện có được giữ nguyên. Bạn có thể khôi phục barem đã lưu trữ.",
     "cancel": "Hủy",
     "confirm": "Xác nhận",
-    "saved": "Đã lưu thay đổi thành công."
+    "saved": "Đã lưu thay đổi thành công.",
+    "typePlaceholder": "Chọn loại câu hỏi",
+    "typeSearch": "Tìm hoặc nhập loại mới…",
+    "typeEmpty": "Nhập tên để tạo loại câu hỏi mới.",
+    "typeSuggested": "Loại gợi ý",
+    "typeCurrent": "Loại hiện tại",
+    "typeCustom": "Tạo “{name}”",
+    "types": {
+      "concept_explanation": {
+        "label": "Giải thích khái niệm",
+        "hint": "Giải thích cơ chế, giới hạn và biện luận cho một lựa chọn."
+      },
+      "comparison_choice": {
+        "label": "So sánh và lựa chọn",
+        "hint": "So sánh các phương án rồi chọn một phương án cho tình huống."
+      },
+      "scenario_debugging": {
+        "label": "Xử lý tình huống lỗi",
+        "hint": "Chẩn đoán và khắc phục một sự cố được mô tả."
+      },
+      "technical_experience": {
+        "label": "Kinh nghiệm kỹ thuật",
+        "hint": "Kể lại công việc thực tế đã làm."
+      }
+    }
   }
 }

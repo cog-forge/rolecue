@@ -1012,7 +1012,7 @@
     "name": "Rubric name",
     "description": "Description (optional)",
     "questionType": "Question type",
-    "typeHelp": "Lowercase letters, numbers and underscores.",
+    "typeHelp": "Pick the kind of question this rubric grades, or type a new one. It tells the AI which rubric fits a generated question.",
     "criteria": "Criteria",
     "criterion": "Criterion",
     "removeCriterion": "Remove criterion {number}",
@@ -1064,6 +1064,30 @@
     "archiveHelp": "Existing references stay intact. You can restore an archived rubric later.",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "saved": "Changes saved successfully."
+    "saved": "Changes saved successfully.",
+    "typePlaceholder": "Choose a question type",
+    "typeSearch": "Search or type a new type…",
+    "typeEmpty": "Type a name to create a new question type.",
+    "typeSuggested": "Suggested types",
+    "typeCurrent": "Current type",
+    "typeCustom": "Create “{name}”",
+    "types": {
+      "concept_explanation": {
+        "label": "Concept explanation",
+        "hint": "Explain how something works, its limits, and justify a choice."
+      },
+      "comparison_choice": {
+        "label": "Comparison and choice",
+        "hint": "Compare options and pick one for a situation."
+      },
+      "scenario_debugging": {
+        "label": "Scenario debugging",
+        "hint": "Diagnose and resolve a described failure."
+      },
+      "technical_experience": {
+        "label": "Technical experience",
+        "hint": "Describe real hands-on work."
+      }
+    }
   }
 }
