@@ -6,7 +6,7 @@ import { CandidateApplicationList } from "@/features/candidate/applications/comp
 export default async function Page() {
   const t = await getTranslations("candidate.applications.page");
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="mx-auto w-full max-w-6xl space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
           {t("eyebrow")}
