@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CometCard } from "@/components/ui/comet-card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -182,28 +183,30 @@ function QuickStart({
         />
       ) : first ? (
         <>
-          <div className="space-y-5 rounded-xl border border-rolecue-brand/15 bg-rolecue-hero-surface/55 p-5 sm:p-6">
-            <div className="space-y-1.5">
-              <h3 className="text-2xl font-semibold tracking-tight text-pretty [overflow-wrap:anywhere]">
-                {first.title}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {seniority(first.seniorityLevel ?? "notSet")}
-              </p>
-            </div>
-            <Button
-              asChild
-              className="h-11 motion-safe:transition-[translate,background-color] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px"
-            >
-              <Link
-                href={interviewerHref(first)}
-                aria-label={t("profiles.startLabel", { title: first.title })}
+          <CometCard rotateDepth={5} translateDepth={3}>
+            <div className="space-y-5 rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6">
+              <div className="space-y-1.5">
+                <h3 className="text-2xl font-semibold tracking-tight text-pretty [overflow-wrap:anywhere]">
+                  {first.title}
+                </h3>
+                <p className="text-sm text-(--rolecue-on-dark-muted)">
+                  {seniority(first.seniorityLevel ?? "notSet")}
+                </p>
+              </div>
+              <Button
+                asChild
+                className="h-11 bg-(--rolecue-on-dark) px-3.5 text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-white/70"
               >
-                {t("profiles.startInterview")}
-                <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </div>
+                <Link
+                  href={interviewerHref(first)}
+                  aria-label={t("profiles.startLabel", { title: first.title })}
+                >
+                  {t("profiles.startInterview")}
+                  <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          </CometCard>
           {otherProfiles.length > 0 && (
             <ul className="divide-y border-b">
               {otherProfiles.map((profile) => (
