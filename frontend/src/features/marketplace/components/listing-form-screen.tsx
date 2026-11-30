@@ -208,12 +208,14 @@ function ListingEditor({
     {
       name: "default_personality" as const,
       label: t("personality"),
+      placeholder: t("personalityPlaceholder"),
       hint: t("personalityHint"),
       multiline: true,
     },
     {
       name: "rights_note" as const,
       label: t("rights"),
+      placeholder: t("rightsPlaceholder"),
       hint: t("rightsHint"),
       multiline: true,
     },
@@ -381,6 +383,7 @@ function ListingEditor({
                   max={1_000_000}
                   step={1}
                   className="min-h-11"
+                  placeholder={t("pricePlaceholder")}
                   disabled={pending}
                   aria-invalid={!!errors.price_coins}
                   aria-describedby={
