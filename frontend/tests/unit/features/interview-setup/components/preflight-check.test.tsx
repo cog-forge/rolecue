@@ -111,6 +111,25 @@ it("keeps Start available once the microphone is allowed, even after muting or s
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
 });
 
+it("does not skip the check because the browser already allowed the microphone in an earlier visit", async () => {
+  Object.defineProperty(navigator, "permissions", {
+    configurable: true,
+    value: {
+      query: vi.fn().mockResolvedValue({
+        state: "granted",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    },
+  });
+  const onReadinessChange = vi.fn();
+  renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
+  await waitFor(() => expect(navigator.permissions.query).toHaveBeenCalled());
+  expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready");
+  expect(browser.media.getUserMedia).not.toHaveBeenCalled();
+  Reflect.deleteProperty(navigator, "permissions");
+});
+
 it("still blocks Start when the microphone request is denied", async () => {
   browser.media.getUserMedia.mockRejectedValueOnce(
     new DOMException("blocked", "NotAllowedError"),
