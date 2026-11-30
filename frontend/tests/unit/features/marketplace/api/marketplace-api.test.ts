@@ -105,7 +105,7 @@ it.each([
   mocks.get.mockResolvedValue(ok({ bad: true }));
   await expect(call()).rejects.toThrow();
 });
-it("paginates seller and admin lists and omits all-status filter", async () => {
+it("paginates seller and admin lists and asks the API for every status with status=all", async () => {
   mocks.get
     .mockResolvedValueOnce(ok(pageOf([sellerListing()])))
     .mockResolvedValueOnce(ok(pageOf([adminListing()])));
@@ -113,7 +113,7 @@ it("paginates seller and admin lists and omits all-status filter", async () => {
   await getAdminListings("all", 24);
   expect(mocks.get.mock.calls[0][1].params).toEqual({ limit: 12, offset: 12 });
   expect(mocks.get.mock.calls[1][1].params).toEqual({
-    status: undefined,
+    status: "all",
     limit: 12,
     offset: 24,
   });
