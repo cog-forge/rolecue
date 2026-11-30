@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Play, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
+import { SlideArrow } from "@/components/icons/slide-arrow";
 import { Button } from "@/components/ui/button";
 import { CometCard } from "@/components/ui/comet-card";
 import { ErrorState } from "@/components/ui/error-state";
@@ -117,11 +118,11 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
               </div>
               <Button
                 asChild
-                className="h-11 shrink-0 self-start motion-safe:transition-[translate,background-color] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px sm:self-center"
+                className="h-11 shrink-0 gap-2 self-start px-3 sm:self-center"
               >
                 <Link href={href} aria-label={t("actionLabel", { title })}>
-                  <Play aria-hidden />
                   {t("action")}
+                  <SlideArrow />
                 </Link>
               </Button>
             </li>
