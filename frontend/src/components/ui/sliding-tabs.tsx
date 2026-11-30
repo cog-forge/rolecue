@@ -16,9 +16,15 @@ export type SlidingTab = {
   value: string;
   // What the trigger shows. A node, so a tab can carry a title with a summary line or a status mark.
   label: React.ReactNode;
-  content: React.ReactNode;
+  // The panel of this tab. Leave it out and pass children to SlidingTabs when every tab shows the same
+  // thing (a filter), or leave both out for a bare tab list that only drives state elsewhere.
+  content?: React.ReactNode;
   disabled?: boolean;
 };
+
+// "line" is an underline that slides under the active tab. "pill" is the segmented control: a raised
+// pill that slides behind the active tab on a muted track.
+export type SlidingTabsVariant = "line" | "pill";
 
 // A spring that settles fast without overshooting: the indicator and the panels both feel attached to
 // the pointer instead of floating.
@@ -65,19 +71,28 @@ export function SlidingTabs({
   value,
   defaultValue,
   onValueChange,
+  variant = "line",
   className,
   listClassName,
+  triggerClassName,
   panelClassName,
+  children,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
 }: {
   tabs: SlidingTab[];
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  variant?: SlidingTabsVariant;
   className?: string;
   listClassName?: string;
+  triggerClassName?: string;
   panelClassName?: string;
+  // The panel of whichever tab is active, for tabs that do not carry their own content.
+  children?: React.ReactNode;
   "aria-label"?: string;
+  "aria-describedby"?: string;
 }) {
   const baseId = React.useId();
   const reducedMotion = useReducedMotion();
@@ -106,6 +121,9 @@ export function SlidingTabs({
   };
 
   if (!current) return null;
+  const panel = current.content ?? children;
+  const hasPanel = panel !== undefined && panel !== null;
+  const pill = variant === "pill";
   return (
     <Tabs
       value={active}
@@ -114,10 +132,14 @@ export function SlidingTabs({
     >
       <LayoutGroup id={baseId}>
         <TabsList
-          variant="line"
+          variant={pill ? "default" : "line"}
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
           className={cn(
-            "h-auto w-full items-stretch justify-start gap-1 border-b p-0 group-data-horizontal/tabs:h-auto",
+            "group-data-horizontal/tabs:h-auto",
+            pill
+              ? "h-auto"
+              : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
             listClassName,
           )}
         >
@@ -127,8 +149,13 @@ export function SlidingTabs({
               value={tab.value}
               disabled={tab.disabled}
               id={triggerId(tab.value)}
-              aria-controls={panelId(tab.value)}
-              className="h-auto min-h-12 flex-1 justify-start rounded-none px-3 py-2.5 text-left after:hidden sm:flex-none sm:px-5"
+              aria-controls={hasPanel ? panelId(tab.value) : undefined}
+              className={cn(
+                pill
+                  ? "isolate data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                  : "h-auto min-h-12 flex-1 justify-start rounded-none px-3 py-2.5 text-left after:hidden sm:flex-none sm:px-5",
+                triggerClassName,
+              )}
             >
               {tab.label}
               {tab.value === current.value && (
@@ -136,7 +163,11 @@ export function SlidingTabs({
                   aria-hidden="true"
                   layoutId="sliding-tab-indicator"
                   transition={reducedMotion ? { duration: 0 } : indicatorSpring}
-                  className="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
+                  className={
+                    pill
+                      ? "pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                      : "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
+                  }
                 />
               )}
             </TabsTrigger>
@@ -144,33 +175,35 @@ export function SlidingTabs({
         </TabsList>
       </LayoutGroup>
 
-      <div className="relative overflow-x-clip">
-        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-          <motion.div
-            key={current.value}
-            id={panelId(current.value)}
-            role="tabpanel"
-            aria-labelledby={triggerId(current.value)}
-            tabIndex={0}
-            custom={direction}
-            // Reduced motion swaps the panel at once: no enter or exit to wait for.
-            {...(reducedMotion
-              ? {}
-              : {
-                  variants: panelVariants,
-                  initial: "enter",
-                  animate: "center",
-                  exit: "exit",
-                })}
-            className={cn(
-              "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              panelClassName,
-            )}
-          >
-            {current.content}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      {hasPanel && (
+        <div className="relative overflow-x-clip">
+          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+            <motion.div
+              key={current.value}
+              id={panelId(current.value)}
+              role="tabpanel"
+              aria-labelledby={triggerId(current.value)}
+              tabIndex={0}
+              custom={direction}
+              // Reduced motion swaps the panel at once: no enter or exit to wait for.
+              {...(reducedMotion
+                ? {}
+                : {
+                    variants: panelVariants,
+                    initial: "enter",
+                    animate: "center",
+                    exit: "exit",
+                  })}
+              className={cn(
+                "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                panelClassName,
+              )}
+            >
+              {panel}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      )}
     </Tabs>
   );
 }

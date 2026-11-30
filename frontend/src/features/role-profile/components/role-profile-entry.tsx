@@ -11,7 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Check, FileText, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -184,7 +184,8 @@ export function RoleProfileEntry() {
             disabled={busy}
             className="min-w-0 rounded-xl border bg-card p-5 sm:p-8"
           >
-            <Tabs
+            <SlidingTabs
+              variant="pill"
               value={mode}
               onValueChange={(value) => {
                 if (value === "text" || value === "pdf") {
@@ -193,81 +194,83 @@ export function RoleProfileEntry() {
                   setDraftId(null);
                 }
               }}
-            >
-              <TabsList
-                className="mb-5 h-12! w-full sm:w-fit"
-                aria-label={t("entry.sourceLabel")}
-              >
-                <TabsTrigger
-                  value="text"
-                  disabled={busy}
-                  className="min-h-11 px-5"
-                >
-                  {t("entry.textTab")}
-                </TabsTrigger>
-                <TabsTrigger
-                  value="pdf"
-                  disabled={busy}
-                  className="min-h-11 px-5"
-                >
-                  {t("entry.pdfTab")}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="text">
-                <label
-                  htmlFor="role-text"
-                  className="flex items-center gap-2 text-sm font-medium"
-                >
-                  <FileText
-                    className="size-4 text-workspace-accent"
-                    aria-hidden="true"
-                  />{" "}
-                  {t("entry.textLabel")}
-                </label>
-                <Textarea
-                  id="role-text"
-                  {...form.register("rawText")}
-                  rows={12}
-                  aria-invalid={Boolean(form.formState.errors.rawText)}
-                  aria-describedby="role-text-help role-text-error"
-                  placeholder={t("entry.placeholder")}
-                  className="mt-4 min-h-64 resize-y bg-background leading-relaxed"
-                />
-                <div
-                  id="role-text-help"
-                  className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"
-                >
-                  <span>{t("entry.help")}</span>
-                  <span>
-                    {t("entry.counter", {
-                      count: fmt.number(
-                        [...normalizeRoleText(rawText ?? "")].length,
-                      ),
-                    })}
-                  </span>
-                </div>
-                <p
-                  id="role-text-error"
-                  role={form.formState.errors.rawText ? "alert" : undefined}
-                  className="mt-2 text-sm text-destructive"
-                >
-                  {form.formState.errors.rawText?.message}
-                </p>
-              </TabsContent>
-              <TabsContent value="pdf">
-                <DocumentUploadPanel
-                  file={file}
-                  disabled={busy}
-                  progress={progress}
-                  onChange={(next) => {
-                    setFile(next);
-                    pdfSubmission.current = null;
-                    mutation.reset();
-                    setDraftId(null);
-                  }}
-                />
-              </TabsContent>
-            </Tabs>
+              aria-label={t("entry.sourceLabel")}
+              className="gap-5"
+              listClassName="h-12! w-full sm:w-fit"
+              triggerClassName="min-h-11 px-5"
+              tabs={[
+                {
+                  value: "text",
+                  label: t("entry.textTab"),
+                  disabled: busy,
+                  content: (
+                    <>
+                      <label
+                        htmlFor="role-text"
+                        className="flex items-center gap-2 text-sm font-medium"
+                      >
+                        <FileText
+                          className="size-4 text-workspace-accent"
+                          aria-hidden="true"
+                        />{" "}
+                        {t("entry.textLabel")}
+                      </label>
+                      <Textarea
+                        id="role-text"
+                        {...form.register("rawText")}
+                        rows={12}
+                        aria-invalid={Boolean(form.formState.errors.rawText)}
+                        aria-describedby="role-text-help role-text-error"
+                        placeholder={t("entry.placeholder")}
+                        className="mt-4 min-h-64 resize-y bg-background leading-relaxed"
+                      />
+                      <div
+                        id="role-text-help"
+                        className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"
+                      >
+                        <span>{t("entry.help")}</span>
+                        <span>
+                          {t("entry.counter", {
+                            count: fmt.number(
+                              [...normalizeRoleText(rawText ?? "")].length,
+                            ),
+                          })}
+                        </span>
+                      </div>
+                      <p
+                        id="role-text-error"
+                        role={
+                          form.formState.errors.rawText ? "alert" : undefined
+                        }
+                        className="mt-2 text-sm text-destructive"
+                      >
+                        {form.formState.errors.rawText?.message}
+                      </p>
+                    </>
+                  ),
+                },
+                {
+                  value: "pdf",
+                  label: t("entry.pdfTab"),
+                  disabled: busy,
+                  content: (
+                    <>
+                      <DocumentUploadPanel
+                        file={file}
+                        disabled={busy}
+                        progress={progress}
+                        onChange={(next) => {
+                          setFile(next);
+                          pdfSubmission.current = null;
+                          mutation.reset();
+                          setDraftId(null);
+                        }}
+                      />
+                    </>
+                  ),
+                },
+              ]}
+            />
           </fieldset>
           {busy && phase === "analysis" && (
             <AiLoader
