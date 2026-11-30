@@ -377,6 +377,13 @@ describe("DashboardOverview", () => {
               score: null,
               score_outcome: "withheld",
             },
+            {
+              ...practice.data.items[0],
+              id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              evaluation_status: "pending",
+              status: "pending",
+              score: null,
+            },
           ],
         },
       },
@@ -385,11 +392,13 @@ describe("DashboardOverview", () => {
     const progress = screen.getByRole("region", { name: "Practice progress" });
     await within(progress).findByText("No complete scores yet");
     expect(within(progress).queryByText("88.00")).not.toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("region", { name: "Practice activity" }),
-      ).getByText("Partial score"),
-    ).toBeInTheDocument();
+    const activity = within(
+      screen.getByRole("region", { name: "Practice activity" }),
+    );
+    expect(activity.getByText("Partial score")).toBeInTheDocument();
+    const pendingBadge = activity.getByText("Feedback being prepared");
+    expect(pendingBadge).toHaveClass("h-auto", "min-h-5", "whitespace-normal");
+    expect(pendingBadge).not.toHaveClass("h-5");
   });
   it("distinguishes unassessed feedback from a candidate who has never practised", async () => {
     serve({

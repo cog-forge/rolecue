@@ -4,11 +4,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { PlaybackIcon } from "@/components/icons/playback-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./reveal";
-import { landingFocus } from "./rolecue-landing-styles";
+import { landingButtonFocus, landingFocus } from "./rolecue-landing-styles";
 
 const FEATURES = [
   {
@@ -205,20 +206,17 @@ export function FeatureCarousel({ intro }: { intro: ReactNode }) {
           </Button>
           {!reduced && (
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               aria-label={paused ? t("play") : t("pause")}
               onClick={() => setPaused((value) => !value)}
               className={cn(
-                "size-11 rounded-full text-(--rolecue-ink-muted) hover:bg-[#dce7f3]",
-                landingFocus,
+                "size-11 rounded-full text-(--rolecue-ink-muted) hover:bg-[#dce7f3] motion-reduce:hidden",
+                landingButtonFocus,
               )}
             >
-              {paused ? (
-                <Play className="size-3.5" aria-hidden="true" />
-              ) : (
-                <Pause className="size-3.5" aria-hidden="true" />
-              )}
+              <PlaybackIcon icon={paused ? "play" : "pause"} />
             </Button>
           )}
         </div>

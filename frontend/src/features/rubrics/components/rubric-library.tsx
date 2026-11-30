@@ -253,7 +253,10 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           role="status"
           className="border-emerald-500/25 bg-[var(--rolecue-status-on-bg)] px-4 py-3 text-[var(--rolecue-status-on-ink)]"
         >
-          <Check aria-hidden />
+          <Check
+            aria-hidden
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-200"
+          />
           <AlertDescription className="text-inherit">
             {t("saved")}
           </AlertDescription>

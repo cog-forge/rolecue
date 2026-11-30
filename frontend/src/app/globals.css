@@ -468,6 +468,15 @@
   }
 }
 
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .t-shimmer::before {
     animation: none !important;
@@ -1100,6 +1109,28 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
 }
 .ai-loader-letter {
   animation: ai-loader-letter 3s infinite;
+}
+@keyframes ai-loader-morph {
+  0% {
+    border-radius: 20%;
+    transform: rotate(0deg);
+  }
+  25% {
+    border-radius: 50%;
+    transform: rotate(45deg) scale(0.92);
+  }
+  50% {
+    border-radius: 30%;
+    transform: rotate(90deg) scale(1.08);
+  }
+  75% {
+    border-radius: 50%;
+    transform: rotate(135deg) scale(0.92);
+  }
+  100% {
+    border-radius: 20%;
+    transform: rotate(180deg);
+  }
 }
 @keyframes ai-loader-circle {
   0% {

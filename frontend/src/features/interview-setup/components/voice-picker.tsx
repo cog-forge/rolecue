@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Play, Search, Square, TriangleAlert } from "lucide-react";
+import { Loader2, Search, TriangleAlert } from "lucide-react";
+import { PlaybackIcon } from "@/components/icons/playback-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -323,15 +324,25 @@ export function VoicePicker({
                   aria-busy={mine?.status === "loading" || undefined}
                   onClick={() => void preview.toggle(voice.id)}
                 >
-                  {mine?.status === "loading" ? (
-                    <Loader2 aria-hidden="true" className="animate-spin" />
-                  ) : mine?.status === "playing" ? (
-                    <Square aria-hidden="true" className="fill-current" />
-                  ) : mine?.status === "error" ? (
-                    <TriangleAlert aria-hidden="true" />
-                  ) : (
-                    <Play aria-hidden="true" className="fill-current" />
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className="grid size-4 *:col-start-1 *:row-start-1"
+                  >
+                    <PlaybackIcon
+                      icon={mine?.status === "playing" ? "stop" : "play"}
+                      className={cn(
+                        (mine?.status === "loading" ||
+                          mine?.status === "error") &&
+                          "invisible",
+                      )}
+                    />
+                    {mine?.status === "loading" && (
+                      <Loader2 className="size-4 motion-safe:animate-spin" />
+                    )}
+                    {mine?.status === "error" && (
+                      <TriangleAlert className="size-4" />
+                    )}
+                  </span>
                 </Button>
               </div>
             );

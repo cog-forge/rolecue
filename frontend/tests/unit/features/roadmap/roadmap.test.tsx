@@ -115,13 +115,18 @@ describe("Roadmap preparation and evidence", () => {
         ),
       );
       renderScreen();
-      await screen.findByText(
+      const stateLabel = await screen.findByText(
         generation_status === "generating"
           ? "Preparing your roadmap"
           : generation_status === "failed"
             ? "Your roadmap is not ready"
             : "Your roadmap starts with your requirements",
       );
+      if (generation_status === "generating") {
+        const loader = stateLabel.closest('[role="status"]');
+        expect(loader).toHaveAttribute("aria-live", "polite");
+        expect(loader).not.toHaveClass("bg-linear-to-b");
+      }
       expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /View topic:/ }),
