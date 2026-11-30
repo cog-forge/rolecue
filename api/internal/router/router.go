@@ -304,6 +304,7 @@ func (r *Router) Setup() *gin.Engine {
 	router.GET("/evaluation-metrics", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), r.evaluationHandler.Metrics)
 
 	router.GET("/voices", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), r.voiceHandler.List)
+	router.GET("/voices/:id/preview", with(append([]gin.HandlerFunc{r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding()}, limits.expensive...), r.voiceHandler.Preview)...)
 
 	// The job board shows Candidates the open Job Postings; /job-postings stays the Recruiter's own list.
 	jobBoard := router.Group("/job-board", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
