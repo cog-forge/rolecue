@@ -11128,6 +11128,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/voices/{id}/preview": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidates and Recruiters. A short fixed sample spoken with an active voice, as an audio file. The sample never changes for a voice, so the browser may keep it.",
+                "produces": [
+                    "audio/mpeg"
+                ],
+                "tags": [
+                    "voices"
+                ],
+                "summary": "Hear a voice",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Voice id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/wallet": {
             "get": {
                 "security": [
@@ -15800,7 +15870,13 @@ const docTemplate = `{
         "domain.Voice": {
             "type": "object",
             "properties": {
+                "gender": {
+                    "type": "string"
+                },
                 "id": {
+                    "type": "string"
+                },
+                "locale": {
                     "type": "string"
                 },
                 "name": {

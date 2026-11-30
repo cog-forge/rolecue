@@ -28,7 +28,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { describeTransaction } from "../lib/describe-transaction";
 import { classifyTransaction } from "../lib/classify-transaction";
 import type { Transaction, TransactionPage } from "../schemas/wallet-schema";
@@ -160,37 +160,26 @@ export function TransactionHistory({
           </div>
         </div>
 
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => setActiveTab(value as FilterTab)}
-          className="mt-4"
-        >
+        <div className="mt-4 flex flex-col gap-2">
           <p
             id="transaction-filter-scope"
             className="text-xs text-muted-foreground"
           >
             {t("filterScope")}
           </p>
-          <TabsList
+          <SlidingTabs
+            variant="pill"
+            value={activeTab}
+            onValueChange={(value) => setActiveTab(value as FilterTab)}
             aria-label={t("filterLabel")}
             aria-describedby="transaction-filter-scope"
-            className="grid w-full grid-cols-2 gap-1 group-data-horizontal/tabs:h-auto sm:grid-cols-5"
-          >
-            {(["all", "topup", "spend", "refund", "trade"] as const).map(
-              (tab) => (
-                <TabsTrigger
-                  key={tab}
-                  value={tab}
-                  className="text-xs min-h-9 whitespace-normal"
-                >
-                  {t(`tabs.${tab}`)}
-                </TabsTrigger>
-              ),
+            tabs={(["all", "topup", "spend", "refund", "trade"] as const).map(
+              (tab) => ({ value: tab, label: t(`tabs.${tab}`) }),
             )}
-          </TabsList>
-
-          {/* List Content */}
-          <TabsContent key={activeTab} value={activeTab} className="mt-4">
+            className="gap-6"
+            listClassName="grid w-full grid-cols-2 gap-1 sm:grid-cols-5"
+            triggerClassName="min-h-9 text-xs whitespace-normal"
+          >
             {isLoading ? (
               <TableSkeleton columns={3} label={t("tableLabel")} />
             ) : error ? (
@@ -345,8 +334,8 @@ export function TransactionHistory({
                 </TableBody>
               </Table>
             )}
-          </TabsContent>
-        </Tabs>
+          </SlidingTabs>
+        </div>
         {!isLoading && !error && (
           <p className="mt-3 text-xs text-muted-foreground">
             {t("showing", { shown: filteredItems.length, total: items.length })}

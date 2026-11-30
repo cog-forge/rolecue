@@ -6,6 +6,12 @@ import { WalletPurchase } from "@/features/billing/components/wallet-purchase";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BillingOverview } from "@/features/billing/components/billing-overview";
 
+// Panels swap without an exit animation, so a test sees one panel at a time.
+vi.mock("motion/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
+}));
+
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),

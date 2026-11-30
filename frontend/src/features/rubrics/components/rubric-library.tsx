@@ -41,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import {
   Dialog,
   DialogContent,
@@ -341,7 +341,8 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           <Card className="gap-0 rounded-xl py-0 [--card-spacing:--spacing(5)]">
             <CardHeader className="flex flex-wrap items-center justify-between gap-4 border-b bg-muted/30 py-4 sm:flex-row">
               {role === "recruiter" ? (
-                <Tabs
+                <SlidingTabs
+                  variant="pill"
                   value={scope}
                   onValueChange={(value) => {
                     setScope(value === "own" ? "own" : "system");
@@ -349,16 +350,13 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                     setSearch("");
                     setStatus("active");
                   }}
-                >
-                  <TabsList className="h-11">
-                    <TabsTrigger value="system" className="h-9">
-                      {t("system")}
-                    </TabsTrigger>
-                    <TabsTrigger value="own" className="h-9">
-                      {t("own")}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
+                  tabs={[
+                    { value: "system", label: t("system") },
+                    { value: "own", label: t("own") },
+                  ]}
+                  listClassName="h-11"
+                  triggerClassName="h-9"
+                />
               ) : (
                 <h2 className="font-semibold">{t("system")}</h2>
               )}

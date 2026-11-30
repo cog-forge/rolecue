@@ -1536,13 +1536,42 @@
         "error": "We couldn't load the voices.",
         "none": "No voices are available yet.",
         "gone": "The voice you chose is no longer available. Choose another.",
-        "placeholder": "Choose a voice"
+        "search": "Search voices",
+        "searchPlaceholder": "Search voices by name",
+        "count": "{shown} of {total} voices",
+        "noMatch": "No voice matches your search or filters.",
+        "clearFilters": "Clear search and filters",
+        "filter": {
+          "language": "Language",
+          "gender": "Gender",
+          "all": "All",
+          "other": "Other"
+        },
+        "gender": {
+          "female": "Female",
+          "male": "Male"
+        },
+        "preview": {
+          "play": "Play a sample of {name}",
+          "stop": "Stop the sample of {name}",
+          "loading": "Loading the sample of {name}…",
+          "error": "We couldn't play {name}. Try again.",
+          "errorAnnounce": "We couldn't play that voice sample."
+        }
       },
       "back": "Back to Role Profile",
       "continue": "Continue to preflight",
       "loadSaved": {
         "loading": "Loading your saved setup…",
         "error": "We couldn't load your saved setup."
+      },
+      "tabs": {
+        "label": "Interview setup",
+        "avatar": "Interviewer",
+        "voice": "Voice",
+        "environment": "Room",
+        "chosen": "Chosen",
+        "notChosen": "Not chosen yet"
       }
     },
     "readiness": {

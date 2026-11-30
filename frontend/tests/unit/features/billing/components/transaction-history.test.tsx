@@ -4,6 +4,12 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { TransactionHistory } from "@/features/billing/components/transaction-history";
 import type { TransactionPage } from "@/features/billing/schemas/wallet-schema";
 
+// Panels swap without an exit animation, so a test sees one panel at a time.
+vi.mock("motion/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
+}));
+
 it("scopes filters and counts to the current page, preserving access to matching later pages", () => {
   const props = {
     currentUserId: "user",
