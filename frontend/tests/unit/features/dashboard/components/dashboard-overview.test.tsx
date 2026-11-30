@@ -289,7 +289,7 @@ describe("DashboardOverview", () => {
     ).toHaveAttribute("href", "/role-profiles/new");
     expect(
       screen.getByRole("link", { name: "Start a practice interview" }),
-    ).toHaveAttribute("href", "/interviews/new/job-description");
+    ).toHaveAttribute("href", "/interviews");
     expect(
       screen.getByRole("link", { name: "Browse the Job Board" }),
     ).toHaveAttribute("href", "/jobs");
@@ -359,7 +359,7 @@ describe("DashboardOverview", () => {
     ).not.toBeInTheDocument();
     expect(within(next).getByRole("link")).toHaveAttribute(
       "href",
-      "/interviews/new/job-description",
+      "/interviews",
     );
   });
 

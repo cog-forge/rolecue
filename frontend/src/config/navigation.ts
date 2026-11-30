@@ -45,11 +45,11 @@ export const workspaceNavigation: Record<
       label: "Practice",
       items: [
         { label: "Dashboard", href: routes.dashboard, icon: LayoutDashboard },
+        { label: "Interviews", href: routes.interviews.root, icon: Mic },
         {
           label: "Role Profiles",
           href: routes.roleProfiles.root,
           icon: FileText,
-          match: [routes.roleProfiles.root, "/interviews/new"],
         },
         {
           label: "Learning Roadmaps",

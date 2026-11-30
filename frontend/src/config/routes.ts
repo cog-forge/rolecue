@@ -44,7 +44,6 @@ export const routes = {
   },
   reports: { detail: (id: string) => `/reports/${segment(id)}` },
   recruiter: {
-    root: "/recruiter",
     rubrics: "/recruiter/rubrics",
     dashboard: "/recruiter/dashboard",
     jobPostings: "/recruiter/job-postings",
@@ -61,7 +60,6 @@ export const routes = {
   },
   admin: {
     marketplace: "/admin/marketplace",
-    root: "/admin",
     rubrics: "/admin/rubrics",
     dashboard: "/admin/dashboard",
     users: "/admin/users",
