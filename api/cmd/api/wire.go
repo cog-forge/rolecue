@@ -139,6 +139,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideTranscriber,
 		provider.ProvideInterviewLiveEngine,
 		provider.ProvideInterviewLiveHandler,
+		provider.ProvideSpeechChecker,
+		provider.ProvideSpeechCheckHandler,
 		provider.ProvideInterviewHandlers,
 		provider.ProvideApplicationExpiryRunner,
 		provider.ProvideRecordingUpkeep,

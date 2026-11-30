@@ -326,6 +326,9 @@ func (r *Router) Setup() *gin.Engine {
 	// cap (KAN-259): a burst of five covers double clicks and reconnects, then one every 12 seconds.
 	completeLimiter := middleware.NewUserRateLimiter(12*time.Second, 5)
 	interviews.POST("", r.interviewHandlers.Sessions.Create)
+	// The preflight speech check runs a short recording through the live speech-to-text engine. It costs
+	// provider time without an LLM call, so it takes the expensive chain (per-IP and per-user limits).
+	interviews.POST("/speech-check", with(limits.expensive, r.interviewHandlers.SpeechCheck.Check)...)
 	interviews.GET("", r.interviewHandlers.History.List)
 	interviews.GET("/:id", r.interviewHandlers.Sessions.Get)
 	interviews.GET("/:id/interviewer", r.applicationHandler.SessionCompanyInterviewer)
