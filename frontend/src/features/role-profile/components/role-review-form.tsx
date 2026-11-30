@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
-import { AiLoader } from "@/components/ui/ai-loader";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,10 +36,6 @@ export function RoleReviewForm({
   onConfirm: (review: RoleReview) => Promise<RoleProfile>;
 }) {
   const t = useTranslations("candidate.roleProfiles");
-  const roadmapT = useTranslations("candidate.roadmap");
-  const showConfirmation = useCallback((node: HTMLDivElement | null) => {
-    node?.scrollIntoView?.({ block: "center", behavior: "instant" });
-  }, []);
   const labels = useTranslations("candidate.roleProfiles.labels");
   const roleError = useRoleError();
   const reviewSchema = useMemo(
@@ -59,7 +54,7 @@ export function RoleReviewForm({
   const rows = useFieldArray({ control: form.control, name: "requirements" });
   const note = useWatch({ control: form.control, name: "refinementNote" });
   const lock = useRef(false);
-  const [action, setAction] = useState<"save" | "confirm" | null>(null);
+  const [saving, setSaving] = useState(false);
   const submit = async (values: RoleReview, confirming: boolean) => {
     if (lock.current) return;
     if (confirming && !values.seniorityLevel) {
@@ -71,7 +66,7 @@ export function RoleReviewForm({
       return;
     }
     lock.current = true;
-    setAction(confirming ? "confirm" : "save");
+    setSaving(!confirming);
     form.clearErrors("root");
     try {
       const saved = await (confirming ? onConfirm(values) : onSave(values));
@@ -85,10 +80,15 @@ export function RoleReviewForm({
       form.setError("root", { message: roleError(error) });
     } finally {
       lock.current = false;
-      setAction(null);
+      setSaving(false);
     }
   };
   const disabled = busy || form.formState.isSubmitting;
+  const submitError = form.formState.errors.root?.message;
+  const submitErrorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!disabled && submitError) submitErrorRef.current?.focus();
+  }, [disabled, submitError]);
   return (
     <form
       onSubmit={(event) =>
@@ -257,25 +257,17 @@ export function RoleReviewForm({
           </div>
         </div>
       </fieldset>
-      {form.formState.errors.root && (
+      {submitError && (
         <p
+          ref={submitErrorRef}
           role="alert"
+          tabIndex={-1}
           className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
         >
-          {form.formState.errors.root.message}
+          {submitError}
         </p>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-5 border-t pt-6">
-        {action === "confirm" && (
-          <div ref={showConfirmation} className="w-full" aria-busy="true">
-            <AiLoader
-              stage="generating"
-              title={roadmapT("preparingTitle")}
-              description={roadmapT("confirmingDescription")}
-              size="lg"
-            />
-          </div>
-        )}
         <div className="max-w-md space-y-1">
           <p className="text-sm text-muted-foreground">
             {t("review.confirmNote")}
@@ -285,10 +277,8 @@ export function RoleReviewForm({
             aria-live="polite"
             className="text-xs text-muted-foreground"
           >
-            {disabled
-              ? action === "confirm"
-                ? t("review.status.confirming")
-                : t("review.status.saving")
+            {saving
+              ? t("review.status.saving")
               : form.formState.isDirty
                 ? t("review.status.unsaved")
                 : t("review.status.saved")}
@@ -301,7 +291,7 @@ export function RoleReviewForm({
             disabled={disabled}
             className="h-auto min-h-11 py-2 whitespace-normal"
           >
-            {action === "save" ? (
+            {saving ? (
               <LoaderCircle
                 className="size-4 motion-safe:animate-spin"
                 aria-hidden="true"
@@ -309,7 +299,7 @@ export function RoleReviewForm({
             ) : (
               <Save className="size-4" aria-hidden="true" />
             )}
-            {action === "save" ? t("review.saveBusy") : t("review.save")}
+            {saving ? t("review.saveBusy") : t("review.save")}
           </Button>
           <Button
             type="button"
@@ -319,17 +309,8 @@ export function RoleReviewForm({
               void form.handleSubmit((values) => submit(values, true))()
             }
           >
-            {action === "confirm" ? (
-              <LoaderCircle
-                className="size-4 motion-safe:animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <ArrowRight className="size-4" aria-hidden="true" />
-            )}
-            {action === "confirm"
-              ? t("review.confirmBusy")
-              : t("review.confirm")}
+            <ArrowRight className="size-4" aria-hidden="true" />
+            {t("review.confirm")}
           </Button>
         </div>
       </footer>

@@ -3,6 +3,8 @@ import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -17,9 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { confirmRoleProfile } from "../api/confirmation";
 import {
   analyzeRoleProfile,
-  confirmRoleProfile,
   getRoleProfile,
   roleProfileKeys,
   saveRoleProfile,
@@ -28,6 +30,10 @@ import type { RoleProfile } from "../schemas/role-profile-schema";
 import type { RoleReview } from "../schemas/role-review-schema";
 import { useRoleError } from "../lib/use-role-error";
 import { OriginalRoleDocument } from "./original-role-document";
+import {
+  RoleConfirmationProgress,
+  type ConfirmationPhase,
+} from "./role-confirmation-progress";
 import { RoleProfileStatus } from "./role-profile-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { RoleReviewForm } from "./role-review-form";
@@ -43,6 +49,10 @@ export function RoleProfileDetail({ id }: { id: string }) {
   const roleError = useRoleError();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
+  const [openingRoadmap, openRoadmap] = useTransition();
+  const [confirmationPhase, setConfirmationPhase] =
+    useState<ConfirmationPhase>("saving");
   const key = roleProfileKeys.detail(user.id, id);
   const query = useQuery({
     queryKey: key,
@@ -56,10 +66,14 @@ export function RoleProfileDetail({ id }: { id: string }) {
   };
   const review = useMutation({
     mutationFn: async (action: ReviewAction) => {
+      if (action.kind === "confirm") setConfirmationPhase("saving");
       const saved = await saveRoleProfile(id, action.review);
       if (action.kind === "save") return saved;
       update(saved);
-      return confirmRoleProfile(id);
+      setConfirmationPhase("waiting");
+      const confirmed = await confirmRoleProfile(id, setConfirmationPhase);
+      setConfirmationPhase("ready");
+      return confirmed;
     },
     onSuccess: update,
     onError: () => {
@@ -74,6 +88,8 @@ export function RoleProfileDetail({ id }: { id: string }) {
     },
   });
   const busy = review.isPending || prepare.isPending;
+  const waitingForRoadmap =
+    (review.isPending && review.variables.kind === "confirm") || openingRoadmap;
   const profile = query.data;
   const error = review.error ?? prepare.error;
   const staleReview =
@@ -113,8 +129,12 @@ export function RoleProfileDetail({ id }: { id: string }) {
   const reviewing = profile.status === "review";
   const analysis = profile.status === "draft" || profile.status === "analyzing";
   const running = profile.status === "analyzing";
-  return (
-    <section className="mx-auto w-full max-w-6xl space-y-8">
+  // Keep the review mounted so a failed confirmation can restore the candidate’s edits.
+  const details = (
+    <section
+      hidden={waitingForRoadmap}
+      className="mx-auto w-full max-w-6xl space-y-8"
+    >
       <header className="space-y-4">
         <Link
           href={routes.roleProfiles.root}
@@ -182,10 +202,16 @@ export function RoleProfileDetail({ id }: { id: string }) {
             })
           }
           onConfirm={(values) =>
-            review.mutateAsync({
-              kind: "confirm",
-              review: values,
-            })
+            review.mutateAsync(
+              { kind: "confirm", review: values },
+              {
+                onSuccess: () => {
+                  openRoadmap(() =>
+                    router.push(routes.roleProfiles.roadmap(id)),
+                  );
+                },
+              },
+            )
           }
         />
       ) : analysis ? (
@@ -239,5 +265,16 @@ export function RoleProfileDetail({ id }: { id: string }) {
       </Accordion>
       <OriginalRoleDocument profile={profile} />
     </section>
+  );
+  return (
+    <>
+      {details}
+      {waitingForRoadmap && (
+        <RoleConfirmationProgress
+          phase={confirmationPhase}
+          profileTitle={review.variables?.review.title ?? profile.title}
+        />
+      )}
+    </>
   );
 }
