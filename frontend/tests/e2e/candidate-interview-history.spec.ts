@@ -100,14 +100,14 @@ test("history lists practice and recruitment interviews with their scores", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Interview history" }),
   ).toBeVisible();
-  const list = page.getByRole("list", { name: "Your interviews" });
-  const practice = list
-    .getByRole("listitem")
+  const table = page.getByRole("table", { name: "Your interviews" });
+  const practice = table
+    .getByRole("row")
     .filter({ hasText: "Frontend Developer" });
   await expect(practice).toContainText("Practice interview");
   await expect(practice).toContainText("82.00 / 100");
-  const recruitment = list
-    .getByRole("listitem")
+  const recruitment = table
+    .getByRole("row")
     .filter({ hasText: "Backend Engineer" });
   await expect(recruitment).toContainText("Recruitment interview");
   // Candidates never see the score of a recruitment interview.
@@ -121,22 +121,22 @@ test("the type filter asks the server for that type and keeps the view in the UR
   const { requests } = await mockHistory(page, [practiceRow, recruitmentRow]);
   await page.goto("/history");
 
-  const filter = page.getByRole("navigation", {
+  const filter = page.getByRole("radiogroup", {
     name: "Filter interviews by type",
   });
-  const recruitmentFilter = filter.getByRole("link", {
+  const recruitmentFilter = filter.getByRole("radio", {
     name: "Recruitment",
     exact: true,
   });
-  await expect(recruitmentFilter).not.toHaveAttribute("aria-current", "page");
+  await expect(recruitmentFilter).not.toBeChecked();
   await recruitmentFilter.click();
 
   await expect(page).toHaveURL(/\/history\?type=recruitment$/);
-  await expect(recruitmentFilter).toHaveAttribute("aria-current", "page");
-  const list = page.getByRole("list", { name: "Your interviews" });
-  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(recruitmentFilter).toBeChecked();
+  const table = page.getByRole("table", { name: "Your interviews" });
+  await expect(table.getByRole("row")).toHaveCount(2);
   await expect(
-    list.getByRole("listitem").filter({ hasText: "Backend Engineer" }),
+    table.getByRole("row").filter({ hasText: "Backend Engineer" }),
   ).toBeVisible();
   await expect.poll(() => requests.at(-1)?.type).toBe("recruitment");
 });
@@ -153,23 +153,21 @@ test("pagination moves between pages and disables Next on the last page", async 
   await mockHistory(page, rows);
   await page.goto("/history");
 
-  const pagination = page.getByRole("navigation", {
-    name: "Interview history pagination",
-  });
-  await expect(pagination).toContainText("Showing 1–20 of 25");
+  await expect(page.getByText("1–20 of 25 · Page 1 of 2")).toBeVisible();
   await expect(
-    pagination.getByRole("button", { name: "Previous" }),
+    page.getByRole("button", { name: "Previous page" }),
   ).toBeDisabled();
-  await pagination.getByRole("link", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
 
   await expect(page).toHaveURL(/\/history\?page=2$/);
-  await expect(pagination).toContainText("Showing 21–25 of 25");
+  await expect(page.getByText("21–25 of 25 · Page 2 of 2")).toBeVisible();
   await expect(
-    page.getByRole("list", { name: "Your interviews" }).getByRole("listitem"),
-  ).toHaveCount(5);
-  await expect(pagination.getByRole("button", { name: "Next" })).toBeDisabled();
-  await pagination.getByRole("link", { name: "Previous" }).click();
-  await expect(pagination).toContainText("Showing 1–20 of 25");
+    page.getByRole("table", { name: "Your interviews" }).getByRole("row"),
+  ).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
+  await page.getByLabel("Jump to page").fill("1");
+  await page.getByRole("button", { name: "Go" }).click();
+  await expect(page.getByText("1–20 of 25 · Page 1 of 2")).toBeVisible();
 });
 
 test("a filter with no interviews shows the empty state for that type", async ({
@@ -186,9 +184,9 @@ test("a filter with no interviews shows the empty state for that type", async ({
   await expect(
     page.getByRole("link", { name: "Go to the dashboard" }),
   ).toBeVisible();
-  await expect(page.getByRole("list", { name: "Your interviews" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("table", { name: "Your interviews" }),
+  ).toHaveCount(0);
 });
 
 test("a practice row links to its report", async ({ page }) => {
@@ -196,8 +194,8 @@ test("a practice row links to its report", async ({ page }) => {
   await page.goto("/history");
 
   const link = page
-    .getByRole("list", { name: "Your interviews" })
-    .getByRole("link", { name: "Frontend Developer" });
+    .getByRole("table", { name: "Your interviews" })
+    .getByRole("link", { name: "Frontend Developer", exact: true });
   await expect(link).toHaveAttribute("href", `/reports/${practiceId}`);
 });
 
@@ -208,8 +206,8 @@ test("a recruitment row links to its Application and shows only score and status
   await page.goto("/history");
 
   const row = page
-    .getByRole("list", { name: "Your interviews" })
-    .getByRole("listitem")
+    .getByRole("table", { name: "Your interviews" })
+    .getByRole("row")
     .filter({ hasText: "Backend Engineer" });
   await expect(
     row.getByRole("link", { name: "View application" }),

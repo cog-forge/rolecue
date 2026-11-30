@@ -7,6 +7,7 @@ import { InterviewHistory } from "@/features/history/components/interview-histor
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
+  push: vi.fn(),
   search: new URLSearchParams(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
@@ -24,6 +25,7 @@ vi.mock("@/features/auth/components/session-gate", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.search,
+  useRouter: () => ({ push: mocks.push }),
 }));
 
 const APPLICATION = "66666666-6666-4666-8666-666666666666";
@@ -84,12 +86,15 @@ describe("InterviewHistory", () => {
     expect(
       screen.getByRole("heading", { name: "Lịch sử phỏng vấn" }),
     ).toBeInTheDocument();
-    const list = await screen.findByRole("list", {
+    const table = await screen.findByRole("table", {
       name: "Các buổi phỏng vấn của bạn",
     });
-    expect(list).toHaveTextContent("Practice role 1");
-    expect(list).toHaveTextContent("Đã hoàn thành");
-    expect(list).toHaveTextContent("72,00 / 100");
+    expect(table).toHaveTextContent("Practice role 1");
+    expect(table).toHaveTextContent("Đã hoàn thành");
+    expect(table).toHaveTextContent("72,00 / 100");
+    expect(
+      within(table).getByRole("columnheader", { name: "Bước tiếp theo" }),
+    ).toBeInTheDocument();
   });
   it("shows a loading state, then each interview with its status and score", async () => {
     mocks.get.mockResolvedValue(
@@ -106,12 +111,12 @@ describe("InterviewHistory", () => {
       ]),
     );
     renderHistory();
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(
       /loading your interview history/i,
     );
 
-    const list = await screen.findByRole("list", { name: "Your interviews" });
-    const rows = within(list).getAllByRole("listitem");
+    const table = await screen.findByRole("table", { name: "Your interviews" });
+    const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(4);
     // Two decimals (KAN-335), and a withheld overall says so instead of "no score yet".
     expect(rows[2]).toHaveTextContent("62.50 / 100");
@@ -123,6 +128,10 @@ describe("InterviewHistory", () => {
     expect(
       screen.getByRole("link", { name: "Practice role 1" }),
     ).toHaveAttribute("href", `/reports/${practice(1).id}`);
+    expect(
+      screen.getByRole("link", { name: "Open the report of Practice role 1" }),
+    ).toHaveAttribute("href", `/reports/${practice(1).id}`);
+    expect(await screen.findByText("4 interviews")).toBeInTheDocument();
 
     expect(mocks.get).toHaveBeenCalledWith("/interviews", {
       params: { page: 1, page_size: 20 },
@@ -143,13 +152,21 @@ describe("InterviewHistory", () => {
       params: { type: "recruitment", page: 1, page_size: 20 },
       signal: expect.any(AbortSignal),
     });
-    expect(screen.getByRole("link", { name: "Recruitment" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Practice" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(screen.getByRole("radio", { name: "Recruitment" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Practice" })).not.toBeChecked();
+  });
+
+  it("changes the type through the URL and goes back to the first page", async () => {
+    mocks.search = new URLSearchParams("type=practice&page=3");
+    mocks.get.mockResolvedValue(envelope([practice(1)], 45, 3));
+    renderHistory();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
+    expect(mocks.push).toHaveBeenLastCalledWith("/history?type=recruitment", {
+      scroll: false,
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "All interviews" }));
+    expect(mocks.push).toHaveBeenLastCalledWith("/history", { scroll: false });
   });
 
   it("links a recruitment row to its Application and never shows its score", async () => {
@@ -176,7 +193,7 @@ describe("InterviewHistory", () => {
     expect(screen.queryByText("No score yet")).not.toBeInTheDocument();
   });
 
-  it("pages through the history with links that keep the type filter", async () => {
+  it("pages through the history, keeping the type filter, and can jump to a page", async () => {
     mocks.search = new URLSearchParams("type=practice&page=2");
     mocks.get.mockResolvedValue(
       envelope(
@@ -186,27 +203,40 @@ describe("InterviewHistory", () => {
       ),
     );
     renderHistory();
-    expect(await screen.findByText("Showing 21–40 of 45")).toBeInTheDocument();
+    expect(
+      await screen.findByText("21–40 of 45 · Page 2 of 3"),
+    ).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith("/interviews", {
       params: { type: "practice", page: 2, page_size: 20 },
       signal: expect.any(AbortSignal),
     });
-    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
-      "href",
-      "/history?type=practice",
-    );
-    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
-      "href",
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(mocks.push).toHaveBeenLastCalledWith("/history?type=practice", {
+      scroll: false,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(mocks.push).toHaveBeenLastCalledWith(
       "/history?type=practice&page=3",
+      { scroll: false },
+    );
+    fireEvent.change(screen.getByLabelText("Jump to page"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      "/history?type=practice&page=3",
+      { scroll: false },
     );
   });
 
-  it("disables Next on the last page", async () => {
+  it("disables Next and Previous when there is a single page", async () => {
     mocks.get.mockResolvedValue(envelope([practice(1)], 1));
     renderHistory();
-    await screen.findByText("Showing 1–1 of 1");
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await screen.findByText("1–1 of 1 · Page 1 of 1");
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Previous page" }),
+    ).toBeDisabled();
   });
 
   it("shows the empty state for a new Candidate", async () => {

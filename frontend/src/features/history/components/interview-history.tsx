@@ -7,16 +7,27 @@ import { useTranslations } from "next-intl";
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Inbox } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowUpRight, History, Inbox } from "lucide-react";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/ui/skeleton-presets";
+import type { DataTableColumn } from "@/components/data-table/data-table";
+import {
+  DataPanel,
+  PanelPagination,
+  PanelTable,
+} from "@/components/data-table/data-panel";
+import {
+  FilterChips,
+  StatusBadge,
+} from "@/components/data-table/panel-controls";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { formatInterviewTime } from "@/features/report/utils/report-text";
@@ -55,7 +66,7 @@ export function InterviewHistory() {
   }, [cache, denied]);
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="mx-auto w-full max-w-6xl space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
           {t("eyebrow")}
@@ -68,16 +79,7 @@ export function InterviewHistory() {
         </p>
       </header>
 
-      <TypeFilter filters={filters} />
-
-      {query.isPending || query.isPlaceholderData ? (
-        <div role="status" className="space-y-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
-          ))}
-          <span className="sr-only">{t("loading")}</span>
-        </div>
-      ) : denied ? (
+      {denied ? (
         <ErrorState
           title={t("denied")}
           description={t("checking")}
@@ -91,203 +93,227 @@ export function InterviewHistory() {
           isRetrying={query.isFetching}
         ></ErrorState>
       ) : (
-        <HistoryResults
+        <HistoryPanel
           filters={filters}
-          items={query.data.items}
-          total={query.data.total}
+          loading={query.isPending || query.isPlaceholderData}
+          items={query.data?.items ?? []}
+          total={query.data?.total ?? 0}
         />
       )}
     </section>
   );
 }
 
-function TypeFilter({ filters }: { filters: HistoryFilters }) {
-  const t = useTranslations("candidate.history");
-  const current: HistoryTypeFilter = filters.type ?? "all";
-  return (
-    <nav aria-label={t("filter")}>
-      <ul className="flex flex-wrap gap-2">
-        {historyTypeFilters.map((type) => {
-          const active = type === current;
-          return (
-            <li key={type}>
-              <Link
-                href={historyHref({
-                  type: type === "all" ? undefined : type,
-                  page: 1,
-                })}
-                scroll={false}
-                aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "inline-flex min-h-11 items-center rounded-full border border-workspace-accent bg-workspace-accent/10 px-4 text-sm font-medium text-workspace-accent"
-                    : "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
-                }
-              >
-                {t(`types.${type}`)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-function HistoryResults({
+function HistoryPanel({
   filters,
+  loading,
   items,
   total,
 }: {
   filters: HistoryFilters;
+  loading: boolean;
   items: HistoryItem[];
   total: number;
 }) {
   const t = useTranslations("candidate.history");
+  const router = useRouter();
   const page = filters.page;
-  const firstRow = total === 0 ? 0 : (page - 1) * HISTORY_PAGE_SIZE + 1;
-  const lastRow = Math.min(page * HISTORY_PAGE_SIZE, total);
-
-  if (items.length === 0 && page > 1)
-    return (
-      <EmptyState title={t("pastEnd")} description="">
-        <Button asChild variant="outline" className="mt-4 h-11">
-          <Link href={historyHref({ type: filters.type, page: 1 })}>
-            {t("firstPage")}
-          </Link>
-        </Button>
-      </EmptyState>
-    );
-
-  if (items.length === 0)
-    return (
-      <EmptyState
-        icons={[Inbox]}
-        title={
-          filters.type === "practice"
-            ? t("emptyPractice")
-            : filters.type === "recruitment"
-              ? t("emptyRecruitment")
-              : t("empty")
-        }
-        description={t("emptyDescription")}
-      >
-        <Button asChild variant="outline" className="mt-4 h-11">
-          <Link href={routes.dashboard}>{t("dashboard")}</Link>
-        </Button>
-      </EmptyState>
-    );
-
+  const current: HistoryTypeFilter = filters.type ?? "all";
+  const go = (next: HistoryFilters) =>
+    router.push(historyHref(next), { scroll: false });
+  const pastEnd = !loading && items.length === 0 && page > 1;
+  const empty = !loading && items.length === 0 && page === 1;
   return (
-    <div className="space-y-4">
-      <ul
-        aria-label={t("list")}
-        className="divide-y rounded-2xl border bg-card"
-      >
-        {items.map((item) => (
-          <HistoryRow key={item.id} item={item} />
-        ))}
-      </ul>
-      <nav
-        aria-label={t("pagination")}
-        className="flex flex-wrap items-center justify-between gap-3 text-sm"
-      >
-        <p className="text-muted-foreground tabular-nums">
-          {t("showing", {
-            first: String(firstRow),
-            last: String(lastRow),
-            total: String(total),
-          })}
-        </p>
-        <div className="flex gap-2">
-          <PageButton
-            label={t("previous")}
-            href={historyHref({ type: filters.type, page: page - 1 })}
-            disabled={page <= 1}
+    <DataPanel
+      icon={History}
+      summary={loading ? t("loading") : t("summary", { total })}
+      toolbar={
+        <FilterChips<HistoryTypeFilter>
+          label={t("filter")}
+          value={current}
+          disabled={loading}
+          onChange={(type) =>
+            go({ type: type === "all" ? undefined : type, page: 1 })
+          }
+          options={historyTypeFilters.map((type) => ({
+            id: type,
+            label: t(`types.${type}`),
+          }))}
+        />
+      }
+      footer={
+        total > 0 && (
+          <PanelPagination
+            page={page}
+            pageSize={HISTORY_PAGE_SIZE}
+            total={total}
+            disabled={loading}
+            label={t("pagination")}
+            onPageChange={(next) => go({ type: filters.type, page: next })}
           />
-          <PageButton
-            label={t("next")}
-            href={historyHref({ type: filters.type, page: page + 1 })}
-            disabled={lastRow >= total}
+        )
+      }
+    >
+      {loading ? (
+        <TableSkeleton columns={5} label={t("loading")} />
+      ) : pastEnd ? (
+        <EmptyState variant="plain" title={t("pastEnd")} description="">
+          <ArrowButton
+            variant="outline"
+            className="mt-4"
+            href={historyHref({ type: filters.type, page: 1 })}
+            label={t("firstPage")}
           />
-        </div>
-      </nav>
-    </div>
+        </EmptyState>
+      ) : empty ? (
+        <EmptyState
+          variant="plain"
+          icons={[Inbox]}
+          title={
+            filters.type === "practice"
+              ? t("emptyPractice")
+              : filters.type === "recruitment"
+                ? t("emptyRecruitment")
+                : t("empty")
+          }
+          description={t("emptyDescription")}
+        >
+          <ArrowButton
+            variant="outline"
+            className="mt-4"
+            href={routes.dashboard}
+            label={t("dashboard")}
+          />
+        </EmptyState>
+      ) : (
+        <HistoryTable items={items} />
+      )}
+    </DataPanel>
   );
 }
 
-function HistoryRow({ item }: { item: HistoryItem }) {
+function HistoryTable({ items }: { items: HistoryItem[] }) {
   const t = useTranslations("candidate.history");
   const fmt = useFormatters();
-  const title = item.job_posting_title ?? item.role_profile_title;
-  return (
-    <li className="flex flex-wrap items-start justify-between gap-3 p-4 sm:px-5">
-      <div className="min-w-0 space-y-1">
-        <Link
-          href={routes.reports.detail(item.id)}
-          className="rounded-sm font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {title}
-        </Link>
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+  const titleOf = (item: HistoryItem) =>
+    item.job_posting_title ?? item.role_profile_title;
+  const columns: DataTableColumn<HistoryItem>[] = [
+    {
+      id: "interview",
+      header: t("columns.interview"),
+      cell: (item) => (
+        <div className="flex min-w-0 max-w-80 flex-col items-start gap-1.5">
+          <Link
+            href={routes.reports.detail(item.id)}
+            className="rounded-sm font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {titleOf(item)}
+          </Link>
           <Badge variant="outline">{t(`reportType.${item.type}`)}</Badge>
-          <time dateTime={item.started_at}>
-            {formatInterviewTime(item.started_at, fmt)}
-          </time>
-        </p>
-        {item.application_id ? (
-          <Link
-            href={routes.application(item.application_id)}
-            className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {t("application")}
-          </Link>
-        ) : null}
-      </div>
-      <div className="space-y-1 text-right text-sm">
-        <p className="font-medium">{t(`status.${item.status}`)}</p>
-        {item.type === "practice" && item.status === "in_progress" && (
-          <Link
-            href={routes.interviews.root}
-            className="inline-flex min-h-11 items-center rounded-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {t("continue")}
-          </Link>
-        )}
-        {item.type === "practice" && (
-          <p className="text-muted-foreground tabular-nums">
-            {item.score !== null
-              ? t("scoreValue", { score: formatScore(item.score, fmt.number) })
-              : item.score_outcome === "withheld"
+        </div>
+      ),
+    },
+    {
+      id: "started",
+      header: t("columns.started"),
+      className: "text-xs text-muted-foreground tabular-nums",
+      cell: (item) => (
+        <time dateTime={item.started_at}>
+          {formatInterviewTime(item.started_at, fmt)}
+        </time>
+      ),
+    },
+    {
+      id: "status",
+      header: t("columns.status"),
+      cell: (item) => (
+        <StatusBadge
+          tone={item.status === "completed" ? "positive" : "neutral"}
+        >
+          {t(`status.${item.status}`)}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "score",
+      header: t("columns.score"),
+      cell: (item) =>
+        item.type === "practice" ? (
+          item.score !== null ? (
+            <ScoreMeter
+              value={item.score}
+              label={t("scoreValue", {
+                score: formatScore(item.score, fmt.number),
+              })}
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {item.score_outcome === "withheld"
                 ? t("scoreWithheld")
                 : t("noScore")}
-          </p>
-        )}
-      </div>
-    </li>
+            </span>
+          )
+        ) : null,
+    },
+    {
+      id: "next",
+      header: t("columns.next"),
+      cell: (item) => (
+        <div className="flex flex-wrap items-center gap-x-4">
+          {item.type === "practice" && item.status === "in_progress" && (
+            <Link
+              href={routes.interviews.root}
+              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("continue")}
+            </Link>
+          )}
+          {item.application_id ? (
+            <Link
+              href={routes.application(item.application_id)}
+              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("application")}
+            </Link>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+  return (
+    <PanelTable
+      rows={items}
+      columns={columns}
+      getRowId={(item) => item.id}
+      label={t("list")}
+      rowActionLabel={t("columns.open")}
+      rowAction={(item) => (
+        <Link
+          href={routes.reports.detail(item.id)}
+          aria-label={t("openReport", { title: titleOf(item) ?? "" })}
+          className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      )}
+    />
   );
 }
 
-function PageButton({
-  label,
-  href,
-  disabled,
-}: {
-  label: string;
-  href: string;
-  disabled: boolean;
-}) {
-  if (disabled)
-    return (
-      <Button variant="outline" className="h-11" disabled>
-        {label}
-      </Button>
-    );
+// The score as a number and a bar that fills in. The number carries the meaning; the bar is for the eye.
+function ScoreMeter({ value, label }: { value: number; label: string }) {
+  const reduce = useReducedMotion();
   return (
-    <Button asChild variant="outline" className="h-11">
-      <Link href={href} scroll={false}>
-        {label}
-      </Link>
-    </Button>
+    <div className="w-32 space-y-1.5">
+      <p className="text-sm font-medium tabular-nums">{label}</p>
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <motion.div
+          className="h-full rounded-full bg-rolecue-brand/75"
+          initial={reduce ? false : { width: 0 }}
+          animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+          transition={{ duration: reduce ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+    </div>
   );
 }
