@@ -380,6 +380,8 @@
       "picker": {
         "loading": "Loading choices…",
         "error": "We couldn't load the choices.",
+        "search": "Search…",
+        "noMatch": "No match.",
         "unnamed": "Unnamed",
         "unavailable": "{name} (no longer available)"
       },
