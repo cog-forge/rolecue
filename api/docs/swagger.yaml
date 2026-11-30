@@ -3114,7 +3114,11 @@ definitions:
     type: object
   domain.Voice:
     properties:
+      gender:
+        type: string
       id:
+        type: string
+      locale:
         type: string
       name:
         type: string
@@ -11498,6 +11502,53 @@ paths:
       security:
       - SessionCookie: []
       summary: List active voice profiles
+      tags:
+      - voices
+  /voices/{id}/preview:
+    get:
+      description: Candidates and Recruiters. A short fixed sample spoken with an
+        active voice, as an audio file. The sample never changes for a voice, so the
+        browser may keep it.
+      parameters:
+      - description: Voice id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - audio/mpeg
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Hear a voice
       tags:
       - voices
   /wallet:

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/features/voice/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -14,6 +15,17 @@ type fakeRepository struct {
 	err    error
 	calls  int
 	filter domain.ListFilter
+	target domain.PreviewTarget
+	// targetCalls counts PreviewTarget reads.
+	targetCalls int
+}
+
+func (f *fakeRepository) PreviewTarget(_ context.Context, _ uuid.UUID) (domain.PreviewTarget, error) {
+	f.targetCalls++
+	if f.err != nil {
+		return domain.PreviewTarget{}, f.err
+	}
+	return f.target, nil
 }
 
 func (f *fakeRepository) ListActive(_ context.Context, filter domain.ListFilter) ([]domain.Voice, int64, error) {
@@ -35,7 +47,12 @@ func assertCode(t *testing.T, err error, code apperror.Code) {
 
 func newService(t *testing.T, repo *fakeRepository) *Service {
 	t.Helper()
-	svc, err := New(repo)
+	return newServiceWith(t, repo, tts.NewFake())
+}
+
+func newServiceWith(t *testing.T, repo *fakeRepository, synth tts.Synthesizer) *Service {
+	t.Helper()
+	svc, err := New(repo, synth)
 	if err != nil {
 		t.Fatal(err)
 	}

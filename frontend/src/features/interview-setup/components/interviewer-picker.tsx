@@ -2,24 +2,20 @@
 import { PracticeFocus } from "@/features/roadmap/components/practice-focus";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Controller, useForm } from "react-hook-form";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { ArrowLeft, ArrowRight, Check, CircleDashed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingTabs, type SlidingTab } from "@/components/ui/sliding-tabs";
 import { routes } from "@/config/routes";
+import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
+import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   avatarKeys,
@@ -39,14 +35,35 @@ import {
   listActiveVoices,
   useUnfinishedPractice,
 } from "../api/setup-catalog";
+import { ENVIRONMENT_ANCHOR } from "../lib/setup-blockers";
 import { setupHref } from "../lib/setup-params";
 import { AvatarPortrait } from "./avatar-portrait";
 import { EnvironmentPicker } from "./environment-picker";
 import { SaveStatus } from "./save-status";
 import { PracticeProgress, ResumeCallout } from "./resume-callout";
 import { SetupHeader } from "./setup-header";
+import { VoicePicker } from "./voice-picker";
 
 type InterviewerForm = SetupDraft;
+
+type SetupTab = "avatar" | "voice" | "environment";
+
+// The anchors a "fix this" link points at (the readiness blockers and older links), each mapped to the
+// tab that holds it.
+const hashTabs: Record<string, SetupTab> = {
+  "setup-avatar": "avatar",
+  "setup-voice": "voice",
+  [ENVIRONMENT_ANCHOR]: "environment",
+};
+
+function subscribeToHash(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  window.addEventListener("popstate", notify);
+  return () => {
+    window.removeEventListener("hashchange", notify);
+    window.removeEventListener("popstate", notify);
+  };
+}
 
 const cardClass =
   "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-foreground has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
@@ -298,215 +315,299 @@ function InterviewerChoices({
     );
   });
 
+  // A link to #setup-voice (and the other anchors) opens the tab that holds it and moves focus there.
+  const hash = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+  const [tab, setTab] = useState<SetupTab>("avatar");
+  const [seenHash, setSeenHash] = useState("");
+  if (hash !== seenHash) {
+    setSeenHash(hash);
+    const linked = hashTabs[hash];
+    if (linked) setTab(linked);
+  }
+  useEffect(() => {
+    if (hashTabs[hash]) document.getElementById(hash)?.focus();
+  }, [hash]);
+
+  const room = useTranslations("candidate.interviewRoom.background");
+  const [avatarValue, voiceValue, environmentValue] = useWatch({
+    control: form.control,
+    name: ["avatarId", "voiceId", "environment"],
+  });
+  const chosenAvatar = avatarGone(avatarValue)
+    ? undefined
+    : avatarPage?.items.find((item) => item.id === avatarValue);
+  const chosenVoice = voiceGone(voiceValue)
+    ? undefined
+    : voices.data?.find((item) => item.id === voiceValue);
+  const chosenRoom = roomBackgrounds.find(
+    (item) => item.id === environmentValue,
+  );
+
+  // Every tab keeps showing what is chosen in it, so the whole setup can be read without opening each
+  // one, and a tab that still needs a choice says so.
+  const tabs: SlidingTab[] = [
+    {
+      value: "avatar",
+      label: (
+        <TabLabel
+          title={t("interviewer.tabs.avatar")}
+          summary={
+            chosenAvatar?.name ??
+            (avatarValue && !avatarGone(avatarValue)
+              ? t("interviewer.tabs.chosen")
+              : null)
+          }
+          empty={t("interviewer.tabs.notChosen")}
+        />
+      ),
+      content: (
+        <div className="space-y-6">
+          <PracticeFocus profileId={roleProfileId} focusItemId={focusItemId} />
+          <fieldset
+            id="setup-avatar"
+            tabIndex={-1}
+            className="scroll-mt-24 space-y-4 outline-none"
+          >
+            <legend className="font-semibold">{t("interviewer.legend")}</legend>
+            <p className="-mt-2 text-sm text-muted-foreground">
+              {t.rich("interviewer.inventoryNote", {
+                link: (chunks) => (
+                  <Link
+                    href={routes.avatarStudio}
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+
+            <Controller
+              control={form.control}
+              name="avatarId"
+              render={({ field }) => (
+                <>
+                  <RadioGroup
+                    aria-label={t("interviewer.legend")}
+                    value={avatarGone(field.value) ? "" : (field.value ?? "")}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      persist({ avatarId: value });
+                    }}
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+                  >
+                    {avatars.isPending &&
+                      [0, 1].map((slot) => (
+                        <div
+                          key={slot}
+                          role="presentation"
+                          className="overflow-hidden rounded-xl border"
+                        >
+                          <Skeleton className="aspect-[4/5] rounded-none" />
+                          <div className="space-y-2 p-3">
+                            <Skeleton className="h-4 w-2/3" />
+                            <Skeleton className="h-3 w-full" />
+                          </div>
+                        </div>
+                      ))}
+                    {avatarPage?.items.map((avatar) => (
+                      <label
+                        key={avatar.id}
+                        htmlFor={`${ids}-${avatar.id}`}
+                        className={cardClass}
+                      >
+                        <AvatarPortrait avatar={avatar} userId={user.id} />
+                        <CardText
+                          title={avatar.name}
+                          detail={avatar.personality}
+                        />
+                        <RadioGroupItem
+                          id={`${ids}-${avatar.id}`}
+                          value={avatar.id}
+                          className="absolute top-2.5 left-2.5 bg-background"
+                        />
+                      </label>
+                    ))}
+                  </RadioGroup>
+                  {avatarGone(field.value) && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {t("interviewer.avatarGone")}
+                    </p>
+                  )}
+                </>
+              )}
+            />
+
+            {pageCount > 1 && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 whitespace-normal py-2"
+                  disabled={page <= 1}
+                  onClick={() => setPage((value) => value - 1)}
+                >
+                  {t("interviewer.previous")}
+                </Button>
+                <span className="text-muted-foreground tabular-nums">
+                  {t("interviewer.page", {
+                    page: String(page),
+                    pageCount: String(pageCount),
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 whitespace-normal py-2"
+                  disabled={page >= pageCount}
+                  onClick={() => setPage((value) => value + 1)}
+                >
+                  {t("interviewer.next")}
+                </Button>
+              </div>
+            )}
+            {avatars.isError && (
+              <ErrorState
+                description={t("interviewer.loadError")}
+                onRetry={() => void avatars.refetch()}
+                retryLabel={t("tryAgain")}
+                isRetrying={avatars.isFetching}
+              ></ErrorState>
+            )}
+            {avatarPage && avatarPage.pagination.total === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t.rich("interviewer.noAvatars", {
+                  link: (chunks) => (
+                    <Link
+                      href={routes.avatarStudioNew}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
+          </fieldset>
+        </div>
+      ),
+    },
+    {
+      value: "voice",
+      label: (
+        <TabLabel
+          title={t("interviewer.tabs.voice")}
+          summary={chosenVoice?.name ?? null}
+          empty={t("interviewer.tabs.notChosen")}
+        />
+      ),
+      content: (
+        <div
+          id="setup-voice"
+          tabIndex={-1}
+          className="scroll-mt-24 space-y-4 outline-none"
+        >
+          <h2 id={`${ids}-voice-label`} className="font-semibold">
+            {t("interviewer.voice.label")}
+          </h2>
+          {voices.isPending && (
+            <div role="status" className="space-y-3">
+              <Skeleton className="h-11 max-w-md rounded-lg" />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((slot) => (
+                  <Skeleton key={slot} className="h-16 rounded-xl" />
+                ))}
+              </div>
+              <span className="sr-only">{t("interviewer.voice.loading")}</span>
+            </div>
+          )}
+          {voices.isSuccess && voices.data.length > 0 && (
+            <Controller
+              control={form.control}
+              name="voiceId"
+              render={({ field }) => (
+                <VoicePicker
+                  voices={voices.data}
+                  value={voiceGone(field.value) ? "" : (field.value ?? "")}
+                  describedBy={`${ids}-voice-help`}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    persist({ voiceId: value });
+                  }}
+                />
+              )}
+            />
+          )}
+          <p
+            id={`${ids}-voice-help`}
+            className="text-sm text-muted-foreground"
+            role={voices.isError ? "alert" : undefined}
+          >
+            {voices.isError
+              ? t("interviewer.voice.error")
+              : voices.isSuccess && voices.data.length === 0
+                ? t("interviewer.voice.none")
+                : voiceGone(form.getValues("voiceId"))
+                  ? t("interviewer.voice.gone")
+                  : null}
+          </p>
+          {voices.isError && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto min-h-11 whitespace-normal py-2"
+              onClick={() => void voices.refetch()}
+            >
+              {t("tryAgain")}
+            </Button>
+          )}
+        </div>
+      ),
+    },
+    {
+      value: "environment",
+      label: (
+        <TabLabel
+          title={t("interviewer.tabs.environment")}
+          summary={chosenRoom ? room(`options.${chosenRoom.id}`) : null}
+          empty={t("interviewer.tabs.notChosen")}
+        />
+      ),
+      content: (
+        <Controller
+          control={form.control}
+          name="environment"
+          render={({ field }) => (
+            <EnvironmentPicker
+              value={field.value}
+              onChange={(value) => {
+                field.onChange(value);
+                persist({ environment: value });
+              }}
+            />
+          )}
+        />
+      ),
+    },
+  ];
+
   return (
-    <form className="space-y-10" onSubmit={(event) => void submit(event)}>
+    <form className="space-y-8" onSubmit={(event) => void submit(event)}>
       <SetupHeader
         context={t("context")}
         title={t("interviewer.title")}
         description={t("interviewer.description")}
       />
 
-      <PracticeFocus profileId={roleProfileId} focusItemId={focusItemId} />
-      <fieldset
-        id="setup-avatar"
-        tabIndex={-1}
-        className="scroll-mt-24 space-y-4 outline-none"
-      >
-        <legend className="font-semibold">{t("interviewer.legend")}</legend>
-        <p className="-mt-2 text-sm text-muted-foreground">
-          {t.rich("interviewer.inventoryNote", {
-            link: (chunks) => (
-              <Link
-                href={routes.avatarStudio}
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-
-        <Controller
-          control={form.control}
-          name="avatarId"
-          render={({ field }) => (
-            <>
-              <RadioGroup
-                aria-label={t("interviewer.legend")}
-                value={avatarGone(field.value) ? "" : (field.value ?? "")}
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  persist({ avatarId: value });
-                }}
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-              >
-                {avatars.isPending &&
-                  [0, 1].map((slot) => (
-                    <div
-                      key={slot}
-                      role="presentation"
-                      className="overflow-hidden rounded-xl border"
-                    >
-                      <Skeleton className="aspect-[4/5] rounded-none" />
-                      <div className="space-y-2 p-3">
-                        <Skeleton className="h-4 w-2/3" />
-                        <Skeleton className="h-3 w-full" />
-                      </div>
-                    </div>
-                  ))}
-                {avatarPage?.items.map((avatar) => (
-                  <label
-                    key={avatar.id}
-                    htmlFor={`${ids}-${avatar.id}`}
-                    className={cardClass}
-                  >
-                    <AvatarPortrait avatar={avatar} userId={user.id} />
-                    <CardText title={avatar.name} detail={avatar.personality} />
-                    <RadioGroupItem
-                      id={`${ids}-${avatar.id}`}
-                      value={avatar.id}
-                      className="absolute top-2.5 left-2.5 bg-background"
-                    />
-                  </label>
-                ))}
-              </RadioGroup>
-              {avatarGone(field.value) && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t("interviewer.avatarGone")}
-                </p>
-              )}
-            </>
-          )}
-        />
-
-        {pageCount > 1 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-auto min-h-11 whitespace-normal py-2"
-              disabled={page <= 1}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              {t("interviewer.previous")}
-            </Button>
-            <span className="text-muted-foreground tabular-nums">
-              {t("interviewer.page", {
-                page: String(page),
-                pageCount: String(pageCount),
-              })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-auto min-h-11 whitespace-normal py-2"
-              disabled={page >= pageCount}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              {t("interviewer.next")}
-            </Button>
-          </div>
-        )}
-        {avatars.isError && (
-          <ErrorState
-            description={t("interviewer.loadError")}
-            onRetry={() => void avatars.refetch()}
-            retryLabel={t("tryAgain")}
-            isRetrying={avatars.isFetching}
-          ></ErrorState>
-        )}
-        {avatarPage && avatarPage.pagination.total === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {t.rich("interviewer.noAvatars", {
-              link: (chunks) => (
-                <Link
-                  href={routes.avatarStudioNew}
-                  className="font-medium text-foreground underline underline-offset-4"
-                >
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
-        )}
-      </fieldset>
-
-      <div
-        id="setup-voice"
-        tabIndex={-1}
-        className="max-w-md scroll-mt-24 space-y-2 outline-none"
-      >
-        <h2 id={`${ids}-voice-label`} className="font-semibold">
-          {t("interviewer.voice.label")}
-        </h2>
-        <Controller
-          control={form.control}
-          name="voiceId"
-          render={({ field }) => (
-            <Select
-              value={voiceGone(field.value) ? "" : (field.value ?? "")}
-              onValueChange={(value) => {
-                field.onChange(value);
-                persist({ voiceId: value });
-              }}
-              disabled={voices.isPending}
-            >
-              <SelectTrigger
-                aria-labelledby={`${ids}-voice-label`}
-                aria-describedby={`${ids}-voice-help`}
-                className="h-11 w-full min-w-0"
-              >
-                <SelectValue placeholder={t("interviewer.voice.placeholder")} />
-              </SelectTrigger>
-              <SelectContent>
-                {voices.data?.map((voice) => (
-                  <SelectItem key={voice.id} value={voice.id}>
-                    {voice.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <p
-          id={`${ids}-voice-help`}
-          className="text-xs text-muted-foreground"
-          role={voices.isError ? "alert" : undefined}
-        >
-          {voices.isPending
-            ? t("interviewer.voice.loading")
-            : voices.isError
-              ? t("interviewer.voice.error")
-              : voices.data.length === 0
-                ? t("interviewer.voice.none")
-                : voiceGone(form.getValues("voiceId"))
-                  ? t("interviewer.voice.gone")
-                  : null}
-        </p>
-        {voices.isError && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2"
-            onClick={() => void voices.refetch()}
-          >
-            {t("tryAgain")}
-          </Button>
-        )}
-      </div>
-
-      <Controller
-        control={form.control}
-        name="environment"
-        render={({ field }) => (
-          <EnvironmentPicker
-            value={field.value}
-            onChange={(value) => {
-              field.onChange(value);
-              persist({ environment: value });
-            }}
-          />
-        )}
+      <SlidingTabs
+        aria-label={t("interviewer.tabs.label")}
+        tabs={tabs}
+        value={tab}
+        onValueChange={(next) => setTab(next as SetupTab)}
       />
 
       <SaveStatus state={saveState} onRetry={() => persist({})} />
@@ -534,6 +635,36 @@ function InterviewerChoices({
         </Button>
       </div>
     </form>
+  );
+}
+
+// A tab's name above what is chosen in it, or a reminder that nothing is yet.
+function TabLabel({
+  title,
+  summary,
+  empty,
+}: {
+  title: string;
+  summary: string | null;
+  empty: string;
+}) {
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <span className="text-sm font-semibold">{title}</span>
+      <span
+        className={cn(
+          "flex max-w-full items-center gap-1 text-xs font-normal",
+          summary ? "text-muted-foreground" : "text-destructive",
+        )}
+      >
+        {summary ? (
+          <Check aria-hidden="true" className="size-3 shrink-0" />
+        ) : (
+          <CircleDashed aria-hidden="true" className="size-3 shrink-0" />
+        )}
+        <span className="truncate">{summary ?? empty}</span>
+      </span>
+    </span>
   );
 }
 

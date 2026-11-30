@@ -1536,13 +1536,42 @@
         "error": "Không thể tải các giọng nói.",
         "none": "Chưa có giọng nói nào.",
         "gone": "Giọng nói bạn đã chọn không còn khả dụng. Hãy chọn giọng khác.",
-        "placeholder": "Chọn giọng nói"
+        "search": "Tìm giọng nói",
+        "searchPlaceholder": "Tìm giọng nói theo tên",
+        "count": "{shown}/{total} giọng nói",
+        "noMatch": "Không có giọng nói nào khớp với tìm kiếm hoặc bộ lọc.",
+        "clearFilters": "Xóa tìm kiếm và bộ lọc",
+        "filter": {
+          "language": "Ngôn ngữ",
+          "gender": "Giới tính",
+          "all": "Tất cả",
+          "other": "Khác"
+        },
+        "gender": {
+          "female": "Nữ",
+          "male": "Nam"
+        },
+        "preview": {
+          "play": "Nghe thử giọng {name}",
+          "stop": "Dừng nghe thử giọng {name}",
+          "loading": "Đang tải bản nghe thử giọng {name}…",
+          "error": "Không thể phát giọng {name}. Hãy thử lại.",
+          "errorAnnounce": "Không thể phát bản nghe thử giọng này."
+        }
       },
       "back": "Quay lại hồ sơ vị trí",
       "continue": "Tiếp tục kiểm tra trước",
       "loadSaved": {
         "loading": "Đang tải thiết lập đã lưu của bạn…",
         "error": "Không thể tải thiết lập đã lưu của bạn."
+      },
+      "tabs": {
+        "label": "Thiết lập phỏng vấn",
+        "avatar": "Người phỏng vấn",
+        "voice": "Giọng nói",
+        "environment": "Phòng",
+        "chosen": "Đã chọn",
+        "notChosen": "Chưa chọn"
       }
     },
     "readiness": {

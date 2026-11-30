@@ -144,7 +144,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	}
 	jobPostingHandler := provider.ProvideJobPostingHandler(service8, extraction)
 	repository10 := provider.ProvideVoiceRepository(pool)
-	service9, err := provider.ProvideVoiceService(repository10)
+	synthesizer := provider.ProvideSynthesizer(config, logger)
+	service9, err := provider.ProvideVoiceService(repository10, synthesizer)
 	if err != nil {
 		cleanup3()
 		cleanup2()
@@ -221,7 +222,6 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	interviewRecordingHandler := provider.ProvideInterviewRecordingHandler(recordingService)
-	synthesizer := provider.ProvideSynthesizer(config, logger)
 	transcriber, err := provider.ProvideTranscriber(config, logger)
 	if err != nil {
 		cleanup3()

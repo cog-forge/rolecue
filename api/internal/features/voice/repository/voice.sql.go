@@ -22,8 +22,27 @@ func (q *Queries) CountActiveVoices(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const getActiveVoiceForPreview = `-- name: GetActiveVoiceForPreview :one
+SELECT id, provider_voice_id, locale
+FROM public.voices
+WHERE id = $1 AND is_active AND provider_voice_id IS NOT NULL
+`
+
+type GetActiveVoiceForPreviewRow struct {
+	ID              uuid.UUID
+	ProviderVoiceID *string
+	Locale          *string
+}
+
+func (q *Queries) GetActiveVoiceForPreview(ctx context.Context, id uuid.UUID) (GetActiveVoiceForPreviewRow, error) {
+	row := q.db.QueryRow(ctx, getActiveVoiceForPreview, id)
+	var i GetActiveVoiceForPreviewRow
+	err := row.Scan(&i.ID, &i.ProviderVoiceID, &i.Locale)
+	return i, err
+}
+
 const listActiveVoices = `-- name: ListActiveVoices :many
-SELECT id, name
+SELECT id, name, locale, gender
 FROM public.voices
 WHERE is_active
 ORDER BY lower(name), id
@@ -36,8 +55,10 @@ type ListActiveVoicesParams struct {
 }
 
 type ListActiveVoicesRow struct {
-	ID   uuid.UUID
-	Name string
+	ID     uuid.UUID
+	Name   string
+	Locale *string
+	Gender *string
 }
 
 func (q *Queries) ListActiveVoices(ctx context.Context, arg ListActiveVoicesParams) ([]ListActiveVoicesRow, error) {
@@ -49,7 +70,12 @@ func (q *Queries) ListActiveVoices(ctx context.Context, arg ListActiveVoicesPara
 	var items []ListActiveVoicesRow
 	for rows.Next() {
 		var i ListActiveVoicesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Locale,
+			&i.Gender,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

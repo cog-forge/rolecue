@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Download, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -71,28 +72,19 @@ export function TransactionToolbar({
     <div className="space-y-4 rounded-xl border border-border/80 bg-card p-4 shadow-xs">
       {/* Top Row: Tabs & Export */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted/60 p-1"
-          role="tablist"
+        <SlidingTabs
+          variant="pill"
+          value={tab}
+          onValueChange={(id) => onTabChange(id as TransactionTypeFilter)}
           aria-label={t("categories")}
-        >
-          {TABS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => onTabChange(id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                tab === id
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {id === "all" ? tCommon("labels.all") : t(`tabs.${id}`)}
-            </button>
-          ))}
-        </div>
+          tabs={TABS.map((id) => ({
+            value: id,
+            label: id === "all" ? tCommon("labels.all") : t(`tabs.${id}`),
+          }))}
+          className="w-auto"
+          listClassName="h-auto w-auto flex-wrap gap-1 bg-muted/60 p-1"
+          triggerClassName="h-auto flex-none px-3 py-1.5 text-xs font-medium"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
