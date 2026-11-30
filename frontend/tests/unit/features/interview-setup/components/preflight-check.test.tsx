@@ -94,7 +94,7 @@ it("shows device loss with recovery and no interview start action", async () => 
   });
 });
 
-it("reports whether the microphone is live right now, so Start can follow it", async () => {
+it("keeps Start available once the microphone is allowed, even after muting or stopping the check", async () => {
   const onReadinessChange = vi.fn();
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
   expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready");
@@ -102,9 +102,65 @@ it("reports whether the microphone is live right now, so Start can follow it", a
   await screen.findByText("Microphone ready");
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
   fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
-  expect(onReadinessChange).toHaveBeenLastCalledWith("muted");
+  expect(screen.getByText("Microphone muted")).toBeVisible();
+  expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
   fireEvent.click(
     screen.getByRole("button", { name: "Stop microphone check" }),
   );
+  expect(screen.getByText("Microphone check stopped")).toBeVisible();
+  expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
+});
+
+it("does not skip the check because the browser already allowed the microphone in an earlier visit", async () => {
+  Object.defineProperty(navigator, "permissions", {
+    configurable: true,
+    value: {
+      query: vi.fn().mockResolvedValue({
+        state: "granted",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    },
+  });
+  const onReadinessChange = vi.fn();
+  renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
+  await waitFor(() => expect(navigator.permissions.query).toHaveBeenCalled());
   expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready");
+  expect(browser.media.getUserMedia).not.toHaveBeenCalled();
+  Reflect.deleteProperty(navigator, "permissions");
+});
+
+it("still blocks Start when the microphone request is denied", async () => {
+  browser.media.getUserMedia.mockRejectedValueOnce(
+    new DOMException("blocked", "NotAllowedError"),
+  );
+  const onReadinessChange = vi.fn();
+  renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  await screen.findByRole("alert");
+  expect(onReadinessChange).toHaveBeenLastCalledWith("error");
+});
+
+it("blocks Start when the browser reports the microphone as denied, even after a test", async () => {
+  Object.defineProperty(navigator, "permissions", {
+    configurable: true,
+    value: {
+      query: vi.fn().mockResolvedValue({
+        state: "denied",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    },
+  });
+  const onReadinessChange = vi.fn();
+  renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  await screen.findByText("Microphone ready");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Stop microphone check" }),
+  );
+  await waitFor(() =>
+    expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready"),
+  );
+  Reflect.deleteProperty(navigator, "permissions");
 });

@@ -37,6 +37,8 @@ export function RegisterForm() {
   const {
     register,
     handleSubmit,
+    getValues,
+    trigger,
     formState: { errors, isSubmitting, submitCount },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -45,6 +47,8 @@ export function RegisterForm() {
       password: "",
       confirmPassword: "",
     },
+    // Show a field's error as soon as the person leaves it, then keep it current while they type.
+    mode: "onTouched",
   });
   useShakeInvalidFields(formRef, submitCount);
 
@@ -193,7 +197,14 @@ export function RegisterForm() {
               }
               data-auth-input
               className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 pr-12 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.password ? "is-error" : ""}`}
-              {...register("password")}
+              {...register("password", {
+                // The "passwords match" rule belongs to the confirm field, so re-check it when this one
+                // changes after the confirmation was already typed.
+                onChange: () => {
+                  if (getValues("confirmPassword"))
+                    void trigger("confirmPassword");
+                },
+              })}
             />
             <Button
               type="button"
