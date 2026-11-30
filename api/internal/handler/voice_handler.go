@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 
 	"github.com/cog-forge/rolecue/api/internal/features/voice/domain"
@@ -9,10 +10,12 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type VoiceService interface {
 	ListActive(ctx context.Context, role string, filter domain.ListFilter) ([]domain.Voice, int64, error)
+	Preview(ctx context.Context, role string, id uuid.UUID) (domain.Preview, error)
 }
 type VoiceHandler struct{ service VoiceService }
 
@@ -75,4 +78,41 @@ func (h *VoiceHandler) List(c *gin.Context) {
 		voices = []domain.Voice{}
 	}
 	response.OK(c, response.Page[domain.Voice]{Items: voices, Pagination: response.Pagination{Limit: filter.Limit, Offset: filter.Offset, Total: total}})
+}
+
+// Preview godoc
+// @Summary Hear a voice
+// @Description Candidates and Recruiters. A short fixed sample spoken with an active voice, as an audio file. The sample never changes for a voice, so the browser may keep it.
+// @Tags voices
+// @Produce audio/mpeg
+// @Security SessionCookie
+// @Param id path string true "Voice id"
+// @Success 200 {file} binary
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /voices/{id}/preview [get]
+func (h *VoiceHandler) Preview(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid voice id"))
+		return
+	}
+	preview, err := h.service.Preview(c.Request.Context(), user.Role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	// The sample of a voice never changes, and the audio is the signed-in user's to keep for a day.
+	c.Header("Cache-Control", "private, max-age=86400")
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Data(http.StatusOK, preview.MimeType, preview.Audio)
 }
