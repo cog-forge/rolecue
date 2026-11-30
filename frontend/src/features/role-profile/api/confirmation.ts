@@ -49,14 +49,15 @@ export async function confirmRoleProfile(
     return confirmedProfile(response, data);
   }
 
-  const reader = response.data.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = response.data.getReader();
+  const decoder = new TextDecoder();
   let pending = "";
   try {
     for (;;) {
       const chunk = await reader.read();
       if (chunk.done)
         throw new Error("Role confirmation ended without a result");
-      pending += chunk.value;
+      pending += decoder.decode(chunk.value, { stream: true });
       let newline = pending.indexOf("\n");
       while (newline >= 0) {
         const line = pending.slice(0, newline);
