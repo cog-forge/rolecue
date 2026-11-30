@@ -1,55 +1,69 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import type { DataTableColumn } from "@/components/data-table/data-table";
+import { PanelTable } from "@/components/data-table/data-panel";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/data-table/data-table";
+  PersonCell,
+  StatusBadge,
+} from "@/components/data-table/panel-controls";
 import { routes } from "@/config/routes";
 import type { AdminInterviewRow } from "../api/interviews";
 
-export function InterviewsTable({ rows }: { rows: AdminInterviewRow[] }) {
+export function InterviewsTable({
+  rows,
+  onFilterCandidate,
+  onFilterJobPosting,
+}: {
+  rows: AdminInterviewRow[];
+  onFilterCandidate: (row: AdminInterviewRow) => void;
+  onFilterJobPosting: (row: AdminInterviewRow) => void;
+}) {
   const t = useTranslations("admin.interviews.table");
   const types = useTranslations("admin.interviews.type");
   const values = useTranslations("admin.interviews.values");
+  const ownerName = (row: AdminInterviewRow) => row.owner.name || t("noName");
   const columns: DataTableColumn<AdminInterviewRow>[] = [
-    {
-      id: "interview",
-      header: t("interview"),
-      cell: (row) => (
-        <div className="min-w-0">
-          <p className="font-medium">{types(row.type)}</p>
-          <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
-            {row.id}
-          </p>
-        </div>
-      ),
-    },
     {
       id: "owner",
       header: t("owner"),
       cell: (row) => (
-        <div className="min-w-0 max-w-64">
-          <p className="truncate font-medium" title={row.owner.name}>
-            {row.owner.name || t("noName")}
-          </p>
-          <p className="mt-1 break-all text-xs text-muted-foreground">
-            {row.owner.email}
-          </p>
-        </div>
+        <PersonCell
+          id={row.owner.id}
+          name={ownerName(row)}
+          subtitle={row.owner.email}
+          filterLabel={t("showOwner", { name: ownerName(row) })}
+          onFilter={() => onFilterCandidate(row)}
+        />
       ),
     },
     {
-      id: "posting",
-      header: t("posting"),
-      cell: (row) =>
-        row.job_posting ? (
-          <span>{row.job_posting.title}</span>
-        ) : (
-          <span className="text-muted-foreground">
-            {t("practiceNoPosting")}
-          </span>
-        ),
+      id: "interview",
+      header: t("interview"),
+      cell: (row) => (
+        <div className="flex min-w-0 max-w-64 flex-col items-start gap-1">
+          <StatusBadge
+            tone={row.type === "recruitment" ? "outline" : "neutral"}
+          >
+            {types(row.type)}
+          </StatusBadge>
+          {row.job_posting ? (
+            <button
+              type="button"
+              title={t("showPosting", { title: row.job_posting.title })}
+              aria-label={t("showPosting", { title: row.job_posting.title })}
+              onClick={() => onFilterJobPosting(row)}
+              className="max-w-full truncate rounded-sm text-left text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {row.job_posting.title}
+            </button>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {t("noPosting")}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       id: "score",
@@ -58,42 +72,44 @@ export function InterviewsTable({ rows }: { rows: AdminInterviewRow[] }) {
         row.score === null ? (
           <span className="text-muted-foreground">{values("notScored")}</span>
         ) : (
-          <span>{row.score}</span>
+          <span className="font-medium tabular-nums">{row.score}</span>
         ),
     },
     {
       id: "report",
       header: t("report"),
-      cell: (row) =>
-        row.has_report ? values("available") : values("notAvailable"),
+      cell: (row) => (
+        <StatusBadge tone={row.has_report ? "positive" : "neutral"}>
+          {row.has_report ? values("available") : values("notAvailable")}
+        </StatusBadge>
+      ),
     },
     {
       id: "recording",
       header: t("recording"),
-      cell: (row) =>
-        row.has_recording ? values("recorded") : values("notRecorded"),
-    },
-    {
-      id: "details",
-      header: t("details"),
       cell: (row) => (
-        <Link
-          href={routes.admin.interview(row.id)}
-          aria-label={t("viewLabel", { id: row.id })}
-          className="inline-flex h-11 items-center gap-1 rounded-md px-2 font-medium text-workspace-accent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          {t("view")}
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
+        <StatusBadge tone={row.has_recording ? "positive" : "neutral"}>
+          {row.has_recording ? values("recorded") : values("notRecorded")}
+        </StatusBadge>
       ),
     },
   ];
   return (
-    <DataTable
+    <PanelTable
       rows={rows}
       columns={columns}
       getRowId={(row) => row.id}
       label={t("label")}
+      rowActionLabel={t("details")}
+      rowAction={(row) => (
+        <Link
+          href={routes.admin.interview(row.id)}
+          aria-label={t("viewLabel", { name: ownerName(row) })}
+          className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      )}
     />
   );
 }

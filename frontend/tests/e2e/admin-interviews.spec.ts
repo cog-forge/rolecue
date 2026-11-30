@@ -126,9 +126,7 @@ test("admin sees interview sessions and filters them by type", async ({
   await expect(page.getByText("2 interview sessions")).toBeVisible();
   expect(listTypes[0]).toBeNull();
 
-  await page.getByRole("combobox", { name: "Interview type" }).click();
-  await page.getByRole("option", { name: "Practice" }).click();
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  await page.getByRole("radio", { name: "Practice" }).click();
 
   await expect(page.getByText("1 matching interview session")).toBeVisible();
   await expect(table.getByRole("row", { name: /Riley Candidate/ })).toHaveCount(
@@ -147,7 +145,7 @@ test("admin opens an interview and sees operational fields only", async ({
   await page.goto("/admin/interviews");
   await page
     .getByRole("link", {
-      name: `View details for interview ${practiceInterview.id}`,
+      name: "View details for the interview of Casey Candidate",
     })
     .click();
 

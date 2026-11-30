@@ -76,7 +76,7 @@ function renderDetail(id = interviewId, locale: AppLocale = "en") {
 
 // The heading is visible while loading, so wait for a definition list row instead.
 async function awaitDetailFields() {
-  await screen.findByText("Interview ID", { selector: "dt" });
+  await screen.findByText("Questions", { selector: "dt" });
 }
 
 function field(label: string) {
@@ -100,15 +100,11 @@ describe("AdminInterviewDetail", () => {
       screen.getByRole("heading", { name: "Interview session" }),
     ).toBeVisible();
     expect(mocks.detail).toHaveBeenCalledWith(detailUrl);
-    expect(field("Interview ID")).toHaveTextContent(interviewId);
-    expect(field("Type")).toHaveTextContent("Recruitment");
-    expect(field("Owner")).toHaveTextContent("Alex Candidate");
-    expect(field("Owner email")).toHaveTextContent("alex@example.com");
+    expect(screen.getByText("Alex Candidate")).toBeVisible();
+    expect(screen.getByText("alex@example.com")).toBeVisible();
+    expect(screen.getByText("Recruitment")).toBeVisible();
     expect(field("Role Profile")).toHaveTextContent("Go backend role");
     expect(field("Job Posting")).toHaveTextContent("Backend Engineer");
-    expect(field("Application ID")).toHaveTextContent(
-      "55555555-5555-4555-8555-555555555555",
-    );
     expect(field("Avatar")).toHaveTextContent("Ava");
     expect(field("Voice")).toHaveTextContent("None");
     expect(field("Questions")).toHaveTextContent("5");
@@ -119,6 +115,24 @@ describe("AdminInterviewDetail", () => {
     expect(field("How it ended")).toHaveTextContent(
       "Left early by the Candidate",
     );
+  });
+
+  it("never shows an interview, owner, application or other ID", async () => {
+    const { container } = renderDetail();
+    await awaitDetailFields();
+
+    for (const id of [
+      interviewId,
+      detail.owner.id,
+      detail.job_posting.id,
+      detail.role_profile.id,
+      detail.application_id,
+      detail.avatar.id,
+    ]) {
+      expect(container).not.toHaveTextContent(id);
+    }
+    expect(screen.queryByText("Interview ID")).not.toBeInTheDocument();
+    expect(screen.queryByText("Application ID")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -180,11 +194,8 @@ describe("AdminInterviewDetail", () => {
     renderDetail();
     await awaitDetailFields();
 
-    expect(field("Type")).toHaveTextContent("Practice");
+    expect(screen.getByText("Practice")).toBeVisible();
     expect(field("Job Posting")).toHaveTextContent("None (practice interview)");
-    expect(field("Application ID")).toHaveTextContent(
-      "None (practice interview)",
-    );
     expect(field("Score")).toHaveTextContent("Not scored");
     expect(field("Report")).toHaveTextContent("Not available");
     expect(field("Recording")).toHaveTextContent("Not recorded");
@@ -236,11 +247,11 @@ describe("AdminInterviewDetail", () => {
   it("renders the labels and values in Vietnamese, leaving stored names as they are", async () => {
     mocks.detail.mockResolvedValue(detail);
     renderDetail(interviewId, "vi");
-    await screen.findByText("Mã phỏng vấn", { selector: "dt" });
+    await screen.findByText("Số câu hỏi", { selector: "dt" });
     expect(
       screen.getByRole("heading", { level: 1, name: "Phiên phỏng vấn" }),
     ).toBeInTheDocument();
-    expect(field("Loại")).toHaveTextContent("Tuyển dụng");
+    expect(screen.getByText("Tuyển dụng")).toBeVisible();
     expect(field("Tin tuyển dụng")).toHaveTextContent("Backend Engineer");
     expect(field("Hồ sơ vị trí")).toHaveTextContent("Go backend role");
     expect(field("Giọng nói")).toHaveTextContent("Không có");

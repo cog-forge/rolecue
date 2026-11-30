@@ -173,12 +173,13 @@
       "retry": "Retry access check"
     },
     "filters": {
-      "label": "Filter the access audit",
-      "recruiterId": "Recruiter ID",
-      "applicationId": "Application ID",
-      "invalidId": "Enter a full ID, for example 3f1c2a4e-0000-4000-8000-000000000001.",
-      "apply": "Apply filters",
-      "clear": "Clear"
+      "hint": "Select a recruiter or a candidate in the list to see only their entries.",
+      "recruiter": "Recruiter: {name}",
+      "candidate": "Candidate: {name}",
+      "showRecruiter": "Show only entries by {name}",
+      "showCandidate": "Show only entries about {name}",
+      "removeRecruiter": "Remove the recruiter filter",
+      "removeCandidate": "Remove the candidate filter"
     },
     "loading": "Loading the access audit…",
     "loadingLabel": "Loading the access audit",
@@ -192,11 +193,15 @@
     "paginationLabel": "Access audit pagination",
     "table": {
       "label": "Recruiter access audit",
-      "time": "Time",
+      "recruiter": "Recruiter",
       "action": "Action",
-      "recruiter": "Recruiter ID",
-      "application": "Application ID",
-      "interview": "Interview ID"
+      "candidate": "Candidate",
+      "time": "Time"
+    },
+    "unknown": {
+      "recruiter": "Deleted account",
+      "candidate": "Unknown candidate",
+      "posting": "Job posting removed"
     }
   },
   "interviews": {
@@ -239,29 +244,27 @@
       "paginationLabel": "Interview sessions pagination"
     },
     "filters": {
-      "label": "Filter interview sessions",
       "type": "Interview type",
-      "allTypes": "All types",
-      "candidateId": "Candidate ID",
-      "candidatePlaceholder": "Full candidate ID",
-      "jobPostingId": "Job Posting ID",
-      "jobPostingPlaceholder": "Full Job Posting ID",
-      "apply": "Apply filters",
-      "clear": "Clear"
+      "allTypes": "All",
+      "hint": "Select an owner or a job posting in the list to filter by it.",
+      "candidate": "Owner: {name}",
+      "jobPosting": "Job posting: {title}",
+      "removeCandidate": "Remove the owner filter",
+      "removeJobPosting": "Remove the job posting filter"
     },
     "table": {
       "label": "Interview sessions",
       "interview": "Interview",
       "owner": "Owner",
-      "posting": "Job Posting",
       "score": "Score",
       "report": "Report",
       "recording": "Recording",
       "details": "Details",
       "noName": "No name provided",
-      "practiceNoPosting": "Practice (no posting)",
-      "view": "View",
-      "viewLabel": "View details for interview {id}"
+      "viewLabel": "View details for the interview of {name}",
+      "noPosting": "No job posting",
+      "showOwner": "Show only sessions of {name}",
+      "showPosting": "Show only sessions for {title}"
     },
     "detail": {
       "label": "Interview session detail",
@@ -273,13 +276,9 @@
       "loadFailed": "Unable to load this interview session. Please try again.",
       "loadingLabel": "Loading interview session",
       "fields": {
-        "id": "Interview ID",
         "type": "Type",
-        "owner": "Owner",
-        "ownerEmail": "Owner email",
         "roleProfile": "Role Profile",
         "jobPosting": "Job Posting",
-        "applicationId": "Application ID",
         "avatar": "Avatar",
         "voice": "Voice",
         "questions": "Questions",
@@ -292,11 +291,11 @@
       "notProvided": "Not provided",
       "noRoleProfile": "None (recruitment)",
       "noJobPosting": "None (practice interview)",
-      "noApplication": "None (practice interview)",
-      "none": "None"
-    },
-    "validation": {
-      "invalidId": "Enter a complete ID, such as 3f2c…-…, or leave the field empty."
+      "none": "None",
+      "sections": {
+        "setup": "Interview setup",
+        "status": "Status"
+      }
     }
   },
   "overview": {
