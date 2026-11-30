@@ -177,7 +177,7 @@ test("admin deactivates a voice in use and removes an unused one", async ({
     .click();
   await expect(card(page, /^Ben/)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Inactive" }).click();
+  await page.getByRole("tab", { name: "Inactive" }).click();
   await expect(page).toHaveURL(/status=inactive/);
 });
 

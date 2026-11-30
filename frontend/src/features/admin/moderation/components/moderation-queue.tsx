@@ -11,10 +11,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { cn } from "@/lib/utils";
 import { listPostings, moderationKeys } from "../api/moderation";
 import type { PostingSummary } from "../schemas/moderation-schema";
 import { isAccessDenied } from "../utils/api-error";
@@ -42,6 +42,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
   const tCommon = useTranslations("common");
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
   const query = useQuery({
     queryKey: moderationKeys.list(user.id, filters),
     queryFn: ({ signal }) => listPostings(filters, signal),
@@ -65,38 +66,25 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
       <PageHeader title={t("title")} description={t("description")} />
 
       <div className="space-y-4">
-        <div className="border-b">
-          <nav
-            aria-label={t("statusFilter")}
-            className="-mb-px max-w-full overflow-x-auto"
-          >
-            <ul className="flex gap-5">
-              {tabs.map((tab) => {
-                const active = filters.status === tab;
-                return (
-                  <li key={tab}>
-                    <Link
-                      href={queueHref({
-                        ...filters,
-                        status: tab,
-                        page: 1,
-                      })}
-                      scroll={false}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors duration-[var(--duration-quick)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-                        active &&
-                          "border-foreground font-medium text-foreground",
-                      )}
-                    >
-                      {tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`)}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </div>
+        <SlidingTabs
+          aria-label={t("statusFilter")}
+          value={filters.status}
+          onValueChange={(status) =>
+            router.push(
+              queueHref({
+                ...filters,
+                status: status as QueueStatus,
+                page: 1,
+              }),
+              { scroll: false },
+            )
+          }
+          tabs={tabs.map((tab) => ({
+            value: tab,
+            label: tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`),
+          }))}
+          triggerClassName="min-h-11"
+        />
         <div className="flex justify-end">
           <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
         </div>

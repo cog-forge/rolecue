@@ -363,12 +363,19 @@ describe("VoiceCatalog", () => {
     });
   });
 
-  it("filters through URL links and the search form", async () => {
+  it("filters through the status tabs, which keep the URL in step, and the search form", async () => {
     mocks.get.mockResolvedValue(page([used]));
     mount({ status: "all", q: "", page: 1 });
-    expect(
-      await screen.findByRole("link", { name: "Inactive" }),
-    ).toHaveAttribute("href", "/admin/voices?status=inactive");
+    expect(await screen.findByRole("tab", { name: "All" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Inactive" }), {
+      button: 0,
+    });
+    expect(mocks.push).toHaveBeenCalledWith("/admin/voices?status=inactive", {
+      scroll: false,
+    });
     fireEvent.change(screen.getByLabelText("Search by name"), {
       target: { value: "  Ava  " },
     });

@@ -94,11 +94,24 @@ describe("ModerationQueue", () => {
       params: { status: "pending", limit: 20, offset: 0 },
       signal: expect.any(AbortSignal),
     });
-    expect(screen.getByRole("link", { name: "Pending" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    expect(screen.getByRole("tab", { name: "Pending" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
     expect(screen.getByText("Showing 1–2 of 2")).toBeInTheDocument();
+  });
+
+  it("moves to another status tab through the URL, back to the first page", async () => {
+    mocks.get.mockResolvedValue(page(2, 2));
+    mount();
+    await screen.findByRole("table");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Rejected" }), {
+      button: 0,
+    });
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      expect.stringContaining("status=rejected"),
+      { scroll: false },
+    );
   });
 
   it("links each row to its review page and keeps the filters for the way back", async () => {
@@ -196,7 +209,7 @@ describe("ModerationQueue", () => {
       within(table).getByRole("columnheader", { name: "Nhà tuyển dụng" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("navigation", { name: "Lọc theo trạng thái" }),
+      screen.getByRole("tablist", { name: "Lọc theo trạng thái" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Đang hiển thị 1–2 trên 2")).toBeInTheDocument();
     expect(
