@@ -50,10 +50,8 @@ export type MicrophoneReadiness = MicrophoneSnapshot["readiness"];
 // pressed. The speech test is advice, never a gate: a speech service that is down must not stop practice.
 export function PreflightCheck({
   onReadinessChange,
-  releaseNote,
 }: {
   onReadinessChange?: (readiness: MicrophoneReadiness) => void;
-  releaseNote?: string;
 } = {}) {
   const t = useTranslations("candidate.setup.preflight");
   const microphone = useMicrophone();
@@ -353,7 +351,6 @@ export function PreflightCheck({
           })}
         </p>
       )}
-      {releaseNote && <p className="text-sm text-muted-foreground">{releaseNote}</p>}
     </section>
   );
 }

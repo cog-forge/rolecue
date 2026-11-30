@@ -7,21 +7,25 @@ export function SetupHeader({
   title,
   description,
 }: {
-  context: string;
+  context?: string;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
 }) {
   return (
     <header className="space-y-3">
-      <p className="text-xs font-semibold tracking-widest text-workspace-accent uppercase">
-        {context}
-      </p>
+      {context && (
+        <p className="text-xs font-semibold tracking-widest text-workspace-accent uppercase">
+          {context}
+        </p>
+      )}
       <h1 className="text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
         {title}
       </h1>
-      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+      {description && (
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      )}
     </header>
   );
 }

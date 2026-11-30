@@ -1,0 +1,68 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+type SummaryItem = { label: string; value: ReactNode };
+
+export function SetupSummaryLine({
+  title,
+  profile,
+  interviewer,
+  details,
+  editHref,
+  editLabel,
+  editAriaLabel,
+  children,
+}: {
+  title: string;
+  profile: SummaryItem;
+  interviewer: SummaryItem;
+  details?: SummaryItem[];
+  editHref?: string;
+  editLabel?: string;
+  editAriaLabel?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={title}
+      className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5"
+    >
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-b">
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        {editHref && (
+          <Link
+            href={editHref}
+            aria-label={editAriaLabel}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm font-medium text-rolecue-brand underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {editLabel}
+          </Link>
+        )}
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3">
+        <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
+          <dt className="text-xs text-muted-foreground">{profile.label}</dt>
+          <dd className="font-semibold [overflow-wrap:anywhere]">
+            {profile.value}
+          </dd>
+          {children && <dd className="pt-1">{children}</dd>}
+        </div>
+        <div className="col-span-2 min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">{interviewer.label}</dt>
+          <dd className="text-sm font-medium [overflow-wrap:anywhere]">
+            {interviewer.value}
+          </dd>
+        </div>
+        {details?.map((item) => (
+          <div key={item.label} className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">{item.label}</dt>
+            <dd className="text-sm font-medium [overflow-wrap:anywhere]">
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}

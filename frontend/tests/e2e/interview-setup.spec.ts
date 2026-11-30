@@ -356,7 +356,7 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await expect(page).toHaveURL(
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
-  const summary = page.getByRole("region", { name: "Your interview" });
+  const summary = page.getByRole("group", { name: "Your interview" });
   await expect(summary).toContainText(roleProfile.title);
   await expect(summary).toContainText("Mia");
   await expect(summary).toContainText("Ava – English");
@@ -518,14 +518,12 @@ test("practice: a refused balance offers Add coins, and an unknown outcome retri
   });
   await page.goto(`/interviews/new/preflight?roleProfileId=${profileId}`);
   await testMicrophone(page);
-  const panel = page.getByRole("region", { name: "Practice interview" });
   const start = page.getByRole("button", { name: "Start interview · 5 coins" });
   await start.click();
-  await expect(panel.getByRole("alert")).toContainText(
-    "You won't be charged twice.",
-  );
+  const alert = page.getByRole("alert").filter({ hasText: /\w/ });
+  await expect(alert).toContainText("You won't be charged twice.");
   await start.click();
-  await expect(panel.getByRole("alert")).toContainText("You need 5 coins");
+  await expect(alert).toContainText("You need 5 coins");
   expect(starts).toHaveLength(2);
   expect(starts[1].key).toBe(starts[0].key);
 
@@ -576,7 +574,7 @@ test("recruitment: start from the Application with the company's interviewer, fo
   await expect(
     page.getByText(/A 2D interviewer remains available/),
   ).toBeVisible();
-  const panel = page.getByRole("region", { name: "Recruitment interview" });
+  const panel = page.getByRole("region", { name: "Start your interview" });
   await expect(panel.getByText(/coins/)).toHaveCount(0);
   await testMicrophone(page);
   const start = page.getByRole("button", { name: "Start interview" });
@@ -601,11 +599,6 @@ test("recruitment: start from the Application with the company's interviewer, fo
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Stop the checks or leave this page to release your microphone and camera.",
-    ),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Test camera" }).click();
   await expect(page.getByText("Your camera is ready.")).toBeVisible();
   await expect(page.getByLabel("Camera preview")).toBeVisible();
@@ -615,7 +608,7 @@ test("recruitment: start from the Application with the company's interviewer, fo
     })
     .check();
   await start.click();
-  await expect(panel.getByRole("alert")).toContainText(
+  await expect(page.getByRole("alert").filter({ hasText: /\w/ })).toContainText(
     "All interview slots for this posting are taken.",
   );
   await expect(
@@ -666,7 +659,7 @@ test("vi: the setup steps speak Vietnamese and keep stored names as they are", a
   await page.goto(
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
-  const summary = page.getByRole("region", { name: "Cuộc phỏng vấn của bạn" });
+  const summary = page.getByRole("group", { name: "Cuộc phỏng vấn của bạn" });
   await expect(summary).toContainText(roleProfile.title);
   await expect(summary).toContainText("Ava – English");
   const start = page.getByRole("button", {
@@ -760,8 +753,8 @@ test("practice: a start the saved setup refuses explains why and lists what to f
   await expect(start).toBeEnabled();
   await start.click();
   await expect(
-    page.getByRole("region", { name: "Practice interview" }).getByRole("alert"),
-  ).toContainText("setup isn't ready");
+    page.getByRole("alert").filter({ hasText: "setup isn't ready" }),
+  ).toBeVisible();
   const blockers = page.getByRole("region", { name: "Before you can start" });
   await expect(blockers).toContainText(
     "Your chosen voice is no longer available. Choose another.",

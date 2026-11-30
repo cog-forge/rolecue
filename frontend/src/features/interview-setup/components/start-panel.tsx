@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
-import { AlertCircle, ArrowRight, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,8 +41,10 @@ import {
 } from "../api/start-session";
 import { setupHref } from "../lib/setup-params";
 import { describeStartFailure, type StartAction } from "../lib/start-errors";
+import { MorphButton } from "./morph-button";
 import type { MicrophoneReadiness } from "./preflight-check";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { cn } from "@/lib/utils";
 
 // What pressing the button does. A resume names the session the server already has; a new start
 // names what to create. The plan, not the button, decides the price shown.
@@ -108,7 +110,8 @@ export function StartPanel({
   // the request changes or a failure proves nothing was created. Memory only, never storage.
   const attempt = useRef<{ key: string; signature: string } | null>(null);
   const type = plan.kind === "new" ? plan.request.type : plan.type;
-  const paid = plan.kind === "new" && type === "practice";
+  const practice = type === "practice";
+  const paid = plan.kind === "new" && practice;
   const wallet = useQuery({
     queryKey: walletKeys.wallet(user.id),
     queryFn: ({ signal }) => getWallet(signal),
@@ -270,51 +273,108 @@ export function StartPanel({
             ? t("hint.balance")
             : null;
 
-  const action = (
-    <div className="space-y-3">
-      <Dialog
-        open={Boolean(differentSession)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDifferentSession(null);
-            start.reset();
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{roadmapT("resumeDifferentTitle")}</DialogTitle>
-            <DialogDescription>{roadmapT("resumeDifferent")}</DialogDescription>
-          </DialogHeader>
-          {differentSession?.role_profile_id && (
-            <PracticeFocus
-              profileId={differentSession.role_profile_id}
-              focusItemId={differentSession.focus_item_id}
-            />
-          )}
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                setDifferentSession(null);
-                start.reset();
-              }}
-            >
-              {roadmapT("cancel")}
-            </Button>
-            <Button
-              className="min-h-11"
-              onClick={() => {
-                if (differentSession)
-                  router.push(routes.interviews.room(differentSession.id));
-              }}
-            >
-              {roadmapT("continueSession")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+  const dialog = (
+    <Dialog
+      open={Boolean(differentSession)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setDifferentSession(null);
+          start.reset();
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{roadmapT("resumeDifferentTitle")}</DialogTitle>
+          <DialogDescription>{roadmapT("resumeDifferent")}</DialogDescription>
+        </DialogHeader>
+        {differentSession?.role_profile_id && (
+          <PracticeFocus
+            profileId={differentSession.role_profile_id}
+            focusItemId={differentSession.focus_item_id}
+          />
+        )}
+        <DialogFooter>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              setDifferentSession(null);
+              start.reset();
+            }}
+          >
+            {roadmapT("cancel")}
+          </Button>
+          <Button
+            className="min-h-11"
+            onClick={() => {
+              if (differentSession)
+                router.push(routes.interviews.room(differentSession.id));
+            }}
+          >
+            {roadmapT("continueSession")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+  const preparing =
+    start.isPending &&
+    plan.kind === "new" &&
+    plan.request.type === "practice" &&
+    Boolean(plan.request.focusItemId);
+  const baseLabel = resume
+    ? tSetup("resume.action")
+    : paid
+      ? t("label.startPaid", { cost: fmt.coins(PRACTICE_SESSION_COINS) })
+      : t("label.start");
+  const startButton = (
+    <MorphButton
+      className={cn("w-full sm:w-auto", practice && "sm:min-w-60")}
+      disabled={disabled}
+      aria-describedby={hint ? `${ids}-hint` : undefined}
+      onClick={() => start.mutate(plan)}
+      label={baseLabel}
+      busyLabel={resume ? t("label.resuming") : t("label.starting")}
+      doneLabel={t("label.opening")}
+      trailingIcon={ArrowRight}
+      phase={
+        start.isSuccess
+          ? "done"
+          : start.isPending
+            ? "busy"
+            : start.isError
+              ? "error"
+              : "idle"
+      }
+    />
+  );
+  const hintLine = (
+    <p
+      id={`${ids}-hint`}
+      role="status"
+      aria-live="polite"
+      className="text-xs text-muted-foreground empty:sr-only"
+    >
+      {preparing ? null : busy ? label : hint}
+    </p>
+  );
+  const startControl = (
+    <div
+      className={cn(
+        "grid min-w-0 gap-1.5",
+        practice && "sm:max-w-xs sm:justify-items-end sm:text-right",
+      )}
+    >
+      {startButton}
+      {hintLine}
+    </div>
+  );
+  // Everything that needs a decision sits above the bar, in the normal flow; the bar itself only holds
+  // the price, the balance and the one action, so it stays short and can stay in view.
+  const notices = (
+    <>
+      {dialog}
       {problem && (
         <Problem
           message={problem.message}
@@ -324,101 +384,42 @@ export function StartPanel({
           onStartNew={() => start.reset()}
         />
       )}
-      {start.isPending &&
-        plan.kind === "new" &&
-        plan.request.type === "practice" &&
-        plan.request.focusItemId && (
-          <AiLoader
-            variant="compact"
-            stage="processing"
-            title={roadmapT("preparingQuestions")}
-          />
-        )}
-      <Button
-        type="button"
-        className="h-auto min-h-11 whitespace-normal py-2 w-full"
-        disabled={disabled}
-        aria-describedby={hint ? `${ids}-hint` : undefined}
-        onClick={() => start.mutate(plan)}
-      >
-        {busy && (
-          <LoaderCircle
-            aria-hidden="true"
-            className="motion-safe:animate-spin"
-          />
-        )}
-        {label}
-        {!busy && <ArrowRight aria-hidden="true" />}
-      </Button>
-      <p
-        id={`${ids}-hint`}
-        role="status"
-        aria-live="polite"
-        className="min-h-4 text-xs text-muted-foreground"
-      >
-        {start.isPending &&
-        plan.kind === "new" &&
-        plan.request.type === "practice" &&
-        plan.request.focusItemId
-          ? null
-          : busy
-            ? label
-            : hint}
-      </p>
-    </div>
+      {preparing && (
+        <AiLoader
+          variant="compact"
+          stage="processing"
+          title={roadmapT("preparingQuestions")}
+        />
+      )}
+    </>
+  );
+  const bar = (inner: ReactNode) => (
+    <section
+      aria-label={t("barLabel")}
+      className={cn(
+        "grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:px-5",
+        practice
+          ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+          : "sticky bottom-0 z-10 lg:static",
+      )}
+    >
+      {inner}
+      {startControl}
+    </section>
   );
 
   if (plan.kind === "resume")
     return (
-      <div className="space-y-3">
-        {plan.callout}
-        {action}
-      </div>
+      <>
+        {notices}
+        {bar(plan.callout)}
+      </>
     );
 
   return (
-    <section
-      aria-labelledby={`${ids}-title`}
-      className="space-y-5 rounded-xl border bg-card p-5"
-    >
-      <div className="space-y-1">
-        <h2 id={`${ids}-title`} className="font-semibold">
-          {paid ? t("practiceTitle") : t("recruitmentTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {paid
-            ? t("practiceNote", { cost: fmt.coins(PRACTICE_SESSION_COINS) })
-            : t("recruitmentNote")}
-        </p>
-      </div>
-
-      {paid && (
-        <dl className="divide-y rounded-lg border text-sm">
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">{t("price")}</dt>
-            <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
-              <CoinIcon className="size-4" />
-              {fmt.coins(PRACTICE_SESSION_COINS)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">{t("balance")}</dt>
-            <dd className="font-semibold tabular-nums">
-              {wallet.isPending ? (
-                <Skeleton className="h-5 w-16" />
-              ) : wallet.isError ? (
-                "—"
-              ) : (
-                t("balanceValue", {
-                  amount: balance === undefined ? "" : fmt.coinAmount(balance),
-                })
-              )}
-            </dd>
-          </div>
-        </dl>
-      )}
+    <>
+      {notices}
       {children}
-
       {paid && wallet.isError && (
         <ErrorState
           description={t("balanceFailed")}
@@ -447,8 +448,38 @@ export function StartPanel({
           </Button>
         </div>
       )}
-
-      {action}
+      {bar(
+        paid ? (
+          <dl className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              <dt className="text-muted-foreground">{t("price")}</dt>
+              <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
+                <CoinIcon className="size-4 shrink-0" />
+                {fmt.coins(PRACTICE_SESSION_COINS)}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+              <dt>{t("balance")}</dt>
+              <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
+                {wallet.isPending ? (
+                  <Skeleton className="h-5 w-16" />
+                ) : wallet.isError ? (
+                  "—"
+                ) : (
+                  t("balanceValue", {
+                    amount:
+                      balance === undefined ? "" : fmt.coinAmount(balance),
+                  })
+                )}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("recruitmentNote")}
+          </p>
+        ),
+      )}
 
       {paid && (
         <AddCoinsDialog
@@ -459,7 +490,7 @@ export function StartPanel({
           returnPath={returnPath}
         />
       )}
-    </section>
+    </>
   );
 }
 
