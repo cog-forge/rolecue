@@ -274,6 +274,58 @@ async function testMicrophone(page: Page) {
   ).toBeVisible();
 }
 
+test("interview hub starts setup with the selected profile", async ({
+  page,
+}) => {
+  const { starts } = await mockApi(page);
+  await page.goto("/interviews");
+
+  const shortcuts = page.getByRole("region", { name: "Quick start" });
+  await expect(shortcuts.getByText("Data Engineer")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "New interview" }),
+  ).toHaveAttribute("href", "/interviews/new/setup");
+  await shortcuts
+    .getByRole("link", { name: `Start interview: ${roleProfile.title}` })
+    .click();
+
+  await expect(page).toHaveURL(
+    `/interviews/new/interviewer?roleProfileId=${profileId}`,
+  );
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Choose your interviewer" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("radiogroup", { name: "Confirmed Role Profiles" }),
+  ).toHaveCount(0);
+  expect(starts).toHaveLength(0);
+});
+
+test("interview hub offers resume for an in-progress practice session", async ({
+  page,
+}) => {
+  await mockApi(page, { unfinished: true });
+  await page.goto("/interviews");
+
+  const unfinished = page.getByRole("region", {
+    name: "Continue where you left off",
+  });
+  await expect(
+    unfinished.getByRole("link", {
+      name: `Resume interview: ${roleProfile.title}`,
+    }),
+  ).toHaveAttribute(
+    "href",
+    `/interviews/new/preflight?roleProfileId=${profileId}`,
+  );
+  await expect(
+    page.getByRole("region", { name: "Recent practice" }),
+  ).not.toContainText(roleProfile.title);
+  await expect(
+    page.getByRole("region", { name: "Quick start" }),
+  ).not.toContainText(roleProfile.title);
+});
+
 test("practice: choose a Role Profile, an avatar and a voice, check the microphone, then start", async ({
   page,
 }) => {
