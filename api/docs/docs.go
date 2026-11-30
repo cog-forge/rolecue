@@ -9467,6 +9467,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/recruiter/overview": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only. Read-only aggregates over the caller's own Job Postings for a window of 7, 30 or 90 days (default 30). The window is [now-days, now) and previous_window is the immediately preceding window of equal length, so every windowed figure has a same-length comparison. applications by status are all-time counts; received_* count applications created in a window. interviews are recruitment interviews: completed_* use completed_at and average_score covers only interviews that have a score (null when none). activity pairs applications received and interviews completed at the same offset of each window, in 24-hour buckets for 7 or 30 days and 7-day buckets for 90 days. top_postings ranks up to 5 of the caller's postings by applications received in the window. The response carries no candidate names, CV content or answers.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-overview"
+                ],
+                "summary": "Get the Recruiter overview",
+                "parameters": [
+                    {
+                        "enum": [
+                            7,
+                            30,
+                            90
+                        ],
+                        "type": "integer",
+                        "default": 30,
+                        "description": "Window in days",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.RecruiterOverview"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/role-profiles": {
             "get": {
                 "security": [
@@ -14589,6 +14664,140 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.RecruiterActivityBucket": {
+            "type": "object",
+            "properties": {
+                "applications": {
+                    "type": "integer"
+                },
+                "interviews": {
+                    "type": "integer"
+                },
+                "previous_applications": {
+                    "type": "integer"
+                },
+                "previous_interviews": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.RecruiterOverview": {
+            "type": "object",
+            "properties": {
+                "activity": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewActivity"
+                },
+                "applications": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewApplications"
+                },
+                "generated_at": {
+                    "type": "string"
+                },
+                "interviews": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewInterviews"
+                },
+                "postings": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewPostings"
+                },
+                "previous_window": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewWindow"
+                },
+                "top_postings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.RecruiterTopPosting"
+                    }
+                },
+                "window": {
+                    "$ref": "#/definitions/domain.RecruiterOverviewWindow"
+                }
+            }
+        },
+        "domain.RecruiterOverviewActivity": {
+            "type": "object",
+            "properties": {
+                "bucket_days": {
+                    "type": "integer"
+                },
+                "buckets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.RecruiterActivityBucket"
+                    }
+                }
+            }
+        },
+        "domain.RecruiterOverviewApplications": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "integer"
+                },
+                "interview_eligible": {
+                    "type": "integer"
+                },
+                "interviewed": {
+                    "type": "integer"
+                },
+                "pending": {
+                    "type": "integer"
+                },
+                "received_in_previous_window": {
+                    "type": "integer"
+                },
+                "received_in_window": {
+                    "type": "integer"
+                },
+                "rejected": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.RecruiterOverviewInterviews": {
+            "type": "object",
+            "properties": {
+                "average_score": {
+                    "type": "number"
+                },
+                "completed_in_previous_window": {
+                    "type": "integer"
+                },
+                "completed_in_window": {
+                    "type": "integer"
+                },
+                "previous_average_score": {
+                    "type": "number"
+                }
+            }
+        },
+        "domain.RecruiterOverviewPostings": {
+            "type": "object",
+            "properties": {
+                "intake_closed": {
+                    "type": "integer"
+                },
+                "open": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.RecruiterOverviewWindow": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.RecruiterRecording": {
             "type": "object",
             "properties": {
@@ -14611,6 +14820,23 @@ const docTemplate = `{
                     ]
                 },
                 "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.RecruiterTopPosting": {
+            "type": "object",
+            "properties": {
+                "applications": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "previous_applications": {
+                    "type": "integer"
+                },
+                "title": {
                     "type": "string"
                 }
             }
