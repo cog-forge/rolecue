@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react";
 
-type PermissionReading = PermissionState | "unknown";
-
 /**
- * Whether the browser lets this site use the microphone. The interview room opens its own capture, so
- * the setup page only needs the permission: stopping or muting the check must not take it away.
+ * Whether the microphone was allowed during this visit and still is. The interview room opens its own
+ * capture, so once the check has shown the microphone works, stopping or muting it must not take Start
+ * away.
  *
- * The Permissions API answers it when the browser supports a "microphone" query (Firefox does not).
- * Otherwise a stream seen once on this page counts as granted. A denial always wins.
+ * It is true only after a stream was seen on this page: a permission granted in an earlier visit does
+ * not skip the check. The Permissions API (not every browser has a "microphone" query) is only used to
+ * withdraw it when the permission is denied or revoked afterwards.
  */
 export function useMicrophoneGranted(live: boolean): boolean {
-  const [reading, setReading] = useState<PermissionReading>("unknown");
+  const [denied, setDenied] = useState(false);
   const [acquired, setAcquired] = useState(false);
   if (live && !acquired) setAcquired(true);
 
@@ -20,7 +20,7 @@ export function useMicrophoneGranted(live: boolean): boolean {
     let status: PermissionStatus | undefined;
     let cancelled = false;
     const update = () => {
-      if (status && !cancelled) setReading(status.state);
+      if (status && !cancelled) setDenied(status.state === "denied");
     };
     try {
       void navigator.permissions
@@ -33,7 +33,7 @@ export function useMicrophoneGranted(live: boolean): boolean {
         })
         .catch(() => {});
     } catch {
-      // No Permissions API: the acquired stream is the only signal.
+      // No Permissions API: a stream seen once is the only signal.
     }
     return () => {
       cancelled = true;
@@ -41,5 +41,5 @@ export function useMicrophoneGranted(live: boolean): boolean {
     };
   }, []);
 
-  return reading !== "denied" && (reading === "granted" || acquired);
+  return acquired && !denied;
 }

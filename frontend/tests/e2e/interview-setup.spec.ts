@@ -374,9 +374,14 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   ).toBeVisible();
 
   await testMicrophone(page);
+  await expect(start).toBeEnabled();
+  // The microphone is allowed, so muting or stopping the check does not take Start away: the room
+  // opens its own capture.
   await page.getByRole("button", { name: "Mute microphone" }).click();
-  await expect(start).toBeDisabled();
+  await expect(start).toBeEnabled();
   await page.getByRole("button", { name: "Unmute microphone" }).click();
+  await expect(start).toBeEnabled();
+  await page.getByRole("button", { name: "Stop microphone check" }).click();
   await expect(start).toBeEnabled();
   await start.click();
 
