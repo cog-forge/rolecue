@@ -1,13 +1,8 @@
+import { useId } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FilterChips } from "@/components/data-table/panel-controls";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { accountFilters, type AccountQuery } from "../api/accounts";
 
 export function AccountsToolbar({
@@ -25,25 +20,22 @@ export function AccountsToolbar({
 }) {
   const t = useTranslations("admin.accounts.toolbar");
   const roles = useTranslations("common.shell.roles");
+  const searchId = useId();
   return (
-    <div
-      role="search"
-      aria-label={t("label")}
-      className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]"
-    >
-      <div className="flex flex-col gap-2">
-        <label htmlFor="account-search" className="text-xs font-medium">
-          {t("searchLabel")}
-        </label>
-        <div className="relative">
+    <div role="search" aria-label={t("label")} className="w-full space-y-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full max-w-xs">
+          <label htmlFor={searchId} className="sr-only">
+            {t("searchLabel")}
+          </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
-            id="account-search"
+            id={searchId}
             type="search"
-            className="h-11 bg-background pl-9 shadow-none"
+            className="h-10 bg-background pl-9 shadow-none"
             placeholder={t("searchPlaceholder")}
             maxLength={500}
             disabled={disabled}
@@ -51,46 +43,29 @@ export function AccountsToolbar({
             onChange={(event) => onSearchChange(event.target.value)}
           />
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="account-filter" className="text-xs font-medium">
-          {t("filterLabel")}
-        </label>
-        <Select
+        <FilterChips
+          label={t("filterLabel")}
           value={query.filter}
           disabled={disabled}
-          onValueChange={(value) =>
+          onChange={(filter) =>
             onChange({
               ...query,
               offset: 0,
               searchValue: search.trim(),
-              filter: accountFilters.parse(value),
+              filter: accountFilters.parse(filter),
             })
           }
-        >
-          <SelectTrigger
-            id="account-filter"
-            className="w-full bg-background shadow-none data-[size=default]:h-11"
-            aria-describedby={
-              query.filter === "locked" ? "locked-filter-hint" : undefined
-            }
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value="all">{t("filterAll")}</SelectItem>
-            <SelectItem value="locked">{t("filterLocked")}</SelectItem>
-            <SelectItem value="candidate">{roles("candidate")}</SelectItem>
-            <SelectItem value="recruiter">{roles("recruiter")}</SelectItem>
-            <SelectItem value="admin">{roles("admin")}</SelectItem>
-          </SelectContent>
-        </Select>
+          options={[
+            { id: "all", label: t("filterAll") },
+            { id: "locked", label: t("filterLocked") },
+            { id: "candidate", label: roles("candidate") },
+            { id: "recruiter", label: roles("recruiter") },
+            { id: "admin", label: roles("admin") },
+          ]}
+        />
       </div>
       {query.filter === "locked" && (
-        <p
-          id="locked-filter-hint"
-          className="text-xs text-muted-foreground sm:col-span-2"
-        >
+        <p id="locked-filter-hint" className="text-xs text-muted-foreground">
           {t("lockedHint")}
         </p>
       )}

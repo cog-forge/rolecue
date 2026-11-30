@@ -148,13 +148,9 @@ const result = (
   > = [candidate, recruiter, admin],
   total = users.length,
 ) => ({ data: { users, total }, error: null });
-async function chooseAccountOption(label: string, name: string) {
-  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), {
-    key: "ArrowDown",
-  });
-  fireEvent.keyDown(await screen.findByRole("option", { name }), {
-    key: "Enter",
-  });
+// The role filter is a row of chips above the table.
+async function chooseAccountOption(name: string) {
+  fireEvent.click(await screen.findByRole("radio", { name }));
 }
 
 async function openAccountAction(name: string, locked = false) {
@@ -350,7 +346,7 @@ describe("administrator account list", () => {
     fireEvent.change(screen.getByLabelText("Search accounts"), {
       target: { value: "  Alex  " },
     });
-    await chooseAccountOption("Filter accounts", "Recruiter");
+    await chooseAccountOption("Recruiter");
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith(
         expect.objectContaining({
