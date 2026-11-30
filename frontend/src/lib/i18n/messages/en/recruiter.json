@@ -31,7 +31,6 @@
       "tool": "Tool",
       "technology": "Technology",
       "other": "Other skill",
-      "technologies": "Technology (general)",
       "domain_knowledge": "Domain knowledge"
     },
     "priority": {

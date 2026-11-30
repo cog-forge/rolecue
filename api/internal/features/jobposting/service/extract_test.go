@@ -61,7 +61,7 @@ func TestSuggestMapsExtractionOntoPostingRequirements(t *testing.T) {
 		{Name: "Go", Target: "programming_language", Type: domain.Required},
 		{Name: "Kubernetes", Target: "tool", Type: domain.Preferred},
 		{Name: "PostgreSQL", Target: "database", Type: domain.Required},
-		{Name: "gRPC", Target: "technologies", Type: domain.Required},
+		{Name: "gRPC", Target: "technology", Type: domain.Required},
 		{Name: "Payments", Target: "domain_knowledge", Type: domain.Required},
 	}
 	if len(got.Requirements) != len(want) {
