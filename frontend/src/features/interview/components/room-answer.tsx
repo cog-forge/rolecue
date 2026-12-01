@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Keyboard, Mic, RotateCcw, Send, Square } from "lucide-react";
+import { Keyboard, Mic, Play, RotateCcw, Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
@@ -56,6 +56,13 @@ export function RoomAnswer({
   microphone: ReturnType<typeof useMicrophone>;
 }) {
   const [typing, setTyping] = useState(false);
+  // The opening greeting takes no answer: the Candidate starts the first question themselves.
+  if (
+    view.turn?.kind === "greeting" &&
+    view.position === 0 &&
+    (view.phase === "INTERVIEWER_SPEAKING" || view.phase === "LISTENING")
+  )
+    return <GreetingReady session={session} />;
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
@@ -66,6 +73,28 @@ export function RoomAnswer({
       typing={typing}
       onTypingChange={setTyping}
     />
+  );
+}
+
+/** Shown while the interviewer greets, and after: the first question waits for this button. It also
+ * works while the greeting still plays, to skip it. */
+function GreetingReady({ session }: { session: InterviewSession }) {
+  const t = useTranslations("candidate.interviewRoom.greeting");
+  return (
+    <section
+      aria-label={t("label")}
+      className={`w-full space-y-3 rounded-[22px] p-3 text-sm ${roomGlass}`}
+    >
+      <p className="px-1 text-xs leading-relaxed text-white/85">{t("hint")}</p>
+      <Button
+        type="button"
+        data-testid="greeting-ready"
+        onClick={() => session.ready()}
+      >
+        <Play aria-hidden />
+        {t("ready")}
+      </Button>
+    </section>
   );
 }
 

@@ -455,6 +455,11 @@
       "submitting": "Đang nộp…"
     },
     "progress": "Câu {position}/{count}",
+    "greeting": {
+      "label": "Giới thiệu",
+      "hint": "Cứ thoải mái chuẩn bị. Câu hỏi đầu tiên chỉ bắt đầu khi bạn sẵn sàng.",
+      "ready": "Tôi đã sẵn sàng"
+    },
     "followUp": {
       "label": "Câu hỏi thêm"
     },

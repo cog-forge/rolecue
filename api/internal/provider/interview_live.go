@@ -69,6 +69,8 @@ func ProvideInterviewLiveEngine(svc *service.Service, synthesizer tts.Synthesize
 		RevalidateInterval: cfg.Interview.LiveRecheckInterval,
 		MessageRate:        cfg.Interview.LiveMessageRate,
 		MessageBurst:       cfg.Interview.LiveMessageBurst,
+		// Candidates are greeted before the first question and start it themselves (UX feedback 2026-12-01).
+		Greeting: true,
 	})
 	if err != nil {
 		return nil, err

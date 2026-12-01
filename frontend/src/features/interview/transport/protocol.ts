@@ -14,6 +14,8 @@ export const MAX_ANSWER_DURATION_MS = 3 * 60 * 1000;
 
 const count = z.number().int().nonnegative();
 const position = z.number().int().positive();
+/** §4.1: an open turn's place; the opening greeting sits at 0 before the first question. */
+const turnPosition = z.number().int().nonnegative();
 const offset = z.number().int().nonnegative();
 
 export const serverStateSchema = z.enum([
@@ -35,22 +37,22 @@ const sessionSyncSchema = z.object({
   state: serverStateSchema,
   question_count: count,
   answered_count: count,
-  position: position.nullable(),
-  question_number: position.nullable(),
+  position: turnPosition.nullable(),
+  question_number: turnPosition.nullable(),
   resumed: z.boolean(),
   evaluation_status: evaluationStatusSchema.nullable(),
   server_time: z.string(),
 });
 const stateChangeSchema = z.object({
   state: serverStateSchema,
-  position: position.nullable(),
+  position: turnPosition.nullable(),
 });
 // §4.1: `position` is the turn's place in the conversation (answers name it); `question_number` is the
 // core question it belongs to, which a follow-up shares. Progress counts core questions.
 export const interviewerTurnSchema = z.object({
-  position,
-  question_number: position,
-  kind: z.enum(["core", "follow_up"]),
+  position: turnPosition,
+  question_number: turnPosition,
+  kind: z.enum(["greeting", "core", "follow_up"]),
   question_count: count,
   text: z.string(),
   audio: z
@@ -150,6 +152,7 @@ export type ClientMessage =
         audio: string;
       };
     }
+  | { id: string; type: "ready"; data: Record<string, never> }
   | { id?: string; type: "ping"; data: Record<string, never> };
 
 /** Decodes one text frame. Anything that is not JSON or not a v1 server message is rejected. */

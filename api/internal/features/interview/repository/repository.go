@@ -412,6 +412,15 @@ func (r *Repository) atTurnBoundary(ctx context.Context, candidateID, id uuid.UU
 		if voice != nil {
 			d.ProviderVoiceID = *voice
 		}
+		if len(turns) == 0 {
+			greeting, err := q.GetInterviewGreeting(ctx, id)
+			if err != nil {
+				return internal(err)
+			}
+			d.Greeting = &domain.GreetingContext{
+				InterviewerName: greeting.InterviewerName, RoleTitle: greeting.RoleTitle, CompanyName: greeting.CompanyName,
+			}
+		}
 		return read(q, turns, questionCount, &d)
 	})
 	if err != nil {

@@ -455,6 +455,11 @@
       "submitting": "Submitting…"
     },
     "progress": "Question {position} of {count}",
+    "greeting": {
+      "label": "Introduction",
+      "hint": "Take a moment to settle in. The first question starts when you're ready.",
+      "ready": "I'm ready"
+    },
     "followUp": {
       "label": "Follow-up"
     },

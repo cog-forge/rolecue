@@ -532,6 +532,57 @@ it("labels a follow-up and keeps counting core questions, in English and Vietnam
   }
 });
 
+it("greets first and starts the first question only when the candidate is ready, in English and Vietnamese", async () => {
+  for (const [locale, intro, ready, voice, typed] of [
+    ["en", "Introduction", "I'm ready", "Answer by voice", "Type instead"],
+    [
+      "vi",
+      "Giới thiệu",
+      "Tôi đã sẵn sàng",
+      "Trả lời bằng giọng nói",
+      "Nhập câu trả lời",
+    ],
+  ] as const) {
+    FakeSocket.reset();
+    const { unmount } = mount(locale);
+    const socket = await connected();
+    serve(
+      socket,
+      "session.sync",
+      syncData({ position: 0, question_number: 0 }),
+    );
+    serve(
+      socket,
+      "interviewer.turn",
+      textTurn(0, {
+        kind: "greeting",
+        question_number: 0,
+        text: "Hi, I'm Minh. Whenever you're ready, let me know and we'll begin.",
+      }),
+    );
+    expect(screen.getByText(intro)).toBeVisible();
+    // The greeting takes no answer: no microphone or typed answer, only the ready button.
+    await screen.findByRole("button", { name: ready });
+    await waitFor(() => expect(sent(socket, "turn.played")).toHaveLength(1));
+    serve(socket, "state", { state: "listening", position: 0 });
+    expect(screen.queryByRole("button", { name: voice })).toBeNull();
+    expect(screen.queryByRole("button", { name: typed })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ready }));
+    expect(sent(socket, "ready")).toHaveLength(1);
+    expect(sent(socket, "answer.text")).toHaveLength(0);
+
+    serve(socket, "state", { state: "transitioning", position: null });
+    serve(socket, "state", { state: "interviewer_speaking", position: 1 });
+    serve(socket, "interviewer.turn", textTurn(1));
+    expect(screen.queryByRole("button", { name: ready })).toBeNull();
+    expect(
+      screen.getByText(locale === "en" ? "Question 1 of 3" : "Câu 1/3"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: voice })).toBeVisible();
+    unmount();
+  }
+});
+
 const ended = {
   id,
   completed_at: "2026-11-03T10:00:00Z",

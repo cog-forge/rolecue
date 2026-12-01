@@ -80,6 +80,9 @@ func (f *fakeSessions) Deliver(_ context.Context, _ uuid.UUID, _ string, _ uuid.
 		return domain.Delivery{}, domain.ErrApplicationNotEligible
 	}
 	d := domain.Delivery{Type: f.kind, QuestionCount: int32(len(f.questions)), AnsweredCount: int32(len(f.answers)), ProviderVoiceID: f.voice}
+	if len(f.answers) == 0 {
+		d.Greeting = &domain.GreetingContext{InterviewerName: "Minh", RoleTitle: "Backend Developer"}
+	}
 	if len(f.answers) >= len(f.questions) {
 		return d, nil
 	}
@@ -194,6 +197,11 @@ type harnessConfig struct {
 
 func withGuards(s Settings) harnessOption {
 	return func(c *harnessConfig) { c.settings = s }
+}
+
+// withGreeting turns the opening greeting on, as the API wires it.
+func withGreeting() harnessOption {
+	return func(c *harnessConfig) { c.settings.Greeting = true }
 }
 
 func withVerify(f func(context.Context) error) harnessOption {

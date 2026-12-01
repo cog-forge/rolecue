@@ -9,6 +9,9 @@ type TurnKind string
 const (
 	TurnCore     TurnKind = "core"
 	TurnFollowUp TurnKind = "follow_up"
+	// TurnGreeting is the interviewer's opening line before the first core question. It lives only in the
+	// live engine: it sits at position 0, takes no answer and is never stored.
+	TurnGreeting TurnKind = "greeting"
 )
 
 // AskedQuestion is the question the live interviewer asks now. Position is its place in the
@@ -33,13 +36,15 @@ type AskedQuestion struct {
 // answered position. Question is nil when every question is answered: the session is then ready to
 // complete. ProviderVoiceID is the provider voice the session speaks with, frozen on the first delivery;
 // it is empty when the session has no provider voice and no default is configured, and the interviewer
-// is then shown as text only.
+// is then shown as text only. Greeting is set only while the session has no stored answer: it is what
+// the interviewer's opening line says about itself and the session.
 type Delivery struct {
 	Type            Type
 	QuestionCount   int32
 	AnsweredCount   int32
 	Question        *AskedQuestion
 	ProviderVoiceID string
+	Greeting        *GreetingContext
 }
 
 // FollowUpContext is what a follow-up decider sees for one slot: the core question, what was said about
