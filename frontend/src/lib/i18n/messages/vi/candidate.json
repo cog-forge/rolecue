@@ -852,13 +852,21 @@
       "upcoming": ", sắp tới"
     },
     "library": {
-      "eyebrow": "Bối cảnh luyện tập của bạn",
       "heading": "Hồ sơ vị trí",
-      "description": "Lưu giữ các hồ sơ vị trí của bạn, xem lại yêu cầu và tiếp tục từ chỗ bạn đã dừng. Hồ sơ vị trí của bạn luôn được giữ riêng tư.",
+      "description": "Lưu mô tả công việc, xem lại yêu cầu và chọn vị trí để luyện phỏng vấn. Chỉ bạn xem được hồ sơ của mình.",
       "add": "Thêm hồ sơ vị trí",
+      "saved": "Hồ sơ đã lưu",
       "summary": "{total} hồ sơ vị trí",
+      "matches": "{total} hồ sơ phù hợp",
       "loading": "Đang tải hồ sơ vị trí",
       "retry": "Thử lại",
+      "searchLabel": "Tìm hồ sơ theo tên vị trí",
+      "searchPlaceholder": "Tìm theo tên vị trí",
+      "statusFilter": "Lọc theo trạng thái",
+      "allStatuses": "Tất cả trạng thái",
+      "clearFilters": "Xóa bộ lọc",
+      "pastEnd": "Trang này không có hồ sơ",
+      "lastPage": "Về trang cuối",
       "tableLabel": "Hồ sơ vị trí",
       "pagesLabel": "Các trang hồ sơ vị trí",
       "seniorityToReview": "Cần xem lại cấp bậc",
@@ -870,9 +878,12 @@
         "actions": "Thao tác"
       },
       "empty": {
-        "title": "Vị trí tiếp theo của bạn bắt đầu từ đây.",
-        "description": "Tạo hồ sơ vị trí từ một bản mô tả công việc, xem lại những điểm quan trọng và định hướng trọng tâm cho buổi phỏng vấn luyện tập tiếp theo của bạn.",
-        "cta": "Thêm một vị trí"
+        "title": "Chưa có hồ sơ vị trí",
+        "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên."
+      },
+      "noMatches": {
+        "title": "Không tìm thấy hồ sơ phù hợp",
+        "description": "Thử tìm tên vị trí khác hoặc đổi bộ lọc trạng thái."
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",
@@ -1042,15 +1053,14 @@
       "adminAlertTitle": "Tài khoản quản trị viên không có ví cá nhân",
       "adminAlertBody": "Việc kiểm toán thanh toán và theo dõi doanh thu của nền tảng được thực hiện trong cổng Tài chính dành cho quản trị viên.",
       "title": "Lịch sử giao dịch",
-      "description": "Xu bạn đã mua, đã dùng và được hoàn lại.",
+      "description": "Theo dõi các khoản nạp, chi tiêu, hoàn xu và giao dịch chợ avatar.",
       "balanceGroup": "Số dư xu",
-      "balance": "Số dư",
-      "addCoins": "Thêm xu",
-      "historyHeading": "Lịch sử giao dịch"
+      "balance": "Số dư khả dụng",
+      "balanceUnavailable": "Chưa tải được",
+      "addCoins": "Thêm xu"
     },
     "transactions": {
-      "title": "Giao dịch của bạn",
-      "subtitle": "Mua xu, chi tiêu và hoàn xu tại một nơi.",
+      "title": "Giao dịch xu",
       "refreshAria": "Làm mới lịch sử giao dịch",
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
@@ -1058,6 +1068,8 @@
       "filterLabel": "Lọc giao dịch trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
+        "in": "Xu vào",
+        "out": "Xu ra",
         "topup": "Nạp xu (PayOS)",
         "spend": "Chi tiêu xu",
         "refund": "Hoàn xu",
@@ -1076,6 +1088,8 @@
       "emptyNone": "Bạn chưa có giao dịch xu nào. Hãy nạp xu ở trên để bắt đầu.",
       "emptyPage": "Không có giao dịch nào trên trang này. Hãy thử trang khác hoặc làm mới.",
       "emptyFiltered": {
+        "in": "Trang này chưa có khoản xu nào được cộng. Bạn có thể xem các trang khác.",
+        "out": "Trang này chưa có khoản xu nào bị trừ. Bạn có thể xem các trang khác.",
         "topup": "Không có giao dịch nạp xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "spend": "Không có giao dịch chi tiêu xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "refund": "Không có giao dịch hoàn xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
@@ -1085,21 +1099,32 @@
       "columns": {
         "transaction": "Giao dịch",
         "status": "Trạng thái",
-        "coins": "Xu"
+        "coins": "Biến động xu"
       },
       "fallbackDeposit": "Nạp xu",
       "fallbackRefund": "Hoàn xu",
       "fallbackSpend": "Chi tiêu xu",
       "order": "Đơn hàng #{code}",
       "noCoins": "Chưa cộng xu",
-      "coinsAria": "{coins} xu",
+      "noBalanceChange": "Số dư không đổi",
+      "coinsAria": "{coins} xu · {direction}",
       "coinsAriaWhenPaid": "{coins} xu khi đã thanh toán",
-      "coinsSr": " xu",
+      "coinsAriaPending": "{coins} xu đang chờ ghi nhận",
       "whenPaid": "khi đã thanh toán",
+      "notPosted": "Chưa ghi nhận",
       "showing": "Hiển thị {shown} trong {total} giao dịch trên trang này.",
-      "pagination": "Trang {page}/{totalPages} (tổng {total} giao dịch thuộc mọi loại)",
-      "previous": "Trang trước",
-      "next": "Trang sau",
+      "pagesLabel": "Các trang giao dịch",
+      "csv": {
+        "export": "Xuất CSV",
+        "exportAll": "Xuất CSV toàn bộ giao dịch",
+        "exporting": "Đang xuất…",
+        "error": "Không thể xuất giao dịch. Vui lòng thử lại.",
+        "date": "Ngày giờ (UTC)",
+        "type": "Loại giao dịch",
+        "direction": "Chiều giao dịch",
+        "postedCoins": "Xu đã ghi nhận",
+        "order": "Đơn PayOS"
+      },
       "trade": "Giao dịch chợ avatar",
       "tradeSpent": "Mua avatar · đã chi",
       "tradeReceived": "Bán avatar · đã nhận"

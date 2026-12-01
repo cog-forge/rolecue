@@ -189,13 +189,15 @@ describe("BillingOverview", () => {
     expect(screen.getByText("Deposit: Basic Pack")).toBeInTheDocument();
     expect(screen.getByText("Order #100200")).toBeInTheDocument();
     expect(
-      screen.getByRole("cell", { name: "+100 Coins" }),
+      screen.getByRole("cell", { name: "+100 Coins · Coins in" }),
     ).toBeInTheDocument();
 
     expect(
       screen.getByText("System Design Mock Interview"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "-25 Coins" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("cell", { name: "25 Coins pending" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Buy coins" }));
     await screen.findByText("Basic Pack");
     // 2. Package grid

@@ -84,7 +84,9 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(within(table).getAllByText("Cần xem lại").length).toBeGreaterThan(0);
     expect(within(table).getByText("Senior")).toBeInTheDocument();
     expect(within(table).getByText("Cần xem lại cấp bậc")).toBeInTheDocument();
-    expect(within(table).getAllByText("10 thg 10, 2026")).toHaveLength(2);
+    expect(
+      within(table).getAllByRole("cell", { name: "10 thg 10, 2026" }),
+    ).toHaveLength(2);
     // User-entered data is rendered exactly as stored.
     expect(
       screen.getByText("Senior Backend Engineer (Go)"),
@@ -115,11 +117,11 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     renderLibrary("vi");
     expect(
       await screen.findByRole("heading", {
-        name: "Vị trí tiếp theo của bạn bắt đầu từ đây.",
+        name: "Chưa có hồ sơ vị trí",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Thêm một vị trí" }),
+      screen.getByRole("link", { name: "Thêm hồ sơ vị trí" }),
     ).toBeInTheDocument();
   });
 
@@ -128,11 +130,56 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     renderLibrary("en");
     expect(
       await screen.findByRole("heading", {
-        name: "Your next role starts here.",
+        name: "No Role Profiles yet",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Bring in a role" }),
+      screen.getByRole("link", { name: "Add Role Profile" }),
+    ).toBeInTheDocument();
+  });
+
+  it("finds a role beyond the first API page using an unaccented title", async () => {
+    const first = item();
+    const last = item({
+      id: "33333333-3333-4333-8333-333333333333",
+      title: "Kỹ sư dữ liệu",
+      status: "analyzing",
+    });
+    mocks.get.mockImplementation(
+      (_, { params }: { params: { limit: number; offset: number } }) => ({
+        data: {
+          success: true,
+          data: {
+            items: params.offset > 0 ? [last] : [first],
+            pagination: { ...params, total: 2 },
+          },
+        },
+      }),
+    );
+    renderLibrary("vi");
+    await screen.findByRole("link", { name: /Senior Backend Engineer/ });
+
+    const input = screen.getByRole("searchbox", {
+      name: "Tìm hồ sơ theo tên vị trí",
+    });
+    fireEvent.change(input, { target: { value: "KY SU DU LIEU" } });
+    const match = await screen.findByRole("link", { name: /Kỹ sư dữ liệu/ });
+    expect(match).toBeInTheDocument();
+    expect(screen.getByText("1 hồ sơ phù hợp")).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      "/role-profiles",
+      expect.objectContaining({ params: { limit: 100, offset: 1 } }),
+    );
+
+    fireEvent.change(input, { target: { value: "absent" } });
+    expect(
+      screen.getByRole("heading", { name: "Không tìm thấy hồ sơ phù hợp" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("");
+    expect(
+      screen.getByRole("link", { name: /Senior Backend Engineer/ }),
     ).toBeInTheDocument();
   });
 

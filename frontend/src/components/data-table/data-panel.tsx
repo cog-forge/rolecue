@@ -86,6 +86,9 @@ export function PanelTable<T>({
   label,
   rowAction,
   rowActionLabel,
+  rowActionClassName,
+  className,
+  tableClassName,
 }: {
   rows: T[];
   columns: DataTableColumn<T>[];
@@ -94,23 +97,40 @@ export function PanelTable<T>({
   rowAction?: (row: T) => ReactNode;
   /** Screen-reader header of the trailing cell. */
   rowActionLabel?: string;
+  rowActionClassName?: string;
+  className?: string;
+  tableClassName?: string;
 }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-border">
-      <Table aria-label={label} className="min-w-160 text-left">
+    <div
+      className={cn(
+        "min-w-0 overflow-hidden rounded-xl border border-border",
+        className,
+      )}
+    >
+      <Table
+        aria-label={label}
+        className={cn("min-w-160 text-left", tableClassName)}
+      >
         <TableHeader className="bg-muted/40">
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
                 scope="col"
-                className="h-10 px-4 text-xs font-medium text-muted-foreground"
+                className={cn(
+                  "h-10 px-4 text-xs font-medium text-muted-foreground",
+                  column.headerClassName,
+                )}
               >
                 {column.header}
               </TableHead>
             ))}
             {rowAction && (
-              <TableHead scope="col" className="w-12 px-3">
+              <TableHead
+                scope="col"
+                className={cn("w-12 px-3", rowActionClassName)}
+              >
                 <span className="sr-only">{rowActionLabel}</span>
               </TableHead>
             )}
@@ -128,7 +148,9 @@ export function PanelTable<T>({
                 </TableCell>
               ))}
               {rowAction && (
-                <TableCell className="px-3 py-3 text-right">
+                <TableCell
+                  className={cn("px-3 py-3 text-right", rowActionClassName)}
+                >
                   {rowAction(row)}
                 </TableCell>
               )}

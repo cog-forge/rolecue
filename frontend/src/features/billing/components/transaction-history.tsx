@@ -1,25 +1,16 @@
 "use client";
-import { ErrorState } from "@/components/ui/error-state";
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/skeleton-presets";
 
-import { useState } from "react";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  RotateCcw,
-  Receipt,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { ArrowDownLeft, ArrowUpRight, Receipt, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { LiquidDots } from "@/components/amicro/liquid-dots";
+import { PanelPagination } from "@/components/data-table/data-panel";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { TableSkeleton } from "@/components/ui/skeleton-presets";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import {
   Table,
   TableHeader,
@@ -28,15 +19,43 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { SlidingTabs } from "@/components/ui/sliding-tabs";
-import { describeTransaction } from "../lib/describe-transaction";
-import { classifyTransaction } from "../lib/classify-transaction";
-import type { Transaction, TransactionPage } from "../schemas/wallet-schema";
-import { useFormatters } from "@/lib/i18n/use-formatters";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
-import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/use-formatters";
+import { cn } from "@/lib/utils";
+import {
+  classifyTransaction,
+  postedCoinDelta,
+} from "../lib/classify-transaction";
+import { describeTransaction } from "../lib/describe-transaction";
+import type {
+  TransactionPage,
+  TransactionStatus,
+} from "../schemas/wallet-schema";
 
-type FilterTab = "all" | "topup" | "spend" | "refund" | "trade";
+const filters = [
+  "all",
+  "in",
+  "out",
+  "topup",
+  "spend",
+  "refund",
+  "trade",
+] as const;
+type FilterTab = (typeof filters)[number];
+
+const statusStyles: Record<
+  TransactionStatus,
+  { variant: ComponentProps<typeof Badge>["variant"]; className?: string }
+> = {
+  success: { variant: "positive" },
+  pending: {
+    variant: "secondary",
+    className:
+      "bg-amber-100/80 text-amber-950 dark:bg-amber-400/15 dark:text-amber-200",
+  },
+  cancelled: { variant: "outline", className: "text-muted-foreground" },
+  failed: { variant: "destructive" },
+};
 
 interface TransactionHistoryProps {
   currentUserId: string;
@@ -47,6 +66,7 @@ interface TransactionHistoryProps {
   page: number;
   onPageChange: (newPage: number) => void;
   onRefresh: () => void;
+  exportAction?: ReactNode;
 }
 
 export function TransactionHistory({
@@ -58,323 +78,305 @@ export function TransactionHistory({
   page,
   onPageChange,
   onRefresh,
+  exportAction,
 }: TransactionHistoryProps) {
   const fmt = useFormatters();
   const errorsT = useTranslations("errors");
   const t = useTranslations("candidate.billing.transactions");
   const describeT = useTranslations("candidate.billing.describe");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const id = useId();
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 20;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const busy = isLoading || isFetching;
 
-  const filteredItems = items.filter((tx) => {
-    if (activeTab === "all") return true;
-    return classifyTransaction(tx, currentUserId).kind === activeTab;
-  });
+  const rows = items
+    .map((tx) => {
+      const { kind, positive } = classifyTransaction(tx, currentUserId);
+      return {
+        tx,
+        kind,
+        positive,
+        coinDelta: postedCoinDelta(tx, currentUserId),
+      };
+    })
+    .filter(
+      ({ kind, coinDelta }) =>
+        activeTab === "all" ||
+        kind === activeTab ||
+        (activeTab === "in" && coinDelta > 0) ||
+        (activeTab === "out" && coinDelta < 0),
+    );
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr || dateStr.startsWith("0001-01-01")) return "—";
-    return fmt.date(dateStr, "transaction") || "—";
-  };
-
-  const renderStatusBadge = (status: Transaction["status"]) => {
-    switch (status) {
-      case "success":
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-medium"
-          >
-            <CheckCircle2 className="h-3 w-3" />
-            {t("status.success")}
-          </Badge>
-        );
-      case "pending":
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[11px] font-medium"
-          >
-            <Clock className="h-3 w-3" />
-            {t("status.pending")}
-          </Badge>
-        );
-      case "cancelled":
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-muted bg-muted/50 text-muted-foreground text-[11px] font-medium"
-          >
-            <AlertCircle className="h-3 w-3" />
-            {t("status.cancelled")}
-          </Badge>
-        );
-      case "failed":
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-destructive/30 bg-destructive/10 text-destructive text-[11px] font-medium"
-          >
-            <XCircle className="h-3 w-3" />
-            {t("status.failed")}
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="text-[11px]">
-            {status}
-          </Badge>
-        );
-    }
-  };
+  const formatDate = (date?: string) =>
+    !date || date.startsWith("0001-01-01")
+      ? "—"
+      : fmt.date(date, "transaction") || "—";
 
   return (
-    <Card className="border-border/80 shadow-sm">
-      <CardContent className="p-4 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-lg font-semibold tracking-tight text-foreground">
-              {t("title")}
-            </h3>
-            <p className="text-xs text-muted-foreground">{t("subtitle")}</p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRefresh}
-              disabled={isLoading || isFetching}
-              aria-label={t("refreshAria")}
-              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
-              />
-              <span>{isFetching ? t("refreshing") : t("refresh")}</span>
-            </Button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2">
-          <p
-            id="transaction-filter-scope"
-            className="text-xs text-muted-foreground"
+    <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id={`${id}-heading`}
+          className="text-xl font-semibold tracking-tight"
+        >
+          {t("title")}
+        </h2>
+        <div className="flex flex-wrap items-start gap-2">
+          {exportAction}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRefresh}
+            disabled={busy}
+            aria-label={t("refreshAria")}
+            className="h-11 min-w-28 gap-2 bg-card px-3"
           >
-            {t("filterScope")}
-          </p>
-          <SlidingTabs
-            variant="pill"
-            value={activeTab}
-            onValueChange={(value) => setActiveTab(value as FilterTab)}
-            aria-label={t("filterLabel")}
-            aria-describedby="transaction-filter-scope"
-            tabs={(["all", "topup", "spend", "refund", "trade"] as const).map(
-              (tab) => ({ value: tab, label: t(`tabs.${tab}`) }),
-            )}
-            className="gap-6"
-            listClassName="grid w-full grid-cols-2 gap-1 sm:grid-cols-5"
-            triggerClassName="min-h-9 text-xs whitespace-normal"
-          >
-            {isLoading ? (
-              <TableSkeleton columns={3} label={t("tableLabel")} />
-            ) : error ? (
-              <ErrorState
-                title={t("loadError")}
-                description={apiErrorMessage(
-                  errorsT,
-                  error,
-                  t("loadErrorFallback"),
-                )}
-                onRetry={onRefresh}
-                isRetrying={isFetching}
-                retryLabel={t("retry")}
-              />
-            ) : filteredItems.length === 0 ? (
-              <EmptyState
-                icons={[Receipt]}
-                title={t("emptyTitle")}
-                description={
-                  activeTab === "all"
-                    ? total === 0
-                      ? t("emptyNone")
-                      : t("emptyPage")
-                    : t(`emptyFiltered.${activeTab}`)
-                }
-              />
+            {busy ? (
+              <LiquidDots />
             ) : (
-              <Table aria-label={t("tableLabel")} className="table-fixed">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-[50%]">
-                      {t("columns.transaction")}
-                    </TableHead>
-                    <TableHead className="w-[25%]">
-                      {t("columns.status")}
-                    </TableHead>
-                    <TableHead className="w-[25%] text-right">
-                      {t("columns.coins")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredItems.map((tx) => {
-                    const classification = classifyTransaction(
-                      tx,
-                      currentUserId,
-                    );
-                    const refund = classification.kind === "refund";
-                    const deposit = classification.kind === "topup";
-                    const trade = classification.kind === "trade";
-                    const positive = classification.positive;
-                    const described = describeTransaction(
-                      tx.description,
-                      describeT,
-                      fmt,
-                    );
-                    // A PayOS top-up adds coins only once it is paid.
-                    const unpaid =
-                      tx.payos_order_code != null && tx.status !== "success";
-                    const coins = `${positive ? "+" : "-"}${fmt.coinAmount(Math.abs(tx.amount))}`;
-                    const Icon = refund
-                      ? RotateCcw
-                      : positive
-                        ? ArrowDownLeft
-                        : ArrowUpRight;
-                    return (
-                      <TableRow key={tx.id}>
-                        <TableCell className="whitespace-normal py-4">
-                          <div className="flex items-start gap-3">
-                            <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:flex">
-                              <Icon className="size-4" aria-hidden />
-                            </span>
-                            <div className="min-w-0 space-y-1">
-                              <p className="break-words text-sm font-medium">
-                                {trade
-                                  ? t(positive ? "tradeReceived" : "tradeSpent")
-                                  : tx.description
-                                    ? described.title
-                                    : deposit
-                                      ? t("fallbackDeposit")
-                                      : refund
-                                        ? t("fallbackRefund")
-                                        : t("fallbackSpend")}
-                              </p>
-                              {trade && (
-                                <div className="space-y-1">
-                                  <Badge variant="outline">{t("trade")}</Badge>
-                                  {tx.description && (
-                                    <p className="break-words text-xs text-muted-foreground">
-                                      {described.title}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                              <p className="text-xs text-muted-foreground">
-                                <time dateTime={tx.created_at}>
-                                  {formatDate(tx.created_at)}
-                                </time>
-                                {described.detail && (
-                                  <span> · {described.detail}</span>
-                                )}
-                              </p>
-                              {tx.payos_order_code != null && (
-                                <p className="text-xs break-all text-muted-foreground">
-                                  {t("order", { code: tx.payos_order_code })}
+              <RefreshCw
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+            <span>{busy ? t("refreshing") : t("refresh")}</span>
+          </Button>
+        </div>
+      </header>
+
+      <p
+        id={`${id}-filter-scope`}
+        className="text-xs leading-relaxed text-muted-foreground"
+      >
+        {t("filterScope")}
+      </p>
+      <SlidingTabs
+        variant="line"
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as FilterTab)}
+        aria-label={t("filterLabel")}
+        aria-describedby={`${id}-filter-scope`}
+        tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
+        listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
+        triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
+        panelClassName="rounded-xl focus-visible:ring-inset"
+      >
+        {isLoading ? (
+          <TableSkeleton columns={3} label={t("tableLabel")} />
+        ) : error ? (
+          <ErrorState
+            variant="inline"
+            title={t("loadError")}
+            description={apiErrorMessage(
+              errorsT,
+              error,
+              t("loadErrorFallback"),
+            )}
+            onRetry={onRefresh}
+            isRetrying={isFetching}
+            retryLabel={t("retry")}
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icons={[Receipt]}
+            title={t("emptyTitle")}
+            description={
+              activeTab === "all"
+                ? total === 0
+                  ? t("emptyNone")
+                  : t("emptyPage")
+                : t(`emptyFiltered.${activeTab}`)
+            }
+          />
+        ) : (
+          <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+            <Table aria-label={t("tableLabel")} className="table-fixed">
+              <TableHeader className="bg-muted/40">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead
+                    scope="col"
+                    className="px-3 text-xs text-muted-foreground sm:px-5"
+                  >
+                    {t("columns.transaction")}
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="w-[29%] px-1 text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-3"
+                  >
+                    {t("columns.status")}
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="w-[29%] px-3 text-right text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-5"
+                  >
+                    {t("columns.coins")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(({ tx, kind, positive, coinDelta }) => {
+                  const described = describeTransaction(
+                    tx.description,
+                    describeT,
+                    fmt,
+                  );
+                  const pending = tx.status === "pending";
+                  const payos = tx.payos_order_code != null;
+                  const coins = fmt.coinAmount(Math.abs(tx.amount));
+                  const signedCoins = `${coinDelta > 0 ? "+" : "-"}${coins}`;
+                  const direction = t(coinDelta > 0 ? "tabs.in" : "tabs.out");
+                  const { className: statusClass, variant } =
+                    statusStyles[tx.status];
+                  return (
+                    <TableRow
+                      key={tx.id}
+                      className="border-border/75 hover:bg-muted/30"
+                    >
+                      <TableCell className="px-3 py-3.5 whitespace-normal sm:px-5">
+                        <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                          <p className="font-medium">
+                            {kind === "trade"
+                              ? t(positive ? "tradeReceived" : "tradeSpent")
+                              : tx.description
+                                ? described.title
+                                : kind === "topup"
+                                  ? t("fallbackDeposit")
+                                  : kind === "refund"
+                                    ? t("fallbackRefund")
+                                    : t("fallbackSpend")}
+                          </p>
+                          {kind === "trade" && (
+                            <>
+                              <Badge
+                                variant="outline"
+                                className="h-auto min-h-5 whitespace-normal"
+                              >
+                                {t("trade")}
+                              </Badge>
+                              {tx.description && (
+                                <p className="text-xs text-muted-foreground">
+                                  {described.title}
                                 </p>
                               )}
+                            </>
+                          )}
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            <time dateTime={tx.created_at}>
+                              {formatDate(tx.created_at)}
+                            </time>
+                            {described.detail && (
+                              <span> · {described.detail}</span>
+                            )}
+                          </p>
+                          {tx.payos_order_code != null && (
+                            <p className="text-xs text-muted-foreground">
+                              {t("order", { code: tx.payos_order_code })}
+                            </p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-1 whitespace-normal sm:px-3">
+                        <Badge
+                          variant={variant}
+                          className={cn(
+                            "h-auto min-h-6 max-w-full justify-start gap-1.5 px-1.5 leading-tight whitespace-normal sm:px-2",
+                            statusClass,
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 shrink-0 rounded-full bg-current/65"
+                          />
+                          {t(`status.${tx.status}`)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        aria-label={
+                          coinDelta !== 0
+                            ? t("coinsAria", { coins: signedCoins, direction })
+                            : pending
+                              ? t(
+                                  payos
+                                    ? "coinsAriaWhenPaid"
+                                    : "coinsAriaPending",
+                                  { coins },
+                                )
+                              : undefined
+                        }
+                        className="px-3 text-right whitespace-normal tabular-nums [overflow-wrap:anywhere] sm:px-5"
+                      >
+                        {coinDelta !== 0 ? (
+                          <div
+                            className={
+                              coinDelta > 0
+                                ? "text-emerald-700 dark:text-emerald-400"
+                                : "text-blue-800 dark:text-blue-300"
+                            }
+                          >
+                            <div className="text-base font-semibold">
+                              {signedCoins}
+                            </div>
+                            <div className="flex items-center justify-end gap-1 text-xs font-medium">
+                              {coinDelta > 0 ? (
+                                <ArrowDownLeft
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ArrowUpRight
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              {direction}
                             </div>
                           </div>
-                        </TableCell>
-                        <TableCell className="px-1">
-                          {renderStatusBadge(tx.status)}
-                        </TableCell>
-                        {unpaid && tx.status !== "pending" ? (
-                          <TableCell
-                            aria-label={t("noCoins")}
-                            className="text-right text-xs text-muted-foreground whitespace-normal"
-                          >
-                            {t("noCoins")}
-                          </TableCell>
+                        ) : pending ? (
+                          <div className="text-muted-foreground">
+                            <div className="font-medium">{coins}</div>
+                            <div className="text-xs">
+                              {t(payos ? "whenPaid" : "notPosted")}
+                            </div>
+                          </div>
                         ) : (
-                          <TableCell
-                            aria-label={
-                              unpaid
-                                ? t("coinsAriaWhenPaid", { coins })
-                                : t("coinsAria", { coins })
-                            }
-                            className="text-right font-semibold tabular-nums whitespace-normal"
-                          >
-                            <span
-                              className={
-                                unpaid
-                                  ? "text-muted-foreground"
-                                  : positive && tx.status === "success"
-                                    ? "text-emerald-700 dark:text-emerald-400"
-                                    : "text-foreground"
-                              }
-                            >
-                              {coins}
-                              <span className="sr-only">{t("coinsSr")}</span>
-                            </span>
-                            {unpaid && (
-                              <span className="block text-xs font-normal text-muted-foreground">
-                                {t("whenPaid")}
-                              </span>
+                          <span className="text-xs text-muted-foreground">
+                            {t(
+                              payos && tx.status !== "success"
+                                ? "noCoins"
+                                : "noBalanceChange",
                             )}
-                          </TableCell>
+                          </span>
                         )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </SlidingTabs>
-        </div>
-        {!isLoading && !error && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            {t("showing", { shown: filteredItems.length, total: items.length })}
-          </p>
-        )}
-
-        {/* Pagination Bar */}
-        {total > pageSize && (
-          <div className="mt-6 flex flex-wrap gap-3 items-center justify-between border-t border-border/60 pt-4 text-xs text-muted-foreground">
-            <div>{t("pagination", { page, totalPages, total })}</div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onPageChange(page - 1)}
-                disabled={page <= 1 || isLoading || isFetching}
-                className="h-8 w-8 p-0"
-                aria-label={t("previous")}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="px-2 font-medium text-foreground">{page}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onPageChange(page + 1)}
-                disabled={page >= totalPages || isLoading || isFetching}
-                className="h-8 w-8 p-0"
-                aria-label={t("next")}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </SlidingTabs>
+
+      {!isLoading && !error && (
+        <p role="status" className="text-xs text-muted-foreground tabular-nums">
+          {t("showing", { shown: rows.length, total: items.length })}
+        </p>
+      )}
+      {total > pageSize && !error && (
+        <div className="border-t pt-4">
+          <PanelPagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            disabled={busy}
+            label={t("pagesLabel")}
+            onPageChange={onPageChange}
+          />
+        </div>
+      )}
+    </section>
   );
 }

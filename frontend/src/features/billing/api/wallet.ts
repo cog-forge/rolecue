@@ -5,6 +5,7 @@ import {
   depositCheckoutRequestSchema,
   syncDepositEnvelopeSchema,
   transactionPageEnvelopeSchema,
+  type Transaction,
   walletEnvelopeSchema,
   type DepositCheckoutRequest,
 } from "../schemas/wallet-schema";
@@ -37,6 +38,26 @@ export async function getTransactions(
     signal,
   });
   return transactionPageEnvelopeSchema.parse(response.data).data;
+}
+
+export async function getAllTransactions(signal: AbortSignal) {
+  const pageSize = 100;
+  const first = await getTransactions(1, pageSize, signal);
+  const pages = Math.ceil(first.total / pageSize);
+  // The personal ledger API stops returning rows after page 10,000.
+  if (pages > 10_000) throw new Error("Wallet export exceeds the page limit");
+
+  const transactions = new Map<string, Transaction>();
+  for (const tx of first.items) transactions.set(tx.id, tx);
+  for (let page = 2; page <= pages; page++) {
+    const next = await getTransactions(page, pageSize, signal);
+    if (next.total !== first.total || next.items.length === 0)
+      throw new Error("Wallet transactions changed during export");
+    for (const tx of next.items) transactions.set(tx.id, tx);
+  }
+  if (transactions.size !== first.total)
+    throw new Error("Wallet transactions changed during export");
+  return [...transactions.values()];
 }
 
 export async function createDepositCheckout(request: DepositCheckoutRequest) {

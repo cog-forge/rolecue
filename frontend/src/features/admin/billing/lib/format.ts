@@ -83,36 +83,4 @@ export function formatPercentChange(
   };
 }
 
-/**
- * Prevents CSV formula injection (CWE-1236) in spreadsheet applications
- * using the exact same rules as the backend `sanitizeCSVCell` helper.
- * Only string values are sanitized so negative numbers are never corrupted.
- */
-export function sanitizeCSVCell(val: string | null | undefined): string {
-  if (val == null || val === "") return "";
-  switch (val[0]) {
-    case "=":
-    case "+":
-    case "-":
-    case "@":
-    case "\t":
-    case "\r":
-      return `'${val}`;
-    default:
-      return val;
-  }
-}
-
-export function encodeCSVRow(
-  cells: (string | number | null | undefined)[],
-): string {
-  return cells
-    .map((cell) => {
-      if (cell == null) return '""';
-      if (typeof cell === "number") {
-        return `"${String(cell)}"`;
-      }
-      return `"${sanitizeCSVCell(cell).replace(/"/g, '""')}"`;
-    })
-    .join(",");
-}
+export { encodeCSVRow, sanitizeCSVCell } from "@/lib/csv";
