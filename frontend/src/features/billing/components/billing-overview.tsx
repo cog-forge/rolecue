@@ -2,9 +2,12 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShieldAlert } from "lucide-react";
+import { Plus, ShieldAlert } from "lucide-react";
+import { FadeUp } from "@/components/amicro/fade-up";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   getTransactions,
@@ -17,6 +20,7 @@ import {
   type PaymentReturnEvent,
 } from "./payment-status-banner";
 import { TransactionHistory } from "./transaction-history";
+import { WalletCsvExport } from "./wallet-csv-export";
 import { AddCoinsDialog } from "./wallet-purchase";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
@@ -37,12 +41,13 @@ export function BillingOverview() {
   const [page, setPage] = useState(1);
   const [addingCoins, setAddingCoins] = useState(false);
   const pageSize = 20;
-  // 3. Authoritative Transactions Query
   const transactionsQuery = useQuery({
     queryKey: walletKeys.transactions(user.id, page, pageSize),
     queryFn: ({ signal }) => getTransactions(page, pageSize, signal),
     enabled: user.role !== "admin",
     staleTime: 15_000,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === user.id ? previous : undefined,
   });
 
   // PayOS Return State Sync Mutation
@@ -97,46 +102,64 @@ export function BillingOverview() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t("overview.title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("overview.description")}
-          </p>
-        </div>
-        <div className="flex items-end gap-4">
-          <div
-            role="group"
-            aria-label={t("overview.balanceGroup")}
-            className="sm:text-right"
-          >
-            <p className="text-xs text-muted-foreground">
-              {t("overview.balance")}
-            </p>
-            <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {wallet.data
-                ? t("coinsAmount", {
-                    amount: fmt.coinAmount(wallet.data.balance),
-                  })
-                : "—"}
+    <div className="mx-auto w-full max-w-6xl space-y-6 sm:space-y-8">
+      <header className="border-b pb-6">
+        <FadeUp className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+          <div className="min-w-0 space-y-2">
+            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              {t("overview.title")}
+            </h1>
+            <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+              {t("overview.description")}
             </p>
           </div>
-          <AddCoinsDialog
-            open={addingCoins}
-            onOpenChange={setAddingCoins}
-            userId={user.id}
-            role={user.role}
-          >
-            <DialogTrigger asChild>
-              <Button type="button">{t("overview.addCoins")}</Button>
-            </DialogTrigger>
-          </AddCoinsDialog>
-        </div>
-      </div>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border bg-card px-4 py-3.5 shadow-xs sm:flex-nowrap sm:px-5 lg:w-[24rem] lg:shrink-0">
+            <div
+              role="group"
+              aria-label={t("overview.balanceGroup")}
+              className="flex min-w-0 items-center gap-3"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-amber-600/15 bg-amber-500/10">
+                <CoinIcon className="size-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">
+                  {t("overview.balance")}
+                </p>
+                <div className="mt-0.5 min-h-8 text-2xl leading-8 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-[1.75rem]">
+                  {wallet.data ? (
+                    t("coinsAmount", {
+                      amount: fmt.coinAmount(wallet.data.balance),
+                    })
+                  ) : wallet.isLoading ? (
+                    <Skeleton className="my-1 h-6 w-20" />
+                  ) : (
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {t("overview.balanceUnavailable")}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <AddCoinsDialog
+              open={addingCoins}
+              onOpenChange={setAddingCoins}
+              userId={user.id}
+              role={user.role}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  className="h-11 shrink-0 px-3.5 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px max-[359px]:w-full"
+                >
+                  <Plus aria-hidden="true" />
+                  {t("overview.addCoins")}
+                </Button>
+              </DialogTrigger>
+            </AddCoinsDialog>
+          </div>
+        </FadeUp>
+      </header>
 
       {/* PayOS Return State Banner */}
       <Suspense fallback={null}>
@@ -146,22 +169,25 @@ export function BillingOverview() {
         />
       </Suspense>
 
-      {/* Section 3: Unified Transaction History */}
-      <section aria-labelledby="transaction-history-heading">
-        <h2 id="transaction-history-heading" className="sr-only">
-          {t("overview.historyHeading")}
-        </h2>
-        <TransactionHistory
-          currentUserId={user.id}
-          data={transactionsQuery.data}
-          isLoading={transactionsQuery.isLoading}
-          isFetching={transactionsQuery.isFetching}
-          error={transactionsQuery.error}
-          page={page}
-          onPageChange={setPage}
-          onRefresh={() => void transactionsQuery.refetch()}
-        />
-      </section>
+      <TransactionHistory
+        currentUserId={user.id}
+        data={transactionsQuery.data}
+        isLoading={
+          transactionsQuery.isLoading || transactionsQuery.isPlaceholderData
+        }
+        isFetching={transactionsQuery.isFetching}
+        error={transactionsQuery.error}
+        page={transactionsQuery.data?.page ?? page}
+        onPageChange={setPage}
+        onRefresh={() => void transactionsQuery.refetch()}
+        exportAction={
+          <WalletCsvExport
+            key={user.id}
+            userId={user.id}
+            disabled={!transactionsQuery.data?.total}
+          />
+        }
+      />
     </div>
   );
 }

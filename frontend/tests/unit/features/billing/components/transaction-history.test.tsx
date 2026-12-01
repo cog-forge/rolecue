@@ -55,6 +55,14 @@ it("scopes filters and counts to the current page, preserving access to matching
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Next page" }));
   expect(props.onPageChange).toHaveBeenCalledWith(2);
+  const jump = screen.getByRole("spinbutton", { name: "Jump to page" });
+  const go = screen.getByRole("button", { name: "Go" });
+  fireEvent.change(jump, { target: { value: "3" } });
+  expect(go).toBeDisabled();
+  fireEvent.change(jump, { target: { value: "2" } });
+  fireEvent.click(go);
+  expect(props.onPageChange).toHaveBeenCalledTimes(2);
+  expect(props.onPageChange).toHaveBeenLastCalledWith(2);
   rerender(
     <TransactionHistory
       {...props}
@@ -169,6 +177,65 @@ describe("what each row says", () => {
     onPageChange: vi.fn(),
     onRefresh: vi.fn(),
   };
+
+  it("labels received and spent coins and filters out unposted transactions from both directions", () => {
+    renderWithIntl(
+      <TransactionHistory
+        {...base}
+        data={{
+          items: [
+            {
+              id: "refund",
+              to: "user",
+              amount: 10,
+              currency: "COIN",
+              status: "success",
+              description: "Refund",
+            },
+            {
+              id: "spend",
+              from: "user",
+              amount: 20,
+              currency: "COIN",
+              status: "success",
+              description: "Purchase",
+            },
+            {
+              id: "pending",
+              to: "user",
+              amount: 30,
+              currency: "COIN",
+              status: "pending",
+              payos_order_code: 123,
+            },
+          ],
+          total: 3,
+          page: 1,
+          page_size: 20,
+        }}
+      />,
+    );
+    const incoming = { name: "+10 Coins · Coins in" };
+    const outgoing = { name: "-20 Coins · Coins out" };
+    const pending = { name: "30 Coins when paid" };
+    expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
+    expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
+    expect(screen.getByRole("cell", pending)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins in" }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
+    expect(screen.queryByRole("cell", outgoing)).not.toBeInTheDocument();
+    expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins out" }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
+    expect(screen.queryByRole("cell", incoming)).not.toBeInTheDocument();
+    expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
+  });
 
   it("names ledger rows by what happened, without internal IDs", () => {
     renderWithIntl(

@@ -111,7 +111,9 @@ describe("BillingOverview in Vietnamese", () => {
       screen.getByRole("heading", { level: 1, name: "Lịch sử giao dịch" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Xu bạn đã mua, đã dùng và được hoàn lại."),
+      screen.getByText(
+        "Theo dõi các khoản nạp, chi tiêu, hoàn xu và giao dịch chợ avatar.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Thêm xu" })).toBeInTheDocument();
     await waitFor(() =>
@@ -139,8 +141,12 @@ describe("BillingOverview in Vietnamese", () => {
     expect(screen.getByText("Thành công")).toBeInTheDocument();
     expect(screen.getByText("Đang chờ")).toBeInTheDocument();
     expect(screen.getByText("Thất bại")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "+1.500 xu" })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "-25 xu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("cell", { name: "+1.500 xu · Xu vào" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("cell", { name: "25 xu đang chờ ghi nhận" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Hiển thị 3 trong 3 giao dịch trên trang này."),
     ).toBeInTheDocument();

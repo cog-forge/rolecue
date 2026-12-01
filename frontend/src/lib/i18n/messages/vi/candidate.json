@@ -1053,15 +1053,14 @@
       "adminAlertTitle": "Tài khoản quản trị viên không có ví cá nhân",
       "adminAlertBody": "Việc kiểm toán thanh toán và theo dõi doanh thu của nền tảng được thực hiện trong cổng Tài chính dành cho quản trị viên.",
       "title": "Lịch sử giao dịch",
-      "description": "Xu bạn đã mua, đã dùng và được hoàn lại.",
+      "description": "Theo dõi các khoản nạp, chi tiêu, hoàn xu và giao dịch chợ avatar.",
       "balanceGroup": "Số dư xu",
-      "balance": "Số dư",
-      "addCoins": "Thêm xu",
-      "historyHeading": "Lịch sử giao dịch"
+      "balance": "Số dư khả dụng",
+      "balanceUnavailable": "Chưa tải được",
+      "addCoins": "Thêm xu"
     },
     "transactions": {
-      "title": "Giao dịch của bạn",
-      "subtitle": "Mua xu, chi tiêu và hoàn xu tại một nơi.",
+      "title": "Giao dịch xu",
       "refreshAria": "Làm mới lịch sử giao dịch",
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
@@ -1069,6 +1068,8 @@
       "filterLabel": "Lọc giao dịch trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
+        "in": "Xu vào",
+        "out": "Xu ra",
         "topup": "Nạp xu (PayOS)",
         "spend": "Chi tiêu xu",
         "refund": "Hoàn xu",
@@ -1087,6 +1088,8 @@
       "emptyNone": "Bạn chưa có giao dịch xu nào. Hãy nạp xu ở trên để bắt đầu.",
       "emptyPage": "Không có giao dịch nào trên trang này. Hãy thử trang khác hoặc làm mới.",
       "emptyFiltered": {
+        "in": "Trang này chưa có khoản xu nào được cộng. Bạn có thể xem các trang khác.",
+        "out": "Trang này chưa có khoản xu nào bị trừ. Bạn có thể xem các trang khác.",
         "topup": "Không có giao dịch nạp xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "spend": "Không có giao dịch chi tiêu xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "refund": "Không có giao dịch hoàn xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
@@ -1096,21 +1099,32 @@
       "columns": {
         "transaction": "Giao dịch",
         "status": "Trạng thái",
-        "coins": "Xu"
+        "coins": "Biến động xu"
       },
       "fallbackDeposit": "Nạp xu",
       "fallbackRefund": "Hoàn xu",
       "fallbackSpend": "Chi tiêu xu",
       "order": "Đơn hàng #{code}",
       "noCoins": "Chưa cộng xu",
-      "coinsAria": "{coins} xu",
+      "noBalanceChange": "Số dư không đổi",
+      "coinsAria": "{coins} xu · {direction}",
       "coinsAriaWhenPaid": "{coins} xu khi đã thanh toán",
-      "coinsSr": " xu",
+      "coinsAriaPending": "{coins} xu đang chờ ghi nhận",
       "whenPaid": "khi đã thanh toán",
+      "notPosted": "Chưa ghi nhận",
       "showing": "Hiển thị {shown} trong {total} giao dịch trên trang này.",
-      "pagination": "Trang {page}/{totalPages} (tổng {total} giao dịch thuộc mọi loại)",
-      "previous": "Trang trước",
-      "next": "Trang sau",
+      "pagesLabel": "Các trang giao dịch",
+      "csv": {
+        "export": "Xuất CSV",
+        "exportAll": "Xuất CSV toàn bộ giao dịch",
+        "exporting": "Đang xuất…",
+        "error": "Không thể xuất giao dịch. Vui lòng thử lại.",
+        "date": "Ngày giờ (UTC)",
+        "type": "Loại giao dịch",
+        "direction": "Chiều giao dịch",
+        "postedCoins": "Xu đã ghi nhận",
+        "order": "Đơn PayOS"
+      },
       "trade": "Giao dịch chợ avatar",
       "tradeSpent": "Mua avatar · đã chi",
       "tradeReceived": "Bán avatar · đã nhận"

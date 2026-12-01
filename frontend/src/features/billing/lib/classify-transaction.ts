@@ -13,3 +13,11 @@ export function classifyTransaction(tx: Transaction, me: string) {
     return { kind: "refund" as const, positive: true };
   return { kind: "spend" as const, positive: incoming && !outgoing };
 }
+
+export function postedCoinDelta(tx: Transaction, userId: string) {
+  const fromUser = tx.from === userId;
+  const toUser = tx.to === userId;
+  if (tx.status !== "success" || tx.amount === 0 || fromUser === toUser)
+    return 0;
+  return (toUser ? 1 : -1) * Math.abs(tx.amount);
+}

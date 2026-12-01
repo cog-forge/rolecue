@@ -1053,15 +1053,14 @@
       "adminAlertTitle": "Administrator Accounts Do Not Have a Personal Wallet",
       "adminAlertBody": "Platform payment audits and revenue monitoring are governed under the Administrator Finance portal.",
       "title": "Transaction history",
-      "description": "Coins you bought, spent and got back.",
+      "description": "Track coin top-ups, spending, refunds and marketplace trades.",
       "balanceGroup": "Coin balance",
-      "balance": "Balance",
-      "addCoins": "Add coins",
-      "historyHeading": "Transaction History"
+      "balance": "Available balance",
+      "balanceUnavailable": "Unavailable",
+      "addCoins": "Add coins"
     },
     "transactions": {
-      "title": "Your transactions",
-      "subtitle": "Purchases, spending, and refunds in one place.",
+      "title": "Coin activity",
       "refreshAria": "Refresh transaction history",
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
@@ -1069,6 +1068,8 @@
       "filterLabel": "Filter transactions on this page",
       "tabs": {
         "all": "All Transactions",
+        "in": "Coins in",
+        "out": "Coins out",
         "topup": "Top-ups (PayOS)",
         "spend": "Coin Spending",
         "refund": "Refunds",
@@ -1087,6 +1088,8 @@
       "emptyNone": "You haven't made any coin transactions yet. Top up coins above to get started.",
       "emptyPage": "No transactions on this page. Try another page or refresh.",
       "emptyFiltered": {
+        "in": "No incoming coins posted on this page. Check another page for more transactions.",
+        "out": "No outgoing coins posted on this page. Check another page for more transactions.",
         "topup": "No topup transactions on this page. Other pages may contain matching transactions.",
         "spend": "No spend transactions on this page. Other pages may contain matching transactions.",
         "refund": "No refund transactions on this page. Other pages may contain matching transactions.",
@@ -1096,21 +1099,32 @@
       "columns": {
         "transaction": "Transaction",
         "status": "Status",
-        "coins": "Coins"
+        "coins": "Coin movement"
       },
       "fallbackDeposit": "Coin Deposit",
       "fallbackRefund": "Coin Refund",
       "fallbackSpend": "Coin Spending",
       "order": "Order #{code}",
       "noCoins": "No coins added",
-      "coinsAria": "{coins} Coins",
+      "noBalanceChange": "No balance change",
+      "coinsAria": "{coins} Coins · {direction}",
       "coinsAriaWhenPaid": "{coins} Coins when paid",
-      "coinsSr": " Coins",
+      "coinsAriaPending": "{coins} Coins pending",
       "whenPaid": "when paid",
+      "notPosted": "Not posted",
       "showing": "Showing {shown} of {total} transactions on this page.",
-      "pagination": "Showing page {page} of {totalPages} ({total} transactions across all types)",
-      "previous": "Previous page",
-      "next": "Next page",
+      "pagesLabel": "Transaction pages",
+      "csv": {
+        "export": "Export CSV",
+        "exportAll": "Export CSV for all transactions",
+        "exporting": "Exporting…",
+        "error": "Could not export transactions. Try again.",
+        "date": "Date (UTC)",
+        "type": "Type",
+        "direction": "Direction",
+        "postedCoins": "Posted coins",
+        "order": "PayOS order"
+      },
       "trade": "Trade",
       "tradeSpent": "Marketplace purchase · spent",
       "tradeReceived": "Marketplace sale · received"
