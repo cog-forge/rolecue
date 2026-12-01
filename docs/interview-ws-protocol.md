@@ -100,14 +100,17 @@ The server announces each state change with a `state` message, before any conten
 | (close 4001 / 4003 / 4000) | Not recoverable by reconnecting. | `TERMINATED_EARLY` / `FATAL_ERROR` |
 
 ```
-connect ─► session.sync(interviewer_speaking) ─► interviewer.turn
+connect ─► session.sync(interviewer_speaking, position 0) ─► interviewer.turn (kind greeting)
+        ─► client: turn.played ─► state(listening, position 0)
+        ─► client: ready ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn (position 1)
         ─► client: turn.played ─► state(listening)
         ─► client: answer.audio … final ─► state(processing) ─► answer.accepted
         ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn   (next position)
         … last answer ─► state(transitioning) ─► state(completed) ─► session.completed ─► close 1000
 ```
 
-The next position is a core question or a follow-up (`kind`); the flow is the same for both. While
+A session with a stored answer skips the greeting lines (§4.3). The next position is a core question or
+a follow-up (`kind`); the flow is the same for both. While
 `transitioning`, the server may decide a follow-up (§4.2), which is bounded by
 `INTERVIEW_FOLLOW_UP_TIMEOUT`.
 
@@ -162,9 +165,9 @@ and at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups after each of them.
 
 | Field | Meaning |
 |---|---|
-| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups. Answers and `turn.played` name it. It is the number of stored answers plus one, so a follow-up that was dropped (§4.2) gives its position to the next core question: identify a turn by `position`, `kind` and `question_number` together. |
-| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. |
-| `kind` | `core` or `follow_up`. |
+| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3). Answers and `turn.played` name it. It is the number of stored answers plus one, so a follow-up that was dropped (§4.2) gives its position to the next core question: identify a turn by `position`, `kind` and `question_number` together. |
+| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting has 0. |
+| `kind` | `greeting`, `core` or `follow_up`. |
 | `question_count` | The number of core questions. Follow-ups never change it. |
 | `answered_count` | The number of stored answers, follow-ups included, which is also the last answered position. Use it for the idempotency rules, not for progress. |
 
@@ -174,7 +177,8 @@ Without follow-ups (`INTERVIEW_FOLLOW_UP_LIMIT=0`, or none decided), `position` 
 and every turn is `core`, exactly as before KAN-56.
 
 Example with follow-ups: core 1 (`position` 1, `question_number` 1), follow-up (2, 1), core 2 (3, 2),
-core 3 (4, 3), follow-up (5, 3).
+core 3 (4, 3), follow-up (5, 3). While the greeting is open, show "Introduction" instead of a question
+number.
 
 ### 4.2 Follow-ups
 
@@ -200,6 +204,25 @@ before it delivers the next core question:
 - The decider may attach up to 4 performance cues to its question (word index plus an emotion or a
   gesture from the bounded vocabulary, KAN-250). Anything outside the vocabulary, past the question's
   words or duplicated drops the whole list; the question is still asked, with rule-based cues.
+
+### 4.3 Opening greeting
+
+A session with no stored answer opens with the interviewer's greeting, so the Candidate is not asked a
+question the moment the room opens (UX feedback 2026-12-01):
+
+- It is an `interviewer.turn` with `kind: greeting`, `position: 0`, `question_number: 0`, spoken and cued
+  like any turn (`friendly` + `greet`). Its text is a fixed English template: the avatar's name, the role
+  profile or job posting title, the company for recruitment, and the number of core questions. Missing
+  parts are left out.
+- It takes no answer: `answer.text` or `answer.audio` for position 0 is `INVALID_STATE`. It is never
+  stored, never scored and never counted in `question_count` or `answered_count`.
+- `turn.played` for position 0 moves to `listening` as usual. The first core question follows only after
+  the client sends `ready` (§5), which is also accepted while the greeting still plays, to skip it.
+- The server remembers the `ready` for the session's stream (§6, 30 minutes after the last socket). A
+  reconnect before `ready` greets again; after `ready` it goes straight to the question. A stream that
+  expired, or an API restart, before the first answer greets again.
+- The first core question is delivered (and its `asked_at` set) when the greeting is, so the abandonment
+  timeout (§3.1) runs while the Candidate has not said they are ready.
 
 ### `session.sync`
 First message of every connection.
@@ -239,7 +262,7 @@ same text, because the text is frozen when it is first delivered.
 }
 ```
 
-- `kind`: `core` or `follow_up` (§4.1). A follow-up is spoken like a core turn: the same voice, visemes,
+- `kind`: `greeting` (§4.3), `core` or `follow_up` (§4.1). A follow-up is spoken like a core turn: the same voice, visemes,
   blend shapes and synthesis cache.
 - `question_number`: the core question this turn belongs to; show progress with it (§4.1).
 - `audio`: `null` when `audio_status` is not `ready`.
@@ -276,8 +299,8 @@ same text, because the text is frozen when it is first delivered.
     entry of `words`; without word timings it estimates the offset from the speaking rate. They are a
     function of the turn's frozen text, its `kind` and `position` and the synthesized timings, so a
     reconnect re-sends the same cues with the same turn.
-  - Core questions get rule-based cues (no model call): the first turn greets (`friendly` + `greet`);
-    a later turn opens with `encouraging` + `nod` and turns `curious` (or `neutral` for a statement) at
+  - The greeting (§4.3) is `friendly` + `greet`. Core questions get rule-based cues (no model call): the
+    first turn greets (`friendly` + `greet`) unless the greeting already did; any other turn opens with `encouraging` + `nod` and turns `curious` (or `neutral` for a statement) at
     the question; a question of 18 words or more adds `explain_hand`. A follow-up carries the cues its
     decider proposed, validated against the vocabulary, or `curious` + `lean_in`.
   - Empty when the turn has no audio (`audio_status` other than `ready`): the line is shown idle and
@@ -318,7 +341,7 @@ a `session.sync` in state `completed` when the session ended outside the socket 
 | Code | Retryable | Fatal | When |
 |---|---|---|---|
 | `PROTOCOL_ERROR` | no | after 8 | Malformed JSON, unknown type or field, bad `v` or `id`, binary frame. The 8th closes with `4000`. |
-| `INVALID_STATE` | no | no | A command not allowed now, such as an answer while `interviewer_speaking`. |
+| `INVALID_STATE` | no | no | A command not allowed now, such as an answer while `interviewer_speaking` or an answer to the greeting. |
 | `INTERVIEW_TURN_CONFLICT` | no | no | An answer for a later position than the current one. Followed by a fresh `session.sync`. |
 | `AUDIO_FORMAT_UNSUPPORTED` | yes | no | Unknown `mime_type`, or bytes that do not match it. |
 | `AUDIO_TOO_LARGE` | yes | no | The answer exceeds the audio limits (§6). |
@@ -365,6 +388,13 @@ version without changing turn semantics.
 ### `answer.text`
 `{ "position": 4, "text": "…" }`. A typed answer (accessibility fallback, or no microphone). Same rules as
 `answer.audio`, without STT. 1 to 8000 characters after trimming.
+
+### `ready`
+`{}`, with an `id`. The Candidate is ready for the first question: it ends the opening greeting (§4.3),
+in `interviewer_speaking` (skipping the rest of it) or in `listening`. The server answers with
+`state(transitioning)` (`reply_to` the id), then the first core question. Without an open greeting (a
+double click, a `ready` that crossed the first question) it is acknowledged with `ack` `duplicate: true`
+and changes nothing. Any data is a `PROTOCOL_ERROR`.
 
 ### `ping`
 `{}`. The server answers `pong` with `reply_to`. Optional: the server also sends WebSocket ping frames,
@@ -417,6 +447,8 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 - An answer whose last chunk reached the server is stored even if the socket drops during `processing`;
   the reconnect then starts at the next question.
 - A partial recording (no `final` chunk) is discarded; the reconnect asks the same question again.
+- Before `ready`, a reconnect re-sends the greeting (§4.3); a client that already played it sends
+  `turn.played` right away and keeps offering `ready`.
 - After reconnecting, the server re-sends the current core `interviewer.turn` in `interviewer_speaking`.
   A client that already played that turn (same `position`, `kind` and `question_number`) may send
   `turn.played` right away.
