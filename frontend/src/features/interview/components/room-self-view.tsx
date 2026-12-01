@@ -22,7 +22,7 @@ export const RoomSelfView = memo(function RoomSelfView({
   return (
     <aside
       aria-label="Your camera"
-      className={`absolute top-20 right-3 z-20 aspect-video w-32 overflow-visible rounded-2xl border border-white/20 bg-neutral-900/70 text-white shadow-2xl backdrop-blur-xl md:top-auto md:right-6 md:bottom-32 md:w-64 ${hideOnMobile ? "max-md:hidden" : ""}`}
+      className={`absolute top-3 right-3 z-20 aspect-video w-28 rounded-2xl border border-white/15 bg-neutral-900/90 text-white sm:w-36 lg:relative lg:inset-auto lg:mt-auto lg:w-full lg:shrink-0 lg:bg-neutral-900 ${hideOnMobile ? "max-lg:hidden" : ""}`}
     >
       {camera.stream ? (
         <video
@@ -34,7 +34,7 @@ export const RoomSelfView = memo(function RoomSelfView({
           className="size-full -scale-x-100 rounded-[inherit] object-cover"
         />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-2 px-3 pb-5 text-center">
+        <div className="flex size-full flex-col items-center justify-center gap-1 px-3 text-center lg:gap-2 lg:pb-5">
           <span aria-hidden>
             {camera.status === "requesting" ? (
               <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
@@ -51,7 +51,9 @@ export const RoomSelfView = memo(function RoomSelfView({
           </p>
         </div>
       )}
-      <span className="absolute bottom-2 left-3 rounded-md bg-black/40 px-2 py-0.5 text-[10px] backdrop-blur-md md:bottom-3 md:text-xs">
+      <span
+        className={`absolute bottom-2 left-3 rounded-md bg-black/55 px-2 py-0.5 text-[10px] lg:bottom-3 lg:text-xs ${camera.stream ? "" : "max-lg:hidden"}`}
+      >
         You
       </span>
     </aside>

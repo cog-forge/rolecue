@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import type { AvatarPerformance } from "@/components/avatar-viewer/avatar-director";
@@ -207,12 +208,17 @@ it("refetches metadata only when Retry interviewer is requested", async () => {
   await waitFor(() => expect(screen.getByText("Practice room")).toBeVisible());
   expect(mocks.post).not.toHaveBeenCalled();
 });
-it("shows the question as a caption, reports turn.played and takes a typed answer with its practice transcript", async () => {
+it("shows the question once in the transcript and sends an answer from the toolbar editor", async () => {
   mount();
   const socket = await connected();
   serve(socket, "session.sync", syncData());
   serve(socket, "interviewer.turn", textTurn(1, { text: "Why Go?" }));
-  expect(screen.getAllByText("Why Go?")).toHaveLength(2);
+  expect(screen.getAllByText("Why Go?")).toHaveLength(1);
+  expect(
+    within(screen.getByRole("region", { name: "Live transcript" })).getByText(
+      "Why Go?",
+    ),
+  ).toBeVisible();
   expect(screen.getByText("Question 1 of 3")).toBeVisible();
   expect(sent(socket, "turn.played")).toEqual([
     expect.objectContaining({ data: { position: 1 } }),
@@ -220,7 +226,11 @@ it("shows the question as a caption, reports turn.played and takes a typed answe
   serve(socket, "state", { state: "listening", position: 1 });
   const room = screen.getByRole("region", { name: "Interview room" });
   expect(room).toHaveAttribute("data-performance-state", "listening");
-  fireEvent.click(await screen.findByRole("button", { name: "Type instead" }));
+  const toolbar = screen.getByRole("toolbar", { name: "Interview controls" });
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  fireEvent.click(
+    within(toolbar).getByRole("button", { name: "Type instead" }),
+  );
   const send = screen.getByRole("button", { name: "Send answer" });
   expect(send).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Your answer"), {
@@ -300,7 +310,7 @@ it("reconnects after a dropped socket without replaying a played turn", async ()
   expect(
     screen.queryByText("Connection lost. Reconnecting…"),
   ).not.toBeInTheDocument();
-  expect(screen.getAllByText("Question 1?")).toHaveLength(2);
+  expect(screen.getAllByText("Question 1?")).toHaveLength(1);
 });
 it("stops for a superseded socket and reconnects only on request", async () => {
   mount();

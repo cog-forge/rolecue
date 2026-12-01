@@ -225,6 +225,8 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
   { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
   { width: 390, height: 844 },
   { width: 390, height: 667 },
 ]) {
@@ -246,28 +248,49 @@ for (const viewport of [
       .boundingBox();
     expect(dock!.x).toBeGreaterThanOrEqual(0);
     expect(dock!.x + dock!.width).toBeLessThanOrEqual(viewport.width);
-    await page.getByRole("button", { name: "Audio settings" }).click();
+    const audioSettings = page.getByRole("button", { name: "Audio settings" });
+    await audioSettings.press("Enter");
     const settings = page.getByRole("dialog", { name: "Audio settings" });
     await expect(settings).toBeVisible();
     const bounds = await settings.boundingBox();
     expect(bounds!.x).toBeGreaterThanOrEqual(0);
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+    await page.keyboard.press("Escape");
+    await expect(settings).toBeHidden();
+    await expect(audioSettings).toBeFocused();
     await page.screenshot({
       path: `test-results/voice-room-${viewport.width}-${viewport.height}.png`,
       animations: "disabled",
       fullPage: true,
     });
-    await page.keyboard.press("Escape");
-    if (viewport.width < 768) {
-      await page.getByRole("button", { name: "Expand transcript" }).click();
-      await page.getByRole("button", { name: "Reduce transcript" }).click();
+    if (viewport.width < 1024) {
+      await page
+        .getByRole("button", { name: "Expand transcript" })
+        .press("Enter");
+      await page
+        .getByRole("button", { name: "Reduce transcript" })
+        .press("Enter");
       await expect(
         page.getByRole("button", { name: "Expand transcript" }),
       ).toBeVisible();
     }
-    await expect(
-      page.getByRole("region", { name: "Live transcript" }),
-    ).toBeVisible();
+    const transcript = page.getByRole("region", { name: "Live transcript" });
+    await expect(transcript).toBeVisible();
+    if (viewport.width >= 1024) {
+      const panel = (await transcript.boundingBox())!;
+      const camera = (await page
+        .getByRole("complementary", { name: "Your camera" })
+        .boundingBox())!;
+      expect(panel.x).toBeGreaterThan(dock!.x + dock!.width);
+      expect(panel.y + panel.height).toBeLessThan(camera.y);
+      expect(Math.abs(panel.width - camera.width)).toBeLessThanOrEqual(2);
+    } else {
+      const panel = (await transcript.boundingBox())!;
+      const answer = (await page
+        .getByRole("button", { name: "Type instead" })
+        .boundingBox())!;
+      expect(panel.y + panel.height).toBeLessThan(answer.y);
+    }
   });
 }
 
@@ -306,6 +329,27 @@ test("camera is opt-in, shows a real local video preview, and stops on off or Le
   expect(await page.evaluate(() => window.kan53MediaRequests)).toEqual([
     { audio: false, video: { facingMode: "user" } },
   ]);
+  const preview = page.getByLabel("Your camera preview");
+  const video = await preview.elementHandle();
+  await page.getByRole("button", { name: "Hide transcript" }).click();
+  await expect(
+    page.getByRole("region", { name: "Live transcript" }),
+  ).toBeHidden();
+  await expect(preview).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Show transcript" }).press("Enter");
+  await expect(preview).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect(
+    await video!.evaluate((element) => {
+      const stream = (element as HTMLVideoElement).srcObject as MediaStream;
+      return (
+        element.isConnected &&
+        stream.getVideoTracks()[0] === window.kan53CameraTracks?.[0] &&
+        window.kan53MediaRequests?.length === 1
+      );
+    }),
+  ).toBe(true);
   await page.screenshot({
     path: "test-results/interview-camera-preview.png",
     fullPage: true,

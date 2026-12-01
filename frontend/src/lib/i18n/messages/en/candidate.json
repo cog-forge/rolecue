@@ -457,7 +457,6 @@
     "progress": "Question {position} of {count}",
     "greeting": {
       "label": "Introduction",
-      "hint": "Take a moment to settle in. The first question starts when you're ready.",
       "ready": "I'm ready"
     },
     "followUp": {
@@ -499,7 +498,6 @@
       "blocked": "Your browser paused the interviewer's audio.",
       "play": "Play question"
     },
-    "caption": "Interviewer's question",
     "answer": {
       "yourTurn": "Your turn to answer",
       "startVoice": "Answer by voice",
@@ -508,6 +506,7 @@
       "timeLeft": "{time} left",
       "timerLabel": "Time left to answer",
       "typeInstead": "Type instead",
+      "closeEditor": "Close answer editor",
       "textLabel": "Your answer",
       "textPlaceholder": "Type your answer…",
       "textHint": "{count} / {max} characters",
@@ -518,8 +517,7 @@
       "resend": "Send again",
       "timeLimit": "Time's up. Your answer was sent.",
       "recorderUnsupported": "This browser can't record audio. Type your answer instead.",
-      "recorderFailed": "Recording stopped unexpectedly. Try again, or type your answer.",
-      "micNeeded": "Turn on your microphone to answer by voice, or type your answer."
+      "recorderFailed": "Recording stopped unexpectedly. Try again, or type your answer."
     },
     "issue": {
       "STT_NO_SPEECH": "We didn't catch any speech. Please answer again.",

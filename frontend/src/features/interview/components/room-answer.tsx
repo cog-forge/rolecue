@@ -1,8 +1,22 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Keyboard, Mic, Play, RotateCcw, Send, Square } from "lucide-react";
+import {
+  AudioLines,
+  Keyboard,
+  Mic,
+  Play,
+  RotateCcw,
+  Send,
+  Square,
+} from "lucide-react";
+import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
@@ -16,7 +30,7 @@ import {
   MAX_ANSWER_DURATION_MS,
   MAX_ANSWER_TEXT_LENGTH,
 } from "../transport/protocol";
-import { roomGlass } from "./room-control-button";
+import { RoomControlButton, roomGlass } from "./room-control-button";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
 type IssueKey =
@@ -81,20 +95,17 @@ export function RoomAnswer({
 function GreetingReady({ session }: { session: InterviewSession }) {
   const t = useTranslations("candidate.interviewRoom.greeting");
   return (
-    <section
-      aria-label={t("label")}
-      className={`w-full space-y-3 rounded-[22px] p-3 text-sm ${roomGlass}`}
-    >
-      <p className="px-1 text-xs leading-relaxed text-white/85">{t("hint")}</p>
+    <Toolbar.Button asChild>
       <Button
         type="button"
+        className="h-11 rounded-xl"
         data-testid="greeting-ready"
         onClick={() => session.ready()}
       >
         <Play aria-hidden />
         {t("ready")}
       </Button>
-    </section>
+    </Toolbar.Button>
   );
 }
 
@@ -180,9 +191,10 @@ function AnswerTurn({
       recorder.start(mic.stream);
     }
   }
-  function typeInstead() {
-    recorder.cancel();
-    onTypingChange(true);
+  function changeEditor(open: boolean) {
+    if (open) recorder.cancel();
+    else armed.current = false;
+    onTypingChange(open);
   }
   function sendText() {
     if (session.submitText(draft)) setDraft("");
@@ -208,125 +220,131 @@ function AnswerTurn({
               ? t("answer.recorderUnsupported")
               : recorded.error === "failed"
                 ? t("answer.recorderFailed")
-                : listening && !typing && !recording && !micReady
-                  ? t("answer.micNeeded")
-                  : null;
+                : null;
   const remaining = MAX_ANSWER_DURATION_MS - recorded.elapsedMs;
   const trimmed = draft.trim();
 
   return (
-    <section
-      aria-label={t("answer.yourTurn")}
-      className={`w-full space-y-3 rounded-[22px] p-3 text-sm ${roomGlass}`}
-    >
+    <>
       {listening && !view.sending && (
-        <p className="px-1 text-xs font-medium text-white/80">
+        <p
+          role="status"
+          className="sr-only xl:not-sr-only xl:text-xs xl:text-white/75"
+        >
           {t("answer.yourTurn")}
         </p>
       )}
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
+        {view.canResend && (
+          <RoomControlButton
+            icon={RotateCcw}
+            label={t("answer.resend")}
+            onClick={() => session.resend()}
+          />
+        )}
+        {recording && !typing ? (
+          <>
+            <span className="sr-only">{t("answer.recording")}</span>
+            <span
+              role="timer"
+              aria-label={t("answer.timerLabel")}
+              className="flex h-8 items-center gap-1.5 rounded-full bg-red-500/20 px-2 text-xs font-medium text-white tabular-nums"
+            >
+              <span
+                aria-hidden
+                className="size-1.5 rounded-full bg-red-400 motion-safe:animate-pulse"
+              />
+              {t("answer.timeLeft", { time: formatCountdown(remaining) })}
+            </span>
+            <Toolbar.Button asChild>
+              <Button
+                type="button"
+                className="h-11 min-w-11 rounded-xl"
+                onClick={() => recorder.finish()}
+              >
+                <Square aria-hidden />
+                <span className="max-lg:sr-only">{t("answer.done")}</span>
+              </Button>
+            </Toolbar.Button>
+          </>
+        ) : (
+          !typing && (
+            <RoomControlButton
+              icon={AudioLines}
+              label={t("answer.startVoice")}
+              disabled={!answerable || mic.requestPending}
+              onClick={answerByVoice}
+            />
+          )
+        )}
+        <Popover open={typing} onOpenChange={changeEditor}>
+          <PopoverTrigger asChild>
+            <RoomControlButton
+              icon={Keyboard}
+              label={t(typing ? "answer.closeEditor" : "answer.typeInstead")}
+              aria-pressed={typing}
+            />
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label={t("answer.typeInstead")}
+            side="top"
+            sideOffset={12}
+            collisionPadding={12}
+            className={`max-h-(--radix-popover-content-available-height) w-[min(26rem,calc(100vw-24px))] overflow-y-auto rounded-2xl motion-reduce:animate-none! ${roomGlass}`}
+          >
+            <form
+              className="space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sendText();
+              }}
+            >
+              <label htmlFor={textId} className="sr-only">
+                {t("answer.textLabel")}
+              </label>
+              <Textarea
+                id={textId}
+                value={draft}
+                maxLength={MAX_ANSWER_TEXT_LENGTH}
+                placeholder={t("answer.textPlaceholder")}
+                onChange={(event) => setDraft(event.target.value)}
+                className="max-h-40 min-h-20 border-white/15 bg-neutral-950/40 text-white placeholder:text-white/45"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-white/55 tabular-nums">
+                  {t("answer.textHint", {
+                    count: draft.length,
+                    max: MAX_ANSWER_TEXT_LENGTH,
+                  })}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={answerByVoice}
+                    className="text-white hover:bg-white/10 hover:text-white"
+                  >
+                    <Mic aria-hidden />
+                    {t("answer.startVoice")}
+                  </Button>
+                  <Button type="submit" disabled={!answerable || !trimmed}>
+                    <Send aria-hidden />
+                    {t("answer.send")}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </PopoverContent>
+        </Popover>
+      </div>
       {status && (
         <p
           role={view.issue || notice || recorded.error ? "alert" : "status"}
-          className="px-1 text-xs leading-relaxed text-white/85"
+          className="basis-full px-2 pb-1 text-center text-xs leading-relaxed text-white/85"
         >
           {status}
         </p>
       )}
-      {view.canResend && (
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => session.resend()}
-        >
-          <RotateCcw aria-hidden />
-          {t("answer.resend")}
-        </Button>
-      )}
-      {typing ? (
-        <form
-          className="space-y-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            sendText();
-          }}
-        >
-          <label htmlFor={textId} className="sr-only">
-            {t("answer.textLabel")}
-          </label>
-          <Textarea
-            id={textId}
-            value={draft}
-            maxLength={MAX_ANSWER_TEXT_LENGTH}
-            placeholder={t("answer.textPlaceholder")}
-            onChange={(event) => setDraft(event.target.value)}
-            className="max-h-40 min-h-20 border-white/15 bg-neutral-950/40 text-white placeholder:text-white/45"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-white/55 tabular-nums">
-              {t("answer.textHint", {
-                count: draft.length,
-                max: MAX_ANSWER_TEXT_LENGTH,
-              })}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={answerByVoice}
-                className="text-white hover:bg-white/10 hover:text-white"
-              >
-                <Mic aria-hidden />
-                {t("answer.startVoice")}
-              </Button>
-              <Button type="submit" disabled={!answerable || !trimmed}>
-                <Send aria-hidden />
-                {t("answer.send")}
-              </Button>
-            </div>
-          </div>
-        </form>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {recording ? (
-            <>
-              <span className="sr-only">{t("answer.recording")}</span>
-              <span
-                role="timer"
-                aria-label={t("answer.timerLabel")}
-                className="flex h-9 items-center gap-2 rounded-full bg-red-500/20 px-3 text-xs font-medium text-white tabular-nums"
-              >
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full bg-red-400 motion-safe:animate-pulse"
-                />
-                {t("answer.timeLeft", { time: formatCountdown(remaining) })}
-              </span>
-              <Button type="button" onClick={() => recorder.finish()}>
-                <Square aria-hidden />
-                {t("answer.done")}
-              </Button>
-            </>
-          ) : (
-            <Button
-              type="button"
-              disabled={!answerable || mic.requestPending}
-              onClick={answerByVoice}
-            >
-              <Mic aria-hidden />
-              {t("answer.startVoice")}
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={typeInstead}
-            className="text-white hover:bg-white/10 hover:text-white"
-          >
-            <Keyboard aria-hidden />
-            {t("answer.typeInstead")}
-          </Button>
-        </div>
-      )}
-    </section>
+    </>
   );
 }

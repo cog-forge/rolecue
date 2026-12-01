@@ -70,7 +70,7 @@ export function RoomTranscript({
   };
   return (
     <>
-      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-5 py-4">
+      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-1 lg:px-5 lg:py-4">
         <span className="flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/5">
           <MessageSquare
             aria-hidden
@@ -90,14 +90,14 @@ export function RoomTranscript({
           aria-label={expanded ? t("reduce") : t("expand")}
           aria-expanded={expanded}
           onClick={onExpand}
-          className="size-11 rounded-full text-white/75 hover:bg-white/10 hover:text-white md:hidden"
+          className="size-11 rounded-full text-white/75 hover:bg-white/10 hover:text-white lg:hidden"
         >
           {expanded ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
         </Button>
       </header>
       <MessageScroller
         aria-label={t("title")}
-        className="h-auto min-h-0 flex-1 [--foreground:#fafafa] [--muted-foreground:#d4d4d8]"
+        className={`h-auto min-h-0 flex-1 [--foreground:#fafafa] [--muted-foreground:#d4d4d8] ${expanded ? "" : "max-lg:[&_[data-slot=message-scroller-viewport]]:py-2"}`}
         messages={messages}
         renderMessage={renderMessage}
         emptyState={
@@ -106,7 +106,9 @@ export function RoomTranscript({
           </p>
         }
       />
-      <footer className="shrink-0 border-t border-white/10 px-5 py-3 text-[11px] leading-relaxed text-white/65">
+      <footer
+        className={`shrink-0 border-t border-white/10 px-5 py-3 text-[11px] leading-relaxed text-white/65 ${expanded ? "" : "max-lg:hidden"}`}
+      >
         {recruitment ? t("footerRecruitment") : t("footer")}
       </footer>
     </>

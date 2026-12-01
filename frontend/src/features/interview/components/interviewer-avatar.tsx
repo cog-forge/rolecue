@@ -27,7 +27,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal,
   onReadyChange,
   backgroundSrc,
-  horizontalOffset,
   environment,
   onEnvironmentStatusChange,
 }: {
@@ -40,7 +39,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal: number;
   onReadyChange: (ready: boolean) => void;
   backgroundSrc: string;
-  horizontalOffset: number;
   environment?: EnvironmentScene;
   onEnvironmentStatusChange: (status: EnvironmentStatus) => void;
 }) {
@@ -113,7 +111,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
       backgroundSrc={backgroundSrc}
       environment={environment}
       onEnvironmentStatusChange={onEnvironmentStatusChange}
-      horizontalOffset={horizontalOffset}
       presentation="interview"
       cameraView={cameraView}
       atmosphere={atmosphere}

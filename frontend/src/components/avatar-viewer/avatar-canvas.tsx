@@ -38,7 +38,6 @@ export default function AvatarCanvas({
   presentation = "preview",
   cameraView = "conversation",
   atmosphere = "warm",
-  horizontalOffset = 0,
   environment,
   onEnvironmentStatus,
 }: {
@@ -48,7 +47,6 @@ export default function AvatarCanvas({
   presentation?: "preview" | "interview";
   cameraView?: "conversation" | "close";
   atmosphere?: "warm" | "daylight" | "evening";
-  horizontalOffset?: number;
   resetSignal: number;
   onStatus: (status: CanvasStatus) => void;
   /** A photographic room to stand the interviewer in; the backdrop behind the canvas shows until it's ready. */
@@ -157,7 +155,6 @@ export default function AvatarCanvas({
           vrm={vrm}
           resetSignal={resetSignal}
           immersive={presentation === "interview"}
-          horizontalOffset={horizontalOffset}
           close={cameraView === "close"}
         />
       )}
@@ -190,7 +187,6 @@ function Scene({
   resetSignal,
   immersive,
   close,
-  horizontalOffset,
 }: {
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
@@ -199,7 +195,6 @@ function Scene({
   resetSignal: number;
   immersive: boolean;
   close: boolean;
-  horizontalOffset: number;
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((state) => state.camera);
@@ -220,10 +215,9 @@ function Scene({
     const framing = interviewFraming(
       size,
       frame.floor,
-      viewport.width,
+      window.innerWidth,
       viewport.height,
       close,
-      horizontalOffset,
     );
     const focus = immersive
       ? new Vector3(target.x, framing.targetY, target.z)
@@ -238,7 +232,7 @@ function Scene({
         camera.setViewOffset(
           viewport.width,
           viewport.height,
-          framing.offsetX,
+          0,
           framing.offsetY,
           viewport.width,
           viewport.height,
@@ -261,7 +255,6 @@ function Scene({
     close,
     viewport.width,
     viewport.height,
-    horizontalOffset,
   ]);
 
   useEffect(() => {

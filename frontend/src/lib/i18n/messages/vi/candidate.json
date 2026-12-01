@@ -457,7 +457,6 @@
     "progress": "Câu {position}/{count}",
     "greeting": {
       "label": "Giới thiệu",
-      "hint": "Cứ thoải mái chuẩn bị. Câu hỏi đầu tiên chỉ bắt đầu khi bạn sẵn sàng.",
       "ready": "Tôi đã sẵn sàng"
     },
     "followUp": {
@@ -499,7 +498,6 @@
       "blocked": "Trình duyệt đã chặn âm thanh của người phỏng vấn.",
       "play": "Phát câu hỏi"
     },
-    "caption": "Câu hỏi của người phỏng vấn",
     "answer": {
       "yourTurn": "Đến lượt bạn trả lời",
       "startVoice": "Trả lời bằng giọng nói",
@@ -508,6 +506,7 @@
       "timeLeft": "Còn {time}",
       "timerLabel": "Thời gian trả lời còn lại",
       "typeInstead": "Nhập câu trả lời",
+      "closeEditor": "Đóng ô nhập câu trả lời",
       "textLabel": "Câu trả lời của bạn",
       "textPlaceholder": "Nhập câu trả lời…",
       "textHint": "{count}/{max} ký tự",
@@ -518,8 +517,7 @@
       "resend": "Gửi lại",
       "timeLimit": "Đã hết giờ. Câu trả lời của bạn đã được gửi.",
       "recorderUnsupported": "Trình duyệt này không ghi âm được. Hãy nhập câu trả lời.",
-      "recorderFailed": "Ghi âm bị dừng đột ngột. Hãy thử lại, hoặc nhập câu trả lời.",
-      "micNeeded": "Hãy bật micro để trả lời bằng giọng nói, hoặc nhập câu trả lời."
+      "recorderFailed": "Ghi âm bị dừng đột ngột. Hãy thử lại, hoặc nhập câu trả lời."
     },
     "issue": {
       "STT_NO_SPEECH": "Chưa nghe được giọng nói của bạn. Hãy trả lời lại.",

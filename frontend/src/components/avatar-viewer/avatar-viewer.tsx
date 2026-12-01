@@ -61,7 +61,6 @@ export function AvatarViewer({
   viewResetSignal = 0,
   onReadyChange,
   backgroundSrc,
-  horizontalOffset = 0,
   environment,
   onEnvironmentStatusChange,
 }: {
@@ -80,7 +79,6 @@ export function AvatarViewer({
   onReadyChange?: (ready: boolean) => void;
   /** Still image of the room; it stays on screen while a 3D `environment` loads or if it can't. */
   backgroundSrc?: string;
-  horizontalOffset?: number;
   /** A photographic 3D room around the interviewer (interview presentation). */
   environment?: EnvironmentScene;
   onEnvironmentStatusChange?: (status: EnvironmentStatus) => void;
@@ -237,7 +235,6 @@ export function AvatarViewer({
                   presentation={presentation}
                   cameraView={cameraView}
                   atmosphere={atmosphere}
-                  horizontalOffset={horizontalOffset}
                   onStatus={handleStatus}
                   environment={sceneEnabled ? environment : undefined}
                   onEnvironmentStatus={handleEnvironmentStatus}
@@ -251,7 +248,7 @@ export function AvatarViewer({
               className={cn(
                 "absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm",
                 immersive
-                  ? "pointer-events-none bg-black/10 pb-[50dvh] text-white drop-shadow-lg md:pb-0 md:pl-96"
+                  ? "pointer-events-none bg-black/10 text-white drop-shadow-lg"
                   : "bg-background/90 text-muted-foreground",
               )}
             >
@@ -297,7 +294,7 @@ function FallbackCard({
       className={cn(
         "absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center",
         immersive
-          ? "bg-black/15 pb-[50dvh] text-white md:pb-0 md:pl-[420px]"
+          ? "bg-black/25 text-white max-lg:gap-2 max-lg:p-3"
           : "bg-background/90",
       )}
     >
