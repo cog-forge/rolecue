@@ -852,13 +852,21 @@
       "upcoming": ", upcoming"
     },
     "library": {
-      "eyebrow": "Your practice context",
       "heading": "Role Profiles",
-      "description": "Keep your Role Profiles, review their requirements, and pick up where you left off. Your Role Profiles stay private.",
+      "description": "Save job descriptions, review their requirements, and choose a role for your next practice interview. Your profiles are private.",
       "add": "Add Role Profile",
+      "saved": "Saved profiles",
       "summary": "{total, plural, one {# Role Profile} other {# Role Profiles}}",
+      "matches": "{total, plural, one {# matching profile} other {# matching profiles}}",
       "loading": "Loading Role Profiles",
       "retry": "Try again",
+      "searchLabel": "Search Role Profiles by title",
+      "searchPlaceholder": "Search by role title",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All statuses",
+      "clearFilters": "Clear filters",
+      "pastEnd": "This page has no profiles",
+      "lastPage": "Go to the last page",
       "tableLabel": "Role Profiles",
       "pagesLabel": "Role Profile pages",
       "seniorityToReview": "Seniority to review",
@@ -870,9 +878,12 @@
         "actions": "Actions"
       },
       "empty": {
-        "title": "Your next role starts here.",
-        "description": "Create a Role Profile from a job description, review what matters, and shape the focus of your next practice interview.",
-        "cta": "Bring in a role"
+        "title": "No Role Profiles yet",
+        "description": "Paste a job description or upload a PDF to create your first profile."
+      },
+      "noMatches": {
+        "title": "No matching profiles",
+        "description": "Try another role title or change the status filter."
       },
       "delete": {
         "title": "Delete this Role Profile?",

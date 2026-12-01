@@ -16,6 +16,7 @@ export type DataTableColumn<T> = {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
+  headerClassName?: string;
   className?: string;
 };
 
@@ -67,7 +68,10 @@ export function DataTable<T>({
                 <TableHead
                   key={column.id}
                   scope="col"
-                  className="h-12 px-5 text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  className={cn(
+                    "h-12 px-5 text-xs font-semibold text-muted-foreground uppercase tracking-wider",
+                    column.headerClassName,
+                  )}
                 >
                   {column.header}
                 </TableHead>

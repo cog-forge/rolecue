@@ -852,13 +852,21 @@
       "upcoming": ", sắp tới"
     },
     "library": {
-      "eyebrow": "Bối cảnh luyện tập của bạn",
       "heading": "Hồ sơ vị trí",
-      "description": "Lưu giữ các hồ sơ vị trí của bạn, xem lại yêu cầu và tiếp tục từ chỗ bạn đã dừng. Hồ sơ vị trí của bạn luôn được giữ riêng tư.",
+      "description": "Lưu mô tả công việc, xem lại yêu cầu và chọn vị trí để luyện phỏng vấn. Chỉ bạn xem được hồ sơ của mình.",
       "add": "Thêm hồ sơ vị trí",
+      "saved": "Hồ sơ đã lưu",
       "summary": "{total} hồ sơ vị trí",
+      "matches": "{total} hồ sơ phù hợp",
       "loading": "Đang tải hồ sơ vị trí",
       "retry": "Thử lại",
+      "searchLabel": "Tìm hồ sơ theo tên vị trí",
+      "searchPlaceholder": "Tìm theo tên vị trí",
+      "statusFilter": "Lọc theo trạng thái",
+      "allStatuses": "Tất cả trạng thái",
+      "clearFilters": "Xóa bộ lọc",
+      "pastEnd": "Trang này không có hồ sơ",
+      "lastPage": "Về trang cuối",
       "tableLabel": "Hồ sơ vị trí",
       "pagesLabel": "Các trang hồ sơ vị trí",
       "seniorityToReview": "Cần xem lại cấp bậc",
@@ -870,9 +878,12 @@
         "actions": "Thao tác"
       },
       "empty": {
-        "title": "Vị trí tiếp theo của bạn bắt đầu từ đây.",
-        "description": "Tạo hồ sơ vị trí từ một bản mô tả công việc, xem lại những điểm quan trọng và định hướng trọng tâm cho buổi phỏng vấn luyện tập tiếp theo của bạn.",
-        "cta": "Thêm một vị trí"
+        "title": "Chưa có hồ sơ vị trí",
+        "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên."
+      },
+      "noMatches": {
+        "title": "Không tìm thấy hồ sơ phù hợp",
+        "description": "Thử tìm tên vị trí khác hoặc đổi bộ lọc trạng thái."
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",

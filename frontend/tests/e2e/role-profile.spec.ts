@@ -61,7 +61,11 @@ function gate() {
   return { ready, open };
 }
 
-async function mockRoleProfileApi(page: Page, initial: Profile | null) {
+async function mockRoleProfileApi(
+  page: Page,
+  initial: Profile | null,
+  library?: Profile[],
+) {
   const state = {
     profile: initial,
     calls: [] as string[],
@@ -96,7 +100,7 @@ async function mockRoleProfileApi(page: Page, initial: Profile | null) {
   });
   await page.route("http://localhost:8080/**", async (route) => {
     const method = route.request().method();
-    const path = new URL(route.request().url()).pathname;
+    const { pathname: path, searchParams } = new URL(route.request().url());
     const headers = {
       "access-control-allow-origin": "http://127.0.0.1:3100",
       "access-control-allow-credentials": "true",
@@ -117,20 +121,20 @@ async function mockRoleProfileApi(page: Page, initial: Profile | null) {
     if (method !== "GET") state.calls.push(`${method} ${path}`);
 
     if (path === "/role-profiles" && method === "GET") {
-      const items = state.profile
-        ? [
-            {
-              id: state.profile.id,
-              title: state.profile.title,
-              status: state.profile.status,
-              seniorityLevel: state.profile.seniorityLevel,
-              createdAt: state.profile.createdAt,
-            },
-          ]
-        : [];
+      const profiles = library ?? (state.profile ? [state.profile] : []);
+      const limit = Number(searchParams.get("limit") ?? 20);
+      const offset = Number(searchParams.get("offset") ?? 0);
       return ok({
-        items,
-        pagination: { limit: 20, offset: 0, total: items.length },
+        items: profiles
+          .slice(offset, offset + limit)
+          .map(({ id, title, status, seniorityLevel, createdAt }) => ({
+            id,
+            title,
+            status,
+            seniorityLevel,
+            createdAt,
+          })),
+        pagination: { limit, offset, total: profiles.length },
       });
     }
     if (path === "/role-profiles" && method === "POST") {
@@ -208,7 +212,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   api.analysisGate = analysis.ready;
   await page.goto("/role-profiles");
   await expect(
-    page.getByRole("heading", { name: "Your next role starts here." }),
+    page.getByRole("heading", { name: "No Role Profiles yet" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Add Role Profile" }).click();
   await expect(
@@ -486,7 +490,7 @@ test("deleting from the library asks first and keeps keyboard focus", async ({
     .getByRole("button", { name: "Delete Role Profile", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your next role starts here." }),
+    page.getByRole("heading", { name: "No Role Profiles yet" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Add Role Profile", exact: true }),
@@ -549,6 +553,54 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
   ]);
   expect(pdfRequest.method()).toBe("GET");
   expect(api.errors).toEqual([]);
+});
+
+test("the library searches across API pages and combines title and status", async ({
+  page,
+}) => {
+  const library = Array.from({ length: 102 }, (_, index) =>
+    roleProfile({
+      id: `22222222-2222-4222-8222-${String(index).padStart(12, "0")}`,
+      title:
+        index < 100 ? `Engineer ${index + 1}` : `Kỹ sư dữ liệu ${index + 1}`,
+      status: index < 100 ? "review" : "analyzing",
+    }),
+  );
+  const api = await mockRoleProfileApi(page, null, library);
+  await page.goto("/role-profiles");
+  const table = page.getByRole("table", { name: "Role Profiles" });
+  await expect(table.getByRole("row")).toHaveCount(21);
+  const pagination = page.getByRole("navigation", {
+    name: "Role Profile pages",
+  });
+  await pagination.getByRole("button", { name: "Next page" }).click();
+  await expect(
+    table.getByRole("link", { name: /^Engineer 21\b/ }),
+  ).toBeVisible();
+
+  const search = page.getByRole("searchbox", {
+    name: "Search Role Profiles by title",
+  });
+  await search.fill("KY SU DU LIEU");
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByText("Analyzing", { exact: true })).toHaveCount(2);
+  const filters = await table
+    .locator("filter")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(new Set(filters).size).toBe(2);
+
+  const status = page.getByRole("combobox", { name: "Filter by status" });
+  await status.click();
+  await page.getByRole("option", { name: "Needs review" }).click();
+  await expect(
+    page.getByRole("heading", { name: "No matching profiles" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(search).toBeFocused();
+  await expect(
+    table.getByRole("link", { name: /^Engineer 1\b/ }),
+  ).toBeVisible();
+  await expect(api.errors).toEqual([]);
 });
 
 test("Role Profile screens fit a 375px viewport", async ({ page }) => {

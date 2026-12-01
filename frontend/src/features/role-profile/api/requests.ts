@@ -3,6 +3,7 @@ import { putStorageFile } from "@/lib/api/signed-storage-request";
 import {
   listEnvelopeSchema,
   profileEnvelopeSchema,
+  type RoleSummary,
 } from "../schemas/role-profile-schema";
 import { entrySchema } from "../schemas/role-entry-schema";
 import { reviewSchema, type RoleReview } from "../schemas/role-review-schema";
@@ -17,6 +18,8 @@ export const roleProfileKeys = {
   lists: (userId: string) => [...roleProfileKeys.all(userId), "list"] as const,
   list: (userId: string, offset: number) =>
     [...roleProfileKeys.lists(userId), offset] as const,
+  search: (userId: string) =>
+    [...roleProfileKeys.lists(userId), "search"] as const,
   detail: (userId: string, id: string) =>
     [...roleProfileKeys.all(userId), "detail", id] as const,
 };
@@ -24,12 +27,32 @@ export const roleProfileKeys = {
 export const ROLE_PROFILES_PAGE_SIZE = 20;
 
 const path = (id: string) => `/role-profiles/${encodeURIComponent(id)}`;
-export async function listRoleProfiles(offset: number, signal?: AbortSignal) {
+export async function listRoleProfiles(
+  offset: number,
+  signal?: AbortSignal,
+  limit = ROLE_PROFILES_PAGE_SIZE,
+) {
   const response = await apiClient.get<unknown>("/role-profiles", {
-    params: { limit: ROLE_PROFILES_PAGE_SIZE, offset },
+    params: { limit, offset },
     signal,
   });
   return listEnvelopeSchema.parse(response.data).data;
+}
+
+// The API only supports pagination. Active filters need the whole list of summaries.
+export async function listRoleProfilesForSearch(signal: AbortSignal) {
+  const limit = 100;
+  const profiles = new Map<string, RoleSummary>();
+  let offset = 0;
+  let total: number;
+  do {
+    const page = await listRoleProfiles(offset, signal, limit);
+    if (page.items.length === 0) break;
+    for (const profile of page.items) profiles.set(profile.id, profile);
+    offset += page.items.length;
+    total = page.pagination.total;
+  } while (offset < total);
+  return [...profiles.values()];
 }
 export async function getRoleProfile(id: string, signal?: AbortSignal) {
   const response = await apiClient.get<unknown>(path(id), { signal });
