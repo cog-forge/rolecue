@@ -55,6 +55,9 @@ type Settings struct {
 	RevalidateInterval time.Duration
 	MessageRate        float64
 	MessageBurst       int
+	// Greeting opens a session that has no answer yet with the interviewer's greeting, and waits for the
+	// Candidate's ready before the first question.
+	Greeting bool
 }
 
 // Engine runs live interview sockets. One Engine serves every session of the process.
@@ -69,6 +72,7 @@ type Engine struct {
 	revalidateEvery time.Duration
 	messageRate     float64
 	messageBurst    int
+	greeting        bool
 	now             func() time.Time
 }
 
@@ -95,7 +99,7 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 	return &Engine{
 		sessions: sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
-		revalidateEvery: revalidate, messageRate: rate, messageBurst: burst, now: time.Now,
+		revalidateEvery: revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, now: time.Now,
 	}, nil
 }
 
@@ -326,10 +330,46 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 		c.sendSync(replyTo, nil)
 		return c.complete(ctx)
 	}
+	if greeting, ok := c.greeting(delivery); ok {
+		// The first question waits for the Candidate's ready; the delivery is read again then.
+		delivery.Question, c.current = &greeting, &greeting
+	}
 	c.state = StateInterviewerSpeaking
 	c.sendSync(replyTo, nil)
 	c.send(TypeInterviewerTurn, "", c.performTurn(ctx, delivery))
 	return false
+}
+
+// greeting is the opening line a session gets before its first question: only with the greeting on, while
+// nothing is answered and the Candidate has not yet said they are ready in this stream. The caller holds
+// the turn lock.
+func (c *conn) greeting(d domain.Delivery) (domain.AskedQuestion, bool) {
+	if !c.engine.greeting || c.stream.greeted || d.AnsweredCount != 0 || d.Question == nil {
+		return domain.AskedQuestion{}, false
+	}
+	var about domain.GreetingContext
+	if d.Greeting != nil {
+		about = *d.Greeting
+	}
+	return domain.AskedQuestion{
+		Kind: domain.TurnGreeting, Text: domain.GreetingText(d.Type, d.QuestionCount, about), AskedAt: c.engine.now(),
+	}, true
+}
+
+// ready ends the greeting, while it plays or after, and asks the first question. A ready without an open
+// greeting (a double click, a ready that crossed the first question) changes nothing.
+func (c *conn) ready(ctx context.Context, id string) bool {
+	c.stream.turn.Lock()
+	defer c.stream.turn.Unlock()
+	if c.current == nil || c.current.Kind != domain.TurnGreeting ||
+		(c.state != StateInterviewerSpeaking && c.state != StateListening) {
+		c.send(TypeAck, id, Ack{Duplicate: true})
+		return false
+	}
+	c.stream.accept(id)
+	c.stream.greeted = true
+	c.setState(StateTransitioning, id)
+	return c.next(ctx, false)
 }
 
 // apply takes the session's position from a delivery.
@@ -356,7 +396,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeReady:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -375,6 +415,11 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.turnPlayed(msg.ID, played)
 		return false
+	case TypeReady:
+		if !emptyData(msg.Data) {
+			return c.protocolError(msg.ID, "ready carries no data")
+		}
+		return c.ready(ctx, msg.ID)
 	case TypeAnswerText:
 		var answer AnswerText
 		if decodeStrict(msg.Data, &answer) != nil {
@@ -419,6 +464,10 @@ func (c *conn) answerAllowed(id string, position int32) bool {
 	if c.current == nil || position != c.current.Position {
 		c.sendError(id, string(apperror.CodeInterviewTurnConflict), "the answer is not for the current question", false, false)
 		c.sendSync("", nil)
+		return false
+	}
+	if c.current.Kind == domain.TurnGreeting {
+		c.sendError(id, CodeInvalidState, "the greeting takes no answer; send ready", false, false)
 		return false
 	}
 	if c.state != StateListening {
@@ -568,6 +617,12 @@ func (c *conn) advance(ctx context.Context, newAnswer bool) bool {
 	default:
 	}
 	c.setState(StateTransitioning, "")
+	return c.next(ctx, newAnswer)
+}
+
+// next delivers the turn after a transition: a follow-up when one is decided (only after a new answer),
+// else the next core question, or completion after the last one.
+func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	var delivery domain.Delivery
 	var err error
 	if newAnswer {
@@ -676,7 +731,7 @@ func (c *conn) performTurn(ctx context.Context, d domain.Delivery) InterviewerTu
 		turn.Words = append(turn.Words, WordTiming{OffsetMs: w.OffsetMs, DurationMs: w.DurationMs, Text: w.Text})
 	}
 	// Cues only accompany spoken audio: a text-only turn is shown idle and neutral (KAN-250).
-	turn.Cues = planCues(*q, turn.Words)
+	turn.Cues = planCues(*q, turn.Words, c.stream.greeted)
 	return turn
 }
 

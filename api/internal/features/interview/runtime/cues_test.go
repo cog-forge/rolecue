@@ -123,7 +123,7 @@ func TestCoreRulesGreetEncourageAndExplain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := planCues(tt.q, words(40))
+			got := planCues(tt.q, words(40), false)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("cues = %+v\nwant   %+v", got, tt.want)
 			}
@@ -142,7 +142,7 @@ func TestAnchoringUsesWordTimingsOrAnEstimate(t *testing.T) {
 		{OffsetMs: 120, DurationMs: 300, Text: "Thanks"}, {OffsetMs: 450, DurationMs: 100, Text: "for"},
 		{OffsetMs: 600, DurationMs: 250, Text: "that"}, {OffsetMs: 1375, DurationMs: 200, Text: "How"},
 	}
-	got := planCues(q, timed)
+	got := planCues(q, timed, false)
 	// The transition lands on "Thanks" as spoken and the question on "How"; both at real offsets.
 	want := []Cue{
 		{OffsetMs: 120, Kind: "emotion", Name: "encouraging"},
@@ -153,16 +153,16 @@ func TestAnchoringUsesWordTimingsOrAnEstimate(t *testing.T) {
 		t.Fatalf("cues = %+v\nwant   %+v", got, want)
 	}
 	// Fewer timings than words: a later word lands on the last timing instead of past the audio.
-	got = planCues(q, timed[:2])
+	got = planCues(q, timed[:2], false)
 	if got[2].OffsetMs != 450 {
 		t.Fatalf("cue past the timings = %+v, want the last timing", got[2])
 	}
 	// No timings (REST synthesizer): a speaking-rate estimate keeps the order and the word anchoring.
-	got = planCues(q, nil)
+	got = planCues(q, nil, false)
 	if got[0].OffsetMs != 0 || got[2].OffsetMs != 3*estimatedWordMs {
 		t.Fatalf("estimated cues = %+v", got)
 	}
-	if got := planCues(core(1, "   "), nil); len(got) != 0 || got == nil {
+	if got := planCues(core(1, "   "), nil, false); len(got) != 0 || got == nil {
 		t.Fatalf("blank text cues = %#v, want an empty list", got)
 	}
 }
@@ -219,7 +219,7 @@ func TestFollowUpUsesProposedCuesOrTheProbingRule(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := planCues(followUp(tt.cues), words(7))
+			got := planCues(followUp(tt.cues), words(7), false)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("cues = %+v\nwant   %+v", got, tt.want)
 			}

@@ -27,32 +27,39 @@ const (
 // wordCue is a cue before anchoring.
 type wordCue = domain.PerformanceCue
 
-// planCues decides the cues of one turn and anchors them to the word timings.
-func planCues(q domain.AskedQuestion, words []WordTiming) []Cue {
+// planCues decides the cues of one turn and anchors them to the word timings. greeted tells that the
+// opening greeting already greeted the Candidate, so the first question does not greet again.
+func planCues(q domain.AskedQuestion, words []WordTiming, greeted bool) []Cue {
 	tokens := strings.Fields(q.Text)
 	if len(tokens) == 0 {
 		return []Cue{}
 	}
 	var plan []wordCue
-	if q.Kind == domain.TurnFollowUp {
+	switch q.Kind {
+	case domain.TurnFollowUp:
 		plan = followUpCues(q.Cues, tokens)
-	} else {
-		plan = coreCues(q.Position, tokens)
+	case domain.TurnGreeting:
+		plan = []wordCue{
+			{Word: 0, Kind: domain.CueEmotion, Name: domain.EmotionFriendly},
+			{Word: 0, Kind: domain.CueGesture, Name: domain.GestureGreet},
+		}
+	default:
+		plan = coreCues(q.Position <= 1 && !greeted, tokens)
 	}
 	return anchorCues(plan, len(tokens), words)
 }
 
-// coreCues are the rules for a core question. The first turn greets; a later turn first encourages (it
-// follows an answer) and then turns to the question itself; a long question is explained with a hand;
-// the default is curious for a question and neutral for a statement.
-func coreCues(position int32, tokens []string) []wordCue {
+// coreCues are the rules for a core question. The opening turn greets; any other turn first encourages
+// (it follows an answer, or the Candidate's ready) and then turns to the question itself; a long question
+// is explained with a hand; the default is curious for a question and neutral for a statement.
+func coreCues(opening bool, tokens []string) []wordCue {
 	questionStart := lastSentenceStart(tokens)
 	base := domain.EmotionNeutral
 	if strings.Contains(strings.Join(tokens, " "), "?") {
 		base = domain.EmotionCurious
 	}
 	var plan []wordCue
-	if position <= 1 {
+	if opening {
 		plan = append(plan,
 			wordCue{Word: 0, Kind: domain.CueEmotion, Name: domain.EmotionFriendly},
 			wordCue{Word: 0, Kind: domain.CueGesture, Name: domain.GestureGreet},

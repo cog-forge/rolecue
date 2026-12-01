@@ -72,6 +72,8 @@ const (
 	TypeAnswerAudio = "answer.audio"
 	TypeAnswerText  = "answer.text"
 	TypePing        = "ping"
+	// TypeReady ends the opening greeting: the Candidate is ready for the first question.
+	TypeReady = "ready"
 )
 
 // Close codes besides the standard ones (1000, 1001, 1009, 1011).
@@ -177,7 +179,8 @@ type Cue struct {
 
 // InterviewerTurn is one question as the interviewer performs it. Position is its place in the
 // conversation (the number its answer names); QuestionNumber the core question it belongs to, 1..
-// QuestionCount, which a follow-up shares with its core question. The arrays are always present, empty
+// QuestionCount, which a follow-up shares with its core question. The opening greeting is kind greeting
+// at position 0 and question number 0: it takes no answer and ends with a ready command. The arrays are always present, empty
 // when there is nothing to perform, so the client schema never changes shape.
 type InterviewerTurn struct {
 	Position       int32             `json:"position"`

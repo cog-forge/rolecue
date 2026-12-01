@@ -37,6 +37,10 @@ type sessionStream struct {
 	// turn serializes the turn work of the session (deliver, answer, complete) across the sockets of this
 	// process, so a socket that takes over waits for the answer its predecessor is still storing.
 	turn sync.Mutex
+	// greeted is set, under turn, once the Candidate said they are ready after the opening greeting, so a
+	// reconnect goes straight to the question. It lives as long as the stream: a session whose stream
+	// expired (or an API restart) before its first answer is greeted again.
+	greeted bool
 
 	// The fields below are guarded by Hub.mu.
 	current    *lease
