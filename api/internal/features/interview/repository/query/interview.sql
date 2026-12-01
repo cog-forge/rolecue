@@ -119,6 +119,20 @@ SET provider_voice_id = COALESCE(
 WHERE i.id = @id
 RETURNING i.provider_voice_id;
 
+-- What the interviewer's opening line says: the avatar's name, the job posting's title (recruitment) or
+-- the role profile's title (practice), and the posting Recruiter's company. Missing parts are empty.
+-- name: GetInterviewGreeting :one
+SELECT COALESCE(av.name, '')::text AS interviewer_name,
+       COALESCE(jp.title, rp.title, '')::text AS role_title,
+       COALESCE(u.company_name, '')::text AS company_name
+FROM public.interviews i
+LEFT JOIN public.avatars av ON av.id = i.avatar_id
+LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
+LEFT JOIN public.applications a ON a.id = i.application_id
+LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
+LEFT JOIN public.users u ON u.id = jp.recruiter_id
+WHERE i.id = @interview_id;
+
 -- name: CountInterviewQuestions :one
 SELECT count(*)::bigint AS questions
 FROM public.interview_questions
