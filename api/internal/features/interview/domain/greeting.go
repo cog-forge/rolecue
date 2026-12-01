@@ -22,7 +22,7 @@ const greetingFieldMax = 80
 // the session is and how many questions it has, and asks the Candidate to say when they are ready. It is
 // never stored and never scored.
 func GreetingText(t Type, questionCount int32, g GreetingContext) string {
-	name, title, company := greetingField(g.InterviewerName), greetingField(g.RoleTitle), greetingField(g.CompanyName)
+	name, title, company := greetingField(headOf(g.InterviewerName)), greetingField(headOf(g.RoleTitle)), greetingField(g.CompanyName)
 	count := fmt.Sprintf("%d questions", questionCount)
 	if questionCount == 1 {
 		count = "one question"
@@ -50,6 +50,14 @@ func GreetingText(t Type, questionCount int32, g GreetingContext) string {
 	}
 	b.WriteString(" Whenever you're ready, let me know and we'll begin.")
 	return b.String()
+}
+
+// headOf keeps what comes before the first middle dot. Avatar names read "Đức · Technical interviewer" and
+// posting titles "DevOps Engineer · Cloud Platform": the interviewer says its name and the role, not the
+// descriptor after the dot.
+func headOf(value string) string {
+	head, _, _ := strings.Cut(value, "·")
+	return head
 }
 
 // greetingField collapses whitespace and bounds the field to greetingFieldMax runes.

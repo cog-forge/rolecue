@@ -38,6 +38,16 @@ func TestGreetingText(t *testing.T) {
 			want: "Hi, I'm Lan, and I'll be interviewing you today at Acme. We'll go through 3 questions. Take your time with each answer. Whenever you're ready, let me know and we'll begin.",
 		},
 		{
+			name: "descriptors after a middle dot are not spoken", kind: TypeRecruitment, count: 10,
+			ctx:  GreetingContext{InterviewerName: "Đức · Technical interviewer", RoleTitle: "DevOps Engineer · Cloud Platform", CompanyName: "Acme · Vietnam"},
+			want: "Hi, I'm Đức, and I'll be interviewing you today for the DevOps Engineer position at Acme · Vietnam. We'll go through 10 questions. Take your time with each answer. Whenever you're ready, let me know and we'll begin.",
+		},
+		{
+			name: "a name that is only a descriptor is left out", kind: TypePractice, count: 2,
+			ctx:  GreetingContext{InterviewerName: " · Mentor"},
+			want: "Hi, I'll be your interviewer today. This is a practice interview, with 2 questions. Take your time and answer as you would in a real interview. Whenever you're ready, let me know and we'll begin.",
+		},
+		{
 			name: "one question and untidy whitespace", kind: TypePractice, count: 1,
 			ctx:  GreetingContext{InterviewerName: "  Minh \n", RoleTitle: " Backend\t  Developer "},
 			want: "Hi, I'm Minh, and I'll be your interviewer today. This is a practice interview for the Backend Developer role, with one question. Take your time and answer as you would in a real interview. Whenever you're ready, let me know and we'll begin.",
