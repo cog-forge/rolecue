@@ -623,3 +623,77 @@ describe("leave", () => {
     expect(t.view().phase).toBe("COMPLETED");
   });
 });
+
+describe("opening greeting", () => {
+  const greetingTurn = () =>
+    textTurn(0, {
+      kind: "greeting",
+      question_number: 0,
+      text: "Hi, I'm Minh. Whenever you're ready, let me know and we'll begin.",
+    });
+  function toGreeting() {
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({ position: 0, question_number: 0 }),
+    );
+    t.transport.emit("interviewer.turn", greetingTurn());
+  }
+
+  it("plays the greeting, takes no answer and sends ready", () => {
+    toGreeting();
+    expect(t.view()).toMatchObject({
+      phase: "INTERVIEWER_SPEAKING",
+      position: 0,
+      questionNumber: 0,
+    });
+    expect(t.view().transcript).toEqual([
+      {
+        id: "question-0:greeting:0",
+        speaker: "interviewer",
+        text: "Hi, I'm Minh. Whenever you're ready, let me know and we'll begin.",
+      },
+    ]);
+    t.done[0]();
+    t.transport.emit("state", { state: "listening", position: 0 });
+    expect(t.view().phase).toBe("LISTENING");
+    expect(t.session.submitText("hello")).toBe(false);
+    expect(sentOf(t.transport.sent, "answer.text")).toEqual([]);
+
+    expect(t.session.ready()).toBe(true);
+    expect(sentOf(t.transport.sent, "ready")).toEqual([
+      { id: "id-2", type: "ready", data: {} },
+    ]);
+    t.transport.emit(
+      "state",
+      { state: "transitioning", position: null },
+      "id-2",
+    );
+    t.transport.emit("state", { state: "interviewer_speaking", position: 1 });
+    t.transport.emit("interviewer.turn", textTurn(1));
+    expect(t.view()).toMatchObject({
+      phase: "INTERVIEWER_SPEAKING",
+      position: 1,
+      questionNumber: 1,
+    });
+    expect(t.session.ready()).toBe(false);
+  });
+
+  it("skips the greeting while it plays", () => {
+    toGreeting();
+    expect(t.session.ready()).toBe(true);
+    t.transport.emit(
+      "state",
+      { state: "transitioning", position: null },
+      "id-1",
+    );
+    expect(t.playback.stop).toHaveBeenCalled();
+    expect(t.view().phase).toBe("TRANSITIONING");
+  });
+
+  it("sends no ready for a core question", () => {
+    t.toListening(1);
+    expect(t.session.ready()).toBe(false);
+    expect(sentOf(t.transport.sent, "ready")).toEqual([]);
+  });
+});

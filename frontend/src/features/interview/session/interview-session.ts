@@ -283,8 +283,13 @@ export function createInterviewSession({
       !pending &&
       view.leaving !== "submitting" &&
       view.position !== null &&
+      !greeting() &&
       (view.phase === "LISTENING" || view.phase === "RECONNECTING")
     );
+  }
+  /** The opening greeting is the open turn: it takes no answer, only `ready`. */
+  function greeting() {
+    return view.turn?.kind === "greeting" && view.position === 0;
   }
   function connect() {
     publish({ phase: transition(view.phase, "START") });
@@ -389,6 +394,14 @@ export function createInterviewSession({
       });
       transport.disconnect();
       return true;
+    },
+    /** Ends the opening greeting, while it plays or after: the server then asks the first question. A
+     * second ready is harmless (the server acknowledges it as a duplicate). */
+    ready() {
+      if (!greeting() || view.leaving === "submitting") return false;
+      if (view.phase !== "INTERVIEWER_SPEAKING" && view.phase !== "LISTENING")
+        return false;
+      return transport.send({ id: newId(), type: "ready", data: {} });
     },
     /** Sends the failed answer again with the same id (allowed: failed commands are not remembered). */
     resend() {
