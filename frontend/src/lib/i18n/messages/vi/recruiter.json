@@ -380,6 +380,8 @@
       "picker": {
         "loading": "Đang tải các lựa chọn…",
         "error": "Không thể tải các lựa chọn.",
+        "search": "Tìm kiếm…",
+        "noMatch": "Không có kết quả phù hợp.",
         "unnamed": "Chưa đặt tên",
         "unavailable": "{name} (không còn khả dụng)"
       },

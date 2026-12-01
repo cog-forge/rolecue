@@ -1,17 +1,12 @@
 "use client";
 
+import { ArrowButton } from "@/components/ui/arrow-button";
+import { CometCard } from "@/components/ui/comet-card";
+import { CreateButton } from "@/components/ui/create-button";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChartGantt,
-  CircleCheck,
-  Play,
-  Plus,
-} from "lucide-react";
+import { ArrowUpRight, ChartGantt, CircleCheck, Play } from "lucide-react";
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -134,16 +129,11 @@ export function RoadmapOverview() {
             {t("intro")}
           </p>
         </div>
-        <Button
-          asChild
+        <CreateButton
           variant="outline"
-          className="h-auto min-h-11 whitespace-normal py-2"
-        >
-          <Link href={routes.roleProfiles.new}>
-            <Plus aria-hidden="true" />
-            {t("createProfile")}
-          </Link>
-        </Button>
+          href={routes.roleProfiles.new}
+          label={t("createProfile")}
+        />
       </header>
       {profiles.isPending ? (
         <div role="status" aria-label={t("loading")} className="space-y-5">
@@ -164,9 +154,11 @@ export function RoadmapOverview() {
           title={t("emptyTitle")}
           description={t("emptyDescription")}
         >
-          <Button asChild className="mt-4 min-h-11">
-            <Link href={routes.roleProfiles.new}>{t("createProfile")}</Link>
-          </Button>
+          <CreateButton
+            href={routes.roleProfiles.new}
+            label={t("createProfile")}
+            className="mt-4"
+          />
         </EmptyState>
       ) : (
         <>
@@ -304,83 +296,75 @@ function PracticeSuggestion({
     roleProfileId: profile.id,
   });
   return (
-    <div className="space-y-5 rounded-2xl border bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {profile.title}
-          </p>
-          <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-            {topic?.title ?? t("keepPracticing")}
-          </h3>
+    <CometCard rotateDepth={4} translateDepth={3}>
+      <div className="dark space-y-5 rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-2">
+            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {profile.title}
+            </p>
+            <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+              {topic?.title ?? t("keepPracticing")}
+            </h3>
+          </div>
+          {topic ? (
+            <TopicStatus item={topic} />
+          ) : (
+            <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+              <CircleCheck aria-hidden="true" className="size-4" />
+              {t("status.completed")}
+            </span>
+          )}
         </div>
         {topic ? (
-          <TopicStatus item={topic} />
+          <div className="space-y-2">
+            <TopicScore
+              item={topic}
+              windowSize={roadmap.window_size}
+              threshold={roadmap.achieved_threshold}
+            />
+            <p className="text-sm text-muted-foreground">
+              {topicT("evidence", {
+                count: topic.evidence_question_count,
+                total: roadmap.window_size,
+              })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                topic.score !== null &&
+                  topic.evidence_question_count < roadmap.window_size
+                  ? "moreEvidence"
+                  : "focusHint",
+              )}
+            </p>
+          </div>
         ) : (
-          <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-            <CircleCheck aria-hidden="true" className="size-4" />
-            {t("status.completed")}
-          </span>
+          <p className="text-sm text-muted-foreground">{t("completedHint")}</p>
         )}
-      </div>
-      {topic ? (
-        <div className="space-y-2">
-          <TopicScore
-            item={topic}
-            windowSize={roadmap.window_size}
-            threshold={roadmap.achieved_threshold}
-          />
-          <p className="text-sm text-muted-foreground">
-            {topicT("evidence", {
-              count: topic.evidence_question_count,
-              total: roadmap.window_size,
-            })}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              topic.score !== null &&
-                topic.evidence_question_count < roadmap.window_size
-                ? "moreEvidence"
-                : "focusHint",
-            )}
-          </p>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t("completedHint")}</p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {topic && (
-          <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
-            <Link
+        <div className="flex flex-wrap gap-2">
+          {topic && (
+            <ArrowButton
               href={setupHref(routes.interviews.new.interviewer, {
                 roleProfileId: profile.id,
                 focusItemId: topic.id,
               })}
-            >
-              {topicT("practiceTopic")}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        )}
-        <Button
-          asChild
-          variant={topic ? "outline" : "default"}
-          className="h-auto min-h-11 whitespace-normal py-2"
-        >
-          <Link href={generalHref}>{topicT("practiceGeneral")}</Link>
-        </Button>
-        <Button
-          asChild
-          variant="ghost"
-          className="h-auto min-h-11 whitespace-normal py-2"
-        >
-          <Link href={routes.roleProfiles.roadmap(profile.id)}>
-            {t("viewRoadmap")}
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-        </Button>
+              label={topicT("practiceTopic")}
+            />
+          )}
+          <ArrowButton
+            variant={topic ? "outline" : "default"}
+            href={generalHref}
+            label={topicT("practiceGeneral")}
+          />
+          <ArrowButton
+            variant="ghost"
+            arrow={ArrowUpRight}
+            href={routes.roleProfiles.roadmap(profile.id)}
+            label={t("viewRoadmap")}
+          />
+        </div>
+        <RoadmapUpdateNotice roadmap={roadmap} />
       </div>
-      <RoadmapUpdateNotice roadmap={roadmap} />
-    </div>
+    </CometCard>
   );
 }

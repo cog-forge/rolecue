@@ -61,7 +61,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   }, [cache, denied]);
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
+    <section className="mx-auto w-full max-w-5xl space-y-6">
       <Link
         href={routes.history}
         className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"

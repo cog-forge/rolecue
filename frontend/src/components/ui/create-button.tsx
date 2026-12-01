@@ -9,6 +9,7 @@
  *
  * It renders a link when `href` is given and a button otherwise; both look the same.
  */
+import type { Ref } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { Plus, type LucideIcon } from "lucide-react";
@@ -28,6 +29,10 @@ export interface CreateButtonProps extends VariantProps<typeof buttonVariants> {
   disabled?: boolean;
   className?: string;
   "aria-describedby"?: string;
+  /** Overrides the name when the screen needs to say which item it acts on. */
+  "aria-label"?: string;
+  /** Ref to the link, for a screen that returns focus to it. */
+  linkRef?: Ref<HTMLAnchorElement>;
 }
 
 export function CreateButton({
@@ -40,6 +45,8 @@ export function CreateButton({
   size,
   className,
   "aria-describedby": describedBy,
+  "aria-label": ariaLabel,
+  linkRef,
 }: CreateButtonProps) {
   const reduce = useReducedMotion();
   const live = !disabled && !reduce;
@@ -101,7 +108,13 @@ export function CreateButton({
   );
   if (href && !disabled)
     return (
-      <MotionLink href={href} aria-describedby={describedBy} {...motionProps}>
+      <MotionLink
+        ref={linkRef}
+        href={href}
+        aria-describedby={describedBy}
+        aria-label={ariaLabel}
+        {...motionProps}
+      >
         {inner}
       </MotionLink>
     );
@@ -111,6 +124,7 @@ export function CreateButton({
       disabled={disabled}
       onClick={onClick}
       aria-describedby={describedBy}
+      aria-label={ariaLabel}
       {...motionProps}
     >
       {inner}

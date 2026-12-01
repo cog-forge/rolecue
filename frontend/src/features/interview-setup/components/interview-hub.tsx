@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Plus } from "lucide-react";
-import { SlideArrow } from "@/components/icons/slide-arrow";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { ArrowButton } from "@/components/ui/arrow-button";
+import { CreateButton } from "@/components/ui/create-button";
 import { CometCard } from "@/components/ui/comet-card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Progress } from "@/components/ui/progress";
@@ -42,16 +42,11 @@ export function InterviewHub() {
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {t("title")}
         </h1>
-        <Button
-          asChild
+        <CreateButton
           variant="outline"
-          className="h-11 motion-safe:transition-[translate,background-color,border-color] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px"
-        >
-          <Link href={routes.interviews.new.setup}>
-            <Plus aria-hidden />
-            {t("newInterview")}
-          </Link>
-        </Button>
+          href={routes.interviews.new.setup}
+          label={t("newInterview")}
+        />
       </header>
 
       {unfinished.isPending ? (
@@ -116,15 +111,12 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
                   className="h-1.5 max-w-xs bg-foreground/10 [&>[data-slot=progress-indicator]]:bg-rolecue-brand"
                 />
               </div>
-              <Button
-                asChild
-                className="h-11 shrink-0 gap-2 self-start px-3 sm:self-center"
-              >
-                <Link href={href} aria-label={t("actionLabel", { title })}>
-                  {t("action")}
-                  <SlideArrow />
-                </Link>
-              </Button>
+              <ArrowButton
+                href={href}
+                aria-label={t("actionLabel", { title })}
+                label={t("action")}
+                className="shrink-0 self-start sm:self-center"
+              />
             </li>
           );
         })}
@@ -194,18 +186,12 @@ function QuickStart({
                   {seniority(first.seniorityLevel ?? "notSet")}
                 </p>
               </div>
-              <Button
-                asChild
-                className="h-11 bg-(--rolecue-on-dark) px-3.5 text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-white/70"
-              >
-                <Link
-                  href={interviewerHref(first)}
-                  aria-label={t("profiles.startLabel", { title: first.title })}
-                >
-                  {t("profiles.startInterview")}
-                  <ArrowRight aria-hidden />
-                </Link>
-              </Button>
+              <ArrowButton
+                href={interviewerHref(first)}
+                aria-label={t("profiles.startLabel", { title: first.title })}
+                label={t("profiles.startInterview")}
+                className="bg-(--rolecue-on-dark) text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-white/70"
+              />
             </div>
           </CometCard>
           {otherProfiles.length > 0 && (
@@ -247,20 +233,21 @@ function QuickStart({
               <p className="text-sm text-muted-foreground">
                 {t("profiles.createFirst")}
               </p>
-              <Button asChild className="h-11">
-                <Link href={routes.roleProfiles.new}>{t("profiles.add")}</Link>
-              </Button>
+              <CreateButton
+                href={routes.roleProfiles.new}
+                label={t("profiles.add")}
+              />
             </>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
                 {t("profiles.noShortcuts")}
               </p>
-              <Button asChild variant="outline" className="h-11">
-                <Link href={routes.roleProfiles.root}>
-                  {t("profiles.manage")}
-                </Link>
-              </Button>
+              <ArrowButton
+                variant="outline"
+                href={routes.roleProfiles.root}
+                label={t("profiles.manage")}
+              />
             </>
           )}
         </div>

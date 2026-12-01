@@ -1,10 +1,9 @@
 "use client";
 
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { useTranslations } from "next-intl";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
@@ -46,13 +45,12 @@ export function WalletCard({ className }: { className?: string }) {
                 {t("unit")}
               </span>
             </p>
-            <Button
-              asChild
+            <ArrowButton
               variant="outline"
-              className="h-11 bg-background text-xs"
-            >
-              <Link href={routes.billing}>{t("view")}</Link>
-            </Button>
+              className="bg-background"
+              href={routes.billing}
+              label={t("view")}
+            />
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t("description")}

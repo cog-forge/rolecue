@@ -141,9 +141,6 @@
     "dashboard": "Go to the dashboard",
     "list": "Your interviews",
     "pagination": "Interview history pagination",
-    "showing": "Showing {first}–{last} of {total}",
-    "previous": "Previous",
-    "next": "Next",
     "reportType": {
       "practice": "Practice interview",
       "recruitment": "Recruitment interview"
@@ -157,7 +154,17 @@
     "application": "View application",
     "noScore": "No score yet",
     "scoreValue": "{score} / 100",
-    "scoreWithheld": "No overall score"
+    "scoreWithheld": "No overall score",
+    "summary": "{total, plural, one {# interview} other {# interviews}}",
+    "columns": {
+      "interview": "Interview",
+      "started": "Started",
+      "status": "Status",
+      "score": "Score",
+      "next": "Next step",
+      "open": "Open report"
+    },
+    "openReport": "Open the report of {title}"
   },
   "interviewHub": {
     "title": "Interviews",
@@ -844,6 +851,7 @@
       "heading": "Role Profiles",
       "description": "Keep your Role Profiles, review their requirements, and pick up where you left off. Your Role Profiles stay private.",
       "add": "Add Role Profile",
+      "summary": "{total, plural, one {# Role Profile} other {# Role Profiles}}",
       "loading": "Loading Role Profiles",
       "retry": "Try again",
       "tableLabel": "Role Profiles",

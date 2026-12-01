@@ -1,10 +1,11 @@
 "use client";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,7 +54,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
   const notFound = apiError(query.error).status === 404;
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
+    <section className="mx-auto w-full max-w-4xl space-y-6">
       <Link
         href={routes.applications}
         className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -201,18 +202,11 @@ function ApplicationContent({
       {application.can_start_interview && !passed && (
         <div className="space-y-3">
           {/* Navigation only: the start (or resume) happens after the microphone check. */}
-          <Button
-            asChild
-            className="h-11"
+          <ArrowButton
             aria-describedby="start-interview-note"
-          >
-            <Link
-              href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
-            >
-              {resuming ? tActions("resume") : tActions("start")}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
+            href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
+            label={resuming ? tActions("resume") : tActions("start")}
+          />
           <p
             id="start-interview-note"
             className="text-sm text-muted-foreground"

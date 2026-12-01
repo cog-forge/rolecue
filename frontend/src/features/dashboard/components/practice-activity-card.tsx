@@ -1,9 +1,9 @@
 "use client";
 
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/routes";
@@ -28,12 +28,12 @@ export function PracticeActivityCard({
       title={t("title")}
       className={className}
       action={
-        <Button asChild variant="ghost" size="sm" className="min-h-11 px-2">
-          <Link href={routes.history}>
-            {t("view")}
-            <ArrowUpRight aria-hidden className="size-4" />
-          </Link>
-        </Button>
+        <ArrowButton
+          variant="ghost"
+          arrow={ArrowUpRight}
+          href={routes.history}
+          label={t("view")}
+        />
       }
     >
       {query.isPending ? (

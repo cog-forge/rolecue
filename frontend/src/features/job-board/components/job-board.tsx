@@ -171,7 +171,7 @@ export function JobBoard() {
   const selected = desktop ? (job ?? page?.items[0]?.id ?? null) : null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="mx-auto w-full max-w-7xl space-y-6">
       <PageHeader title={t("title")} description={t("description")} />
 
       <FilterForm

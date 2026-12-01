@@ -1,4 +1,7 @@
 "use client";
+import { RotateButton } from "@/components/ui/rotate-button";
+import { CreateButton } from "@/components/ui/create-button";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
@@ -6,14 +9,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readApiError } from "@/lib/i18n/api-errors";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChartGantt,
-  LoaderCircle,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowLeft, ChartGantt, LoaderCircle, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -126,32 +122,22 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={query.isFetching || running}
+          <RotateButton
+            label={t("refresh")}
+            busy={query.isFetching}
+            disabled={running}
             onClick={() => {
               prepare.reset();
               void query.refetch();
             }}
-          >
-            <RefreshCw
-              className={query.isFetching ? "motion-safe:animate-spin" : ""}
-              aria-hidden="true"
-            />
-            {t("refresh")}
-          </Button>
+          />
           {ready && !running && (
-            <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
-              <Link
-                href={setupHref(routes.interviews.new.interviewer, {
-                  roleProfileId: profileId,
-                })}
-              >
-                {t("practiceGeneral")}
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
+            <ArrowButton
+              href={setupHref(routes.interviews.new.interviewer, {
+                roleProfileId: profileId,
+              })}
+              label={t("practiceGeneral")}
+            />
           )}
         </div>
       </header>
@@ -185,9 +171,10 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           <p className="max-w-xl text-sm text-muted-foreground">
             {t("legacyDescription")}
           </p>
-          <Button asChild className="min-h-11">
-            <Link href={routes.roleProfiles.new}>{t("createProfile")}</Link>
-          </Button>
+          <CreateButton
+            href={routes.roleProfiles.new}
+            label={t("createProfile")}
+          />
         </div>
       ) : (
         <>
@@ -310,14 +297,12 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     </p>
                   </div>
                   {!data.practice_started && !generationBlocked && (
-                    <Button
+                    <RotateButton
                       variant="ghost"
-                      className="h-auto min-h-11 whitespace-normal py-2"
+                      icon={RotateCcw}
+                      label={t("regenerate")}
                       onClick={() => setConfirming(true)}
-                    >
-                      <RotateCcw aria-hidden="true" />
-                      {t("regenerate")}
-                    </Button>
+                    />
                   )}
                 </div>
               </>

@@ -109,12 +109,8 @@ function mount(locale: "en" | "vi" = "en") {
   return client;
 }
 async function choose(label: string, option: string) {
-  fireEvent.keyDown(await screen.findByRole("combobox", { name: label }), {
-    key: "ArrowDown",
-  });
-  fireEvent.keyDown(await screen.findByRole("option", { name: option }), {
-    key: "Enter",
-  });
+  fireEvent.click(await screen.findByRole("combobox", { name: label }));
+  fireEvent.click(await screen.findByRole("option", { name: option }));
 }
 const documentId = "66666666-6666-4666-8666-666666666666";
 // The whole-form flows click through every step; on a busy machine they outlast the 5s default.

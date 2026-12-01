@@ -1,4 +1,6 @@
 "use client";
+import { RotateButton } from "@/components/ui/rotate-button";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -136,14 +138,12 @@ export function JobPostingDetail({
       heading={<Heading>{t("errorTitle")}</Heading>}
       text={t("errorText")}
       action={
-        <Button
-          className="mt-4 h-auto min-h-11 py-2 whitespace-normal bg-background"
-          variant="outline"
-          disabled={query.isFetching}
+        <RotateButton
+          className="mt-4 bg-background"
+          label={t("retry")}
+          busy={query.isFetching}
           onClick={() => void query.refetch()}
-        >
-          {t("retry")}
-        </Button>
+        />
       }
     />
   ) : (
@@ -156,7 +156,7 @@ export function JobPostingDetail({
 
   if (!page) return content;
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
+    <section className="mx-auto w-full max-w-4xl space-y-6">
       <Link
         href={backHref}
         className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -303,12 +303,11 @@ function PostingContent({
                 </Link>
               </Button>
             ) : (
-              <Button
-                className="h-auto min-h-11 py-2 whitespace-normal px-6"
+              <ArrowButton
+                className="px-6"
                 onClick={() => setApplying(true)}
-              >
-                {t("detail.apply")}
-              </Button>
+                label={t("detail.apply")}
+              />
             ))}
           {variant === "panel" && (
             <Link

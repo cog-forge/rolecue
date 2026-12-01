@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SearchSelect } from "@/components/ui/search-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -975,28 +976,19 @@ function PickerField({
           control={control}
           name={name}
           render={({ field }) => (
-            <Select
+            <SearchSelect
+              id={id}
               value={field.value || undefined}
               disabled={disabled}
-              onValueChange={field.onChange}
-            >
-              <SelectTrigger
-                id={id}
-                className="w-full bg-background shadow-none data-[size=default]:h-11"
-                aria-invalid={!!error}
-                aria-describedby={error ? `${id}-error` : undefined}
-                onBlur={field.onBlur}
-              >
-                <SelectValue placeholder={placeholder} />
-              </SelectTrigger>
-              <SelectContent position="popper" align="start">
-                {all.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              options={all}
+              placeholder={placeholder}
+              searchPlaceholder={t("search")}
+              emptyText={t("noMatch")}
+              invalid={!!error}
+              describedBy={error ? `${id}-error` : undefined}
+            />
           )}
         />
       )}

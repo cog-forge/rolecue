@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
-import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -37,12 +36,11 @@ export function DashboardOverview() {
         title={t("heading")}
         description={t("description")}
         actions={
-          <Button asChild className={pillClass}>
-            <Link href={routes.interviews.root}>
-              {t("practice.start")}
-              <ArrowUpRight aria-hidden className="size-4" />
-            </Link>
-          </Button>
+          <ArrowButton
+            arrow={ArrowUpRight}
+            href={routes.interviews.root}
+            label={t("practice.start")}
+          />
         }
       />
       <BentoGrid>

@@ -1,4 +1,5 @@
 "use client";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ErrorState } from "@/components/ui/error-state";
@@ -11,7 +12,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ArrowRight, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -94,13 +95,12 @@ export function CandidateApplicationList() {
   if (items.length === 0 && page > 1)
     return (
       <EmptyState title={t("list.pastEnd")} description="">
-        <Button
-          asChild
+        <ArrowButton
           variant="outline"
-          className="mt-4 h-auto min-h-11 whitespace-normal py-2"
-        >
-          <Link href={routes.applications}>{t("list.firstPage")}</Link>
-        </Button>
+          className="mt-4"
+          href={routes.applications}
+          label={t("list.firstPage")}
+        />
       </EmptyState>
     );
 
@@ -111,13 +111,12 @@ export function CandidateApplicationList() {
         title={t("list.emptyTitle")}
         description={t("list.emptyBody")}
       >
-        <Button
-          asChild
+        <ArrowButton
           variant="outline"
-          className="mt-4 h-auto min-h-11 whitespace-normal py-2"
-        >
-          <Link href={routes.jobs}>{t("list.browse")}</Link>
-        </Button>
+          className="mt-4"
+          href={routes.jobs}
+          label={t("list.browse")}
+        />
       </EmptyState>
     );
 
@@ -213,14 +212,10 @@ function ApplicationItem({
       <div className="flex flex-col gap-1 md:items-end">
         {application.can_start_interview ? (
           <>
-            <Button asChild className="h-11">
-              <Link
-                href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
-              >
-                {resuming ? t("actions.resume") : t("actions.start")}
-                <ArrowRight aria-hidden />
-              </Link>
-            </Button>
+            <ArrowButton
+              href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
+              label={resuming ? t("actions.resume") : t("actions.start")}
+            />
             {deadline && (
               <p className="text-xs text-muted-foreground tabular-nums">
                 {timeLeftText(deadline, now, fmt)}
@@ -228,16 +223,14 @@ function ApplicationItem({
             )}
           </>
         ) : (
-          <Button asChild variant="outline" className="h-11">
-            <Link
-              href={applicationHref(application.id)}
-              aria-label={t("list.viewAria", {
-                title: application.job_posting_title,
-              })}
-            >
-              {t("list.viewApplication")}
-            </Link>
-          </Button>
+          <ArrowButton
+            variant="outline"
+            href={applicationHref(application.id)}
+            aria-label={t("list.viewAria", {
+              title: application.job_posting_title,
+            })}
+            label={t("list.viewApplication")}
+          />
         )}
       </div>
     </li>

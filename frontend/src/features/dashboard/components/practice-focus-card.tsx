@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { ArrowButton } from "@/components/ui/arrow-button";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, Target } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/routes";
@@ -112,12 +111,13 @@ export function PracticeFocusCard({
               {latest?.role_profile_title} ·{" "}
               {latest && fmt.date(latest.started_at, "calendarDay")}
             </p>
-            <Button asChild variant="ghost" className="h-11 px-0">
-              <Link href={routes.reports.detail(latest!.id)}>
-                {t("view")}
-                <ArrowUpRight aria-hidden className="size-4" />
-              </Link>
-            </Button>
+            <ArrowButton
+              variant="ghost"
+              arrow={ArrowUpRight}
+              className="px-0"
+              href={routes.reports.detail(latest!.id)}
+              label={t("view")}
+            />
           </div>
         </>
       )}

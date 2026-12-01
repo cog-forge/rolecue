@@ -1,9 +1,10 @@
 "use client";
 
+import { ArrowButton } from "@/components/ui/arrow-button";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, CalendarClock } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/routes";
@@ -103,24 +104,18 @@ export function NextStepCard({
               })}
             </p>
           )}
-          <Button
-            asChild
+          <ArrowButton
             variant="outline"
-            className="h-auto min-h-11 w-full justify-between gap-3 bg-background py-3 text-left whitespace-normal"
-          >
-            <Link
-              href={
-                ready ? routes.application(ready.id) : routes.interviews.root
-              }
-            >
-              {ready
+            className="w-full bg-background"
+            href={ready ? routes.application(ready.id) : routes.interviews.root}
+            label={
+              ready
                 ? t("openApplication")
                 : ongoing
                   ? t("openSession")
-                  : t("practiceAction")}
-              <ArrowRight aria-hidden className="size-4 shrink-0" />
-            </Link>
-          </Button>
+                  : t("practiceAction")
+            }
+          />
         </div>
       )}
     </DashboardCard>
