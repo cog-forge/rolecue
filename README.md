@@ -16,7 +16,7 @@ RoleCue helps candidates prepare for a technical interview from a job descriptio
 > [!NOTE]
 > RoleCue is a university capstone project (SEP490, FPT University Ho Chi Minh City). It runs in production on AWS, but it has not been operated at scale. See [Status and known limitations](#status-and-known-limitations).
 
-<p align="center"><img src="docs/assets/readme/candidate-dashboard.png" alt="The Candidate dashboard: target job descriptions, practice activity, applications and coin balance (demo data)" width="900"></p>
+<p align="center"><img src="docs/assets/readme/candidate-dashboard.png" alt="The Candidate dashboard: practice progress, next step, coin balance and recent activity (demo data)" width="900"></p>
 
 ## Table of contents
 
