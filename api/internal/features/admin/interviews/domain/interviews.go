@@ -53,7 +53,7 @@ type InterviewRow struct {
 	Type       string         `json:"type"`
 	Owner      OwnerRef       `json:"owner"`
 	JobPosting *JobPostingRef `json:"job_posting"`
-	// Score is the weighted overall with two decimals; null until evaluated and when withheld.
+	// Score is the practice weighted overall with two decimals. It is null for recruitment, before evaluation, and when withheld.
 	Score        *float64 `json:"score"`
 	HasReport    bool     `json:"has_report"`
 	HasRecording bool     `json:"has_recording"`
