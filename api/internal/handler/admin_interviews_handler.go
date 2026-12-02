@@ -90,7 +90,7 @@ func adminInterviewsFilter(c *gin.Context) (domain.ListFilter, bool) {
 
 // List godoc
 // @Summary List interview sessions
-// @Description Admin only. Operational metadata only: no recording path, audio, video, transcript or answer text. Sorted by interview ID. Page size is capped at 100.
+// @Description Admin only. Operational metadata includes the practice score when available. Recruitment scores are null. No recording path, audio, video, transcript or answer text. Sorted by interview ID. Page size is capped at 100.
 // @Tags admin-interviews
 // @Produce json
 // @Security SessionCookie
@@ -124,7 +124,7 @@ func (h *AdminInterviewsHandler) List(c *gin.Context) {
 
 // Get godoc
 // @Summary Get an interview session's operational detail
-// @Description Admin only. Read-only. Returns identifiers, names, score and counts. Never returns a recording path, audio, video, transcript, answer or feedback text.
+// @Description Admin only. Read-only. Returns identifiers, names, counts and the practice score when available. Recruitment scores are null. Never returns a recording path, audio, video, transcript, answer or feedback text.
 // @Tags admin-interviews
 // @Produce json
 // @Security SessionCookie

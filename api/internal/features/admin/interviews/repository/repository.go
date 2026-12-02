@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 	"errors"
-	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/interviews/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -57,7 +57,7 @@ func (r *Repository) List(ctx context.Context, filter domain.ListFilter) ([]doma
 				Email: row.OwnerEmail,
 			},
 			JobPosting:   jobPostingRef(row.JobPostingID, row.JobPostingTitle),
-			Score:        dbnum.Float(row.Score),
+			Score:        adminInterviewScore(row.Type, row.Score),
 			HasReport:    row.HasReport,
 			HasRecording: row.HasRecording,
 		})
@@ -81,7 +81,7 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.InterviewDet
 				Email: row.OwnerEmail,
 			},
 			JobPosting:   jobPostingRef(row.JobPostingID, row.JobPostingTitle),
-			Score:        dbnum.Float(row.Score),
+			Score:        adminInterviewScore(row.Type, row.Score),
 			HasReport:    row.HasReport,
 			HasRecording: row.HasRecording,
 		},
@@ -94,6 +94,14 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.InterviewDet
 		CompletedAt:   completedAt(row.CompletedAt),
 		EndReason:     row.EndReason,
 	}, nil
+}
+
+// Recruitment scores are visible only to the posting's owning recruiter.
+func adminInterviewScore(interviewType string, score pgtype.Numeric) *float64 {
+	if interviewType == domain.TypeRecruitment {
+		return nil
+	}
+	return dbnum.Float(score)
 }
 
 // completedAt is nil while the interview runs.

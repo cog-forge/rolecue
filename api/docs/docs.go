@@ -949,7 +949,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. Operational metadata only: no recording path, audio, video, transcript or answer text. Sorted by interview ID. Page size is capped at 100.",
+                "description": "Admin only. Operational metadata includes the practice score when available. Recruitment scores are null. No recording path, audio, video, transcript or answer text. Sorted by interview ID. Page size is capped at 100.",
                 "produces": [
                     "application/json"
                 ],
@@ -1047,7 +1047,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. Read-only. Returns identifiers, names, score and counts. Never returns a recording path, audio, video, transcript, answer or feedback text.",
+                "description": "Admin only. Read-only. Returns identifiers, names, counts and the practice score when available. Recruitment scores are null. Never returns a recording path, audio, video, transcript, answer or feedback text.",
                 "produces": [
                     "application/json"
                 ],
@@ -13765,7 +13765,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.RoleProfileRef"
                 },
                 "score": {
-                    "description": "Score is the weighted overall with two decimals; null until evaluated and when withheld.",
+                    "description": "Score is the practice weighted overall with two decimals. It is null for recruitment, before evaluation, and when withheld.",
                     "type": "number"
                 },
                 "turn_count": {
@@ -13818,7 +13818,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.OwnerRef"
                 },
                 "score": {
-                    "description": "Score is the weighted overall with two decimals; null until evaluated and when withheld.",
+                    "description": "Score is the practice weighted overall with two decimals. It is null for recruitment, before evaluation, and when withheld.",
                     "type": "number"
                 },
                 "type": {
@@ -16128,11 +16128,13 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "core",
-                "follow_up"
+                "follow_up",
+                "greeting"
             ],
             "x-enum-varnames": [
                 "TurnCore",
-                "TurnFollowUp"
+                "TurnFollowUp",
+                "TurnGreeting"
             ]
         },
         "domain.Type": {
