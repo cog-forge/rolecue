@@ -44,6 +44,7 @@ two-provider route had nothing left, so confirming a Role Profile failed with
 | `cloudflare` | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN` (shared with Clef) | `@cf/openai/gpt-oss-120b`, `-20b` for `follow_up` | Free allocation of 10,000 neurons a day is shared with Clef. |
 | `openrouter` | `OPENROUTER_API_KEY` | none, name a model | `openrouter/free` is a router that picks the model; free models may spend their whole token budget on reasoning. Keep it last, and review its data policy before real user text goes there. |
 | `bedrock` | `AWS_BEARER_TOKEN_BEDROCK`, `BEDROCK_REGION` (default `us-east-1`) | `openai.gpt-oss-120b-1:0`, `-20b` for `follow_up` | Converse API over HTTPS. Verified against fakes only: the AWS account answers `Operation not allowed` until the support case closes. Check live with `AI_LIVE_BEDROCK=1`. |
+| `azure_foundry` | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_ENDPOINT` | Use the deployment name | Uses the shared OpenAI-compatible Chat Completions adapter with Azure OpenAI v1. The endpoint accepts `/openai/v1` or the full `/openai/v1/responses` URL from Foundry. |
 
 **Cooldown.** A 429 starts a cooldown for that provider and model (`provider:model`), shared by every
 task of the process because one key serves them all. The wait is the `Retry-After` in full (seconds or an
@@ -60,7 +61,39 @@ is returned: a transient failure beats an unusable reply, which beats a client e
 reported as a configuration problem. Failed confirmations and analyses leave the profile retryable.
 Evaluation and the live follow-up keep their own recovery and are unchanged.
 
-### Chains and the bake-off (2026-11-27)
+### Azure Foundry rollout
+
+The opt-in routes put `gpt-5.4-mini` first for `jd_extraction` and `question_bank` (including Roadmap topics),
+and `gpt-5.4` first for `evaluation`. All three use `groq,cloudflare,gemini` as fallbacks. Live follow-up
+uses Clef and the existing Groq chain. Azure Speech continues to use its own credential.
+
+To try the routes locally or in the Compose deployment, set `AZURE_FOUNDRY_ENDPOINT` and
+`AZURE_FOUNDRY_API_KEY` in the corresponding ignored env file. Set `AI_JD_EXTRACTION_PROVIDER`,
+`AI_QUESTION_BANK_PROVIDER`, and `AI_EVALUATION_PROVIDER` to `azure_foundry` with the deployment names above
+in their `_MODEL` settings and the fallback order above in their `_FALLBACK` settings. Use the existing production
+route budgets of 30, 90, and 30 seconds respectively. The shared deadline also covers fallback attempts.
+
+For AWS production, add `AZURE_FOUNDRY_API_KEY` to `infra/aws/prod/secrets.sops.env` with
+`sops set --value-stdin infra/aws/prod/secrets.sops.env '["AZURE_FOUNDRY_API_KEY"]'` and a JSON-encoded key
+on stdin. Then use the existing `scripts/prod/sync-secrets.sh` workflow to provision
+`/rolecue/prod/AZURE_FOUNDRY_API_KEY` before applying Terraform with `azure_foundry_endpoint` set to the Foundry URL.
+The next deployment workflow copies the updated ECS task definition to its new image revision. To revert the
+routing, clear `azure_foundry_endpoint`, apply the task definition change, and roll the API from that definition.
+An empty endpoint selects the Groq routes and omits the Foundry SSM secret from the task definition.
+
+Run the opt-in live test with the env loaded from the repository root. The Azure question bank subtest generates
+Roadmap topics and 50 topic-mapped questions. The evaluation subtest compares eight synthetic answers with
+reference rubric scores. Add `AI_LIVE_NO_FALLBACK=1` for a provider-only comparison.
+
+```sh
+set -a
+. ./.env
+set +a
+cd api
+AI_LIVE_AZURE_FOUNDRY=1 go test -tags ai_live ./internal/pkg/ai -run '^TestLiveTasks$/^azure_foundry$' -v -count=1
+```
+
+### Groq chains and the bake-off (2026-11-27)
 
 Rule, written before the run: Cloudflare would replace Groq as the first entry of a task only if all
 five samples passed the unchanged validators and its median latency was at most 1.5 times Groq's.

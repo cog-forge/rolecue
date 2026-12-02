@@ -34,6 +34,12 @@ variable "image_tag" {
   default     = "bootstrap"
 }
 
+variable "azure_foundry_endpoint" {
+  description = "Azure OpenAI v1 base URL or full Responses endpoint. Set after provisioning AZURE_FOUNDRY_API_KEY in SSM to enable Azure on the JD, question bank, and evaluation routes. Empty selects the Groq chains."
+  type        = string
+  default     = ""
+}
+
 variable "alert_email" {
   description = "Receives the CloudWatch alarm emails (SNS) and the budget notifications. The repo is public, so there is no default: it comes from TF_VAR_alert_email in infra/aws/prod/ops.sops.env (exported by `sops exec-env`)."
   type        = string

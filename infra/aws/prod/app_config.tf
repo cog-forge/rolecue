@@ -17,6 +17,20 @@ locals {
   trusted_proxies = join(",", concat([local.vpc_cidr], sort(tolist(data.cloudflare_ip_ranges.main.ipv4_cidrs))))
 
   s3_endpoint = "https://s3.${var.region}.amazonaws.com"
+
+  azure_foundry_enabled = trimspace(var.azure_foundry_endpoint) != ""
+  azure_foundry_config = local.azure_foundry_enabled ? {
+    AZURE_FOUNDRY_ENDPOINT    = var.azure_foundry_endpoint
+    AI_JD_EXTRACTION_PROVIDER = "azure_foundry"
+    AI_JD_EXTRACTION_MODEL    = "gpt-5.4-mini"
+    AI_JD_EXTRACTION_FALLBACK = "groq,cloudflare,gemini"
+    AI_QUESTION_BANK_PROVIDER = "azure_foundry"
+    AI_QUESTION_BANK_MODEL    = "gpt-5.4-mini"
+    AI_QUESTION_BANK_FALLBACK = "groq,cloudflare,gemini"
+    AI_EVALUATION_PROVIDER    = "azure_foundry"
+    AI_EVALUATION_MODEL       = "gpt-5.4"
+    AI_EVALUATION_FALLBACK    = "groq,cloudflare,gemini"
+  } : {}
 }
 
 locals {
@@ -140,7 +154,7 @@ locals {
   app_config_migrate = {}
 
   app_config = {
-    api      = local.app_config_api
+    api      = merge(local.app_config_api, local.azure_foundry_config)
     auth     = local.app_config_auth
     frontend = local.app_config_frontend
     migrate  = local.app_config_migrate
@@ -181,7 +195,7 @@ locals {
   }
 
   app_secrets = {
-    api      = local.app_secrets_api
+    api      = merge(local.app_secrets_api, local.azure_foundry_enabled ? { AZURE_FOUNDRY_API_KEY = "AZURE_FOUNDRY_API_KEY" } : {})
     auth     = local.app_secrets_auth
     frontend = {}
     migrate  = local.app_secrets_migrate
