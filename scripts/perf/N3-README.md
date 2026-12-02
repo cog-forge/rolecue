@@ -1,0 +1,35 @@
+# N-3 voice response-time harness
+
+Run with Bun 1.4.2 or newer. The harness uses Bun's WebSocket client with the RoleCue subprotocol, session cookie and app Origin. It uses one sign-in and reuses the cookie across REST calls and WebSocket upgrades. The script checks a saved, ready practice setup, checks the wallet and starts fresh practice sessions. It completes the last session naturally after the sample target is reached. All configuration comes from the environment.
+
+## Prepare an authorized benchmark
+
+1. Use an approved benchmark window and a dedicated verified Candidate account with onboarding complete. Close any open practice session on the benchmark Role Profile and leave its room closed in other tabs.
+2. Confirm a Role Profile with a ready question bank. Use enough distinct core questions to obtain at least 30 next-audio observations within the session cap. A session of eight core questions with no follow-ups has seven measurable transitions. The fifth session covers the default 30-sample target in that scenario if audio is ready. Save a ready practice setup for the profile with an avatar the Candidate owns, an active Azure voice and an environment. Copy its Role Profile ID and optionally the exact saved Avatar and Voice IDs.
+3. Verify the target uses real Azure STT, the configured LLM chain for follow-ups, and Azure TTS. Record the deployed question limit, follow-up setting and voice for the report. Repeated question text with the same voice can use the server's synthesis cache. The harness uses the normal cache and the deployed follow-up policy.
+4. Top up the Candidate through the approved wallet flow. Each practice session costs 5 coins. The harness requires `5 × MAX_SESSIONS` coins at the start and rechecks the remaining budget before each subsequent session because the number of audio-ready transitions is unknown up front. With the default cap of five sessions, provide 25 coins. Set a higher cap and fund it before running if the selected question bank is shorter. The harness never tops up the wallet itself.
+5. Prepare about 30 spoken answers as described in [the fixture guide](fixtures/README.md). Use synthetic content. Set `FIXTURE_DIR` to the local audio directory and `OUT_DIR` to an approved private output directory. The defaults `scripts/perf/fixtures/` and `scripts/perf/n3-output/` keep generated audio and results out of Git.
+6. Export `BASE_URL` as the authorized HTTPS app/auth origin and `API_BASE_URL` as the authorized HTTPS API origin. Load `ACCOUNT_EMAIL`, `ACCOUNT_PASSWORD` and `ROLE_PROFILE_ID` into the environment from the approved account and secret store. `AVATAR_ID` and `VOICE_ID` are optional assertions against the saved setup. The setup provides those values when omitted. Set `TURNS=30` for the commitment, and set `MAX_SESSIONS=5` or the approved budget cap. Use a quiet login window if the target shares a sign-in bucket.
+7. Set `CONFIRM_TARGET` to the exact printed app host and, when the API host differs, `CONFIRM_API_TARGET` to the exact printed API host. Host confirmation includes the port when it is part of the configured origin. A call with confirmations unset prints the two hosts and exits before reading credentials, connecting or debiting a wallet. Confirm the origins before setting these variables. From the repo root, run:
+
+```sh
+bun scripts/perf/n3-voice-latency.ts
+```
+
+The app origin defaults to the local Caddy listener on 3810, paired with the direct local API on 8710. For other app origins, `API_BASE_URL` defaults to the app origin. Set it explicitly for a split-host deployment. HTTP is allowed on loopback. When the app and API use different hostnames, the auth cookie must cover both domains and the API must allow the app Origin. The harness refuses an existing session or an interrupted protocol run. Finish an incomplete session in the normal UI before starting a new benchmark.
+
+## Measurement and artifacts
+
+- `t0` is captured immediately after the last `answer.audio` chunk is sent and Bun's WebSocket send queue first reports empty. The harness sends recording chunks at most 256 KiB each and spaces client messages to stay under the default 20/s socket cap. It sends complete WAV files without real-time playback or recording delay. A buffered final send can only be timestamped when the application observes the empty queue.
+- `t1` is captured in the message event callback before decoding the full next `interviewer.turn` frame. The frame must carry `audio_status=ready` and an audio payload. Expect `state(processing)`, `answer.accepted`, then the next turn or `session.completed`. The processing event arrives after the server receives the final chunk. The acceptance event comes after transcription and storing the answer. Timing from either would omit part of the required interval. Frame receipt measures audio availability at the client, before playback or avatar animation.
+- Latency uses the monotonic clock. CSV timestamps are ISO UTC with milliseconds. `kind` identifies the **next** delivered turn, since its decision or generation and synthesis make up the measured interval. `answer_kind` identifies the question just answered.
+- `n3-turns.csv` records every final answer sent. A completed session's last answer has no next frame and is excluded. `unavailable` and `no_voice` rows record text-frame arrival in `next_turn_at` and `next_turn_elapsed_ms`. Official `t1` and `latency_ms` stay empty for those rows. The reason column also records interrupted answers, invalid timing or missing audio, and eligible transitions beyond the sample target in the last completed session. The first `TURNS` eligible transitions are used in arrival order.
+- `n3-summary.md` reports overall and per-kind count, p50, p95 and max, exclusions by reason and fixture cycling. Nearest rank sorts ascending and selects the value at 1-based index `ceil(p × n)`. PASS requires the requested sample target, at least 30 included turns, a completed run and an unrounded overall p95 of at most 4,000 ms. Exit codes are `0` for PASS, `2` for a completed run with `FAIL` or insufficient samples, and `1` for an operational error or refused start. Both files contain timing metadata and fixture filenames. The harness suppresses credentials, cookies, tokens, answer and question text, transcript and audio.
+
+## Local validation
+
+```sh
+bun test scripts/perf/n3-voice-latency.test.ts
+```
+
+The tests run against a loopback fake with a controlled clock and cover the protocol, chunking, percentile and inclusion rules, target confirmation and balance stop. For a separate local stack dry run, use Caddy on 3810, the API on 8710 and a dedicated Candidate with at least 5 coins and a ready practice setup with a short bank. Configure the API's STT as `fake`, leave Azure credentials unset and disable follow-ups for the synthetic tone fixture. Set `TURNS=1`, `MAX_SESSIONS=1`, `CONFIRM_TARGET=localhost:3810` and `CONFIRM_API_TARGET=localhost:8710`. Use the local fixture from the guide. A completed dry run with unavailable audio should yield an exit code of `2` and a summary of `FAIL (not enough turns)`. Its timings do not measure N-3.
