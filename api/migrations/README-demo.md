@@ -1,0 +1,91 @@
+# RoleCue demo database seed
+
+The [seed](./seed-demo.mjs) is an explicit command for the coursework deployment. Run it after the schema migrations against a freshly migrated PostgreSQL database. A retry with the same demo accounts and password returns without changing data. It stops if it detects existing users or business data on a first run. A database reset restores the fixtures and starts their deadlines again.
+
+## Demo accounts
+
+Use the same agreed demo password for all 15 accounts. Supply it as `ROLECUE_DEMO_PASSWORD` (8–128 characters). The seed generates an individual Better Auth password hash for each account. Admins use the deployment's MFA configuration.
+
+| Sign-in                     | What to show                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bao.admin@gmail.com`       | Posting and Marketplace review queues, account management, finance and revenue, access audit, voice catalog, and interview guidelines                                          |
+| `bao.recruiter@gmail.com`   | **Open applications**, **Capacity full**, **Final decision**, and **Waiting for interview** in Job Postings. The **Funding needed** posting can be funded from the demo wallet |
+| `bao.candidate@gmail.com`   | Role Profile and Roadmap, complete or partial reports, application stages, four avatars, wallet history, and a purchased Marketplace avatar                                    |
+| `nam.candidate@gmail.com`   | Completed Roadmap and a full avatar inventory                                                                                                                                  |
+| `trong.candidate@gmail.com` | Empty workspace, empty inventory, and zero wallet balance                                                                                                                      |
+| `trong.recruiter@gmail.com` | Empty postings and applications                                                                                                                                                |
+
+Every first name in `bao`, `nam`, `khang`, `anh`, and `trong` has all three addresses `<name>.admin@gmail.com`, `<name>.recruiter@gmail.com`, and `<name>.candidate@gmail.com`. Open interview windows expire around 18 hours after a reset. Rehearse shortly after seeding if these cases are part of the demo. A pending payment in the ledger is a fixture. Demo payments have synthetic order codes.
+
+## Prepare media separately
+
+Before the first seeded deployment, run the media command from a checkout with Bun. The root `.env` supplies the Bizfly `S3_*` configuration. The relevant source VRMs and previews are recorded in the seed. The preparation step creates demo copies, synthetic CV and JD PDFs, and a two-second sample recording. Marketplace uses existing illustrative preview images. All five source VRMs keep their embedded metadata.
+
+Use the Bizfly target when Staging reads the same bucket as the root `.env`.
+
+```sh
+bun api/migrations/seed-demo.mjs prepare-media bizfly
+bun api/migrations/seed-demo.mjs check-media bizfly
+```
+
+Use the media bucket named in the deployed AWS Prod API configuration.
+
+```sh
+export AWS_PROFILE=rolecue-prod
+export DEMO_MEDIA_REGION=ap-southeast-1
+export DEMO_MEDIA_BUCKET="replace-with-rolecue-prod-media-bucket"
+bun api/migrations/seed-demo.mjs prepare-media aws
+bun api/migrations/seed-demo.mjs check-media aws
+```
+
+For a different S3-compatible target, use `s3-compatible` and set `DEMO_MEDIA_BUCKET`, `DEMO_MEDIA_ENDPOINT`, `DEMO_MEDIA_REGION`, `DEMO_MEDIA_ACCESS_KEY_ID` and `DEMO_MEDIA_SECRET_ACCESS_KEY`. Run `check-media` before a reset. This command is read-only. `prepare-media` creates missing copies and leaves existing objects in place. If a demo action or a retention job removed a demo copy, run preparation again before the next rehearsal. The reset and seed commands operate on PostgreSQL.
+
+## Staging reset
+
+Use the exact Compose env file and images for Staging. The sample below uses the default deployment env file. Run this from a Bash shell on the Staging host during an agreed reset window, with concurrent deploys paused. Set `SEED_DATABASE_URL` to the owner/migration URL from that env file and load `ROLECUE_DEMO_PASSWORD` from the demo secret.
+
+```bash
+docker build -f .docker/migrate/seed-demo.Dockerfile -t rolecue-demo-seed .
+compose=(docker compose --env-file .docker/deploy.env -p rolecue -f .docker/compose.deploy.yaml)
+
+"${compose[@]}" down --remove-orphans
+docker volume rm rolecue-postgres-data
+"${compose[@]}" up -d --wait postgres
+"${compose[@]}" up -d migrate
+"${compose[@]}" wait migrate
+```
+
+If this deployment uses a separate `APP_DATABASE_URL`, reapply the [Staging app role grants](../../.docker/postgres/roles.sql) after migration. Run the seed before bringing up the application services.
+
+```bash
+docker run --rm --network rolecue-private \
+  -e SEED_DATABASE_URL -e ROLECUE_DEMO_PASSWORD rolecue-demo-seed
+"${compose[@]}" up -d --remove-orphans api auth frontend caddy cloudflare-tunnel
+```
+
+## AWS Prod reset
+
+Publish the seed image to the existing `rolecue-migrate` registry repository. Use a unique `seed-*` tag for each build (the repository uses immutable tags). The image is for a manual ECS task only.
+
+```bash
+export AWS_PROFILE=rolecue-prod AWS_REGION=ap-southeast-1
+account_id="$(aws sts get-caller-identity --query Account --output text)"
+registry="$account_id.dkr.ecr.$AWS_REGION.amazonaws.com"
+seed_image="$registry/rolecue-migrate:seed-$(git rev-parse --short HEAD)-$(date -u +%Y%m%d%H%M%S)"
+aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+docker build --platform linux/amd64 -f .docker/migrate/seed-demo.Dockerfile -t "$seed_image" .
+docker push "$seed_image"
+```
+
+Set the agreed password once in SSM as a `SecureString` at `/rolecue/prod/ROLECUE_DEMO_PASSWORD`. The ECS seed task also reads the existing `/rolecue/prod/DATABASE_URL_MIGRATE`.
+
+1. Use the active Prod deployment's revisions. Record desired counts and drain the ECS `api`, `auth` and `frontend` services. Keep the database awake and pause deployments for the reset window.
+2. Create a manual RDS snapshot and wait for it to be available. In a maintenance PostgreSQL connection to `postgres` on the **same instance**, use the migration owner to run `DROP DATABASE rolecue;` and `CREATE DATABASE rolecue OWNER rolecue_admin;` as separate statements.
+3. Run the ECS `rolecue-prod-migrate` task revision for the intended release in its private app subnets with the migration security group. Wait for exit code 0. Reapply the app role grants with the existing [AWS role script](../../scripts/prod/sql/00-app-role.sql).
+4. Run the seed as an ECS task and wait for its exit code. The helper prints the task log after it stops.
+
+   ```sh
+   scripts/prod/run-once.sh demo-seed --seed-image "$seed_image"
+   ```
+
+5. Restore the desired counts. Verify sign-in for an Admin, a Recruiter and a Candidate. On the Recruiter account, open a CV and a recording for **Final decision**. On the Candidate account, open an avatar in Avatar Studio and a Practice Report.
