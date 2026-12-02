@@ -15,6 +15,7 @@ import (
 	ed "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	id "github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	qd "github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	rd "github.com/cog-forge/rolecue/api/internal/features/roadmap/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -27,13 +28,17 @@ func TestLiveTasks(t *testing.T) {
 	if err != nil {
 		t.Fatal("config invalid")
 	}
-	for _, provider := range []string{"groq", "gemini", "cloudflare", "openrouter", "bedrock"} {
+	for _, provider := range []string{"groq", "gemini", "cloudflare", "openrouter", "bedrock", config.ProviderAzureFoundry} {
 		t.Run(provider, func(t *testing.T) {
 			if reason := liveSkipReason(cfg, provider); reason != "" {
 				t.Skip(reason)
 			}
 			for _, task := range config.AITasks {
+				if provider == config.ProviderAzureFoundry && task == config.TaskFollowUp {
+					continue // The Azure rollout keeps the live follow-up route on Groq.
+				}
 				t.Run(string(task), func(t *testing.T) {
+					cfg := *cfg
 					zero := 0
 					timeout := 30 * time.Second
 					if task == config.TaskBank {
@@ -44,11 +49,24 @@ func TestLiveTasks(t *testing.T) {
 					if provider == "groq" && os.Getenv("AI_LIVE_NO_FALLBACK") == "" {
 						route.Fallback = "gemini"
 					}
+					if provider == config.ProviderAzureFoundry {
+						route.Model = "gpt-5.4-mini"
+						if configured := cfg.AI.Route(task).Timeout; configured > 0 {
+							route.Timeout = configured
+						}
+						if task == config.TaskEvaluation {
+							route.Model = "gpt-5.4"
+						}
+						if os.Getenv("AI_LIVE_NO_FALLBACK") == "" {
+							route.Fallback = "groq,cloudflare,gemini"
+						}
+					}
 					// A 429 seen by one sample must not put the provider on cooldown for the next one.
 					sharedHealth = NewProviderHealth(time.Now)
 					// AI_LIVE_PACE (for example 65s) spaces the samples so a per-minute token limit, such as Groq's
 					// free 8K TPM, does not turn a bake-off into a rate-limit test.
-					if pace, err := time.ParseDuration(os.Getenv("AI_LIVE_PACE")); err == nil && pace > 0 {
+					pace, _ := time.ParseDuration(os.Getenv("AI_LIVE_PACE"))
+					if pace > 0 {
 						time.Sleep(pace)
 					}
 					cfg.AI.JD = route
@@ -57,7 +75,7 @@ func TestLiveTasks(t *testing.T) {
 					cfg.AI.Evaluation = route
 					core, logs := observer.New(zapcore.DebugLevel)
 					ctx := logger.ToContext(context.Background(), &logger.Logger{Logger: zap.New(core)})
-					adapter, err := NewTaskAdapter(ctx, cfg, task)
+					adapter, err := NewTaskAdapter(ctx, &cfg, task)
 					if err != nil {
 						t.Fatal("cannot build adapter")
 					}
@@ -66,10 +84,19 @@ func TestLiveTasks(t *testing.T) {
 					case config.TaskJD:
 						_, err = adapter.Extract(ctx, `We are hiring a Senior Backend Engineer. Required technical skills are Go, PostgreSQL, API design and automated testing. Docker is preferred. Build reliable payment services.`)
 					case config.TaskBank:
-						_, err = adapter.Generate(ctx, qd.GenerationInput{Seniority: qd.SeniorityLevel{Name: "Senior"}, Requirements: []qd.ConfirmedRequirement{{Name: "Go", Target: "Unspecified", Type: "required"}, {Name: "PostgreSQL", Target: "Unspecified", Type: "required"}, {Name: "API design", Target: "Unspecified", Type: "required"}, {Name: "Automated testing", Target: "Unspecified", Type: "required"}}}, 50)
+						in := qd.GenerationInput{Seniority: qd.SeniorityLevel{Name: "Senior"}, Requirements: []qd.ConfirmedRequirement{{Name: "Go", Target: "Unspecified", Type: "required"}, {Name: "PostgreSQL", Target: "Unspecified", Type: "required"}, {Name: "API design", Target: "Unspecified", Type: "required"}, {Name: "Automated testing", Target: "Unspecified", Type: "required"}}}
+						if provider == config.ProviderAzureFoundry {
+							in.Topics = liveRoadmapTopics(t, ctx, &cfg, in)
+							in.Grading = true
+						}
+						_, err = adapter.Generate(ctx, in, 50)
 					case config.TaskFollowUp:
 						_, err = adapter.Decide(ctx, id.FollowUpContext{CoreQuestion: "How would you prevent lost updates?", Exchanges: []id.Exchange{{Question: "How would you prevent lost updates?", Answer: "I would use the database."}}})
 					case config.TaskEvaluation:
+						if provider == config.ProviderAzureFoundry || (provider == "groq" && os.Getenv("AI_LIVE_AZURE_FOUNDRY") == "1") {
+							liveRubricCalibration(t, ctx, adapter, pace)
+							break
+						}
 						_, err = adapter.GradeQuestion(ctx, ed.QuestionGradeInput{
 							QuestionPosition: 1, RubricName: "Explain a mechanism", ExpectedAnswer: "Transactions group writes so they commit or roll back together.",
 							Criteria: []ed.GradeCriterion{{ID: uuid.New(), Key: "C1", MetricID: uuid.New(), MetricName: "Technical accuracy", Name: "Explains the mechanism", MaxPoints: 2, ScoringGuide: "0 = wrong; 1 = partly correct; 2 = correct and complete."}},
@@ -79,6 +106,9 @@ func TestLiveTasks(t *testing.T) {
 					tokens, attempts, fallbacks := 0, 0, 0
 					for _, e := range logs.All() {
 						f := e.ContextMap()
+						if e.Message == "question bank batch rejected" {
+							t.Logf("bank batch rejected: accepted=%v requested=%v proposed=%v rule=%v", f["accepted"], f["requested"], f["proposed"], f["cause_chain"])
+						}
 						if e.Message == "llm.task_attempt completed" || f["op"] == "llm.task_attempt" {
 							if f["event"] == "start" {
 								continue
@@ -90,19 +120,85 @@ func TestLiveTasks(t *testing.T) {
 						if f["op"] == "llm.task_attempt" {
 							if _, ok := f["duration"]; ok {
 								attempts++
+								if provider == config.ProviderAzureFoundry && task == config.TaskBank {
+									t.Logf("bank route attempt: provider=%v reason=%v duration=%v", f["provider"], f["reason"], f["duration"])
+								}
 								if f["provider"] != provider {
 									fallbacks++
 								}
 							}
 						}
 					}
-					t.Logf("provider=%s task=%s elapsed=%s tokens=%d attempts=%d fallback=%d reason=%s", provider, task, time.Since(start).Round(time.Millisecond), tokens, attempts, fallbacks, llmFailureReason(err))
+					t.Logf("provider=%s task=%s budget=%s elapsed=%s tokens=%d attempts=%d fallback=%d reason=%s", provider, task, route.Timeout, time.Since(start).Round(time.Millisecond), tokens, attempts, fallbacks, llmFailureReason(err))
 					if err != nil {
 						t.Errorf("task failed (%s)", llmFailureReason(err))
 					}
 				})
 			}
 		})
+	}
+}
+
+func liveRoadmapTopics(t *testing.T, ctx context.Context, cfg *config.Config, bank qd.GenerationInput) []qd.RoadmapTopic {
+	t.Helper()
+	adapter, err := NewTopicsAdapter(ctx, cfg)
+	if err != nil {
+		t.Fatal("cannot build roadmap adapter")
+	}
+	in := rd.TopicInput{SeniorityName: bank.Seniority.Name}
+	for _, req := range bank.Requirements {
+		in.Requirements = append(in.Requirements, rd.TopicRequirement{Name: req.Name, Target: req.Target, Type: req.Type})
+	}
+	start := time.Now()
+	proposal, err := adapter.GenerateTopics(ctx, in)
+	if err != nil {
+		t.Fatalf("roadmap generation failed (%s)", llmFailureReason(err))
+	}
+	topics := make([]qd.RoadmapTopic, 0, len(proposal.Topics))
+	for _, topic := range proposal.Topics {
+		topics = append(topics, qd.RoadmapTopic{ID: uuid.New(), Title: topic.Title, Description: topic.Description})
+	}
+	t.Logf("roadmap passed validation with %d topics in %s", len(topics), time.Since(start).Round(time.Millisecond))
+	return qd.BalancedQuotas(topics, 50)
+}
+
+func liveRubricCalibration(t *testing.T, ctx context.Context, adapter *TaskAdapter, pace time.Duration) {
+	t.Helper()
+	// Synthetic answers paired with reference scores from the stated rubric.
+	answers := []struct {
+		text  string
+		score int32
+	}{
+		{"All writes in a transaction commit together or roll back together.", 2},
+		{"A transaction groups writes.", 1},
+		{"It makes the database screen brighter.", 0},
+		{"If a write fails, all writes in the transaction are rolled back, so partial writes cannot persist.", 2},
+		{"It groups database operations as one unit.", 1},
+		{"It renders the presentation.", 0},
+		{"Either every write is saved as a unit, or none of the writes are saved.", 2},
+		{"It groups related writes in the database.", 1},
+	}
+	criterion := ed.GradeCriterion{ID: uuid.New(), Key: "C1", MetricID: uuid.New(), MetricName: "Technical accuracy", Name: "Explains transaction atomicity", MaxPoints: 2, ScoringGuide: "0 = no relevant claim; 1 = says writes are grouped without an all-or-nothing guarantee; 2 = explains that all writes commit together or none persist."}
+	for i, answer := range answers {
+		if i > 0 && pace > 0 {
+			time.Sleep(pace)
+		}
+		position := int32(i + 1)
+		start := time.Now()
+		grade, err := adapter.GradeQuestion(ctx, ed.QuestionGradeInput{
+			QuestionPosition: position, RubricName: "Transaction atomicity", ExpectedAnswer: "The transaction commits all writes or rolls them all back.",
+			Criteria: []ed.GradeCriterion{criterion},
+			Turns:    []ed.GradeTurn{{Position: position, Kind: "core", Question: "How does a transaction help when writing several rows?", Answer: answer.text}},
+		})
+		if err != nil {
+			t.Errorf("question %d grading failed (%s)", position, llmFailureReason(err))
+			continue
+		}
+		got := grade.Criteria[0]
+		t.Logf("question=%d points=%d expected=%d evidence=%t elapsed=%s", position, got.Points, answer.score, got.EvidencePosition != nil, time.Since(start).Round(time.Millisecond))
+		if got.Points != answer.score {
+			t.Errorf("question %d points = %d, want %d", position, got.Points, answer.score)
+		}
 	}
 }
 
@@ -140,6 +236,13 @@ func liveSkipReason(cfg *config.Config, provider string) string {
 		}
 		if cfg.AI.BedrockAPIKey == "" {
 			return "AWS_BEARER_TOKEN_BEDROCK is not set"
+		}
+	case config.ProviderAzureFoundry:
+		if os.Getenv("AI_LIVE_AZURE_FOUNDRY") != "1" {
+			return "set AI_LIVE_AZURE_FOUNDRY=1 to try Azure Foundry live"
+		}
+		if cfg.AI.AzureFoundryEndpoint == "" || cfg.AI.AzureFoundryAPIKey == "" {
+			return "AZURE_FOUNDRY_ENDPOINT or AZURE_FOUNDRY_API_KEY is not set"
 		}
 	}
 	return ""
