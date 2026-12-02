@@ -1,0 +1,5 @@
+/.nfr-accounts*.json
+/.nfr-accounts*.json.*
+/n3-output/
+/fixtures/*
+!/fixtures/README.md
