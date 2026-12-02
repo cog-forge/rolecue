@@ -257,8 +257,8 @@ func TestRecordingFinalizeWithPresentObjectIsReady(t *testing.T) {
 
 // TestRecordingFinalizeMissingObjectFailsThenRegrant proves a missing object marks the recording failed
 // and reports RECORDING_NOT_FOUND, and the Candidate can grant a new upload and finish it.
-func TestRecordingFinalizeMissingObjectFailsThenRegrant(t *testing.T) {
-	ctx, pool := openPool(t)
+func TestNFR6_RecordingFinalizeMissingObjectFailsThenRegrant(t *testing.T) {
+	ctx, pool := openNFRPool(t)
 	s := newSeed(t, ctx, pool)
 	svc := newService(t, pool, 3)
 	store := newFakeRecordingStore()
@@ -288,8 +288,9 @@ func TestRecordingFinalizeMissingObjectFailsThenRegrant(t *testing.T) {
 		t.Fatalf("CompleteUpload() after regrant error = %v", err)
 	}
 	if status, path := s.recordingRow(fx.session.ID); status != "ready" || path == nil || *path != secondKey {
-		t.Fatalf("recording row = %s %v, want ready on the second key", status, path)
+		t.Fatalf("recording status = %s, want ready on the second grant", status)
 	}
+	t.Logf("N-6: 1 incomplete recording upload checked for a failed state and a successful new grant")
 }
 
 // TestRecordingReadyCannotBeReplaced proves a ready recording keeps its object: a new grant is refused and

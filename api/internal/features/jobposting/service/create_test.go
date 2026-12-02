@@ -49,11 +49,22 @@ func TestUploadDocumentRefusesBadPDFs(t *testing.T) {
 	}
 }
 
-func TestUploadDocumentStorageFailure(t *testing.T) {
+func TestNFR6_UploadDocumentStorageFailure(t *testing.T) {
 	store := newStore()
 	store.uploadErr = errBoom
-	_, err := newService(t, &fakeRepository{}, store).UploadDocument(context.Background(), uuid.New(), "recruiter", fakePDF(validText()))
+	repo := &fakeRepository{}
+	svc := newService(t, repo, store)
+	recruiter := uuid.New()
+	_, err := svc.UploadDocument(t.Context(), recruiter, "recruiter", fakePDF(validText()))
 	assertCode(t, err, apperror.CodeInternal)
+	if len(store.objects) != 0 || repo.createCalls != 0 {
+		t.Fatal("failed PUT left an object or posting")
+	}
+	store.uploadErr = nil
+	if _, err := svc.UploadDocument(t.Context(), recruiter, "recruiter", fakePDF(validText())); err != nil || len(store.objects) != 1 {
+		t.Fatalf("PUT retry: objects=%d error=%v", len(store.objects), err)
+	}
+	t.Logf("N-6: 1 storage PUT fault checked for a visible error, zero orphan objects and successful retry")
 }
 
 func TestCreateStoresPDFTextFromServerRead(t *testing.T) {

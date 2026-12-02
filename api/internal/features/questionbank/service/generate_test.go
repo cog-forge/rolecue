@@ -7,9 +7,34 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
+
+func TestNFR6_QuestionBankFaults(t *testing.T) {
+	for _, reason := range []string{llmerr.ReasonRateLimited, llmerr.ReasonTimeout, llmerr.ReasonHTTP5xx} {
+		t.Run(reason, func(t *testing.T) {
+			repo := readyRepo()
+			gen := &fakeGenerator{fn: func(int) (domain.GenerationCandidate, error) {
+				return domain.GenerationCandidate{}, llmerr.NewFailure(reason)
+			}}
+			svc := newService(t, repo, gen, 0, 3)
+			recruiter, posting := uuid.New(), uuid.New()
+			_, err := svc.Generate(t.Context(), recruiter, "recruiter", posting)
+			assertCode(t, err, apperror.CodeAIServiceBusy)
+			if repo.saveCalls != 0 {
+				t.Fatal("a failed generation published a bank")
+			}
+			gen.fn = func(int) (domain.GenerationCandidate, error) { return questionsOf(3), nil }
+			if _, err := svc.Generate(t.Context(), recruiter, "recruiter", posting); err != nil || repo.saveCalls != 1 {
+				t.Fatalf("repeat after provider recovery: saves=%d, error=%v", repo.saveCalls, err)
+			}
+		})
+	}
+	t.Run("invalid_output", TestGenerateRetriesOnlyInvalidOutput)
+	t.Logf("N-6: 4 question-bank faults checked for an atomic save, visible error or retry")
+}
 
 func TestGenerateSuccessUsesOwnerAndSize(t *testing.T) {
 	repo := readyRepo()

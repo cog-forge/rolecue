@@ -17,6 +17,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
+	"github.com/cog-forge/rolecue/api/internal/testsupport/finance"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -80,9 +81,36 @@ type topUpEnv struct {
 func newTopUpEnv(t *testing.T) *topUpEnv {
 	t.Helper()
 	ctx, pool := openIsolatedPool(t)
+	return topUpEnvWithPool(ctx, pool)
+}
+
+func topUpEnvWithPool(ctx context.Context, pool *pgxpool.Pool) *topUpEnv {
 	repo := repository.NewRepository(pool)
 	fake := &fakePayOS{links: map[int64]*payos.PaymentLink{}}
 	return &topUpEnv{ctx: ctx, pool: pool, repo: repo, svc: service.NewService(repo, fake), payos: fake}
+}
+
+func TestNFR5_TopUpSettlement(t *testing.T) {
+	ctx, pool := finance.Open(t)
+	e := topUpEnvWithPool(ctx, pool)
+	user, pkg := e.newUser(t), e.newPackage(t, 50000, 100)
+	order := e.checkoutPaid(t, user, pkg, 50000)
+	for i, err := range finance.Storm(func(i int) error {
+		if i%2 == 0 {
+			return e.webhook(order)
+		}
+		_, err := e.svc.SyncDepositStatus(ctx, user, order)
+		return err
+	}) {
+		require.NoError(t, err, "settlement request %d", i+1)
+	}
+	bal, found := e.balance(t, user)
+	require.True(t, found)
+	require.EqualValues(t, 100, bal)
+	require.Equal(t, "success", e.status(t, order))
+	require.Equal(t, 1, e.rowCount(t, user))
+	wallets := finance.AssertReconciled(t, ctx, pool)
+	t.Logf("N-5: %d PayOS settlement requests, 1 credit, %d wallets reconciled at difference 0", finance.Requests, wallets)
 }
 
 func (e *topUpEnv) newUser(t *testing.T) uuid.UUID {

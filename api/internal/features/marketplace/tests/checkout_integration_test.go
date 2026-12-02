@@ -12,8 +12,10 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/repository"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
+	"github.com/cog-forge/rolecue/api/internal/testsupport/finance"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
 )
 
 // ---- helpers ----
@@ -66,13 +68,47 @@ type shop struct {
 // shop seeds a seller with an avatar and an active listing at price. The seller has a wallet of 10.
 func (w *world) shop(price int32) shop {
 	w.t.Helper()
-	s := shop{seller: w.user("candidate"), admin: w.user("admin")}
-	var asset uuid.UUID
-	s.avatar, asset = w.avatar(s.seller)
-	_ = asset
-	s.listing = w.active(s.seller, s.avatar, s.admin, "Alex the interviewer", price)
+	s := w.unfundedShop(price)
 	w.fund(s.seller, 10)
 	return s
+}
+
+func (w *world) unfundedShop(price int32) shop {
+	w.t.Helper()
+	s := shop{seller: w.user("candidate"), admin: w.user("admin")}
+	s.avatar, _ = w.avatar(s.seller)
+	s.listing = w.active(s.seller, s.avatar, s.admin, "Alex the interviewer", price)
+	return s
+}
+
+func TestNFR5_MarketplacePurchase(t *testing.T) {
+	ctx, pool := finance.Open(t)
+	w := worldWithPool(t, ctx, pool)
+	s := w.unfundedShop(20)
+	buyer := w.buyer(-1)
+	finance.Fund(t, ctx, pool, buyer, 50)
+	key := newKey(t, s.listing.ID, 20)
+	results := make([]domain.PurchaseResult, finance.Requests)
+	fresh := 0
+	for i, err := range finance.Storm(func(i int) error {
+		var err error
+		results[i], err = w.buy(buyer, s, 20, key)
+		return err
+	}) {
+		require.NoError(t, err, "purchase request %d", i+1)
+		require.Equal(t, results[0].Receipt, results[i].Receipt)
+		if !results[i].Replayed {
+			fresh++
+		}
+	}
+	require.Equal(t, 1, fresh)
+	require.EqualValues(t, 30, w.balance(buyer))
+	require.EqualValues(t, 20, w.balance(s.seller))
+	require.Equal(t, 1, w.txRows(buyer))
+	require.Equal(t, 1, w.owned(buyer, s.listing.AssetID))
+	require.Equal(t, 1, w.owned(s.seller, s.listing.AssetID))
+	wallets := finance.AssertReconciled(t, ctx, pool)
+	t.Logf("N-5: %d Marketplace purchase requests, 1 copy, 1 transfer of full price, %d wallets reconciled at difference 0", finance.Requests, wallets)
 }
 
 func (w *world) buyer(balance int32) uuid.UUID {

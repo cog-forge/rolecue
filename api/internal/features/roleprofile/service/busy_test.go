@@ -12,7 +12,7 @@ import (
 
 // When every model provider is congested the JD analysis reports AI_SERVICE_BUSY and releases the claim, so the
 // user can analyse again; any other failure keeps EXTRACTION_FAILED (KAN-386).
-func TestAnalyzeReportsProviderCongestionAsBusy(t *testing.T) {
+func TestNFR6_JDExtractionFaults(t *testing.T) {
 	for _, tc := range []struct {
 		reason string
 		want   apperror.Code
@@ -20,6 +20,7 @@ func TestAnalyzeReportsProviderCongestionAsBusy(t *testing.T) {
 		{llmerr.ReasonRateLimited, apperror.CodeAIServiceBusy},
 		{llmerr.ReasonTimeout, apperror.CodeAIServiceBusy},
 		{llmerr.ReasonHTTP5xx, apperror.CodeAIServiceBusy},
+		{llmerr.ReasonInvalidOutput, apperror.CodeExtractionFailed},
 		{llmerr.ReasonNetwork, apperror.CodeAIServiceBusy},
 		{"auth_rejected", apperror.CodeExtractionFailed},
 		{"other", apperror.CodeExtractionFailed},
@@ -36,6 +37,7 @@ func TestAnalyzeReportsProviderCongestionAsBusy(t *testing.T) {
 			}
 		})
 	}
+	t.Logf("N-6: 4 defined JD extraction faults checked for a released claim and visible error")
 }
 
 // A confirmation that failed because the AI service was busy leaves the profile confirmable, and the next

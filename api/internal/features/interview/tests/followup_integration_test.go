@@ -5,7 +5,6 @@ package tests
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -17,9 +16,11 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // recordingDecider asks a follow-up for every slot, or fails when err is set, and keeps what it saw.
@@ -293,29 +294,45 @@ func TestFollowUpPersistenceRules(t *testing.T) {
 }
 
 // A failed decision asks nothing and stores nothing; the next core question follows.
-func TestFailedFollowUpDecisionMovesOn(t *testing.T) {
-	ctx, pool := openPool(t)
+func TestNFR6_FollowUpFaults(t *testing.T) {
+	ctx, pool := openNFRPool(t)
+	for _, reason := range []string{llmerr.ReasonRateLimited, llmerr.ReasonTimeout, llmerr.ReasonHTTP5xx, llmerr.ReasonInvalidOutput} {
+		t.Run(reason, func(t *testing.T) {
+			checkFailedFollowUpDecisionMovesOn(t, ctx, pool, llmerr.NewFailure(reason))
+		})
+	}
+	t.Logf("N-6: 4 follow-up faults checked for zero extra turns and delivery of the next core question")
+}
+
+func checkFailedFollowUpDecisionMovesOn(t *testing.T, ctx context.Context, pool *pgxpool.Pool, fault error) {
+	t.Helper()
 	s := newSeed(t, ctx, pool)
 	svc, err := service.New(repository.NewRepository(pool), service.Settings{QuestionLimit: 2, FollowUpLimit: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc.SetFollowUpDecider(&recordingDecider{err: errors.New("503 model overloaded")})
+	decider := &recordingDecider{err: fault}
+	svc.SetFollowUpDecider(decider)
 	candidate := s.user("candidate")
 	s.wallet(candidate, 10)
 	started, _ := practiceSession(t, ctx, s, svc, candidate, 2)
+	// Keep the app's default guideline for this fixture even when the test database is seeded.
+	s.exec(`UPDATE public.interviews SET behavior_guideline_id = NULL WHERE id = $1`, started.ID)
 	if _, err := svc.AppendTurn(ctx, candidate, "candidate", started.ID, 1, "first"); err != nil {
 		t.Fatal(err)
 	}
 	followUp, err := svc.FollowUp(ctx, candidate, "candidate", started.ID)
 	if err != nil || followUp.Question != nil {
-		t.Fatalf("FollowUp = %+v, %v", followUp.Question, err)
+		t.Fatalf("failed decision must return no follow-up: %v", err)
+	}
+	if calls := len(decider.seen()); calls != 1 {
+		t.Fatalf("injected provider failure exercised %d times, want 1", calls)
 	}
 	delivery, err := svc.Deliver(ctx, candidate, "candidate", started.ID)
 	if err != nil || delivery.Question == nil || delivery.Question.Kind != domain.TurnCore || delivery.Question.QuestionNumber != 2 {
-		t.Fatalf("Deliver = %+v, %v", delivery.Question, err)
+		t.Fatalf("expected delivery of the second core question: %v", err)
 	}
 	if turns := s.liveTurns(started.ID); len(turns) != 1 {
-		t.Fatalf("turns = %+v", turns)
+		t.Fatalf("stored turn count = %d, want 1", len(turns))
 	}
 }
