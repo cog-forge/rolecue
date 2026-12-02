@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -34,12 +35,14 @@ type AIConfig struct {
 	OpenRouterAPIKey string `mapstructure:"openrouter_api_key"`
 	// BedrockAPIKey is an Amazon Bedrock API key (a bearer token) and BedrockRegion the region it is called in
 	// (default us-east-1) (KAN-386). Env only, never YAML.
-	BedrockAPIKey string    `mapstructure:"bedrock_api_key"`
-	BedrockRegion string    `mapstructure:"bedrock_region"`
-	JD            TaskRoute `mapstructure:"jd_extraction"`
-	Bank          TaskRoute `mapstructure:"question_bank"`
-	FollowUp      TaskRoute `mapstructure:"follow_up"`
-	Evaluation    TaskRoute `mapstructure:"evaluation"`
+	BedrockAPIKey        string    `mapstructure:"bedrock_api_key"`
+	BedrockRegion        string    `mapstructure:"bedrock_region"`
+	AzureFoundryEndpoint string    `mapstructure:"azure_foundry_endpoint"`
+	AzureFoundryAPIKey   string    `mapstructure:"azure_foundry_api_key"`
+	JD                   TaskRoute `mapstructure:"jd_extraction"`
+	Bank                 TaskRoute `mapstructure:"question_bank"`
+	FollowUp             TaskRoute `mapstructure:"follow_up"`
+	Evaluation           TaskRoute `mapstructure:"evaluation"`
 	// Cloudflare Workers AI credentials for the Clef decision model (KAN-274). Env only, never YAML.
 	CloudflareAccountID string `mapstructure:"cloudflare_account_id"`
 	CloudflareAPIToken  string `mapstructure:"cloudflare_api_token"`
@@ -151,11 +154,12 @@ func (c AIConfig) Route(task Task) TaskRoute {
 
 // Chat providers a task route may name (KAN-386 added cloudflare and openrouter).
 const (
-	ProviderGemini     = "gemini"
-	ProviderGroq       = "groq"
-	ProviderCloudflare = "cloudflare"
-	ProviderOpenRouter = "openrouter"
-	ProviderBedrock    = "bedrock"
+	ProviderGemini       = "gemini"
+	ProviderGroq         = "groq"
+	ProviderCloudflare   = "cloudflare"
+	ProviderOpenRouter   = "openrouter"
+	ProviderBedrock      = "bedrock"
+	ProviderAzureFoundry = "azure_foundry"
 
 	groqBaseURL       = "https://api.groq.com/openai/v1"
 	openRouterBaseURL = "https://openrouter.ai/api/v1"
@@ -204,6 +208,9 @@ func (c *Config) fillProvider(task Task, base LLMConfig, provider, model string)
 		f.APIKey, f.BaseURL = c.AI.OpenRouterAPIKey, openRouterBaseURL
 	case ProviderBedrock:
 		f.APIKey, f.BaseURL = c.AI.BedrockAPIKey, "https://bedrock-runtime."+c.bedrockRegion()+".amazonaws.com"
+	case ProviderAzureFoundry:
+		f.APIKey = c.AI.AzureFoundryAPIKey
+		f.BaseURL = strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(c.AI.AzureFoundryEndpoint), "/"), "/responses")
 	}
 	if f.Model == "" {
 		f.Model = c.defaultModel(task, provider)
@@ -253,12 +260,14 @@ func (c *Config) TaskLLM(task Task) (LLMConfig, []LLMConfig) {
 }
 func bindAI(v *viper.Viper) error {
 	for key, env := range map[string]string{
-		"ai.groq_api_key":          "GROQ_API_KEY",
-		"ai.openrouter_api_key":    "OPENROUTER_API_KEY",
-		"ai.bedrock_api_key":       "AWS_BEARER_TOKEN_BEDROCK",
-		"ai.bedrock_region":        "BEDROCK_REGION",
-		"ai.cloudflare_account_id": "CLOUDFLARE_ACCOUNT_ID",
-		"ai.cloudflare_api_token":  "CLOUDFLARE_AI_API_TOKEN",
+		"ai.groq_api_key":           "GROQ_API_KEY",
+		"ai.openrouter_api_key":     "OPENROUTER_API_KEY",
+		"ai.bedrock_api_key":        "AWS_BEARER_TOKEN_BEDROCK",
+		"ai.bedrock_region":         "BEDROCK_REGION",
+		"ai.azure_foundry_endpoint": "AZURE_FOUNDRY_ENDPOINT",
+		"ai.azure_foundry_api_key":  "AZURE_FOUNDRY_API_KEY",
+		"ai.cloudflare_account_id":  "CLOUDFLARE_ACCOUNT_ID",
+		"ai.cloudflare_api_token":   "CLOUDFLARE_AI_API_TOKEN",
 	} {
 		if err := v.BindEnv(key, env); err != nil {
 			return err
@@ -309,8 +318,13 @@ func (c *Config) validateAI() error {
 				if !awsRegion.MatchString(c.bedrockRegion()) {
 					return fmt.Errorf("ai.%s: BEDROCK_REGION must be an AWS region such as us-east-1", task)
 				}
+			case ProviderAzureFoundry:
+				u, err := url.Parse(m.BaseURL)
+				if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.ForceQuery || u.RawQuery != "" || strings.Contains(m.BaseURL, "#") || !strings.HasSuffix(u.EscapedPath(), "/openai/v1") {
+					return fmt.Errorf("ai.%s: AZURE_FOUNDRY_ENDPOINT must be an HTTPS Azure OpenAI v1 base URL or Responses endpoint", task)
+				}
 			default:
-				return fmt.Errorf("ai.%s: provider must be gemini, groq, cloudflare, openrouter or bedrock", task)
+				return fmt.Errorf("ai.%s: provider must be gemini, groq, cloudflare, openrouter, bedrock or azure_foundry", task)
 			}
 			if strings.TrimSpace(m.Model) == "" || strings.ContainsAny(m.Model, " \r\n\t") {
 				return fmt.Errorf("ai.%s: model is required and must be one ID", task)
