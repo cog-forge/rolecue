@@ -47,9 +47,13 @@ func newWorld(t *testing.T) *world {
 	if err := pool.Ping(ctx); err != nil {
 		t.Skipf("database not reachable: %v", err)
 	}
+	return worldWithPool(t, ctx, pool)
+}
+
+func worldWithPool(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *world {
+	t.Helper()
 	w := &world{t: t, ctx: ctx, pool: pool, signer: &recordingSigner{}}
 	w.svc = service.New(repository.NewRepository(pool), w.signer)
-	_ = w
 	t.Cleanup(w.cleanup)
 	return w
 }

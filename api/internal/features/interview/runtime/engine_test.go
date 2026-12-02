@@ -111,6 +111,46 @@ func TestTTSFailureSendsTheTurnAsText(t *testing.T) {
 	}
 }
 
+func TestNFR6_SpeechFaults(t *testing.T) {
+	t.Run("tts_text_fallback", TestTTSFailureSendsTheTurnAsText)
+	t.Run("stt_failure_retries_same_turn", func(t *testing.T) {
+		sessions := newFakeSessions(domain.TypePractice, "Explain caching.", "Compare two approaches.")
+		transcriber := NewFakeTranscriber()
+		transcriber.SetError(errors.New("provider unavailable"))
+		c, _, _ := newHarness(t, sessions, withTranscriber(transcriber)).connect()
+		c.listen("played", 1)
+		audio := AnswerAudio{Position: 1, Final: true, MimeType: "audio/webm", Audio: webm("x")}
+		c.send(TypeAnswerAudio, "answer", audio)
+		c.expectState(StateProcessing)
+		if got := c.expectError(CodeSTTFailed); !got.Retryable || got.Fatal {
+			t.Fatal("the live protocol must allow retrying an STT failure")
+		}
+		c.expectState(StateListening)
+		if answers, appends, completes := sessions.counts(); answers != 0 || appends != 0 || completes != 0 {
+			t.Fatal("STT failure persisted an answer or completed the session")
+		}
+		transcriber.SetError(nil)
+		c.send(TypeAnswerAudio, "answer", audio)
+		c.expectState(StateProcessing)
+		var accepted AnswerAccepted
+		c.expect(TypeAnswerAccepted, &accepted)
+		if accepted.Position != 1 || accepted.Duplicate || accepted.AnsweredCount != 1 {
+			t.Fatal("a successful retry must accept the original question exactly once")
+		}
+		c.expectState(StateTransitioning)
+		c.expectState(StateInterviewerSpeaking)
+		var next InterviewerTurn
+		c.expect(TypeInterviewerTurn, &next)
+		if next.Position != 2 {
+			t.Fatalf("next question position = %d, want 2", next.Position)
+		}
+		if answers, appends, _ := sessions.counts(); answers != 1 || appends != 1 {
+			t.Fatal("a successful retry must persist exactly one answer")
+		}
+	})
+	t.Logf("N-6: 2 speech faults checked for live retry and text fallback")
+}
+
 func TestSessionWithoutVoiceGetsTextOnlyTurnsAndEmptyArrays(t *testing.T) {
 	sessions := newFakeSessions(domain.TypePractice, "Q1")
 	sessions.voice = ""

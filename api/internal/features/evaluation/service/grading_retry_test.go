@@ -49,6 +49,12 @@ func retryingScoring(t *testing.T, repo *fakeInterviewRepository, grader Grader)
 	return scoring
 }
 
+func TestNFR6_EvaluationFaults(t *testing.T) {
+	t.Run("transient_grading_failure_recovers", TestTransientFailureIsRetriedPerQuestionWithTheSameScores)
+	t.Run("invalid_output_and_terminal_failure", TestEvaluateFailuresMarkFailedAndWriteNothing)
+	t.Logf("N-6: 4 evaluation faults checked for per-question retry or failed status without partial scores")
+}
+
 // The score of a session that needed a repeated call is the score of a session that did not.
 func TestTransientFailureIsRetriedPerQuestionWithTheSameScores(t *testing.T) {
 	for name, failure := range map[string]error{

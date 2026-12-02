@@ -10,7 +10,10 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 type noticeRecorder struct{ messages []email.Message }
@@ -78,11 +81,12 @@ func (s *failingNoticeSender) Send(_ context.Context, m email.Message) error {
 	return errors.New("provider unavailable")
 }
 
-func TestNoticeFailureNeverRollsBackDecision(t *testing.T) {
+func TestNFR6_ModerationNoticeFailure(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	s := newService(t, repo)
 	sender := &failingNoticeSender{}
-	dispatcher := email.NewDispatcher(sender, email.DispatcherOptions{MaxAttempts: 3})
+	core, logs := observer.New(zap.WarnLevel)
+	dispatcher := email.NewDispatcher(sender, email.DispatcherOptions{MaxAttempts: 3, Logger: &logger.Logger{Logger: zap.New(core)}})
 	if err := s.SetNotices(dispatcher, "https://rolecue.test", "approved-template", "rejected-template"); err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +106,14 @@ func TestNoticeFailureNeverRollsBackDecision(t *testing.T) {
 			t.Fatal("retry changed idempotency key")
 		}
 	}
+	if retries := logs.FilterMessage("email attempt failed, retrying").Len(); retries != 2 {
+		t.Fatalf("recorded retries = %d, want 2", retries)
+	}
+	dropped := logs.FilterMessage("email dropped").All()
+	if len(dropped) != 1 || dropped[0].ContextMap()["outcome"] != "dropped" {
+		t.Fatal("permanent delivery failure must be visible in the operator log")
+	}
+	t.Logf("N-6: 1 moderation email fault checked for a committed decision, 2 retries and visible exhaustion")
 }
 
 type blockedNoticeSender struct{ started, release chan struct{} }

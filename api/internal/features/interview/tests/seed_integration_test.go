@@ -26,9 +26,19 @@ import (
 // variable is unset or the database is unreachable.
 func openPool(t *testing.T) (context.Context, *pgxpool.Pool) {
 	t.Helper()
+	return connectTestPool(t, t.Skipf)
+}
+
+func openNFRPool(t *testing.T) (context.Context, *pgxpool.Pool) {
+	t.Helper()
+	return connectTestPool(t, t.Fatalf)
+}
+
+func connectTestPool(t *testing.T, unavailable func(string, ...any)) (context.Context, *pgxpool.Pool) {
+	t.Helper()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		t.Skip("DATABASE_URL is not set (load ../.env)")
+		unavailable("DATABASE_URL is not set (load ../.env)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	t.Cleanup(cancel)
@@ -38,7 +48,7 @@ func openPool(t *testing.T) (context.Context, *pgxpool.Pool) {
 	}
 	t.Cleanup(pool.Close)
 	if err := pool.Ping(ctx); err != nil {
-		t.Skipf("database not reachable: %v", err)
+		unavailable("database not reachable: %v", err)
 	}
 	return ctx, pool
 }

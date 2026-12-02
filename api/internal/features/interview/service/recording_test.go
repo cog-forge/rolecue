@@ -301,6 +301,27 @@ func TestGrantUploadStoresKeyBeforeReturningGrant(t *testing.T) {
 	}
 }
 
+func TestNFR6_RecordingStorageFaults(t *testing.T) {
+	t.Run("presign_failure", func(t *testing.T) {
+		repo := &fakeRecordingRepository{state: recruitmentRecordingState(domain.RecordNone, nil), uploadOK: true}
+		store := &fakeRecordingStore{grantKey: testRecordingKey, putErr: errors.New("storage unavailable")}
+		svc := newTestRecordingService(t, repo, store)
+		candidate, interview := uuid.New(), uuid.New()
+		grant, err := svc.GrantUpload(t.Context(), candidate, "candidate", interview, validUpload())
+		assertCode(t, err, apperror.CodeInternal)
+		if grant.UploadURL != "" || repo.uploadCalls != 0 || len(store.deleted) != 0 || store.putCalls != 1 {
+			t.Fatal("presign failure returned a grant or changed recording state")
+		}
+		store.putErr = nil
+		grant, err = svc.GrantUpload(t.Context(), candidate, "candidate", interview, validUpload())
+		if err != nil || grant.RecordStatus != domain.RecordUploading || repo.uploadCalls != 1 {
+			t.Fatalf("presign retry: status=%s writes=%d error=%v", grant.RecordStatus, repo.uploadCalls, err)
+		}
+	})
+	t.Run("wrong_size", TestCompleteUploadRejectsEmptyObject)
+	t.Logf("N-6: 2 recording storage faults checked for retry and rejected size")
+}
+
 func TestGrantUploadNeverExposesKeyOrReadLink(t *testing.T) {
 	repo := &fakeRecordingRepository{state: recruitmentRecordingState(domain.RecordFailed, recordingPath("old-key")), uploadOK: true}
 	store := &fakeRecordingStore{grantKey: testRecordingKey}

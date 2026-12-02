@@ -127,3 +127,9 @@ func TestPolicyAndMailFailure(t *testing.T) {
 		t.Fatalf("mail failure must preserve lock: %+v %v", result, err)
 	}
 }
+
+func TestNFR6_AccountLockNoticeFailure(t *testing.T) {
+	t.Run("lock_remains_effective", TestPolicyAndMailFailure)
+	t.Run("auth_response_keeps_failed_status", TestBetterAuthPluginInvocation)
+	t.Logf("N-6: 1 account-lock email fault checked for an effective lock and notification.status=failed")
+}

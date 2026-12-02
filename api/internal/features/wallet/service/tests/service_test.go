@@ -717,6 +717,21 @@ func TestHandlePayOSWebhook_PendingStatus_ReturnsError(t *testing.T) {
 }
 
 func TestHandlePayOSWebhook_GetPaymentLinkError(t *testing.T) {
+	checkWebhookPaymentLinkError(t, errors.New("network error"))
+}
+
+func TestNFR6_PaymentFaults(t *testing.T) {
+	t.Run("link_creation_failure", TestCreateDepositCheckout_PayOSError_LeavesOrderPending)
+	t.Run("invalid_signature", TestHandlePayOSWebhook_InvalidSignature)
+	t.Run("unknown_order", TestHandlePayOSWebhook_WrongOrderCode_NotFound)
+	t.Run("provider_timeout", func(t *testing.T) {
+		checkWebhookPaymentLinkError(t, context.DeadlineExceeded)
+	})
+	t.Logf("N-6: 4 PayOS faults checked for refusal or retry without settlement")
+}
+
+func checkWebhookPaymentLinkError(t *testing.T, fault error) {
+	t.Helper()
 	mockRepo := new(MockRepo)
 	mockPayOS := new(MockPayOS)
 	svc := service.NewService(mockRepo, mockPayOS)
@@ -728,7 +743,7 @@ func TestHandlePayOSWebhook_GetPaymentLinkError(t *testing.T) {
 	webhookPayload.Data.OrderCode = orderCode
 
 	mockPayOS.On("VerifyWebhookData", body).Return(webhookPayload, nil)
-	mockPayOS.On("GetPaymentLink", mock.Anything, orderCode).Return(nil, errors.New("network error"))
+	mockPayOS.On("GetPaymentLink", mock.Anything, orderCode).Return(nil, fault)
 
 	err := svc.HandlePayOSWebhook(context.Background(), body)
 	assert.Error(t, err)
