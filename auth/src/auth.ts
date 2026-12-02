@@ -50,7 +50,7 @@ export function createAuth(config: AuthEnv, database: Pool) {
     trustedOrigins: [...new Set([appURL, baseURL])],
     advanced: {
       ...authOptions.advanced,
-      ipAddress: rateLimitIpAddress,
+      ipAddress: rateLimitIpAddress(config.trustedProxies),
       cookiePrefix,
       useSecureCookies: secure,
       defaultCookieAttributes: {

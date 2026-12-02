@@ -24,12 +24,18 @@ export const rateLimitOptions = {
   },
 } satisfies NonNullable<BetterAuthOptions["rateLimit"]>;
 
-// The client IP decides the rate-limit key. Caddy (.caddy/Caddyfile.deploy) does not set X-Real-IP;
-// its reverse proxy appends the peer address to X-Forwarded-For, so a client-supplied value
-// arrives as an extra entry. Better Auth accepts only a single-valued X-Forwarded-For when no
-// trustedProxies are configured, so a spoofed header yields no IP and falls into one shared
-// bucket instead of a bypass. Pinning the header name keeps the key independent of library
-// defaults. Set trustedProxies if Caddy ever moves behind another hop.
-export const rateLimitIpAddress = {
-  ipAddressHeaders: ["x-forwarded-for"],
-} satisfies NonNullable<BetterAuthOptions["advanced"]>["ipAddress"];
+// The client IP decides the rate-limit key. Every proxy in front of auth appends the address it
+// received the request from to X-Forwarded-For, so a client-supplied value arrives as an extra
+// entry on the left. Better Auth resolves the IP from the header in one of two ways:
+// - no trusted proxies: only a single-valued header is believed. A longer chain (Cloudflare and the
+//   ALB add two entries) yields no IP, so every visitor falls into one shared "no-trusted-ip" bucket;
+// - trusted proxies listed: entries are dropped from the right while they belong to a trusted proxy,
+//   and the first remaining one is the client. Spoofed entries sit to the left of it and are ignored.
+// Production lists the VPC and Cloudflare ranges in AUTH_TRUSTED_PROXIES. With no list the safe
+// single-valued behaviour stays. Pinning the header name keeps the key independent of library defaults.
+export function rateLimitIpAddress(trustedProxies: readonly string[] = []) {
+  return {
+    ipAddressHeaders: ["x-forwarded-for"],
+    trustedProxies: [...trustedProxies],
+  } satisfies NonNullable<BetterAuthOptions["advanced"]>["ipAddress"];
+}
