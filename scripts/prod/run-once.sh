@@ -4,6 +4,10 @@
 # inspecting the database). It never touches the deploy families: the task family is rolecue-prod-<name>.
 #
 # Usage: AWS_PROFILE=rolecue-prod scripts/prod/run-once.sh <name> [--sql FILE] -- <command...>
+#        AWS_PROFILE=rolecue-prod scripts/prod/run-once.sh demo-seed --seed-image ECR_IMAGE
+#
+# demo-seed runs the explicit seed image with SEED_DATABASE_URL and ROLECUE_DEMO_PASSWORD
+# from SSM. The existing deploy families remain separate.
 #
 # The container runs postgres:18-alpine (psql, busybox wget/base64) with these secrets injected from SSM:
 #   DATABASE_URL_MIGRATE (master user), DATABASE_URL_APP (rolecue_app), APP_DB_PASSWORD
@@ -33,18 +37,26 @@ usage() {
 }
 
 sql_file=""
+seed_image=""
 name=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --) shift; break ;;
     --sql) [ "$#" -ge 2 ] || usage; sql_file="$2"; shift 2 ;;
+    --seed-image) [ "$#" -ge 2 ] && [ -n "$2" ] || usage; seed_image="$2"; shift 2 ;;
     -h | --help) usage ;;
     -*) usage ;;
     *) [ -z "$name" ] || usage; name="$1"; shift ;;
   esac
 done
-[ -n "$name" ] && [ "$#" -ge 1 ] || usage
-command_str="$*"
+[ -n "$name" ] || usage
+if [ "$name" = demo-seed ]; then
+  [ -n "$seed_image" ] && [ -z "$sql_file" ] && [ "$#" -eq 0 ] || usage
+  command_str='exec bun /app/seed-demo.mjs seed'
+else
+  [ -z "$seed_image" ] && [ "$#" -ge 1 ] || usage
+  command_str="$*"
+fi
 
 [[ "$name" =~ ^[a-z][a-z0-9-]{0,40}$ ]] || die "name must be lowercase letters, digits and dashes, starting with a letter"
 # A revision registered into a deploy family would be copied by the next deploy (new_revision takes the latest).
@@ -62,6 +74,13 @@ account="$(aws sts get-caller-identity --query Account --output text)"
 family="rolecue-prod-${name}"
 ssm="arn:aws:ssm:${REGION}:${account}:parameter${SSM_PREFIX}"
 ca_sha="$(sha256sum "$CA_BUNDLE" | cut -d' ' -f1)"
+if [ -n "$seed_image" ]; then
+  registry="${account}.dkr.ecr.${REGION}.amazonaws.com/rolecue-migrate"
+  case "$seed_image" in
+    "$registry":seed-* | "$registry"@sha256:*) IMAGE="$seed_image" ;;
+    *) die "use a seed image from this account's rolecue-migrate ECR repository" ;;
+  esac
+fi
 
 sql_b64=""
 if [ -n "$sql_file" ]; then
@@ -76,20 +95,28 @@ echo "$RDS_CA_SHA256  /tmp/rds-ca.pem" | sha256sum -c - >/dev/null || { echo "RD
 mv /tmp/rds-ca.pem /etc/ssl/certs/rds-global-bundle.pem
 '
 script="${bootstrap}${command_str}"
+is_seed=false
+if [ -n "$seed_image" ]; then
+  script="$command_str"
+  is_seed=true
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 
 jq -n --arg family "$family" --arg image "$IMAGE" --arg group "$LOG_GROUP" --arg region "$REGION" \
   --arg prefix "$name" --arg container "$CONTAINER" --arg exec "arn:aws:iam::${account}:role/rolecue-prod-ecs-execution" \
-  --arg ssm "$ssm" --arg ca_url "$CA_URL" --arg ca_sha "$ca_sha" '{
+  --arg ssm "$ssm" --arg ca_url "$CA_URL" --arg ca_sha "$ca_sha" --argjson seed "$is_seed" '{
   family: $family, requiresCompatibilities: ["FARGATE"], networkMode: "awsvpc", cpu: "256", memory: "512",
   executionRoleArn: $exec,
   runtimePlatform: {operatingSystemFamily: "LINUX", cpuArchitecture: "X86_64"},
   containerDefinitions: [{
     name: $container, image: $image, essential: true, entryPoint: ["sh", "-c"],
-    environment: [{name: "RDS_CA_URL", value: $ca_url}, {name: "RDS_CA_SHA256", value: $ca_sha}],
-    secrets: [("DATABASE_URL_MIGRATE", "APP_DB_PASSWORD", "DATABASE_URL_APP") | {name: ., valueFrom: "\($ssm)/\(.)"}],
+    environment: (if $seed then [] else [{name: "RDS_CA_URL", value: $ca_url}, {name: "RDS_CA_SHA256", value: $ca_sha}] end),
+    secrets: (if $seed then [
+      {name: "SEED_DATABASE_URL", valueFrom: "\($ssm)/DATABASE_URL_MIGRATE"},
+      {name: "ROLECUE_DEMO_PASSWORD", valueFrom: "\($ssm)/ROLECUE_DEMO_PASSWORD"}
+    ] else [("DATABASE_URL_MIGRATE", "APP_DB_PASSWORD", "DATABASE_URL_APP") | {name: ., valueFrom: "\($ssm)/\(.)"}] end),
     logConfiguration: {logDriver: "awslogs", options: {
       "awslogs-group": $group, "awslogs-region": $region, "awslogs-stream-prefix": $prefix}}
   }]

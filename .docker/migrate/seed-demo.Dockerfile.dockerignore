@@ -1,0 +1,9 @@
+**
+!auth/
+!auth/package.json
+!auth/bun.lock
+!api/
+!api/certs/
+!api/certs/rds-global-bundle.pem
+!api/migrations/
+!api/migrations/seed-demo.mjs
