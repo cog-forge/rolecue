@@ -45,3 +45,22 @@ it("separates public origins from private listener and validates production cook
   ).toThrow();
   expect(() => readEnv({ ...base, RESEND_API_KEY: "" })).toThrow();
 });
+
+it("reads trusted proxies and refuses malformed entries", () => {
+  expect(readEnv(base).trustedProxies).toEqual([]);
+  expect(
+    readEnv({
+      ...base,
+      AUTH_TRUSTED_PROXIES: " 10.20.0.0/16, 173.245.48.0/20 ,2400:cb00::/32",
+    }).trustedProxies,
+  ).toEqual(["10.20.0.0/16", "173.245.48.0/20", "2400:cb00::/32"]);
+  for (const value of [
+    "10.20.0.0/33",
+    "not-an-ip",
+    "10.0.0.1/8/8",
+    "10.0.0.1/",
+  ])
+    expect(() => readEnv({ ...base, AUTH_TRUSTED_PROXIES: value })).toThrow(
+      "AUTH_TRUSTED_PROXIES",
+    );
+});

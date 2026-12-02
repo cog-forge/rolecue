@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 type Environment = Record<string, string | undefined>;
 const socialProviderNames = ["google", "github", "facebook"] as const;
 type SocialProvider = (typeof socialProviderNames)[number];
@@ -15,6 +17,27 @@ function exactOrigin(value: string | undefined, name: string): URL {
   } catch {
     throw new Error(`${name} must be an exact HTTP(S) origin`);
   }
+}
+
+// Comma-separated IPs or CIDR ranges of the proxies that append to X-Forwarded-For. Empty means none.
+function trustedProxyList(value: string | undefined): string[] {
+  const entries = (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const entry of entries) {
+    const [address, prefix, ...rest] = entry.split("/");
+    const family = isIP(address ?? "");
+    const limit = family === 4 ? 32 : 128;
+    const prefixOk =
+      prefix === undefined ||
+      (/^\d{1,3}$/.test(prefix) && Number(prefix) <= limit);
+    if (!family || rest.length > 0 || !prefixOk)
+      throw new Error(
+        "AUTH_TRUSTED_PROXIES must list IP addresses or CIDR ranges separated by commas",
+      );
+  }
+  return entries;
 }
 
 export type AuthEnv = ReturnType<typeof readEnv>;
@@ -74,6 +97,7 @@ export function readEnv(env: Environment = process.env) {
     throw new Error(
       "AUTH_SESSION_MAX_AGE_DAYS must be an integer from 1 to 90",
     );
+  const trustedProxies = trustedProxyList(env.AUTH_TRUSTED_PROXIES);
   const port = Number(env.PORT || 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("Invalid auth PORT");
@@ -117,6 +141,7 @@ export function readEnv(env: Environment = process.env) {
     secure,
     cookiePrefix,
     sessionMaxAgeDays,
+    trustedProxies,
     port,
     hostname: env.HOST || "0.0.0.0",
     socialProviders,

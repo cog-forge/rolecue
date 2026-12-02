@@ -10,8 +10,9 @@ locals {
 
   cookie_prefix = "rolecue-prod" # must be identical in api and auth; differs from staging's so cookies on dorriss.com do not collide
 
-  # The api must see the real client IP in X-Forwarded-For, not the ALB's or a Cloudflare edge's: trust the VPC (ALB to
-  # task) and Cloudflare's IPv4 ranges (the ALB is IPv4-only, so edges reach it over IPv4). Comma separated, no spaces.
+  # The api and auth must see the real client IP in X-Forwarded-For, not the ALB's or a Cloudflare edge's: trust the VPC
+  # (ALB to task) and Cloudflare's IPv4 ranges (the ALB is IPv4-only, so edges reach it over IPv4). Comma separated, no
+  # spaces. Without it auth sees a two-entry chain, resolves no IP and rate limits every visitor in one shared bucket.
   # Sorted so the value only changes when Cloudflare publishes new ranges.
   trusted_proxies = join(",", concat([local.vpc_cidr], sort(tolist(data.cloudflare_ip_ranges.main.ipv4_cidrs))))
 
@@ -112,6 +113,7 @@ locals {
     BETTER_AUTH_COOKIE_PREFIX = local.cookie_prefix
     BETTER_AUTH_COOKIE_DOMAIN = local.zone_name
     AUTH_SESSION_MAX_AGE_DAYS = "14"
+    AUTH_TRUSTED_PROXIES      = local.trusted_proxies
 
     # OAuth client IDs are public identifiers; the secrets are in SSM.
     GOOGLE_CLIENT_ID   = "575924259933-kha72i5h8rqe6vq128t855j1igbbck30.apps.googleusercontent.com"

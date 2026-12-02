@@ -371,7 +371,11 @@ that fails validation after the charge still counted. Logs and the table hold co
 `/sign-in/email` 5 per 60 s, `/request-password-reset` and `/send-verification-email` 3 per 60 s,
 `/two-factor/verify-totp` and `/verify-backup-code` 5 per 60 s; `/get-session` is unlimited because
 the Go API calls it server-to-server without a client IP. The IP comes from `X-Forwarded-For`
-only (a spoofed multi-value header falls into one shared bucket rather than bypassing).
+only. With `AUTH_TRUSTED_PROXIES` empty a multi-value header yields no IP and falls into one shared
+`no-trusted-ip` bucket (no bypass, but every visitor then shares the 5 sign-ins per minute). Behind
+Cloudflare and the ALB the chain has two entries, so production sets `AUTH_TRUSTED_PROXIES` to the VPC and
+Cloudflare ranges (same list as `SERVER_TRUSTED_PROXIES`): trusted hops are dropped from the right and the
+first other entry is the client; entries a client prepends are ignored.
 
 ### Caddy-level limit (skipped)
 
