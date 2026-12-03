@@ -376,10 +376,16 @@ jobs:
               aws ecs wait services-stable --cluster "$CLUSTER" --services "$svc" ||
                 aws ecs wait services-stable --cluster "$CLUSTER" --services "$svc" ||
                 { echo "::error::$svc did not become stable"; describe "$svc" | jq -r '.services[0].events[:8][].message'; exit 1; }
+              # `services-stable` can return while ECS still reports the rollout IN_PROGRESS: api ended its rollout about
+              # two minutes after the waiter returned (health-check grace). Poll the PRIMARY deployment, up to 10 minutes.
+              for _ in $(seq 1 40); do
+                after="$(describe "$svc")"
+                state="$(jq -r '.services[0].deployments[] | select(.status == "PRIMARY") | .rolloutState' <<<"$after")"
+                [ "$state" = IN_PROGRESS ] || break
+                sleep 15
+              done
               # A rollout the circuit breaker rolled back also ends "stable", on the OLD revision: compare.
-              after="$(describe "$svc")"
               current="$(jq -r '.services[0].taskDefinition' <<<"$after")"
-              state="$(jq -r '.services[0].deployments[] | select(.status == "PRIMARY") | .rolloutState' <<<"$after")"
               if [ "$current" != "$new_arn" ] || [ "$state" != COMPLETED ]; then
                 echo "::error::$svc is on ${current##*/} (rollout $state), not ${new_arn##*/}: the deployment failed or was rolled back."
                 jq -r '.services[0].events[:8][].message' <<<"$after"
