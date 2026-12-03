@@ -66,7 +66,7 @@ locals {
     LLM_MODEL             = "gemini-3.1-flash-lite"
     LLM_TIMEOUT           = "30s"
     LLM_MAX_RETRIES       = "1"
-    QUESTION_BANK_SIZE    = "50"
+    QUESTION_BANK_SIZE    = "30"
     CLOUDFLARE_ACCOUNT_ID = "e6aae3d74fae13575fc315a477a57add" # an identifier, not a credential
 
     AI_JD_EXTRACTION_PROVIDER    = "groq"
