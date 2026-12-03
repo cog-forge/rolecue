@@ -14,10 +14,10 @@ import (
 )
 
 func NewChatModel(ctx context.Context, cfg config.LLMConfig) (model.BaseChatModel, error) {
-	compat := cfg.Provider == config.ProviderGroq || cfg.Provider == config.ProviderCloudflare || cfg.Provider == config.ProviderOpenRouter
+	compat := cfg.Provider == config.ProviderGroq || cfg.Provider == config.ProviderCloudflare || cfg.Provider == config.ProviderOpenRouter || cfg.Provider == config.ProviderAzureFoundry
 	bedrock := cfg.Provider == config.ProviderBedrock
 	if !compat && !bedrock && cfg.Provider != config.ProviderGemini {
-		return nil, fmt.Errorf("unsupported LLM provider %q: expected gemini, groq, cloudflare, openrouter or bedrock", cfg.Provider)
+		return nil, fmt.Errorf("unsupported LLM provider %q: expected gemini, groq, cloudflare, openrouter, bedrock or azure_foundry", cfg.Provider)
 	}
 	if strings.TrimSpace(cfg.APIKey) == "" || strings.ContainsAny(cfg.APIKey, "\r\n") {
 		return nil, fmt.Errorf("LLM API key is required and must not contain newlines")

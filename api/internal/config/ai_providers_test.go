@@ -202,3 +202,46 @@ func TestBedrockEnvironmentBinding(t *testing.T) {
 		t.Fatal("Bedrock settings not loaded from the environment")
 	}
 }
+
+func TestAzureFoundryTaskEnvironment(t *testing.T) {
+	const base = "https://example.services.ai.azure.com/api/projects/test/openai/v1"
+	t.Setenv("AZURE_FOUNDRY_ENDPOINT", base+"/responses")
+	t.Setenv("AZURE_FOUNDRY_API_KEY", "test-azure-key")
+	t.Setenv("AI_JD_EXTRACTION_PROVIDER", "azure_foundry")
+	t.Setenv("AI_JD_EXTRACTION_MODEL", "mini-deployment")
+	t.Setenv("AI_JD_EXTRACTION_FALLBACK", "groq,cloudflare,gemini")
+	v := viper.New()
+	if err := bindAI(v); err != nil {
+		t.Fatal(err)
+	}
+	c := providersConfig()
+	if err := v.Unmarshal(&c); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.validateAI(); err != nil {
+		t.Fatal(err)
+	}
+	primary, fallback := c.TaskLLM(TaskJD)
+	if primary.BaseURL != base || primary.Model != "mini-deployment" || primary.APIKey != "test-azure-key" {
+		t.Fatal("Azure Foundry deployment, endpoint or credential did not reach the route")
+	}
+	if len(fallback) != 3 || fallback[0].Provider != "groq" || fallback[0].APIKey != "groq-key" || fallback[1].Provider != "cloudflare" || fallback[2].Provider != "gemini" {
+		t.Fatal("route lost its fallback order or leaked the Azure credential")
+	}
+	for _, endpoint := range []string{"", "http://example.com/openai/v1", base + "/chat/completions", base + "?query=value"} {
+		c.AI.AzureFoundryEndpoint = endpoint
+		if err := c.validateAI(); err == nil {
+			t.Errorf("accepted invalid Azure endpoint %q", endpoint)
+		}
+	}
+	c.AI.AzureFoundryEndpoint = base
+	c.AI.JD.Model = ""
+	if err := c.validateAI(); err == nil {
+		t.Fatal("accepted Azure Foundry without a deployment name")
+	}
+	c.AI.JD.Model = "mini-deployment"
+	c.AI.AzureFoundryAPIKey = ""
+	if err := c.validateAI(); err == nil {
+		t.Fatal("accepted Azure Foundry without a key")
+	}
+}
