@@ -652,7 +652,32 @@ const levelsForDemo = ["junior", "mid", "senior", "intern", "lead"];
 const locations = ["Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"];
 const environments = ["office", "cafe", "balcony", "office-3d"];
 
-function jdFixture(add, reference, track, level, rich, hasPdf = false) {
+// A Candidate Role Profile requirement is stored the way extraction stores a plain technology: the
+// kind is "technology", there is no skill category (only a "skill" has one) and the target is the
+// Candidate's proficiency. The Role Profile page rejects anything else, so a seeded profile with a
+// category on a technology never opens. A Recruiter posting reads only the name, target and type.
+function requirementFixture(jdId, index, topic, tool, forProfile) {
+  return {
+    id: id("requirement", jdId, index),
+    jd_id: jdId,
+    target: forProfile ? "Unspecified" : "technology",
+    name: tool,
+    type: index < 2 ? "required" : "preferred",
+    kind: "technology",
+    category: forProfile ? null : "technology",
+    evidence_text: `${topic} using ${tool}`,
+  };
+}
+
+function jdFixture(
+  add,
+  reference,
+  track,
+  level,
+  rich,
+  hasPdf = false,
+  forProfile = false,
+) {
   const jdId = id("jd", reference);
   add("job_descriptions", {
     id: jdId,
@@ -665,16 +690,10 @@ function jdFixture(add, reference, track, level, rich, hasPdf = false) {
   });
   if (rich) {
     for (const [index, [topic, tool]] of track.topics.entries()) {
-      add("requirements", {
-        id: id("requirement", jdId, index),
-        jd_id: jdId,
-        target: "technology",
-        name: tool,
-        type: index < 2 ? "required" : "preferred",
-        kind: "technology",
-        category: "technology",
-        evidence_text: `${topic} using ${tool}`,
-      });
+      add(
+        "requirements",
+        requirementFixture(jdId, index, topic, tool, forProfile),
+      );
     }
   }
   return jdId;
@@ -964,6 +983,7 @@ function practiceFixtures(add, transaction, time, catalog) {
         levelId.get(levelsForDemo[index]),
         status !== "draft",
         profileIndex === 0,
+        true,
       );
       const created = time(-(25 - profileIndex) * day);
       add("role_profiles", {
