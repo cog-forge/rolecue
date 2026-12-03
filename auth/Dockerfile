@@ -14,7 +14,7 @@ COPY package.json bun.lock ./
 # Better Auth declares Vitest as an optional peer for its test utilities.
 RUN bun install --production --omit peer --frozen-lockfile --ignore-scripts
 
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:360896efb0753a5701c48f860e17130c205eae5a264797aa3e7ea126ee2923a7 AS runtime
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime
 RUN apk add --no-cache ca-certificates libstdc++ libgcc && adduser -D -u 10001 rolecue
 COPY --from=dependencies /usr/local/bin/bun /usr/local/bin/bun
 # AWS RDS CA bundle for sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem (see .docker/certs/README.md).
