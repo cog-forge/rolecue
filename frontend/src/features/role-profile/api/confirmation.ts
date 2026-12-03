@@ -34,7 +34,10 @@ export async function confirmRoleProfile(
     undefined,
     {
       adapter: "fetch",
-      headers: { Accept: streamType },
+      // axios 1.20's fetch adapter adds `User-Agent: axios/<version>` unless the header is already set. That header
+      // is not CORS-safelisted and not in the API's Access-Control-Allow-Headers, so Firefox's preflight failed
+      // ("CORS Missing Allow Header") and the confirmation never reached the API. `false` keeps it off the request.
+      headers: { Accept: streamType, "User-Agent": false },
       responseType: "stream",
       timeout: 210_000,
       validateStatus: () => true,
