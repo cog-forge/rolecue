@@ -619,6 +619,69 @@ const tracks = [
     ],
   },
 ];
+// The defence demo runs on a Java stack the audience already knows. This track is not part of `tracks`:
+// that list is indexed by candidate and, modulo its length, by posting, so adding to it would move every
+// existing fixture to a different track. It matches what the sample "Senior Java" JD yields once a
+// Candidate has trimmed the extraction to the stack: four requirements, one interview topic each, and no
+// concurrency topic. `requirements[i]` describes `topics[i]`: how it reads on a Role Profile (kind,
+// category, proficiency) and the target a Recruiter posting stores for it.
+const javaTrack = {
+  title: "Java Backend Engineer",
+  tool: "Java",
+  refinementNote: "Focus on Java",
+  topics: [
+    [
+      "Java language fundamentals",
+      "Java",
+      "Explain equals and hashCode, immutability, generics, and how collections behave when elements change.",
+    ],
+    [
+      "JVM memory and garbage collection",
+      "JVM",
+      "Separate heap from stack, read garbage collection logs, and take a heap dump to find a leak before tuning flags.",
+    ],
+    [
+      "API design",
+      "APIs",
+      "Define a stable contract, validate inputs at the edge, version breaking changes, and document the error model.",
+    ],
+    [
+      "RESTful API endpoints",
+      "RESTful API endpoints",
+      "Use resource-oriented URLs, the right methods and status codes, idempotent writes, and paginated lists.",
+    ],
+  ],
+  requirements: [
+    {
+      kind: "skill",
+      category: "programming_language",
+      proficiency: "New",
+      type: "required",
+      posting: "programming_language",
+    },
+    {
+      kind: "technology",
+      category: null,
+      proficiency: "New",
+      type: "required",
+      posting: "technology",
+    },
+    {
+      kind: "skill",
+      category: "other",
+      proficiency: "New",
+      type: "required",
+      posting: "other",
+    },
+    {
+      kind: "technology",
+      category: null,
+      proficiency: "New",
+      type: "preferred",
+      posting: "technology",
+    },
+  ],
+};
 const questionPrompts = [
   (topic) =>
     `How would you explain ${topic} to a new teammate using a concrete example?`,
@@ -652,20 +715,35 @@ const levelsForDemo = ["junior", "mid", "senior", "intern", "lead"];
 const locations = ["Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"];
 const environments = ["office", "cafe", "balcony", "office-3d"];
 
-// A Candidate Role Profile requirement is stored the way extraction stores a plain technology: the
-// kind is "technology", there is no skill category (only a "skill" has one) and the target is the
-// Candidate's proficiency. The Role Profile page rejects anything else, so a seeded profile with a
-// category on a technology never opens. A Recruiter posting reads only the name, target and type.
-function requirementFixture(jdId, index, topic, tool, forProfile) {
-  return {
+// A Candidate Role Profile requirement is stored the way extraction stores it: a "skill" has a category,
+// anything else (a plain technology, domain knowledge) has none, and the target is the Candidate's
+// proficiency. The Role Profile page rejects anything else, so a seeded profile with a category on a
+// technology never opens. A Recruiter posting stores only a name, a target and a type, so its kind and
+// category are the column defaults.
+function requirementFixture(jdId, index, track, forProfile) {
+  const [topic, tool] = track.topics[index];
+  const described = track.requirements?.[index];
+  const row = {
     id: id("requirement", jdId, index),
     jd_id: jdId,
-    target: forProfile ? "Unspecified" : "technology",
     name: tool,
-    type: index < 2 ? "required" : "preferred",
-    kind: "technology",
-    category: forProfile ? null : "technology",
+    type: described?.type ?? (index < 2 ? "required" : "preferred"),
     evidence_text: `${topic} using ${tool}`,
+  };
+  if (!described)
+    return {
+      ...row,
+      target: forProfile ? "Unspecified" : "technology",
+      kind: "technology",
+      category: forProfile ? null : "technology",
+    };
+  if (!forProfile)
+    return { ...row, target: described.posting, kind: "skill", category: null };
+  return {
+    ...row,
+    target: described.proficiency,
+    kind: described.kind,
+    category: described.category,
   };
 }
 
@@ -685,16 +763,13 @@ function jdFixture(
     content_path: hasPdf ? jdKey(jdId) : null,
     raw_text: `${track.title}\nBuild and verify features with ${track.tool}.\n${track.topics.map(([topic, tool]) => `- ${topic} using ${tool}`).join("\n")}`,
     refinement_note: rich
-      ? "Prioritize practical examples, verification steps and trade-offs."
+      ? (track.refinementNote ??
+        "Prioritize practical examples, verification steps and trade-offs.")
       : null,
   });
   if (rich) {
-    for (const [index, [topic, tool]] of track.topics.entries()) {
-      add(
-        "requirements",
-        requirementFixture(jdId, index, topic, tool, forProfile),
-      );
-    }
+    for (const index of track.topics.keys())
+      add("requirements", requirementFixture(jdId, index, track, forProfile));
   }
   return jdId;
 }
@@ -956,6 +1031,11 @@ function appendInterview(add, data) {
   });
 }
 
+// Positions of the Java role profiles among the first Candidate's profiles, after the four common cases:
+// the confirmed one the practice flow uses, and one waiting for review that stands in for a slow extraction.
+const javaProfileIndex = 4;
+const javaReviewIndex = 5;
+
 function practiceFixtures(add, transaction, time, catalog) {
   const { levelId, practiceWeights, systemRubrics, guideline } = catalog;
   for (const [index, candidate] of users.candidate.slice(0, 4).entries()) {
@@ -970,19 +1050,34 @@ function practiceFixtures(add, transaction, time, catalog) {
       ["review", "pending", `${track.title} · JD extraction review`],
       ["draft", "pending", `${track.title} · private draft`],
     ];
+    // The Java role profiles of the defence demo belong to the first Candidate.
+    if (index === 0) {
+      profileCases[javaProfileIndex] = [
+        "confirmed",
+        "ready",
+        javaTrack.title,
+        javaTrack,
+      ];
+      profileCases[javaReviewIndex] = [
+        "review",
+        "pending",
+        `${javaTrack.title} · JD extraction review`,
+        javaTrack,
+      ];
+    }
     for (const [
       profileIndex,
-      [status, roadStatus, title],
+      [status, roadStatus, title, profileTrack = track],
     ] of profileCases.entries()) {
       const profileId = id("profile", candidate.id, profileIndex);
       const roadmapId = id("roadmap", profileId);
       const jd = jdFixture(
         add,
         profileId,
-        track,
+        profileTrack,
         levelId.get(levelsForDemo[index]),
         status !== "draft",
-        profileIndex === 0,
+        profileIndex === 0 || profileTrack === javaTrack,
         true,
       );
       const created = time(-(25 - profileIndex) * day);
@@ -1003,20 +1098,22 @@ function practiceFixtures(add, transaction, time, catalog) {
         updated_at: created,
       });
       if (roadStatus !== "ready") continue;
-      const topics = track.topics.map(([topic, , explanation], topicIndex) => {
-        const item = id("roadmap-item", roadmapId, topicIndex);
-        add("roadmap_items", {
-          id: item,
-          roadmap_id: roadmapId,
-          title: topic,
-          description: explanation,
-          position: topicIndex,
-          created_at: created,
-          updated_at: created,
-        });
-        return item;
-      });
-      const bank = questionBank(add, jd, track, systemRubrics, topics);
+      const topics = profileTrack.topics.map(
+        ([topic, , explanation], topicIndex) => {
+          const item = id("roadmap-item", roadmapId, topicIndex);
+          add("roadmap_items", {
+            id: item,
+            roadmap_id: roadmapId,
+            title: topic,
+            description: explanation,
+            position: topicIndex,
+            created_at: created,
+            updated_at: created,
+          });
+          return item;
+        },
+      );
+      const bank = questionBank(add, jd, profileTrack, systemRubrics, topics);
       const avatar = ownAvatar(candidate).id;
       const voice = voices[index];
       add("interview_setups", {
@@ -1028,15 +1125,24 @@ function practiceFixtures(add, transaction, time, catalog) {
         voice_id: voice.id,
         environment: environments[index],
       });
-      const practiceCases = [
-        [0, "complete", "strong", 5],
-        [1, "complete", index === 1 ? "strong" : "developing", 5],
-        [2, "complete", "strong", index === 1 ? 5 : 3],
-        [3, "complete", "strong", index === 1 ? 5 : 2],
-        [1, "partial", index === 1 ? "strong" : "developing", 5],
-        [3, "withheld", "developing", 3],
-        [3, "failed", "developing", 3],
-      ];
+      // The Java profile keeps a short graded history, so its Roadmap shows progress and History has
+      // finished reports to open, without a failed or withheld session to explain.
+      const practiceCases =
+        profileTrack === javaTrack
+          ? [
+              [0, "complete", "strong", 5],
+              [1, "complete", "developing", 5],
+              [2, "complete", "strong", 5],
+            ]
+          : [
+              [0, "complete", "strong", 5],
+              [1, "complete", index === 1 ? "strong" : "developing", 5],
+              [2, "complete", "strong", index === 1 ? 5 : 3],
+              [3, "complete", "strong", index === 1 ? 5 : 2],
+              [1, "partial", index === 1 ? "strong" : "developing", 5],
+              [3, "withheld", "developing", 3],
+              [3, "failed", "developing", 3],
+            ];
       for (const [
         sessionIndex,
         [topic, outcome, grade, count],
@@ -1116,6 +1222,23 @@ const postingCases = [
     status: "rejected",
     rejection:
       "Clarify the seniority and align the required skills with the question bank.",
+  },
+  // The postings the defence demo runs on the Java stack. They stay last, so the cases above keep their
+  // position, ids and tracks.
+  {
+    suffix: " · Ready to submit",
+    status: "pending",
+    track: javaTrack,
+    level: "senior",
+  },
+  // The one to apply to when the live posting does not reach the job board in time.
+  {
+    suffix: " · Newly published",
+    status: "open",
+    slots: 5,
+    submitted: true,
+    track: javaTrack,
+    level: "senior",
   },
 ];
 const applicationStates = {
@@ -1252,8 +1375,10 @@ function recruitmentFixtures(add, transaction, time, catalog) {
     }));
     for (const [postingIndex, specification] of postingCases.entries()) {
       const posting = id("posting", recruiter.id, postingIndex);
-      const track = tracks[(index + postingIndex) % tracks.length];
+      const track =
+        specification.track ?? tracks[(index + postingIndex) % tracks.length];
       const seniority =
+        specification.level ??
         levelsForDemo[(index + postingIndex) % levelsForDemo.length];
       const title = `${track.title} at ${companies[index]}${specification.suffix}`;
       const jd = jdFixture(
@@ -1477,10 +1602,12 @@ function mediaManifest() {
   for (const [index, candidate] of users.candidate.slice(0, 4).entries()) {
     jdPdf(id("profile", candidate.id, 0), tracks[index]);
   }
+  jdPdf(id("profile", users.candidate[0].id, javaProfileIndex), javaTrack);
   for (const [index, recruiter] of users.recruiter.slice(0, 4).entries()) {
     for (const [postingIndex, specification] of postingCases.entries()) {
       const posting = id("posting", recruiter.id, postingIndex);
-      const track = tracks[(index + postingIndex) % tracks.length];
+      const track =
+        specification.track ?? tracks[(index + postingIndex) % tracks.length];
       if (postingIndex >= 2) jdPdf(posting, track);
       for (const [position] of (specification.cases ?? []).entries()) {
         const candidateIndex = (position + index) % 4;
