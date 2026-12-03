@@ -1031,8 +1031,10 @@ function appendInterview(add, data) {
   });
 }
 
-// Position of the Java role profile among the first Candidate's profiles, after the four common cases.
+// Positions of the Java role profiles among the first Candidate's profiles, after the four common cases:
+// the confirmed one the practice flow uses, and one waiting for review that stands in for a slow extraction.
 const javaProfileIndex = 4;
+const javaReviewIndex = 5;
 
 function practiceFixtures(add, transaction, time, catalog) {
   const { levelId, practiceWeights, systemRubrics, guideline } = catalog;
@@ -1048,14 +1050,21 @@ function practiceFixtures(add, transaction, time, catalog) {
       ["review", "pending", `${track.title} · JD extraction review`],
       ["draft", "pending", `${track.title} · private draft`],
     ];
-    // The Java role profile of the defence demo belongs to the first Candidate.
-    if (index === 0)
+    // The Java role profiles of the defence demo belong to the first Candidate.
+    if (index === 0) {
       profileCases[javaProfileIndex] = [
         "confirmed",
         "ready",
         javaTrack.title,
         javaTrack,
       ];
+      profileCases[javaReviewIndex] = [
+        "review",
+        "pending",
+        `${javaTrack.title} · JD extraction review`,
+        javaTrack,
+      ];
+    }
     for (const [
       profileIndex,
       [status, roadStatus, title, profileTrack = track],
