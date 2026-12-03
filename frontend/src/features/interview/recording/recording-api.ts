@@ -71,6 +71,9 @@ export function completeRecordingUploadOnExit(interviewId: string) {
   void apiClient
     .post(`${path(interviewId)}/complete`, undefined, {
       adapter: "fetch",
+      // `false` keeps axios's fetch adapter from adding a User-Agent header: it would force a preflight, which a
+      // keepalive request cannot do (see confirmRoleProfile).
+      headers: { "User-Agent": false },
       fetchOptions: { keepalive: true },
     })
     .catch(() => undefined);
