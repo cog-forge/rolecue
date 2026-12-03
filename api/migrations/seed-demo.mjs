@@ -1223,11 +1223,20 @@ const postingCases = [
     rejection:
       "Clarify the seniority and align the required skills with the question bank.",
   },
-  // The posting the defence demo submits, approves and funds on the Java stack. It stays last, so the
-  // cases above keep their position, ids and tracks.
+  // The postings the defence demo runs on the Java stack. They stay last, so the cases above keep their
+  // position, ids and tracks.
   {
     suffix: " · Ready to submit",
     status: "pending",
+    track: javaTrack,
+    level: "senior",
+  },
+  // The one to apply to when the live posting does not reach the job board in time.
+  {
+    suffix: " · Newly published",
+    status: "open",
+    slots: 5,
+    submitted: true,
     track: javaTrack,
     level: "senior",
   },
