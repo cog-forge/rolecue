@@ -18,7 +18,7 @@ RUN node -e 'const u = new URL(process.env.NEXT_PUBLIC_API_BASE_URL); if (!["htt
     && bun run build
 
 # A minimal, patched runtime avoids shipping npm and Debian administration packages.
-FROM cgr.dev/chainguard/node:latest@sha256:d33f3c8d96a230358551e4fe707ea41aad4869cee6d139315e888daa455cda05 AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:dfb7a1e2b45044c6c52630bf9b706c6d1702c2babbb5702aa2c0092b51b7330a AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=65532:65532 /app/.next/standalone ./
