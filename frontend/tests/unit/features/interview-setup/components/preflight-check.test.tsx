@@ -138,7 +138,10 @@ it("still blocks Start when the microphone request is denied", async () => {
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByRole("alert");
-  expect(onReadinessChange).toHaveBeenLastCalledWith("error");
+  // The readiness callback fires from an effect after the alert renders, so wait for it.
+  await waitFor(() =>
+    expect(onReadinessChange).toHaveBeenLastCalledWith("error"),
+  );
 });
 
 it("blocks Start when the browser reports the microphone as denied, even after a test", async () => {
