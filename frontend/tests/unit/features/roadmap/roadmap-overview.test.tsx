@@ -73,6 +73,11 @@ describe("Roadmap overview", () => {
     const toggle = await screen.findByRole("button", {
       name: "Preview topics for Backend Engineer",
     });
+    expect(
+      await screen.findByText(
+        "Practice sessions flagged for possible interference with grading are excluded from roadmap progress.",
+      ),
+    ).toBeVisible();
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(
       screen.queryByRole("button", {

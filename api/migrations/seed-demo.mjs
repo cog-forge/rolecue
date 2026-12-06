@@ -303,13 +303,13 @@ const listingSpecs = [
   [8, "active", "Nam Studio · Product engineering lead", 14],
   [3, "active", "Nam Studio · Direct senior reviewer", 16],
 ];
+// English voices only: the interview speaks English, and a Vietnamese voice reading English sounds
+// wrong. The setups and postings below take voices[0..3], so keep at least four entries.
 const voices = [
   ["Jenny", "en-US-JennyNeural", "en-US", "Female", true],
   ["Guy", "en-US-GuyNeural", "en-US", "Male", true],
   ["Sonia", "en-GB-SoniaNeural", "en-GB", "Female", true],
   ["Ryan", "en-GB-RyanNeural", "en-GB", "Male", true],
-  ["Hoài My", "vi-VN-HoaiMyNeural", "vi-VN", "Female", true],
-  ["Nam Minh", "vi-VN-NamMinhNeural", "vi-VN", "Male", false],
 ].map(([name, providerId, locale, gender, isActive]) => ({
   id: id("voice", providerId),
   name,

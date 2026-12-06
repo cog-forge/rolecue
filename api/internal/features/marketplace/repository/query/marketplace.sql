@@ -158,7 +158,7 @@ JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 WHERE l.status = 'active' AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\');
 
 -- name: GetCatalogListing :one
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
+SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,
        (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
                WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid) AS already_owned

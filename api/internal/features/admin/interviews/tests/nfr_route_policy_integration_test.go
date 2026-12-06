@@ -68,6 +68,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /marketplace/listings":                                     {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"GET /marketplace/listings/:id":                                 {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"GET /marketplace/listings/:id/preview":                         {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
+	"GET /marketplace/listings/:id/preview-model":                   {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"GET /marketplace/my-listings":                                  {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"GET /marketplace/my-listings/:id":                              {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"GET /marketplace/my-listings/:id/preview":                      {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},

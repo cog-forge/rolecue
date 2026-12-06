@@ -31,6 +31,7 @@ type MarketplaceService interface {
 	Catalog(ctx context.Context, caller uuid.UUID, f domain.ListFilter) ([]domain.CatalogItem, int64, error)
 	CatalogItem(ctx context.Context, caller, id uuid.UUID) (domain.CatalogItem, error)
 	CatalogPreview(ctx context.Context, caller, id uuid.UUID) (string, error)
+	CatalogModelPreview(ctx context.Context, caller, id uuid.UUID) ([]byte, error)
 	MyListingPreview(ctx context.Context, seller, id uuid.UUID) (string, error)
 	AdminPreview(ctx context.Context, role string, id uuid.UUID) (string, error)
 	Purchase(ctx context.Context, buyer, listingID uuid.UUID, confirmedPrice int32, key string) (domain.PurchaseResult, error)
@@ -770,6 +771,26 @@ func (h *MarketplaceHandler) CatalogPreview(c *gin.Context) {
 	}
 	url, err := h.service.CatalogPreview(c.Request.Context(), user, id)
 	previewRedirect(c, url, err)
+}
+
+// CatalogModelPreview serves a reduced VRM of the avatar in an active listing.
+func (h *MarketplaceHandler) CatalogModelPreview(c *gin.Context) {
+	user, _, ok := marketplaceUser(c)
+	if !ok {
+		return
+	}
+	id, ok := marketplaceID(c)
+	if !ok {
+		return
+	}
+	model, err := h.service.CatalogModelPreview(c.Request.Context(), user, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Data(200, "model/gltf-binary", model)
 }
 
 // MyListingPreview godoc

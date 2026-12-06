@@ -214,7 +214,7 @@ func (q *Queries) GetBuyerBalance(ctx context.Context, userID uuid.UUID) (int32,
 }
 
 const getCatalogListing = `-- name: GetCatalogListing :one
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
+SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,
        (l.seller_id = $1::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
                WHERE av.asset_id = l.asset_id AND inv.user_id = $1::uuid) AS already_owned
@@ -238,6 +238,7 @@ type GetCatalogListingRow struct {
 	PriceCoins         int32
 	CreatedAt          pgtype.Timestamptz
 	SellerName         string
+	ModelPath          string
 	IsOwnListing       bool
 	AlreadyOwned       bool
 }
@@ -254,6 +255,7 @@ func (q *Queries) GetCatalogListing(ctx context.Context, arg GetCatalogListingPa
 		&i.PriceCoins,
 		&i.CreatedAt,
 		&i.SellerName,
+		&i.ModelPath,
 		&i.IsOwnListing,
 		&i.AlreadyOwned,
 	)

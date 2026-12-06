@@ -22,6 +22,7 @@ All routes use the session cookie. Responses use the usual envelope `{ "data": .
 | `GET /marketplace/listings?q&sort&limit&offset` | Candidate, Recruiter | Catalog of active listings |
 | `GET /marketplace/listings/{id}` | Candidate, Recruiter | Catalog detail |
 | `GET /marketplace/listings/{id}/preview` | Candidate, Recruiter | 302 to the signed preview image (active listings only) |
+| `GET /marketplace/listings/{id}/preview-model` | Candidate, Recruiter | Reduced VRM as `model/gltf-binary` for an active listing with a ready avatar |
 | `GET /marketplace/my-listings/{id}/preview` | Candidate, Recruiter (owner) | Same, any status of my listing |
 | `GET /admin/marketplace/listings/{id}/preview` | Admin | Same, any status |
 | `GET /admin/marketplace/listings?status&limit&offset` | Admin | Queue (default `status=pending`; `all` = no filter) |
@@ -127,14 +128,18 @@ the caller may see (catalog: active and ready only, otherwise 404). The key is n
 file is never signed. The API does not check that the object exists, so the UI must show its default image when loading
 fails (`onError`). No pipeline writes these files yet; seed them for demo data.
 
-Proposed follow-up tickets for generating previews (not built here):
+**Interactive preview.** The listing detail downloads the reduced VRM only on request. The API checks visibility,
+reads the source through private storage, and derives a preview with textures up to 512 pixels and a humanoid rig
+for gestures. Facial morph targets and authored animation tracks are omitted. Successful responses contain the
+derived file, with no URL or storage key for the source VRM. The image preview stays available if 3D loading fails.
+
+Proposed follow-up tickets for generating preview images (not built here):
 1. **Seller captures in the browser (preferred).** The listing form loads the seller's own avatar with the same VRM renderer
    as the interview room, lets them pick 1..3 angles/poses, and uploads `.webp` through a new upload endpoint (presigned PUT,
    size and dimension limits, webp magic-byte check). The preview becomes part of the reviewed payload: changing it
    needs a new review, and the Admin sees it next to `rights_note`. No Blender or infrastructure change.
 2. Server render with the existing Blender converter after a successful conversion (best effort, failure falls back to the
    default image, adds time to the conversion quota). Needs a check that headless rendering works where the API runs.
-3. A lightweight 3D viewer would need a separate reduced-quality preview model; the production VRM must stay unloadable before purchase.
 
 ## Privacy
 
