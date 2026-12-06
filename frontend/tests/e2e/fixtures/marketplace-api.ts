@@ -33,6 +33,7 @@ export async function mockMarketplace(
     empty?: boolean;
     failed?: boolean;
     unready?: boolean;
+    topUpOrderCode?: number;
   } = {},
 ) {
   let current = sellerListing({
@@ -44,6 +45,7 @@ export async function mockMarketplace(
     capacity = options.full ? 1 : 5;
   let lost = options.lostReply ?? false,
     purchaseCode = options.purchaseCode;
+  let topUpChecks = 0;
   const writes: {
     path: string;
     body: Record<string, unknown>;
@@ -161,6 +163,28 @@ export async function mockMarketplace(
     if (method === "POST" || method === "PUT") {
       const body = request.postDataJSON() as Record<string, unknown>;
       writes.push({ path, body, key: request.headers()["idempotency-key"] });
+      if (options.topUpOrderCode !== undefined) {
+        if (path === "/wallet/deposit/checkout")
+          return ok({
+            checkout_url: "https://pay.payos.vn/marketplace-topup",
+            order_code: options.topUpOrderCode,
+            amount: 10000,
+            coin_amount: 100,
+            transaction_id: "marketplace-topup",
+          });
+        if (path === "/wallet/deposit/sync") {
+          expect(body.order_code).toBe(options.topUpOrderCode);
+          topUpChecks += 1;
+          if (topUpChecks === 2) balance += 100;
+          return ok({
+            id: "marketplace-topup",
+            amount: 100,
+            currency: "VND",
+            payos_order_code: options.topUpOrderCode,
+            status: topUpChecks === 1 ? "pending" : "success",
+          });
+        }
+      }
       if (
         path.endsWith("/purchase") &&
         path.startsWith("/marketplace/listings/")
