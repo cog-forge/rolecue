@@ -35,6 +35,13 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 		t.Fatalf("roadmap catch-up defaults: %+v", jobs.RoadmapCatchup)
 	}
 
+	if !jobs.InterviewReminders.Enabled || jobs.InterviewReminders.Interval != 10*time.Minute || jobs.InterviewReminders.Lead != 6*time.Hour {
+		t.Fatalf("interview reminder defaults: %+v", jobs.InterviewReminders)
+	}
+
+	t.Setenv("JOBS_INTERVIEW_REMINDERS_ENABLED", "false")
+	t.Setenv("JOBS_INTERVIEW_REMINDERS_INTERVAL", "2m")
+	t.Setenv("JOBS_INTERVIEW_REMINDERS_LEAD", "3h")
 	t.Setenv("JOBS_ABANDONED_SESSIONS_TIMEOUT", "1m")
 	t.Setenv("JOBS_ABANDONED_SESSIONS_INTERVAL", "10s")
 	t.Setenv("JOBS_RECORDING_RETENTION_ENABLED", "false")
@@ -50,6 +57,9 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 		jobs.AbandonedSessions.Interval != 10*time.Second || jobs.RoadmapCatchup.Enabled || jobs.RoadmapCatchup.BatchSize != 25 {
 		t.Fatalf("from the environment: %+v", jobs)
 	}
+	if jobs.InterviewReminders.Enabled || jobs.InterviewReminders.Interval != 2*time.Minute || jobs.InterviewReminders.Lead != 3*time.Hour {
+		t.Fatalf("interview reminders from the environment: %+v", jobs.InterviewReminders)
+	}
 }
 
 func TestJobsConfigValidate(t *testing.T) {
@@ -59,6 +69,7 @@ func TestJobsConfigValidate(t *testing.T) {
 		StaleRecordings:    StaleRecordingsJobConfig{JobConfig: JobConfig{Interval: time.Minute}, Grace: 5 * time.Minute},
 		RecordingRetention: JobConfig{Interval: time.Hour},
 		RoadmapCatchup:     RoadmapCatchupJobConfig{JobConfig: JobConfig{Interval: time.Minute}, BatchSize: 100},
+		InterviewReminders: InterviewRemindersJobConfig{JobConfig: JobConfig{Interval: 10 * time.Minute}, Lead: 6 * time.Hour},
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("valid config refused: %v", err)
@@ -75,6 +86,9 @@ func TestJobsConfigValidate(t *testing.T) {
 		"catch-up interval":   func(c *JobsConfig) { c.RoadmapCatchup.Interval = 0 },
 		"catch-up batch zero": func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = 0 },
 		"catch-up batch huge": func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = MaxCatchupBatch + 1 },
+		"reminder interval":   func(c *JobsConfig) { c.InterviewReminders.Interval = 0 },
+		"reminder lead zero":  func(c *JobsConfig) { c.InterviewReminders.Lead = 0 },
+		"reminder lead huge":  func(c *JobsConfig) { c.InterviewReminders.Lead = MaxReminderLead + time.Hour },
 		"disabled bad values": func(c *JobsConfig) { c.AbandonedSessions.Enabled, c.AbandonedSessions.Interval = false, 0 },
 	} {
 		c := valid
