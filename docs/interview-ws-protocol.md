@@ -205,6 +205,22 @@ before it delivers the next core question:
   gesture from the bounded vocabulary, KAN-250). Anything outside the vocabulary, past the question's
   words or duplicated drops the whole list; the question is still asked, with rule-based cues.
 
+### 4.2.1 Reaction before the next turn
+
+After a new answer, the turn that follows (the follow-up, or the next core question) may open with one
+short spoken reaction, so the interviewer does not move straight to the next question:
+
+- The reaction is a fixed English line (no model call, no praise, no score) from a pool chosen by the
+  follow-up decision: the decider declined (`clear`, spoken on about three of four turns), a follow-up
+  follows (`probe`), or no follow-up was asked for another reason (`neutral`). It says what the
+  interviewer does next, never that the answer was right or wrong.
+- It is part of the same `interviewer.turn`: `text`, the audio, `visemes`, `blend_shapes`, `words` and
+  `cues` cover the reaction and then the question. Clients change nothing: show `text` as the caption.
+- It is never stored. A stored follow-up and the text the evaluation reads are the question alone, and a
+  reconnect re-sends the turn without the reaction (§8). The last answer completes the session, so it gets
+  no reaction.
+- The same line is never spoken twice in a row within a session stream.
+
 ### 4.3 Opening greeting
 
 A session with no stored answer opens with the interviewer's greeting, so the Candidate is not asked a
@@ -302,7 +318,9 @@ same text, because the text is frozen when it is first delivered.
   - The greeting (§4.3) is `friendly` + `greet`. Core questions get rule-based cues (no model call): the
     first turn greets (`friendly` + `greet`) unless the greeting already did; any other turn opens with `encouraging` + `nod` and turns `curious` (or `neutral` for a statement) at
     the question; a question of 18 words or more adds `explain_hand`. A follow-up carries the cues its
-    decider proposed, validated against the vocabulary, or `curious` + `lean_in`.
+    decider proposed, validated against the vocabulary, or `curious` + `lean_in`. When the turn opens with
+    a reaction (§4.2.1), the reaction gets the cues (`encouraging`, `thinking` or `neutral`, plus `nod`) and
+    the question's cues move behind it, anchored to the question's own words.
   - Empty when the turn has no audio (`audio_status` other than `ready`): the line is shown idle and
     neutral. While the API is `processing` or `transitioning`, the client shows thinking on its own.
   - Never sent: the reason for a cue, the decider's output, free-form animation.
@@ -449,7 +467,8 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 - A partial recording (no `final` chunk) is discarded; the reconnect asks the same question again.
 - Before `ready`, a reconnect re-sends the greeting (§4.3); a client that already played it sends
   `turn.played` right away and keeps offering `ready`.
-- After reconnecting, the server re-sends the current core `interviewer.turn` in `interviewer_speaking`.
+- After reconnecting, the server re-sends the current core `interviewer.turn` in `interviewer_speaking`,
+  without the reaction that may have opened it (§4.2.1).
   A client that already played that turn (same `position`, `kind` and `question_number`) may send
   `turn.played` right away.
 - A follow-up that was not answered is never re-sent: the reconnect asks the next core question
