@@ -31,11 +31,11 @@ type submitRepo struct {
 }
 
 func (r *submitRepo) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.changed, r.fakeRepository.Submit(ctx, recruiterID, id)
+	return r.changed, r.Submit(ctx, recruiterID, id)
 }
 
 func (r *submitRepo) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.changed, r.fakeRepository.Resubmit(ctx, recruiterID, id)
+	return r.changed, r.Resubmit(ctx, recruiterID, id)
 }
 
 func (r *submitRepo) SubmissionNotice(_ context.Context, _ uuid.UUID) (domain.SubmissionNotice, error) {
