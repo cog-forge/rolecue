@@ -183,9 +183,43 @@ WHERE id = @id AND status = 'intake_closed';
 -- name: ListNoticeContexts :many
 SELECT a.id AS application_id, a.job_posting_id, jp.title AS posting_title,
        u.name AS candidate_name, u.email AS candidate_email,
-       r.email AS recruiter_email, a.interview_deadline
+       r.email AS recruiter_email, a.interview_deadline, a.status::text AS status
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = a.candidate_id
 JOIN public.users r ON r.id = jp.recruiter_id
 WHERE a.id = ANY(@ids::uuid[]);
+
+-- The posting notice context (state-change emails): the posting title and the Recruiter who owns it. No
+-- application, CV, interview or storage column is read.
+-- name: ListPostingNoticeContexts :many
+SELECT jp.id AS posting_id, jp.title, r.email AS recruiter_email
+FROM public.job_postings jp
+JOIN public.users r ON r.id = jp.recruiter_id
+WHERE jp.id = ANY(@ids::uuid[]);
+
+-- Claims the Applications to remind about the interview deadline: still waiting for the interview, deadline
+-- in the future but no later than @until, not reminded yet. Marking and selecting are one statement, and
+-- SKIP LOCKED passes rows another pass holds, so an Application is returned to one caller once. The
+-- reminder flag is not an Application change, so updated_at stays.
+-- name: ClaimInterviewReminders :many
+UPDATE public.applications a
+SET interview_reminder_sent_at = statement_timestamp()
+WHERE a.id IN (
+    SELECT c.id
+    FROM public.applications c
+    WHERE c.status = 'interview_eligible'
+      AND c.interview_reminder_sent_at IS NULL
+      AND c.interview_deadline > sqlc.arg(now)::timestamptz
+      AND c.interview_deadline <= sqlc.arg(until)::timestamptz
+    ORDER BY c.interview_deadline
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING a.id;
+
+-- Gives claimed Applications back, so the next pass reminds them. The service calls it for the Applications
+-- whose reminder the mail queue could not take.
+-- name: ReleaseInterviewReminders :exec
+UPDATE public.applications
+SET interview_reminder_sent_at = NULL
+WHERE id = ANY(@ids::uuid[]);

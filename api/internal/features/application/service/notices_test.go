@@ -42,6 +42,42 @@ type noticeFake struct {
 	contexts  []domain.NoticeContext
 	lookupErr error
 	lookups   [][]uuid.UUID
+
+	// closes are what the repository records into the close log of the call, as the SQL path does when it
+	// closes a posting. postingContexts answers the posting notice lookup.
+	closes          []domain.ClosedPosting
+	postingContexts []domain.PostingNoticeContext
+	postingLookups  [][]uuid.UUID
+}
+
+func (f *noticeFake) recordCloses(ctx context.Context) {
+	for _, c := range f.closes {
+		domain.RecordClose(ctx, c.PostingID, c.RefundedCoins)
+	}
+}
+
+func (f *noticeFake) ApproveCV(ctx context.Context, r, p, a uuid.UUID) (domain.Screening, error) {
+	f.recordCloses(ctx)
+	return f.fakeRepository.ApproveCV(ctx, r, p, a)
+}
+
+func (f *noticeFake) CloseIntake(ctx context.Context, r, p uuid.UUID) (domain.IntakeClosure, error) {
+	f.recordCloses(ctx)
+	return f.fakeRepository.CloseIntake(ctx, r, p)
+}
+
+func (f *noticeFake) PostingNoticeContexts(_ context.Context, ids []uuid.UUID) ([]domain.PostingNoticeContext, error) {
+	f.postingLookups = append(f.postingLookups, slices.Clone(ids))
+	if f.lookupErr != nil {
+		return nil, f.lookupErr
+	}
+	var out []domain.PostingNoticeContext
+	for _, pc := range f.postingContexts {
+		if slices.Contains(ids, pc.PostingID) {
+			out = append(out, pc)
+		}
+	}
+	return out, nil
 }
 
 func (f *noticeFake) CheckIntakeFunded(_ context.Context, _ uuid.UUID) error { return f.checkErr }
@@ -61,12 +97,14 @@ func (f *noticeFake) GetCandidateApplication(_ context.Context, _, _ uuid.UUID) 
 	return domain.CandidateApplication{}, nil
 }
 
-func (f *noticeFake) DecideApplication(_ context.Context, _, _, _ uuid.UUID, decision domain.Decision, _ *string) error {
+func (f *noticeFake) DecideApplication(ctx context.Context, _, _, _ uuid.UUID, decision domain.Decision, _ *string) error {
 	f.decisions = append(f.decisions, decision)
+	f.recordCloses(ctx)
 	return f.decideErr
 }
 
-func (f *noticeFake) AutoRejectExpiredIDs(_ context.Context, _ time.Time) ([]uuid.UUID, error) {
+func (f *noticeFake) AutoRejectExpiredIDs(ctx context.Context, _ time.Time) ([]uuid.UUID, error) {
+	f.recordCloses(ctx)
 	if f.expireErr != nil {
 		return nil, f.expireErr
 	}
@@ -99,7 +137,7 @@ func noticeContextFor(app uuid.UUID, candidateEmail string, deadline *time.Time)
 	return domain.NoticeContext{
 		ApplicationID: app, JobPostingID: postingID, PostingTitle: "Backend Engineer",
 		CandidateName: "Ada Lovelace", CandidateEmail: candidateEmail, RecruiterEmail: "owner@example.test",
-		InterviewDeadline: deadline,
+		InterviewDeadline: deadline, Status: domain.StatusInterviewEligible,
 	}
 }
 
@@ -107,6 +145,7 @@ func fullNoticeTemplates() NoticeTemplates {
 	return NoticeTemplates{
 		Submitted: "tpl-submitted", NewApplication: "tpl-new", CVRejected: "tpl-cv-rejected", CVApproved: "tpl-cv-approved",
 		DecisionApproved: "tpl-decision-approved", DecisionRejected: "tpl-decision-rejected", AutoRejected: "tpl-auto-rejected", IntakeClosed: "tpl-intake-closed",
+		Interviewed: "tpl-interviewed", InterviewReminder: "tpl-interview-reminder", PostingClosed: "tpl-posting-closed",
 	}
 }
 

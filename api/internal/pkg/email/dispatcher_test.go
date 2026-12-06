@@ -186,6 +186,41 @@ func TestQueueFullDropsWithoutBlocking(t *testing.T) {
 	}
 }
 
+// A caller that must not lose a message (a one-shot reminder) needs to know whether the queue took it.
+func TestTryDispatchReportsWhetherTheMessageWasQueued(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan struct{}, 1)
+	s := &fakeSender{send: func(context.Context, int, email.Message) error {
+		select {
+		case started <- struct{}{}:
+		default:
+		}
+		<-release
+		return nil
+	}}
+	d := email.NewDispatcher(s, email.DispatcherOptions{Workers: 1, QueueSize: 1})
+
+	if !d.TryDispatch("first", msg(1)) {
+		t.Fatal("TryDispatch() = false for an empty queue")
+	}
+	<-started // the worker holds message 1; the queue has room for exactly one more
+	if !d.TryDispatch("second", msg(2)) {
+		t.Fatal("TryDispatch() = false with room in the queue")
+	}
+	if d.TryDispatch("third", msg(3)) {
+		t.Fatal("TryDispatch() = true for a full queue, the message was dropped")
+	}
+
+	close(release)
+	closeNow(t, d)
+	if d.TryDispatch("late", msg(4)) {
+		t.Fatal("TryDispatch() = true after Close")
+	}
+	if got := len(s.Sent()); got != 2 {
+		t.Fatalf("sent = %d, want 2", got)
+	}
+}
+
 func TestCloseDrainsQueuedMail(t *testing.T) {
 	s := &fakeSender{}
 	d := email.NewDispatcher(s, email.DispatcherOptions{Workers: 2, QueueSize: 50})

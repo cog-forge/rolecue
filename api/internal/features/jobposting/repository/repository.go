@@ -234,15 +234,42 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 // posting and clears the rejection reason. Both need a non-empty question bank; repeating either
 // once the posting is in the queue changes nothing.
 func (r *Repository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	return r.submit(ctx, recruiterID, id, domain.StatusPending)
+	_, err := r.SubmitChanged(ctx, recruiterID, id)
+	return err
 }
 
 func (r *Repository) Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error {
+	_, err := r.ResubmitChanged(ctx, recruiterID, id)
+	return err
+}
+
+// SubmitChanged is Submit that also reports whether this call sent the posting to the Admin queue. Submitting a
+// posting that is already in the queue succeeds and reports false.
+func (r *Repository) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
+	return r.submit(ctx, recruiterID, id, domain.StatusPending)
+}
+
+// ResubmitChanged is Resubmit that also reports whether this call sent the posting to the Admin queue.
+func (r *Repository) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
 	return r.submit(ctx, recruiterID, id, domain.StatusRejected)
 }
 
-// submit sends a posting that is in status from.
-func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from domain.Status) error {
+// SubmissionNotice reads the posting and the Admin addresses the review email needs.
+func (r *Repository) SubmissionNotice(ctx context.Context, id uuid.UUID) (domain.SubmissionNotice, error) {
+	posting, err := r.queries.GetSubmissionContext(ctx, id)
+	if err != nil {
+		return domain.SubmissionNotice{}, persistenceError(err)
+	}
+	admins, err := r.queries.ListAdminRecipients(ctx)
+	if err != nil {
+		return domain.SubmissionNotice{}, persistenceError(err)
+	}
+	return domain.SubmissionNotice{Title: posting.Title, RecruiterName: posting.RecruiterName, AdminEmails: admins}, nil
+}
+
+// submit sends a posting that is in status from and reports whether it changed anything.
+func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from domain.Status) (bool, error) {
+	changed := false
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
 		current, err := q.LockOwnedPosting(ctx, LockOwnedPostingParams{ID: id, RecruiterID: recruiterID})
@@ -288,9 +315,16 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		if _, _, err := checkReferences(ctx, q, recruiterID, &current.RequiredAvatarID, &current.RequiredVoiceID); err != nil {
 			return err
 		}
-		return q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID})
+		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID}); err != nil {
+			return err
+		}
+		changed = true
+		return nil
 	})
-	return persistenceError(err)
+	if err != nil {
+		return false, persistenceError(err)
+	}
+	return changed, nil
 }
 
 // guardQuestionBank keeps the bank from outliving the JD it was generated from. While pending, the

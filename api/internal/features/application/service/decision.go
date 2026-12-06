@@ -39,6 +39,7 @@ func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string
 	if !ok {
 		return domain.Detail{}, apperror.New(apperror.CodeInternal, "final decisions are not configured")
 	}
+	ctx, closes := domain.NewCloseLog(ctx)
 	if err := repository.DecideApplication(ctx, recruiterID, postingID, applicationID, decision, normalized); err != nil {
 		return domain.Detail{}, err
 	}
@@ -51,5 +52,6 @@ func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string
 		event = noticeDecisionApproved
 	}
 	s.notify(ctx, event, applicationID)
+	s.notifyClosed(ctx, closes.Closed())
 	return s.GetDetail(ctx, recruiterID, role, postingID, applicationID)
 }

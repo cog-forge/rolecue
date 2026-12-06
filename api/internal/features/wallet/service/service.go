@@ -53,8 +53,9 @@ type PayOSClient interface {
 }
 
 type Service struct {
-	repo  WalletRepository
-	payos PayOSClient
+	repo    WalletRepository
+	payos   PayOSClient
+	notices *notices
 }
 
 func NewService(repo WalletRepository, payos PayOSClient) *Service {
@@ -227,6 +228,7 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 	}
 	if settled {
 		logDepositSettled(ctx, opPayOSWebhook, updated, payment)
+		s.notifyDeposit(ctx, updated, payment)
 	}
 	return nil
 }
@@ -305,6 +307,7 @@ func (s *Service) SyncDepositStatus(ctx context.Context, userID uuid.UUID, order
 	}
 	if settled {
 		logDepositSettled(ctx, opDepositSync, updatedTx, payment)
+		s.notifyDeposit(ctx, updatedTx, payment)
 	}
 
 	return updatedTx, nil

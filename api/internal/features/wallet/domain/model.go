@@ -244,3 +244,10 @@ type RevenuePeriodData struct {
 	// Truncated is true when the window held more top-ups than the repository reads for the series.
 	Truncated bool
 }
+
+// Contact is who a wallet email goes to. Role picks the billing page the email links to.
+type Contact struct {
+	Name  string
+	Email string
+	Role  string
+}

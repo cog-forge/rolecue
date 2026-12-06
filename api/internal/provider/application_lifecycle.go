@@ -13,6 +13,7 @@ import (
 var (
 	_ service.DecisionRepository = (*repository.Repository)(nil)
 	_ service.ExpiryRepository   = (*repository.Repository)(nil)
+	_ service.ReminderRepository = (*repository.Repository)(nil)
 )
 
 // ProvideApplicationExpiryRunner builds the auto-reject runner over the application service. The

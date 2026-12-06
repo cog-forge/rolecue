@@ -50,6 +50,51 @@ func (q *Queries) ApproveCV(ctx context.Context, arg ApproveCVParams) (ApproveCV
 	return i, err
 }
 
+const claimInterviewReminders = `-- name: ClaimInterviewReminders :many
+UPDATE public.applications a
+SET interview_reminder_sent_at = statement_timestamp()
+WHERE a.id IN (
+    SELECT c.id
+    FROM public.applications c
+    WHERE c.status = 'interview_eligible'
+      AND c.interview_reminder_sent_at IS NULL
+      AND c.interview_deadline > $1::timestamptz
+      AND c.interview_deadline <= $2::timestamptz
+    ORDER BY c.interview_deadline
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING a.id
+`
+
+type ClaimInterviewRemindersParams struct {
+	Now   pgtype.Timestamptz
+	Until pgtype.Timestamptz
+}
+
+// Claims the Applications to remind about the interview deadline: still waiting for the interview, deadline
+// in the future but no later than @until, not reminded yet. Marking and selecting are one statement, and
+// SKIP LOCKED passes rows another pass holds, so an Application is returned to one caller once. The
+// reminder flag is not an Application change, so updated_at stays.
+func (q *Queries) ClaimInterviewReminders(ctx context.Context, arg ClaimInterviewRemindersParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, claimInterviewReminders, arg.Now, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countCVApprovals = `-- name: CountCVApprovals :one
 SELECT (count(*) + (SELECT jp.erased_interviews FROM public.job_postings jp WHERE jp.id = $1))::bigint
 FROM public.applications
@@ -299,7 +344,7 @@ func (q *Queries) IsPostingOwned(ctx context.Context, arg IsPostingOwnedParams) 
 const listNoticeContexts = `-- name: ListNoticeContexts :many
 SELECT a.id AS application_id, a.job_posting_id, jp.title AS posting_title,
        u.name AS candidate_name, u.email AS candidate_email,
-       r.email AS recruiter_email, a.interview_deadline
+       r.email AS recruiter_email, a.interview_deadline, a.status::text AS status
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = a.candidate_id
@@ -315,6 +360,7 @@ type ListNoticeContextsRow struct {
 	CandidateEmail    string
 	RecruiterEmail    string
 	InterviewDeadline pgtype.Timestamptz
+	Status            string
 }
 
 // The notice context of Applications (KAN-219): who receives an Application email and which posting it
@@ -336,7 +382,43 @@ func (q *Queries) ListNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]Li
 			&i.CandidateEmail,
 			&i.RecruiterEmail,
 			&i.InterviewDeadline,
+			&i.Status,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPostingNoticeContexts = `-- name: ListPostingNoticeContexts :many
+SELECT jp.id AS posting_id, jp.title, r.email AS recruiter_email
+FROM public.job_postings jp
+JOIN public.users r ON r.id = jp.recruiter_id
+WHERE jp.id = ANY($1::uuid[])
+`
+
+type ListPostingNoticeContextsRow struct {
+	PostingID      uuid.UUID
+	Title          string
+	RecruiterEmail string
+}
+
+// The posting notice context (state-change emails): the posting title and the Recruiter who owns it. No
+// application, CV, interview or storage column is read.
+func (q *Queries) ListPostingNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]ListPostingNoticeContextsRow, error) {
+	rows, err := q.db.Query(ctx, listPostingNoticeContexts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPostingNoticeContextsRow
+	for rows.Next() {
+		var i ListPostingNoticeContextsRow
+		if err := rows.Scan(&i.PostingID, &i.Title, &i.RecruiterEmail); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -583,6 +665,19 @@ func (q *Queries) RejectPendingApplications(ctx context.Context, arg RejectPendi
 		return nil, err
 	}
 	return items, nil
+}
+
+const releaseInterviewReminders = `-- name: ReleaseInterviewReminders :exec
+UPDATE public.applications
+SET interview_reminder_sent_at = NULL
+WHERE id = ANY($1::uuid[])
+`
+
+// Gives claimed Applications back, so the next pass reminds them. The service calls it for the Applications
+// whose reminder the mail queue could not take.
+func (q *Queries) ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, releaseInterviewReminders, ids)
+	return err
 }
 
 const setApplicationDecision = `-- name: SetApplicationDecision :execrows

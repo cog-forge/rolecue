@@ -58,3 +58,9 @@ ORDER BY price ASC;
 SELECT id, name, price, description, amount, currency, is_active
 FROM public.coin_packages
 WHERE id = @id;
+
+-- The owner of a top-up, for the deposit email: name, address and role. No credential or profile column is read.
+-- name: GetUserContact :one
+SELECT name, email, COALESCE(role, 'candidate')::text AS role
+FROM public.users
+WHERE id = @id;

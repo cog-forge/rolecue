@@ -39,6 +39,40 @@ func TestCompleteEndsThroughTheSharedPathAndNotifiesOnce(t *testing.T) {
 	}
 }
 
+type recordingApplicationNotifier struct{ interviewed []uuid.UUID }
+
+func (n *recordingApplicationNotifier) NotifyInterviewed(_ context.Context, id uuid.UUID) {
+	n.interviewed = append(n.interviewed, id)
+}
+
+// The Recruiter hears about an interview once: from the call that ended a recruitment session now, never
+// from a repeat of the end and never for a practice session.
+func TestEndNotifiesTheApplicationOnlyWhenARecruitmentSessionEndsNow(t *testing.T) {
+	repo := &fakeRepository{completeSession: recruitmentSession(), completeEnded: true}
+	notifier := &recordingApplicationNotifier{}
+	svc := newTestService(t, repo, Settings{})
+	svc.SetApplicationNotifier(notifier)
+
+	if _, err := svc.Complete(context.Background(), candidateID, "candidate", sessionID); err != nil {
+		t.Fatal(err)
+	}
+	if len(notifier.interviewed) != 1 || notifier.interviewed[0] != applicationID {
+		t.Fatalf("notified %v, want the application once", notifier.interviewed)
+	}
+
+	repo.completeEnded = false
+	if _, err := svc.Complete(context.Background(), candidateID, "candidate", sessionID); err != nil {
+		t.Fatal(err)
+	}
+	repo.completeSession, repo.completeEnded = practiceSession(), true
+	if _, err := svc.Complete(context.Background(), candidateID, "candidate", sessionID); err != nil {
+		t.Fatal(err)
+	}
+	if len(notifier.interviewed) != 1 {
+		t.Fatalf("a repeat or a practice end notified again: %v", notifier.interviewed)
+	}
+}
+
 func TestAbandonIdleEndsIdleSessionsAsTheSystem(t *testing.T) {
 	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
 	first, second := uuid.New(), uuid.New()

@@ -95,11 +95,15 @@ func TestRefundCreditsUnusedSlots(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			db := &refundDB{slot: tc.slot, consumed: tc.consumed}
-			if err := refundUnusedCapacity(context.Background(), New(db), refundPosting); err != nil {
+			coins, err := refundUnusedCapacity(context.Background(), New(db), refundPosting)
+			if err != nil {
 				t.Fatal(err)
 			}
 			if len(db.credits) != len(tc.want) || (len(tc.want) == 1 && db.credits[0] != tc.want[0]) {
 				t.Fatalf("credits = %v, want %v", db.credits, tc.want)
+			}
+			if wantCoins := int32(0); (len(tc.want) == 1 && coins != tc.want[0]) || (len(tc.want) == 0 && coins != wantCoins) {
+				t.Fatalf("refunded coins = %d, want %v", coins, tc.want)
 			}
 			if tc.want == nil && db.walletOK {
 				t.Fatalf("a wallet was created for a posting with nothing to refund: %v", db.statements)
@@ -127,11 +131,15 @@ func TestRefundCreditsTheFundedPriceNotTheCurrentOne(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			db := &refundDB{slot: tc.slot, price: tc.price, consumed: tc.consumed}
-			if err := refundUnusedCapacity(context.Background(), New(db), refundPosting); err != nil {
+			coins, err := refundUnusedCapacity(context.Background(), New(db), refundPosting)
+			if err != nil {
 				t.Fatal(err)
 			}
 			if len(db.credits) != len(tc.want) || (len(tc.want) == 1 && db.credits[0] != tc.want[0]) {
 				t.Fatalf("credits = %v, want %v", db.credits, tc.want)
+			}
+			if wantCoins := int32(0); (len(tc.want) == 1 && coins != tc.want[0]) || (len(tc.want) == 0 && coins != wantCoins) {
+				t.Fatalf("refunded coins = %d, want %v", coins, tc.want)
 			}
 		})
 	}

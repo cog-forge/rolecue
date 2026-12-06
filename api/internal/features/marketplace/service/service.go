@@ -45,7 +45,8 @@ type Service struct {
 	signer Signer
 	// live, when set, supplies the price range an Admin can change for new and edited listings; without it the
 	// hard limits stand.
-	live bizsettings.Source
+	live    bizsettings.Source
+	notices *notices
 }
 
 // SetSettingsSource makes the price range of a created or edited listing follow the live business settings. Nil
@@ -240,7 +241,12 @@ func (s *Service) Delist(ctx context.Context, seller, id uuid.UUID, expected tim
 		return domain.Listing{}, err
 	}
 	if ok {
-		return s.own(ctx, seller, id)
+		l, err := s.own(ctx, seller, id)
+		if err != nil {
+			return domain.Listing{}, err
+		}
+		s.notifyListing(ctx, noticeDelisted, l, "")
+		return l, nil
 	}
 	l, err := s.own(ctx, seller, id)
 	if err != nil {
@@ -311,7 +317,12 @@ func (s *Service) Approve(ctx context.Context, admin uuid.UUID, role string, id 
 	if !ok {
 		return domain.Listing{}, s.diagnoseReview(ctx, id, expected, domain.Status.CanApprove, "only a pending listing can be approved")
 	}
-	return s.AdminGet(ctx, role, id)
+	l, err := s.AdminGet(ctx, role, id)
+	if err != nil {
+		return domain.Listing{}, err
+	}
+	s.notifyListing(ctx, noticeApproved, l, "")
+	return l, nil
 }
 
 func (s *Service) Reject(ctx context.Context, admin uuid.UUID, role string, id uuid.UUID, expected time.Time, reason string) (domain.Listing, error) {
@@ -329,7 +340,12 @@ func (s *Service) Reject(ctx context.Context, admin uuid.UUID, role string, id u
 	if !ok {
 		return domain.Listing{}, s.diagnoseReview(ctx, id, expected, domain.Status.CanReject, "only a pending listing can be rejected")
 	}
-	return s.AdminGet(ctx, role, id)
+	l, err := s.AdminGet(ctx, role, id)
+	if err != nil {
+		return domain.Listing{}, err
+	}
+	s.notifyListing(ctx, noticeRejected, l, reason)
+	return l, nil
 }
 
 // Suspend blocks new purchases of an active listing. Suspending a suspended listing succeeds without a write
@@ -350,7 +366,11 @@ func (s *Service) Suspend(ctx context.Context, admin uuid.UUID, role string, id 
 	if err != nil {
 		return domain.Listing{}, err
 	}
-	if ok || l.Status == domain.StatusSuspended {
+	if ok {
+		s.notifyListing(ctx, noticeSuspended, l, reason)
+		return l, nil
+	}
+	if l.Status == domain.StatusSuspended {
 		return l, nil
 	}
 	return domain.Listing{}, illegal("only an active listing can be suspended")
