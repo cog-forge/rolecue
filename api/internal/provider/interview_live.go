@@ -71,6 +71,8 @@ func ProvideInterviewLiveEngine(svc *service.Service, synthesizer tts.Synthesize
 		MessageBurst:       cfg.Interview.LiveMessageBurst,
 		// Candidates are greeted before the first question and start it themselves (UX feedback 2026-12-01).
 		Greeting: true,
+		// The interviewer acknowledges each answer in a short fixed line before the next turn (domain/reaction.go).
+		Reactions: true,
 	})
 	if err != nil {
 		return nil, err

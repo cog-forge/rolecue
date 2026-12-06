@@ -45,6 +45,9 @@ type Delivery struct {
 	Question        *AskedQuestion
 	ProviderVoiceID string
 	Greeting        *GreetingContext
+	// Reaction is set by the follow-up decision that ran right after a new answer: how the interviewer takes
+	// that answer before the next turn (reaction.go). It is empty on every other delivery.
+	Reaction ReactionState
 }
 
 // FollowUpContext is what a follow-up decider sees for one slot: the core question, what was said about

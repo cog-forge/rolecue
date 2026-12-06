@@ -204,7 +204,7 @@ func followUpText(call int) string {
 	return "Follow-up " + string(rune('0'+call)) + ": what would you change under load?"
 }
 
-func followUpHarness(t *testing.T, repo *memoryRepository, decider *followUpDecider, limit int32) *harness {
+func followUpHarness(t *testing.T, repo *memoryRepository, decider *followUpDecider, limit int32, opts ...harnessOption) *harness {
 	t.Helper()
 	svc, err := service.New(repo, service.Settings{FollowUpLimit: limit, FollowUpTimeout: 300 * time.Millisecond})
 	if err != nil {
@@ -213,7 +213,7 @@ func followUpHarness(t *testing.T, repo *memoryRepository, decider *followUpDeci
 	if decider != nil {
 		svc.SetFollowUpDecider(decider)
 	}
-	return serve(t, svc)
+	return serve(t, svc, opts...)
 }
 
 // answer plays the open turn, answers it by text and reads up to the next turn (or completion).

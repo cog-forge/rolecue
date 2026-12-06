@@ -75,11 +75,16 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	}
 	limit := s.followUpLimit(ctx)
 	if limit == 0 {
-		return domain.Delivery{}, nil
+		return domain.Delivery{Reaction: domain.ReactionNeutral}, nil
 	}
 	delivery, pending, err := s.repository.FollowUpContext(ctx, candidateID, id, s.settings.DefaultProviderVoiceID, limit)
-	if err != nil || pending == nil {
+	if err != nil {
 		return delivery, err
+	}
+	// Whatever happens next, the interviewer takes the answer neutrally unless the decision says more.
+	delivery.Reaction = domain.ReactionNeutral
+	if pending == nil {
+		return delivery, nil
 	}
 	if s.llmBudget != nil {
 		if err := s.llmBudget.Consume(ctx, candidateID); err != nil {
@@ -90,8 +95,9 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 			return delivery, nil
 		}
 	}
-	text, cues, ok := s.decideFollowUp(ctx, id, *pending)
-	if !ok {
+	text, cues, reaction := s.decideFollowUp(ctx, id, *pending)
+	delivery.Reaction = reaction
+	if reaction != domain.ReactionProbe {
 		return delivery, nil
 	}
 	delivery.Question = &domain.AskedQuestion{
@@ -139,11 +145,13 @@ func (s *Service) AppendFollowUp(ctx context.Context, candidateID uuid.UUID, rol
 }
 
 // decideFollowUp asks the decider about one slot and returns the follow-up to ask, if any, with its
-// validated performance cues (nil when none were proposed or the list was invalid). It never fails: a
+// validated performance cues (nil when none were proposed or the list was invalid), and the reaction state of
+// the decision: probe when a follow-up is asked, clear when the decider declined, neutral when the decision
+// was skipped. It never fails: a
 // timeout, a provider error, a panic or an invalid proposal is skipped, and the interview moves on to the
 // next core question. Only the classified outcome and the duration are logged, never the answer, the
 // prompt, the proposed text or the decider's reason.
-func (s *Service) decideFollowUp(ctx context.Context, interviewID uuid.UUID, in domain.FollowUpContext) (string, []domain.PerformanceCue, bool) {
+func (s *Service) decideFollowUp(ctx context.Context, interviewID uuid.UUID, in domain.FollowUpContext) (string, []domain.PerformanceCue, domain.ReactionState) {
 	started := time.Now()
 	proposal, err := s.proposeFollowUp(ctx, in)
 	if err == nil {
@@ -171,7 +179,10 @@ func (s *Service) decideFollowUp(ctx context.Context, interviewID uuid.UUID, in 
 	if outcome != followUpSkipped {
 		fields = append(fields, logger.Int("cues", len(proposal.Cues)))
 		logger.FromContext(ctx).Info("interview follow-up decided", fields...)
-		return proposal.Question, proposal.Cues, outcome == followUpAsked
+		if outcome == followUpAsked {
+			return proposal.Question, proposal.Cues, domain.ReactionProbe
+		}
+		return "", nil, domain.ReactionClear
 	}
 	// The cause of an invalid proposal names the rule only; a provider error carries no prompt.
 	fields = append(fields, logger.String("reason", reason))
@@ -179,7 +190,7 @@ func (s *Service) decideFollowUp(ctx context.Context, interviewID uuid.UUID, in 
 		fields = append(fields, logger.Cause(err))
 	}
 	logger.FromContext(ctx).Warn("interview follow-up skipped", fields...)
-	return "", nil, false
+	return "", nil, domain.ReactionNeutral
 }
 
 // proposeFollowUp runs the decider within FollowUpTimeout. The call runs in its own goroutine, so a

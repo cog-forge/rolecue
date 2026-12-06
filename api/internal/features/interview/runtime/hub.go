@@ -41,6 +41,9 @@ type sessionStream struct {
 	// reconnect goes straight to the question. It lives as long as the stream: a session whose stream
 	// expired (or an API restart) before its first answer is greeted again.
 	greeted bool
+	// lastReaction is the reaction line spoken last, under turn, so the next one differs. It is not
+	// persisted: a stream that expired restarts without memory, and a repeat then is harmless.
+	lastReaction string
 
 	// The fields below are guarded by Hub.mu.
 	current    *lease

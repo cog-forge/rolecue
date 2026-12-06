@@ -123,7 +123,7 @@ func TestCoreRulesGreetEncourageAndExplain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := planCues(tt.q, words(40), false)
+			got := planCues(tt.q, words(40), false, nil)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("cues = %+v\nwant   %+v", got, tt.want)
 			}
@@ -142,7 +142,7 @@ func TestAnchoringUsesWordTimingsOrAnEstimate(t *testing.T) {
 		{OffsetMs: 120, DurationMs: 300, Text: "Thanks"}, {OffsetMs: 450, DurationMs: 100, Text: "for"},
 		{OffsetMs: 600, DurationMs: 250, Text: "that"}, {OffsetMs: 1375, DurationMs: 200, Text: "How"},
 	}
-	got := planCues(q, timed, false)
+	got := planCues(q, timed, false, nil)
 	// The transition lands on "Thanks" as spoken and the question on "How"; both at real offsets.
 	want := []Cue{
 		{OffsetMs: 120, Kind: "emotion", Name: "encouraging"},
@@ -153,16 +153,16 @@ func TestAnchoringUsesWordTimingsOrAnEstimate(t *testing.T) {
 		t.Fatalf("cues = %+v\nwant   %+v", got, want)
 	}
 	// Fewer timings than words: a later word lands on the last timing instead of past the audio.
-	got = planCues(q, timed[:2], false)
+	got = planCues(q, timed[:2], false, nil)
 	if got[2].OffsetMs != 450 {
 		t.Fatalf("cue past the timings = %+v, want the last timing", got[2])
 	}
 	// No timings (REST synthesizer): a speaking-rate estimate keeps the order and the word anchoring.
-	got = planCues(q, nil, false)
+	got = planCues(q, nil, false, nil)
 	if got[0].OffsetMs != 0 || got[2].OffsetMs != 3*estimatedWordMs {
 		t.Fatalf("estimated cues = %+v", got)
 	}
-	if got := planCues(core(1, "   "), nil, false); len(got) != 0 || got == nil {
+	if got := planCues(core(1, "   "), nil, false, nil); len(got) != 0 || got == nil {
 		t.Fatalf("blank text cues = %#v, want an empty list", got)
 	}
 }
@@ -219,7 +219,7 @@ func TestFollowUpUsesProposedCuesOrTheProbingRule(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := planCues(followUp(tt.cues), words(7), false)
+			got := planCues(followUp(tt.cues), words(7), false, nil)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("cues = %+v\nwant   %+v", got, tt.want)
 			}
@@ -247,5 +247,37 @@ func TestReconnectReplaysTheSameCuesAndTextOnlyTurnsHaveNone(t *testing.T) {
 	c, _, textOnly := silent.connect()
 	if textOnly.AudioStatus != AudioNoVoice || len(textOnly.Cues) != 0 || !bytes.Contains(c.seen[len(c.seen)-1].Data, []byte(`"cues":[]`)) {
 		t.Fatalf("text-only turn = %+v", textOnly)
+	}
+}
+
+// A spoken reaction stands before the question: it carries the transition cues, and the question's own cues
+// move behind it by the reaction's word count (KAN-250 cues stay anchored to the word they were written for).
+func TestCuesStayAnchoredAfterAReaction(t *testing.T) {
+	// "Okay, that's clear." is 3 words; with no word timings a word is estimated at 380 ms.
+	clear := &reactionLead{Words: 3, State: domain.ReactionClear}
+
+	got := planCues(core(2, "Why this role?"), nil, false, clear)
+	want := []Cue{
+		{OffsetMs: 0, Kind: "emotion", Name: "encouraging"},
+		{OffsetMs: 0, Kind: "gesture", Name: "nod"},
+		{OffsetMs: 1140, Kind: "emotion", Name: "curious"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("core cues = %+v\nwant     %+v", got, want)
+	}
+
+	followUp := domain.AskedQuestion{
+		Position: 3, QuestionNumber: 2, Kind: domain.TurnFollowUp, Text: "What would you change under load?",
+		Cues: []domain.PerformanceCue{{Word: 4, Kind: domain.CueGesture, Name: domain.GestureLeanIn}},
+	}
+	got = planCues(followUp, nil, false, &reactionLead{Words: 3, State: domain.ReactionProbe})
+	want = []Cue{
+		{OffsetMs: 0, Kind: "emotion", Name: "thinking"},
+		{OffsetMs: 0, Kind: "gesture", Name: "nod"},
+		{OffsetMs: 1140, Kind: "emotion", Name: "curious"},
+		{OffsetMs: 7 * 380, Kind: "gesture", Name: "lean_in"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("follow-up cues = %+v\nwant         %+v", got, want)
 	}
 }

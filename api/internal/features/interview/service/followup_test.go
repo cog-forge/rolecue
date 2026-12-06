@@ -333,3 +333,52 @@ func TestNewRefusesANegativeFollowUpLimit(t *testing.T) {
 		t.Fatal("a negative follow-up limit was accepted")
 	}
 }
+
+// The reaction state tells the live engine how to take the answer before the next turn (reaction.go).
+func TestFollowUpSetsTheReactionState(t *testing.T) {
+	asks := &scriptedDecider{proposal: domain.FollowUpProposal{FollowUp: true, Question: "Which algorithm would you pick for bursts?", Reason: "r"}}
+	declines := &scriptedDecider{proposal: domain.FollowUpProposal{Reason: "The answer was complete."}}
+	tests := []struct {
+		name  string
+		build func(t *testing.T) *Service
+		want  domain.ReactionState
+	}{
+		{"asked", func(t *testing.T) *Service { svc, _ := followUpService(t, asks, 1); return svc }, domain.ReactionProbe},
+		{"declined", func(t *testing.T) *Service { svc, _ := followUpService(t, declines, 1); return svc }, domain.ReactionClear},
+		{"limit zero", func(t *testing.T) *Service { svc, _ := followUpService(t, asks, 0); return svc }, domain.ReactionNeutral},
+		{"no decider", func(t *testing.T) *Service { svc, _ := followUpService(t, nil, 1); return svc }, domain.ReactionNeutral},
+		{"no open slot", func(t *testing.T) *Service {
+			svc, repo := followUpService(t, asks, 1)
+			repo.followUpPending = nil
+			return svc
+		}, domain.ReactionNeutral},
+		{"budget spent", func(t *testing.T) *Service {
+			svc, _ := followUpService(t, asks, 1)
+			svc.SetLLMBudget(&stubBudget{})
+			return svc
+		}, domain.ReactionNeutral},
+		{"provider error", func(t *testing.T) *Service {
+			svc, _ := followUpService(t, &scriptedDecider{err: errors.New("503 model overloaded")}, 1)
+			return svc
+		}, domain.ReactionNeutral},
+		{"timeout", func(t *testing.T) *Service {
+			svc, _ := followUpService(t, &scriptedDecider{block: true}, 1)
+			return svc
+		}, domain.ReactionNeutral},
+		{"invalid output", func(t *testing.T) *Service {
+			svc, _ := followUpService(t, &scriptedDecider{proposal: domain.FollowUpProposal{FollowUp: true, Question: "Two? Questions?", Reason: "r"}}, 1)
+			return svc
+		}, domain.ReactionNeutral},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			delivery, err := tt.build(t).FollowUp(context.Background(), candidateID, "candidate", sessionID)
+			if err != nil {
+				t.Fatalf("FollowUp error = %v", err)
+			}
+			if delivery.Reaction != tt.want {
+				t.Fatalf("reaction = %q, want %q", delivery.Reaction, tt.want)
+			}
+		})
+	}
+}
