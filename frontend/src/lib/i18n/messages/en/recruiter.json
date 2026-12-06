@@ -55,6 +55,7 @@
       "voiceRequired": "Choose the interviewer voice.",
       "seniorityRequired": "Choose the seniority of the role.",
       "requirementDuplicate": "This requirement is already in the list.",
+      "salaryLimit": "Enter a number up to 2,147,483,647.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
       "confirmRequired": "Confirm that you reviewed the requirements before submitting."
     },

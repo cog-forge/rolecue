@@ -31,7 +31,7 @@ var (
 
 	ErrAvatarNotOwned = apperror.New(apperror.CodeValidation, "required avatar must be one of your own avatars")
 	ErrVoiceNotActive = apperror.New(apperror.CodeValidation, "required voice must be an active voice profile")
-	ErrSalaryRange    = apperror.New(apperror.CodeValidation, "salary_min must not be greater than salary_max")
+	ErrSalaryRange    = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum")
 )
 
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.

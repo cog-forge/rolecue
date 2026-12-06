@@ -215,6 +215,20 @@ describe("createPostingFormSchema", () => {
       "salary_max",
     ]);
   });
+
+  it("distinguishes overflow from invalid format and reversed salaries", () => {
+    expect(
+      schemaIssues({ ...valid, salary_min: "12312312331", salary_max: "1" }),
+    ).toMatchObject([
+      { path: ["salary_min"], message: validationFor()("salaryLimit") },
+    ]);
+    expect(
+      schemaIssues({ ...valid, salary_max: "2147483648" }, "vi"),
+    ).toMatchObject([
+      { path: ["salary_max"], message: validationFor("vi")("salaryLimit") },
+    ]);
+    expect(issues({ ...valid, salary_max: "2147483647" })).toEqual([]);
+  });
 });
 
 describe("request bodies", () => {

@@ -156,14 +156,18 @@ const optionalDetail = (message: string) =>
   z.string().refine((value) => trimmedLength(value) <= DETAIL_MAX, message);
 
 // Whole numbers typed as text; blank means "not set".
-const optionalWhole = (message: string, min: number) =>
-  z.string().refine((value) => {
-    const trimmed = value.trim();
-    if (trimmed === "") return true;
-    if (!/^\d+$/.test(trimmed)) return false;
-    const number = Number(trimmed);
-    return number >= min && number <= INT32_MAX;
-  }, message);
+const isWholeAtLeast = (value: string, min: number) =>
+  /^\d+$/.test(value) && Number(value) >= min;
+
+const optionalWhole = (message: string, min: number, maxMessage: string) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => !value || isWholeAtLeast(value, min), {
+      message,
+      abort: true,
+    })
+    .refine((value) => Number(value) <= INT32_MAX, maxMessage);
 
 export const createPostingFormSchema = (t: PostingValidation) =>
   z
@@ -213,9 +217,13 @@ export const createPostingFormSchema = (t: PostingValidation) =>
       employment_type: optionalDetail(
         t("employmentTypeMax", { max: DETAIL_MAX }),
       ),
-      salary_min: optionalWhole(t("salaryMin"), 0),
-      salary_max: optionalWhole(t("salaryMax"), 0),
-      interview_duration: optionalWhole(t("interviewDuration"), 1),
+      salary_min: optionalWhole(t("salaryMin"), 0, t("salaryLimit")),
+      salary_max: optionalWhole(t("salaryMax"), 0, t("salaryLimit")),
+      interview_duration: optionalWhole(
+        t("interviewDuration"),
+        1,
+        t("interviewDuration"),
+      ),
       required_avatar_id: z.string().min(1, t("avatarRequired")),
       required_voice_id: z.string().min(1, t("voiceRequired")),
     })
@@ -239,7 +247,13 @@ export const createPostingFormSchema = (t: PostingValidation) =>
       });
       const min = values.salary_min.trim();
       const max = values.salary_max.trim();
-      if (/^\d+$/.test(min) && /^\d+$/.test(max) && Number(min) > Number(max))
+      if (
+        isWholeAtLeast(min, 0) &&
+        isWholeAtLeast(max, 0) &&
+        Number(min) <= INT32_MAX &&
+        Number(max) <= INT32_MAX &&
+        Number(min) > Number(max)
+      )
         ctx.addIssue({
           code: "custom",
           path: ["salary_max"],

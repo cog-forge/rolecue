@@ -55,6 +55,7 @@
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
       "requirementDuplicate": "Yêu cầu này đã có trong danh sách.",
+      "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
       "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi."
     },
