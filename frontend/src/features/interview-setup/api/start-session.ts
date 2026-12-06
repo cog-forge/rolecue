@@ -3,10 +3,6 @@ import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
 import type { SetupBlocker } from "./saved-setup";
 
-// The practice price in coins. The Go service fixes it as domain.PracticeInterviewCoins and no
-// endpoint returns it (Product Decision 15); affordability still comes from GET /wallet.
-export const PRACTICE_SESSION_COINS = 5;
-
 // Mirrors domain.Session (snake_case). Only the fields setup reads are validated; the rest
 // (current question, turns) belong to the interview room and are stripped here.
 export const interviewSessionSchema = z.object({

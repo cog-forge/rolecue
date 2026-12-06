@@ -202,6 +202,7 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     "Interview Sessions",
     "Voice Profiles",
     "Interview Guidelines",
+    "Business settings",
     "Scoring rubrics",
     "Payment Transactions",
     "Revenue Reports",

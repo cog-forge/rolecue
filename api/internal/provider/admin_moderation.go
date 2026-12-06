@@ -2,6 +2,7 @@ package provider
 
 import (
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/repository"
@@ -16,8 +17,8 @@ import (
 
 // ProvideModerationRepository gives the approval's metric-coverage check the session question limit of the
 // interview config, the same value the interview start uses.
-func ProvideModerationRepository(pool *pgxpool.Pool, cfg *config.Config) *repository.Repository {
-	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit))
+func ProvideModerationRepository(pool *pgxpool.Pool, cfg *config.Config, settings bizsettings.Source) *repository.Repository {
+	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
 func ProvideModerationService(repo *repository.Repository, store storage.Store, log *logger.Logger, evaluation *evaluationservice.Service, dispatcher *email.Dispatcher, cfg *config.Config) (*service.Service, error) {
 	svc, err := service.New(repo, store, log)

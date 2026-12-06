@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
@@ -47,6 +48,9 @@ type Service struct {
 	maxRetries    int
 	size          int
 	questionLimit int
+	// live, when set, supplies the settings an Admin can change (bank size, per-topic minimum, core question
+	// limit) on every generation. Without it the startup values stand.
+	live bizsettings.Source
 	// duplicateThreshold is stamped on every generation input (KAN-384); zero keeps the domain default.
 	duplicateThreshold float64
 }
@@ -81,6 +85,35 @@ func (s *Service) SetDuplicateThreshold(threshold float64) {
 // the default.
 func (s *Service) SetQuestionLimit(limit int) {
 	s.questionLimit = evaluationdomain.ResolveQuestionLimit(limit)
+}
+
+// SetSettingsSource makes the bank size, the per-topic minimum and the core question limit follow the live
+// business settings. Nil keeps the startup values. Set it before the service serves requests.
+func (s *Service) SetSettingsSource(source bizsettings.Source) {
+	s.live = source
+}
+
+// bankSize is how many core questions a bank generated now has; zero means generation is off.
+func (s *Service) bankSize(ctx context.Context) int {
+	if s.live != nil {
+		return int(s.live.Current(ctx).QuestionBankSize)
+	}
+	return s.size
+}
+
+// limit is the core question limit a generated bank is checked against now.
+func (s *Service) limit(ctx context.Context) int {
+	return bizsettings.CoreQuestions(ctx, s.live, s.questionLimit)
+}
+
+// minPerTopic is the fewest distinct questions a Roadmap topic needs in a bank generated now.
+func (s *Service) minPerTopic(ctx context.Context) int {
+	if s.live != nil {
+		if n := int(s.live.Current(ctx).MinQuestionsPerTopic); n > 0 {
+			return n
+		}
+	}
+	return domain.MinQuestionsPerTopic
 }
 
 func requireRecruiter(role string) error {
@@ -124,7 +157,7 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 		// An empty bank is generated, not filled by hand.
 		Editable:          posting.Editable() && len(questions) > 0,
 		MaxQuestionLength: domain.MaxQuestionRunes,
-		GenerationSize:    s.size,
+		GenerationSize:    s.bankSize(ctx),
 		ReviewSubmitted:   posting.ReviewSubmitted,
 		// An empty bank is never ready: there is nothing to interview from.
 		GradingReady:           len(questions) > 0 && incomplete == 0,
@@ -140,7 +173,7 @@ func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role stri
 	if err := requireRecruiter(role); err != nil {
 		return domain.BankMutation{}, err
 	}
-	if err := s.requireEnabled(); err != nil {
+	if err := s.requireEnabled(ctx); err != nil {
 		return domain.BankMutation{}, err
 	}
 	posting, err := s.repository.Posting(ctx, recruiterID, postingID)
@@ -164,7 +197,7 @@ func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role stri
 // GenerateForPractice writes the bank of a Candidate's own practice JD. There is deliberately no
 // route for it: Candidates never see the bank, and the confirm-requirements flow calls this.
 func (s *Service) GenerateForPractice(ctx context.Context, candidateID, jdID uuid.UUID) ([]domain.CoreQuestion, error) {
-	if err := s.requireEnabled(); err != nil {
+	if err := s.requireEnabled(ctx); err != nil {
 		return nil, err
 	}
 	if err := s.repository.CandidateOwnsJD(ctx, candidateID, jdID); err != nil {
@@ -183,7 +216,7 @@ func (s *Service) GenerateForPractice(ctx context.Context, candidateID, jdID uui
 // same transaction that publishes the topics; an existing bank is that caller's to replace, so it is not an
 // error here.
 func (s *Service) DraftPracticeBank(ctx context.Context, candidateID, jdID uuid.UUID, topics []domain.RoadmapTopic) ([]domain.GeneratedQuestion, error) {
-	if err := s.requireEnabled(); err != nil {
+	if err := s.requireEnabled(ctx); err != nil {
 		return nil, err
 	}
 	if len(topics) == 0 {
@@ -201,7 +234,7 @@ func (s *Service) DraftPracticeBank(ctx context.Context, candidateID, jdID uuid.
 // count is raised to MinQuestionsPerTopic, the smallest batch the topic rule accepts. It is one call with the
 // usual retry budget; the caller stores the result and decides what a failure means.
 func (s *Service) DraftTopicQuestions(ctx context.Context, candidateID, jdID uuid.UUID, topic domain.RoadmapTopic, count int) ([]domain.GeneratedQuestion, error) {
-	if err := s.requireEnabled(); err != nil {
+	if err := s.requireEnabled(ctx); err != nil {
 		return nil, err
 	}
 	if count < 1 {
@@ -219,7 +252,7 @@ func (s *Service) DraftTopicQuestions(ctx context.Context, candidateID, jdID uui
 		contents = append(contents, question.Content)
 	}
 	return s.draft(ctx, jdID, nil, nil, []domain.RoadmapTopic{topic}, false, func(in *domain.GenerationInput) {
-		in.Size = max(count, domain.MinQuestionsPerTopic)
+		in.Size = max(count, in.MinPerTopicOrDefault())
 		in.Existing = contents
 	})
 }
@@ -311,8 +344,8 @@ func (s *Service) Delete(ctx context.Context, recruiterID uuid.UUID, role string
 	return s.repository.Delete(ctx, recruiterID, postingID, questionID)
 }
 
-func (s *Service) requireEnabled() error {
-	if s.size == 0 {
+func (s *Service) requireEnabled(ctx context.Context) error {
+	if s.bankSize(ctx) == 0 {
 		return apperror.New(apperror.CodeQuestionBankUnavailable, "question bank generation is not configured")
 	}
 	return nil
@@ -342,6 +375,7 @@ func (s *Service) draft(ctx context.Context, jdID uuid.UUID, recruiterID, postin
 	}
 	input.Grading = true
 	input.Topics = topics
+	input.MinPerTopic = s.minPerTopic(ctx)
 	for _, option := range options {
 		option(&input)
 	}
@@ -354,7 +388,7 @@ func (s *Service) draft(ctx context.Context, jdID uuid.UUID, recruiterID, postin
 		return nil, err
 	}
 	done := logger.Start(ctx, "questionbank.generate", logger.String("jd_id", jdID.String()),
-		logger.Int("requested", s.size), logger.Int("topics", len(topics)), logger.Int("requirements", len(input.Requirements)), logger.Int("rubrics", len(input.Rubrics)))
+		logger.Int("requested", s.bankSize(ctx)), logger.Int("topics", len(topics)), logger.Int("requirements", len(input.Requirements)), logger.Int("rubrics", len(input.Rubrics)))
 	questions, err := s.generateWithRetry(ctx, input, recruiterID != nil)
 	done(err, logger.Int("count", len(questions)))
 	return questions, err

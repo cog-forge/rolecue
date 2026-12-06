@@ -20,11 +20,11 @@ import { Input } from "@/components/ui/input";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
 import { AddCoinsDialog } from "@/features/billing/components/wallet-purchase";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { usePublicPrices } from "@/lib/pricing/use-public-prices";
 import { avatarKeys, inventoryFailure, purchaseSlots } from "../api/inventory";
 import {
   maxSlotsPerPurchase,
   createPurchaseFormSchema,
-  slotPriceCoins,
   type Capacity,
   type PurchaseForm,
 } from "../schemas/avatar-schema";
@@ -149,6 +149,7 @@ function PurchaseFields({
   const t = useTranslations("candidate.avatars.buy");
   const v = useTranslations("candidate.avatars.validation");
   const fmt = useFormatters();
+  const slotPriceCoins = usePublicPrices().avatar_slot_coins;
   const purchaseSchema = useMemo(() => createPurchaseFormSchema(v), [v]);
   const {
     register,

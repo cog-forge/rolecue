@@ -57,11 +57,11 @@ func (s *Service) SetLLMBudget(guard llmbudget.Guard) {
 }
 
 // followUpLimit is the limit the turn rules apply: zero when follow-ups are off.
-func (s *Service) followUpLimit() int32 {
+func (s *Service) followUpLimit(ctx context.Context) int32 {
 	if s.decider == nil {
 		return 0
 	}
-	return s.settings.FollowUpLimit
+	return s.configuredFollowUpLimit(ctx)
 }
 
 // FollowUp decides, right after a new answer was stored, whether the interviewer asks a follow-up next
@@ -73,7 +73,7 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	if role != candidateRole {
 		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
 	}
-	limit := s.followUpLimit()
+	limit := s.followUpLimit(ctx)
 	if limit == 0 {
 		return domain.Delivery{}, nil
 	}
@@ -122,7 +122,7 @@ func (s *Service) AppendFollowUp(ctx context.Context, candidateID uuid.UUID, rol
 	if err != nil {
 		return domain.Session{}, err
 	}
-	session, err := s.repository.AppendFollowUp(ctx, candidateID, id, followUp, normalized, s.settings.FollowUpLimit)
+	session, err := s.repository.AppendFollowUp(ctx, candidateID, id, followUp, normalized, s.configuredFollowUpLimit(ctx))
 	if err != nil {
 		return domain.Session{}, err
 	}

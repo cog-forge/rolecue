@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -14,8 +15,8 @@ import (
 
 // ProvideJobPostingRepository gives the submission's metric-coverage check the session question limit of the
 // interview config, the same value the interview start uses.
-func ProvideJobPostingRepository(pool *pgxpool.Pool, cfg *config.Config) *repository.Repository {
-	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit))
+func ProvideJobPostingRepository(pool *pgxpool.Pool, cfg *config.Config, settings bizsettings.Source) *repository.Repository {
+	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
 
 // ProvideJobPostingService reads JD PDFs with the same Poppler parser as Role Profiles.

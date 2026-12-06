@@ -96,3 +96,42 @@ func TestNormalizeReason(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeWithinAppliesTheConfiguredPriceRange(t *testing.T) {
+	p := valid()
+	p.PriceCoins = 20
+	for name, tc := range map[string]struct {
+		min, max int32
+		ok       bool
+	}{
+		"inside":          {10, 50, true},
+		"at the minimum":  {20, 50, true},
+		"at the maximum":  {1, 20, true},
+		"below the min":   {21, 50, false},
+		"above the max":   {1, 19, false},
+		"single price in": {20, 20, true},
+	} {
+		_, err := p.NormalizeWithin(tc.min, tc.max)
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err = %v, want ok=%v", name, err, tc.ok)
+		}
+		if err != nil && !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Errorf("%s: want a validation error, got %v", name, err)
+		}
+	}
+	_, err := p.NormalizeWithin(30, 40)
+	if err == nil || !strings.Contains(err.Error(), "between 30 and 40") {
+		t.Errorf("the message must name the configured range, got %v", err)
+	}
+}
+
+// Normalize keeps the hard limits, so a caller that does not know the range cannot exceed the database CHECK.
+func TestNormalizeKeepsTheHardPriceLimits(t *testing.T) {
+	for _, price := range []int32{0, domain.MaxPriceCoins + 1} {
+		p := valid()
+		p.PriceCoins = price
+		if _, err := p.Normalize(); err == nil {
+			t.Errorf("price %d must be refused", price)
+		}
+	}
+}

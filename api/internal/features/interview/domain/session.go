@@ -70,8 +70,9 @@ func ReasonFor(cause EndCause, answeredCore, questionCount int32) EndReason {
 	return EndLeft
 }
 
-// PracticeInterviewCoins is the price of one practice session, in coins. The team fixed it at 5; it is a
-// constant on purpose, not configuration.
+// PracticeInterviewCoins is the price of one practice session, in coins, until an Admin changes it: the default
+// of the practice price business setting (internal/pkg/bizsettings) and the price of a service nobody wired a live
+// settings source into. The team's original price is 5.
 const PracticeInterviewCoins int32 = 5
 
 // CreateInput is what the Candidate asks for when starting a session. It is checked by the service

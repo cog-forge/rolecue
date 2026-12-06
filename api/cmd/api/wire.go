@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/config"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
@@ -133,6 +134,11 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideAdminGuidelinesRepository,
 		provider.ProvideAdminGuidelinesService,
 		provider.ProvideAdminGuidelinesHandler,
+		provider.ProvideBusinessSettingsRepository,
+		provider.ProvideBusinessSettingsSource,
+		provider.ProvideBusinessSettingsService,
+		provider.ProvideBusinessSettingsHandler,
+		wire.Bind(new(bizsettings.Source), new(*bizsettings.Cached)),
 		provider.ProvideLLMBudget,
 		provider.ProvideInterviewRepository,
 		provider.ProvideInterviewGrader,

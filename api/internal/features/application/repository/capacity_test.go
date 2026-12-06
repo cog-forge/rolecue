@@ -21,6 +21,7 @@ var (
 // database; the lock and the commit are covered by the integration suite.
 type refundDB struct {
 	slot       *int32
+	price      *int32
 	consumed   int64
 	credits    []int32
 	walletOK   bool
@@ -39,7 +40,8 @@ func (d *refundDB) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 		return rowFunc(func(dest ...any) error {
 			*(dest[0].(*uuid.UUID)) = refundRecruiter
 			*(dest[1].(**int32)) = d.slot
-			*(dest[2].(*string)) = "Go\nBackend  Engineer"
+			*(dest[2].(**int32)) = d.price
+			*(dest[3].(*string)) = "Go\nBackend  Engineer"
 			return nil
 		})
 	case strings.Contains(sql, "-- name: CountConsumedInterviews :one"):
@@ -101,6 +103,35 @@ func TestRefundCreditsUnusedSlots(t *testing.T) {
 			}
 			if tc.want == nil && db.walletOK {
 				t.Fatalf("a wallet was created for a posting with nothing to refund: %v", db.statements)
+			}
+		})
+	}
+}
+
+// The refund credits the price each slot was funded at; a posting funded before prices were configurable has
+// none stored and was funded at 1 coin.
+func TestRefundCreditsTheFundedPriceNotTheCurrentOne(t *testing.T) {
+	cases := []struct {
+		name     string
+		slot     *int32
+		price    *int32
+		consumed int64
+		want     []int32
+	}{
+		{"funded five at 3, none consumed credits 15", int32Ptr(5), int32Ptr(3), 0, []int32{15}},
+		{"funded five at 3, two consumed credits 9", int32Ptr(5), int32Ptr(3), 2, []int32{9}},
+		{"funded at 120 credits 120 per slot", int32Ptr(2), int32Ptr(120), 0, []int32{240}},
+		{"legacy posting without a stored price credits 1 per slot", int32Ptr(4), nil, 1, []int32{3}},
+		{"all consumed credits nothing at any price", int32Ptr(5), int32Ptr(3), 5, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db := &refundDB{slot: tc.slot, price: tc.price, consumed: tc.consumed}
+			if err := refundUnusedCapacity(context.Background(), New(db), refundPosting); err != nil {
+				t.Fatal(err)
+			}
+			if len(db.credits) != len(tc.want) || (len(tc.want) == 1 && db.credits[0] != tc.want[0]) {
+				t.Fatalf("credits = %v, want %v", db.credits, tc.want)
 			}
 		})
 	}

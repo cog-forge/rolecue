@@ -95,3 +95,14 @@ func assertDomainCode(t *testing.T, err error, want apperror.Code) {
 		t.Fatalf("error = %v, want code %s", err, want)
 	}
 }
+
+func TestNewCapacityStateUsesTheGivenPricePerSlot(t *testing.T) {
+	slot := int32(5)
+	state := NewCapacityState(CapacityInput{PostingStatus: PostingStatusClosed, InterviewSlot: &slot, Consumed: 1, PricePerSlot: 3})
+	if state.PricePerSlot != 3 || state.Refunded == nil || *state.Refunded != 12 {
+		t.Fatalf("state = %+v, want price 3 and refunded 4*3", state)
+	}
+	if got := NewCapacityState(CapacityInput{PostingStatus: "open"}).PricePerSlot; got != PricePerInterviewSlot {
+		t.Fatalf("an input without a price must fall back to %d, got %d", PricePerInterviewSlot, got)
+	}
+}

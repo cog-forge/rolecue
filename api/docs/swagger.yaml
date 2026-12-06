@@ -67,6 +67,7 @@ definitions:
     - MARKETPLACE_OWN_LISTING
     - JOB_POSTING_NOT_PENDING
     - GUIDELINE_VERSION_CONFLICT
+    - BUSINESS_SETTINGS_VERSION_CONFLICT
     - QUESTION_BANK_NOT_READY
     - QUESTION_BANK_COVERAGE_INSUFFICIENT
     - METRIC_COVERAGE_INCOMPLETE
@@ -193,6 +194,7 @@ definitions:
     - CodeMarketplaceOwnListing
     - CodeJobPostingNotPending
     - CodeGuidelineVersionConflict
+    - CodeBusinessSettingsVersionConflict
     - CodeQuestionBankNotReady
     - CodeQuestionBankCoverageInsufficient
     - CodeMetricCoverageIncomplete
@@ -252,6 +254,44 @@ definitions:
     - CodeCoinRecipientBalanceLimit
     - CodeInvalidProfilePhoto
     - CodeProfilePhotoUploadUnavailable
+  bizsettings.Prices:
+    properties:
+      avatar_slot_coins:
+        type: integer
+      interview_slot_coins:
+        type: integer
+      marketplace_max_coins:
+        type: integer
+      marketplace_min_coins:
+        type: integer
+      practice_coins:
+        type: integer
+    type: object
+  bizsettings.Values:
+    properties:
+      abandoned_session_minutes:
+        type: integer
+      core_questions:
+        type: integer
+      follow_ups_per_question:
+        type: integer
+      interview_slot_price_coins:
+        type: integer
+      inventory_slot_price_coins:
+        type: integer
+      marketplace_max_price_coins:
+        type: integer
+      marketplace_min_price_coins:
+        type: integer
+      min_questions_per_topic:
+        type: integer
+      practice_price_coins:
+        type: integer
+      question_bank_size:
+        type: integer
+      stale_recording_grace_minutes:
+        type: integer
+    type: object
   domain.AccessAuditEntry:
     properties:
       action:
@@ -691,6 +731,13 @@ definitions:
         - required
         - preferred
         type: string
+    type: object
+  domain.Bound:
+    properties:
+      max:
+        type: integer
+      min:
+        type: integer
     type: object
   domain.BulkRubricRequest:
     properties:
@@ -3446,6 +3493,48 @@ definitions:
         example: 1
         type: integer
     type: object
+  handler.BusinessSettingsInput:
+    properties:
+      abandoned_session_minutes:
+        type: integer
+      core_questions:
+        type: integer
+      follow_ups_per_question:
+        type: integer
+      interview_slot_price_coins:
+        type: integer
+      inventory_slot_price_coins:
+        type: integer
+      marketplace_max_price_coins:
+        type: integer
+      marketplace_min_price_coins:
+        type: integer
+      min_questions_per_topic:
+        type: integer
+      practice_price_coins:
+        type: integer
+      question_bank_size:
+        type: integer
+      stale_recording_grace_minutes:
+        type: integer
+    type: object
+  handler.BusinessSettingsView:
+    properties:
+      bounds:
+        additionalProperties:
+          $ref: '#/definitions/domain.Bound'
+        type: object
+      defaults:
+        $ref: '#/definitions/bizsettings.Values'
+      updated_at:
+        type: string
+      updated_by_name:
+        type: string
+      values:
+        $ref: '#/definitions/bizsettings.Values'
+      version:
+        type: integer
+    type: object
   handler.CatalogItemView:
     properties:
       already_owned:
@@ -3982,6 +4071,13 @@ definitions:
       updated_at:
         format: date-time
         type: string
+    type: object
+  handler.SaveBusinessSettingsRequest:
+    properties:
+      expected_version:
+        type: integer
+      values:
+        $ref: '#/definitions/handler.BusinessSettingsInput'
     type: object
   handler.SaveGuidelinesRequest:
     properties:
@@ -4780,6 +4876,105 @@ paths:
       summary: Get a single transaction's detail for Admin inspection
       tags:
       - admin-billing
+  /admin/business-settings:
+    get:
+      description: Admin only. Returns the values in force, the defaults, the bound
+        of every setting and who saved the current version. Version 0 with the defaults
+        means nothing was saved yet, and the defaults are the startup configuration
+        (env) and code defaults. The settings cover coin prices, interview content
+        sizes and session lifecycle timeouts; a save applies to what starts after
+        it, within about 10 seconds on every API instance.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.BusinessSettingsView'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Get the business settings
+      tags:
+      - admin-business-settings
+    put:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required. Appends the next version (versions
+        are never rewritten or deleted, and the saving Administrator is recorded).
+        expected_version is the version the Admin loaded, 0 before the first save;
+        any other current version is 409 BUSINESS_SETTINGS_VERSION_CONFLICT and nothing
+        is written. values is the complete set; every value is a bounded whole number
+        and the marketplace minimum may not exceed its maximum. After the first save
+        the saved values replace the startup configuration for these settings. Prices
+        apply to purchases that start after the save; a posting's interview slots
+        keep the price they were funded at. Unknown fields reject the whole request.
+        Body limit 16 KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: The complete values and the version they replace
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SaveBusinessSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.BusinessSettingsView'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Save the business settings
+      tags:
+      - admin-business-settings
   /admin/interview-guidelines:
     get:
       description: Admin only. Returns the current guideline values, the defaults,
@@ -10679,6 +10874,27 @@ paths:
       summary: Read the current profile photo as its owner or an administrator
       tags:
       - profile
+  /public/pricing:
+    get:
+      description: 'Public, no sign-in. The prices users are charged and the marketplace
+        price range, so the public pages and the signed-in product show the same numbers
+        the API charges: a practice session, one recruitment interview slot, one avatar
+        storage slot, and the lowest and highest price of a marketplace listing.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/bizsettings.Prices'
+              type: object
+      summary: Get the coin prices
+      tags:
+      - public
   /recruiter/applications:
     get:
       description: Recruiter only. Every Application on the Recruiter's own postings,

@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -33,7 +34,7 @@ const (
 	jobRoadmapCatchup      = "roadmap.catchup"
 )
 
-func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config) (*service.RecordingUpkeep, error) {
+func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
 	grace := cfg.Jobs.StaleRecordings.Grace
 	if grace <= 0 {
 		// Only reachable with the jobs switched off as a whole, when the settings are not validated; the
@@ -44,6 +45,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 	if err != nil {
 		return nil, err
 	}
+	upkeep.SetSettingsSource(settings)
 	if cfg.Retention.Enabled {
 		upkeep.WithRetention(repo, service.RetentionPolicy{CVDays: cfg.Retention.CVDays, TranscriptDays: cfg.Retention.TranscriptDays})
 	}

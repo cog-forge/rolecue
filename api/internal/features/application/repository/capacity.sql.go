@@ -33,40 +33,48 @@ func (q *Queries) CountConsumedInterviews(ctx context.Context, jobPostingID uuid
 }
 
 const getPostingRefundBasis = `-- name: GetPostingRefundBasis :one
-SELECT recruiter_id, interview_slot, title
+SELECT recruiter_id, interview_slot, interview_slot_price, title
 FROM public.job_postings
 WHERE id = $1
 `
 
 type GetPostingRefundBasisRow struct {
-	RecruiterID   uuid.UUID
-	InterviewSlot *int32
-	Title         string
+	RecruiterID        uuid.UUID
+	InterviewSlot      *int32
+	InterviewSlotPrice *int32
+	Title              string
 }
 
 // Funding writes the slot once: the caller holds the posting lock and has checked that the posting is
 // open and unfunded, and the IS NULL guard makes a second write a no-op.
-// The refund needs the owner and the funded slot count of a posting the caller already locked.
+// The refund needs the owner, the funded slot count and the price each slot was funded at (NULL: funded when
+// the price was always 1) of a posting the caller already locked.
 func (q *Queries) GetPostingRefundBasis(ctx context.Context, id uuid.UUID) (GetPostingRefundBasisRow, error) {
 	row := q.db.QueryRow(ctx, getPostingRefundBasis, id)
 	var i GetPostingRefundBasisRow
-	err := row.Scan(&i.RecruiterID, &i.InterviewSlot, &i.Title)
+	err := row.Scan(
+		&i.RecruiterID,
+		&i.InterviewSlot,
+		&i.InterviewSlotPrice,
+		&i.Title,
+	)
 	return i, err
 }
 
 const setInterviewSlot = `-- name: SetInterviewSlot :execrows
 UPDATE public.job_postings
-SET interview_slot = $1, published_at = COALESCE(published_at, CURRENT_TIMESTAMP)
-WHERE id = $2 AND interview_slot IS NULL
+SET interview_slot = $1, interview_slot_price = $2, published_at = COALESCE(published_at, CURRENT_TIMESTAMP)
+WHERE id = $3 AND interview_slot IS NULL
 `
 
 type SetInterviewSlotParams struct {
-	InterviewSlot *int32
-	ID            uuid.UUID
+	InterviewSlot      *int32
+	InterviewSlotPrice *int32
+	ID                 uuid.UUID
 }
 
 func (q *Queries) SetInterviewSlot(ctx context.Context, arg SetInterviewSlotParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setInterviewSlot, arg.InterviewSlot, arg.ID)
+	result, err := q.db.Exec(ctx, setInterviewSlot, arg.InterviewSlot, arg.InterviewSlotPrice, arg.ID)
 	if err != nil {
 		return 0, err
 	}

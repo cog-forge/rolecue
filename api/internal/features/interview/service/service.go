@@ -10,6 +10,7 @@ import (
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	setupdomain "github.com/cog-forge/rolecue/api/internal/features/interviewsetup/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -102,6 +103,9 @@ type Service struct {
 	decider    FollowUpDecider
 	llmBudget  llmbudget.Guard
 	notifier   EndNotifier
+	// live, when set, supplies the settings an Admin can change (practice price, core question and follow-up
+	// limits, abandon timeout) on every operation. Without it the startup Settings stand.
+	live bizsettings.Source
 }
 
 func New(repository Repository, settings Settings) (*Service, error) {
@@ -121,6 +125,50 @@ func New(repository Repository, settings Settings) (*Service, error) {
 		return nil, fmt.Errorf("interview abandon timeout must not be negative")
 	}
 	return &Service{repository: repository, settings: settings}, nil
+}
+
+// SetSettingsSource makes the practice price, the core question limit, the follow-up limit and the abandon
+// timeout follow the live business settings. Nil keeps the startup Settings. Set it before the service
+// serves requests.
+func (s *Service) SetSettingsSource(source bizsettings.Source) {
+	s.live = source
+}
+
+// questionLimit is how many core questions a session that starts now asks.
+func (s *Service) questionLimit(ctx context.Context) int32 {
+	if s.live != nil {
+		if n := s.live.Current(ctx).CoreQuestions; n > 0 {
+			return n
+		}
+	}
+	return s.settings.QuestionLimit
+}
+
+// practicePrice is what a practice session that starts now costs, in coins.
+func (s *Service) practicePrice(ctx context.Context) int32 {
+	if s.live != nil {
+		return s.live.Current(ctx).PracticePriceCoins
+	}
+	return domain.PracticeInterviewCoins
+}
+
+// configuredFollowUpLimit is the most follow-ups one core question may get now, before the decider is
+// considered.
+func (s *Service) configuredFollowUpLimit(ctx context.Context) int32 {
+	if s.live != nil {
+		return s.live.Current(ctx).FollowUpsPerQuestion
+	}
+	return s.settings.FollowUpLimit
+}
+
+// abandonTimeout is how long an unfinished session may sit idle before the System Handler ends it.
+func (s *Service) abandonTimeout(ctx context.Context) time.Duration {
+	if s.live != nil {
+		if d := s.live.Current(ctx).AbandonTimeout(); d > 0 {
+			return d
+		}
+	}
+	return s.settings.AbandonTimeout
 }
 
 // SetEvaluator sets the optional evaluation hook. Nil means no evaluation is started. Set it before the
@@ -162,10 +210,10 @@ func (s *Service) Create(ctx context.Context, candidateID uuid.UUID, role string
 	params := domain.CreateParams{
 		CandidateID: candidateID, Type: input.Type, RoleProfileID: input.RoleProfileID,
 		ApplicationID: input.ApplicationID, AvatarID: input.AvatarID, VoiceID: input.VoiceID,
-		QuestionLimit: s.settings.QuestionLimit, FocusItemID: input.FocusItemID,
+		QuestionLimit: s.questionLimit(ctx), FocusItemID: input.FocusItemID,
 	}
 	if input.Type == domain.TypePractice {
-		params.PracticeCoins = domain.PracticeInterviewCoins
+		params.PracticeCoins = s.practicePrice(ctx)
 		if input.IdempotencyKey != "" {
 			key := candidateID.String() + ":" + input.IdempotencyKey
 			params.StartKey = &key
@@ -474,10 +522,11 @@ const abandonBatch = 100
 // resumed. A session that became active meanwhile is left alone. It returns how many sessions it ended;
 // a failure on one session is logged and does not stop the others. Running it again is harmless.
 func (s *Service) AbandonIdle(ctx context.Context, now time.Time) (int, error) {
-	if s.settings.AbandonTimeout <= 0 {
+	timeout := s.abandonTimeout(ctx)
+	if timeout <= 0 {
 		return 0, nil
 	}
-	idleBefore := now.Add(-s.settings.AbandonTimeout)
+	idleBefore := now.Add(-timeout)
 	refs, err := s.repository.ListAbandoned(ctx, now, idleBefore, abandonBatch)
 	if err != nil {
 		return 0, err

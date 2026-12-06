@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
@@ -21,6 +22,7 @@ type Repository struct {
 	pool          *pgxpool.Pool
 	queries       *Queries
 	questionLimit int
+	settings      bizsettings.Source
 }
 
 // Option configures a Repository.
@@ -31,6 +33,16 @@ type Option func(*Repository)
 // not set or not positive).
 func WithQuestionLimit(limit int) Option {
 	return func(r *Repository) { r.questionLimit = evaluationdomain.ResolveQuestionLimit(limit) }
+}
+
+// WithSettingsSource makes the coverage checks use the live core question limit instead of the startup value.
+func WithSettingsSource(source bizsettings.Source) Option {
+	return func(r *Repository) { r.settings = source }
+}
+
+// limit is the core question limit the coverage checks use now.
+func (r *Repository) limit(ctx context.Context) int {
+	return bizsettings.CoreQuestions(ctx, r.settings, r.questionLimit)
 }
 
 func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
@@ -80,7 +92,7 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 	for _, requirement := range requirements {
 		confirmed = append(confirmed, domain.Requirement{Name: requirement.Name, Target: requirement.Target, Type: requirement.Type})
 	}
-	coverage, err := evaluationrepository.BankCoverage(ctx, r.pool, row.ID, row.JdID, r.questionLimit)
+	coverage, err := evaluationrepository.BankCoverage(ctx, r.pool, row.ID, row.JdID, r.limit(ctx))
 	if err != nil {
 		return domain.ReviewPosting{}, persistenceError(err)
 	}
@@ -142,7 +154,7 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.Pos
 			// Metric coverage (KAN-377): an approved posting must let every Candidate start, and the bank is
 			// locked from here on. Read under the posting lock, like the checks above, so a bank, weight or
 			// rubric change cannot land between this check and the approval.
-			coverage, err := evaluationrepository.BankCoverage(ctx, tx, id, locked.JdID, r.questionLimit)
+			coverage, err := evaluationrepository.BankCoverage(ctx, tx, id, locked.JdID, r.limit(ctx))
 			if err != nil {
 				return err
 			}

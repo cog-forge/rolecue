@@ -25,6 +25,7 @@ import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { readApiError } from "@/lib/i18n/api-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { usePublicPrices } from "@/lib/pricing/use-public-prices";
 import {
   getMyListing,
   marketplaceKeys,
@@ -131,7 +132,18 @@ function ListingEditor({
   const [confirmReload, setConfirmReload] = useState(false);
   const [reloadFailed, setReloadFailed] = useState<unknown>(null);
   const [reloading, setReloading] = useState(false);
-  const schema = useMemo(() => createListingFormSchema((key) => t(key)), [t]);
+  const prices = usePublicPrices();
+  const priceRange = useMemo(
+    () => ({
+      min: prices.marketplace_min_coins,
+      max: prices.marketplace_max_coins,
+    }),
+    [prices.marketplace_min_coins, prices.marketplace_max_coins],
+  );
+  const schema = useMemo(
+    () => createListingFormSchema((key) => t(key, priceRange), priceRange),
+    [t, priceRange],
+  );
   const initialValues = (item?: SellerListing): ListingFormValues => ({
     // The selector is create-only; the API layer explicitly omits avatar_id on PUT.
     avatar_id: item
@@ -379,8 +391,8 @@ function ListingEditor({
                   id="listing-price"
                   type="number"
                   inputMode="numeric"
-                  min={1}
-                  max={1_000_000}
+                  min={priceRange.min}
+                  max={priceRange.max}
                   step={1}
                   className="min-h-11"
                   placeholder={t("pricePlaceholder")}

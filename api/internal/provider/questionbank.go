@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -14,10 +15,10 @@ import (
 
 // ProvideQuestionBankRepository gives the bank's coverage reads the session question limit of the interview
 // config, the same value the interview start uses.
-func ProvideQuestionBankRepository(pool *pgxpool.Pool, cfg *config.Config) *repository.Repository {
-	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit))
+func ProvideQuestionBankRepository(pool *pgxpool.Pool, cfg *config.Config, settings bizsettings.Source) *repository.Repository {
+	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
-func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository) (*service.Service, error) {
+func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository, settings bizsettings.Source) (*service.Service, error) {
 	model, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskBank)
 	if err != nil {
 		return nil, err
@@ -31,6 +32,7 @@ func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository)
 		return nil, err
 	}
 	svc.SetQuestionLimit(cfg.Interview.QuestionLimit)
+	svc.SetSettingsSource(settings)
 	svc.SetDuplicateThreshold(cfg.AI.BankCheck.DuplicateThreshold)
 	return svc, nil
 }

@@ -139,7 +139,7 @@
         },
         "free": {
           "question": "Can I start for free?",
-          "answer": "Creating an account is free. Starting a practice session costs 5 coins."
+          "answer": "Creating an account is free. Starting a practice session costs {practice, plural, one {# coin} other {# coins}}."
         }
       }
     },
@@ -171,12 +171,12 @@
     "accountCta": "Sign in to your account",
     "pricingSectionLabel": "How coins are used",
     "pricingSectionTitle": "A clear cost at each step.",
-    "practiceTitle": "Practice · 5 coins",
-    "practiceBody": "A practice session costs 5 coins when it starts. Returning to the same active session does not incur another charge.",
-    "recruitmentTitle": "Recruitment · 1 coin per slot",
-    "recruitmentBody": "Recruiters fund interview slots at 1 coin each. A candidate uses a prepaid slot when their recruitment interview starts; the candidate is not charged. Eligible unused slots are returned as coins to the recruiter’s wallet when the posting closes completely.",
-    "avatarTitle": "Avatar storage · 1 coin per slot",
-    "avatarBody": "An additional avatar storage slot costs 1 coin. Creating an avatar has no separate generation fee when a storage slot is available.",
+    "practiceTitle": "Practice · {practice, plural, one {# coin} other {# coins}}",
+    "practiceBody": "A practice session costs {practice, plural, one {# coin} other {# coins}} when it starts. Returning to the same active session does not incur another charge.",
+    "recruitmentTitle": "Recruitment · {interviewSlot, plural, one {# coin} other {# coins}} per slot",
+    "recruitmentBody": "Recruiters fund interview slots at {interviewSlot, plural, one {# coin} other {# coins}} each. A candidate uses a prepaid slot when their recruitment interview starts; the candidate is not charged. Eligible unused slots are returned as coins to the recruiter’s wallet when the posting closes completely.",
+    "avatarTitle": "Avatar storage · {avatarSlot, plural, one {# coin} other {# coins}} per slot",
+    "avatarBody": "An additional avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. Creating an avatar has no separate generation fee when a storage slot is available.",
     "privacySectionLabel": "Information and access",
     "privacySectionTitle": "Different sessions, different context.",
     "informationTitle": "Information you provide",
@@ -194,7 +194,7 @@
     "coinsTitle": "Wallets and packages",
     "coinsBody": "Candidates and recruiters have personal coin wallets. Package prices and coin amounts are shown in the current catalog. Coin spending and eligible unused recruitment-slot returns are internal wallet transactions.",
     "sessionsTitle": "Starting an interview",
-    "sessionsBody": "Starting practice costs 5 coins. A recruitment interview uses a recruiter-funded slot and requires camera and microphone recording. Resuming the same active session does not incur a second charge or slot.",
+    "sessionsBody": "Starting practice costs {practice, plural, one {# coin} other {# coins}}. A recruitment interview uses a recruiter-funded slot and requires camera and microphone recording. Resuming the same active session does not incur a second charge or slot.",
     "responsibilityTitle": "Final terms are pending",
     "responsibilityBody": "Payment, cancellation, technical disruption and other legal terms require project owner and legal review. This draft does not establish a cash refund policy.",
     "catalogSignIn": "Sign in and complete your account setup to see current packages and prices in your wallet."

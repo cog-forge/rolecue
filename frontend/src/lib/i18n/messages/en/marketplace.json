@@ -136,7 +136,7 @@
   "required": "Choose an eligible avatar.",
   "titleLength": "Enter a title between 1 and 100 characters.",
   "textLength": "Use between 1 and 2,000 characters (description may be empty).",
-  "priceInvalid": "Enter a whole number of coins between 1 and 1,000,000.",
+  "priceInvalid": "Enter a whole number of coins between {min, number} and {max, number}.",
   "statusLabels": {
     "draft": "Draft",
     "pending": "In review",

@@ -6,12 +6,15 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/inventory/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/inventory/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func ProvideInventoryRepository(pool *pgxpool.Pool) *repository.Repository {
-	return repository.NewRepository(pool)
+func ProvideInventoryRepository(pool *pgxpool.Pool, settings bizsettings.Source) *repository.Repository {
+	repo := repository.NewRepository(pool)
+	repo.SetPriceSource(settings)
+	return repo
 }
 
 func ProvideAvatarConverter(cfg *config.Config) *converter.Blender {

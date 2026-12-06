@@ -13,13 +13,14 @@ WHERE a.job_posting_id = @job_posting_id;
 
 -- Funding writes the slot once: the caller holds the posting lock and has checked that the posting is
 -- open and unfunded, and the IS NULL guard makes a second write a no-op.
--- The refund needs the owner and the funded slot count of a posting the caller already locked.
+-- The refund needs the owner, the funded slot count and the price each slot was funded at (NULL: funded when
+-- the price was always 1) of a posting the caller already locked.
 -- name: GetPostingRefundBasis :one
-SELECT recruiter_id, interview_slot, title
+SELECT recruiter_id, interview_slot, interview_slot_price, title
 FROM public.job_postings
 WHERE id = @id;
 
 -- name: SetInterviewSlot :execrows
 UPDATE public.job_postings
-SET interview_slot = @interview_slot, published_at = COALESCE(published_at, CURRENT_TIMESTAMP)
+SET interview_slot = @interview_slot, interview_slot_price = @interview_slot_price, published_at = COALESCE(published_at, CURRENT_TIMESTAMP)
 WHERE id = @id AND interview_slot IS NULL;

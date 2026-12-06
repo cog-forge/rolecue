@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -17,6 +18,7 @@ type Repository struct {
 	pool          *pgxpool.Pool
 	queries       *Queries
 	questionLimit int
+	settings      bizsettings.Source
 }
 
 // Option configures a Repository.
@@ -27,6 +29,16 @@ type Option func(*Repository)
 // set or not positive).
 func WithQuestionLimit(limit int) Option {
 	return func(r *Repository) { r.questionLimit = domain.ResolveQuestionLimit(limit) }
+}
+
+// WithSettingsSource makes the coverage checks use the live core question limit instead of the startup value.
+func WithSettingsSource(source bizsettings.Source) Option {
+	return func(r *Repository) { r.settings = source }
+}
+
+// limit is the core question limit the coverage checks use now.
+func (r *Repository) limit(ctx context.Context) int {
+	return bizsettings.CoreQuestions(ctx, r.settings, r.questionLimit)
 }
 
 func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
@@ -41,7 +53,7 @@ func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
 // within the session question limit (KAN-377). The caller has already checked the posting is the
 // Recruiter's own.
 func (r *Repository) Coverage(ctx context.Context, postingID uuid.UUID) (domain.CoverageReport, error) {
-	return PostingCoverage(ctx, r.pool, postingID, r.questionLimit)
+	return PostingCoverage(ctx, r.pool, postingID, r.limit(ctx))
 }
 
 func (r *Repository) ListMetrics(ctx context.Context) ([]domain.Metric, error) {
@@ -144,7 +156,7 @@ func (r *Repository) withdrawIfUncovered(ctx context.Context, tx pgx.Tx, q *Quer
 	if locked.Status != "pending" || !locked.ReviewSubmitted {
 		return false, nil
 	}
-	report, err := PostingCoverage(ctx, tx, postingID, r.questionLimit)
+	report, err := PostingCoverage(ctx, tx, postingID, r.limit(ctx))
 	if err != nil {
 		return false, err
 	}

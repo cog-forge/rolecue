@@ -430,6 +430,39 @@ describe("seller", () => {
       expected_updated_at: nextVersion,
     });
   });
+  it("limits the price to the range an Admin set and says what it is", async () => {
+    const base = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation((path: string) =>
+      path === "/public/pricing"
+        ? Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                practice_coins: 5,
+                interview_slot_coins: 1,
+                avatar_slot_coins: 1,
+                marketplace_min_coins: 10,
+                marketplace_max_coins: 500,
+              },
+            },
+          })
+        : base!(path),
+    );
+    mount(<ListingFormScreen id={listingId} />);
+    await screen.findByDisplayValue("Refund Bot");
+    const priceInput = () => screen.getByLabelText("Price in coins");
+    // The form re-renders when the live range arrives, so the input is looked up again each time.
+    await waitFor(() => expect(priceInput()).toHaveAttribute("max", "500"));
+    expect(priceInput()).toHaveAttribute("min", "10");
+    fireEvent.change(priceInput(), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(
+      await screen.findByText(
+        "Enter a whole number of coins between 10 and 500.",
+      ),
+    ).toBeVisible();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
   it("keeps unsaved fields on stale saves and asks before discarding them", async () => {
     mocks.put.mockRejectedValue(failure("MARKETPLACE_LISTING_STALE"));
     mount(<ListingFormScreen id={listingId} />);

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"reflect"
 	"testing"
 	"time"
@@ -162,5 +163,37 @@ func TestNewRejectsBadSetup(t *testing.T) {
 	}
 	if _, err := New(&fakeRepository{}, -1); err == nil {
 		t.Fatal("a negative ceiling is refused")
+	}
+}
+
+type ceilingSource struct{ followUps int32 }
+
+func (c *ceilingSource) Current(context.Context) bizsettings.Values {
+	return bizsettings.Values{FollowUpsPerQuestion: c.followUps}
+}
+
+// The ceiling follow_up_max can only lower is the live follow-up setting, so the Admin form shows what the
+// interviewer will really do after an Admin changes the setting.
+func TestTheFollowUpCeilingFollowsTheLiveSetting(t *testing.T) {
+	svc := newService(t, &fakeRepository{})
+	source := &ceilingSource{followUps: 3}
+	svc.SetCeilingSource(source)
+	got, err := svc.Get(context.Background(), "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.EffectiveFollowUpCeiling != 3 {
+		t.Fatalf("ceiling = %d, want the live 3, not the startup 2", got.EffectiveFollowUpCeiling)
+	}
+	source.followUps = 0
+	if got, _ = svc.Get(context.Background(), "admin"); got.EffectiveFollowUpCeiling != 0 {
+		t.Fatalf("ceiling = %d, want 0 when follow-ups are off", got.EffectiveFollowUpCeiling)
+	}
+}
+
+func TestTheFollowUpCeilingStaysTheStartupValueWithoutASource(t *testing.T) {
+	got, err := newService(t, &fakeRepository{}).Get(context.Background(), "admin")
+	if err != nil || got.EffectiveFollowUpCeiling != 2 {
+		t.Fatalf("ceiling = %d err = %v, want the startup 2", got.EffectiveFollowUpCeiling, err)
 	}
 }

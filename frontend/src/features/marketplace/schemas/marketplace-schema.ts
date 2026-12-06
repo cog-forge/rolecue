@@ -99,10 +99,15 @@ const text = (max: number, required: boolean, message: string) =>
         !value.includes("\0"),
       message,
     );
+// The price range a listing may carry when nothing narrower is known: the API's hard limits (the database CHECK).
+// An Admin can narrow it (GET /public/pricing); the API enforces the range either way.
+export const hardListingPriceRange = { min: 1, max: 1_000_000 } as const;
+
 export function createListingFormSchema(
   message: (
     key: "required" | "titleLength" | "textLength" | "priceInvalid",
   ) => string,
+  range: { min: number; max: number } = hardListingPriceRange,
 ) {
   return z.object({
     avatar_id: z.string().uuid(message("required")),
@@ -113,8 +118,8 @@ export function createListingFormSchema(
     price_coins: z
       .number({ error: message("priceInvalid") })
       .int(message("priceInvalid"))
-      .min(1, message("priceInvalid"))
-      .max(1_000_000, message("priceInvalid")),
+      .min(range.min, message("priceInvalid"))
+      .max(range.max, message("priceInvalid")),
   });
 }
 export type ListingFormValues = z.infer<

@@ -126,7 +126,8 @@
     "RATE_LIMITED": "Too many requests. Please wait a moment before trying again.",
     "GUIDELINE_VERSION_CONFLICT": "The guidelines changed since you loaded them. Reload and try again.",
     "QUESTION_STALE": "This question changed. Reload it and review your draft before saving.",
-    "EXPECTED_ANSWER_REVIEW_REQUIRED": "Review or clear the expected answer when changing the rubric."
+    "EXPECTED_ANSWER_REVIEW_REQUIRED": "Review or clear the expected answer when changing the rubric.",
+    "BUSINESS_SETTINGS_VERSION_CONFLICT": "The business settings changed since you loaded them. Reload and try again."
   },
   "auth": {
     "accountLocked": "Your account has been locked by an administrator. Contact support to request a review. You can sign in again once the lock expires or an administrator unlocks your account.",

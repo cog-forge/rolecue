@@ -10,6 +10,9 @@ import (
 )
 
 const InitialCapacity int32 = 3
+
+// PricePerSlot is what one avatar storage slot costs in coins until an Admin changes it: the default of the avatar
+// slot price business setting (Decision 7), and the price of a repository nobody wired a live settings source into.
 const PricePerSlot int32 = 1
 
 // MaxInventorySlots caps the capacity of one inventory. The inventories_slot_max CHECK in migration

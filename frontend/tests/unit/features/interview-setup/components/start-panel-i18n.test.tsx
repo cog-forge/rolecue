@@ -83,7 +83,8 @@ it("shows the cost in xu, the balance, and a Vietnamese start button", async () 
   expect(
     screen.getByRole("region", { name: "Bắt đầu phỏng vấn" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Giá")).toBeInTheDocument();
+  // The price section appears once the live price is known (GET /public/pricing).
+  expect(await screen.findByText("Giá")).toBeInTheDocument();
   expect(await screen.findByText("1.500 xu")).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Bắt đầu phỏng vấn · 5 xu" }),

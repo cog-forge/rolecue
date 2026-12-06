@@ -5,13 +5,16 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/application/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/application/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func ProvideApplicationRepository(pool *pgxpool.Pool) *repository.Repository {
-	return repository.NewRepository(pool)
+func ProvideApplicationRepository(pool *pgxpool.Pool, settings bizsettings.Source) *repository.Repository {
+	repo := repository.NewRepository(pool)
+	repo.SetPriceSource(settings)
+	return repo
 }
 
 // ProvideApplicationService signs the CV links of Application Detail with the same storage Store the

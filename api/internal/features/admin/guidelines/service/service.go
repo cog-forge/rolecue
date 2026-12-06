@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"reflect"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/guidelines/domain"
@@ -25,6 +26,18 @@ type Repository interface {
 type Service struct {
 	repository Repository
 	ceiling    int32
+	// live, when set, supplies the follow-up ceiling an Admin can change; without it the startup ceiling stands.
+	live bizsettings.Source
+}
+
+// SetCeilingSource makes the follow-up ceiling follow the live business settings. Nil keeps the startup value.
+func (s *Service) SetCeilingSource(source bizsettings.Source) { s.live = source }
+
+func (s *Service) followUpCeiling(ctx context.Context) int32 {
+	if s.live != nil {
+		return s.live.Current(ctx).FollowUpsPerQuestion
+	}
+	return s.ceiling
 }
 
 // New takes the configured interview.follow_up_limit, the ceiling follow_up_max can only lower.
@@ -55,7 +68,7 @@ func (s *Service) Get(ctx context.Context, role string) (domain.Settings, error)
 	if err != nil {
 		return domain.Settings{}, err
 	}
-	return s.settings(stored, found), nil
+	return s.settings(ctx, stored, found), nil
 }
 
 // Save validates the values and appends them as the next version. expectedVersion is the version the Admin
@@ -91,12 +104,12 @@ func (s *Service) Save(ctx context.Context, adminID uuid.UUID, role string, expe
 		logger.Int("version", int(saved.Version)),
 		logger.String("changed", fmt.Sprint(changedFields(before, saved.Values))),
 	)
-	return s.settings(saved, true), nil
+	return s.settings(ctx, saved, true), nil
 }
 
-func (s *Service) settings(stored domain.Stored, found bool) domain.Settings {
+func (s *Service) settings(ctx context.Context, stored domain.Stored, found bool) domain.Settings {
 	settings := domain.Settings{
-		Defaults: interviewdomain.DefaultBehaviorGuideline(), Allowed: domain.AllowedValues(), EffectiveFollowUpCeiling: s.ceiling,
+		Defaults: interviewdomain.DefaultBehaviorGuideline(), Allowed: domain.AllowedValues(), EffectiveFollowUpCeiling: s.followUpCeiling(ctx),
 		Values: interviewdomain.DefaultBehaviorGuideline(),
 	}
 	if !found {

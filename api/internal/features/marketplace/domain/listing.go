@@ -3,6 +3,7 @@
 package domain
 
 import (
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -82,8 +83,15 @@ func requiredText(name, value string, max int) (string, error) {
 	return value, nil
 }
 
-// Normalize trims the text and checks every bound.
+// Normalize trims the text and checks every bound, with the price inside the hard limits.
 func (p Payload) Normalize() (Payload, error) {
+	return p.NormalizeWithin(MinPriceCoins, MaxPriceCoins)
+}
+
+// NormalizeWithin is Normalize with the price inside the range an Admin configured (never wider than the hard
+// limits, which the database CHECK repeats). It applies to creating and editing a listing; a purchase of an
+// existing listing is checked against the hard limits only, so a listing stays buyable after the range narrows.
+func (p Payload) NormalizeWithin(minPrice, maxPrice int32) (Payload, error) {
 	var err error
 	if p.Title, err = requiredText("title", p.Title, MaxTitle); err != nil {
 		return Payload{}, err
@@ -104,8 +112,8 @@ func (p Payload) Normalize() (Payload, error) {
 			p.Description = nil
 		}
 	}
-	if p.PriceCoins < MinPriceCoins || p.PriceCoins > MaxPriceCoins {
-		return Payload{}, invalid("price_coins must be between 1 and 1000000")
+	if p.PriceCoins < minPrice || p.PriceCoins > maxPrice {
+		return Payload{}, invalid(fmt.Sprintf("price_coins must be between %d and %d", minPrice, maxPrice))
 	}
 	return p, nil
 }
