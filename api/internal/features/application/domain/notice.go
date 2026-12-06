@@ -16,4 +16,7 @@ type NoticeContext struct {
 	CandidateEmail    string
 	RecruiterEmail    string
 	InterviewDeadline *time.Time
+	// Status is the Application's status when the context was read. The interviewed notice checks it, since
+	// ending a session moves only an Application that still waited for its interview.
+	Status ApplicationStatus
 }

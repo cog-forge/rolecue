@@ -24,6 +24,7 @@ func (r *Repository) NoticeContexts(ctx context.Context, ids []uuid.UUID) ([]dom
 			ApplicationID: row.ApplicationID, JobPostingID: row.JobPostingID, PostingTitle: row.PostingTitle,
 			CandidateName: row.CandidateName, CandidateEmail: row.CandidateEmail, RecruiterEmail: row.RecruiterEmail,
 			InterviewDeadline: timePtr(row.InterviewDeadline),
+			Status:            domain.ApplicationStatus(row.Status),
 		})
 	}
 	return contexts, nil

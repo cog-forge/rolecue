@@ -206,7 +206,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	assessmentService := provider.ProvideRoadmapAssessmentService(roadmapSessionSource, repository3)
 	repository17 := provider.ProvideInterviewSetupRepository(pool)
 	service14 := provider.ProvideInterviewSetupService(repository17)
-	service15, err := provider.ProvideInterviewService(repository16, config, scoring, guard, serviceService, assessmentService, service14, cached)
+	service15, err := provider.ProvideInterviewService(repository16, config, scoring, guard, serviceService, assessmentService, service14, cached, service11)
 	if err != nil {
 		cleanup3()
 		cleanup2()

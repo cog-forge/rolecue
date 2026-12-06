@@ -107,6 +107,7 @@ func fullNoticeTemplates() NoticeTemplates {
 	return NoticeTemplates{
 		Submitted: "tpl-submitted", NewApplication: "tpl-new", CVRejected: "tpl-cv-rejected", CVApproved: "tpl-cv-approved",
 		DecisionApproved: "tpl-decision-approved", DecisionRejected: "tpl-decision-rejected", AutoRejected: "tpl-auto-rejected", IntakeClosed: "tpl-intake-closed",
+		Interviewed: "tpl-interviewed", InterviewReminder: "tpl-interview-reminder", PostingClosed: "tpl-posting-closed",
 	}
 }
 

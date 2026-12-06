@@ -183,7 +183,7 @@ WHERE id = @id AND status = 'intake_closed';
 -- name: ListNoticeContexts :many
 SELECT a.id AS application_id, a.job_posting_id, jp.title AS posting_title,
        u.name AS candidate_name, u.email AS candidate_email,
-       r.email AS recruiter_email, a.interview_deadline
+       r.email AS recruiter_email, a.interview_deadline, a.status::text AS status
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = a.candidate_id

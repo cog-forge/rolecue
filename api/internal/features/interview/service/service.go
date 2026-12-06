@@ -60,6 +60,13 @@ type EndNotifier interface {
 	SessionEnded(interviewID uuid.UUID)
 }
 
+// ApplicationNotifier is told once when a recruitment session ended now, so the Recruiter can hear that the
+// Candidate finished the interview. The Application service provides it (internal/provider wires it). It must
+// not block and never fails the caller.
+type ApplicationNotifier interface {
+	NotifyInterviewed(ctx context.Context, applicationID uuid.UUID)
+}
+
 // Settings are the configured interview rules.
 // QuestionLimit is the most core questions one session asks; zero uses the default. DefaultProviderVoiceID
 // is the provider voice a live session speaks with when it has no voice of its own; empty means such a
@@ -94,15 +101,16 @@ type StartSetup interface {
 }
 
 type Service struct {
-	setup      StartSetup
-	focus      FocusReader
-	topUp      TopicTopUp
-	repository Repository
-	settings   Settings
-	evaluator  Evaluator
-	decider    FollowUpDecider
-	llmBudget  llmbudget.Guard
-	notifier   EndNotifier
+	setup               StartSetup
+	focus               FocusReader
+	topUp               TopicTopUp
+	repository          Repository
+	settings            Settings
+	evaluator           Evaluator
+	decider             FollowUpDecider
+	llmBudget           llmbudget.Guard
+	notifier            EndNotifier
+	applicationNotifier ApplicationNotifier
 	// live, when set, supplies the settings an Admin can change (practice price, core question and follow-up
 	// limits, abandon timeout) on every operation. Without it the startup Settings stand.
 	live bizsettings.Source
@@ -196,6 +204,12 @@ func (s *Service) SetStartSetup(setup StartSetup) {
 // requests.
 func (s *Service) SetEndNotifier(notifier EndNotifier) {
 	s.notifier = notifier
+}
+
+// SetApplicationNotifier sets the optional hook told when a recruitment session ended now. Set it before the
+// service serves requests.
+func (s *Service) SetApplicationNotifier(notifier ApplicationNotifier) {
+	s.applicationNotifier = notifier
 }
 
 // Create starts a session, or returns the existing recruitment session for the Application. The bool is
@@ -588,6 +602,9 @@ func (s *Service) end(ctx context.Context, params domain.EndParams) (domain.EndR
 		)
 		if s.notifier != nil {
 			s.notifier.SessionEnded(session.ID)
+		}
+		if s.applicationNotifier != nil && session.Type == domain.TypeRecruitment && session.ApplicationID != nil {
+			s.applicationNotifier.NotifyInterviewed(ctx, *session.ApplicationID)
 		}
 	}
 	// The repository claims the evaluation for one caller: the first ending, a failed evaluation

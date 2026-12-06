@@ -28,6 +28,9 @@ type MailDispatcher interface{ Dispatch(string, email.Message) }
 // that notice.
 type NoticeTemplates struct {
 	Submitted, NewApplication, CVRejected, CVApproved, DecisionApproved, DecisionRejected, AutoRejected, IntakeClosed string
+	// Interviewed tells the Recruiter a Candidate finished the interview, InterviewReminder reminds a Candidate of
+	// the deadline, PostingClosed tells the Recruiter a posting closed for good.
+	Interviewed, InterviewReminder, PostingClosed string
 }
 
 // NoticeRepository is the optional read of the people and posting a notice is about. The Repository
@@ -40,14 +43,17 @@ type NoticeRepository interface {
 type noticeEvent string
 
 const (
-	noticeSubmitted        noticeEvent = "submitted"
-	noticeNewApplication   noticeEvent = "new_application"
-	noticeCVRejected       noticeEvent = "cv_rejected"
-	noticeCVApproved       noticeEvent = "cv_approved"
-	noticeDecisionApproved noticeEvent = "decision_approved"
-	noticeDecisionRejected noticeEvent = "decision_rejected"
-	noticeAutoRejected     noticeEvent = "auto_rejected"
-	noticeIntakeClosed     noticeEvent = "intake_closed"
+	noticeSubmitted         noticeEvent = "submitted"
+	noticeNewApplication    noticeEvent = "new_application"
+	noticeCVRejected        noticeEvent = "cv_rejected"
+	noticeCVApproved        noticeEvent = "cv_approved"
+	noticeDecisionApproved  noticeEvent = "decision_approved"
+	noticeDecisionRejected  noticeEvent = "decision_rejected"
+	noticeAutoRejected      noticeEvent = "auto_rejected"
+	noticeIntakeClosed      noticeEvent = "intake_closed"
+	noticeInterviewed       noticeEvent = "interviewed"
+	noticeInterviewReminder noticeEvent = "interview_reminder"
+	noticePostingClosed     noticeEvent = "posting_closed"
 )
 
 type notices struct {
@@ -62,7 +68,8 @@ func (s *Service) SetNotices(dispatcher MailDispatcher, origin string, t NoticeT
 		return fmt.Errorf("application notice dispatcher is required")
 	}
 	for name, id := range map[string]string{"submitted": t.Submitted, "new_application": t.NewApplication, "cv_rejected": t.CVRejected,
-		"cv_approved": t.CVApproved, "decision_approved": t.DecisionApproved, "decision_rejected": t.DecisionRejected, "auto_rejected": t.AutoRejected, "intake_closed": t.IntakeClosed} {
+		"cv_approved": t.CVApproved, "decision_approved": t.DecisionApproved, "decision_rejected": t.DecisionRejected, "auto_rejected": t.AutoRejected, "intake_closed": t.IntakeClosed,
+		"interviewed": t.Interviewed, "interview_reminder": t.InterviewReminder, "posting_closed": t.PostingClosed} {
 		if strings.TrimSpace(id) == "" {
 			logger.FromContext(context.Background()).Warn("application notice disabled: no template configured", logger.Op("application.notices"), zap.String("event", name))
 		}
@@ -90,6 +97,12 @@ func (t NoticeTemplates) template(event noticeEvent) string {
 		return t.AutoRejected
 	case noticeIntakeClosed:
 		return t.IntakeClosed
+	case noticeInterviewed:
+		return t.Interviewed
+	case noticeInterviewReminder:
+		return t.InterviewReminder
+	case noticePostingClosed:
+		return t.PostingClosed
 	}
 	return ""
 }
@@ -136,7 +149,10 @@ func (s *Service) notify(ctx context.Context, event noticeEvent, ids ...uuid.UUI
 func (n *notices) message(event noticeEvent, nc domain.NoticeContext) (email.Message, bool) {
 	to := nc.CandidateEmail
 	link := n.origin + "/applications/" + nc.ApplicationID.String()
-	if event == noticeNewApplication {
+	if event == noticeInterviewed && nc.Status != domain.StatusInterviewed {
+		return email.Message{}, false
+	}
+	if event == noticeNewApplication || event == noticeInterviewed {
 		to = nc.RecruiterEmail
 		link = n.origin + "/recruiter/job-postings/" + nc.JobPostingID.String() + "/applications/" + nc.ApplicationID.String()
 	}
@@ -148,7 +164,7 @@ func (n *notices) message(event noticeEvent, nc domain.NoticeContext) (email.Mes
 		"CANDIDATE_NAME":  html.EscapeString(nc.CandidateName),
 		"APPLICATION_URL": html.EscapeString(link),
 	}
-	if event == noticeCVApproved {
+	if event == noticeCVApproved || event == noticeInterviewReminder {
 		if nc.InterviewDeadline == nil {
 			return email.Message{}, false
 		}
@@ -159,4 +175,10 @@ func (n *notices) message(event noticeEvent, nc domain.NoticeContext) (email.Mes
 		To:       to,
 		Template: &email.HostedTemplate{ID: n.templates.template(event), Variables: variables},
 	}, true
+}
+
+// NotifyInterviewed tells the Recruiter that a Candidate finished the recruitment interview. The interview
+// service calls it once, after the session ended. It never fails the caller: a lookup problem is logged.
+func (s *Service) NotifyInterviewed(ctx context.Context, applicationID uuid.UUID) {
+	s.notify(ctx, noticeInterviewed, applicationID)
 }
