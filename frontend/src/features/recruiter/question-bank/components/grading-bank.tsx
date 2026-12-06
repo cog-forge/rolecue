@@ -94,7 +94,6 @@ export function GradingBank({
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [applied, setApplied] = useState<BankQuestion[] | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState<string | null>(null);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const revealAfterClose = useRef<string | null>(null);
@@ -140,7 +139,6 @@ export function GradingBank({
     const id =
       workspace?.kind === "grading" ? workspace.question.id : applied?.[0]?.id;
     revealAfterClose.current = id ?? null;
-    if (id) setHighlighted(id);
     setWorkspace(null);
     setDiscardOpen(false);
     onNewQuestionDirtyChange(false);
@@ -421,15 +419,8 @@ export function GradingBank({
                     key={question.id}
                     id={`question-${question.id}`}
                     tabIndex={-1}
-                    data-highlighted={highlighted === question.id || undefined}
-                    className="scroll-mt-28 px-4 py-5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rolecue-brand data-highlighted:bg-rolecue-brand/5 data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-rolecue-brand/40 motion-reduce:transition-none sm:px-6"
+                    className="scroll-mt-28 px-4 py-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rolecue-brand sm:px-6"
                   >
-                    {highlighted === question.id && (
-                      <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-rolecue-brand/10 px-3 py-1 text-xs font-medium text-rolecue-brand">
-                        <Check className="size-3.5" aria-hidden />
-                        {t("recentlyEdited")}
-                      </p>
-                    )}
                     <div
                       className={
                         bank.editable

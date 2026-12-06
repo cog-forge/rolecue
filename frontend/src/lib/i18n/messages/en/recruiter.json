@@ -1085,7 +1085,6 @@
       "groupHint": "These questions share scoring criteria. Each has its own expected answer.",
       "unassignedHint": "Choose a rubric for these questions, then write and review their expected answers.",
       "selectGroupCount": "{count, plural, one {Select this question} other {Select all # questions}}",
-      "recentlyEdited": "Question you just worked on",
       "newQuestionHint": "Write the question first, then configure its rubric and expected answer in this window. It stays open while you work.",
       "bulkPurpose": "Choose a different rubric for the selected questions. This changes which criteria are used, not the rubric’s definition.",
       "editorHint": "The rubric describes how to score this question. The expected answer describes what a good answer should cover.",

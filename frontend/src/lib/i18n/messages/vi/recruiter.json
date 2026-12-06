@@ -1085,7 +1085,6 @@
       "groupHint": "Các câu trong nhóm dùng chung tiêu chí chấm. Mỗi câu có đáp án kỳ vọng riêng.",
       "unassignedHint": "Chọn barem cho các câu này, sau đó viết và xem lại đáp án kỳ vọng.",
       "selectGroupCount": "Chọn cả {count} câu",
-      "recentlyEdited": "Câu bạn vừa thao tác",
       "newQuestionHint": "Viết câu hỏi trước, sau đó cấu hình barem và đáp án kỳ vọng ngay trong cửa sổ này. Cửa sổ sẽ giữ nguyên khi bạn thao tác.",
       "bulkPurpose": "Chọn barem khác cho các câu đã chọn. Thao tác này đổi bộ tiêu chí được áp dụng, không sửa định nghĩa barem dùng chung.",
       "editorHint": "Barem quy định cách chấm câu hỏi. Đáp án kỳ vọng mô tả những ý một câu trả lời tốt cần đề cập.",

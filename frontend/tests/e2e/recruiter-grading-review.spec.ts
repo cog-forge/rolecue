@@ -339,10 +339,9 @@ for (const locale of ["en", "vi"] as const)
         name: vi ? "Xem trong nhóm barem" : "View in rubric group",
       })
       .click();
-    await expect(page.locator(`#question-${qid}`)).toHaveAttribute(
-      "data-highlighted",
-      "true",
-    );
+    await expect(
+      page.getByText(vi ? "Câu bạn vừa thao tác" : "Question you just worked on"),
+    ).toHaveCount(0);
     await expect(page.locator(`#question-${qid}`)).toBeFocused();
     await expect(
       page.getByText(
