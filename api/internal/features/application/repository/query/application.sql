@@ -189,3 +189,11 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = a.candidate_id
 JOIN public.users r ON r.id = jp.recruiter_id
 WHERE a.id = ANY(@ids::uuid[]);
+
+-- The posting notice context (state-change emails): the posting title and the Recruiter who owns it. No
+-- application, CV, interview or storage column is read.
+-- name: ListPostingNoticeContexts :many
+SELECT jp.id AS posting_id, jp.title, r.email AS recruiter_email
+FROM public.job_postings jp
+JOIN public.users r ON r.id = jp.recruiter_id
+WHERE jp.id = ANY(@ids::uuid[]);

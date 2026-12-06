@@ -349,6 +349,41 @@ func (q *Queries) ListNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]Li
 	return items, nil
 }
 
+const listPostingNoticeContexts = `-- name: ListPostingNoticeContexts :many
+SELECT jp.id AS posting_id, jp.title, r.email AS recruiter_email
+FROM public.job_postings jp
+JOIN public.users r ON r.id = jp.recruiter_id
+WHERE jp.id = ANY($1::uuid[])
+`
+
+type ListPostingNoticeContextsRow struct {
+	PostingID      uuid.UUID
+	Title          string
+	RecruiterEmail string
+}
+
+// The posting notice context (state-change emails): the posting title and the Recruiter who owns it. No
+// application, CV, interview or storage column is read.
+func (q *Queries) ListPostingNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]ListPostingNoticeContextsRow, error) {
+	rows, err := q.db.Query(ctx, listPostingNoticeContexts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPostingNoticeContextsRow
+	for rows.Next() {
+		var i ListPostingNoticeContextsRow
+		if err := rows.Scan(&i.PostingID, &i.Title, &i.RecruiterEmail); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecruiterApplications = `-- name: ListRecruiterApplications :many
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS status, a.created_at,
        u.id AS candidate_id, u.name AS candidate_name, u.email AS candidate_email, u.image AS candidate_image,

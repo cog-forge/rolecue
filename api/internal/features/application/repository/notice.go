@@ -29,3 +29,20 @@ func (r *Repository) NoticeContexts(ctx context.Context, ids []uuid.UUID) ([]dom
 	}
 	return contexts, nil
 }
+
+// PostingNoticeContexts reads the title and the owner's email of the given postings. An id that matches no
+// posting is left out. An empty list returns nil without a query.
+func (r *Repository) PostingNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]domain.PostingNoticeContext, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := r.queries.ListPostingNoticeContexts(ctx, ids)
+	if err != nil {
+		return nil, internal(err)
+	}
+	contexts := make([]domain.PostingNoticeContext, 0, len(rows))
+	for _, row := range rows {
+		contexts = append(contexts, domain.PostingNoticeContext{PostingID: row.PostingID, Title: row.Title, RecruiterEmail: row.RecruiterEmail})
+	}
+	return contexts, nil
+}

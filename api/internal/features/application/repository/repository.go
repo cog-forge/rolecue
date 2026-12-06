@@ -243,9 +243,12 @@ func evaluateTerminalClose(ctx context.Context, q *Queries, postingID uuid.UUID,
 	// The refund rides on the one close that changed the row, so it runs once per posting (KAN-119).
 	if closed > 0 {
 		logPostingStatus(ctx, "application.terminal_close", postingID, "intake_closed", "closed", 0)
-		if err := refundUnusedCapacity(ctx, q, postingID); err != nil {
+		refunded, err := refundUnusedCapacity(ctx, q, postingID)
+		if err != nil {
 			return "", err
 		}
+		// The service announces the close after the transaction commits.
+		domain.RecordClose(ctx, postingID, refunded)
 	}
 	return "closed", nil
 }

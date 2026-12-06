@@ -20,3 +20,10 @@ type NoticeContext struct {
 	// ending a session moves only an Application that still waited for its interview.
 	Status ApplicationStatus
 }
+
+// PostingNoticeContext is what a posting email needs: the posting and the Recruiter who owns it.
+type PostingNoticeContext struct {
+	PostingID      uuid.UUID
+	Title          string
+	RecruiterEmail string
+}

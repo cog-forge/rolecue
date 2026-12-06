@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"strconv"
 	"strings"
 	"time"
 
@@ -181,4 +182,59 @@ func (n *notices) message(event noticeEvent, nc domain.NoticeContext) (email.Mes
 // service calls it once, after the session ended. It never fails the caller: a lookup problem is logged.
 func (s *Service) NotifyInterviewed(ctx context.Context, applicationID uuid.UUID) {
 	s.notify(ctx, noticeInterviewed, applicationID)
+}
+
+// PostingNoticeRepository is the optional read of the posting a close notice is about.
+type PostingNoticeRepository interface {
+	PostingNoticeContexts(ctx context.Context, ids []uuid.UUID) ([]domain.PostingNoticeContext, error)
+}
+
+// notifyClosed tells the Recruiter of each posting a call closed. It runs after the transaction committed and
+// never returns an error or panics: a failed lookup is logged and the close stands.
+func (s *Service) notifyClosed(ctx context.Context, closed []domain.ClosedPosting) {
+	if len(closed) == 0 {
+		return
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			logger.FromContext(ctx).Warn("application notice panicked",
+				logger.Op("application.notify_closed"), logger.Any("panic", r))
+		}
+	}()
+	if s.notices == nil || s.notices.templates.template(noticePostingClosed) == "" {
+		return
+	}
+	repository, ok := s.repository.(PostingNoticeRepository)
+	if !ok {
+		return
+	}
+	ids := make([]uuid.UUID, 0, len(closed))
+	refunded := make(map[uuid.UUID]int32, len(closed))
+	for _, c := range closed {
+		ids = append(ids, c.PostingID)
+		refunded[c.PostingID] = c.RefundedCoins
+	}
+	lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+	defer cancel()
+	contexts, err := repository.PostingNoticeContexts(lookupCtx, ids)
+	if err != nil {
+		logger.FromContext(ctx).Warn("application notice lookup failed",
+			logger.Op("application.notify_closed"), logger.String("event", string(noticePostingClosed)), logger.Cause(err))
+		return
+	}
+	for _, pc := range contexts {
+		if pc.RecruiterEmail == "" {
+			continue
+		}
+		msg := email.Message{
+			ID: uuid.NewString(),
+			To: pc.RecruiterEmail,
+			Template: &email.HostedTemplate{ID: s.notices.templates.template(noticePostingClosed), Variables: map[string]string{
+				"POSTING_TITLE": html.EscapeString(pc.Title),
+				"POSTING_URL":   html.EscapeString(s.notices.origin + "/recruiter/job-postings/" + pc.PostingID.String()),
+				"REFUND_COINS":  strconv.Itoa(int(refunded[pc.PostingID])),
+			}},
+		}
+		s.notices.dispatcher.Dispatch("posting:"+pc.PostingID.String()+":"+string(noticePostingClosed), msg)
+	}
 }
