@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import type { ModelAccess } from "./avatar-viewer";
+import type { AvatarModelSource, ModelAccess } from "./avatar-viewer";
 
 const expiryMarginMs = 15_000;
 
@@ -12,16 +12,16 @@ export class VrmLoadError extends Error {
   }
 }
 
-// The grant is a presigned object URL: RoleCue cookies and the referrer must never reach storage.
-export async function loadVrm(access: ModelAccess, signal: AbortSignal) {
+// RoleCue cookies and the referrer must never reach storage.
+async function downloadVrm(grant: ModelAccess, signal: AbortSignal) {
   // Don't start a download the grant can't finish; the owner fetches a fresh one instead.
-  if (Date.parse(access.expiresAt) - Date.now() < expiryMarginMs)
+  if (Date.parse(grant.expiresAt) - Date.now() < expiryMarginMs)
     throw new VrmLoadError("expired");
   let response: Response;
   try {
-    response = await fetch(access.url, {
-      method: access.method,
-      headers: access.headers,
+    response = await fetch(grant.url, {
+      method: grant.method,
+      headers: grant.headers,
       credentials: "omit",
       referrerPolicy: "no-referrer",
       signal,
@@ -34,7 +34,13 @@ export async function loadVrm(access: ModelAccess, signal: AbortSignal) {
   if (response.status === 400 || response.status === 403)
     throw new VrmLoadError("expired");
   if (!response.ok) throw new VrmLoadError("network");
-  const buffer = await response.arrayBuffer();
+  return response.arrayBuffer();
+}
+
+export async function loadVrm(access: AvatarModelSource, signal: AbortSignal) {
+  const buffer =
+    "kind" in access ? access.bytes : await downloadVrm(access, signal);
+  signal.throwIfAborted();
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
   let vrm: unknown;

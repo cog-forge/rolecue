@@ -4,8 +4,8 @@ import { MOTION_CLIPS, type MotionName } from "./vocabulary";
 /**
  * Lazy, budgeted loading of the motion clips (KAN-251). A clip is fetched the first time it is
  * requested, parsed once and shared by every director (model remounts, reconnects, the preview). A
- * download over its budget, a network error or an unparsable file leaves the clip unavailable for the
- * rest of the page; the director then degrades to its procedural motion. Nothing here throws.
+ * download over its budget, a network error or an unparsable file leaves the clip unavailable for
+ * automatic requests. An explicit preview can retry through `load`.
  */
 export interface MotionLibrary {
   /** Starts loading a clip if it was never requested. Safe to call every frame. */
@@ -17,7 +17,10 @@ export interface MotionLibrary {
 export type MotionParser = (bytes: ArrayBuffer) => Promise<VRMAnimation>;
 export type MotionFetch = (url: string) => Promise<Response>;
 
-type Entry = { animation: VRMAnimation | null | undefined };
+type Entry = {
+  animation: VRMAnimation | null | undefined;
+  pending: Promise<void>;
+};
 
 /** Parses a .vrma with three's GLTFLoader and the VRMA plugin, both loaded on demand (client only). */
 export const parseVrma: MotionParser = async (bytes) => {
@@ -44,9 +47,9 @@ export function createMotionLibrary({
   fetch?: MotionFetch;
   parse?: MotionParser;
   onUnavailable?: (name: MotionName, reason: string) => void;
-} = {}): MotionLibrary {
+} = {}) {
   const entries = new Map<MotionName, Entry>();
-  const load = async (name: MotionName, entry: Entry) => {
+  const download = async (name: MotionName): Promise<VRMAnimation | null> => {
     const spec = MOTION_CLIPS[name];
     try {
       const response = await fetchClip(spec.file);
@@ -63,31 +66,46 @@ export function createMotionLibrary({
         );
       const animation = await parse(bytes);
       if (!(animation.duration > 0)) throw new Error("the clip is empty");
-      entry.animation = animation;
+      return animation;
     } catch (error) {
-      entry.animation = null;
       onUnavailable(
         name,
         error instanceof Error ? error.message : "failed to load",
       );
+      return null;
     }
   };
+  function request(name: MotionName): Entry {
+    const existing = entries.get(name);
+    if (existing) return existing;
+    const entry: Entry = {
+      animation: undefined,
+      pending: download(name).then((animation) => {
+        entry.animation = animation;
+      }),
+    };
+    entries.set(name, entry);
+    return entry;
+  }
   return {
-    request(name) {
-      if (entries.has(name)) return;
-      const entry: Entry = { animation: undefined };
-      entries.set(name, entry);
-      void load(name, entry);
+    request(name: MotionName) {
+      request(name);
     },
-    take(name) {
+    take(name: MotionName) {
       return entries.get(name)?.animation;
+    },
+    async load(name: MotionName) {
+      if (entries.get(name)?.animation === null) entries.delete(name);
+      const entry = request(name);
+      await entry.pending;
+      return entry.animation ?? null;
     },
   };
 }
 
-let shared: MotionLibrary | null = null;
+let shared: ReturnType<typeof createMotionLibrary> | null = null;
 /** One library per page: clips are downloaded and parsed once, whatever remounts. */
-export function sharedMotionLibrary(): MotionLibrary {
+export function sharedMotionLibrary() {
   shared ??= createMotionLibrary();
   return shared;
 }

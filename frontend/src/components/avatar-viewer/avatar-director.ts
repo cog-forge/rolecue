@@ -37,6 +37,7 @@ import {
   MOTION_NAMES,
   isMotionName,
   type CueEmotion,
+  type CueGesture,
   type MotionName,
   type PerformanceCue,
 } from "./motions/vocabulary";
@@ -287,6 +288,11 @@ export class AvatarDirector {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = false;
     }
+  }
+  /** Plays an explicitly selected preview clip even when the idle preload has not adopted it yet. */
+  previewGesture(name: CueGesture, animation: VRMAnimation) {
+    if (!this.clips.has(name)) this.registerClip(name, animation);
+    return this.triggerGesture(name);
   }
   /** Plays a one-shot gesture over the idle. Reports false when the clip is not registered. */
   triggerGesture(name: string, fadeSeconds = GESTURE_FADE, weight = 1) {
