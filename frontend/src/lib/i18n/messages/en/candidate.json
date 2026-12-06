@@ -340,6 +340,10 @@
     "completedAt": "Completed <time>{when}</time>",
     "overallScore": "Overall score",
     "summary": "Summary",
+    "flagged": {
+      "title": "Practice result flagged for review",
+      "description": "The evaluator flagged some answers as potentially influencing the grading. This session does not count toward your roadmap progress."
+    },
     "breakdown": "Breakdown",
     "questions": "Questions",
     "answer": "Answer:",
@@ -1850,6 +1854,7 @@
     "eyebrow": "YOUR PRACTICE PLAN",
     "heading": "Interview practice roadmap",
     "intro": "See where you stand. Choose a topic and build evidence through practice.",
+    "flaggedPracticePolicy": "Practice sessions flagged for possible interference with grading are excluded from roadmap progress.",
     "backToProfile": "Back to Role Profile",
     "backToLibrary": "Open Role Profiles",
     "openRoadmap": "View learning roadmap",
