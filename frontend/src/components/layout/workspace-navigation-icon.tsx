@@ -35,9 +35,10 @@ import { BrainIcon } from "@/components/icons/animated/brain";
 import { AudioLinesIcon } from "@/components/icons/animated/audio-lines";
 import { ChartLineIcon } from "@/components/icons/animated/chart-line";
 
-import { workspaceNavigation, type NavigationGroup } from "@/config/navigation";
-
-const animatedIcons = new Map([
+export const workspaceAnimatedIcons: ReadonlyMap<
+  LucideIcon,
+  typeof LayoutGridIcon
+> = new Map([
   [LayoutDashboard, LayoutGridIcon],
   [FileText, FileTextIcon],
   [History, HistoryIcon],
@@ -55,30 +56,15 @@ const animatedIcons = new Map([
   [ChartNoAxesCombined, ChartLineIcon],
 ]);
 
-function withMotion(groups: readonly NavigationGroup[]) {
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.map((item) => ({
-      ...item,
-      animatedIcon: animatedIcons.get(item.icon),
-    })),
-  }));
-}
-export const workspaceNavigationWithMotion = {
-  candidate: withMotion(workspaceNavigation.candidate),
-  recruiter: withMotion(workspaceNavigation.recruiter),
-  admin: withMotion(workspaceNavigation.admin),
-};
-
 // Drive the upstream icon from the entire navigation row, including keyboard focus.
 export function WorkspaceNavigationIcon({
   icon: Icon,
-  animate,
   animatedIcon: AnimatedIcon,
+  animate,
 }: {
   icon: LucideIcon;
-  animate: boolean;
   animatedIcon: typeof LayoutGridIcon | undefined;
+  animate: boolean;
 }) {
   const { reducedMotion } = useWorkspacePreferences();
   const handle = useRef<{

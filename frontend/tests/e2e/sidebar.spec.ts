@@ -113,6 +113,48 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   ).toHaveAttribute("aria-current", "page");
 });
 
+test("sidebar groups open independently and reveal the page after route search", async ({
+  page,
+}) => {
+  await session(page, "candidate");
+  await page.goto("/dashboard");
+  const nav = page.getByRole("navigation", { name: "Candidate navigation" });
+  const practice = nav.getByRole("button", { name: "Interview practice" });
+  const jobs = nav.getByRole("button", { name: "Jobs" });
+  const avatars = nav.getByRole("button", { name: "Avatars" });
+  await expect(practice).toHaveAttribute("aria-expanded", "true");
+  await expect(jobs).toHaveAttribute("aria-expanded", "false");
+  await jobs.focus();
+  await page.keyboard.press("Space");
+  await expect(jobs).toHaveAttribute("aria-expanded", "true");
+  await expect(practice).toHaveAttribute("aria-expanded", "true");
+  await expect(avatars).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    nav.getByRole("link", { name: "Personal Avatar Studio" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Search pages" }).click();
+  await page.getByRole("combobox").fill("Avatar Marketplace");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/marketplace$/);
+  await expect(avatars).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    nav.getByRole("link", { name: "Avatar Marketplace" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(jobs).toHaveAttribute("aria-expanded", "true");
+
+  await avatars.click();
+  await expect(avatars).toHaveAttribute("aria-current", "true");
+  await expect(
+    nav.getByRole("link", { name: "Avatar Marketplace" }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(avatars).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    nav.getByRole("link", { name: "Avatar Marketplace" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
 test("route search handles keyboard selection and only shows role destinations", async ({
   page,
 }) => {
@@ -203,7 +245,7 @@ test("unsupported theme API and blocked storage retain functional preferences", 
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
-for (const width of [390, 768, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440]) {
   test(`sidebar is operable without horizontal overflow at ${width}px`, async ({
     page,
   }) => {
@@ -223,12 +265,20 @@ for (const width of [390, 768, 1440]) {
         page.getByRole("menuitem", { name: "Membership & Billing" }),
       ).toHaveCount(0);
       await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Finance" }).click();
       await page.getByRole("link", { name: "Revenue Reports" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Open workspace navigation" }),
       ).toBeFocused();
     } else {
+      if (width >= 1024) {
+        await page.getByRole("button", { name: "Finance" }).click();
+      } else {
+        await expect(
+          page.getByRole("button", { name: "Expand sidebar" }),
+        ).toBeVisible();
+      }
       await page.getByRole("link", { name: "Revenue Reports" }).click();
       await expect(
         page.getByRole("button", { name: "Open account menu" }),
@@ -405,6 +455,7 @@ test("the candidate sidebar and account menu follow the Vietnamese language", as
   await expect(
     nav.getByRole("link", { name: "Tổng quan", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("button", { name: "Việc làm" }).click();
   await expect(
     nav.getByRole("link", { name: "Bảng tin tuyển dụng" }),
   ).toBeVisible();

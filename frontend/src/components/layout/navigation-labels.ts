@@ -1,17 +1,8 @@
 import { useTranslations } from "next-intl";
 
-// The navigation config keeps the stable English names; the catalog supplies what people read.
-const groupKeys = {
-  Marketplace: "marketplace",
-  Practice: "practice",
-  Career: "career",
-  Account: "account",
-  Recruitment: "recruitment",
-  Governance: "governance",
-  Operations: "operations",
-  Finance: "finance",
-} as const;
+import type { NavigationGroup } from "@/config/navigation";
 
+// Item names are stable in the config; the catalog supplies what people read.
 const itemKeys = {
   "Scoring rubrics": "scoringRubrics",
   "Avatar Marketplace": "marketplace",
@@ -37,9 +28,6 @@ const itemKeys = {
   "Revenue Reports": "revenueReports",
 } as const;
 
-function isGroup(label: string): label is keyof typeof groupKeys {
-  return Object.hasOwn(groupKeys, label);
-}
 function isItem(label: string): label is keyof typeof itemKeys {
   return Object.hasOwn(itemKeys, label);
 }
@@ -47,8 +35,7 @@ function isItem(label: string): label is keyof typeof itemKeys {
 export function useNavigationLabels() {
   const t = useTranslations("common.shell.nav");
   return {
-    group: (label: string) =>
-      isGroup(label) ? t(`groups.${groupKeys[label]}`) : label,
+    group: (id: NavigationGroup["id"]) => t(`groups.${id}`),
     item: (label: string) =>
       isItem(label) ? t(`items.${itemKeys[label]}`) : label,
   };

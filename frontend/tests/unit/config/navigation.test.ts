@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getActiveNavigation,
-  workspaceNavigation,
+  getWorkspaceNavigationItems,
   workspaceHome,
 } from "@/config/navigation";
 
@@ -14,9 +14,7 @@ describe("workspace navigation", () => {
 
   it("keeps recruitment, practice and governance destinations isolated", () => {
     const links = (role: "candidate" | "recruiter" | "admin") =>
-      workspaceNavigation[role].flatMap((group) =>
-        group.items.map((item) => item.href),
-      );
+      getWorkspaceNavigationItems(role).map((item) => item.href);
     expect(
       links("recruiter").every(
         (href) =>
@@ -38,21 +36,21 @@ describe("workspace navigation", () => {
   });
 
   it("lists exactly the confirmed Admin destinations", () => {
-    const adminItems = workspaceNavigation.admin.flatMap((group) =>
-      group.items.map((item) => `${item.label} -> ${item.href}`),
+    const adminItems = getWorkspaceNavigationItems("admin").map(
+      (item) => `${item.label} -> ${item.href}`,
     );
     expect(adminItems).toEqual([
       "Dashboard -> /admin/dashboard",
       "Accounts -> /admin/users",
       "Job Posting Moderation -> /admin/job-postings",
-      "Payment Transactions -> /admin/billing",
-      "Revenue Reports -> /admin/revenue",
       "Marketplace Review -> /admin/marketplace",
-      "Interview Sessions -> /admin/interviews",
       "Access Audit -> /admin/access-audit",
+      "Interview Sessions -> /admin/interviews",
       "Voice Profiles -> /admin/voices",
       "Interview Guidelines -> /admin/interview-guidelines",
       "Scoring rubrics -> /admin/rubrics",
+      "Payment Transactions -> /admin/billing",
+      "Revenue Reports -> /admin/revenue",
     ]);
   });
 

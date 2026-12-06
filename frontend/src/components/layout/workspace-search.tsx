@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { workspaceNavigation } from "@/config/navigation";
+import { getWorkspaceNavigationItems } from "@/config/navigation";
 import type { ProductRole } from "@/config/permissions";
 import { cn } from "@/lib/utils";
 import { useNavigationLabels } from "./navigation-labels";
@@ -33,8 +33,7 @@ function SearchPages({
   const [selection, setSelection] = useState(0);
   const router = useRouter();
   const id = useId();
-  const items = workspaceNavigation[role]
-    .flatMap((group) => group.items)
+  const items = getWorkspaceNavigationItems(role)
     .map((item) => ({ ...item, label: labels.item(item.label) }))
     .filter((item) =>
       item.label.toLowerCase().includes(query.trim().toLowerCase()),

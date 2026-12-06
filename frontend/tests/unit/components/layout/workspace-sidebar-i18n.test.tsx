@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { WorkspaceSidebar } from "@/components/layout/workspace-sidebar";
@@ -55,12 +55,23 @@ function sidebar(
 }
 
 describe("workspace sidebar", () => {
+  beforeEach(() => {
+    mocks.pathname = "/dashboard";
+  });
   it("keeps the English navigation for every role", () => {
     sidebar("candidate", "en");
     const nav = screen.getByRole("navigation", {
       name: "Candidate navigation",
     });
-    expect(within(nav).getByText("Practice")).toBeInTheDocument();
+    expect(
+      within(nav).getByRole("button", { name: "Interview practice" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    const avatars = within(nav).getByRole("button", { name: "Avatars" });
+    expect(avatars).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(nav).queryByRole("link", { name: "Personal Avatar Studio" }),
+    ).toBeNull();
+    fireEvent.click(avatars);
     expect(
       within(nav).getByRole("link", { name: "Personal Avatar Studio" }),
     ).toHaveAttribute("href", "/avatar-studio");
@@ -70,8 +81,12 @@ describe("workspace sidebar", () => {
   it("translates the candidate navigation and keeps the user's name", () => {
     sidebar("candidate", "vi");
     const nav = screen.getByRole("navigation", { name: "Điều hướng ứng viên" });
-    expect(within(nav).getByText("Luyện tập")).toBeInTheDocument();
-    expect(within(nav).getByText("Sự nghiệp")).toBeInTheDocument();
+    expect(
+      within(nav).getByRole("button", { name: "Luyện phỏng vấn" }),
+    ).toBeInTheDocument();
+    const jobs = within(nav).getByRole("button", { name: "Việc làm" });
+    expect(jobs).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
+    fireEvent.click(jobs);
     expect(
       within(nav).getByRole("link", { name: "Tổng quan" }),
     ).toHaveAttribute("href", "/dashboard");
@@ -101,13 +116,18 @@ describe("workspace sidebar", () => {
       screen.getByRole("link", { name: "Tin tuyển dụng của tôi" }),
     ).toBeInTheDocument();
     first.unmount();
+    mocks.pathname = "/admin/revenue";
     sidebar("admin", "vi");
     expect(
       screen.getByRole("navigation", { name: "Điều hướng quản trị viên" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Kiểm duyệt tin tuyển dụng" }),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Quản trị & kiểm duyệt" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Tài chính" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(
       screen.getByRole("link", { name: "Báo cáo doanh thu" }),
     ).toBeInTheDocument();
