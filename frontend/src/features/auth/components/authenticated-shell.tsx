@@ -40,14 +40,14 @@ export function AuthenticatedShell({
           ? {
               [routes.admin.jobPostings]: {
                 count: pendingReviews.data,
-                label: t("pendingReview"),
+                description: t("pendingReview", { count: pendingReviews.data }),
               },
             }
           : user.role === "candidate" && newPostings.isSuccess
             ? {
                 [routes.jobs]: {
                   count: newPostings.data,
-                  label: t("newToday"),
+                  description: t("newToday", { count: newPostings.data }),
                 },
               }
             : undefined

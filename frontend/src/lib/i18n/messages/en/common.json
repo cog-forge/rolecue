@@ -179,8 +179,8 @@
       }
     },
     "badges": {
-      "pendingReview": "job postings waiting for review",
-      "newToday": "job postings new today"
+      "pendingReview": "{count, plural, one {# job posting waiting for review} other {# job postings waiting for review}}",
+      "newToday": "{count, plural, one {# new job posting today} other {# new job postings today}}"
     },
     "search": {
       "title": "Find a page",

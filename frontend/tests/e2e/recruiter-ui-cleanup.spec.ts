@@ -413,10 +413,16 @@ test("candidate sidebar badge uses a global dated count rather than visible rows
   await mockWorkspace(page, "candidate");
   await page.goto("/jobs");
 
-  await expect(
-    page.getByRole("link", { name: "Job Board", exact: true }).first(),
-  ).toHaveAccessibleDescription("3 job postings new today");
-  await expect(page.getByText(/new today/)).toHaveCount(1);
+  const jobBoard = page
+    .getByRole("link", { name: "Job Board", exact: true })
+    .first();
+  await expect(jobBoard).toHaveAccessibleDescription(
+    "3 new job postings today",
+  );
+  await jobBoard.focus();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "3 new job postings today",
+  );
   await expect(page.getByLabel("Job title")).toHaveAttribute(
     "placeholder",
     "e.g. Backend Engineer",
