@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/features/recruiter/evaluation/components/confir
 import { ReviewSubmissionDialog } from "./review-submission-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, ListPlus, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { gooeyToast } from "goey-toast";
@@ -71,6 +72,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
   const key = questionBankKeys.detail(user.id, postingId);
   const [gradingDirty, setGradingDirty] = useState(false);
   const [gradingPending, setGradingPending] = useState(false);
@@ -190,9 +192,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         posting_status: posting.status,
         review_submitted: posting.review_submitted,
       }));
-      refreshPosting();
+      cache.setQueryData(jobPostingKeys.detail(user.id, postingId), posting);
+      void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
       setReviewOpen(false);
       gooeyToast.success(t("submit.toast"));
+      router.push(routes.recruiter.jobPostings);
     },
     onError: onStale,
   });

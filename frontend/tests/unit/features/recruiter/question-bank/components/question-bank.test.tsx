@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   delete: vi.fn(),
   toast: vi.fn(),
+  push: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     full_name: "Rec Ruiter",
@@ -43,7 +44,7 @@ vi.mock("@/features/auth/components/session-gate", () => ({
 vi.mock("goey-toast", () => ({ gooeyToast: { success: mocks.toast } }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
 }));
 
 const grading = {
@@ -618,7 +619,7 @@ describe("submission follows question review", () => {
     expect(mocks.get).toHaveBeenCalledTimes(2);
   });
 
-  it("submits a generated bank only after the recruiter clicks submit", async () => {
+  it("submits a generated bank and returns to My Job Postings after confirmation", async () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mocks.post.mockResolvedValue(
       envelope({ ...posting, review_submitted: true }),
@@ -640,6 +641,8 @@ describe("submission follows question review", () => {
         `/job-postings/${postingId}/submit`,
       ),
     );
+    expect(mocks.push).toHaveBeenCalledWith("/recruiter/job-postings");
+    expect(mocks.toast).toHaveBeenCalledWith("Submitted for approval");
     expect(
       await screen.findByText(/^Submitted for approval\./),
     ).toBeInTheDocument();

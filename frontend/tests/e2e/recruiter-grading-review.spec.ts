@@ -340,7 +340,9 @@ for (const locale of ["en", "vi"] as const)
       })
       .click();
     await expect(
-      page.getByText(vi ? "Câu bạn vừa thao tác" : "Question you just worked on"),
+      page.getByText(
+        vi ? "Câu bạn vừa thao tác" : "Question you just worked on",
+      ),
     ).toHaveCount(0);
     await expect(page.locator(`#question-${qid}`)).toBeFocused();
     await expect(
@@ -376,6 +378,8 @@ for (const locale of ["en", "vi"] as const)
         exact: true,
       })
       .click();
+    await expect(page).toHaveURL(/\/recruiter\/job-postings$/);
+    await page.goBack();
     await expect(
       page.getByText(vi ? "Đang chờ duyệt" : "In the review queue", {
         exact: true,
