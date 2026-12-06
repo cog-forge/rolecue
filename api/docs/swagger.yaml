@@ -8391,6 +8391,10 @@ paths:
         maxLength: 200
         name: q
         type: string
+      - description: Only Applications with an ended interview
+        in: query
+        name: with_interview
+        type: boolean
       produces:
       - application/json
       responses:
@@ -8771,9 +8775,10 @@ paths:
   /job-postings/{id}/applications/{applicationId}/recording:
     get:
       description: Recruiter only, owner of the posting. url and expires_at are set
-        only when the recording is ready; the link is valid 5 minutes and is issued
-        on each read. Any other caller, Admin included, and a missing Application
-        get APPLICATION_NOT_FOUND. An Application without an interview gets INTERVIEW_NOT_FOUND.
+        only when the recording is ready; the inline playback link is valid 5 minutes
+        and is issued on each read. Any other caller, Admin included, and a missing
+        Application get APPLICATION_NOT_FOUND. An Application without an interview
+        gets INTERVIEW_NOT_FOUND.
       parameters:
       - description: Job posting ID
         format: uuid
@@ -10931,6 +10936,10 @@ paths:
         maxLength: 200
         name: q
         type: string
+      - description: Only Applications with an ended interview
+        in: query
+        name: with_interview
+        type: boolean
       - description: Only this Job Posting
         format: uuid
         in: query

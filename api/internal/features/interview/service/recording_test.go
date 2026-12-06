@@ -609,8 +609,8 @@ func TestRecruiterRecordingPresignsReadyLinkForFiveMinutes(t *testing.T) {
 	if recording.ExpiresAt == nil || store.getTTL != domain.RecordingReadTTL {
 		t.Fatalf("link ttl = %s, want %s", store.getTTL, domain.RecordingReadTTL)
 	}
-	if store.getOverrides.ContentType != "video/webm" || !strings.HasPrefix(store.getOverrides.ContentDisposition, "attachment;") {
-		t.Fatalf("link must be typed and downloaded as an attachment: %+v", store.getOverrides)
+	if store.getOverrides.ContentType != "video/webm" || store.getOverrides.ContentDisposition != `inline; filename="interview-recording.webm"` {
+		t.Fatalf("link must allow inline playback with the verified media type: %+v", store.getOverrides)
 	}
 }
 

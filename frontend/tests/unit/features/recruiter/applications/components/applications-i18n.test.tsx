@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { ApplicationDetail } from "@/features/recruiter/applications/components/application-detail";
 import { ApplicationList } from "@/features/recruiter/applications/components/application-list";
+import { InterviewResultDetail } from "@/features/recruiter/applications/components/interview-results";
 import { ReviewPanel } from "@/features/recruiter/applications/components/review-panel";
 import { ApplicationStatus } from "@/features/recruiter/applications/components/application-status";
 import { applicationStatuses } from "@/features/recruiter/applications/schemas/application-schema";
@@ -401,6 +402,14 @@ describe("ApplicationDetail in Vietnamese", () => {
 
   it("shows the interview result, evidence and a locked final decision", async () => {
     mocks.get.mockImplementation((url: string) => {
+      if (url.endsWith("/recording"))
+        return Promise.resolve(
+          ok({
+            record_status: "ready",
+            url: "https://files.example.test/demo.webm",
+            expires_at: "2099-10-25T08:00:00Z",
+          }),
+        );
       if (url.endsWith("/transcript"))
         return Promise.resolve(
           ok({
@@ -460,14 +469,24 @@ describe("ApplicationDetail in Vietnamese", () => {
         ),
       );
     });
-    mountDetail();
+    renderWithIntl(
+      <QueryClientProvider client={client()}>
+        <InterviewResultDetail
+          postingId={postingId}
+          applicationId={applicationId}
+        />
+      </QueryClientProvider>,
+      { locale: "vi" },
+    );
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(
       screen.getByRole("heading", { name: "Phỏng vấn" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Đã đánh giá")).toBeInTheDocument();
     expect(screen.getByText("82,00/100")).toBeInTheDocument();
-    expect(screen.getByText("Đã có bản ghi hình.")).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText("Bản ghi hình", { selector: "video" }),
+    ).toHaveAttribute("controls");
     expect(
       screen.getByRole("heading", { name: "Quyết định cuối cùng" }),
     ).toBeInTheDocument();
@@ -487,9 +506,6 @@ describe("ApplicationDetail in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Communication")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Xem bản ghi lời thoại" }),
-    );
     expect(await screen.findByText("Câu hỏi 1")).toBeInTheDocument();
     expect(screen.getByText("Tell me about Go")).toBeInTheDocument();
     expect(

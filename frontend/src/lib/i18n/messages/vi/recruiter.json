@@ -88,6 +88,7 @@
       }
     },
     "tabs": {
+      "interviewResults": "Kết quả phỏng vấn",
       "label": "Các phần của tin tuyển dụng",
       "overview": "Tổng quan",
       "applications": "Đơn ứng tuyển",
@@ -488,6 +489,17 @@
       "applicationHeading": "Đơn ứng tuyển",
       "cvHeading": "CV"
     },
+    "results": {
+      "title": "Kết quả phỏng vấn",
+      "open": "Xem kết quả phỏng vấn",
+      "openAria": "Xem kết quả phỏng vấn của {name}",
+      "openApplication": "Xem hồ sơ và CV",
+      "backToResults": "Quay về kết quả phỏng vấn",
+      "awaitingDecision": "Chờ quyết định",
+      "empty": "Không có kết quả phỏng vấn phù hợp",
+      "noResult": "Hồ sơ này chưa có buổi phỏng vấn đã kết thúc.",
+      "navigation": "Chuyển giữa các kết quả phỏng vấn"
+    },
     "panel": {
       "previous": "Đơn ứng tuyển trước",
       "next": "Đơn ứng tuyển sau",
@@ -616,16 +628,12 @@
         "failed": "Không thể lưu bản ghi hình.",
         "deleted": "Bản ghi hình đã bị xóa sau thời hạn lưu trữ."
       },
-      "getLink": "Lấy liên kết bản ghi hình",
+      "playFailed": "Không phát được video. Vui lòng thử lại.",
       "gettingLink": "Đang lấy liên kết bản ghi hình…",
       "linkFailed": "Không thể lấy bản ghi hình. Hãy thử lại.",
       "linkUnavailable": "Hiện chưa có liên kết bản ghi hình.",
-      "openRecording": "Mở bản ghi hình",
-      "linkExpires": "Liên kết hết hạn {date}.",
       "transcript": "Bản ghi lời thoại",
       "transcriptLocked": "Bản ghi lời thoại sẽ có sau khi buổi phỏng vấn hoàn tất.",
-      "showTranscript": "Xem bản ghi lời thoại",
-      "hideTranscript": "Ẩn bản ghi lời thoại",
       "transcriptLoading": "Đang tải bản ghi lời thoại…",
       "transcriptFailed": "Không thể tải bản ghi lời thoại. Hãy thử lại.",
       "noQuestions": "Chưa có câu hỏi nào được ghi lại.",

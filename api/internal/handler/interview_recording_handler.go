@@ -142,7 +142,7 @@ func (h *InterviewRecordingHandler) Status(c *gin.Context) {
 
 // Recording godoc
 // @Summary Read the recording of an application you are reviewing
-// @Description Recruiter only, owner of the posting. url and expires_at are set only when the recording is ready; the link is valid 5 minutes and is issued on each read. Any other caller, Admin included, and a missing Application get APPLICATION_NOT_FOUND. An Application without an interview gets INTERVIEW_NOT_FOUND.
+// @Description Recruiter only, owner of the posting. url and expires_at are set only when the recording is ready; the inline playback link is valid 5 minutes and is issued on each read. Any other caller, Admin included, and a missing Application get APPLICATION_NOT_FOUND. An Application without an interview gets INTERVIEW_NOT_FOUND.
 // @Tags job-postings
 // @Produce json
 // @Security SessionCookie

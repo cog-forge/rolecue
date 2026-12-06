@@ -14,7 +14,6 @@ import type {
   InterviewStatus,
 } from "../schemas/application-detail-schema";
 import { formatDeadline } from "../utils/application-dates";
-import { InterviewEvidence } from "./interview-evidence";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   GradedQuestionList,
@@ -26,12 +25,8 @@ import { formatScore } from "@/features/report/utils/scoring";
 // overall was calculated (rubric criteria per question, session metrics and weights, KAN-337) are read
 // from the report only when the Recruiter asks for it.
 export function InterviewResult({
-  postingId,
-  applicationId,
   interview,
 }: {
-  postingId: string;
-  applicationId: string;
   interview: ApplicationInterview;
 }) {
   const t = useTranslations("recruiter.applications");
@@ -54,9 +49,9 @@ export function InterviewResult({
               {t(`interview.status.${interview.status}`)}
             </dd>
           </div>
-          <div>
+          <div className="row-span-2 rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-3 sm:col-start-2 sm:row-start-1">
             <dt className="text-muted-foreground">{t("interview.score")}</dt>
-            <dd className="mt-1 font-medium tabular-nums">
+            <dd className="mt-1 text-xl font-semibold text-rolecue-brand tabular-nums">
               {interview.score !== null
                 ? t("interview.scoreValue", {
                     score: formatScore(interview.score, fmt.number),
@@ -105,7 +100,7 @@ export function InterviewResult({
         </dl>
 
         {finished ? (
-          <div className="space-y-3">
+          <div className="space-y-3 border-t pt-6">
             <Button
               variant="outline"
               className="h-11 bg-background"
@@ -128,12 +123,6 @@ export function InterviewResult({
             {t("interview.notFinished")}
           </p>
         )}
-
-        <InterviewEvidence
-          postingId={postingId}
-          applicationId={applicationId}
-          interview={interview}
-        />
       </CardContent>
     </Card>
   );

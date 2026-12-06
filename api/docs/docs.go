@@ -6197,6 +6197,12 @@ const docTemplate = `{
                         "description": "Part of the Candidate's name or email",
                         "name": "q",
                         "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only Applications with an ended interview",
+                        "name": "with_interview",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -6723,7 +6729,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, owner of the posting. url and expires_at are set only when the recording is ready; the link is valid 5 minutes and is issued on each read. Any other caller, Admin included, and a missing Application get APPLICATION_NOT_FOUND. An Application without an interview gets INTERVIEW_NOT_FOUND.",
+                "description": "Recruiter only, owner of the posting. url and expires_at are set only when the recording is ready; the inline playback link is valid 5 minutes and is issued on each read. Any other caller, Admin included, and a missing Application get APPLICATION_NOT_FOUND. An Application without an interview gets INTERVIEW_NOT_FOUND.",
                 "produces": [
                     "application/json"
                 ],
@@ -9764,6 +9770,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Part of the Candidate's name or email",
                         "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only Applications with an ended interview",
+                        "name": "with_interview",
                         "in": "query"
                     },
                     {

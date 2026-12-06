@@ -1,21 +1,15 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
-import {
-  apiError,
-  isAccessDenied,
-} from "@/features/recruiter/job-postings/utils/api-error";
-import { applicationKeys, getApplicationDetail } from "../api/applications";
+import { useApplicationDetail } from "../utils/use-application-detail";
 import {
   formatDeadline,
   formatSubmitted,
@@ -24,15 +18,13 @@ import {
 import { Initials } from "./application-list";
 import { ApplicationStatus } from "./application-status";
 import { CvPreview } from "./cv-link";
-import { FinalDecision } from "./final-decision";
-import { InterviewResult } from "./interview-result";
+import { InterviewResultLink } from "./interview-result-link";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const iconButton = "size-11";
 
-// The review side of the inbox: one Application with its CV, the screening decision and, later,
-// the interview result and final decision. Everything a decision needs stays on this panel.
+// The review side of the inbox shows the candidate, CV and screening actions.
 export function ReviewPanel({
   postingId,
   applicationId,
@@ -53,22 +45,11 @@ export function ReviewPanel({
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
   const fmt = useFormatters();
-  const user = useSessionUser();
-  const cache = useQueryClient();
   const headingId = useId();
-  const query = useQuery({
-    queryKey: applicationKeys.detail(user.id, postingId, applicationId),
-    queryFn: ({ signal }) =>
-      getApplicationDetail(postingId, applicationId, signal),
-    refetchOnMount: "always",
-    retry: false,
-  });
-  const denied = isAccessDenied(query.error);
-  const notFound = apiError(query.error).status === 404;
-  useEffect(() => {
-    // A role or lock change shows up as 401/403; let the session gate re-check access.
-    if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
-  }, [cache, denied]);
+  const { query, denied, notFound } = useApplicationDetail(
+    postingId,
+    applicationId,
+  );
 
   const navigation = (
     <div className="flex shrink-0 items-center gap-1">
@@ -276,21 +257,7 @@ export function ReviewPanel({
         <p className="text-sm text-muted-foreground">{t("panel.cleared")}</p>
       )}
 
-      {application.interview && (
-        <InterviewResult
-          postingId={postingId}
-          applicationId={applicationId}
-          interview={application.interview}
-        />
-      )}
-
-      {application.status === "interviewed" && (
-        <FinalDecision
-          postingId={postingId}
-          applicationId={applicationId}
-          application={application}
-        />
-      )}
+      <InterviewResultLink application={application} />
 
       <section
         aria-label={t("detail.cvHeading")}

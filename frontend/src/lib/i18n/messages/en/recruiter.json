@@ -88,6 +88,7 @@
       }
     },
     "tabs": {
+      "interviewResults": "Interview results",
       "label": "Posting sections",
       "overview": "Overview",
       "applications": "Applications",
@@ -488,6 +489,17 @@
       "applicationHeading": "Application",
       "cvHeading": "CV"
     },
+    "results": {
+      "title": "Interview results",
+      "open": "View interview result",
+      "openAria": "View interview result for {name}",
+      "openApplication": "View application and CV",
+      "backToResults": "Back to interview results",
+      "awaitingDecision": "Awaiting decision",
+      "empty": "No interview results match this filter",
+      "noResult": "This application has no completed interview yet.",
+      "navigation": "Browse interview results"
+    },
     "panel": {
       "previous": "Previous application",
       "next": "Next application",
@@ -616,16 +628,12 @@
         "failed": "The recording could not be stored.",
         "deleted": "The recording was deleted after the retention period."
       },
-      "getLink": "Get the recording link",
+      "playFailed": "We couldn't play the recording. Try again.",
       "gettingLink": "Getting the recording link…",
       "linkFailed": "We couldn't get the recording. Try again.",
       "linkUnavailable": "The recording link is not available right now.",
-      "openRecording": "Open the recording",
-      "linkExpires": "The link expires {date}.",
       "transcript": "Transcript",
       "transcriptLocked": "The transcript is available once the interview is completed.",
-      "showTranscript": "Show transcript",
-      "hideTranscript": "Hide transcript",
       "transcriptLoading": "Loading the transcript…",
       "transcriptFailed": "We couldn't load the transcript. Try again.",
       "noQuestions": "No questions were recorded.",

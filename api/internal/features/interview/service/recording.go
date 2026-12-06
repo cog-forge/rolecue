@@ -308,14 +308,13 @@ func (s *RecordingService) refuseChangedRecording(ctx context.Context, actorID u
 	return domain.RecruiterRecording{}, cause
 }
 
-// recordingDisposition makes a read link download the recording as a file, so the browser never renders it
-// inline. The extension follows the verified media type.
+// recordingDisposition lets the browser play the recording inline. The filename uses the verified media type.
 func recordingDisposition(contentType string) string {
 	ext := "webm"
 	if contentType == "video/mp4" {
 		ext = "mp4"
 	}
-	return `attachment; filename="interview-recording.` + ext + `"`
+	return `inline; filename="interview-recording.` + ext + `"`
 }
 
 // Transcript returns the turns of a completed recruitment interview to the owning Recruiter.

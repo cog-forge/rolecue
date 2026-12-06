@@ -293,7 +293,7 @@ describe("ApplicationDetail", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the interview result and a locked final decision for an interviewed Application", async () => {
+  it("links to the dedicated result without loading interview evidence or advice", async () => {
     mocks.get.mockResolvedValue(
       ok(
         detail({
@@ -313,24 +313,16 @@ describe("ApplicationDetail", () => {
     mount();
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(
-      screen.getByRole("heading", { level: 2, name: "Interview" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("82.00/100")).toBeInTheDocument();
+      screen.getByRole("link", { name: "View interview result" }),
+    ).toHaveAttribute(
+      "href",
+      `/recruiter/interview-results/${postingId}/${applicationId}?posting=${postingId}`,
+    );
     expect(
-      screen.getByRole("heading", { level: 2, name: "Final decision" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Approve application" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Reject application" }),
-    ).toBeDisabled();
-    // Mounting reads the detail and the stored AI-advice state, and nothing else: no evidence, no report and no
-    // model call until the Recruiter asks for them.
-    const detailPath = `/job-postings/${postingId}/applications/${applicationId}`;
+      screen.queryByRole("heading", { name: "Final decision" }),
+    ).not.toBeInTheDocument();
     expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
-      detailPath,
-      `${detailPath}/ai-advice`,
+      `/job-postings/${postingId}/applications/${applicationId}`,
     ]);
   });
 });

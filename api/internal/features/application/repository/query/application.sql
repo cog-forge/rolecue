@@ -62,6 +62,9 @@ JOIN public.users u ON u.id = a.candidate_id
 WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(job_posting_id)::uuid IS NULL OR a.job_posting_id = sqlc.narg(job_posting_id)::uuid)
   AND (sqlc.narg(status)::text IS NULL OR a.status::text = sqlc.narg(status)::text)
+  AND (NOT sqlc.arg(with_interview)::boolean OR EXISTS (
+      SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+  ))
   AND (sqlc.narg(search)::text IS NULL
        OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%')
@@ -77,6 +80,9 @@ JOIN public.users u ON u.id = a.candidate_id
 WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(job_posting_id)::uuid IS NULL OR a.job_posting_id = sqlc.narg(job_posting_id)::uuid)
   AND (sqlc.narg(status)::text IS NULL OR a.status::text = sqlc.narg(status)::text)
+  AND (NOT sqlc.arg(with_interview)::boolean OR EXISTS (
+      SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+  ))
   AND (sqlc.narg(search)::text IS NULL
        OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%');

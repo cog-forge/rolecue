@@ -88,16 +88,20 @@ JOIN public.users u ON u.id = a.candidate_id
 WHERE jp.recruiter_id = $1
   AND ($2::uuid IS NULL OR a.job_posting_id = $2::uuid)
   AND ($3::text IS NULL OR a.status::text = $3::text)
-  AND ($4::text IS NULL
-       OR u.name ILIKE '%' || $4::text || '%'
-       OR u.email ILIKE '%' || $4::text || '%')
+  AND (NOT $4::boolean OR EXISTS (
+      SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+  ))
+  AND ($5::text IS NULL
+       OR u.name ILIKE '%' || $5::text || '%'
+       OR u.email ILIKE '%' || $5::text || '%')
 `
 
 type CountRecruiterApplicationsParams struct {
-	RecruiterID  uuid.UUID
-	JobPostingID *uuid.UUID
-	Status       *string
-	Search       *string
+	RecruiterID   uuid.UUID
+	JobPostingID  *uuid.UUID
+	Status        *string
+	WithInterview bool
+	Search        *string
 }
 
 // Same joins and filters as the list, so a row the list cannot show is not counted either.
@@ -106,6 +110,7 @@ func (q *Queries) CountRecruiterApplications(ctx context.Context, arg CountRecru
 		arg.RecruiterID,
 		arg.JobPostingID,
 		arg.Status,
+		arg.WithInterview,
 		arg.Search,
 	)
 	var count int64
@@ -353,20 +358,24 @@ JOIN public.users u ON u.id = a.candidate_id
 WHERE jp.recruiter_id = $1
   AND ($2::uuid IS NULL OR a.job_posting_id = $2::uuid)
   AND ($3::text IS NULL OR a.status::text = $3::text)
-  AND ($4::text IS NULL
-       OR u.name ILIKE '%' || $4::text || '%'
-       OR u.email ILIKE '%' || $4::text || '%')
+  AND (NOT $4::boolean OR EXISTS (
+      SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+  ))
+  AND ($5::text IS NULL
+       OR u.name ILIKE '%' || $5::text || '%'
+       OR u.email ILIKE '%' || $5::text || '%')
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $6 OFFSET $5
+LIMIT $7 OFFSET $6
 `
 
 type ListRecruiterApplicationsParams struct {
-	RecruiterID  uuid.UUID
-	JobPostingID *uuid.UUID
-	Status       *string
-	Search       *string
-	PageOffset   int32
-	PageLimit    int32
+	RecruiterID   uuid.UUID
+	JobPostingID  *uuid.UUID
+	Status        *string
+	WithInterview bool
+	Search        *string
+	PageOffset    int32
+	PageLimit     int32
 }
 
 type ListRecruiterApplicationsRow struct {
@@ -395,6 +404,7 @@ func (q *Queries) ListRecruiterApplications(ctx context.Context, arg ListRecruit
 		arg.RecruiterID,
 		arg.JobPostingID,
 		arg.Status,
+		arg.WithInterview,
 		arg.Search,
 		arg.PageOffset,
 		arg.PageLimit,

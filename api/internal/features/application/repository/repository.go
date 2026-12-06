@@ -286,13 +286,14 @@ func (r *Repository) ListApplications(ctx context.Context, recruiterID uuid.UUID
 	}
 	rows, err := r.queries.ListRecruiterApplications(ctx, ListRecruiterApplicationsParams{
 		RecruiterID: recruiterID, JobPostingID: filter.JobPostingID, Status: status, Search: filter.Search,
-		PageLimit: filter.Limit, PageOffset: filter.Offset,
+		WithInterview: filter.WithInterview, PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
 		return nil, 0, internal(err)
 	}
 	total, err := r.queries.CountRecruiterApplications(ctx, CountRecruiterApplicationsParams{
 		RecruiterID: recruiterID, JobPostingID: filter.JobPostingID, Status: status, Search: filter.Search,
+		WithInterview: filter.WithInterview,
 	})
 	if err != nil {
 		return nil, 0, internal(err)

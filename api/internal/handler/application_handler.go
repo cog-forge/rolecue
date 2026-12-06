@@ -121,6 +121,16 @@ func applicationListFilter(c *gin.Context, allowPosting bool) (domain.ListFilter
 		}
 		filter.Search = &raw[0]
 	}
+	if raw, exists := c.GetQueryArray("with_interview"); exists {
+		if len(raw) != 1 {
+			return fail("invalid with_interview filter")
+		}
+		value, err := strconv.ParseBool(raw[0])
+		if err != nil {
+			return fail("invalid with_interview filter")
+		}
+		filter.WithInterview = value
+	}
 	if raw, exists := c.GetQueryArray("job_posting_id"); exists && allowPosting {
 		id, err := uuid.Parse(raw[0])
 		if len(raw) != 1 || err != nil {
@@ -142,6 +152,7 @@ func applicationListFilter(c *gin.Context, allowPosting bool) (domain.ListFilter
 // @Param offset query int false "Number of items to skip" default(0) minimum(0) maximum(2147483647)
 // @Param status query string false "Application status" Enums(pending, interview_eligible, interviewed, approved, rejected)
 // @Param q query string false "Part of the Candidate's name or email" maxLength(200)
+// @Param with_interview query bool false "Only Applications with an ended interview"
 // @Success 200 {object} response.Envelope{data=response.Page[domain.ListItem]}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -185,6 +196,7 @@ func (h *ApplicationHandler) ListForPosting(c *gin.Context) {
 // @Param offset query int false "Number of items to skip" default(0) minimum(0) maximum(2147483647)
 // @Param status query string false "Application status" Enums(pending, interview_eligible, interviewed, approved, rejected)
 // @Param q query string false "Part of the Candidate's name or email" maxLength(200)
+// @Param with_interview query bool false "Only Applications with an ended interview"
 // @Param job_posting_id query string false "Only this Job Posting" format(uuid)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.ListItem]}
 // @Failure 400 {object} response.Envelope
