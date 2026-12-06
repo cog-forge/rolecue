@@ -1,8 +1,6 @@
 import type { useTranslations } from "next-intl";
-import {
-  PRACTICE_SESSION_COINS,
-  type StartFailure,
-} from "../api/start-session";
+import { defaultPublicPrices } from "@/lib/pricing/public-prices";
+import type { StartFailure } from "../api/start-session";
 
 export type StartErrorTranslator = ReturnType<
   typeof useTranslations<"candidate.setup.startErrors">
@@ -26,6 +24,8 @@ export type StartProblem = { message: string; action: StartAction | null };
 
 type Context = {
   type: "practice" | "recruitment";
+  // The practice price in coins now (GET /public/pricing); the default price stands in when it is not known.
+  cost?: number;
   resume?: boolean;
   balance?: number;
   focused?: boolean;
@@ -40,14 +40,15 @@ export function describeStartFailure(
 ): StartProblem {
   if (!failure.confirmed) return { message: t("unconfirmed"), action: "retry" };
   const practice = context.type === "practice";
+  const cost = context.cost ?? defaultPublicPrices.practice_coins;
   switch (failure.code) {
     case "INSUFFICIENT_BALANCE":
       return {
         message:
           context.balance === undefined
-            ? t("insufficientBalance", { cost: PRACTICE_SESSION_COINS })
+            ? t("insufficientBalance", { cost })
             : t("insufficientBalanceWithBalance", {
-                cost: PRACTICE_SESSION_COINS,
+                cost,
                 balance: String(context.balance),
               }),
         action: "add-coins",

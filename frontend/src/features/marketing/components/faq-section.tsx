@@ -6,6 +6,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import { FaqAnswer } from "./faq-answer";
 import { MarketingBackdrop } from "./marketing-backdrop";
 import { Reveal } from "./reveal";
 import {
@@ -90,7 +91,7 @@ export function FaqSection() {
                   </AccordionTrigger>
                   <AccordionContent className="pt-2 pb-0 pl-5 sm:pt-3 sm:pl-[clamp(3rem,8vw,7rem)]">
                     <p className="ml-auto max-w-[46rem] rounded-[1.4rem] bg-(--rolecue-ink) px-5 py-5 text-[clamp(1rem,1.55vw,1.3rem)] leading-relaxed font-normal tracking-[-0.01em] text-white sm:rounded-[1.75rem] sm:px-7 sm:py-6">
-                      {t(`items.${item.id}.answer`)}
+                      <FaqAnswer id={item.id} />
                     </p>
                   </AccordionContent>
                 </AccordionItem>

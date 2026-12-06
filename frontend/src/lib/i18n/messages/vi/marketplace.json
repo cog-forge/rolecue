@@ -136,7 +136,7 @@
   "required": "Chọn avatar đủ điều kiện.",
   "titleLength": "Nhập tiêu đề từ 1 đến 100 ký tự.",
   "textLength": "Nhập từ 1 đến 2.000 ký tự (mô tả có thể để trống).",
-  "priceInvalid": "Nhập số coin nguyên từ 1 đến 1.000.000.",
+  "priceInvalid": "Nhập số coin nguyên từ {min, number} đến {max, number}.",
   "statusLabels": {
     "draft": "Bản nháp",
     "pending": "Đang duyệt",

@@ -17,6 +17,7 @@ import {
   ClipboardList,
   CreditCard,
   UsersRound,
+  Settings2,
   ShieldCheck,
   Mic,
   AudioLines,
@@ -202,6 +203,11 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             label: "Interview Guidelines",
             href: routes.admin.interviewGuidelines,
             icon: SlidersHorizontal,
+          },
+          {
+            label: "Business Settings",
+            href: routes.admin.businessSettings,
+            icon: Settings2,
           },
           {
             label: "Scoring rubrics",

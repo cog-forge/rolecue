@@ -1089,5 +1089,136 @@
         "hint": "Kể lại công việc thực tế đã làm."
       }
     }
+  },
+  "businessSettings": {
+    "title": "Cấu hình nghiệp vụ",
+    "description": "Đặt giá bằng coin, số câu hỏi và thời gian chờ của phiên phỏng vấn.",
+    "status": {
+      "version": "Phiên bản {version}",
+      "notSaved": "Chưa lưu lần nào",
+      "notSavedHint": "Các giá trị bên dưới lấy từ cấu hình khởi động.",
+      "savedBy": "{name} lưu vào {date}",
+      "savedAt": "Lưu vào {date}",
+      "dirty": "Có thay đổi chưa lưu",
+      "clean": "Không có thay đổi chưa lưu"
+    },
+    "loading": "Đang tải cấu hình nghiệp vụ…",
+    "denied": {
+      "title": "Bạn không có quyền xem cấu hình nghiệp vụ",
+      "description": "Đang kiểm tra quyền truy cập của tài khoản… Nếu màn hình này kéo dài, hãy đăng nhập lại bằng tài khoản quản trị viên."
+    },
+    "loadFailed": {
+      "title": "Không tải được cấu hình nghiệp vụ"
+    },
+    "sectionNavigation": "Các nhóm cài đặt",
+    "groups": {
+      "prices": {
+        "title": "Giá",
+        "description": "Giá bằng coin cho phỏng vấn, chỗ lưu avatar và sản phẩm trên chợ."
+      },
+      "interview": {
+        "title": "Nội dung phỏng vấn",
+        "description": "Số câu hỏi cho buổi phỏng vấn, bộ câu hỏi và lộ trình học."
+      },
+      "lifecycle": {
+        "title": "Vòng đời phiên",
+        "description": "Thời gian chờ khi buổi phỏng vấn không hoạt động hoặc thiếu bản ghi."
+      }
+    },
+    "units": {
+      "coins": "coin",
+      "count": "câu hỏi",
+      "minutes": "phút",
+      "followUps": "câu đào sâu"
+    },
+    "fields": {
+      "practice_price_coins": {
+        "label": "Phỏng vấn luyện tập",
+        "help": "Tính khi ứng viên bắt đầu một buổi luyện tập. Quay lại cùng buổi đang diễn ra không bị tính thêm.",
+        "warning": "Đặt 0 nghĩa là luyện tập miễn phí."
+      },
+      "inventory_slot_price_coins": {
+        "label": "Chỗ lưu avatar",
+        "help": "Tính cho mỗi chỗ lưu avatar bổ sung mà người dùng mua."
+      },
+      "interview_slot_price_coins": {
+        "label": "Lượt phỏng vấn tuyển dụng",
+        "help": "Tính cho nhà tuyển dụng với mỗi lượt khi họ cấp lượt cho một tin tuyển dụng.",
+        "warning": "Mỗi tin giữ giá tại thời điểm cấp lượt, kể cả khi hoàn lại các lượt chưa dùng."
+      },
+      "marketplace_min_price_coins": {
+        "label": "Giá tối thiểu trên chợ",
+        "help": "Giá thấp nhất người bán được đặt cho một sản phẩm."
+      },
+      "marketplace_max_price_coins": {
+        "label": "Giá tối đa trên chợ",
+        "help": "Giá cao nhất người bán được đặt cho một sản phẩm. Sản phẩm đã có giá ngoài khoảng này vẫn mua được."
+      },
+      "core_questions": {
+        "label": "Số câu hỏi chính mỗi buổi",
+        "help": "Số câu hỏi chính của một buổi phỏng vấn mới. Buổi đang diễn ra giữ số câu lúc bắt đầu.",
+        "warning": "Bộ câu hỏi đã duyệt trước đó có thể không còn bao phủ hết các tiêu chí trong một buổi ngắn hơn. Bộ đã duyệt không bị chặn; hãy xem lại độ bao phủ của tin tuyển dụng sau khi giảm."
+      },
+      "follow_ups_per_question": {
+        "label": "Số câu hỏi đào sâu mỗi câu",
+        "help": "Số câu hỏi đào sâu tối đa sau một câu hỏi chính. Đặt 0 để tắt. Hướng dẫn phỏng vấn chỉ có thể giảm thêm."
+      },
+      "question_bank_size": {
+        "label": "Số câu mỗi bộ câu hỏi",
+        "help": "Số câu hỏi chính được tạo cho một bộ câu hỏi.",
+        "warning": "Giá trị 0 lúc khởi động nghĩa là đang tắt việc tạo câu hỏi. Hãy chọn một số để bật."
+      },
+      "min_questions_per_topic": {
+        "label": "Số câu tối thiểu mỗi chủ đề lộ trình",
+        "help": "Số câu hỏi khác nhau mà mỗi chủ đề lộ trình cần có trong bộ câu hỏi. Chỉ được tăng từ 5, vì một chủ đề được chấm theo 5 câu gần nhất."
+      },
+      "abandoned_session_minutes": {
+        "label": "Kết thúc buổi bị bỏ dở sau",
+        "help": "Buổi chưa xong và không có hoạt động trong khoảng này sẽ bị kết thúc và được đánh giá theo phần đã trả lời."
+      },
+      "stale_recording_grace_minutes": {
+        "label": "Chờ tải bản ghi lên trong",
+        "help": "Sau khi buổi phỏng vấn tuyển dụng kết thúc, bản ghi được phép thiếu trong khoảng này trước khi bị đánh dấu thất bại."
+      }
+    },
+    "field": {
+      "default": "Mặc định {value, number}",
+      "range": "Cho phép {min, number}–{max, number}",
+      "changed": "Đã đổi"
+    },
+    "errors": {
+      "required": "Hãy nhập một số.",
+      "integer": "Chỉ dùng số nguyên.",
+      "range": "Hãy nhập số từ {min, number} đến {max, number}.",
+      "minAboveMax": "Giá tối thiểu không được cao hơn giá tối đa."
+    },
+    "summary": {
+      "title": "Thay đổi có hiệu lực thế nào",
+      "applies": "Thay đổi đến mọi máy chủ API trong khoảng 10 giây và áp dụng cho hoạt động mới.",
+      "override": "Sau lần lưu đầu tiên, các giá trị này thay thế cấu hình khởi động (biến môi trường) cho những mục này.",
+      "history": "Mỗi phiên bản ghi lại người lưu và thời điểm lưu."
+    },
+    "actions": {
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "discard": "Hủy thay đổi",
+      "resetDefaults": "Dùng mặc định"
+    },
+    "confirm": {
+      "title": "Lưu các thay đổi này?",
+      "description": "Các giá trị này áp dụng cho những gì bắt đầu sau khi bạn lưu.",
+      "setting": "Cài đặt",
+      "current": "Hiện tại",
+      "updated": "Mới",
+      "cancel": "Tiếp tục chỉnh",
+      "confirm": "Lưu thay đổi",
+      "pending": "Đang lưu…"
+    },
+    "feedback": {
+      "saved": "Đã lưu thành phiên bản {version}.",
+      "conflict": "Có người đã lưu cấu hình mới hơn trước bạn nên thay đổi của bạn chưa được lưu. Màn hình đang hiển thị phiên bản {version}.",
+      "saveFailed": "Không lưu được cấu hình. Hãy thử lại.",
+      "dismiss": "Đóng"
+    }
   }
 }

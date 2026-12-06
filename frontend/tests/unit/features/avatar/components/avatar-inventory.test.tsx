@@ -49,6 +49,8 @@ const avatar = (n: number) => ({
 let summary = { capacity: 3, used: 2, available: 1, is_full: false };
 let items = [avatar(1), avatar(2)];
 let balance = 5;
+// The live avatar slot price (GET /public/pricing); null makes the read fail, so the default price stands.
+let livePrice: number | null = null;
 
 function apiError(status: number, code: string) {
   return new AxiosError(
@@ -93,6 +95,7 @@ beforeEach(() => {
   summary = { capacity: 3, used: 2, available: 1, is_full: false };
   items = [avatar(1), avatar(2)];
   balance = 5;
+  livePrice = null;
   mocks.portrait.mockImplementation(
     async (access: { url: string }) => `blob:${access.url}`,
   );
@@ -133,6 +136,19 @@ beforeEach(() => {
       };
     if (url === "/wallet/packages")
       return { data: { success: true, data: [] } };
+    if (url === "/public/pricing" && livePrice !== null)
+      return {
+        data: {
+          success: true,
+          data: {
+            practice_coins: 5,
+            interview_slot_coins: 1,
+            avatar_slot_coins: livePrice,
+            marketplace_min_coins: 1,
+            marketplace_max_coins: 1_000_000,
+          },
+        },
+      };
     throw new Error(`unexpected GET ${url}`);
   });
 });
@@ -326,6 +342,23 @@ describe("buy slots", () => {
         },
       },
     );
+  });
+
+  it("prices slots at the live price an Admin set", async () => {
+    livePrice = 3;
+    balance = 20;
+    const dialog = await openDialog();
+    // One slot at 3 coins; the dialog states the price and the total.
+    expect(
+      (await within(dialog).findAllByText(/3 coins/)).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "One slot more" }),
+    );
+    expect(within(dialog).getByText("6 coins")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Buy for 6 coins" }),
+    ).toBeEnabled();
   });
 
   it("blocks a purchase the balance can't cover and opens the coin packages", async () => {

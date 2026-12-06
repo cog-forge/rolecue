@@ -20,8 +20,9 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { avatarPortraitKey, getAvatar } from "../api/inventory";
-import { slotPriceCoins, type Avatar } from "../schemas/avatar-schema";
+import { type Avatar } from "../schemas/avatar-schema";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { usePublicPrices } from "@/lib/pricing/use-public-prices";
 
 const noSubscription = () => () => {};
 
@@ -302,6 +303,7 @@ export function AddSlotsCard({
 }) {
   const t = useTranslations("candidate.avatars.card");
   const fmt = useFormatters();
+  const slotPriceCoins = usePublicPrices().avatar_slot_coins;
   const entrance = slotEntrance(index);
   return (
     <li

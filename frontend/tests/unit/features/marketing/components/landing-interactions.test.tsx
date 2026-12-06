@@ -6,6 +6,11 @@ import { HeroLottieSequence } from "@/features/marketing/components/hero-lottie-
 import { RoleCueLanding } from "@/features/marketing/components/rolecue-landing";
 import { WorkWheelSection } from "@/features/marketing/components/work-wheel-section";
 
+// The FAQ quotes the live practice price; these tests are about the copy, so the price read is fixed.
+vi.mock("@/lib/pricing/use-public-prices", () => ({
+  usePriceCopyValues: () => ({ practice: 5, interviewSlot: 1, avatarSlot: 1 }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));

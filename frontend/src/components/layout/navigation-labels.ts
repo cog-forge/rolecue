@@ -24,6 +24,7 @@ const itemKeys = {
   "Access Audit": "accessAudit",
   "Voice Profiles": "voiceProfiles",
   "Interview Guidelines": "interviewGuidelines",
+  "Business Settings": "businessSettings",
   "Payment Transactions": "paymentTransactions",
   "Revenue Reports": "revenueReports",
 } as const;

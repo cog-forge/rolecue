@@ -1,8 +1,8 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
-// Mirrors Go domain.PricePerSlot (Decision 7). The API checks the balance, so it stays authoritative.
-export const slotPriceCoins = 1;
+// The slot price is an Admin setting read from GET /public/pricing (see usePublicPrices); the API checks the
+// balance, so it stays authoritative.
 export const maxSlotsPerPurchase = 10;
 
 // Mirrors domain.CreateAvatarInput.Validate: trimmed, counted in code points like Go runes.

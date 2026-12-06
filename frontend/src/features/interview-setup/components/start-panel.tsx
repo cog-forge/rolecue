@@ -34,7 +34,6 @@ import { savedSetupKeys, type SavedSetup } from "../api/saved-setup";
 import { interviewSetupKeys } from "../api/setup-catalog";
 import {
   createInterviewSession,
-  PRACTICE_SESSION_COINS,
   resumeInterviewSession,
   startBlockers,
   startFailure,
@@ -44,6 +43,7 @@ import { setupHref } from "../lib/setup-params";
 import { describeStartFailure, type StartAction } from "../lib/start-errors";
 import type { MicrophoneReadiness } from "./preflight-check";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { usePublicPricesState } from "@/lib/pricing/use-public-prices";
 import { cn } from "@/lib/utils";
 
 // What pressing the button does. A resume names the session the server already has; a new start
@@ -111,7 +111,14 @@ export function StartPanel({
   const attempt = useRef<{ key: string; signature: string } | null>(null);
   const type = plan.kind === "new" ? plan.request.type : plan.type;
   const practice = type === "practice";
-  const paid = plan.kind === "new" && practice;
+  // What a new practice session costs now; a free one (price 0) never asks for the wallet.
+  const pricing = usePublicPricesState({
+    enabled: plan.kind === "new" && practice,
+  });
+  const practiceCoins = pricing.prices.practice_coins;
+  // Until the live price is known the panel does not decide between paid and free, and does not offer Start.
+  const paid =
+    plan.kind === "new" && practice && pricing.settled && practiceCoins > 0;
   const wallet = useQuery({
     queryKey: walletKeys.wallet(user.id),
     queryFn: ({ signal }) => getWallet(signal),
@@ -216,11 +223,13 @@ export function StartPanel({
 
   const balance = wallet.data?.balance;
   const short =
-    paid && balance !== undefined && balance < PRACTICE_SESSION_COINS
-      ? PRACTICE_SESSION_COINS - balance
+    paid && balance !== undefined && balance < practiceCoins
+      ? practiceCoins - balance
       : 0;
   const walletBlocks =
     paid && (wallet.isPending || wallet.isError || short > 0);
+  // A new practice start waits for the live price, so Start never shows a price that is about to change.
+  const priceLoading = plan.kind === "new" && practice && !pricing.settled;
   const busy = start.isPending || start.isSuccess;
   const micReady = readiness === "ready";
   const cameraMissing = cameraReady === false;
@@ -233,12 +242,14 @@ export function StartPanel({
     setupBlocked ||
     cameraMissing ||
     consentMissing ||
-    walletBlocks;
+    walletBlocks ||
+    priceLoading;
   const problem = start.isError
     ? describeStartFailure(
         startFailure(start.error),
         {
           type,
+          cost: practiceCoins,
           resume: plan.kind === "resume",
           focused:
             plan.kind === "new" &&
@@ -259,7 +270,7 @@ export function StartPanel({
       : resume
         ? tSetup("resume.action")
         : paid
-          ? t("label.startPaid", { cost: fmt.coins(PRACTICE_SESSION_COINS) })
+          ? t("label.startPaid", { cost: fmt.coins(practiceCoins) })
           : t("label.start");
   const hint = !micReady
     ? t(`hint.${micHintKeys[readiness]}`)
@@ -326,7 +337,7 @@ export function StartPanel({
   const baseLabel = resume
     ? tSetup("resume.action")
     : paid
-      ? t("label.startPaid", { cost: fmt.coins(PRACTICE_SESSION_COINS) })
+      ? t("label.startPaid", { cost: fmt.coins(practiceCoins) })
       : t("label.start");
   const startButton = (
     <MorphButton
@@ -455,7 +466,7 @@ export function StartPanel({
               <dt className="text-muted-foreground">{t("price")}</dt>
               <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
                 <CoinIcon className="size-4 shrink-0" />
-                {fmt.coins(PRACTICE_SESSION_COINS)}
+                {fmt.coins(practiceCoins)}
               </dd>
             </div>
             <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">

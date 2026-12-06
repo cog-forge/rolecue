@@ -139,7 +139,7 @@
         },
         "free": {
           "question": "Tôi có thể bắt đầu miễn phí không?",
-          "answer": "Tạo tài khoản miễn phí. Bắt đầu một buổi luyện tập tốn 5 coin."
+          "answer": "Tạo tài khoản miễn phí. Bắt đầu một buổi luyện tập tốn {practice} coin."
         }
       }
     },
@@ -171,12 +171,12 @@
     "accountCta": "Đăng nhập tài khoản",
     "pricingSectionLabel": "Cách dùng coin",
     "pricingSectionTitle": "Chi phí rõ ràng ở từng bước.",
-    "practiceTitle": "Luyện tập · 5 coin",
-    "practiceBody": "Một buổi luyện tập tốn 5 coin khi bắt đầu. Quay lại cùng buổi đang diễn ra không bị trừ thêm.",
-    "recruitmentTitle": "Tuyển dụng · 1 coin mỗi lượt",
-    "recruitmentBody": "Nhà tuyển dụng cấp trước lượt phỏng vấn với giá 1 coin mỗi lượt. Ứng viên sử dụng một lượt khi bắt đầu phỏng vấn tuyển dụng và không bị trừ coin. Các lượt chưa dùng đủ điều kiện được hoàn bằng coin vào ví nhà tuyển dụng khi tin tuyển dụng đóng hoàn toàn.",
-    "avatarTitle": "Lưu avatar · 1 coin mỗi chỗ",
-    "avatarBody": "Mỗi chỗ lưu avatar bổ sung có giá 1 coin. Khi còn chỗ lưu, việc tạo avatar không có phí tạo riêng.",
+    "practiceTitle": "Luyện tập · {practice} coin",
+    "practiceBody": "Một buổi luyện tập tốn {practice} coin khi bắt đầu. Quay lại cùng buổi đang diễn ra không bị trừ thêm.",
+    "recruitmentTitle": "Tuyển dụng · {interviewSlot} coin mỗi lượt",
+    "recruitmentBody": "Nhà tuyển dụng cấp trước lượt phỏng vấn với giá {interviewSlot} coin mỗi lượt. Ứng viên sử dụng một lượt khi bắt đầu phỏng vấn tuyển dụng và không bị trừ coin. Các lượt chưa dùng đủ điều kiện được hoàn bằng coin vào ví nhà tuyển dụng khi tin tuyển dụng đóng hoàn toàn.",
+    "avatarTitle": "Lưu avatar · {avatarSlot} coin mỗi chỗ",
+    "avatarBody": "Mỗi chỗ lưu avatar bổ sung có giá {avatarSlot} coin. Khi còn chỗ lưu, việc tạo avatar không có phí tạo riêng.",
     "privacySectionLabel": "Thông tin và quyền truy cập",
     "privacySectionTitle": "Mỗi loại phỏng vấn có bối cảnh riêng.",
     "informationTitle": "Thông tin bạn cung cấp",
@@ -194,7 +194,7 @@
     "coinsTitle": "Ví và gói coin",
     "coinsBody": "Ứng viên và nhà tuyển dụng có ví coin cá nhân. Giá và số coin của gói được hiển thị trong danh mục hiện tại. Việc sử dụng coin và hoàn lượt tuyển dụng chưa dùng đủ điều kiện là giao dịch nội bộ trong ví.",
     "sessionsTitle": "Bắt đầu phỏng vấn",
-    "sessionsBody": "Bắt đầu luyện tập tốn 5 coin. Phỏng vấn tuyển dụng sử dụng lượt do nhà tuyển dụng cấp và yêu cầu ghi hình, ghi âm. Tiếp tục cùng buổi đang diễn ra không bị trừ thêm coin hay lượt.",
+    "sessionsBody": "Bắt đầu luyện tập tốn {practice} coin. Phỏng vấn tuyển dụng sử dụng lượt do nhà tuyển dụng cấp và yêu cầu ghi hình, ghi âm. Tiếp tục cùng buổi đang diễn ra không bị trừ thêm coin hay lượt.",
     "responsibilityTitle": "Điều khoản chính thức đang chờ",
     "responsibilityBody": "Các điều khoản thanh toán, hủy, gián đoạn kỹ thuật và điều khoản pháp lý khác cần chủ dự án và bộ phận pháp lý xem xét. Bản dự thảo này không xác lập chính sách hoàn tiền mặt.",
     "catalogSignIn": "Đăng nhập và hoàn tất thiết lập tài khoản để xem gói và giá hiện tại trong ví."

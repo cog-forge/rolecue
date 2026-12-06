@@ -110,6 +110,33 @@ function wallet(balance: number) {
   );
 }
 
+// The wallet answers "/wallet"; the live prices (GET /public/pricing) answer with the practice price given.
+function walletAndPrice(balance: number, practiceCoins: number) {
+  mocks.get.mockImplementation((url: string) => {
+    if (url === "/wallet")
+      return Promise.resolve({
+        data: {
+          success: true,
+          data: { id: "w", user_id: mocks.user.id, balance },
+        },
+      });
+    if (url === "/public/pricing")
+      return Promise.resolve({
+        data: {
+          success: true,
+          data: {
+            practice_coins: practiceCoins,
+            interview_slot_coins: 1,
+            avatar_slot_coins: 1,
+            marketplace_min_coins: 1,
+            marketplace_max_coins: 1_000_000,
+          },
+        },
+      });
+    return Promise.reject(new Error(`unexpected GET ${url}`));
+  });
+}
+
 function renderPanel(
   plan: StartPlan,
   readiness: MicrophoneReadiness = "ready",
@@ -158,7 +185,10 @@ describe("a new practice interview", () => {
       data: { success: true, data: session() },
     });
     const view = renderPanel(practice, "not-ready");
-    expect(await screen.findByText("9 coins")).toBeInTheDocument();
+    // The price (GET /public/pricing) and the balance (GET /wallet) both load before the panel shows them.
+    expect(
+      await screen.findByText("9 coins", {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText("5 coins")).toBeInTheDocument();
     expect(startButton()).toHaveAccessibleName("Start interview · 5 coins");
     expect(startButton()).toBeDisabled();
@@ -183,6 +213,32 @@ describe("a new practice interview", () => {
     expect(body).toEqual({ type: "practice", role_profile_id: profileId });
     expect(config.headers["Idempotency-Key"]).toMatch(uuidPattern);
     expect(mocks.info).not.toHaveBeenCalled();
+  });
+
+  it("shows the live practice price an Admin set, not the old fixed one", async () => {
+    walletAndPrice(6, 7);
+    renderPanel(practice);
+    expect(await screen.findByText(/1 more coin\b/)).toBeInTheDocument();
+    expect(screen.getByText("7 coins")).toBeInTheDocument();
+    expect(startButton()).toHaveAccessibleName("Start interview · 7 coins");
+    expect(startButton()).toBeDisabled();
+  });
+
+  it("starts when the balance covers the live price", async () => {
+    walletAndPrice(7, 7);
+    renderPanel(practice);
+    await waitFor(() => expect(startButton()).toBeEnabled());
+    expect(startButton()).toHaveAccessibleName("Start interview · 7 coins");
+    expect(screen.queryByText(/more coin/)).toBeNull();
+  });
+
+  it("is free, reads no wallet and shows no price when an Admin made practice free", async () => {
+    walletAndPrice(0, 0);
+    renderPanel(practice);
+    await waitFor(() => expect(startButton()).toBeEnabled());
+    expect(startButton()).toHaveAccessibleName("Start interview");
+    expect(mocks.get).not.toHaveBeenCalledWith("/wallet", expect.anything());
+    expect(screen.queryByText("Price")).toBeNull();
   });
 
   it("does not offer Start when the balance is short, and opens Add coins", async () => {

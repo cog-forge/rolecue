@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { routes } from "@/config/routes";
+import { InformationArticles } from "./information-articles";
 import { PublicPageShell } from "./public-page-shell";
 
 export async function InformationPage({
@@ -82,24 +83,7 @@ export async function InformationPage({
             </h2>
           </div>
           <div>
-            {sectionIds.map((id, i) => (
-              <article
-                key={id}
-                className="grid gap-3 border-t border-black/15 py-7 sm:grid-cols-[3rem_1fr] sm:gap-5"
-              >
-                <span className="text-sm font-medium text-blue-700">
-                  0{i + 1}
-                </span>
-                <div>
-                  <h3 className="text-xl font-semibold tracking-tight">
-                    {t(`${id}Title`)}
-                  </h3>
-                  <p className="mt-3 max-w-2xl text-base leading-7 text-neutral-600">
-                    {t(`${id}Body`)}
-                  </p>
-                </div>
-              </article>
-            ))}
+            <InformationArticles ids={sectionIds} />
           </div>
         </section>
       </div>

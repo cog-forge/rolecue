@@ -1089,5 +1089,136 @@
         "hint": "Describe real hands-on work."
       }
     }
+  },
+  "businessSettings": {
+    "title": "Business settings",
+    "description": "Set coin prices, interview question counts, and session timeouts.",
+    "status": {
+      "version": "Version {version}",
+      "notSaved": "Nothing saved yet",
+      "notSavedHint": "The values below come from the startup configuration.",
+      "savedBy": "Saved by {name} on {date}",
+      "savedAt": "Saved on {date}",
+      "dirty": "Unsaved changes",
+      "clean": "No unsaved changes"
+    },
+    "loading": "Loading the business settings…",
+    "denied": {
+      "title": "You don't have access to business settings",
+      "description": "Checking your account access… If this stays, sign in again with an administrator account."
+    },
+    "loadFailed": {
+      "title": "We couldn't load the business settings"
+    },
+    "sectionNavigation": "Settings sections",
+    "groups": {
+      "prices": {
+        "title": "Prices",
+        "description": "Coin prices for interviews, avatar storage, and marketplace listings."
+      },
+      "interview": {
+        "title": "Interview content",
+        "description": "Question counts for interviews, question banks, and learning roadmaps."
+      },
+      "lifecycle": {
+        "title": "Session lifecycle",
+        "description": "Timeouts for idle interviews and missing recordings."
+      }
+    },
+    "units": {
+      "coins": "{count, plural, one {coin} other {coins}}",
+      "count": "{count, plural, one {question} other {questions}}",
+      "minutes": "{count, plural, one {minute} other {minutes}}",
+      "followUps": "{count, plural, one {follow-up} other {follow-ups}}"
+    },
+    "fields": {
+      "practice_price_coins": {
+        "label": "Practice interview",
+        "help": "Charged when a Candidate starts a practice session. Resuming the same session is never charged again.",
+        "warning": "0 makes practice sessions free."
+      },
+      "inventory_slot_price_coins": {
+        "label": "Avatar storage slot",
+        "help": "Charged for each extra avatar storage slot a user buys."
+      },
+      "interview_slot_price_coins": {
+        "label": "Recruitment interview slot",
+        "help": "Charged to the Recruiter for each slot when they fund a posting.",
+        "warning": "A posting keeps the price it was funded at, including when unused slots are refunded."
+      },
+      "marketplace_min_price_coins": {
+        "label": "Marketplace minimum price",
+        "help": "The lowest price a seller can set on a listing."
+      },
+      "marketplace_max_price_coins": {
+        "label": "Marketplace maximum price",
+        "help": "The highest price a seller can set on a listing. Listings already priced outside the range stay buyable."
+      },
+      "core_questions": {
+        "label": "Core questions per interview",
+        "help": "How many main questions a new interview asks. Running interviews keep the number they started with.",
+        "warning": "A bank approved earlier may not cover every metric within a shorter interview. Approved banks are not blocked; check the coverage view of a posting after lowering it."
+      },
+      "follow_ups_per_question": {
+        "label": "Follow-ups per question",
+        "help": "The most follow-up questions the interviewer asks after one core question. 0 turns follow-ups off. The interview guidelines can only lower it."
+      },
+      "question_bank_size": {
+        "label": "Questions per question bank",
+        "help": "How many core questions are generated for one bank.",
+        "warning": "A value of 0 at startup means generation is off. Choose a size to turn it on."
+      },
+      "min_questions_per_topic": {
+        "label": "Minimum questions per Roadmap topic",
+        "help": "How many distinct questions a Roadmap topic needs in its bank. It can only go up from 5, because a topic is scored on its 5 most recent questions."
+      },
+      "abandoned_session_minutes": {
+        "label": "End an idle interview after",
+        "help": "An unfinished interview with no activity for this long is ended and evaluated on what was answered."
+      },
+      "stale_recording_grace_minutes": {
+        "label": "Wait for a recording upload for",
+        "help": "How long after a recruitment interview ends its recording may stay missing before it is marked failed."
+      }
+    },
+    "field": {
+      "default": "Default {value, number}",
+      "range": "Allowed {min, number}–{max, number}",
+      "changed": "Changed"
+    },
+    "errors": {
+      "required": "Enter a number.",
+      "integer": "Use whole numbers only.",
+      "range": "Enter a number from {min, number} to {max, number}.",
+      "minAboveMax": "The minimum price can't be above the maximum price."
+    },
+    "summary": {
+      "title": "How changes apply",
+      "applies": "Changes reach all API instances within about 10 seconds and apply to new activity.",
+      "override": "After the first save, these values replace the startup configuration (environment variables) for these settings.",
+      "history": "Each version records who saved it and when."
+    },
+    "actions": {
+      "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
+      "resetDefaults": "Use defaults"
+    },
+    "confirm": {
+      "title": "Save these changes?",
+      "description": "These values apply to what starts after you save.",
+      "setting": "Setting",
+      "current": "Current",
+      "updated": "New",
+      "cancel": "Keep editing",
+      "confirm": "Save changes",
+      "pending": "Saving…"
+    },
+    "feedback": {
+      "saved": "Saved as version {version}.",
+      "conflict": "Someone saved newer settings first, so your changes were not saved. The screen now shows version {version}.",
+      "saveFailed": "We couldn't save the settings. Try again.",
+      "dismiss": "Dismiss"
+    }
   }
 }
