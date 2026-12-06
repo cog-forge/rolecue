@@ -121,10 +121,18 @@ locals {
     AVATAR_VRM_COMMERCIAL_USAGE = "personalNonProfit"
     AVATAR_VRM_LICENSE_URL      = "https://docs.google.com/document/d/e/2PACX-1vT5_TR6-MNs29LqI-LLKHvIKHVE0iluuapOpHODGRVDaqyfuCsEgaiE3ZIliI1-FN_-9rxJZ3iVo_jJ/pub"
 
-    EMAIL_PROVIDER                        = "resend"
-    EMAIL_FROM                            = "RoleCue <no-reply@auth.dorriss.com>"
-    EMAIL_MODERATION_APPROVED_TEMPLATE_ID = "rolecue-posting-approved"
-    EMAIL_MODERATION_REJECTED_TEMPLATE_ID = "rolecue-posting-rejected"
+    EMAIL_PROVIDER                                  = "resend"
+    EMAIL_FROM                                      = "RoleCue <no-reply@auth.dorriss.com>"
+    EMAIL_MODERATION_APPROVED_TEMPLATE_ID           = "bbf465bb-664e-4fcf-8847-2825a9a28484"
+    EMAIL_MODERATION_REJECTED_TEMPLATE_ID           = "75b1bee9-26f4-4e26-a6f0-136ae5aa8fef"
+    EMAIL_APPLICATION_SUBMITTED_TEMPLATE_ID         = "5940215a-f7e9-4c53-b869-0d10e17022a2"
+    EMAIL_APPLICATION_NEW_APPLICATION_TEMPLATE_ID   = "d2712866-6556-4738-9950-8692857d6995"
+    EMAIL_APPLICATION_CV_REJECTED_TEMPLATE_ID       = "981f3fdb-9a85-4d9f-beb6-d903a1a27014"
+    EMAIL_APPLICATION_CV_APPROVED_TEMPLATE_ID       = "02a55a76-bac3-4963-9ec9-fc7840948a19"
+    EMAIL_APPLICATION_DECISION_APPROVED_TEMPLATE_ID = "a81e74aa-9269-49c2-8b59-7cf2af5514f3"
+    EMAIL_APPLICATION_DECISION_REJECTED_TEMPLATE_ID = "04e88a07-3492-41aa-a3bb-fbb9cddf4e37"
+    EMAIL_APPLICATION_AUTO_REJECTED_TEMPLATE_ID     = "1c726b7c-774e-484a-aeb1-ecd87dc04105"
+    EMAIL_APPLICATION_INTAKE_CLOSED_TEMPLATE_ID     = "554e885d-7e61-44cf-8e17-b4a9db11d722"
   }
 
   app_config_auth = {
