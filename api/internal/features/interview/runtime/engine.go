@@ -560,12 +560,10 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, aud
 	c.stream.accept(id)
 	stored := session.AnsweredTurns > c.answered
 	c.answered = session.AnsweredTurns
-	accepted := AnswerAccepted{Position: position, AnsweredCount: session.AnsweredTurns}
-	if session.Type == domain.TypePractice {
-		// Only a practice Candidate sees their transcript; a recruitment transcript is Recruiter-only.
-		stored := strings.TrimSpace(text)
-		accepted.Transcript = &stored
-	}
+	// The Candidate sees their own transcript in every room, so they can check what was understood.
+	// Recruitment answers still stay Recruiter-only evidence for every later read.
+	transcript := strings.TrimSpace(text)
+	accepted := AnswerAccepted{Position: position, AnsweredCount: session.AnsweredTurns, Transcript: &transcript}
 	c.send(TypeAnswerAccepted, id, accepted)
 	// Only a newly stored answer can lead to a follow-up; a retry that changed nothing never does.
 	return c.advance(work, stored)

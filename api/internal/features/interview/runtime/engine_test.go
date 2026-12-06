@@ -84,18 +84,19 @@ func TestFullPracticeInterviewDrivesEveryStateInOrder(t *testing.T) {
 	}
 }
 
-func TestRecruitmentAnswerNeverCarriesTheTranscript(t *testing.T) {
+func TestRecruitmentAnswerCarriesTheCandidatesOwnTranscript(t *testing.T) {
 	h := newHarness(t, newFakeSessions(domain.TypeRecruitment, "Q1", "Q2"))
 	c, sync, _ := h.connect()
 	if sync.SessionType != "recruitment" {
 		t.Fatalf("sync = %+v", sync)
 	}
 	c.listen("p1", 1)
-	c.send(TypeAnswerText, "a1", AnswerText{Position: 1, Text: "secret recruitment answer"})
+	c.send(TypeAnswerText, "a1", AnswerText{Position: 1, Text: "  my recruitment answer  "})
 	c.expectState(StateProcessing)
-	msg := c.expect(TypeAnswerAccepted, nil)
-	if bytes.Contains(msg.Data, []byte("transcript")) || bytes.Contains(msg.Data, []byte("secret")) {
-		t.Fatalf("recruitment answer.accepted leaks the transcript: %s", msg.Data)
+	var accepted AnswerAccepted
+	c.expect(TypeAnswerAccepted, &accepted)
+	if accepted.Transcript == nil || *accepted.Transcript != "my recruitment answer" {
+		t.Fatalf("recruitment answer.accepted transcript = %v", accepted.Transcript)
 	}
 }
 
