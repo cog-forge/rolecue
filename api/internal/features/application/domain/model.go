@@ -59,6 +59,8 @@ type ListFilter struct {
 	// JobPostingID limits the list to one posting. The Recruiter must own it, or the list is not found.
 	JobPostingID *uuid.UUID
 	Status       *ApplicationStatus
+	// WithInterview limits the list to Applications with an ended interview.
+	WithInterview bool
 	// Search is an escaped LIKE pattern over the Candidate's name and email.
 	Search *string
 	Limit  int32

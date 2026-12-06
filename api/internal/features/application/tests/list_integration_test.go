@@ -50,6 +50,37 @@ func sameIDs(got []uuid.UUID, want ...uuid.UUID) bool {
 	return true
 }
 
+func TestListInterviewResultsFiltersFinishedInterviewsBeforePaging(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	owner := s.user("recruiter")
+	posting := s.posting(owner, "open", slot(5))
+	waiting := s.application(posting, s.user("candidate"))
+	decided := s.application(posting, s.user("candidate"))
+	active := s.application(posting, s.user("candidate"))
+	screenedOut := s.application(posting, s.user("candidate"))
+	s.setApplicationStatus(waiting, "interviewed")
+	s.setApplicationStatus(decided, "rejected")
+	s.setApplicationStatus(active, "interview_eligible")
+	s.setApplicationStatus(screenedOut, "rejected")
+	s.exec("UPDATE public.interviews SET completed_at = now() WHERE id IN ($1, $2)", s.interview(waiting), s.interview(decided))
+	s.interview(active)
+
+	svc := newService(t, pool)
+	items, total, err := svc.ListForPosting(ctx, owner, "recruiter", posting, domain.ListFilter{WithInterview: true, Limit: 1})
+	if err != nil || total != 2 || len(items) != 1 {
+		t.Fatalf("paged results: total = %d, items = %v, err = %v", total, ids(items), err)
+	}
+
+	rejected := domain.StatusRejected
+	items, total, err = svc.ListForPosting(ctx, owner, "recruiter", posting, domain.ListFilter{
+		WithInterview: true, Status: &rejected, Limit: 20,
+	})
+	if err != nil || total != 1 || !sameIDs(ids(items), decided) {
+		t.Fatalf("rejected results: total = %d, items = %v, err = %v, want %s", total, ids(items), err, decided)
+	}
+}
+
 func TestListApplicationsIsOwnerScoped(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
