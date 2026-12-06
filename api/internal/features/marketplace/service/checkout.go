@@ -39,5 +39,8 @@ func (s *Service) Purchase(ctx context.Context, buyer, listingID uuid.UUID, conf
 		logger.Int("amount", int(result.Receipt.Amount)),
 		logger.String("replayed", strconv.FormatBool(result.Replayed)),
 	)
+	if !result.Replayed {
+		s.notifyPurchase(ctx, buyer, listingID, result.Receipt.Amount)
+	}
 	return result, nil
 }

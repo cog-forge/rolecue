@@ -372,6 +372,18 @@ func (q *Queries) GetPurchaseTransferByKey(ctx context.Context, arg GetPurchaseT
 	return i, err
 }
 
+const getUserEmail = `-- name: GetUserEmail :one
+SELECT email FROM public.users WHERE id = $1
+`
+
+// The address of a seller or buyer, for the marketplace emails. No other account column is read.
+func (q *Queries) GetUserEmail(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getUserEmail, id)
+	var email string
+	err := row.Scan(&email)
+	return email, err
+}
+
 const grantPurchasedAvatar = `-- name: GrantPurchasedAvatar :one
 INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
 SELECT i.id, $1::text, $2::uuid, $3::text

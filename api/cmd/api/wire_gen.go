@@ -272,7 +272,13 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	readService := provider.ProvideRoadmapReadService(repository3)
 	roadmapHandler := provider.ProvideRoadmapHandler(readService)
 	repository20 := provider.ProvideMarketplaceRepository(pool)
-	service18 := provider.ProvideMarketplaceService(repository20, store, cached)
+	service18, err := provider.ProvideMarketplaceService(repository20, store, cached, dispatcher, config)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	marketplaceHandler := provider.ProvideMarketplaceHandler(service18)
 	interviewSetupHandler := provider.ProvideInterviewSetupHandler(service14)
 	repository21 := provider.ProvideRecruiterOverviewRepository(pool)
