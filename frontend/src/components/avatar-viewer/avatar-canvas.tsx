@@ -17,7 +17,7 @@ import { interviewFraming } from "./interview-framing";
 import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
-import type { ModelAccess } from "./avatar-viewer";
+import type { AvatarModelSource } from "./avatar-viewer";
 import { EnvironmentLayer } from "./environment/environment-layer";
 import type { EnvironmentStatus } from "./environment/environment-state";
 import type { EnvironmentScene } from "./environment/scenes";
@@ -40,10 +40,11 @@ export default function AvatarCanvas({
   atmosphere = "warm",
   environment,
   onEnvironmentStatus,
+  keyboardLabel,
 }: {
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
-  access: ModelAccess;
+  access: AvatarModelSource;
   presentation?: "preview" | "interview";
   cameraView?: "conversation" | "close";
   atmosphere?: "warm" | "daylight" | "evening";
@@ -52,6 +53,7 @@ export default function AvatarCanvas({
   /** A photographic room to stand the interviewer in; the backdrop behind the canvas shows until it's ready. */
   environment?: EnvironmentScene;
   onEnvironmentStatus?: (status: EnvironmentStatus) => void;
+  keyboardLabel?: string;
 }) {
   const reducedMotion = useReducedMotion() ?? true;
   const [vrm, setVrm] = useState<VRM | null>(null);
@@ -156,6 +158,7 @@ export default function AvatarCanvas({
           resetSignal={resetSignal}
           immersive={presentation === "interview"}
           close={cameraView === "close"}
+          keyboardLabel={keyboardLabel}
         />
       )}
     </Canvas>
@@ -187,6 +190,7 @@ function Scene({
   resetSignal,
   immersive,
   close,
+  keyboardLabel,
 }: {
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
@@ -195,10 +199,12 @@ function Scene({
   resetSignal: number;
   immersive: boolean;
   close: boolean;
+  keyboardLabel?: string;
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
+  const canvas = useThree((state) => state.gl.domElement);
   const viewport = useThree((state) => state.size);
   // Measure once per model. Preview frames the full body; interview frames the upper body.
   const frame = useMemo(() => {
@@ -262,6 +268,45 @@ function Scene({
     controls.current?.reset();
     invalidate();
   }, [resetSignal, invalidate]);
+
+  useEffect(() => {
+    if (!keyboardLabel) return;
+    const orbit = controls.current;
+    if (!orbit) return;
+    const step = Math.PI / 12;
+    const zoomStep = 0.87;
+    const actions = new Map([
+      [
+        "ArrowLeft",
+        () => orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() - step),
+      ],
+      [
+        "ArrowRight",
+        () => orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() + step),
+      ],
+      ["ArrowUp", () => orbit.setPolarAngle(orbit.getPolarAngle() - step)],
+      ["ArrowDown", () => orbit.setPolarAngle(orbit.getPolarAngle() + step)],
+      ["+", () => orbit.dollyIn(zoomStep)],
+      ["-", () => orbit.dollyOut(zoomStep)],
+    ]);
+    function move(event: KeyboardEvent) {
+      const action = actions.get(event.key);
+      if (!action) return;
+      event.preventDefault();
+      action();
+      invalidate();
+    }
+    canvas.tabIndex = 0;
+    canvas.setAttribute("role", "group");
+    canvas.setAttribute("aria-label", keyboardLabel);
+    canvas.addEventListener("keydown", move);
+    return () => {
+      canvas.removeAttribute("tabindex");
+      canvas.removeAttribute("role");
+      canvas.removeAttribute("aria-label");
+      canvas.removeEventListener("keydown", move);
+    };
+  }, [canvas, keyboardLabel, invalidate]);
 
   const director = useRef<AvatarDirector | null>(null);
   const performing = performance !== undefined;

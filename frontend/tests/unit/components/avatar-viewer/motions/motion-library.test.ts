@@ -83,6 +83,27 @@ describe("motion library", () => {
     expect(reasons.join("\n")).toMatch(/empty/);
   });
 
+  it("retries a failed preview clip on demand and shares an in-flight retry", async () => {
+    const fetchClip = vi
+      .fn<() => Promise<Response>>()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(new Uint8Array(10)));
+    const parsed = clip();
+    const library = createMotionLibrary({
+      fetch: fetchClip,
+      parse: async () => parsed,
+      onUnavailable: () => {},
+    });
+
+    expect(await library.load("greet")).toBeNull();
+    library.request("greet");
+    expect(fetchClip).toHaveBeenCalledTimes(1);
+    expect(
+      await Promise.all([library.load("greet"), library.load("greet")]),
+    ).toEqual([parsed, parsed]);
+    expect(fetchClip).toHaveBeenCalledTimes(2);
+  });
+
   it("loads every shipped clip through the real parser within its budget", async () => {
     for (const name of MOTION_NAMES) {
       const bytes = await readFile(`public${MOTION_CLIPS[name].file}`);

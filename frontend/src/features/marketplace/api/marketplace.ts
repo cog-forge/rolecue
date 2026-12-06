@@ -24,6 +24,8 @@ export const marketplaceKeys = {
     [...marketplaceKeys.all(userId), "catalog"] as const,
   detail: (userId: string, id: string) =>
     [...marketplaceKeys.catalog(userId), id] as const,
+  preview: (userId: string, id: string) =>
+    [...marketplaceKeys.detail(userId, id), "preview-model"] as const,
   own: (userId: string) => [...marketplaceKeys.all(userId), "own"] as const,
   listing: (userId: string, id: string) =>
     [...marketplaceKeys.own(userId), id] as const,
@@ -51,6 +53,21 @@ export async function getCatalogItem(id: string, signal?: AbortSignal) {
     { signal },
   );
   return envelope(catalogItemSchema).parse(result.data).data;
+}
+export async function getCatalogModelPreview(id: string, signal?: AbortSignal) {
+  const { data } = await apiClient.get<ArrayBuffer>(
+    `/marketplace/listings/${segment(id)}/preview-model`,
+    { responseType: "arraybuffer", signal },
+  );
+  if (
+    !(data instanceof ArrayBuffer) ||
+    data.byteLength < 28 ||
+    data.byteLength > 12 * 1024 * 1024 ||
+    new DataView(data).getUint32(0) !== 0x676c5446
+  ) {
+    throw new Error("Invalid 3D preview response");
+  }
+  return data;
 }
 export async function getEligibleAvatars(signal?: AbortSignal) {
   const result = await apiClient.get<unknown>("/marketplace/eligible-avatars", {

@@ -43,6 +43,7 @@ type Signer interface {
 type Service struct {
 	repo   Repository
 	signer Signer
+	models *previewModels
 	// live, when set, supplies the price range an Admin can change for new and edited listings; without it the
 	// hard limits stand.
 	live bizsettings.Source

@@ -7,11 +7,13 @@ export function poseIdle(vrm: VRM) {
   ) => vrm.humanoid.getNormalizedBoneNode(name);
   const leftArm = bone("leftUpperArm");
   const rightArm = bone("rightUpperArm");
-  if (leftArm) leftArm.rotation.z = -1.2;
-  if (rightArm) rightArm.rotation.z = 1.2;
+  // VRM 0 faces -Z in model space. Rotating its scene does not change local bone axes.
+  const forward = vrm.meta.metaVersion === "0" ? -1 : 1;
+  if (leftArm) leftArm.rotation.z = -1.2 * forward;
+  if (rightArm) rightArm.rotation.z = 1.2 * forward;
   const leftForearm = bone("leftLowerArm");
   const rightForearm = bone("rightLowerArm");
-  if (leftForearm) leftForearm.rotation.z = -0.15;
-  if (rightForearm) rightForearm.rotation.z = 0.15;
+  if (leftForearm) leftForearm.rotation.z = -0.15 * forward;
+  if (rightForearm) rightForearm.rotation.z = 0.15 * forward;
   vrm.update(0);
 }

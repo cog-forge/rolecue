@@ -46,6 +46,7 @@ import {
   marketplaceRoutes,
 } from "./marketplace-shared";
 import { CheckoutDialog } from "./checkout-dialog";
+import { CatalogAvatarPreview } from "./catalog-avatar-preview";
 
 export function useMarketplaceParams() {
   const params = useSearchParams();
@@ -153,7 +154,7 @@ export function CatalogScreen() {
               }
             />
           ) : (
-            <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {catalog.data.items.map((item) => (
                 <CatalogCard key={item.id} item={item} />
               ))}
@@ -180,7 +181,7 @@ export function CatalogScreen() {
 function CatalogCard({ item }: { item: CatalogItem }) {
   const t = useTranslations("marketplace");
   return (
-    <article className="group min-w-0">
+    <article className="group min-w-0 rounded-xl border bg-card">
       <Link
         href={marketplaceRoutes.detail(item.id)}
         className="block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
@@ -189,7 +190,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
           <ListingPreview
             path={item.preview_url}
             title={item.title}
-            className="transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
+            className="aspect-[5/4] rounded-b-none transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
           />
           {(item.already_owned || item.is_own_listing) && (
             <Badge className="absolute left-3 top-3 gap-1.5 bg-background text-foreground shadow-xs">
@@ -198,22 +199,26 @@ function CatalogCard({ item }: { item: CatalogItem }) {
             </Badge>
           )}
         </div>
-        <div className="mt-4 flex items-start justify-between gap-3">
-          <h2 className="min-w-0 break-words text-lg font-semibold tracking-tight">
-            {item.title}
-          </h2>
-          <ArrowUpRight
-            aria-hidden
-            className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
-          />
+        <div className="space-y-3 border-t p-4">
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 break-words text-lg font-semibold tracking-tight">
+                {item.title}
+              </h2>
+              <ArrowUpRight
+                aria-hidden
+                className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
+              />
+            </div>
+            <p className="mt-1 truncate text-xs text-muted-foreground">
+              {t("by", { name: item.seller.display_name })}
+            </p>
+          </div>
+          <p className="line-clamp-2 min-h-10 break-words text-sm leading-5 text-muted-foreground">
+            {item.description || item.default_personality}
+          </p>
+          <CoinPrice amount={item.price_coins} className="text-sm" />
         </div>
-        <p className="mt-1 truncate text-xs text-muted-foreground">
-          {t("by", { name: item.seller.display_name })}
-        </p>
-        <p className="mt-3 line-clamp-2 min-h-10 break-words text-sm leading-5 text-muted-foreground">
-          {item.description || item.default_personality}
-        </p>
-        <CoinPrice amount={item.price_coins} className="mt-4 text-sm" />
       </Link>
     </article>
   );
@@ -278,12 +283,7 @@ function CatalogDetail({
   return (
     <>
       <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-12">
-        <div className="space-y-3">
-          <ListingPreview path={item.preview_url} title={item.title} />
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("previewHint")}
-          </p>
-        </div>
+        <CatalogAvatarPreview item={item} />
         <div className="min-w-0 space-y-7">
           <header className="space-y-3">
             <p className="text-sm text-muted-foreground">
