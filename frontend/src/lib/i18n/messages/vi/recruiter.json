@@ -50,7 +50,8 @@
       "employmentTypeMax": "Hình thức làm việc tối đa {max} ký tự.",
       "salaryMin": "Hãy nhập mức lương tối thiểu là số nguyên từ 0 trở lên.",
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
-      "interviewDuration": "Hãy nhập thời lượng phỏng vấn là số phút nguyên từ 1 trở lên.",
+      "interviewDuration": "Hãy nhập thời lượng phỏng vấn ước tính là số phút nguyên từ 1 trở lên.",
+      "interviewDurationLimit": "Hãy nhập thời lượng phỏng vấn ước tính tối đa {max} phút.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
@@ -272,7 +273,7 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
-        "interviewLength": "Thời lượng phỏng vấn",
+        "interviewLength": "Thời lượng phỏng vấn ước tính",
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
@@ -365,8 +366,8 @@
         "salaryMinPlaceholder": "VD: 2000",
         "salaryMax": "Lương tối đa",
         "salaryMaxPlaceholder": "VD: 3500",
-        "duration": "Thời lượng phỏng vấn (phút)",
-        "durationPlaceholder": "VD: 30"
+        "interviewDuration": "Thời lượng phỏng vấn ước tính",
+        "durationRange": "1 đến {max} phút"
       },
       "interviewer": {
         "title": "Người phỏng vấn",

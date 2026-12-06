@@ -235,7 +235,7 @@ describe("NewJobPosting", () => {
 
       await choose("Interviewer model (required)", "Linh");
       await choose("Interviewer voice (required)", "Ava");
-      fireEvent.change(screen.getByLabelText("Interview length (minutes)"), {
+      fireEvent.change(screen.getByLabelText("Estimated interview length"), {
         target: { value: "45" },
       });
 

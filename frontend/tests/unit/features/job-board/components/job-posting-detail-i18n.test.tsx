@@ -122,7 +122,7 @@ describe("JobPostingDetail in Vietnamese", () => {
       "Cấp bậc",
       "Loại hình công việc",
       "Mức lương",
-      "Thời lượng phỏng vấn",
+      "Thời lượng phỏng vấn ước tính",
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Middle")).toBeInTheDocument();

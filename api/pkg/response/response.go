@@ -136,6 +136,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeForbidden:                        http.StatusForbidden,
 	apperror.CodeAdminMFARequired:                 http.StatusForbidden,
 	apperror.CodeOnboardingRoleConflict:           http.StatusConflict,
+	apperror.CodeJobPostingInterviewDuration:      http.StatusBadRequest,
 	apperror.CodeJobPostingSalaryLimit:            http.StatusBadRequest,
 	apperror.CodeJobPostingSalaryInvalid:          http.StatusBadRequest,
 	apperror.CodeJobPostingSalaryOrder:            http.StatusBadRequest,

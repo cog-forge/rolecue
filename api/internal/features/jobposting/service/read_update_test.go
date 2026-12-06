@@ -127,6 +127,7 @@ func TestUpdateValidation(t *testing.T) {
 		{"null requirements", domain.Edit{Requirements: domain.RequirementsChange{Present: true}}},
 		{"negative salary", domain.Edit{SalaryMax: domain.Int32Change{Present: true, Value: ptr(int32(-5))}}},
 		{"zero duration", domain.Edit{InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(0))}}},
+		{"duration exceeds the cap", domain.Edit{InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(domain.MaxInterviewDurationMinutes + 1))}}},
 		{"cleared avatar", domain.Edit{RequiredAvatarID: domain.UUIDChange{Present: true}}},
 		{"cleared voice", domain.Edit{RequiredVoiceID: domain.UUIDChange{Present: true}}},
 		{"nil voice", domain.Edit{RequiredVoiceID: domain.UUIDChange{Present: true, Value: &uuid.Nil}}},
@@ -140,6 +141,9 @@ func TestUpdateValidation(t *testing.T) {
 			code := apperror.CodeValidation
 			if tt.patch.SalaryMax.Present {
 				code = apperror.CodeJobPostingSalaryInvalid
+			}
+			if tt.patch.InterviewDuration.Present {
+				code = apperror.CodeJobPostingInterviewDuration
 			}
 			assertCode(t, err, code)
 			if store.downloads != 0 || repo.updateCalls != 0 {

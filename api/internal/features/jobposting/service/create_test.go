@@ -129,7 +129,10 @@ func TestCreateValidation(t *testing.T) {
 		{"salary range reversed", func(in *domain.CreateInput) {
 			in.SalaryMin, in.SalaryMax = ptr(int32(2000)), ptr(int32(1000))
 		}, apperror.CodeJobPostingSalaryOrder},
-		{"zero duration", func(in *domain.CreateInput) { in.InterviewDuration = ptr(int32(0)) }, apperror.CodeValidation},
+		{"zero duration", func(in *domain.CreateInput) { in.InterviewDuration = ptr(int32(0)) }, apperror.CodeJobPostingInterviewDuration},
+		{"duration exceeds the cap", func(in *domain.CreateInput) {
+			in.InterviewDuration = ptr(int32(domain.MaxInterviewDurationMinutes + 1))
+		}, apperror.CodeJobPostingInterviewDuration},
 		{"long location", func(in *domain.CreateInput) { in.Location = ptr(strings.Repeat("x", 201)) }, apperror.CodeValidation},
 		{"missing avatar", func(in *domain.CreateInput) { in.RequiredAvatarID = uuid.Nil }, apperror.CodeValidation},
 		{"missing voice", func(in *domain.CreateInput) { in.RequiredVoiceID = uuid.Nil }, apperror.CodeValidation},

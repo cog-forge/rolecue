@@ -142,6 +142,7 @@ export const NAME_MAX = 200;
 export const REQUIREMENTS_MAX = 100;
 export const REFINEMENT_NOTE_MAX = 2_000;
 const INT32_MAX = 2_147_483_647;
+export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 
 export const runeLength = (value: string) => Array.from(value).length;
 const trimmedLength = (value: string) => runeLength(value.trim());
@@ -159,7 +160,13 @@ const optionalDetail = (message: string) =>
 const isWholeAtLeast = (value: string, min: number) =>
   /^\d+$/.test(value) && Number(value) >= min;
 
-const optionalWhole = (message: string, min: number, maxMessage: string) =>
+const optionalWhole = (
+  message: string,
+  min: number,
+  max: number,
+  maxMessage: string,
+  existingValue?: number | null,
+) =>
   z
     .string()
     .trim()
@@ -167,9 +174,15 @@ const optionalWhole = (message: string, min: number, maxMessage: string) =>
       message,
       abort: true,
     })
-    .refine((value) => Number(value) <= INT32_MAX, maxMessage);
+    .refine(
+      (value) => Number(value) <= max || Number(value) === existingValue,
+      maxMessage,
+    );
 
-export const createPostingFormSchema = (t: PostingValidation) =>
+export const createPostingFormSchema = (
+  t: PostingValidation,
+  existingInterviewDuration?: number | null,
+) =>
   z
     .object({
       // document_id is a newly uploaded PDF ("" keeps the posting's current one); raw_text and
@@ -217,12 +230,14 @@ export const createPostingFormSchema = (t: PostingValidation) =>
       employment_type: optionalDetail(
         t("employmentTypeMax", { max: DETAIL_MAX }),
       ),
-      salary_min: optionalWhole(t("salaryMin"), 0, t("salaryLimit")),
-      salary_max: optionalWhole(t("salaryMax"), 0, t("salaryLimit")),
+      salary_min: optionalWhole(t("salaryMin"), 0, INT32_MAX, t("salaryLimit")),
+      salary_max: optionalWhole(t("salaryMax"), 0, INT32_MAX, t("salaryLimit")),
       interview_duration: optionalWhole(
         t("interviewDuration"),
         1,
-        t("interviewDuration"),
+        MAX_INTERVIEW_DURATION_MINUTES,
+        t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
+        existingInterviewDuration,
       ),
       required_avatar_id: z.string().min(1, t("avatarRequired")),
       required_voice_id: z.string().min(1, t("voiceRequired")),

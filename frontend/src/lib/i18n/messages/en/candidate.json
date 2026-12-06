@@ -280,7 +280,7 @@
         "level": "Level",
         "employmentType": "Employment type",
         "salary": "Salary",
-        "interviewLength": "Interview length",
+        "interviewLength": "Estimated interview length",
         "minutes": "{count} minutes"
       },
       "skillsHeading": "Skills",

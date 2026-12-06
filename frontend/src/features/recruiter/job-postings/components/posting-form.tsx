@@ -43,6 +43,7 @@ import {
 } from "../api/job-postings";
 import {
   levels,
+  MAX_INTERVIEW_DURATION_MINUTES,
   PDF_MAX_BYTES,
   createPostingFormSchema,
   requirementTargets,
@@ -91,7 +92,11 @@ export function PostingForm({
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const schema = useMemo(() => createPostingFormSchema(v), [v]);
+  const existingInterviewDuration = posting?.interview_duration;
+  const schema = useMemo(
+    () => createPostingFormSchema(v, existingInterviewDuration),
+    [v, existingInterviewDuration],
+  );
   const form = useForm<PostingValues>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -662,8 +667,13 @@ export function PostingForm({
         />
         <TextField
           id="posting-duration"
-          label={t("details.duration")}
-          placeholder={t("details.durationPlaceholder")}
+          label={t("details.interviewDuration")}
+          hint={t("details.durationRange", {
+            max: MAX_INTERVIEW_DURATION_MINUTES,
+          })}
+          placeholder={t("details.durationRange", {
+            max: MAX_INTERVIEW_DURATION_MINUTES,
+          })}
           inputMode="numeric"
           error={errors.interview_duration}
           disabled={busy}

@@ -91,6 +91,7 @@
     "METRIC_COVERAGE_INCOMPLETE": "Các câu hỏi của tin này chưa phủ hết các tiêu chí đánh giá. Hãy chỉnh độ phủ rồi thử lại.",
     "GRADING_CONFIG_INCOMPLETE": "Mỗi câu hỏi cần có barem và đáp án mong đợi trước.",
     "JOB_POSTING_REQUIREMENTS_LOCKED": "Các yêu cầu của tin tuyển dụng này đã bị khóa.",
+    "JOB_POSTING_INTERVIEW_DURATION": "Hãy nhập thời lượng phỏng vấn ước tính là số phút nguyên từ 1 đến 120.",
     "JOB_POSTING_SALARY_LIMIT": "Hãy nhập số không vượt quá 2.147.483.647.",
     "JOB_POSTING_SALARY_INVALID": "Hãy nhập mức lương là số nguyên từ 0 trở lên.",
     "JOB_POSTING_SALARY_ORDER": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
