@@ -16,6 +16,7 @@ func ProvideMarketplaceRepository(pool *pgxpool.Pool) *repository.Repository {
 func ProvideMarketplaceService(repo *repository.Repository, store storage.Store, settings bizsettings.Source) *service.Service {
 	svc := service.New(repo, store)
 	svc.SetSettingsSource(settings)
+	svc.SetModelPreviewSource(store)
 	return svc
 }
 

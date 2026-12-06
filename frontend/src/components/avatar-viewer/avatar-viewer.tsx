@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { Box, LoaderCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,9 @@ export type ModelAccess = {
   expiresAt: string;
 };
 
+export type AvatarModelSource =
+  ModelAccess | { kind: "listing-preview"; bytes: ArrayBuffer };
+
 const AvatarCanvas = dynamic(() => import("./avatar-canvas"), {
   ssr: false,
   loading: () => null,
@@ -35,12 +39,18 @@ const AvatarCanvas = dynamic(() => import("./avatar-canvas"), {
 
 const noSubscription = () => () => {};
 
-const messages = {
+const defaultCopy = {
   expired: "The preview link expired. Try again to get a fresh one.",
   network:
     "We couldn't download this avatar. Check your connection and try again.",
   invalid: "This avatar file couldn't be displayed.",
-} as const;
+  unsupported: "3D preview isn't available on this device or browser.",
+  stopped: "3D rendering stopped on this device.",
+  startup: "3D preview couldn't start on this device.",
+  loading: "Loading 3D preview…",
+  retry: "Try again",
+  reset: "Reset view",
+};
 
 /**
  * Reusable 3D VRM viewer: idle pose, orbit/zoom and reset, with a 2D fallback when WebGL or the model
@@ -63,12 +73,15 @@ export function AvatarViewer({
   backgroundSrc,
   environment,
   onEnvironmentStatusChange,
+  posterSrc,
+  previewCopy,
+  keyboardLabel,
 }: {
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
-  access: ModelAccess | null;
+  access: AvatarModelSource | null;
   label: string;
-  onAccessExpired: () => void;
+  onAccessExpired?: () => void;
   className?: string;
   /** Known absence of an asset; omit while a grant is still loading. */
   fallbackReason?: string;
@@ -82,7 +95,11 @@ export function AvatarViewer({
   /** A photographic 3D room around the interviewer (interview presentation). */
   environment?: EnvironmentScene;
   onEnvironmentStatusChange?: (status: EnvironmentStatus) => void;
+  posterSrc?: string;
+  previewCopy?: Partial<typeof defaultCopy>;
+  keyboardLabel?: string;
 }) {
+  const copy = { ...defaultCopy, ...previewCopy };
   const webgl = useSyncExternalStore(
     noSubscription,
     isWebGLAvailable,
@@ -114,7 +131,7 @@ export function AvatarViewer({
     ) {
       expiredOnce.current = true;
       setStatus({ state: "loading" });
-      requestAccess.current();
+      requestAccess.current?.();
       return;
     }
     if (next.state === "ready") expiredOnce.current = false;
@@ -172,16 +189,28 @@ export function AvatarViewer({
     expiredOnce.current = false;
     setStatus({ state: "loading" });
     if (status.state === "error" && status.kind === "expired")
-      requestAccess.current();
+      requestAccess.current?.();
     else setAttempt((value) => value + 1);
   };
 
+  const poster = posterSrc && (
+    <Image
+      src={posterSrc}
+      alt=""
+      fill
+      unoptimized
+      sizes="(min-width: 768px) 560px, 100vw"
+      className="object-contain px-6 pt-6 pb-28"
+    />
+  );
   const fallback = (reason: string, canRetry: boolean) => (
     <FallbackCard
       label={label}
       reason={reason}
       onRetry={canRetry ? retry : undefined}
       immersive={immersive}
+      poster={poster}
+      retryLabel={copy.retry}
     />
   );
 
@@ -211,22 +240,23 @@ export function AvatarViewer({
       {!access && fallbackReason ? (
         fallback(fallbackReason, false)
       ) : webgl === false ? (
-        fallback("3D preview isn't available on this device or browser.", false)
+        fallback(copy.unsupported, false)
       ) : status.state === "fallback" ? (
-        fallback("3D rendering stopped on this device.", true)
+        fallback(copy.stopped, true)
       ) : status.state === "error" ? (
-        fallback(messages[status.kind], true)
+        fallback(copy[status.kind], true)
       ) : (
         <>
           {webgl && access && (
             <ViewerBoundary
               key={attempt}
-              fallback={fallback(
-                "3D preview couldn't start on this device.",
-                true,
-              )}
+              fallback={fallback(copy.startup, true)}
             >
-              <div role="img" aria-label={label} className="absolute inset-0">
+              <div
+                role={keyboardLabel ? undefined : "img"}
+                aria-label={keyboardLabel ? undefined : label}
+                className="absolute inset-0 [&_canvas:focus-visible]:outline-2 [&_canvas:focus-visible]:-outline-offset-4 [&_canvas:focus-visible]:outline-ring"
+              >
                 <AvatarCanvas
                   performance={performance}
                   onDirectorReady={onDirectorReady}
@@ -238,6 +268,7 @@ export function AvatarViewer({
                   onStatus={handleStatus}
                   environment={sceneEnabled ? environment : undefined}
                   onEnvironmentStatus={handleEnvironmentStatus}
+                  keyboardLabel={keyboardLabel}
                 />
               </div>
             </ViewerBoundary>
@@ -246,19 +277,29 @@ export function AvatarViewer({
             <div
               role="status"
               className={cn(
-                "absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm",
+                "absolute inset-0 flex items-center text-sm",
                 immersive
-                  ? "pointer-events-none bg-black/10 text-white drop-shadow-lg"
-                  : "bg-background/90 text-muted-foreground",
+                  ? "pointer-events-none justify-center bg-black/10 text-white drop-shadow-lg"
+                  : poster
+                    ? "justify-center p-3 text-muted-foreground"
+                    : "justify-center bg-background/90 text-muted-foreground",
               )}
             >
-              <LoaderCircle
-                aria-hidden
-                className="size-5 animate-spin motion-reduce:animate-none"
-              />
-              {immersive
-                ? "Preparing your interviewer…"
-                : "Loading 3D preview…"}
+              {poster}
+              <div
+                className={cn(
+                  "relative flex items-center gap-3",
+                  poster
+                    ? "self-end rounded-lg bg-background/95 px-4 py-3"
+                    : "flex-col",
+                )}
+              >
+                <LoaderCircle
+                  aria-hidden
+                  className="size-5 animate-spin motion-reduce:animate-none"
+                />
+                {immersive ? "Preparing your interviewer…" : copy.loading}
+              </div>
             </div>
           )}
           {status.state === "ready" && !immersive && (
@@ -268,7 +309,7 @@ export function AvatarViewer({
               className="absolute right-3 bottom-3 h-11"
               onClick={() => setResetSignal((value) => value + 1)}
             >
-              <RotateCcw aria-hidden /> Reset view
+              <RotateCcw aria-hidden /> {copy.reset}
             </Button>
           )}
         </>
@@ -282,11 +323,15 @@ function FallbackCard({
   reason,
   onRetry,
   immersive = false,
+  poster,
+  retryLabel,
 }: {
   label: string;
   reason: string;
   onRetry?: () => void;
   immersive?: boolean;
+  poster?: ReactNode;
+  retryLabel: string;
 }) {
   return (
     <div
@@ -295,36 +340,46 @@ function FallbackCard({
         "absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center",
         immersive
           ? "bg-black/25 text-white max-lg:gap-2 max-lg:p-3"
-          : "bg-background/90",
+          : poster
+            ? "justify-end"
+            : "bg-background/90",
       )}
     >
-      <span
-        aria-hidden
+      {poster}
+      {!poster && (
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-14 items-center justify-center rounded-2xl border",
+            immersive
+              ? "border-white/20 bg-black/20 backdrop-blur-xl"
+              : "bg-card",
+          )}
+        >
+          {immersive ? (
+            <span
+              aria-hidden
+              className="flex h-8 items-center gap-1 motion-safe:animate-pulse"
+            >
+              {[8, 16, 26, 16, 8].map((height, index) => (
+                <span
+                  key={index}
+                  className="w-1 rounded-full bg-current"
+                  style={{ height }}
+                />
+              ))}
+            </span>
+          ) : (
+            <Box className="size-6 text-muted-foreground" strokeWidth={1.5} />
+          )}
+        </span>
+      )}
+      <div
         className={cn(
-          "flex size-14 items-center justify-center rounded-2xl border",
-          immersive
-            ? "border-white/20 bg-black/20 backdrop-blur-xl"
-            : "bg-card",
+          "relative space-y-1",
+          poster && "rounded-lg bg-background/95 px-4 py-2",
         )}
       >
-        {immersive ? (
-          <span
-            aria-hidden
-            className="flex h-8 items-center gap-1 motion-safe:animate-pulse"
-          >
-            {[8, 16, 26, 16, 8].map((height, index) => (
-              <span
-                key={index}
-                className="w-1 rounded-full bg-current"
-                style={{ height }}
-              />
-            ))}
-          </span>
-        ) : (
-          <Box className="size-6 text-muted-foreground" strokeWidth={1.5} />
-        )}
-      </span>
-      <div className="space-y-1">
         <p className="text-sm font-medium [overflow-wrap:anywhere]">{label}</p>
         <p
           className={cn(
@@ -340,13 +395,13 @@ function FallbackCard({
           type="button"
           variant="outline"
           className={cn(
-            "h-11",
+            "relative h-11",
             immersive &&
               "border-white/20 bg-black/30 text-white hover:bg-black/50 hover:text-white",
           )}
           onClick={onRetry}
         >
-          Try again
+          {retryLabel}
         </Button>
       )}
     </div>

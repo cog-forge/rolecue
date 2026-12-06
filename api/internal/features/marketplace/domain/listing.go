@@ -141,6 +141,7 @@ type Listing struct {
 type CatalogItem struct {
 	ID                 uuid.UUID
 	AssetID            uuid.UUID
+	ModelPath          string `json:"-"`
 	Title              string
 	Description        *string
 	DefaultPersonality string

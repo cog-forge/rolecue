@@ -252,5 +252,7 @@ func (r *Repository) CatalogItem(ctx context.Context, caller, id uuid.UUID) (dom
 	if err != nil {
 		return domain.CatalogItem{}, false, persistenceError(err)
 	}
-	return catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned), true, nil
+	item := catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned)
+	item.ModelPath = x.ModelPath
+	return item, true, nil
 }
