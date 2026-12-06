@@ -107,6 +107,61 @@ test("insufficient balance opens the existing top-up flow", async ({
   await expect(page.getByRole("dialog").last()).toContainText("Starter");
   expect(calls.writes).toHaveLength(0);
 });
+for (const role of ["candidate", "recruiter"] as const) {
+  test(`${role} can verify a PayOS top-up after returning to the listing`, async ({
+    page,
+  }) => {
+    const orderCode = 123456789012;
+    const calls = await mockMarketplace(page, {
+      role,
+      balance: 5,
+      topUpOrderCode: orderCode,
+    });
+    const listingPath = `/marketplace/${listingId}`;
+    await page.route("https://pay.payos.vn/marketplace-topup", (route) => {
+      const checkout = calls.writes.find(
+        ({ path }) => path === "/wallet/deposit/checkout",
+      );
+      const returnUrl = new URL(String(checkout?.body.return_url));
+      returnUrl.searchParams.set("status", "PAID");
+      returnUrl.searchParams.set("orderCode", String(orderCode));
+      return route.fulfill({
+        status: 302,
+        headers: { location: returnUrl.toString() },
+      });
+    });
+
+    await page.goto(listingPath);
+    await page.getByRole("button", { name: "Buy for 20 coins" }).click();
+    await page.getByRole("button", { name: "Add coins", exact: true }).click();
+    await page.getByRole("button", { name: "Buy Starter with PayOS" }).click();
+
+    await expect(page).toHaveURL(
+      `http://127.0.0.1:3100${listingPath}?status=PAID&orderCode=${orderCode}`,
+    );
+    await expect(
+      page.getByText("Payment Pending", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Payment Completed Successfully")).toHaveCount(
+      0,
+    );
+    await page.getByRole("button", { name: "Check again" }).click();
+    await expect(
+      page.getByText("Payment Completed Successfully"),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Buy for 20 coins" }).click();
+    await expect(page.getByText("105 coins", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Confirm purchase · 20 coins" }),
+    ).toBeEnabled();
+    expect(calls.writes.map(({ path }) => path)).toEqual([
+      "/wallet/deposit/checkout",
+      "/wallet/deposit/sync",
+      "/wallet/deposit/sync",
+    ]);
+  });
+}
 for (const owned of [true, false])
   test(`owned=${owned} and own listings have no buy button`, async ({
     page,

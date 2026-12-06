@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, Check, Search, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,11 @@ import {
 } from "@/components/ui/select";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { syncDepositStatus, walletKeys } from "@/features/billing/api/wallet";
+import {
+  PaymentStatusBanner,
+  type PaymentReturnEvent,
+} from "@/features/billing/components/payment-status-banner";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   getCatalog,
@@ -215,14 +220,33 @@ function CatalogCard({ item }: { item: CatalogItem }) {
 }
 export function CatalogDetailScreen({ id }: { id: string }) {
   const user = useSessionUser();
+  const cache = useQueryClient();
   const listing = useQuery({
     queryKey: marketplaceKeys.detail(user.id, id),
     queryFn: ({ signal }) => getCatalogItem(id, signal),
     retry: false,
   });
+  const paymentVerification = useMutation({
+    mutationFn: syncDepositStatus,
+    onSettled: () => {
+      void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
+    },
+  });
+  const { mutate: verifyPayment } = paymentVerification;
+  const handlePaymentReturn = useCallback(
+    ({ orderCode }: PaymentReturnEvent) => verifyPayment(orderCode),
+    [verifyPayment],
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <MarketplaceBack />
+      <Suspense fallback={null}>
+        <PaymentStatusBanner
+          onPaymentReturn={handlePaymentReturn}
+          verification={paymentVerification}
+        />
+      </Suspense>
       {listing.isPending ? (
         <MarketplaceLoading />
       ) : listing.isError ? (
