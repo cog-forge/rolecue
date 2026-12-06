@@ -507,7 +507,9 @@ for (const width of [1440, 390])
     await editor.getByRole("button", { name: "View in rubric group" }).click();
     const row = page.locator(`#question-${newId}`);
     await expect(row).toBeFocused();
-    await expect(row).toHaveAttribute("data-highlighted", "true");
+    await expect(
+      row.getByText("Question you just worked on", { exact: true }),
+    ).toHaveCount(0);
     await expect(
       page
         .getByRole("region", { name: "Mechanism rubric" })
