@@ -91,3 +91,65 @@ func TestFollowUpDecisionEnvironmentBinding(t *testing.T) {
 		t.Fatal("decision route changed the chat route")
 	}
 }
+
+func TestHiringDecisionIsOffWithoutAProviderAndHasItsOwnDefaults(t *testing.T) {
+	if (AIConfig{}).HiringDecisionRoute().Provider != "" {
+		t.Fatal("hiring decision enabled by default")
+	}
+	r := AIConfig{HiringDecision: DecisionRoute{Provider: "clef"}}.HiringDecisionRoute()
+	if r.Model != "clef" || r.Threshold != 0.5 || r.Timeout != 8*time.Second {
+		t.Fatalf("defaults: %+v", r)
+	}
+	// The follow-up route keeps its own defaults.
+	if f := (AIConfig{FollowUpDecision: DecisionRoute{Provider: "clef"}}).FollowUpDecisionRoute(); f.Model != "clef-flash" || f.Timeout != 2*time.Second {
+		t.Fatalf("follow-up defaults changed: %+v", f)
+	}
+}
+
+func TestHiringDecisionValidation(t *testing.T) {
+	valid := AIConfig{CloudflareAccountID: fakeAccount, CloudflareAPIToken: "fake-token", HiringDecision: DecisionRoute{Provider: "clef"}}
+	if err := (&Config{AI: valid}).validateAI(); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]func(*AIConfig){
+		"unknown provider": func(a *AIConfig) { a.HiringDecision.Provider = "jev" },
+		"unknown model":    func(a *AIConfig) { a.HiringDecision.Model = "clef-pro" },
+		"threshold high":   func(a *AIConfig) { a.HiringDecision.Threshold = 1 },
+		"timeout too long": func(a *AIConfig) { a.HiringDecision.Timeout = 16 * time.Second },
+		"no account":       func(a *AIConfig) { a.CloudflareAccountID = "" },
+		"no token":         func(a *AIConfig) { a.CloudflareAPIToken = " " },
+	}
+	for name, mutate := range cases {
+		ai := valid
+		mutate(&ai)
+		err := (&Config{AI: ai}).validateAI()
+		if err == nil || !strings.Contains(err.Error(), "hiring_decision") {
+			t.Fatalf("%s: err = %v, want a hiring_decision error", name, err)
+		}
+	}
+	// A timeout the follow-up route would refuse is fine here: a Recruiter waits for this one on purpose.
+	long := valid
+	long.HiringDecision.Timeout = 10 * time.Second
+	if err := (&Config{AI: long}).validateAI(); err != nil {
+		t.Fatalf("10s hiring timeout refused: %v", err)
+	}
+}
+
+func TestHiringDecisionEnvironmentBinding(t *testing.T) {
+	t.Setenv("AI_HIRING_DECISION_PROVIDER", "clef")
+	t.Setenv("AI_HIRING_DECISION_MODEL", "clef-flash")
+	t.Setenv("AI_HIRING_DECISION_THRESHOLD", "0.65")
+	t.Setenv("AI_HIRING_DECISION_TIMEOUT", "10s")
+	v := viper.New()
+	if err := bindAI(v); err != nil {
+		t.Fatal(err)
+	}
+	var c Config
+	if err := v.Unmarshal(&c); err != nil {
+		t.Fatal(err)
+	}
+	r := c.AI.HiringDecisionRoute()
+	if r.Provider != "clef" || r.Model != "clef-flash" || r.Threshold != 0.65 || r.Timeout != 10*time.Second {
+		t.Fatalf("env not loaded: %+v", r)
+	}
+}

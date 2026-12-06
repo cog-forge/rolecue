@@ -49,6 +49,10 @@ type AIConfig struct {
 	// FollowUpDecision puts a decision model in front of the follow-up chat route: it decides whether a
 	// follow-up is asked, and the chat route only words it. Empty provider keeps the chat route deciding.
 	FollowUpDecision DecisionRoute `mapstructure:"follow_up_decision"`
+	// HiringDecision is the decision model behind the Recruiter's "Decide with AI" button: it says whether to
+	// hire an interviewed Candidate, and the evaluation chat route writes the reasons. Empty provider turns the
+	// feature off.
+	HiringDecision DecisionRoute `mapstructure:"hiring_decision"`
 	// BankCheck holds the quality checks of a generated question bank (KAN-384).
 	BankCheck BankCheckConfig `mapstructure:"question_bank_check"`
 }
@@ -69,6 +73,11 @@ const (
 	defaultDecisionThreshold = 0.5
 	defaultDecisionTimeout   = 2 * time.Second
 	maxDecisionTimeout       = 5 * time.Second
+	// The hiring decision reads a whole evaluation, not one answer, and a Recruiter waits for it on purpose,
+	// so it has its own defaults: the stronger model and a longer timeout.
+	defaultHiringDecisionModel   = "clef"
+	defaultHiringDecisionTimeout = 8 * time.Second
+	maxHiringDecisionTimeout     = 15 * time.Second
 )
 
 var cloudflareAccountID = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -79,6 +88,11 @@ var awsRegion = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]$`)
 // FollowUpDecisionRoute returns the follow-up decision route with defaults filled in. Provider "" means off.
 func (c AIConfig) FollowUpDecisionRoute() DecisionRoute {
 	return c.FollowUpDecision.withDefaults(defaultDecisionModel, defaultDecisionThreshold, defaultDecisionTimeout)
+}
+
+// HiringDecisionRoute returns the hiring decision route with defaults filled in. Provider "" means off.
+func (c AIConfig) HiringDecisionRoute() DecisionRoute {
+	return c.HiringDecision.withDefaults(defaultHiringDecisionModel, defaultDecisionThreshold, defaultHiringDecisionTimeout)
 }
 
 // withDefaults fills the zero fields of an enabled decision route. Provider "" means off.
@@ -125,15 +139,22 @@ func (c AIConfig) HasCloudflareCredentials() bool {
 }
 
 func (c AIConfig) validateDecision() error {
-	r := c.FollowUpDecisionRoute()
-	if err := r.validate("follow_up_decision", maxDecisionTimeout); err != nil || r.Provider == "" {
+	if err := c.validateDecisionRoute("follow_up_decision", c.FollowUpDecisionRoute(), maxDecisionTimeout); err != nil {
+		return err
+	}
+	return c.validateDecisionRoute("hiring_decision", c.HiringDecisionRoute(), maxHiringDecisionTimeout)
+}
+
+// validateDecisionRoute checks one decision route and, when it is on, the Cloudflare credentials it needs.
+func (c AIConfig) validateDecisionRoute(name string, r DecisionRoute, maxTimeout time.Duration) error {
+	if err := r.validate(name, maxTimeout); err != nil || r.Provider == "" {
 		return err
 	}
 	if !cloudflareAccountID.MatchString(c.CloudflareAccountID) {
-		return fmt.Errorf("ai.follow_up_decision: CLOUDFLARE_ACCOUNT_ID must be a 32-character hex account ID")
+		return fmt.Errorf("ai.%s: CLOUDFLARE_ACCOUNT_ID must be a 32-character hex account ID", name)
 	}
 	if !c.HasCloudflareCredentials() {
-		return fmt.Errorf("ai.follow_up_decision: CLOUDFLARE_AI_API_TOKEN is required and must be one token")
+		return fmt.Errorf("ai.%s: CLOUDFLARE_AI_API_TOKEN is required and must be one token", name)
 	}
 	return nil
 }
@@ -273,10 +294,12 @@ func bindAI(v *viper.Viper) error {
 			return err
 		}
 	}
-	for _, field := range []string{"provider", "model", "threshold", "timeout"} {
-		key := "ai.follow_up_decision." + field
-		if err := v.BindEnv(key, strings.ToUpper(strings.ReplaceAll(key, ".", "_"))); err != nil {
-			return err
+	for _, route := range []string{"follow_up_decision", "hiring_decision"} {
+		for _, field := range []string{"provider", "model", "threshold", "timeout"} {
+			key := "ai." + route + "." + field
+			if err := v.BindEnv(key, strings.ToUpper(strings.ReplaceAll(key, ".", "_"))); err != nil {
+				return err
+			}
 		}
 	}
 	if err := bindBankCheck(v); err != nil {

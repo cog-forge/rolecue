@@ -15,6 +15,11 @@ Off by default. The System Handler runs two extra jobs when `RETENTION_ENABLED=t
 
 Recording retention (90 days after the final decision) is unchanged and not configurable.
 
+AI hiring advice (`application_ai_advice`, migration 000040) is derived from the interview evaluation when a
+Recruiter asks for it. It holds a verdict, a probability and short reasons, no transcript, and it is deleted with the
+Application. The Candidate never sees it, and the models receive scores and evaluator feedback only, never a name,
+e-mail or CV.
+
 Both passes are idempotent and take at most 100 items per run. The object is deleted first and the database pointer
 is cleared only afterwards, so a storage failure keeps the pointer and the next run retries (a missing object counts as
 deleted). Logs carry counts only, never keys or ids.

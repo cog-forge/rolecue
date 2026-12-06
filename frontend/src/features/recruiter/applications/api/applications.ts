@@ -3,6 +3,10 @@ import {
   applicationDetailEnvelopeSchema,
   screeningEnvelopeSchema,
 } from "../schemas/application-detail-schema";
+import {
+  hiringAdviceEnvelopeSchema,
+  hiringAdviceStateEnvelopeSchema,
+} from "../schemas/hiring-advice-schema";
 import { postingPageEnvelopeSchema } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
 import { applicationPageEnvelopeSchema } from "../schemas/application-schema";
 import {
@@ -43,6 +47,13 @@ export const applicationKeys = {
     [
       ...applicationKeys.all(userId),
       "transcript",
+      postingId,
+      applicationId,
+    ] as const,
+  advice: (userId: string, postingId: string, applicationId: string) =>
+    [
+      ...applicationKeys.all(userId),
+      "advice",
       postingId,
       applicationId,
     ] as const,
@@ -171,4 +182,33 @@ export async function decideApplication(
     body,
   );
   return applicationDetailEnvelopeSchema.parse(response.data).data;
+}
+
+// Whether AI hiring advice is on, and the advice already stored for the Application. Reading never calls a
+// model and never spends AI usage.
+export async function getHiringAdvice(
+  postingId: string,
+  applicationId: string,
+  signal?: AbortSignal,
+) {
+  const response = await apiClient.get<unknown>(
+    `${applicationPath(postingId, applicationId)}/ai-advice`,
+    { signal },
+  );
+  return hiringAdviceStateEnvelopeSchema.parse(response.data).data;
+}
+
+// Asks the models for advice. Only the Recruiter's click calls this: it runs a decision model and a chat model
+// and spends one unit of the daily AI usage. A second call returns the stored advice.
+export async function requestHiringAdvice(
+  postingId: string,
+  applicationId: string,
+) {
+  const response = await apiClient.post<unknown>(
+    `${applicationPath(postingId, applicationId)}/ai-advice`,
+    {},
+    // The decision model and the writer can take a while, longer than the default request timeout.
+    { timeout: 60_000 },
+  );
+  return hiringAdviceEnvelopeSchema.parse(response.data).data;
 }

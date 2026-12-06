@@ -325,6 +325,12 @@ describe("ApplicationDetail", () => {
     expect(
       screen.getByRole("button", { name: "Reject application" }),
     ).toBeDisabled();
-    expect(mocks.get).toHaveBeenCalledTimes(1);
+    // Mounting reads the detail and the stored AI-advice state, and nothing else: no evidence, no report and no
+    // model call until the Recruiter asks for them.
+    const detailPath = `/job-postings/${postingId}/applications/${applicationId}`;
+    expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
+      detailPath,
+      `${detailPath}/ai-advice`,
+    ]);
   });
 });

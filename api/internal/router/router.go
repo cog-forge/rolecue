@@ -40,6 +40,7 @@ type Router struct {
 	adminInterviewsHandler   *handler.AdminInterviewsHandler
 	adminOverviewHandler     *handler.AdminOverviewHandler
 	recruiterOverviewHandler *handler.RecruiterOverviewHandler
+	hiringAdviceHandler      *handler.HiringAdviceHandler
 	interviewHandlers        *handler.InterviewHandlers
 	llmBudget                llmbudget.Guard
 	// roadmapHandler is set with WithRoadmapHandler (KAN-352). Without it the Roadmap read routes are not registered.
@@ -75,6 +76,12 @@ func (r *Router) WithInterviewSetupHandler(h *handler.InterviewSetupHandler) *Ro
 // WithMarketplaceHandler adds the Avatar Marketplace seller, admin and catalog routes.
 func (r *Router) WithMarketplaceHandler(h *handler.MarketplaceHandler) *Router {
 	r.marketplaceHandler = h
+	return r
+}
+
+// WithHiringAdviceHandler adds the Recruiter's on-demand AI hiring advice routes.
+func (r *Router) WithHiringAdviceHandler(h *handler.HiringAdviceHandler) *Router {
+	r.hiringAdviceHandler = h
 	return r
 }
 
@@ -288,6 +295,12 @@ func (r *Router) Setup() *gin.Engine {
 	// The final decision and the recruiter evidence reads answer a non-owner with 404 from the
 	// service, so they carry no RequireRole: a role middleware would turn that into a 403.
 	jobPostings.POST("/:id/applications/:applicationId/decision", r.applicationHandler.Decide)
+	// AI hiring advice, on the Recruiter's request only. Like the decision it answers a non-owner with 404 from
+	// the service. Asking runs two models, so it shares the LLM rate limit.
+	if r.hiringAdviceHandler != nil {
+		jobPostings.GET("/:id/applications/:applicationId/ai-advice", r.hiringAdviceHandler.Get)
+		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llm, r.hiringAdviceHandler.Generate)...)
+	}
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
 

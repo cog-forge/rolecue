@@ -542,7 +542,7 @@
     "final": {
       "heading": "Quyết định cuối cùng",
       "lockedTitle": "Chưa thể đưa ra quyết định cuối cùng",
-      "lockedOpensAt": "Quyết định sẽ mở vào {date}, sau khi hạn phỏng vấn của tin tuyển dụng này đã qua.",
+      "lockedOpensAt": "Quyết định sẽ mở vào {date}, sau khi hạn phỏng vấn của tin tuyển dụng này đã qua, hoặc sớm hơn khi đã đóng nhận hồ sơ và mọi buổi phỏng vấn đều đã xong.",
       "lockedNoDate": "Chưa thể đưa ra quyết định cho đơn ứng tuyển này.",
       "approve": "Duyệt đơn ứng tuyển",
       "reject": "Từ chối đơn ứng tuyển",
@@ -553,6 +553,25 @@
       "rejectTitle": "Từ chối đơn ứng tuyển này?",
       "approveFailed": "Không thể duyệt đơn ứng tuyển này. Hãy thử lại.",
       "rejectFailed": "Không thể từ chối đơn ứng tuyển này. Hãy thử lại."
+    },
+    "advice": {
+      "heading": "Gợi ý tuyển dụng từ AI",
+      "intro": "Nhờ AI đưa ra gợi ý tuyển dụng dựa trên kết quả đánh giá buổi phỏng vấn này. Đây chỉ là gợi ý; quyết định cuối cùng là của bạn.",
+      "button": "Quyết định cùng AI",
+      "asking": "Đang hỏi AI…",
+      "notReady": "Chỉ dùng được khi buổi phỏng vấn đã có kết quả đánh giá hoàn tất kèm điểm.",
+      "privacy": "Gửi điểm phỏng vấn và nhận xét của người đánh giá tới dịch vụ AI. Không gửi tên, email hay CV.",
+      "failed": "Không thể lấy gợi ý từ AI. Hãy thử lại.",
+      "verdict": {
+        "hire": "AI gợi ý: nên tuyển",
+        "no_hire": "AI gợi ý: không nên tuyển"
+      },
+      "confidence": "Xác suất nên tuyển {percent}%",
+      "strengths": "Điểm mạnh",
+      "concerns": "Điểm cần lưu ý",
+      "fromScores": "Phần viết lý do của AI không khả dụng, nên các lý do này chỉ được đọc từ điểm số.",
+      "disclaimer": "Do AI tạo từ điểm phỏng vấn. Có thể sai và chỉ là gợi ý; quyết định cuối cùng là của bạn.",
+      "generated": "Tạo lúc {date}."
     },
     "interview": {
       "heading": "Phỏng vấn",
