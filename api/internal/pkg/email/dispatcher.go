@@ -105,18 +105,27 @@ func NewDispatcher(s Sender, o DispatcherOptions) *Dispatcher {
 // warning is logged, because a stuck provider must not stall the request that triggered the email. After
 // Close it does nothing.
 func (d *Dispatcher) Dispatch(label string, msg Message) {
+	d.TryDispatch(label, msg)
+}
+
+// TryDispatch is Dispatch that says whether the queue took the message. A caller that cannot afford to lose
+// it (a one-shot reminder whose claim must be given back) uses the answer; false means the queue was full or
+// closed and the message was dropped.
+func (d *Dispatcher) TryDispatch(label string, msg Message) bool {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed {
-		return
+		return false
 	}
 	if msg.ID == "" {
 		msg.ID = newMessageID()
 	}
 	select {
 	case d.queue <- job{label: label, msg: msg}:
+		return true
 	default:
 		d.log.Warn("email queue full, dropped", logger.String("label", label))
+		return false
 	}
 }
 

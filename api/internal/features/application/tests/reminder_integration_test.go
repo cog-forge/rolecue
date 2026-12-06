@@ -130,3 +130,33 @@ func TestAPostingThatDoesNotCloseIsNotRecorded(t *testing.T) {
 		t.Fatalf("close log = %+v, want nothing", got)
 	}
 }
+
+// An Application whose reminder the mail queue could not take is given back, and the next claim returns it.
+func TestReleasedReminderIsClaimedAgain(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	repo := repository.NewRepository(pool)
+	postingID := s.posting(s.user("recruiter"), "open", nil)
+	now := time.Now().UTC().Truncate(time.Second)
+	due := s.application(postingID, s.user("candidate"))
+	s.eligible(due, now.Add(2*time.Hour))
+
+	first, err := repo.ClaimInterviewReminders(ctx, now, 6*time.Hour)
+	if err != nil || !idIn(first, due) {
+		t.Fatalf("first claim = %v, %v; want the Application", first, err)
+	}
+	if again, err := repo.ClaimInterviewReminders(ctx, now, 6*time.Hour); err != nil || idIn(again, due) {
+		t.Fatalf("a claimed Application came back: %v, %v", again, err)
+	}
+
+	if err := repo.ReleaseInterviewReminders(ctx, []uuid.UUID{due}); err != nil {
+		t.Fatal(err)
+	}
+	retried, err := repo.ClaimInterviewReminders(ctx, now.Add(time.Minute), 6*time.Hour)
+	if err != nil || !idIn(retried, due) {
+		t.Fatalf("claim after release = %v, %v; want the Application again", retried, err)
+	}
+	if err := repo.ReleaseInterviewReminders(ctx, nil); err != nil {
+		t.Fatalf("releasing nothing = %v, want nil", err)
+	}
+}

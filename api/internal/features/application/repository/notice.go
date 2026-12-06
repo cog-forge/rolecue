@@ -62,3 +62,15 @@ func (r *Repository) ClaimInterviewReminders(ctx context.Context, now time.Time,
 	}
 	return ids, nil
 }
+
+// ReleaseInterviewReminders clears the reminder mark of the given Applications, so the next
+// ClaimInterviewReminders returns them again. An empty list does nothing.
+func (r *Repository) ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	if err := r.queries.ReleaseInterviewReminders(ctx, ids); err != nil {
+		return internal(err)
+	}
+	return nil
+}

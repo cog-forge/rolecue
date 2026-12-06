@@ -667,6 +667,19 @@ func (q *Queries) RejectPendingApplications(ctx context.Context, arg RejectPendi
 	return items, nil
 }
 
+const releaseInterviewReminders = `-- name: ReleaseInterviewReminders :exec
+UPDATE public.applications
+SET interview_reminder_sent_at = NULL
+WHERE id = ANY($1::uuid[])
+`
+
+// Gives claimed Applications back, so the next pass reminds them. The service calls it for the Applications
+// whose reminder the mail queue could not take.
+func (q *Queries) ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, releaseInterviewReminders, ids)
+	return err
+}
+
 const setApplicationDecision = `-- name: SetApplicationDecision :execrows
 UPDATE public.applications
 SET status = $1::text::public.application_status,

@@ -137,7 +137,7 @@ func noticeContextFor(app uuid.UUID, candidateEmail string, deadline *time.Time)
 	return domain.NoticeContext{
 		ApplicationID: app, JobPostingID: postingID, PostingTitle: "Backend Engineer",
 		CandidateName: "Ada Lovelace", CandidateEmail: candidateEmail, RecruiterEmail: "owner@example.test",
-		InterviewDeadline: deadline,
+		InterviewDeadline: deadline, Status: domain.StatusInterviewEligible,
 	}
 }
 

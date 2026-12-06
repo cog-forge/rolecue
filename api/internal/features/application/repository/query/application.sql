@@ -216,3 +216,10 @@ WHERE a.id IN (
     FOR UPDATE SKIP LOCKED
 )
 RETURNING a.id;
+
+-- Gives claimed Applications back, so the next pass reminds them. The service calls it for the Applications
+-- whose reminder the mail queue could not take.
+-- name: ReleaseInterviewReminders :exec
+UPDATE public.applications
+SET interview_reminder_sent_at = NULL
+WHERE id = ANY(@ids::uuid[]);

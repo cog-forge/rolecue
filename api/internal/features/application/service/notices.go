@@ -243,6 +243,22 @@ func (s *Service) notifyClosed(ctx context.Context, closed []domain.ClosedPostin
 // ReminderRepository is the claim of the Applications to remind. The Repository implementation provides it.
 type ReminderRepository interface {
 	ClaimInterviewReminders(ctx context.Context, now time.Time, lead time.Duration) ([]uuid.UUID, error)
+	// ReleaseInterviewReminders gives claimed Applications back for a retry.
+	ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID) error
+}
+
+// TryDispatcher is the optional part of a MailDispatcher that says whether the queue took a message. The email
+// Dispatcher provides it. A dispatcher without it is taken to accept everything.
+type TryDispatcher interface {
+	TryDispatch(label string, msg email.Message) bool
+}
+
+func (n *notices) tryDispatch(label string, msg email.Message) bool {
+	if d, ok := n.dispatcher.(TryDispatcher); ok {
+		return d.TryDispatch(label, msg)
+	}
+	n.dispatcher.Dispatch(label, msg)
+	return true
 }
 
 // SendInterviewReminders reminds each Candidate whose interview deadline is within lead of now, once, and
@@ -260,6 +276,63 @@ func (s *Service) SendInterviewReminders(ctx context.Context, now time.Time, lea
 	if err != nil {
 		return 0, err
 	}
-	s.notify(ctx, noticeInterviewReminder, ids...)
-	return len(ids), nil
+	return s.deliverReminders(ctx, repository, now, ids), nil
+}
+
+// deliverReminders mails the claimed Applications and returns how many mails the queue took. The claim already
+// marked them as reminded, so what could not be mailed for a reason that may pass (the queue was full, the
+// lookup failed) is given back and the next pass tries again. An Application that is no longer waiting for its
+// interview, or whose deadline has passed, is dropped: reminding it would be wrong, and it stays marked. It
+// never panics.
+func (s *Service) deliverReminders(ctx context.Context, repository ReminderRepository, now time.Time, ids []uuid.UUID) (queued int) {
+	if len(ids) == 0 {
+		return 0
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			logger.FromContext(ctx).Warn("application notice panicked",
+				logger.Op("application.deliver_reminders"), logger.Any("panic", r))
+		}
+	}()
+	release := func(ids []uuid.UUID) {
+		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+		defer cancel()
+		if err := repository.ReleaseInterviewReminders(releaseCtx, ids); err != nil {
+			logger.FromContext(ctx).Warn("interview reminders could not be given back",
+				logger.Op("application.deliver_reminders"), logger.Int("count", len(ids)), logger.Cause(err))
+		}
+	}
+	lookups, ok := s.repository.(NoticeRepository)
+	if !ok {
+		release(ids)
+		return 0
+	}
+	lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+	defer cancel()
+	contexts, err := lookups.NoticeContexts(lookupCtx, ids)
+	if err != nil {
+		logger.FromContext(ctx).Warn("application notice lookup failed",
+			logger.Op("application.deliver_reminders"), logger.String("event", string(noticeInterviewReminder)), logger.Cause(err))
+		release(ids)
+		return 0
+	}
+	var refused []uuid.UUID
+	for _, nc := range contexts {
+		if nc.Status != domain.StatusInterviewEligible || nc.InterviewDeadline == nil || !nc.InterviewDeadline.After(now) {
+			continue
+		}
+		msg, ok := s.notices.message(noticeInterviewReminder, nc)
+		if !ok {
+			continue
+		}
+		if s.notices.tryDispatch("application:"+nc.ApplicationID.String()+":"+string(noticeInterviewReminder), msg) {
+			queued++
+		} else {
+			refused = append(refused, nc.ApplicationID)
+		}
+	}
+	if len(refused) > 0 {
+		release(refused)
+	}
+	return queued
 }

@@ -170,7 +170,14 @@ func (s *Service) notifyPurchase(ctx context.Context, buyer, listingID uuid.UUID
 			logger.FromContext(ctx).Warn("marketplace notice panicked", logger.Op("marketplace.notify_purchase"), logger.Any("panic", r))
 		}
 	}()
-	listing, ok, err := s.repo.Get(context.WithoutCancel(ctx), listingID)
+	// The coins are already taken: look nothing up when no purchase mail is configured, and bound the one read
+	// the mails need so the purchase response never waits on a slow database.
+	if s.notices.templates.PurchaseReceipt == "" && s.notices.templates.PurchaseSold == "" {
+		return
+	}
+	lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+	defer cancel()
+	listing, ok, err := s.repo.Get(lookupCtx, listingID)
 	if err != nil || !ok {
 		logger.FromContext(ctx).Warn("marketplace notice lookup failed", logger.Op("marketplace.notify_purchase"), logger.Cause(err))
 		return

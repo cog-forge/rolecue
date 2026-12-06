@@ -3,9 +3,12 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/google/uuid"
 )
 
@@ -21,6 +24,23 @@ type reminderFake struct {
 	batches  [][]uuid.UUID
 	calls    []claimCall
 	claimErr error
+	released [][]uuid.UUID
+}
+
+// ReleaseInterviewReminders gives the Applications back: the next claim returns them again.
+func (f *reminderFake) ReleaseInterviewReminders(_ context.Context, ids []uuid.UUID) error {
+	f.released = append(f.released, slices.Clone(ids))
+	f.batches = append(f.batches, slices.Clone(ids))
+	return nil
+}
+
+// fullQueue is the Dispatcher with no room left: it takes nothing and says so.
+type fullQueue struct{ dropped []string }
+
+func (q *fullQueue) Dispatch(label string, _ email.Message) { q.dropped = append(q.dropped, label) }
+func (q *fullQueue) TryDispatch(label string, _ email.Message) bool {
+	q.dropped = append(q.dropped, label)
+	return false
 }
 
 func (f *reminderFake) ClaimInterviewReminders(_ context.Context, now time.Time, lead time.Duration) ([]uuid.UUID, error) {
@@ -117,5 +137,77 @@ func TestRemindersReportAClaimFailureAndSendNothing(t *testing.T) {
 	}
 	if len(rec.messages) != 0 {
 		t.Fatalf("dispatched %v after a failed claim", rec.labels)
+	}
+}
+
+// The claim marks an Application as reminded before the mail is queued, so a mail the queue cannot take must
+// give the claim back, or the Candidate is never reminded.
+func TestAFullQueueGivesTheClaimBackSoTheNextPassRetries(t *testing.T) {
+	repo := &reminderFake{
+		noticeFake: &noticeFake{fakeRepository: &fakeRepository{}, contexts: defaultNoticeContexts()},
+		batches:    [][]uuid.UUID{{noticeAppA, noticeAppB}},
+	}
+	full := &fullQueue{}
+	s := newReminderService(t, repo, full, fullNoticeTemplates())
+	now := time.Date(2026, 11, 5, 20, 0, 0, 0, time.UTC)
+
+	sent, err := s.SendInterviewReminders(context.Background(), now, 6*time.Hour)
+	if err != nil || sent != 0 {
+		t.Fatalf("a full queue: sent %d, err %v; want 0, nil", sent, err)
+	}
+	if len(repo.released) != 1 || !slices.Equal(repo.released[0], []uuid.UUID{noticeAppA, noticeAppB}) {
+		t.Fatalf("released = %v, want both Applications given back", repo.released)
+	}
+
+	rec := &noticeRecorder{}
+	s = newReminderService(t, repo, rec, fullNoticeTemplates())
+	sent, err = s.SendInterviewReminders(context.Background(), now.Add(10*time.Minute), 6*time.Hour)
+	if err != nil || sent != 2 || len(rec.messages) != 2 {
+		t.Fatalf("the retry: sent %d, err %v, %d mails; want 2, nil, 2", sent, err, len(rec.messages))
+	}
+}
+
+func TestAFailedLookupGivesTheClaimBack(t *testing.T) {
+	repo := &reminderFake{
+		noticeFake: &noticeFake{fakeRepository: &fakeRepository{}, contexts: defaultNoticeContexts(), lookupErr: errors.New("database unavailable")},
+		batches:    [][]uuid.UUID{{noticeAppA}},
+	}
+	rec := &noticeRecorder{}
+	s := newReminderService(t, repo, rec, fullNoticeTemplates())
+
+	if sent, err := s.SendInterviewReminders(context.Background(), time.Now(), 6*time.Hour); err != nil || sent != 0 {
+		t.Fatalf("sent %d, err %v; want 0, nil", sent, err)
+	}
+	if len(repo.released) != 1 || len(rec.messages) != 0 {
+		t.Fatalf("released %v with %d mails; want the claim given back and nothing sent", repo.released, len(rec.messages))
+	}
+}
+
+// Between the claim and the mail the Candidate may have finished the interview or run out of time: the
+// reminder is checked against the state read for the mail, and a stale one is dropped, not retried.
+func TestReminderIsDroppedWhenTheApplicationIsNoLongerWaiting(t *testing.T) {
+	now := time.Date(2026, 11, 5, 20, 0, 0, 0, time.UTC)
+	past := now.Add(-time.Minute)
+	for name, mutate := range map[string]func(*domain.NoticeContext){
+		"interviewed in the meantime": func(nc *domain.NoticeContext) { nc.Status = domain.StatusInterviewed },
+		"rejected in the meantime":    func(nc *domain.NoticeContext) { nc.Status = domain.StatusRejected },
+		"deadline already passed":     func(nc *domain.NoticeContext) { nc.InterviewDeadline = &past },
+	} {
+		nc := noticeContextFor(noticeAppA, "ada@example.test", &noticeDeadline)
+		mutate(&nc)
+		repo := &reminderFake{
+			noticeFake: &noticeFake{fakeRepository: &fakeRepository{}, contexts: []domain.NoticeContext{nc}},
+			batches:    [][]uuid.UUID{{noticeAppA}},
+		}
+		rec := &noticeRecorder{}
+		s := newReminderService(t, repo, rec, fullNoticeTemplates())
+
+		sent, err := s.SendInterviewReminders(context.Background(), now, 6*time.Hour)
+		if err != nil || sent != 0 || len(rec.messages) != 0 {
+			t.Fatalf("%s: sent %d, err %v, mails %v; want nothing", name, sent, err, rec.labels)
+		}
+		if len(repo.released) != 0 {
+			t.Fatalf("%s: a stale reminder must not be given back for a retry: %v", name, repo.released)
+		}
 	}
 }

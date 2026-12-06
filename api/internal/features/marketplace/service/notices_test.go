@@ -34,10 +34,16 @@ type noticeRepo struct {
 	checkout domain.PurchaseResult
 	emails   map[uuid.UUID]string
 	emailErr error
+	// gets counts the listing reads; lastGetBounded says whether the last one had a deadline.
+	gets           int
+	lastGetBounded bool
 }
 
 func (r *noticeRepo) EnsureUser(context.Context, uuid.UUID) error { return nil }
-func (r *noticeRepo) Get(context.Context, uuid.UUID) (domain.Listing, bool, error) {
+func (r *noticeRepo) Get(ctx context.Context, _ uuid.UUID) (domain.Listing, bool, error) {
+	r.gets++
+	_, bounded := ctx.Deadline()
+	r.lastGetBounded = bounded
 	return r.listing, true, nil
 }
 func (r *noticeRepo) Approve(context.Context, uuid.UUID, uuid.UUID, time.Time) (bool, error) {
@@ -284,5 +290,33 @@ func TestAddressLookupFailureNeverFailsTheAction(t *testing.T) {
 func TestSetNoticesRequiresADispatcher(t *testing.T) {
 	if err := service.New(newNoticeRepo(domain.StatusActive, true), nil).SetNotices(nil, "https://rolecue.test", service.NoticeTemplates{}); err == nil {
 		t.Fatal("SetNotices(nil) error = nil, want an error")
+	}
+}
+
+// The purchase has already taken the coins: the lookup behind the mail must not hold the request without a
+// bound, and must not run at all when no purchase mail is configured.
+func TestPurchaseLookupIsBoundedAndSkippedWhenBothMailsAreOff(t *testing.T) {
+	key, _ := ledger.NewMarketplaceKey(noticeListing, 20, "q7Zt3KfA9xLmP2Vd")
+
+	repo := newNoticeRepo(domain.StatusActive, true)
+	rec := &mailRecorder{}
+	s := newNoticeService(t, repo, rec)
+	if _, err := s.Purchase(context.Background(), noticeBuyer, noticeListing, 20, key); err != nil {
+		t.Fatal(err)
+	}
+	if repo.gets != 1 || !repo.lastGetBounded {
+		t.Fatalf("listing reads = %d, bounded = %v; want one read with a deadline", repo.gets, repo.lastGetBounded)
+	}
+
+	off := newNoticeRepo(domain.StatusActive, true)
+	svc := service.New(off, nil)
+	if err := svc.SetNotices(&mailRecorder{}, "https://rolecue.test", service.NoticeTemplates{Approved: "tpl-approved"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Purchase(context.Background(), noticeBuyer, noticeListing, 20, key); err != nil {
+		t.Fatal(err)
+	}
+	if off.gets != 0 {
+		t.Fatalf("listing reads = %d with both purchase templates blank, want none", off.gets)
 	}
 }
