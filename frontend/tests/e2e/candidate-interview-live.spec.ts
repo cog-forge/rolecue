@@ -162,7 +162,7 @@ test("a practice interview runs over the live socket, survives a reconnect and o
   expect(calls.writes).toEqual([]);
 });
 
-test("a recruitment room shows questions but never answer transcripts", async ({
+test("a recruitment room shows the Candidate's own answers in the transcript", async ({
   page,
 }) => {
   await mockRoomPreview(page, { recruitment: true, live: false });
@@ -177,8 +177,12 @@ test("a recruitment room shows questions but never answer transcripts", async ({
   await page.getByLabel("Your answer").fill("Because of the product.");
   await page.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByText("Question 2 of 2")).toBeVisible();
-  await expect(page.getByText("Because of the product.")).toHaveCount(0);
-  await expect(page.getByText("The interviewer's questions")).toBeVisible();
+  await expect(
+    page.getByLabel("Live transcript").getByText("Because of the product."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Your answers are shared with the recruiter only."),
+  ).toBeVisible();
 });
 
 test("a follow-up keeps the core question's progress and is labelled", async ({

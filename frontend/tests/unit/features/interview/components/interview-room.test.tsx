@@ -403,20 +403,20 @@ it("offers a one-tap Play when autoplay is refused, then reports the turn once i
   act(() => audio.onended?.(new Event("ended")));
   expect(sent(socket, "turn.played")).toHaveLength(1);
 });
-it("never shows recruitment answers in the transcript", async () => {
+it("shows the Candidate's own answer in a recruitment transcript", async () => {
   installRecordingFakes();
   mocks.get.mockResolvedValue(ok({ ...details, type: "recruitment" }));
   mount();
   const socket = await connected();
   await listening(socket, { session_type: "recruitment" });
-  expect(screen.getByText("The interviewer's questions")).toBeVisible();
+  expect(screen.getByText("Questions and your answers")).toBeVisible();
   serve(socket, "answer.accepted", {
     position: 1,
     answered_count: 1,
     duplicate: false,
-    transcript: "Leaked transcript",
+    transcript: "My recruitment answer",
   });
-  expect(screen.queryByText("Leaked transcript")).not.toBeInTheDocument();
+  expect(await screen.findByText("My recruitment answer")).toBeVisible();
 });
 it("renders room chrome in Vietnamese while the question stays in English", async () => {
   mount("vi");

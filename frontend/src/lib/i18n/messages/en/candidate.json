@@ -531,14 +531,12 @@
     "transcript": {
       "title": "Live transcript",
       "subtitle": "Questions and your answers",
-      "subtitleRecruitment": "The interviewer's questions",
       "expand": "Expand transcript",
       "reduce": "Reduce transcript",
       "you": "You",
       "interviewer": "Interviewer",
       "transcribing": "Transcribing…",
       "empty": "Questions and your answers appear here as the interview goes on.",
-      "emptyRecruitment": "The interviewer's questions appear here. Answers in a recruitment interview are not shown to you.",
       "footer": "Answers appear as they were transcribed or typed.",
       "footerRecruitment": "Your answers are shared with the recruiter only."
     },

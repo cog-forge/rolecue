@@ -128,7 +128,7 @@ export async function mockLiveServer(
           position: server.position,
           answered_count: server.position,
           duplicate: false,
-          ...(sessionType === "practice" ? { transcript } : {}),
+          transcript,
         },
         id,
       );

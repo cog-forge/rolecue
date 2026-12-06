@@ -23,7 +23,7 @@ import {
   type ServerMessage,
 } from "../transport/protocol";
 
-/** Only real runtime captions: the interviewer's question text and practice transcripts. */
+/** Only real runtime captions: the interviewer's question text and the Candidate's own answers. */
 export type TranscriptEntry = {
   id: string;
   speaker: "interviewer" | "candidate";
@@ -223,7 +223,7 @@ export function createInterviewSession({
       }
       case "answer.accepted": {
         const data = message.data;
-        if (view.sessionType === "practice" && data.transcript !== undefined)
+        if (data.transcript !== undefined)
           addEntry({
             id: `answer-${data.position}`,
             speaker: "candidate",

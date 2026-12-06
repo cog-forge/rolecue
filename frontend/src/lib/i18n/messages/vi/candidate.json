@@ -531,14 +531,12 @@
     "transcript": {
       "title": "Bản ghi trực tiếp",
       "subtitle": "Câu hỏi và câu trả lời của bạn",
-      "subtitleRecruitment": "Câu hỏi của người phỏng vấn",
       "expand": "Mở rộng bản ghi",
       "reduce": "Thu gọn bản ghi",
       "you": "Bạn",
       "interviewer": "Người phỏng vấn",
       "transcribing": "Đang chuyển thành văn bản…",
       "empty": "Câu hỏi và câu trả lời của bạn sẽ hiện ở đây trong suốt buổi phỏng vấn.",
-      "emptyRecruitment": "Câu hỏi của người phỏng vấn sẽ hiện ở đây. Câu trả lời trong phỏng vấn tuyển dụng không được hiển thị cho bạn.",
       "footer": "Câu trả lời hiển thị đúng như bản chuyển văn bản hoặc nội dung bạn đã nhập.",
       "footerRecruitment": "Câu trả lời của bạn chỉ được chia sẻ với nhà tuyển dụng."
     },

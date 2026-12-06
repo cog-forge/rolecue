@@ -309,18 +309,20 @@ describe("answers", () => {
     ]);
   });
 
-  it("shows practice transcripts only", () => {
+  it("shows the Candidate's own transcript in practice and recruitment", () => {
     const recruitment = setup("recruitment");
     recruitment.toListening();
-    recruitment.session.submitText("Secret");
+    recruitment.session.submitText("Mine");
     recruitment.transport.emit(
       "answer.accepted",
-      { position: 1, answered_count: 1, duplicate: false, transcript: "Leak" },
+      { position: 1, answered_count: 1, duplicate: false, transcript: "Mine" },
       "id-2",
     );
-    expect(recruitment.view().transcript.map((entry) => entry.speaker)).toEqual(
-      ["interviewer"],
-    );
+    expect(recruitment.view().transcript.at(-1)).toEqual({
+      id: "answer-1",
+      speaker: "candidate",
+      text: "Mine",
+    });
     t.toListening();
     t.session.submitText("Mine");
     t.transport.emit(
