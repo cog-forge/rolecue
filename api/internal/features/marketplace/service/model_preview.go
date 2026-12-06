@@ -72,12 +72,13 @@ func (models *previewModels) load(ctx context.Context, key string) ([]byte, erro
 	if err != nil {
 		return nil, previewUnavailable()
 	}
-	defer obj.Body.Close()
 	if obj.Size > modelpreview.MaxSourceBytes {
+		_ = obj.Body.Close()
 		return nil, previewUnavailable()
 	}
-	source, err := io.ReadAll(io.LimitReader(obj.Body, modelpreview.MaxSourceBytes+1))
-	if err != nil || ctx.Err() != nil {
+	source, readErr := io.ReadAll(io.LimitReader(obj.Body, modelpreview.MaxSourceBytes+1))
+	closeErr := obj.Body.Close()
+	if readErr != nil || closeErr != nil || ctx.Err() != nil {
 		return nil, previewUnavailable()
 	}
 	vrm, err := modelpreview.Build(source)
