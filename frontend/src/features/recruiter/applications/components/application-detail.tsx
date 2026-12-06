@@ -1,22 +1,15 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  apiError,
-  isAccessDenied,
-} from "@/features/recruiter/job-postings/utils/api-error";
-import { applicationKeys, getApplicationDetail } from "../api/applications";
+import { useApplicationDetail } from "../utils/use-application-detail";
 import {
   defaultApplicationFilters,
   inboxHref,
@@ -29,9 +22,7 @@ import {
 import type { ApplicationDetail as ApplicationDetailRecord } from "../schemas/application-detail-schema";
 import { ApplicationStatus } from "./application-status";
 import { CvPreview } from "./cv-link";
-import { FinalDecision } from "./final-decision";
-import { HiringAdvice } from "./hiring-advice";
-import { InterviewResult } from "./interview-result";
+import { InterviewResultLink } from "./interview-result-link";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
@@ -55,21 +46,10 @@ export function ApplicationDetail({
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
   const fmt = useFormatters();
-  const user = useSessionUser();
-  const cache = useQueryClient();
-  const query = useQuery({
-    queryKey: applicationKeys.detail(user.id, postingId, applicationId),
-    queryFn: ({ signal }) =>
-      getApplicationDetail(postingId, applicationId, signal),
-    refetchOnMount: "always",
-    retry: false,
-  });
-  const denied = isAccessDenied(query.error);
-  const notFound = apiError(query.error).status === 404;
-  useEffect(() => {
-    // A role or lock change shows up as 401/403; let the session gate re-check access.
-    if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
-  }, [cache, denied]);
+  const { query, denied, notFound } = useApplicationDetail(
+    postingId,
+    applicationId,
+  );
 
   if (notFound)
     return (
@@ -231,6 +211,8 @@ export function ApplicationDetail({
         </CardContent>
       </Card>
 
+      <InterviewResultLink application={application} />
+
       <Card>
         <CardHeader>
           <CardTitle>
@@ -253,30 +235,6 @@ export function ApplicationDetail({
         applicationId={applicationId}
         application={application}
       />
-
-      {application.interview && (
-        <InterviewResult
-          postingId={postingId}
-          applicationId={applicationId}
-          interview={application.interview}
-        />
-      )}
-
-      {application.status === "interviewed" && (
-        <HiringAdvice
-          postingId={postingId}
-          applicationId={applicationId}
-          interview={application.interview ?? null}
-        />
-      )}
-
-      {application.status === "interviewed" && (
-        <FinalDecision
-          postingId={postingId}
-          applicationId={applicationId}
-          application={application}
-        />
-      )}
     </section>
   );
 }

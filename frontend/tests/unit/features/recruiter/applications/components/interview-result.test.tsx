@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
+import { InterviewEvidence } from "@/features/recruiter/applications/components/interview-evidence";
 import { InterviewResult } from "@/features/recruiter/applications/components/interview-result";
 import type { ApplicationInterview } from "@/features/recruiter/applications/schemas/application-detail-schema";
 
@@ -196,17 +197,20 @@ function routes(path: string) {
   return Promise.reject(new Error(`unexpected GET ${path}`));
 }
 
-function mount(interview: ApplicationInterview = completed) {
+function mount(interview: ApplicationInterview = completed, evidence = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   renderWithIntl(
     <QueryClientProvider client={client}>
-      <InterviewResult
-        postingId={postingId}
-        applicationId={applicationId}
-        interview={interview}
-      />
+      {evidence && (
+        <InterviewEvidence
+          postingId={postingId}
+          applicationId={applicationId}
+          interview={interview}
+        />
+      )}
+      <InterviewResult interview={interview} />
     </QueryClientProvider>,
   );
   return client;
@@ -380,45 +384,40 @@ describe("InterviewResult", () => {
     ).toBeInTheDocument();
   });
 
-  it("requests the recording link only on demand", async () => {
-    mount();
-    expect(screen.getByText("A recording is available.")).toBeInTheDocument();
-    expect(mocks.get).not.toHaveBeenCalledWith(
-      expect.stringMatching(/recording$/),
-      expect.anything(),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Get the recording link" }),
-    );
+  it("shows an inline video player as soon as the result opens", async () => {
+    mount(completed, true);
 
     expect(
-      await screen.findByRole("link", { name: /Open the recording/ }),
+      await screen.findByLabelText("Recording", { selector: "video" }),
     ).toHaveAttribute(
-      "href",
+      "src",
       "https://files.example.com/rec/linh.webm?signature=test",
     );
+    const player = screen.getByLabelText("Recording", { selector: "video" });
+    expect(player).toHaveAttribute("controls");
+    expect(player).toHaveAttribute("preload", "metadata");
+    expect(player).not.toHaveAttribute("autoplay");
   });
 
   it("shows a recording that is still processing without a link", () => {
-    mount({ ...completed, record_status: "processing" });
+    mount({ ...completed, record_status: "processing" }, true);
     expect(
       screen.getByText("The recording is still being processed."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Get the recording link" }),
+      screen.queryByLabelText("Recording", { selector: "video" }),
     ).not.toBeInTheDocument();
   });
 
   it("says how the interview ended and that a purged recording was deleted", () => {
-    mount({ ...completed, end_reason: "left", record_status: "deleted" });
+    mount({ ...completed, end_reason: "left", record_status: "deleted" }, true);
     expect(screen.getByText("How it ended")).toBeInTheDocument();
     expect(screen.getByText("The Candidate left early")).toBeInTheDocument();
     expect(
       screen.getByText("The recording was deleted after the retention period."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Get the recording link" }),
+      screen.queryByLabelText("Recording", { selector: "video" }),
     ).not.toBeInTheDocument();
   });
 
@@ -427,13 +426,8 @@ describe("InterviewResult", () => {
     expect(screen.queryByText("How it ended")).not.toBeInTheDocument();
   });
 
-  it("loads the transcript only when the Recruiter opens it", async () => {
-    mount();
-    expect(
-      screen.queryByText("Tell us about a service you built."),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show transcript" }));
+  it("shows the transcript when the result opens", async () => {
+    mount(completed, true);
 
     expect(
       await screen.findByText("Tell us about a service you built."),
@@ -455,14 +449,14 @@ describe("InterviewResult", () => {
   });
 
   it("offers no transcript until the interview is completed", () => {
-    mount({ ...completed, completed_at: null, status: "in_progress" });
+    mount({ ...completed, completed_at: null, status: "in_progress" }, true);
     expect(
       screen.getByText(
         "The transcript is available once the interview is completed.",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Show transcript" }),
+      screen.queryByText("Tell us about a service you built."),
     ).not.toBeInTheDocument();
   });
 });

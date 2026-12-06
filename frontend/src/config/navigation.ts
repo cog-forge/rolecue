@@ -3,6 +3,7 @@ import {
   ChartPie,
   Compass,
   FolderInput,
+  Video,
   Gavel,
   IdCard,
   MessageSquare,
@@ -140,6 +141,11 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             label: "Received Applications",
             href: routes.recruiter.applications,
             icon: FolderInput,
+          },
+          {
+            label: "Interview Results",
+            href: routes.recruiter.interviewResults,
+            icon: Video,
           },
           {
             label: "Scoring rubrics",

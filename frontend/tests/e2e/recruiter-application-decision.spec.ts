@@ -23,12 +23,15 @@ const applicationId = "44444444-4444-4444-8444-444444444444";
 const interviewId = "55555555-5555-4555-8555-555555555555";
 const candidateId = "77777777-7777-4777-8777-777777777777";
 const detailPath = `/job-postings/${postingId}/applications/${applicationId}`;
+const resultsPath = "/recruiter/interview-results";
+const resultPath = `${resultsPath}/${postingId}/${applicationId}`;
 const recruiterDetailPath = `/recruiter/job-postings/${postingId}/applications/${applicationId}`;
 
 type Status = "interviewed" | "interview_eligible" | "approved" | "rejected";
 
 type Scenario = {
   status?: Status;
+  resultCount?: number;
   // The Application's interview deadline state. A missed deadline is interview_eligible with
   // interview_eligible false.
   missed?: boolean;
@@ -101,6 +104,17 @@ async function mockDecision(page: Page, scenario: Scenario = {}) {
   const opensAt =
     scenario.opensAt === undefined ? "2099-06-15T12:00:00Z" : scenario.opensAt;
   const missed = scenario.missed ?? false;
+  const additional = Array.from(
+    { length: (scenario.resultCount ?? 1) - 1 },
+    (_, index) => ({
+      ...detail("interviewed", canDecide, opensAt, false),
+      id: `44444444-4444-4444-8444-${String(index + 1).padStart(12, "0")}`,
+      candidate: {
+        ...detail("interviewed", canDecide, opensAt, false).candidate,
+        name: `Candidate ${index + 2}`,
+      },
+    }),
+  );
 
   await page.route("http://localhost:8080/**", async (route) => {
     const request = route.request();
@@ -111,6 +125,26 @@ async function mockDecision(page: Page, scenario: Scenario = {}) {
       route.fulfill({ headers, json: { success: true, data } });
 
     if (url.pathname === "/auth/me") return ok(recruiter);
+    if (url.pathname === "/recruiter/applications") {
+      const offset = Number(url.searchParams.get("offset"));
+      const limit = Number(url.searchParams.get("limit"));
+      const filter = url.searchParams.get("status");
+      const items = [
+        detail(status, canDecide, opensAt, missed),
+        ...additional,
+      ].filter((item) => !filter || item.status === filter);
+      return ok({
+        items: items.slice(offset, offset + limit),
+        pagination: { total: items.length, offset, limit },
+      });
+    }
+    const selected = additional.find(
+      (item) =>
+        url.pathname === `/job-postings/${postingId}/applications/${item.id}`,
+    );
+    if (selected) return ok(selected);
+    if (url.pathname.endsWith("/ai-advice") && method === "GET")
+      return ok({ available: true, advice: null });
     if (url.pathname === detailPath && method === "GET")
       return ok(detail(status, canDecide, opensAt, missed));
     if (url.pathname === `${detailPath}/decision` && method === "POST") {
@@ -238,11 +272,28 @@ async function mockDecision(page: Page, scenario: Scenario = {}) {
   return { decisions, evidence };
 }
 
-test("the interview result loads the evaluation, transcript and recording only when the Recruiter asks", async ({
+test("the result opens with the recording and transcript while the rubric loads on demand", async ({
   page,
 }) => {
   const { evidence } = await mockDecision(page);
+  await page.route("https://files.example.com/recordings/**", (route) =>
+    route.abort(),
+  );
   await page.goto(recruiterDetailPath);
+  const open = page.getByRole("link", {
+    name: "View interview result",
+    exact: true,
+  });
+  await expect(open).toHaveAttribute(
+    "href",
+    `${resultPath}?posting=${postingId}`,
+  );
+  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
+  await expect(
+    page.getByRole("heading", { name: "Final decision", exact: true }),
+  ).toHaveCount(0);
+  await open.click();
+  await expect(page).toHaveURL(`${resultPath}?posting=${postingId}`);
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Riley Candidate" }),
@@ -251,7 +302,19 @@ test("the interview result loads the evaluation, transcript and recording only w
   await expect(result).toBeVisible();
   await expect(page.getByText("Evaluated", { exact: true })).toBeVisible();
   await expect(page.getByText("78.00/100")).toBeVisible();
-  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
+  await expect(
+    page
+      .getByRole("region", { name: "Transcript" })
+      .getByText("Walk me through a service you built.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("video[aria-label=Recording]")).toHaveAttribute(
+    "src",
+    /files\.example\.com\/recordings/,
+  );
+  await expect(
+    page.getByText("We couldn't play the recording. Try again."),
+  ).toBeVisible();
+  expect(evidence).toEqual({ report: 0, recording: 1, transcript: 1 });
 
   await page.getByRole("button", { name: "Show evaluation" }).click();
   await expect(
@@ -276,18 +339,9 @@ test("the interview result loads the evaluation, transcript and recording only w
   );
   expect(evidence.report).toBe(1);
 
-  await page.getByRole("button", { name: "Show transcript" }).click();
   await expect(
-    page.getByText("Walk me through a service you built.", { exact: true }),
-  ).toBeVisible();
-  expect(evidence.transcript).toBe(1);
-  expect(evidence.recording).toBe(0);
-
-  await page.getByRole("button", { name: "Get the recording link" }).click();
-  await expect(
-    page.getByRole("link", { name: /open the recording/i }),
-  ).toHaveAttribute("href", /files\.example\.com\/recordings/);
-  expect(evidence.recording).toBe(1);
+    page.getByRole("button", { name: "Decide with AI" }),
+  ).toBeEnabled();
 });
 
 test("Approve and Reject stay disabled and show when the final decision opens until the server says it can decide", async ({
@@ -297,7 +351,7 @@ test("Approve and Reject stay disabled and show when the final decision opens un
     canDecide: false,
     opensAt: "2099-01-01T08:00:00Z",
   });
-  await page.goto(recruiterDetailPath);
+  await page.goto(resultPath);
 
   await expect(
     page.getByRole("button", { name: "Approve application" }),
@@ -322,7 +376,7 @@ test("once the server allows a decision, Approve posts once and the status chang
     canDecide: true,
     decisionGate: gate,
   });
-  await page.goto(recruiterDetailPath);
+  await page.goto(resultPath);
 
   const approve = page.getByRole("button", { name: "Approve application" });
   await expect(approve).toBeEnabled();
@@ -362,7 +416,7 @@ test("a decision refused because the final review is locked shows the locked mes
       message: "final review is locked",
     },
   });
-  await page.goto(recruiterDetailPath);
+  await page.goto(resultPath);
 
   await page.getByRole("button", { name: "Approve application" }).click();
   await page
@@ -396,4 +450,52 @@ test("an Application whose interview deadline was missed shows as rejected with 
   await expect(
     page.getByRole("button", { name: "Reject application" }),
   ).toHaveCount(0);
+});
+
+test("the sidebar opens interview results and candidates can be browsed across pages", async ({
+  page,
+}) => {
+  const { evidence } = await mockDecision(page, { resultCount: 22 });
+  const summaries = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === "/recruiter/applications" &&
+      url.searchParams.get("status") === "interviewed" &&
+      url.searchParams.get("with_interview") === "true"
+    );
+  });
+  await page.goto("/recruiter/applications");
+  await page
+    .getByRole("link", { name: "Interview Results", exact: true })
+    .click();
+  await expect(page).toHaveURL(resultsPath);
+  await summaries;
+  await expect(
+    page.getByRole("heading", { name: "Interview results" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Status", exact: true }),
+  ).toHaveText("Awaiting decision");
+  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
+  await expect(
+    page.getByRole("link", { name: "View interview result for Candidate 21" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "View interview result for Candidate 20" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Candidate 20" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Next application" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Candidate 21" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/page=2/);
+  await page.getByRole("link", { name: "Previous application" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Candidate 20" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to interview results" }).click();
+  await expect(page).toHaveURL(resultsPath);
+  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
 });

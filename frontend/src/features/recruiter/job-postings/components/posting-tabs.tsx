@@ -5,12 +5,20 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
+import {
+  defaultInterviewResultFilters,
+  interviewResultsHref,
+} from "@/features/recruiter/applications/utils/application-filters";
 import type { PostingStatus } from "../schemas/job-posting-schema";
 import { postingInboxHref, takesApplications } from "../utils/posting-guidance";
 import { PostingNavigationContext } from "./posting-navigation";
 
 export type PostingTab =
-  "overview" | "applications" | "questions" | "evaluation";
+  | "overview"
+  | "applications"
+  | "interview-results"
+  | "questions"
+  | "evaluation";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-[var(--duration-quick)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -42,6 +50,14 @@ export function PostingTabs({
       id: "applications",
       label: t("applications"),
       href: postingInboxHref(postingId),
+    },
+    {
+      id: "interview-results",
+      label: t("interviewResults"),
+      href: interviewResultsHref({
+        ...defaultInterviewResultFilters,
+        posting: postingId,
+      }),
     },
     {
       id: "questions",
@@ -109,7 +125,10 @@ export function PostingTabs({
           />
           {tabs.map((tab) => {
             const selected = tab.id === active;
-            if (tab.id === "applications" && !takesApplications(status))
+            if (
+              (tab.id === "applications" || tab.id === "interview-results") &&
+              !takesApplications(status)
+            )
               return (
                 <li key={tab.id}>
                   {/* A link with no href is the standard disabled link; the reason is read aloud. */}
@@ -143,7 +162,11 @@ export function PostingTabs({
                     if (navigation) void navigation.prefetch(tab.href);
                   }}
                   onNavigate={(event) => {
-                    if (navigation && tab.id !== "applications") {
+                    if (
+                      navigation &&
+                      tab.id !== "applications" &&
+                      tab.id !== "interview-results"
+                    ) {
                       event.preventDefault();
                       navigation.navigate(tab.href);
                     }

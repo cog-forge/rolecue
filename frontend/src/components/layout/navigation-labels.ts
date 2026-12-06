@@ -18,6 +18,7 @@ const itemKeys = {
   Transactions: "transactions",
   "My Job Postings": "myJobPostings",
   "Received Applications": "receivedApplications",
+  "Interview Results": "interviewResults",
   Accounts: "accounts",
   "Job Posting Moderation": "jobPostingModeration",
   "Interview Sessions": "interviewSessions",

@@ -2,11 +2,11 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileText, Video } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   applicationKeys,
@@ -15,16 +15,9 @@ import {
 } from "../api/applications";
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
 import { groupByQuestion } from "@/features/report/utils/question-groups";
-import { formatDeadline } from "../utils/application-dates";
 import { useApplicationErrorMessage } from "../utils/application-errors";
-import { useFormatters } from "@/lib/i18n/use-formatters";
 
-// Recording and transcript are evidence: nothing is fetched until the Recruiter asks, and no media
-// starts on its own. Retention (decided 2026-11-03): a recording is kept for 90 days after the
-// Application's final decision, then the System Handler deletes it and its status reads "deleted"
-// (KAN-272). The Candidate sees that rule in the recording disclosure. Admin access to recordings is
-// still an open product gate; this component does not decide it.
-
+// Evidence is loaded for the selected result. The browser reads video metadata and waits for playback.
 export function InterviewEvidence({
   postingId,
   applicationId,
@@ -36,40 +29,63 @@ export function InterviewEvidence({
 }) {
   const t = useTranslations("recruiter.applications.evidence");
   return (
-    <div className="space-y-6 border-t pt-6">
-      <section aria-labelledby="interview-recording" className="space-y-3">
-        <h3 id="interview-recording" className="text-sm font-semibold">
+    <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <section
+        aria-labelledby="interview-recording"
+        className="min-w-0 overflow-hidden rounded-2xl border bg-card"
+      >
+        <h2
+          id="interview-recording"
+          className="flex items-center gap-2.5 px-4 py-3 text-base font-semibold"
+        >
+          <Video aria-hidden className="size-4 text-rolecue-brand" />
           {t("recording")}
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {t(`recordStatus.${interview.record_status}`)}
-        </p>
-        {interview.record_status === "ready" && (
-          <RecordingLink postingId={postingId} applicationId={applicationId} />
-        )}
+        </h2>
+        <div className="px-3 pb-3">
+          {interview.record_status === "ready" ? (
+            <RecordingPlayer
+              postingId={postingId}
+              applicationId={applicationId}
+            />
+          ) : (
+            <div className="flex min-h-44 items-center justify-center rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground">
+              {t(`recordStatus.${interview.record_status}`)}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section aria-labelledby="interview-transcript" className="space-y-3">
-        <h3 id="interview-transcript" className="text-sm font-semibold">
+      <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+        <h2
+          id="interview-transcript"
+          className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+        >
+          <FileText aria-hidden className="size-4 text-rolecue-brand" />
           {t("transcript")}
-        </h3>
-        {interview.completed_at === null ? (
-          <p className="text-sm text-muted-foreground">
-            {t("transcriptLocked")}
-          </p>
-        ) : (
-          <TranscriptToggle
-            postingId={postingId}
-            applicationId={applicationId}
-          />
-        )}
+        </h2>
+        <div
+          role="region"
+          aria-labelledby="interview-transcript"
+          tabIndex={0}
+          className="max-h-96 overflow-y-auto overscroll-y-contain px-4 py-4 outline-offset-[-3px] xl:max-h-[clamp(21rem,36vw,27rem)]"
+        >
+          {interview.completed_at === null ? (
+            <p className="text-sm text-muted-foreground">
+              {t("transcriptLocked")}
+            </p>
+          ) : (
+            <TranscriptBody
+              postingId={postingId}
+              applicationId={applicationId}
+            />
+          )}
+        </div>
       </section>
     </div>
   );
 }
 
-// The read link expires after a few minutes, so it is requested each time the Recruiter asks.
-function RecordingLink({
+function RecordingPlayer({
   postingId,
   applicationId,
 }: {
@@ -77,44 +93,29 @@ function RecordingLink({
   applicationId: string;
 }) {
   const t = useTranslations("recruiter.applications.evidence");
-  const [requested, setRequested] = useState(false);
-  if (!requested)
-    return (
-      <Button
-        variant="outline"
-        className="h-11 bg-background"
-        onClick={() => setRequested(true)}
-      >
-        {t("getLink")}
-      </Button>
-    );
-  return (
-    <RecordingLoader postingId={postingId} applicationId={applicationId} />
-  );
-}
-
-function RecordingLoader({
-  postingId,
-  applicationId,
-}: {
-  postingId: string;
-  applicationId: string;
-}) {
-  const t = useTranslations("recruiter.applications.evidence");
-  const tCommon = useTranslations("common");
   const errorMessage = useApplicationErrorMessage();
-  const fmt = useFormatters();
   const user = useSessionUser();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const resume = useRef({ time: 0, play: false });
+  const refreshing = useRef(false);
+  const automaticRenewalAt = useRef(0);
   const query = useQuery({
     queryKey: applicationKeys.recording(user.id, postingId, applicationId),
     queryFn: ({ signal }) =>
       getApplicationRecording(postingId, applicationId, signal),
-    refetchOnMount: "always",
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: false,
   });
 
   if (query.isPending)
-    return <LoadingMorph variant="compact" label={t("gettingLink")} />;
+    return (
+      <div role="status">
+        <Skeleton className="aspect-video max-h-[65vh] w-full rounded-xl" />
+        <span className="sr-only">{t("gettingLink")}</span>
+      </div>
+    );
   if (query.isError)
     return (
       <ErrorState
@@ -125,57 +126,78 @@ function RecordingLoader({
       />
     );
   const recording = query.data;
-  if (!recording.url)
+  const { url, expires_at: expiresAt } = recording;
+  if (!url)
     return (
       <p className="text-sm text-muted-foreground">{t("linkUnavailable")}</p>
     );
-  return (
-    <div className="space-y-2">
-      <Button asChild variant="outline" className="h-11 bg-background">
-        <a href={recording.url} target="_blank" rel="noopener noreferrer">
-          <ExternalLink aria-hidden />
-          {t("openRecording")}
-          <span className="sr-only"> {tCommon("labels.opensInNewTab")}</span>
-        </a>
-      </Button>
-      {recording.expires_at && (
-        <p className="text-xs text-muted-foreground">
-          {t("linkExpires", {
-            date: formatDeadline(recording.expires_at, fmt),
-          })}
-        </p>
-      )}
-    </div>
-  );
-}
 
-function TranscriptToggle({
-  postingId,
-  applicationId,
-}: {
-  postingId: string;
-  applicationId: string;
-}) {
-  const t = useTranslations("recruiter.applications.evidence");
-  const [open, setOpen] = useState(false);
+  const shouldRenew = () =>
+    expiresAt !== null &&
+    Date.now() >= Date.parse(expiresAt) &&
+    Date.now() - automaticRenewalAt.current > 10_000;
+  const refresh = (video?: HTMLVideoElement) => {
+    if (refreshing.current) return;
+    if (video) {
+      resume.current = { time: video.currentTime, play: !video.paused };
+    }
+    refreshing.current = true;
+    setFailedUrl(null);
+    void query.refetch().finally(() => {
+      refreshing.current = false;
+    });
+  };
+  const renew = (video: HTMLVideoElement) => {
+    automaticRenewalAt.current = Date.now();
+    refresh(video);
+  };
+
   return (
     <div className="space-y-3">
-      <Button
-        variant="outline"
-        className="h-11 bg-background"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {open ? t("hideTranscript") : t("showTranscript")}
-      </Button>
-      {open && (
-        <TranscriptBody postingId={postingId} applicationId={applicationId} />
+      <video
+        key={query.dataUpdatedAt}
+        src={url}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={t("recording")}
+        className="aspect-video max-h-[65vh] w-full rounded-xl bg-black object-contain"
+        hidden={failedUrl === url}
+        onLoadedMetadata={(event) => {
+          const video = event.currentTarget;
+          if (resume.current.time > 0) video.currentTime = resume.current.time;
+          if (resume.current.play) void video.play().catch(() => {});
+        }}
+        onPlay={(event) => {
+          if (shouldRenew()) renew(event.currentTarget);
+        }}
+        onSeeking={(event) => {
+          if (shouldRenew()) renew(event.currentTarget);
+        }}
+        onError={(event) => {
+          if (shouldRenew()) {
+            renew(event.currentTarget);
+          } else if (!refreshing.current) {
+            const video = event.currentTarget;
+            resume.current = { time: video.currentTime, play: !video.paused };
+            setFailedUrl(url);
+          }
+        }}
+      />
+      {query.isFetching && (
+        <LoadingMorph variant="compact" label={t("gettingLink")} />
+      )}
+      {failedUrl === url && !query.isFetching && (
+        <ErrorState
+          variant="compact"
+          description={t("playFailed")}
+          onRetry={() => refresh()}
+        />
       )}
     </div>
   );
 }
 
-// Mounted only while open, so each opening reads the transcript from the server.
 function TranscriptBody({
   postingId,
   applicationId,
@@ -191,6 +213,7 @@ function TranscriptBody({
     queryFn: ({ signal }) =>
       getApplicationTranscript(postingId, applicationId, signal),
     refetchOnMount: "always",
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -209,29 +232,32 @@ function TranscriptBody({
   if (turns.length === 0)
     return <p className="text-sm text-muted-foreground">{t("noQuestions")}</p>;
   return (
-    <ol className="space-y-4 text-sm">
+    <ol className="space-y-5 text-sm">
       {groupByQuestion(turns).map(({ core, followUps }) => (
-        <li key={core.position} className="space-y-1 border-l-2 pl-4">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+        <li
+          key={core.position}
+          className="space-y-2 border-l-2 border-rolecue-brand/25 pl-3"
+        >
+          <p className="text-xs font-semibold text-rolecue-brand">
             {t("question", { position: core.question_number })}
           </p>
           <p className="font-medium [overflow-wrap:anywhere]">
             {core.question}
           </p>
-          <p className="text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
             {core.answer ?? t("noAnswer")}
           </p>
           {followUps.length > 0 && (
             <ol className="mt-3 space-y-3 pl-4">
               {followUps.map((turn) => (
                 <li key={turn.position} className="space-y-1">
-                  <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  <p className="text-xs font-semibold text-rolecue-brand">
                     {t("followUp")}
                   </p>
                   <p className="font-medium [overflow-wrap:anywhere]">
                     {turn.question}
                   </p>
-                  <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                     {turn.answer ?? t("noAnswer")}
                   </p>
                 </li>

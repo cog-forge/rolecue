@@ -19,6 +19,7 @@ export type ApplicationFilters = Readonly<{
   page: number;
   // Only the list across all postings narrows to one posting this way.
   posting: string | null;
+  withInterview?: boolean;
 }>;
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -27,6 +28,19 @@ export const defaultApplicationFilters: ApplicationFilters = {
   search: "",
   page: 1,
   posting: null,
+};
+
+export const interviewResultStatuses = [
+  "interviewed",
+  "approved",
+  "rejected",
+  "all",
+] as const;
+
+export const defaultInterviewResultFilters: ApplicationFilters = {
+  ...defaultApplicationFilters,
+  status: "interviewed",
+  withInterview: true,
 };
 
 function single(value: string | string[] | undefined) {
@@ -49,10 +63,25 @@ export function parseApplicationFilters(
   };
 }
 
+export function parseInterviewResultFilters(
+  params: SearchParams,
+): ApplicationFilters {
+  return {
+    ...parseApplicationFilters(params),
+    status:
+      interviewResultStatuses.find((value) => value === params.status) ??
+      defaultInterviewResultFilters.status,
+    withInterview: true,
+  };
+}
+
 // URL query for the page; defaults are left out to keep links short.
-export function applicationSearch(filters: ApplicationFilters) {
+export function applicationSearch(
+  filters: ApplicationFilters,
+  defaultStatus: ApplicationStatusFilter = "all",
+) {
   const params = new URLSearchParams();
-  if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.status !== defaultStatus) params.set("status", filters.status);
   if (filters.search) params.set("q", filters.search);
   if (filters.posting) params.set("posting", filters.posting);
   if (filters.page > 1) params.set("page", String(filters.page));
@@ -72,6 +101,18 @@ export function inboxHref(filters: ApplicationFilters, applicationId: string) {
   return `${routes.recruiter.applications}${search}${search ? "&" : "?"}application=${encodeURIComponent(applicationId)}`;
 }
 
+export function interviewResultsHref(filters = defaultInterviewResultFilters) {
+  return `${routes.recruiter.interviewResults}${applicationSearch(filters, "interviewed")}`;
+}
+
+export function interviewResultHref(
+  postingId: string,
+  applicationId: string,
+  filters = defaultInterviewResultFilters,
+) {
+  return `${routes.recruiter.interviewResult(postingId, applicationId)}${applicationSearch(filters, "interviewed")}`;
+}
+
 // The request query. The posting filter is sent only when the caller asks for it, because the list
 // of one posting takes its posting from the path.
 export function applicationApiParams(
@@ -84,6 +125,7 @@ export function applicationApiParams(
   };
   if (filters.status !== "all") params.status = filters.status;
   if (filters.search) params.q = filters.search;
+  if (filters.withInterview) params.with_interview = "true";
   if (withPosting && filters.posting) params.job_posting_id = filters.posting;
   return params;
 }

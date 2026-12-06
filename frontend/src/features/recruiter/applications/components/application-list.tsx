@@ -53,8 +53,13 @@ import {
   SEARCH_MAX,
   applicationSearch,
   defaultApplicationFilters,
+  defaultInterviewResultFilters,
   inboxHref,
+  interviewResultHref,
+  interviewResultsHref,
+  interviewResultStatuses,
   parseApplicationFilters,
+  parseInterviewResultFilters,
   type ApplicationFilters,
   type ApplicationStatusFilter,
 } from "../utils/application-filters";
@@ -141,7 +146,10 @@ function modified(event: MouseEvent) {
 
 // The list's filters and its page of Applications. The review inbox and the list share the query,
 // so the panel can pick the next CV from the rows on screen without a second request.
-export function useApplicationPage(postingId?: string) {
+export function useApplicationPage(
+  postingId?: string,
+  interviewResults = false,
+) {
   const user = useSessionUser();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -150,11 +158,14 @@ export function useApplicationPage(postingId?: string) {
     const values = params.getAll(key);
     record[key] = values.length === 1 ? values[0] : values;
   }
-  const filters = parseApplicationFilters(record);
+  const filters = interviewResults
+    ? parseInterviewResultFilters(record)
+    : parseApplicationFilters(record);
   // The single-posting list takes its posting from the path, never from the URL filter.
-  const scoped: ApplicationFilters = postingId
-    ? { ...filters, posting: null }
-    : filters;
+  const scoped: ApplicationFilters = {
+    ...filters,
+    posting: postingId ? null : filters.posting,
+  };
   const query = useQuery({
     queryKey: postingId
       ? applicationKeys.posting(user.id, postingId, scoped)
@@ -169,7 +180,9 @@ export function useApplicationPage(postingId?: string) {
     placeholderData: keepPreviousData,
   });
   const href = (next: ApplicationFilters) =>
-    `${pathname}${applicationSearch(next)}`;
+    interviewResults
+      ? interviewResultsHref(next)
+      : `${pathname}${applicationSearch(next)}`;
   return { filters: scoped, query, href };
 }
 
@@ -195,10 +208,17 @@ export function ApplicationList({ postingId }: { postingId: string }) {
   );
 }
 
-export function ApplicationToolbar({ postingId }: { postingId?: string }) {
+export function ApplicationToolbar({
+  postingId,
+  interviewResults = false,
+}: {
+  postingId?: string;
+  interviewResults?: boolean;
+}) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
-  const { filters, href } = useApplicationPage(postingId);
+  const { filters, href } = useApplicationPage(postingId, interviewResults);
+  const statuses = interviewResults ? interviewResultStatuses : statusFilters;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="flex items-center gap-2">
@@ -208,7 +228,7 @@ export function ApplicationToolbar({ postingId }: { postingId?: string }) {
         <Select
           value={filters.status}
           onValueChange={(value) => {
-            const status = statusFilters.find((option) => option === value);
+            const status = statuses.find((option) => option === value);
             if (status) pushUrl(href({ ...filters, status, page: 1 }));
           }}
         >
@@ -219,11 +239,13 @@ export function ApplicationToolbar({ postingId }: { postingId?: string }) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="start">
-            {statusFilters.map((status) => (
+            {statuses.map((status) => (
               <SelectItem key={status} value={status}>
                 {status === "all"
                   ? tCommon("labels.all")
-                  : t(`status.${status}`)}
+                  : interviewResults && status === "interviewed"
+                    ? t("results.awaitingDecision")
+                    : t(`status.${status}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -308,16 +330,21 @@ export function ApplicationResults({
   selectedId,
   onSelect,
   onOpen,
+  interviewResults = false,
 }: {
   postingId?: string;
   selectedId?: string | null;
   onSelect?: (application: Application) => void;
   onOpen?: (application: Application) => void;
+  interviewResults?: boolean;
 }) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
   const cache = useQueryClient();
-  const { filters, query, href } = useApplicationPage(postingId);
+  const { filters, query, href } = useApplicationPage(
+    postingId,
+    interviewResults,
+  );
   const switching = query.isPlaceholderData;
   const denied = isAccessDenied(query.error);
   const notFound = apiError(query.error).status === 404;
@@ -333,7 +360,9 @@ export function ApplicationResults({
   const lastRow = Math.min(filters.page * APPLICATION_PAGE_SIZE, total);
   const filtered =
     filters.status !== "all" || filters.search !== "" || !!filters.posting;
-  const reset: ApplicationFilters = defaultApplicationFilters;
+  const reset = interviewResults
+    ? { ...defaultInterviewResultFilters, status: "all" as const }
+    : defaultApplicationFilters;
   const handler = onSelect ?? onOpen;
 
   if (query.isPending)
@@ -386,7 +415,9 @@ export function ApplicationResults({
         title={
           filters.search
             ? t("list.emptySearch", { query: filters.search })
-            : t(`list.empty.${filters.status}`)
+            : interviewResults
+              ? t("results.empty")
+              : t(`list.empty.${filters.status}`)
         }
         description=""
       >
@@ -394,11 +425,11 @@ export function ApplicationResults({
           <Button asChild variant="outline" className="mt-4 h-11">
             <FilterLink href={href(reset)}>{t("list.showAll")}</FilterLink>
           </Button>
-        ) : (
+        ) : !interviewResults ? (
           <p className="mt-2 text-sm text-muted-foreground">
             {t("list.emptyHint")}
           </p>
-        )}
+        ) : null}
       </EmptyState>
     );
 
@@ -423,8 +454,17 @@ export function ApplicationResults({
           <ApplicationRow
             key={application.id}
             application={application}
-            showPosting={!postingId}
+            showPosting={!postingId && (!interviewResults || !filters.posting)}
             selected={application.id === selectedId}
+            resultHref={
+              interviewResults
+                ? interviewResultHref(
+                    application.job_posting_id,
+                    application.id,
+                    filters,
+                  )
+                : undefined
+            }
             onActivate={
               handler
                 ? (event) => {
@@ -484,11 +524,13 @@ function ApplicationRow({
   showPosting,
   selected,
   onActivate,
+  resultHref,
 }: {
   application: Application;
   showPosting: boolean;
   selected: boolean;
   onActivate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  resultHref?: string;
 }) {
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
@@ -497,15 +539,24 @@ function ApplicationRow({
   return (
     <li>
       <Link
-        href={routes.recruiter.application(
-          application.job_posting_id,
-          application.id,
-        )}
-        scroll={false}
+        href={
+          resultHref ??
+          routes.recruiter.application(
+            application.job_posting_id,
+            application.id,
+          )
+        }
+        scroll={Boolean(resultHref)}
+        prefetch={resultHref ? false : undefined}
         aria-current={selected ? "true" : undefined}
-        aria-label={t(pending ? "row.reviewAria" : "row.openAria", {
-          name: candidate.name,
-        })}
+        aria-label={t(
+          resultHref
+            ? "results.openAria"
+            : pending
+              ? "row.reviewAria"
+              : "row.openAria",
+          { name: candidate.name },
+        )}
         onClick={onActivate}
         className={cn(
           "flex items-start gap-3 px-4 py-3.5 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",

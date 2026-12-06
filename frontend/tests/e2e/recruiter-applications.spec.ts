@@ -194,6 +194,14 @@ test("an approved posting summarises its applications and links to the review in
       .getByRole("navigation", { name: "Posting sections" })
       .getByRole("link", { name: "Evaluation" }),
   ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/evaluation`);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Posting sections" })
+      .getByRole("link", { name: "Interview results" }),
+  ).toHaveAttribute(
+    "href",
+    `/recruiter/interview-results?posting=${postingId}`,
+  );
   await expect(page.getByText("Interview slots:")).toContainText("5");
 
   await summary
