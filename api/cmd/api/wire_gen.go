@@ -84,19 +84,26 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	profileHandler := provider.ProvideProfileHandler(service2)
 	repository5 := provider.ProvideWalletRepository(pool)
 	client := provider.ProvidePayOSClient(config)
-	service3 := provider.ProvideWalletService(repository5, client)
+	sender := provider.ProvideEmailSender(config, logger)
+	dispatcher, cleanup3 := provider.ProvideEmailDispatcher(config, sender, logger)
+	service3, err := provider.ProvideWalletService(repository5, client, dispatcher, config)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	walletHandler := provider.ProvideWalletHandler(service3)
 	questionBankHandler := provider.ProvideQuestionBankHandler(config, service)
 	repository6 := provider.ProvideModerationRepository(pool, config, cached)
 	repository7 := provider.ProvideEvaluationRepository(pool, config, cached)
 	service4, err := provider.ProvideEvaluationService(config, repository7)
 	if err != nil {
+		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	sender := provider.ProvideEmailSender(config, logger)
-	dispatcher, cleanup3 := provider.ProvideEmailDispatcher(config, sender, logger)
 	service5, err := provider.ProvideModerationService(repository6, store, logger, service4, dispatcher, config)
 	if err != nil {
 		cleanup3()

@@ -6,6 +6,7 @@ import (
 	walletrepo "github.com/cog-forge/rolecue/api/internal/features/wallet/repository"
 	walletsvc "github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -23,8 +24,19 @@ func ProvidePayOSClient(cfg *config.Config) *payos.Client {
 	})
 }
 
-func ProvideWalletService(repo *walletrepo.Repository, payosClient *payos.Client) *walletsvc.Service {
-	return walletsvc.NewService(repo, payosClient)
+// ProvideWalletService emails the owner of a top-up when it succeeds, fails or is cancelled, through the
+// shared dispatcher. A template left blank disables that one notice.
+func ProvideWalletService(repo *walletrepo.Repository, payosClient *payos.Client, dispatcher *email.Dispatcher, cfg *config.Config) (*walletsvc.Service, error) {
+	svc := walletsvc.NewService(repo, payosClient)
+	e := cfg.Email
+	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, walletsvc.NoticeTemplates{
+		Succeeded: e.WalletDepositSucceededTemplateID,
+		Failed:    e.WalletDepositFailedTemplateID,
+		Cancelled: e.WalletDepositCancelledTemplateID,
+	}); err != nil {
+		return nil, err
+	}
+	return svc, nil
 }
 
 func ProvideWalletHandler(svc *walletsvc.Service) *handler.WalletHandler {
