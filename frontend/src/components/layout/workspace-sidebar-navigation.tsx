@@ -79,7 +79,7 @@ export function WorkspaceSidebarNavigation({
       className="min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain"
     >
       <ul>{renderItem(overview)}</ul>
-      <ul className="space-y-1 border-t border-sidebar-border pt-2">
+      <ul className="space-y-1">
         {groups.map((group) => (
           <li
             key={group.id}
@@ -142,6 +142,8 @@ function NavigationDisclosure({
   children: React.ReactNode;
 }) {
   const badgeId = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const groupBadges = open
     ? []
     : group.items.flatMap((item) => {
@@ -156,6 +158,10 @@ function NavigationDisclosure({
         aria-label={label}
         aria-current={current && !open ? true : undefined}
         aria-describedby={count ? badgeId : undefined}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         className={cn(
           rowClass,
           "group cursor-pointer text-left font-semibold",
@@ -168,7 +174,11 @@ function NavigationDisclosure({
             current && !open && "bg-workspace-accent text-white",
           )}
         >
-          <group.icon className="size-[18px]" strokeWidth={1.6} aria-hidden />
+          <WorkspaceNavigationIcon
+            icon={group.icon}
+            animatedIcon={workspaceAnimatedIcons.get(group.icon)}
+            animate={hovered || focused}
+          />
         </span>
         <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
         {count > 0 && (

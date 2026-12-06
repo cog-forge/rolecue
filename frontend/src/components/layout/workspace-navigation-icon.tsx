@@ -18,6 +18,14 @@ import {
   ListChecks,
   AudioLines,
   ChartNoAxesCombined,
+  MessageSquare,
+  Compass,
+  IdCard,
+  ScanFace,
+  Gavel,
+  Workflow,
+  ChartPie,
+  FolderInput,
   type LucideIcon,
 } from "lucide-react";
 import { LayoutGridIcon } from "@/components/icons/animated/layout-grid";
@@ -34,6 +42,15 @@ import { SlidersHorizontalIcon } from "@/components/icons/animated/sliders-horiz
 import { BrainIcon } from "@/components/icons/animated/brain";
 import { AudioLinesIcon } from "@/components/icons/animated/audio-lines";
 import { ChartLineIcon } from "@/components/icons/animated/chart-line";
+
+import { MessageSquareIcon } from "@/components/icons/animated/message-square";
+import { CompassIcon } from "@/components/icons/animated/compass";
+import { IdCardIcon } from "@/components/icons/animated/id-card";
+import { ScanFaceIcon } from "@/components/icons/animated/scan-face";
+import { GavelIcon } from "@/components/icons/animated/gavel";
+import { WorkflowIcon } from "@/components/icons/animated/workflow";
+import { ChartPieIcon } from "@/components/icons/animated/chart-pie";
+import { FolderInputIcon } from "@/components/icons/animated/folder-input";
 
 export const workspaceAnimatedIcons: ReadonlyMap<
   LucideIcon,
@@ -54,6 +71,14 @@ export const workspaceAnimatedIcons: ReadonlyMap<
   [ListChecks, ClipboardCheckIcon],
   [AudioLines, AudioLinesIcon],
   [ChartNoAxesCombined, ChartLineIcon],
+  [MessageSquare, MessageSquareIcon],
+  [Compass, CompassIcon],
+  [IdCard, IdCardIcon],
+  [ScanFace, ScanFaceIcon],
+  [Gavel, GavelIcon],
+  [Workflow, WorkflowIcon],
+  [ChartPie, ChartPieIcon],
+  [FolderInput, FolderInputIcon],
 ]);
 
 // Drive the upstream icon from the entire navigation row, including keyboard focus.

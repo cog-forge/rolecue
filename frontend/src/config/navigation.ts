@@ -1,5 +1,13 @@
 import {
   ChartGantt,
+  ChartPie,
+  Compass,
+  FolderInput,
+  Gavel,
+  IdCard,
+  MessageSquare,
+  ScanFace,
+  Workflow,
   Store,
   LayoutDashboard,
   FileText,
@@ -53,7 +61,7 @@ interface WorkspaceNavigation {
 
 const avatarNavigation: NavigationGroup = {
   id: "avatar",
-  icon: UserRound,
+  icon: ScanFace,
   items: [
     {
       label: "Personal Avatar Studio",
@@ -74,7 +82,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
     groups: [
       {
         id: "practice",
-        icon: Mic,
+        icon: MessageSquare,
         items: [
           { label: "Interviews", href: routes.interviews.root, icon: Mic },
           {
@@ -97,7 +105,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
       },
       {
         id: "career",
-        icon: BriefcaseBusiness,
+        icon: Compass,
         items: [
           { label: "Job Board", href: routes.jobs, icon: BriefcaseBusiness },
           {
@@ -120,7 +128,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
     groups: [
       {
         id: "recruitment",
-        icon: BriefcaseBusiness,
+        icon: IdCard,
         items: [
           {
             label: "My Job Postings",
@@ -130,7 +138,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
           {
             label: "Received Applications",
             href: routes.recruiter.applications,
-            icon: ClipboardList,
+            icon: FolderInput,
           },
           {
             label: "Scoring rubrics",
@@ -156,7 +164,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
     groups: [
       {
         id: "governance",
-        icon: ShieldCheck,
+        icon: Gavel,
         items: [
           { label: "Accounts", href: routes.admin.users, icon: UsersRound },
           {
@@ -178,7 +186,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
       },
       {
         id: "operations",
-        icon: Mic,
+        icon: Workflow,
         items: [
           {
             label: "Interview Sessions",
@@ -204,7 +212,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
       },
       {
         id: "finance",
-        icon: Wallet,
+        icon: ChartPie,
         items: [
           {
             label: "Payment Transactions",

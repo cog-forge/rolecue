@@ -3,6 +3,7 @@ import {
   getActiveNavigation,
   getWorkspaceNavigationItems,
   workspaceHome,
+  workspaceNavigation,
 } from "@/config/navigation";
 
 describe("workspace navigation", () => {
@@ -34,6 +35,17 @@ describe("workspace navigation", () => {
     expect(links("admin")).not.toContain("/admin/avatars");
     expect(links("admin")).not.toContain("/admin/questions");
   });
+
+  it.each(["candidate", "recruiter", "admin"] as const)(
+    "uses distinct sidebar icons for %s",
+    (role) => {
+      const icons = [
+        ...getWorkspaceNavigationItems(role),
+        ...workspaceNavigation[role].groups,
+      ].map(({ icon }) => icon);
+      expect(new Set(icons).size).toBe(icons.length);
+    },
+  );
 
   it("lists exactly the confirmed Admin destinations", () => {
     const adminItems = getWorkspaceNavigationItems("admin").map(

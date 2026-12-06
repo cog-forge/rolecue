@@ -436,7 +436,12 @@ test("navigation icon motion responds to row hover and keyboard focus, and respe
   await page.getByRole("heading").first().hover();
   await link.focus();
   await expect(stroke).toHaveAttribute("stroke-dasharray", /^0\./);
+  const group = page.getByRole("button", { name: "Interview practice" });
+  const groupIcon = group.locator("svg").first();
+  await group.focus();
+  await expect(groupIcon).toHaveAttribute("style", /scale\(/);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(groupIcon).toHaveClass(/lucide-message-square/);
   await expect(link.locator("svg.lucide")).toHaveCount(1);
   await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
 });
