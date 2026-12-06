@@ -180,18 +180,31 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
   const nav = page.getByRole("navigation", {
     name: "Administrator navigation",
   });
+  await expect(
+    nav.getByRole("button", { name: "Interview operations" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    nav.getByRole("link", { name: "Interview Sessions", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+
+  for (const name of ["Governance & moderation", "Finance"]) {
+    const group = nav.getByRole("button", { name, exact: true });
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await group.click();
+  }
+
   await expect(nav.getByRole("link")).toHaveText([
     "Dashboard",
     "Accounts",
     "Job Posting Moderation",
-    "Payment Transactions",
-    "Revenue Reports",
     "Marketplace Review",
-    "Interview Sessions",
     "Access Audit",
+    "Interview Sessions",
     "Voice Profiles",
     "Interview Guidelines",
     "Scoring rubrics",
+    "Payment Transactions",
+    "Revenue Reports",
   ]);
   await expect(nav.getByRole("link", { name: "AI Behaviour" })).toHaveCount(0);
   await expect(

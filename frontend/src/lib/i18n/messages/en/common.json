@@ -143,14 +143,13 @@
     },
     "nav": {
       "groups": {
-        "practice": "Practice",
-        "career": "Career",
-        "account": "Account",
+        "practice": "Interview practice",
+        "career": "Jobs",
+        "avatar": "Avatars",
         "recruitment": "Recruitment",
-        "governance": "Governance",
-        "operations": "Operations",
-        "finance": "Finance",
-        "marketplace": "Marketplace"
+        "governance": "Governance & moderation",
+        "operations": "Interview operations",
+        "finance": "Finance"
       },
       "items": {
         "dashboard": "Dashboard",

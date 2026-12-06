@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { animate, LayoutGroup, motion } from "motion/react";
 import {
   ChevronsUpDown,
   LogOut,
@@ -25,12 +18,6 @@ import {
 } from "lucide-react";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,16 +30,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
-import { getActiveNavigation, workspaceHome } from "@/config/navigation";
+import { workspaceHome } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import type { ProductRole } from "@/config/permissions";
 import { useWorkspacePreferences } from "@/providers/workspace-provider";
 import { cn } from "@/lib/utils";
 import {
-  WorkspaceNavigationIcon,
-  workspaceNavigationWithMotion,
-} from "./workspace-navigation-icon";
-import { useNavigationLabels } from "./navigation-labels";
+  WorkspaceSidebarNavigation,
+  type NavigationBadges,
+} from "./workspace-sidebar-navigation";
+import { WorkspaceSidebarHint } from "./workspace-sidebar-hint";
 
 export type WorkspaceUser = {
   id: string;
@@ -67,27 +54,6 @@ export type WorkspaceAccountActions = {
   signOutError: boolean;
 };
 
-function Hint({
-  label,
-  enabled,
-  children,
-}: {
-  label: string;
-  enabled: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      {enabled && (
-        <TooltipContent side="right" sideOffset={12} className="z-100">
-          {label}
-        </TooltipContent>
-      )}
-    </Tooltip>
-  );
-}
-
 export function WorkspaceSidebar({
   user,
   collapsed,
@@ -101,7 +67,7 @@ export function WorkspaceSidebar({
   navigationBadges,
 }: {
   footer?: React.ReactNode;
-  navigationBadges?: Readonly<Record<string, { count: number; label: string }>>;
+  navigationBadges?: NavigationBadges;
   user: WorkspaceUser;
   collapsed: boolean;
   onToggle?: () => void;
@@ -109,15 +75,8 @@ export function WorkspaceSidebar({
   onNavigate: () => void;
 } & WorkspaceAccountActions) {
   const t = useTranslations("common.shell");
-  const labels = useNavigationLabels();
   const pathname = usePathname();
-  const active = getActiveNavigation(user.role, pathname);
-  const [hovered, setHovered] = useState<string | null>(null);
   const preferences = useWorkspacePreferences();
-  const { reducedMotion } = preferences;
-  const layoutId = useId();
-  // Where the active highlight last was, inside the sidebar.
-  const activeTop = useRef<number | null>(null);
   const accountTrigger = useRef<HTMLButtonElement>(null);
   const labelClass = cn(
     "min-w-0 transition-opacity duration-200 motion-reduce:transition-none",
@@ -134,7 +93,7 @@ export function WorkspaceSidebar({
         )}
       >
         {collapsed && onToggle ? (
-          <Hint label={t("expandSidebar")} enabled>
+          <WorkspaceSidebarHint label={t("expandSidebar")} enabled>
             <Button
               variant="ghost"
               className="group relative size-12 rounded-xl"
@@ -148,7 +107,7 @@ export function WorkspaceSidebar({
                 aria-hidden
               />
             </Button>
-          </Hint>
+          </WorkspaceSidebarHint>
         ) : (
           <>
             <Link
@@ -182,7 +141,7 @@ export function WorkspaceSidebar({
         )}
       </div>
 
-      <Hint label={t("searchPages")} enabled={collapsed}>
+      <WorkspaceSidebarHint label={t("searchPages")} enabled={collapsed}>
         <Button
           variant="secondary"
           onClick={onSearch}
@@ -210,132 +169,21 @@ export function WorkspaceSidebar({
             </kbd>
           )}
         </Button>
-      </Hint>
+      </WorkspaceSidebarHint>
 
-      <LayoutGroup id={layoutId}>
-        <motion.nav
-          layoutScroll
-          aria-label={t("roleNavigation", { role: user.role })}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
-          onMouseLeave={() => setHovered(null)}
-        >
-          {workspaceNavigationWithMotion[user.role].map((group) => (
-            <div key={group.label} className="mb-3 last:mb-0">
-              <div className="flex h-8 items-center px-3">
-                {collapsed ? (
-                  <Separator />
-                ) : (
-                  <span className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                    {labels.group(group.label)}
-                  </span>
-                )}
-              </div>
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const selected = active?.href === item.href;
-                  const badge = navigationBadges?.[item.href];
-                  const itemLabel = labels.item(item.label);
-                  return (
-                    <li key={item.href}>
-                      <Hint label={itemLabel} enabled={collapsed}>
-                        <Link
-                          href={item.href}
-                          aria-label={itemLabel}
-                          aria-describedby={
-                            badge && badge.count > 0
-                              ? `${layoutId}-${item.href.replaceAll("/", "-")}-count`
-                              : undefined
-                          }
-                          aria-current={selected ? "page" : undefined}
-                          onClick={onNavigate}
-                          onMouseEnter={() => setHovered(item.href)}
-                          onFocus={() => setHovered(item.href)}
-                          onBlur={() => setHovered(null)}
-                          className={cn(
-                            "group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium text-muted-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-                            collapsed && "justify-center px-0",
-                            selected && "font-semibold text-foreground",
-                          )}
-                        >
-                          {hovered === item.href && !selected && (
-                            <motion.span
-                              aria-hidden
-                              layoutId="hover"
-                              layoutDependency={hovered}
-                              initial={false}
-                              transition={{
-                                duration: reducedMotion ? 0 : 0.25,
-                              }}
-                              className="pointer-events-none absolute inset-0 rounded-xl bg-sidebar-accent/60"
-                            />
-                          )}
-                          {selected && (
-                            <ActiveHighlight
-                              lastTopRef={activeTop}
-                              reducedMotion={reducedMotion}
-                              className={cn(
-                                "pointer-events-none absolute inset-0 rounded-xl bg-sidebar-accent",
-                                collapsed && "bg-transparent",
-                              )}
-                            />
-                          )}
-                          <span
-                            className={cn(
-                              "relative grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors",
-                              selected && "bg-workspace-accent text-white",
-                            )}
-                          >
-                            <WorkspaceNavigationIcon
-                              icon={item.icon}
-                              animatedIcon={item.animatedIcon}
-                              animate={hovered === item.href}
-                            />
-                          </span>
-                          <span className={cn("relative", labelClass)}>
-                            {itemLabel}
-                          </span>
-                          {badge && badge.count > 0 && (
-                            <>
-                              <span
-                                id={`${layoutId}-${item.href.replaceAll("/", "-")}-count`}
-                                className="sr-only"
-                              >
-                                {badge.count} {badge.label}
-                              </span>
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  "relative ml-auto h-5 min-w-6",
-                                  collapsed && "absolute top-0 right-0 ml-0",
-                                )}
-                              >
-                                <span
-                                  className="t-badge"
-                                  data-open="true"
-                                  style={{ top: 0, right: 0 }}
-                                >
-                                  <span className="t-badge-dot min-w-5 rounded-full bg-red-100 px-1.5 text-center text-[10px] leading-5 font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-200">
-                                    {badge.count > 99 ? "99+" : badge.count}
-                                  </span>
-                                </span>
-                              </span>
-                            </>
-                          )}
-                        </Link>
-                      </Hint>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </motion.nav>
-      </LayoutGroup>
+      <WorkspaceSidebarNavigation
+        key={user.role}
+        role={user.role}
+        pathname={pathname}
+        collapsed={collapsed}
+        badges={navigationBadges}
+        onNavigate={onNavigate}
+      />
 
       {footer}
       <div className="shrink-0 space-y-1 border-t pt-2">
         <DropdownMenu>
-          <Hint
+          <WorkspaceSidebarHint
             label={user.full_name || t("account.fallbackName")}
             enabled={collapsed}
           >
@@ -372,7 +220,7 @@ export function WorkspaceSidebar({
                 )}
               </Button>
             </DropdownMenuTrigger>
-          </Hint>
+          </WorkspaceSidebarHint>
           <DropdownMenuContent
             side={collapsed ? "right" : "top"}
             align="start"
@@ -485,39 +333,4 @@ export function WorkspaceSidebar({
       </div>
     </div>
   );
-}
-
-// The active highlight slides from the previously selected item. It is positioned from offsets
-// inside the sidebar rather than with a shared layout animation: the sidebar is sticky, and a
-// layout animation measures page coordinates, so a page that scrolls back to the top on
-// navigation made the highlight fly in from far below.
-function ActiveHighlight({
-  lastTopRef,
-  reducedMotion,
-  className,
-}: {
-  lastTopRef: RefObject<number | null>;
-  reducedMotion: boolean;
-  className: string;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  // Captured once per highlight, so a repeated effect run (React Strict Mode) slides from the
-  // previous item rather than from itself.
-  const origin = useRef<number | null | undefined>(undefined);
-  useLayoutEffect(() => {
-    const item = ref.current?.parentElement;
-    if (!ref.current || !item) return;
-    const top = item.offsetTop;
-    if (origin.current === undefined) origin.current = lastTopRef.current;
-    const from = origin.current;
-    lastTopRef.current = top;
-    if (from === null || from === top || reducedMotion) return;
-    const controls = animate(
-      ref.current,
-      { y: [from - top, 0] },
-      { duration: 0.35, ease: [0.32, 0.72, 0, 1] },
-    );
-    return () => controls.stop();
-  }, [lastTopRef, reducedMotion]);
-  return <span ref={ref} aria-hidden className={className} />;
 }

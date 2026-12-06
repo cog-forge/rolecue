@@ -143,14 +143,13 @@
     },
     "nav": {
       "groups": {
-        "practice": "Luyện tập",
-        "career": "Sự nghiệp",
-        "account": "Tài khoản",
+        "practice": "Luyện phỏng vấn",
+        "career": "Việc làm",
+        "avatar": "Avatar",
         "recruitment": "Tuyển dụng",
-        "governance": "Quản trị",
-        "operations": "Vận hành",
-        "finance": "Tài chính",
-        "marketplace": "Chợ avatar"
+        "governance": "Quản trị & kiểm duyệt",
+        "operations": "Vận hành phỏng vấn",
+        "finance": "Tài chính"
       },
       "items": {
         "dashboard": "Tổng quan",
