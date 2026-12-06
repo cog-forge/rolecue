@@ -27,9 +27,17 @@ const (
 // wordCue is a cue before anchoring.
 type wordCue = domain.PerformanceCue
 
+// reactionLead describes a spoken reaction that stands before the question in the same turn: how many words
+// it has and which state it expresses. The turn's text and word timings cover the reaction and the question.
+type reactionLead struct {
+	Words int
+	State domain.ReactionState
+}
+
 // planCues decides the cues of one turn and anchors them to the word timings. greeted tells that the
-// opening greeting already greeted the Candidate, so the first question does not greet again.
-func planCues(q domain.AskedQuestion, words []WordTiming, greeted bool) []Cue {
+// opening greeting already greeted the Candidate, so the first question does not greet again. A non-nil lead
+// is a reaction spoken before q.Text: it gets its own cues, and q's cues move behind it.
+func planCues(q domain.AskedQuestion, words []WordTiming, greeted bool, lead *reactionLead) []Cue {
 	tokens := strings.Fields(q.Text)
 	if len(tokens) == 0 {
 		return []Cue{}
@@ -46,7 +54,51 @@ func planCues(q domain.AskedQuestion, words []WordTiming, greeted bool) []Cue {
 	default:
 		plan = coreCues(q.Position <= 1 && !greeted, tokens)
 	}
-	return anchorCues(plan, len(tokens), words)
+	wordCount := len(tokens)
+	if lead != nil && lead.Words > 0 && q.Kind != domain.TurnGreeting {
+		plan = withReaction(plan, q.Kind, *lead)
+		wordCount += lead.Words
+	}
+	return anchorCues(plan, wordCount, words)
+}
+
+// withReaction puts the cues of a spoken reaction on word 0 and moves the question's cues behind it. The
+// reaction replaces the encouraging nod a core question otherwise opens with, and the question starts on its
+// base emotion (curious for a question).
+func withReaction(plan []wordCue, kind domain.TurnKind, lead reactionLead) []wordCue {
+	emotion := domain.EmotionNeutral
+	switch lead.State {
+	case domain.ReactionClear:
+		emotion = domain.EmotionEncouraging
+	case domain.ReactionProbe:
+		emotion = domain.EmotionThinking
+	}
+	if kind == domain.TurnCore {
+		kept := make([]wordCue, 0, len(plan))
+		for _, cue := range plan {
+			if cue.Word == 0 && (cue.Name == domain.EmotionEncouraging || cue.Name == domain.GestureNod) {
+				continue
+			}
+			kept = append(kept, cue)
+		}
+		plan = kept
+		for i, cue := range plan {
+			if cue.Kind == domain.CueEmotion {
+				plan[i].Word = 0
+				break
+			}
+		}
+	}
+	shifted := make([]wordCue, 0, len(plan)+2)
+	shifted = append(shifted,
+		wordCue{Word: 0, Kind: domain.CueEmotion, Name: emotion},
+		wordCue{Word: 0, Kind: domain.CueGesture, Name: domain.GestureNod},
+	)
+	for _, cue := range plan {
+		cue.Word += lead.Words
+		shifted = append(shifted, cue)
+	}
+	return shifted
 }
 
 // coreCues are the rules for a core question. The opening turn greets; any other turn first encourages

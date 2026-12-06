@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"math/rand/v2"
 	"regexp"
 	"strings"
 	"sync"
@@ -58,6 +59,9 @@ type Settings struct {
 	// Greeting opens a session that has no answer yet with the interviewer's greeting, and waits for the
 	// Candidate's ready before the first question.
 	Greeting bool
+	// Reactions makes the interviewer say a short fixed line (domain.PickReaction) before the turn that
+	// follows a new answer.
+	Reactions bool
 }
 
 // Engine runs live interview sockets. One Engine serves every session of the process.
@@ -73,7 +77,10 @@ type Engine struct {
 	messageRate     float64
 	messageBurst    int
 	greeting        bool
-	now             func() time.Time
+	reactions       bool
+	// intn is the random source of the reaction lines; tests replace it.
+	intn func(n int) int
+	now  func() time.Time
 }
 
 // NewEngine wires the engine. Every dependency is required.
@@ -99,7 +106,7 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 	return &Engine{
 		sessions: sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
-		revalidateEvery: revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, now: time.Now,
+		revalidateEvery: revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, intn: rand.IntN, now: time.Now,
 	}, nil
 }
 
@@ -336,7 +343,7 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 	}
 	c.state = StateInterviewerSpeaking
 	c.sendSync(replyTo, nil)
-	c.send(TypeInterviewerTurn, "", c.performTurn(ctx, delivery))
+	c.send(TypeInterviewerTurn, "", c.performTurn(ctx, delivery, "", ""))
 	return false
 }
 
@@ -625,8 +632,10 @@ func (c *conn) advance(ctx context.Context, newAnswer bool) bool {
 func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	var delivery domain.Delivery
 	var err error
+	var state domain.ReactionState
 	if newAnswer {
 		delivery, err = c.engine.sessions.FollowUp(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+		state = delivery.Reaction
 	}
 	if err == nil && delivery.Question == nil {
 		delivery, err = c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
@@ -641,7 +650,14 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	if delivery.Question == nil {
 		return c.complete(ctx)
 	}
-	turn := c.performTurn(ctx, delivery)
+	reaction := ""
+	if newAnswer && c.engine.reactions {
+		// The reaction is spoken with the turn, never stored: the turn the session keeps is the question.
+		if reaction = domain.PickReaction(state, c.stream.lastReaction, c.engine.intn); reaction != "" {
+			c.stream.lastReaction = reaction
+		}
+	}
+	turn := c.performTurn(ctx, delivery, reaction, state)
 	c.setState(StateInterviewerSpeaking, "")
 	c.send(TypeInterviewerTurn, "", turn)
 	return false
@@ -704,17 +720,24 @@ func (c *conn) fatal(err error, replyTo string) bool {
 
 // performTurn builds the interviewer turn with synthesized speech and its performance cues. A missing
 // voice or a failed synthesis sends the turn as text only, without cues; the interview never stops for
-// speech.
-func (c *conn) performTurn(ctx context.Context, d domain.Delivery) InterviewerTurn {
+// speech. A non-empty reaction is spoken before the question as part of the same turn: the turn's text,
+// speech and cues cover both, while d.Question keeps the question alone.
+func (c *conn) performTurn(ctx context.Context, d domain.Delivery, reaction string, state domain.ReactionState) InterviewerTurn {
 	q := d.Question
+	text := q.Text
+	var lead *reactionLead
+	if reaction != "" {
+		text = reaction + " " + q.Text
+		lead = &reactionLead{Words: len(strings.Fields(reaction)), State: state}
+	}
 	turn := InterviewerTurn{
-		Position: q.Position, QuestionNumber: q.QuestionNumber, Kind: string(q.Kind), QuestionCount: d.QuestionCount, Text: q.Text,
+		Position: q.Position, QuestionNumber: q.QuestionNumber, Kind: string(q.Kind), QuestionCount: d.QuestionCount, Text: text,
 		AudioStatus: AudioNoVoice, Visemes: []Viseme{}, BlendShapes: []BlendShapeFrame{}, Words: []WordTiming{}, Cues: []Cue{},
 	}
 	if d.ProviderVoiceID == "" {
 		return turn
 	}
-	result, ok := c.engine.synthesize(ctx, c.log, d.ProviderVoiceID, q.Text)
+	result, ok := c.engine.synthesize(ctx, c.log, d.ProviderVoiceID, text)
 	if !ok {
 		turn.AudioStatus = AudioUnavailable
 		return turn
@@ -731,7 +754,7 @@ func (c *conn) performTurn(ctx context.Context, d domain.Delivery) InterviewerTu
 		turn.Words = append(turn.Words, WordTiming{OffsetMs: w.OffsetMs, DurationMs: w.DurationMs, Text: w.Text})
 	}
 	// Cues only accompany spoken audio: a text-only turn is shown idle and neutral (KAN-250).
-	turn.Cues = planCues(*q, turn.Words, c.stream.greeted)
+	turn.Cues = planCues(*q, turn.Words, c.stream.greeted, lead)
 	return turn
 }
 

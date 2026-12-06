@@ -193,6 +193,7 @@ type harnessConfig struct {
 	cache       int
 	settings    Settings
 	verify      func(context.Context) error
+	intn        func(int) int
 }
 
 func withGuards(s Settings) harnessOption {
@@ -202,6 +203,11 @@ func withGuards(s Settings) harnessOption {
 // withGreeting turns the opening greeting on, as the API wires it.
 func withGreeting() harnessOption {
 	return func(c *harnessConfig) { c.settings.Greeting = true }
+}
+
+// withReactions turns the spoken reaction on, as the API wires it, with a fixed random source.
+func withReactions(intn func(int) int) harnessOption {
+	return func(c *harnessConfig) { c.settings.Reactions, c.intn = true, intn }
 }
 
 func withVerify(f func(context.Context) error) harnessOption {
@@ -239,6 +245,9 @@ func serve(t *testing.T, sessions Sessions, opts ...harnessOption) *harness {
 	engine, err := NewEngine(sessions, cfg.synthesizer, cfg.transcriber, NewHub(), settings)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.intn != nil {
+		engine.intn = cfg.intn
 	}
 	upgrader := websocket.Upgrader{Subprotocols: []string{Subprotocol}}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
