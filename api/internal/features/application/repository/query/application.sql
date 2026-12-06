@@ -197,3 +197,22 @@ SELECT jp.id AS posting_id, jp.title, r.email AS recruiter_email
 FROM public.job_postings jp
 JOIN public.users r ON r.id = jp.recruiter_id
 WHERE jp.id = ANY(@ids::uuid[]);
+
+-- Claims the Applications to remind about the interview deadline: still waiting for the interview, deadline
+-- in the future but no later than @until, not reminded yet. Marking and selecting are one statement, and
+-- SKIP LOCKED passes rows another pass holds, so an Application is returned to one caller once. The
+-- reminder flag is not an Application change, so updated_at stays.
+-- name: ClaimInterviewReminders :many
+UPDATE public.applications a
+SET interview_reminder_sent_at = statement_timestamp()
+WHERE a.id IN (
+    SELECT c.id
+    FROM public.applications c
+    WHERE c.status = 'interview_eligible'
+      AND c.interview_reminder_sent_at IS NULL
+      AND c.interview_deadline > sqlc.arg(now)::timestamptz
+      AND c.interview_deadline <= sqlc.arg(until)::timestamptz
+    ORDER BY c.interview_deadline
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING a.id;

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
+	applicationservice "github.com/cog-forge/rolecue/api/internal/features/application/service"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	roadmapservice "github.com/cog-forge/rolecue/api/internal/features/roadmap/service"
@@ -32,6 +33,7 @@ const (
 	jobCVRetention         = "application.cv_retention"
 	jobTranscriptRetention = "interview.transcript_retention"
 	jobRoadmapCatchup      = "roadmap.catchup"
+	jobInterviewReminders  = "application.interview_reminders"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -54,7 +56,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 
 // ProvideSystemJobs builds the System Handler's job runner (KAN-174) with every enabled job. main starts
 // it with the API and stops it on shutdown. With jobs.enabled off the runner has no job.
-func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, log *logger.Logger) (*jobs.Runner, error) {
+func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, log *logger.Logger) (*jobs.Runner, error) {
 	locker, err := jobs.NewPostgresLocker(pool)
 	if err != nil {
 		return nil, err
@@ -84,6 +86,13 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.RoadmapCatchup.Enabled, jobs.Job{
 			Name: jobRoadmapCatchup, Interval: settings.RoadmapCatchup.Interval,
 			Run: countRun(jobRoadmapCatchup, "linked", roadmapCatchUp.Run),
+		}},
+		// Reminds a Candidate once that the interview deadline is near; the lead time is configurable.
+		{settings.InterviewReminders.Enabled, jobs.Job{
+			Name: jobInterviewReminders, Interval: settings.InterviewReminders.Interval,
+			Run: countRun(jobInterviewReminders, "reminded", func(ctx context.Context, now time.Time) (int, error) {
+				return applications.SendInterviewReminders(ctx, now, settings.InterviewReminders.Lead)
+			}),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{

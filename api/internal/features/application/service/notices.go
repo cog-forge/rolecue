@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -237,4 +238,28 @@ func (s *Service) notifyClosed(ctx context.Context, closed []domain.ClosedPostin
 		}
 		s.notices.dispatcher.Dispatch("posting:"+pc.PostingID.String()+":"+string(noticePostingClosed), msg)
 	}
+}
+
+// ReminderRepository is the claim of the Applications to remind. The Repository implementation provides it.
+type ReminderRepository interface {
+	ClaimInterviewReminders(ctx context.Context, now time.Time, lead time.Duration) ([]uuid.UUID, error)
+}
+
+// SendInterviewReminders reminds each Candidate whose interview deadline is within lead of now, once, and
+// returns how many Applications it reminded. Claiming marks an Application as reminded for good, so the pass
+// claims nothing when the reminder cannot be sent (no template, or the notices were never bound).
+func (s *Service) SendInterviewReminders(ctx context.Context, now time.Time, lead time.Duration) (int, error) {
+	if s.notices == nil || s.notices.templates.template(noticeInterviewReminder) == "" {
+		return 0, nil
+	}
+	repository, ok := s.repository.(ReminderRepository)
+	if !ok {
+		return 0, apperror.New(apperror.CodeInternal, "interview reminders are not configured")
+	}
+	ids, err := repository.ClaimInterviewReminders(ctx, now, lead)
+	if err != nil {
+		return 0, err
+	}
+	s.notify(ctx, noticeInterviewReminder, ids...)
+	return len(ids), nil
 }

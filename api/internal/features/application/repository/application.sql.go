@@ -50,6 +50,51 @@ func (q *Queries) ApproveCV(ctx context.Context, arg ApproveCVParams) (ApproveCV
 	return i, err
 }
 
+const claimInterviewReminders = `-- name: ClaimInterviewReminders :many
+UPDATE public.applications a
+SET interview_reminder_sent_at = statement_timestamp()
+WHERE a.id IN (
+    SELECT c.id
+    FROM public.applications c
+    WHERE c.status = 'interview_eligible'
+      AND c.interview_reminder_sent_at IS NULL
+      AND c.interview_deadline > $1::timestamptz
+      AND c.interview_deadline <= $2::timestamptz
+    ORDER BY c.interview_deadline
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING a.id
+`
+
+type ClaimInterviewRemindersParams struct {
+	Now   pgtype.Timestamptz
+	Until pgtype.Timestamptz
+}
+
+// Claims the Applications to remind about the interview deadline: still waiting for the interview, deadline
+// in the future but no later than @until, not reminded yet. Marking and selecting are one statement, and
+// SKIP LOCKED passes rows another pass holds, so an Application is returned to one caller once. The
+// reminder flag is not an Application change, so updated_at stays.
+func (q *Queries) ClaimInterviewReminders(ctx context.Context, arg ClaimInterviewRemindersParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, claimInterviewReminders, arg.Now, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countCVApprovals = `-- name: CountCVApprovals :one
 SELECT (count(*) + (SELECT jp.erased_interviews FROM public.job_postings jp WHERE jp.id = $1))::bigint
 FROM public.applications

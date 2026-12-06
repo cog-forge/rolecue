@@ -328,7 +328,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	runner, err := provider.ProvideSystemJobs(config, pool, service15, recordingUpkeep, catchUp, logger)
+	runner, err := provider.ProvideSystemJobs(config, pool, service15, recordingUpkeep, catchUp, service11, logger)
 	if err != nil {
 		cleanup4()
 		cleanup3()

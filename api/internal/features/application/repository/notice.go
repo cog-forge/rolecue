@@ -2,9 +2,11 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // NoticeContexts reads what the Application emails need for the given Applications: the Candidate, the
@@ -45,4 +47,18 @@ func (r *Repository) PostingNoticeContexts(ctx context.Context, ids []uuid.UUID)
 		contexts = append(contexts, domain.PostingNoticeContext{PostingID: row.PostingID, Title: row.Title, RecruiterEmail: row.RecruiterEmail})
 	}
 	return contexts, nil
+}
+
+// ClaimInterviewReminders marks the Applications whose interview deadline falls within lead from now as
+// reminded and returns their ids. An Application is returned once: a second call, or another instance's call,
+// does not return it again.
+func (r *Repository) ClaimInterviewReminders(ctx context.Context, now time.Time, lead time.Duration) ([]uuid.UUID, error) {
+	ids, err := r.queries.ClaimInterviewReminders(ctx, ClaimInterviewRemindersParams{
+		Now:   pgtype.Timestamptz{Time: now, Valid: true},
+		Until: pgtype.Timestamptz{Time: now.Add(lead), Valid: true},
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	return ids, nil
 }
