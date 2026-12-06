@@ -167,6 +167,45 @@ beforeEach(() => {
 });
 
 describe("QuestionBank", () => {
+  it.each([
+    { reducedMotion: false, behavior: "smooth" },
+    { reducedMotion: true, behavior: "auto" },
+  ])(
+    "returns keyboard focus to the title with $behavior scrolling",
+    async ({ reducedMotion, behavior }) => {
+      mocks.get.mockResolvedValue(envelope(bank()));
+      mount();
+      const title = await screen.findByRole("heading", {
+        name: "Question bank",
+      });
+      expect(
+        screen.queryByRole("button", { name: "Back to top" }),
+      ).not.toBeInTheDocument();
+      vi.stubGlobal("scrollY", 500);
+      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const matchMedia = vi.spyOn(window, "matchMedia").mockReturnValue({
+        ...media,
+        matches: reducedMotion,
+      });
+      const scrollIntoView = vi.fn();
+      const top = title.closest("section");
+      if (!top) throw new Error("Question bank section missing");
+      Object.defineProperty(top, "scrollIntoView", { value: scrollIntoView });
+      try {
+        fireEvent.scroll(window);
+        const button = screen.getByRole("button", { name: "Back to top" });
+        button.focus();
+        expect(button).toHaveFocus();
+        fireEvent.click(button);
+        expect(title).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalledWith({ behavior });
+      } finally {
+        matchMedia.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it("lists the questions of an editable bank", async () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mount();

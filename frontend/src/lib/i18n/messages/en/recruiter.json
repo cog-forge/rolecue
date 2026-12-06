@@ -904,6 +904,7 @@
     }
   },
   "questionBank": {
+    "backToTop": "Back to top",
     "title": "Question bank",
     "loading": "Loading the question bank…",
     "hiddenFromCandidates": "Candidates never see these questions.",

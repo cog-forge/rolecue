@@ -904,6 +904,7 @@
     }
   },
   "questionBank": {
+    "backToTop": "Về đầu trang",
     "title": "Ngân hàng câu hỏi",
     "loading": "Đang tải ngân hàng câu hỏi…",
     "hiddenFromCandidates": "Ứng viên không bao giờ thấy các câu hỏi này.",
