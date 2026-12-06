@@ -4,6 +4,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthenticatedShell } from "@/features/auth/components/authenticated-shell";
+import { applicationKeys } from "@/features/recruiter/applications/api/applications";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -89,7 +90,7 @@ beforeEach(() => {
   mocks.user.role = "admin";
 });
 
-describe("AuthenticatedShell moderation badge", () => {
+describe("AuthenticatedShell sidebar badges", () => {
   it("uses the pending queue total rather than the count of the one fetched row", async () => {
     mocks.get.mockResolvedValue(queue(127));
     mount();
@@ -133,13 +134,32 @@ describe("AuthenticatedShell moderation badge", () => {
     },
   );
 
-  it("never requests the admin queue or job-board count for a recruiter", async () => {
+  it("loads and refreshes only the recruiter's pending CV count", async () => {
     mocks.user.role = "recruiter";
-    mount();
-    await act(async () => {});
+    const pending = (count: number) => ({
+      data: { success: true, data: { count } },
+    });
+    mocks.get.mockResolvedValueOnce(pending(2)).mockResolvedValue(pending(1));
+    const client = mount();
 
-    expect(screen.getByText("Workspace content")).toBeInTheDocument();
-    expect(mocks.get).not.toHaveBeenCalled();
+    const badge = await screen.findByLabelText(
+      "2 applications awaiting CV review",
+    );
+    expect(badge).toHaveTextContent("2");
+    expect(badge).toHaveAttribute("data-path", "/recruiter/applications");
+
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: applicationKeys.pendingCount(mocks.user.id),
+      });
+    });
+    expect(
+      await screen.findByLabelText("1 application awaiting CV review"),
+    ).toHaveTextContent("1");
+    expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
+      "/recruiter/applications/pending-count",
+      "/recruiter/applications/pending-count",
+    ]);
   });
 
   it("keeps the workspace usable and omits the badge when the queue fails", async () => {

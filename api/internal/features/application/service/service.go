@@ -35,6 +35,7 @@ type Repository interface {
 	RejectCV(ctx context.Context, recruiterID, postingID, applicationID uuid.UUID, reason *string) (domain.Screening, error)
 	CloseIntake(ctx context.Context, recruiterID, postingID uuid.UUID) (domain.IntakeClosure, error)
 	CandidateEligibility(ctx context.Context, candidateID, applicationID uuid.UUID) (domain.EligibilityRecord, error)
+	CountPendingOwn(ctx context.Context, recruiterID uuid.UUID) (int64, error)
 	ListApplications(ctx context.Context, recruiterID uuid.UUID, filter domain.ListFilter) ([]domain.ListItem, int64, error)
 	GetApplicationDetail(ctx context.Context, recruiterID, postingID, applicationID uuid.UUID) (domain.DetailRecord, error)
 }
@@ -176,6 +177,13 @@ func (s *Service) ListForPosting(ctx context.Context, recruiterID uuid.UUID, rol
 // one of them through filter.JobPostingID.
 func (s *Service) ListOwn(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.ListItem, int64, error) {
 	return s.list(ctx, recruiterID, role, filter)
+}
+
+func (s *Service) CountPendingOwn(ctx context.Context, recruiterID uuid.UUID, role string) (int64, error) {
+	if role != recruiterRole {
+		return 0, apperror.New(apperror.CodeForbidden, "only recruiters can count pending applications")
+	}
+	return s.repository.CountPendingOwn(ctx, recruiterID)
 }
 
 func (s *Service) list(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.ListItem, int64, error) {

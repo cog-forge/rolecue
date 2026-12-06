@@ -87,6 +87,12 @@ WHERE jp.recruiter_id = @recruiter_id
        OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%');
 
+-- name: CountPendingRecruiterApplications :one
+SELECT count(*)
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE jp.recruiter_id = @recruiter_id AND a.status = 'pending';
+
 -- One Application for Application Detail: the list columns, the CV storage key (cv_path, read by the
 -- service and never returned), the posting status and capacity, and how many Applications of the
 -- posting were ever CV-approved (the same definition as CountCVApprovals). Ownership is part of the

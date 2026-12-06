@@ -266,6 +266,14 @@ func (r *Repository) CandidateEligibility(ctx context.Context, candidateID, appl
 	}, nil
 }
 
+func (r *Repository) CountPendingOwn(ctx context.Context, recruiterID uuid.UUID) (int64, error) {
+	count, err := r.queries.CountPendingRecruiterApplications(ctx, recruiterID)
+	if err != nil {
+		return 0, internal(err)
+	}
+	return count, nil
+}
+
 // ListApplications returns one page of the Recruiter's Applications, newest first, and the total
 // that matches the filters. A posting filter on a posting the Recruiter does not own is not found,
 // the same answer as a posting that does not exist.

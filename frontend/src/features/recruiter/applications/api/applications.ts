@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { z } from "zod";
 import {
   applicationDetailEnvelopeSchema,
   screeningEnvelopeSchema,
@@ -21,6 +22,8 @@ import {
 
 export const applicationKeys = {
   all: (userId: string) => ["recruiter-applications", userId] as const,
+  pendingCount: (userId: string) =>
+    [...applicationKeys.all(userId), "pending-count"] as const,
   posting: (userId: string, postingId: string, filters: ApplicationFilters) =>
     [...applicationKeys.all(userId), "posting", postingId, filters] as const,
   own: (userId: string, filters: ApplicationFilters) =>
@@ -61,6 +64,19 @@ export const applicationKeys = {
 
 const applicationPath = (postingId: string, applicationId: string) =>
   `/job-postings/${encodeURIComponent(postingId)}/applications/${encodeURIComponent(applicationId)}`;
+
+const pendingCountEnvelopeSchema = z.object({
+  success: z.literal(true),
+  data: z.object({ count: z.number().int().nonnegative() }),
+});
+
+export async function getPendingApplicationCount(signal?: AbortSignal) {
+  const response = await apiClient.get<unknown>(
+    "/recruiter/applications/pending-count",
+    { signal },
+  );
+  return pendingCountEnvelopeSchema.parse(response.data).data.count;
+}
 
 export async function listPostingApplications(
   postingId: string,

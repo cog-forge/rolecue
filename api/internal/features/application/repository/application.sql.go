@@ -80,6 +80,20 @@ func (q *Queries) CountLiveApplications(ctx context.Context, jobPostingID uuid.U
 	return live, err
 }
 
+const countPendingRecruiterApplications = `-- name: CountPendingRecruiterApplications :one
+SELECT count(*)
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE jp.recruiter_id = $1 AND a.status = 'pending'
+`
+
+func (q *Queries) CountPendingRecruiterApplications(ctx context.Context, recruiterID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countPendingRecruiterApplications, recruiterID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countRecruiterApplications = `-- name: CountRecruiterApplications :one
 SELECT count(*)
 FROM public.applications a

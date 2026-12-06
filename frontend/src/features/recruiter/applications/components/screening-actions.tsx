@@ -106,6 +106,9 @@ export function ScreeningActions({
   const refresh = () => {
     void cache.invalidateQueries({ queryKey: detailKey });
     void cache.invalidateQueries({
+      queryKey: applicationKeys.pendingCount(user.id),
+    });
+    void cache.invalidateQueries({
       queryKey: [...applicationKeys.all(user.id), "own"],
     });
     void cache.invalidateQueries({

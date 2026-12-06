@@ -29,11 +29,12 @@ type fakeRepository struct {
 	candidateID                                 uuid.UUID
 	reason                                      *string
 
-	items       []domain.ListItem
-	total       int64
-	listCalls   int
-	listFilter  domain.ListFilter
-	listRecruit uuid.UUID
+	items        []domain.ListItem
+	total        int64
+	listCalls    int
+	listFilter   domain.ListFilter
+	listRecruit  uuid.UUID
+	countRecruit uuid.UUID
 
 	closure                      domain.IntakeClosure
 	closeCalls                   int
@@ -60,6 +61,11 @@ func (f *fakeRepository) ListApplications(_ context.Context, recruiterID uuid.UU
 	f.listCalls++
 	f.listRecruit, f.listFilter = recruiterID, filter
 	return f.items, f.total, f.err
+}
+
+func (f *fakeRepository) CountPendingOwn(_ context.Context, recruiterID uuid.UUID) (int64, error) {
+	f.countRecruit = recruiterID
+	return f.total, f.err
 }
 
 func (f *fakeRepository) ApproveCV(_ context.Context, recruiterID, postingID, applicationID uuid.UUID) (domain.Screening, error) {
