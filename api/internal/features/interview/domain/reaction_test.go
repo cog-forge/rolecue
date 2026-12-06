@@ -38,7 +38,7 @@ func TestReactionPoolsFollowTheRules(t *testing.T) {
 				}
 			}
 			for _, word := range strings.FieldsFunc(strings.ToLower(line), func(r rune) bool {
-				return !(r >= 'a' && r <= 'z')
+				return r < 'a' || r > 'z'
 			}) {
 				if slices.Contains(bannedReactionWords, word) {
 					t.Errorf("%s: %q holds the banned word %q", state, line, word)
