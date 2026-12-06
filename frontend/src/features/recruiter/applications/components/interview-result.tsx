@@ -23,8 +23,12 @@ import { formatScore } from "@/features/report/utils/scoring";
 // from the report only when the Recruiter asks for it.
 export function InterviewResult({
   interview,
+  onRefresh,
+  isRefreshing,
 }: {
   interview: ApplicationInterview;
+  onRefresh: () => void;
+  isRefreshing: boolean;
 }) {
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
@@ -109,14 +113,26 @@ export function InterviewResult({
             </Button>
             {open && <EvaluationBreakdown interviewId={interview.id} />}
           </div>
+        ) : interview.status === "pending" ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              {t("interview.noBreakdownYet")}
+            </p>
+            <Button
+              variant="outline"
+              className="h-11 bg-background"
+              disabled={isRefreshing}
+              onClick={onRefresh}
+            >
+              {t("interview.checkAgain")}
+            </Button>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">
             {t(
               interview.status === "failed"
                 ? "interview.noBreakdownFailed"
-                : interview.status === "pending"
-                  ? "interview.noBreakdownYet"
-                  : "interview.notFinished",
+                : "interview.notFinished",
             )}
           </p>
         )}

@@ -127,7 +127,13 @@ export function InterviewResultDetail({
       )}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
-        {interview?.completed_at && <InterviewResult interview={interview} />}
+        {interview?.completed_at && (
+          <InterviewResult
+            interview={interview}
+            onRefresh={() => void query.refetch()}
+            isRefreshing={query.isFetching}
+          />
+        )}
         <div className="space-y-4">
           {status === "interviewed" && (
             <>

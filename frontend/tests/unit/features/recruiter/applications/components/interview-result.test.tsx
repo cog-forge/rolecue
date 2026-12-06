@@ -197,7 +197,11 @@ function routes(path: string) {
   return Promise.reject(new Error(`unexpected GET ${path}`));
 }
 
-function mount(interview: ApplicationInterview = completed, evidence = false) {
+function mount(
+  interview: ApplicationInterview = completed,
+  evidence = false,
+  onRefresh = vi.fn(),
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
@@ -210,7 +214,11 @@ function mount(interview: ApplicationInterview = completed, evidence = false) {
           interview={interview}
         />
       )}
-      <InterviewResult interview={interview} />
+      <InterviewResult
+        interview={interview}
+        onRefresh={onRefresh}
+        isRefreshing={false}
+      />
     </QueryClientProvider>,
   );
   return client;
@@ -252,11 +260,20 @@ describe("InterviewResult", () => {
   ] as const)(
     "explains a %s evaluation inline without a toggle",
     (status, message) => {
-      mount({ ...completed, status, score: null });
+      const onRefresh = vi.fn();
+      mount({ ...completed, status, score: null }, false, onRefresh);
       expect(screen.getByText(message)).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /evaluation/i }),
       ).not.toBeInTheDocument();
+      if (status === "pending") {
+        fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+        expect(onRefresh).toHaveBeenCalledOnce();
+      } else {
+        expect(
+          screen.queryByRole("button", { name: "Check again" }),
+        ).not.toBeInTheDocument();
+      }
       expect(mocks.get).not.toHaveBeenCalled();
     },
   );
