@@ -36,8 +36,57 @@ func TestCanDecideOpensAtTheLatestDeadline(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := CanDecide(tc.status, tc.opens, tc.now); got != tc.want {
+			if got := CanDecide(tc.status, tc.opens, false, tc.now); got != tc.want {
 				t.Fatalf("CanDecide = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// Once every interview of the posting is settled the gate opens at once, without waiting for the
+// latest 24-hour deadline.
+func TestCanDecideOpensEarlyWhenEveryInterviewIsSettled(t *testing.T) {
+	opens := time.Date(2026, 10, 2, 12, 0, 0, 0, time.UTC)
+	before := opens.Add(-23 * time.Hour)
+	cases := []struct {
+		name    string
+		status  ApplicationStatus
+		opens   *time.Time
+		settled bool
+		want    bool
+	}{
+		{"settled before the deadline", StatusInterviewed, &opens, true, true},
+		{"settled without any recorded deadline", StatusInterviewed, nil, true, true},
+		{"not settled before the deadline", StatusInterviewed, &opens, false, false},
+		{"settled but not interviewed", StatusInterviewEligible, &opens, true, false},
+		{"settled but already decided", StatusApproved, &opens, true, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := CanDecide(tc.status, tc.opens, tc.settled, before); got != tc.want {
+				t.Fatalf("CanDecide = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestInterviewsSettledNeedsClosedIntakeAndNobodyAwaitingAnInterview(t *testing.T) {
+	cases := []struct {
+		name     string
+		posting  string
+		awaiting int64
+		want     bool
+	}{
+		{"intake closed, nobody waiting", "intake_closed", 0, true},
+		{"posting closed, nobody waiting", "closed", 0, true},
+		{"intake closed, one interview still due", "intake_closed", 1, false},
+		{"still open: another CV may be approved", "open", 0, false},
+		{"pending posting", "pending", 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := InterviewsSettled(tc.posting, tc.awaiting); got != tc.want {
+				t.Fatalf("InterviewsSettled(%q, %d) = %v, want %v", tc.posting, tc.awaiting, got, tc.want)
 			}
 		})
 	}

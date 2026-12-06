@@ -100,6 +100,8 @@ type DetailRecord struct {
 	Interview     *InterviewSummary
 	// OpensAt is the posting's latest interview deadline (FinalReview.OpensAt), nil when none.
 	OpensAt *time.Time
+	// InterviewsAwaiting counts the posting's Applications that are still interview_eligible.
+	InterviewsAwaiting int64
 }
 
 // DetailJobPosting is the posting block of Application Detail: the capacity the approval is checked

@@ -318,7 +318,7 @@ func (r *Repository) GetApplicationDetail(ctx context.Context, recruiterID, post
 		CVApprovals:   row.CvApprovals,
 		Interview: recruiterInterview(row.InterviewID, row.InterviewStartedAt, row.InterviewCompletedAt,
 			row.InterviewEvaluationStatus, dbnum.Float(row.InterviewScore), row.InterviewScoreOutcome, row.InterviewRecordStatus, row.InterviewEndReason),
-		OpensAt: timePtr(row.FinalOpensAt),
+		OpensAt: timePtr(row.FinalOpensAt), InterviewsAwaiting: row.InterviewsAwaiting,
 	}, nil
 }
 
