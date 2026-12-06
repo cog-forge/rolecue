@@ -237,6 +237,26 @@ func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams
 	return i, err
 }
 
+const getSubmissionContext = `-- name: GetSubmissionContext :one
+SELECT jp.title, u.name AS recruiter_name
+FROM public.job_postings jp
+JOIN public.users u ON u.id = jp.recruiter_id
+WHERE jp.id = $1
+`
+
+type GetSubmissionContextRow struct {
+	Title         string
+	RecruiterName string
+}
+
+// The posting title and its owner's name, for the email to the Admins. No JD or question column is read.
+func (q *Queries) GetSubmissionContext(ctx context.Context, id uuid.UUID) (GetSubmissionContextRow, error) {
+	row := q.db.QueryRow(ctx, getSubmissionContext, id)
+	var i GetSubmissionContextRow
+	err := row.Scan(&i.Title, &i.RecruiterName)
+	return i, err
+}
+
 const insertJobDescription = `-- name: InsertJobDescription :one
 INSERT INTO public.job_descriptions (content_path, raw_text, level_id, refinement_note)
 VALUES ($1, $2, $3, $4)
@@ -332,6 +352,34 @@ func (q *Queries) InsertRequirements(ctx context.Context, arg InsertRequirements
 		arg.Types,
 	)
 	return err
+}
+
+const listAdminRecipients = `-- name: ListAdminRecipients :many
+SELECT email
+FROM public.users
+WHERE role = 'admin' AND email_verified AND NOT COALESCE(is_locked, false)
+ORDER BY email
+`
+
+// The addresses that review postings: Admin accounts that verified their email and are not locked.
+func (q *Queries) ListAdminRecipients(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAdminRecipients)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var email string
+		if err := rows.Scan(&email); err != nil {
+			return nil, err
+		}
+		items = append(items, email)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listOwnedPostings = `-- name: ListOwnedPostings :many

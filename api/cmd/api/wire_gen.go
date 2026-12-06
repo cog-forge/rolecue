@@ -137,7 +137,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	}
 	voiceCatalogHandler := provider.ProvideVoiceCatalogHandler(service7)
 	repository10 := provider.ProvideJobPostingRepository(pool, config, cached)
-	service8, err := provider.ProvideJobPostingService(repository10, store)
+	service8, err := provider.ProvideJobPostingService(repository10, store, dispatcher, config)
 	if err != nil {
 		cleanup3()
 		cleanup2()

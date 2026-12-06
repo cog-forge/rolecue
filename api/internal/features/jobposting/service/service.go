@@ -56,6 +56,7 @@ const (
 
 type Service struct {
 	repository Repository
+	notices    *notices
 	documents  DocumentStore
 	parser     PDFParser
 }
@@ -185,10 +186,14 @@ func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	if err := s.repository.Submit(ctx, recruiterID, id); err != nil {
+	changed, err := s.submitReporting(ctx, recruiterID, id, false)
+	if err != nil {
 		return domain.JobPosting{}, err
 	}
 	logSubmitted(ctx, "jobposting.submit", "job posting submitted", recruiterID, id, domain.StatusPending)
+	if changed {
+		s.notifyAdmins(ctx, id, "submitted")
+	}
 	return s.read(ctx, recruiterID, id)
 }
 
@@ -205,10 +210,14 @@ func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role stri
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	if err := s.repository.Resubmit(ctx, recruiterID, id); err != nil {
+	changed, err := s.submitReporting(ctx, recruiterID, id, true)
+	if err != nil {
 		return domain.JobPosting{}, err
 	}
 	logSubmitted(ctx, "jobposting.resubmit", "job posting resubmitted", recruiterID, id, domain.StatusRejected)
+	if changed {
+		s.notifyAdmins(ctx, id, "resubmitted")
+	}
 	return s.read(ctx, recruiterID, id)
 }
 
