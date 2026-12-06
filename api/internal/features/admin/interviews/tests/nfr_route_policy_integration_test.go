@@ -74,6 +74,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /profile":                                                  {access: "session"},
 	"GET /profile/photos/:owner/:key":                               {access: "session", ownerScoped: true, fixture: "photo", ownerDenial: matrixConcealedOwner},
 	"GET /recruiter/applications":                                   {access: "recruiter", middlewareOnly: true},
+	"GET /recruiter/applications/pending-count":                     {access: "recruiter", middlewareOnly: true},
 	"GET /recruiter/overview":                                       {access: "recruiter", middlewareOnly: true},
 	"GET /role-profiles":                                            {access: "candidate"},
 	"GET /role-profiles/:id":                                        {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
