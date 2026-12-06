@@ -360,8 +360,14 @@
         "location": "Location",
         "locationPlaceholder": "e.g. Ho Chi Minh City or Remote",
         "employmentType": "Employment type",
-        "employmentTypePlaceholder": "e.g. Full-time",
-        "employmentTypeHint": "For example Full-time or Contract.",
+        "employmentTypeUnset": "Not specified",
+        "employmentTypes": {
+          "fullTime": "Full-time",
+          "partTime": "Part-time",
+          "contract": "Contract",
+          "internship": "Internship",
+          "freelance": "Freelance"
+        },
         "salaryMin": "Minimum salary",
         "salaryMinPlaceholder": "e.g. 2000",
         "salaryMax": "Maximum salary",

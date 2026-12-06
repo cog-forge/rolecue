@@ -360,8 +360,14 @@
         "location": "Địa điểm",
         "locationPlaceholder": "VD: TP. Hồ Chí Minh hoặc Làm việc từ xa",
         "employmentType": "Hình thức làm việc",
-        "employmentTypePlaceholder": "VD: Toàn thời gian",
-        "employmentTypeHint": "Ví dụ Toàn thời gian hoặc Hợp đồng.",
+        "employmentTypeUnset": "Chưa xác định",
+        "employmentTypes": {
+          "fullTime": "Toàn thời gian",
+          "partTime": "Bán thời gian",
+          "contract": "Hợp đồng",
+          "internship": "Thực tập",
+          "freelance": "Làm việc tự do"
+        },
         "salaryMin": "Lương tối thiểu",
         "salaryMinPlaceholder": "VD: 2000",
         "salaryMax": "Lương tối đa",

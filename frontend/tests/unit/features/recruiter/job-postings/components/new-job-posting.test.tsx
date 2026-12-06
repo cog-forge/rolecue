@@ -233,6 +233,11 @@ describe("NewJobPosting", () => {
         screen.getByRole("combobox", { name: "Seniority (required)" }),
       ).toHaveTextContent("Senior");
 
+      const employmentType = screen.getByRole("combobox", {
+        name: "Employment type",
+      });
+      fireEvent.keyDown(employmentType, { key: "Enter" });
+      fireEvent.click(await screen.findByRole("option", { name: "Part-time" }));
       await choose("Interviewer model (required)", "Linh");
       await choose("Interviewer voice (required)", "Ava");
       fireEvent.change(screen.getByLabelText("Estimated interview length"), {
@@ -267,7 +272,7 @@ describe("NewJobPosting", () => {
             { name: "Go", target: "programming_language", type: "required" },
           ],
           location: null,
-          employment_type: null,
+          employment_type: "Part-time",
           salary_min: null,
           salary_max: null,
           interview_duration: 45,

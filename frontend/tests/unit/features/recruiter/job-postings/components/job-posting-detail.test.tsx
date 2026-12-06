@@ -57,7 +57,7 @@ const base = {
     { name: "Go", target: "programming_language", type: "required" },
   ],
   location: "Hanoi",
-  employment_type: null,
+  employment_type: null as string | null,
   salary_min: null,
   salary_max: null,
   interview_duration: 45,
@@ -189,6 +189,33 @@ beforeEach(() => {
 });
 
 describe("JobPostingDetail", () => {
+  it("keeps a legacy employment type selectable until the recruiter changes it", async () => {
+    serve({ ...base, employment_type: "Weekend shifts" });
+    mocks.patch.mockResolvedValue(
+      envelope({ ...base, employment_type: "Contract" }),
+    );
+    mount();
+    const type = await screen.findByRole("combobox", {
+      name: "Employment type",
+    });
+    expect(type).toHaveTextContent("Weekend shifts");
+    fireEvent.keyDown(type, { key: "Enter" });
+    expect(
+      await screen.findByRole("option", { name: "Weekend shifts" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: "Contract" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Save changes|Confirm & generate questions/,
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
+        employment_type: "Contract",
+      }),
+    );
+  });
+
   it("edits a pending posting and sends only the changed fields", async () => {
     serve(base);
     mocks.patch.mockResolvedValue(envelope({ ...base, location: "Da Nang" }));
