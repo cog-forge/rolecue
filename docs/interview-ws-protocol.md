@@ -325,7 +325,7 @@ same text, because the text is frozen when it is first delivered.
     neutral. While the API is `processing` or `transitioning`, the client shows thinking on its own.
   - Never sent: the reason for a cue, the decider's output, free-form animation.
 - Never sent: the question bank, `core_question_id`, other positions' questions, the follow-up decision's
-  reason, evaluation data, and (for recruitment) any transcript.
+  reason and evaluation data.
 
 **Why audio is inline base64, not a URL:** the turn arrives atomically, so the text, the audio and the
 viseme timeline can never disagree or arrive out of order. There is no second authenticated endpoint or
@@ -339,8 +339,10 @@ with short-lived URLs only if turns become long or audio must be cached by the b
 
 - `answered_count`: stored answers, follow-ups included (§4.1).
 
-- `transcript` is present only for **practice** sessions. A recruitment transcript is never sent to the
-  Candidate (Interview §5.6).
+- `transcript` is the Candidate's own answer as stored (trimmed), sent for **practice and recruitment**
+  sessions alike so the Candidate can check what was understood. A duplicate carries none. In a recruitment
+  room the transcript stays Recruiter-only evidence for every later read; the Candidate sees it only live,
+  in their own room.
 - `duplicate: true` means the position was already stored; nothing changed.
 
 ### `session.completed`
@@ -503,7 +505,7 @@ type Transcript struct {
 - Return `runtime.ErrNoSpeech` for silence (or an empty `Text`). Return `runtime.ErrUnsupportedAudio`
   for audio you cannot decode. Any other error is reported as `STT_FAILED`, and the Candidate may answer
   again.
-- Never log the audio or the transcript: recruitment answers are Recruiter-only evidence.
+- Never log the audio or the transcript: recruitment answers are sensitive Recruiter evidence.
 - Set `Duration` to the decoded length of the recording. The engine refuses answers longer than 3 minutes
   (plus 5 s grace) with `ANSWER_TOO_LONG`; without a duration it cannot enforce the rule.
 - English only (the interview voices are en-US).

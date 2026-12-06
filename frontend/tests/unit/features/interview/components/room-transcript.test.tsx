@@ -44,11 +44,11 @@ it("renders only supplied questions and STT answers and updates a partial turn i
   ).toHaveLength(1);
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
-it("labels a recruitment transcript as questions only", () => {
+it("keeps the answers and notes they are shared with the recruiter only", () => {
   renderWithIntl(
     <RoomTranscript expanded={false} onExpand={vi.fn()} recruitment />,
   );
-  expect(screen.getByText("The interviewer's questions")).toBeVisible();
+  expect(screen.getByText("Questions and your answers")).toBeVisible();
   expect(
     screen.getByText("Your answers are shared with the recruiter only."),
   ).toBeVisible();

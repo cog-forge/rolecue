@@ -196,8 +196,8 @@ type InterviewerTurn struct {
 	Cues           []Cue             `json:"cues"`
 }
 
-// AnswerAccepted confirms a stored answer. Transcript is set for practice sessions only: a recruitment
-// transcript is never sent to the Candidate.
+// AnswerAccepted confirms a stored answer. Transcript is the Candidate's own answer as stored, set for
+// practice and recruitment sessions alike. A duplicate carries none.
 type AnswerAccepted struct {
 	Position      int32   `json:"position"`
 	AnsweredCount int32   `json:"answered_count"`

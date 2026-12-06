@@ -15,8 +15,8 @@ import {
 import type { TranscriptEntry } from "../session/interview-session";
 
 export type { TranscriptEntry };
-/** Only real runtime captions: question text, and practice transcripts from answer.accepted.
- * A recruitment room shows the questions only; its transcript is never sent to the Candidate.
+/** Only real runtime captions: question text, and the Candidate's own transcripts from answer.accepted.
+ * A recruitment room shows them too, with a note that the answers are shared with the Recruiter only.
  */
 export function RoomTranscript({
   expanded,
@@ -80,9 +80,7 @@ export function RoomTranscript({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-medium">{t("title")}</h2>
-          <p className="mt-1 text-[11px] text-white/60">
-            {recruitment ? t("subtitleRecruitment") : t("subtitle")}
-          </p>
+          <p className="mt-1 text-[11px] text-white/60">{t("subtitle")}</p>
         </div>
         <Button
           variant="ghost"
@@ -102,7 +100,7 @@ export function RoomTranscript({
         renderMessage={renderMessage}
         emptyState={
           <p className="px-1 py-4 text-xs leading-relaxed text-white/60">
-            {recruitment ? t("emptyRecruitment") : t("empty")}
+            {t("empty")}
           </p>
         }
       />
