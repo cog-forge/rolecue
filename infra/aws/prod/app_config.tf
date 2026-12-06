@@ -69,6 +69,8 @@ locals {
     QUESTION_BANK_SIZE    = "30"
     CLOUDFLARE_ACCOUNT_ID = "e6aae3d74fae13575fc315a477a57add" # an identifier, not a credential
 
+    INTERVIEW_QUESTION_LIMIT = "4" # most core questions one session asks (api default is 8)
+
     AI_JD_EXTRACTION_PROVIDER    = "groq"
     AI_JD_EXTRACTION_MODEL       = "openai/gpt-oss-120b"
     AI_JD_EXTRACTION_TIMEOUT     = "30s"
