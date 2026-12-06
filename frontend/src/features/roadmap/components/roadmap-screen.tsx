@@ -33,6 +33,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { prepareRoadmap, roadmapKeys, type Roadmap } from "../api/roadmap";
 import { useRoadmap } from "../lib/use-roadmap";
 import { RoadmapGantt } from "./roadmap-gantt";
+import { RoadmapScoringNotice } from "./roadmap-scoring-notice";
 
 function errorCode(error: unknown) {
   return readApiError(error).code;
@@ -239,6 +240,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             data && (
               <>
                 <RoadmapUpdateNotice roadmap={data} />
+                <RoadmapScoringNotice />
                 {data.items.length ? (
                   <>
                     <div className="grid gap-6 border-y py-6 sm:grid-cols-[1fr_auto] sm:items-center">

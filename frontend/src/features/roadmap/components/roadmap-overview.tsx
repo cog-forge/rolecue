@@ -27,6 +27,7 @@ import { roadmapPollInterval } from "../lib/use-roadmap";
 import { nextPracticeTopic } from "../lib/next-practice";
 import { TopicScore, TopicStatus } from "./topic-status";
 import { RoadmapOverviewRow } from "./roadmap-overview-row";
+import { RoadmapScoringNotice } from "./roadmap-scoring-notice";
 import { RoadmapUpdateNotice } from "./roadmap-screen";
 
 export function RoadmapOverview() {
@@ -162,6 +163,7 @@ export function RoadmapOverview() {
         </EmptyState>
       ) : (
         <>
+          {ready.length > 0 && <RoadmapScoringNotice />}
           <section aria-labelledby="roadmap-next-title" className="space-y-4">
             <h2
               id="roadmap-next-title"

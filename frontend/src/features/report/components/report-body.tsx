@@ -4,7 +4,9 @@ import { ErrorState } from "@/components/ui/error-state";
 import { ReportExport } from "./report-export";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,6 +70,14 @@ export function ReportBody({
           ) : null}
         </div>
       </header>
+
+      {finished && type === "practice" && report.injection_flagged && (
+        <Alert className="border-amber-600/25 bg-amber-500/5">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>{t("flagged.title")}</AlertTitle>
+          <AlertDescription>{t("flagged.description")}</AlertDescription>
+        </Alert>
+      )}
 
       <EndNotice report={report} />
       <ReportExport report={report} />

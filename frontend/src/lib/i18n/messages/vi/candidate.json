@@ -340,6 +340,10 @@
     "completedAt": "Hoàn tất lúc <time>{when}</time>",
     "overallScore": "Điểm tổng thể",
     "summary": "Tóm tắt",
+    "flagged": {
+      "title": "Kết quả luyện tập cần xem xét",
+      "description": "Hệ thống nghi một số câu trả lời cố tác động đến việc chấm điểm. Phiên này không được tính vào tiến độ lộ trình."
+    },
     "breakdown": "Điểm theo tiêu chí",
     "questions": "Câu hỏi",
     "answer": "Câu trả lời:",
@@ -1850,6 +1854,7 @@
     "eyebrow": "KẾ HOẠCH LUYỆN TẬP",
     "heading": "Lộ trình luyện phỏng vấn",
     "intro": "Biết mình đang ở đâu, chọn chủ đề và cải thiện qua từng phiên luyện tập.",
+    "flaggedPracticePolicy": "Các phiên luyện tập bị gắn cờ vì nghi có tác động đến việc chấm điểm sẽ bị loại khỏi tiến độ lộ trình.",
     "backToProfile": "Về hồ sơ vị trí",
     "backToLibrary": "Xem hồ sơ vị trí",
     "openRoadmap": "Xem lộ trình luyện tập",

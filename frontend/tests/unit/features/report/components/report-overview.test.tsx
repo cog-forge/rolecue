@@ -166,6 +166,9 @@ describe("ReportOverview", () => {
     expect(screen.getByTestId("overall-score")).toHaveTextContent(
       "72.00 / 100",
     );
+    expect(
+      screen.queryByText("Practice result flagged for review"),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("scoring-outcome")).toHaveTextContent("Partial");
     expect(screen.getByTestId("overall-formula")).toHaveTextContent(
       "(80.00 × 1 + 64.00 × 1) ÷ 2 = 72.00",
@@ -198,6 +201,21 @@ describe("ReportOverview", () => {
     expect(mocks.get).toHaveBeenCalledWith(`/interviews/${INTERVIEW}/report`, {
       signal: expect.any(AbortSignal),
     });
+  });
+
+  it("warns about a flagged practice session while still showing its score", async () => {
+    mocks.get.mockResolvedValue(envelope(report({ injection_flagged: true })));
+    renderReport();
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Practice result flagged for review");
+    expect(notice).toHaveTextContent(
+      "This session does not count toward your roadmap progress.",
+    );
+    expect(screen.getByTestId("overall-score")).toHaveTextContent(
+      "72.00 / 100",
+    );
+    expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 
   it("says the Candidate left early and counts the unanswered questions", async () => {
