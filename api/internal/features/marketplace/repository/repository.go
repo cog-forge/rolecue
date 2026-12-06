@@ -256,3 +256,12 @@ func (r *Repository) CatalogItem(ctx context.Context, caller, id uuid.UUID) (dom
 	item.ModelPath = x.ModelPath
 	return item, true, nil
 }
+
+// UserEmail reads the email address of an account, for the marketplace emails.
+func (r *Repository) UserEmail(ctx context.Context, id uuid.UUID) (string, error) {
+	address, err := r.queries.GetUserEmail(ctx, id)
+	if err != nil {
+		return "", persistenceError(err)
+	}
+	return address, nil
+}

@@ -59,6 +59,7 @@ func (s *Service) ApproveCV(ctx context.Context, recruiterID uuid.UUID, role str
 	if role != recruiterRole {
 		return domain.Screening{}, apperror.New(apperror.CodeForbidden, "only recruiters can screen CVs")
 	}
+	ctx, closes := domain.NewCloseLog(ctx)
 	screening, err := s.repository.ApproveCV(ctx, recruiterID, postingID, applicationID)
 	if err != nil {
 		return domain.Screening{}, err
@@ -69,6 +70,7 @@ func (s *Service) ApproveCV(ctx context.Context, recruiterID uuid.UUID, role str
 		zap.String("to_status", string(screening.Status)), zap.String("posting_status", screening.JobPostingStatus))
 	s.notify(ctx, noticeCVApproved, applicationID)
 	s.notify(ctx, noticeIntakeClosed, screening.RejectedIDs...)
+	s.notifyClosed(ctx, closes.Closed())
 	return screening, nil
 }
 
@@ -135,11 +137,13 @@ func (s *Service) CloseIntake(ctx context.Context, recruiterID uuid.UUID, role s
 	if role != recruiterRole {
 		return domain.IntakeClosure{}, apperror.New(apperror.CodeForbidden, "only recruiters can close intake")
 	}
+	ctx, closes := domain.NewCloseLog(ctx)
 	closure, err := s.repository.CloseIntake(ctx, recruiterID, postingID)
 	if err != nil {
 		return closure, err
 	}
 	s.notify(ctx, noticeIntakeClosed, closure.RejectedIDs...)
+	s.notifyClosed(ctx, closes.Closed())
 	return closure, nil
 }
 

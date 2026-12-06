@@ -239,7 +239,11 @@ func TestEmailConfig(t *testing.T) {
 	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
 	t.Setenv("PAYOS_API_KEY", "test-api-key")
 	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
-	names := []string{"EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY", "EMAIL_TIMEOUT", "EMAIL_WORKERS", "EMAIL_QUEUE_SIZE", "EMAIL_MAX_ATTEMPTS", "EMAIL_BACKOFF", "EMAIL_MODERATION_APPROVED_TEMPLATE_ID", "EMAIL_MODERATION_REJECTED_TEMPLATE_ID"}
+	names := []string{"EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY", "EMAIL_TIMEOUT", "EMAIL_WORKERS", "EMAIL_QUEUE_SIZE", "EMAIL_MAX_ATTEMPTS", "EMAIL_BACKOFF", "EMAIL_MODERATION_APPROVED_TEMPLATE_ID", "EMAIL_MODERATION_REJECTED_TEMPLATE_ID",
+		"EMAIL_APPLICATION_INTERVIEWED_TEMPLATE_ID", "EMAIL_APPLICATION_INTERVIEW_REMINDER_TEMPLATE_ID", "EMAIL_POSTING_CLOSED_TEMPLATE_ID", "EMAIL_POSTING_SUBMITTED_TEMPLATE_ID",
+		"EMAIL_WALLET_DEPOSIT_SUCCEEDED_TEMPLATE_ID", "EMAIL_WALLET_DEPOSIT_FAILED_TEMPLATE_ID", "EMAIL_WALLET_DEPOSIT_CANCELLED_TEMPLATE_ID",
+		"EMAIL_MARKETPLACE_LISTING_APPROVED_TEMPLATE_ID", "EMAIL_MARKETPLACE_LISTING_REJECTED_TEMPLATE_ID", "EMAIL_MARKETPLACE_LISTING_SUSPENDED_TEMPLATE_ID", "EMAIL_MARKETPLACE_LISTING_DELISTED_TEMPLATE_ID",
+		"EMAIL_MARKETPLACE_PURCHASE_RECEIPT_TEMPLATE_ID", "EMAIL_MARKETPLACE_PURCHASE_SOLD_TEMPLATE_ID"}
 	reset := func() {
 		for _, name := range names {
 			t.Setenv(name, "")
@@ -286,6 +290,46 @@ func TestEmailConfig(t *testing.T) {
 		}
 		if cfg.Email.ModerationApprovedTemplateID != "approved-template" || cfg.Email.ModerationRejectedTemplateID != "rejected-template" {
 			t.Fatal("template env bindings were not loaded")
+		}
+	})
+	t.Run("loads state-change template IDs", func(t *testing.T) {
+		reset()
+		ids := map[string]func(EmailConfig) string{
+			"EMAIL_APPLICATION_INTERVIEWED_TEMPLATE_ID":        func(c EmailConfig) string { return c.ApplicationInterviewedTemplateID },
+			"EMAIL_APPLICATION_INTERVIEW_REMINDER_TEMPLATE_ID": func(c EmailConfig) string { return c.ApplicationInterviewReminderTemplateID },
+			"EMAIL_POSTING_CLOSED_TEMPLATE_ID":                 func(c EmailConfig) string { return c.PostingClosedTemplateID },
+			"EMAIL_POSTING_SUBMITTED_TEMPLATE_ID":              func(c EmailConfig) string { return c.PostingSubmittedTemplateID },
+			"EMAIL_WALLET_DEPOSIT_SUCCEEDED_TEMPLATE_ID":       func(c EmailConfig) string { return c.WalletDepositSucceededTemplateID },
+			"EMAIL_WALLET_DEPOSIT_FAILED_TEMPLATE_ID":          func(c EmailConfig) string { return c.WalletDepositFailedTemplateID },
+			"EMAIL_WALLET_DEPOSIT_CANCELLED_TEMPLATE_ID":       func(c EmailConfig) string { return c.WalletDepositCancelledTemplateID },
+			"EMAIL_MARKETPLACE_LISTING_APPROVED_TEMPLATE_ID":   func(c EmailConfig) string { return c.MarketplaceListingApprovedTemplateID },
+			"EMAIL_MARKETPLACE_LISTING_REJECTED_TEMPLATE_ID":   func(c EmailConfig) string { return c.MarketplaceListingRejectedTemplateID },
+			"EMAIL_MARKETPLACE_LISTING_SUSPENDED_TEMPLATE_ID":  func(c EmailConfig) string { return c.MarketplaceListingSuspendedTemplateID },
+			"EMAIL_MARKETPLACE_LISTING_DELISTED_TEMPLATE_ID":   func(c EmailConfig) string { return c.MarketplaceListingDelistedTemplateID },
+			"EMAIL_MARKETPLACE_PURCHASE_RECEIPT_TEMPLATE_ID":   func(c EmailConfig) string { return c.MarketplacePurchaseReceiptTemplateID },
+			"EMAIL_MARKETPLACE_PURCHASE_SOLD_TEMPLATE_ID":      func(c EmailConfig) string { return c.MarketplacePurchaseSoldTemplateID },
+		}
+		for env := range ids {
+			t.Setenv(env, "id-for-"+env)
+		}
+		cfg, err := Load(writeConfig(t, minimalYAML))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for env, get := range ids {
+			if got := get(cfg.Email); got != "id-for-"+env {
+				t.Errorf("%s = %q, want %q", env, got, "id-for-"+env)
+			}
+		}
+	})
+	t.Run("state-change template IDs default to blank", func(t *testing.T) {
+		reset()
+		cfg, err := Load(writeConfig(t, minimalYAML))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Email.WalletDepositSucceededTemplateID != "" || cfg.Email.PostingClosedTemplateID != "" {
+			t.Fatalf("a blank ID disables the notice, got %+v", cfg.Email)
 		}
 	})
 	t.Run("rejects an unknown provider and out-of-range pool settings", func(t *testing.T) {

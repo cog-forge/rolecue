@@ -187,3 +187,11 @@ type ListFilter struct {
 	Limit           int32
 	Offset          int32
 }
+
+// SubmissionNotice is what the email to the Admins about a submitted posting needs: the posting, its owner and
+// the addresses to tell. It carries no JD text, question or grading data.
+type SubmissionNotice struct {
+	Title         string
+	RecruiterName string
+	AdminEmails   []string
+}

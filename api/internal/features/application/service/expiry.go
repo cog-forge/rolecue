@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -23,17 +24,24 @@ type ExpiryIDsRepository interface {
 // AutoRejectExpired runs one expiry pass at now and returns how many Applications it rejected (KAN-214).
 // The pass is idempotent: a second run at the same time rejects nothing new.
 func (s *Service) AutoRejectExpired(ctx context.Context, now time.Time) (int, error) {
+	ctx, closes := domain.NewCloseLog(ctx)
 	if idRepository, ok := s.repository.(ExpiryIDsRepository); ok {
 		ids, err := idRepository.AutoRejectExpiredIDs(ctx, now)
 		if err != nil {
 			return 0, err
 		}
 		s.notify(ctx, noticeAutoRejected, ids...)
+		s.notifyClosed(ctx, closes.Closed())
 		return len(ids), nil
 	}
 	repository, ok := s.repository.(ExpiryRepository)
 	if !ok {
 		return 0, apperror.New(apperror.CodeInternal, "application expiry is not configured")
 	}
-	return repository.AutoRejectExpired(ctx, now)
+	rejected, err := repository.AutoRejectExpired(ctx, now)
+	if err != nil {
+		return 0, err
+	}
+	s.notifyClosed(ctx, closes.Closed())
+	return rejected, nil
 }

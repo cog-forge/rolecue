@@ -27,14 +27,17 @@ func ProvideApplicationService(repo *repository.Repository, store storage.Store,
 	}
 	e := cfg.Email
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, service.NoticeTemplates{
-		Submitted:        e.ApplicationSubmittedTemplateID,
-		NewApplication:   e.ApplicationNewApplicationTemplateID,
-		CVRejected:       e.ApplicationCVRejectedTemplateID,
-		CVApproved:       e.ApplicationCVApprovedTemplateID,
-		DecisionApproved: e.ApplicationDecisionApprovedTemplateID,
-		DecisionRejected: e.ApplicationDecisionRejectedTemplateID,
-		AutoRejected:     e.ApplicationAutoRejectedTemplateID,
-		IntakeClosed:     e.ApplicationIntakeClosedTemplateID,
+		Submitted:         e.ApplicationSubmittedTemplateID,
+		NewApplication:    e.ApplicationNewApplicationTemplateID,
+		CVRejected:        e.ApplicationCVRejectedTemplateID,
+		CVApproved:        e.ApplicationCVApprovedTemplateID,
+		DecisionApproved:  e.ApplicationDecisionApprovedTemplateID,
+		DecisionRejected:  e.ApplicationDecisionRejectedTemplateID,
+		AutoRejected:      e.ApplicationAutoRejectedTemplateID,
+		IntakeClosed:      e.ApplicationIntakeClosedTemplateID,
+		Interviewed:       e.ApplicationInterviewedTemplateID,
+		InterviewReminder: e.ApplicationInterviewReminderTemplateID,
+		PostingClosed:     e.PostingClosedTemplateID,
 	}); err != nil {
 		return nil, err
 	}

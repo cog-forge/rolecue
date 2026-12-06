@@ -18,6 +18,7 @@ import (
 	evaluation "github.com/cog-forge/rolecue/api/internal/features/evaluation/service"
 	interview "github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	jobposting "github.com/cog-forge/rolecue/api/internal/features/jobposting/service"
+	marketplaceservice "github.com/cog-forge/rolecue/api/internal/features/marketplace/service"
 	bankdomain "github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
 	questionbank "github.com/cog-forge/rolecue/api/internal/features/questionbank/service"
 	roadmapdomain "github.com/cog-forge/rolecue/api/internal/features/roadmap/domain"
@@ -160,7 +161,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	paymentClient = mustMatrix(t, paymentClient, err)
 	walletService := wallet.NewService(provider.ProvideWalletRepository(pool), matrixPayOS{paymentClient})
 	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool, nil), store)
-	marketplace := provider.ProvideMarketplaceService(provider.ProvideMarketplaceRepository(pool), store, nil)
+	marketplace := marketplaceservice.New(provider.ProvideMarketplaceRepository(pool), store)
 	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store)
 	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store)
 

@@ -219,6 +219,21 @@ type EmailConfig struct {
 	ApplicationAutoRejectedTemplateID     string `mapstructure:"application_auto_rejected_template_id"`
 	ApplicationIntakeClosedTemplateID     string `mapstructure:"application_intake_closed_template_id"`
 
+	// State-change notice templates. A blank ID disables that notice.
+	ApplicationInterviewedTemplateID       string `mapstructure:"application_interviewed_template_id"`
+	ApplicationInterviewReminderTemplateID string `mapstructure:"application_interview_reminder_template_id"`
+	PostingClosedTemplateID                string `mapstructure:"posting_closed_template_id"`
+	PostingSubmittedTemplateID             string `mapstructure:"posting_submitted_template_id"`
+	WalletDepositSucceededTemplateID       string `mapstructure:"wallet_deposit_succeeded_template_id"`
+	WalletDepositFailedTemplateID          string `mapstructure:"wallet_deposit_failed_template_id"`
+	WalletDepositCancelledTemplateID       string `mapstructure:"wallet_deposit_cancelled_template_id"`
+	MarketplaceListingApprovedTemplateID   string `mapstructure:"marketplace_listing_approved_template_id"`
+	MarketplaceListingRejectedTemplateID   string `mapstructure:"marketplace_listing_rejected_template_id"`
+	MarketplaceListingSuspendedTemplateID  string `mapstructure:"marketplace_listing_suspended_template_id"`
+	MarketplaceListingDelistedTemplateID   string `mapstructure:"marketplace_listing_delisted_template_id"`
+	MarketplacePurchaseReceiptTemplateID   string `mapstructure:"marketplace_purchase_receipt_template_id"`
+	MarketplacePurchaseSoldTemplateID      string `mapstructure:"marketplace_purchase_sold_template_id"`
+
 	Provider    string        `mapstructure:"provider"`
 	From        string        `mapstructure:"from"`
 	APIKey      string        `mapstructure:"api_key"`
@@ -422,13 +437,26 @@ func Load(configPath string) (*Config, error) {
 		"email.approved_template_id":              "EMAIL_MODERATION_APPROVED_TEMPLATE_ID",
 		"email.rejected_template_id":              "EMAIL_MODERATION_REJECTED_TEMPLATE_ID",
 		"email.application_submitted_template_id": "EMAIL_APPLICATION_SUBMITTED_TEMPLATE_ID",
-		"email.application_new_application_template_id":   "EMAIL_APPLICATION_NEW_APPLICATION_TEMPLATE_ID",
-		"email.application_cv_rejected_template_id":       "EMAIL_APPLICATION_CV_REJECTED_TEMPLATE_ID",
-		"email.application_cv_approved_template_id":       "EMAIL_APPLICATION_CV_APPROVED_TEMPLATE_ID",
-		"email.application_decision_approved_template_id": "EMAIL_APPLICATION_DECISION_APPROVED_TEMPLATE_ID",
-		"email.application_decision_rejected_template_id": "EMAIL_APPLICATION_DECISION_REJECTED_TEMPLATE_ID",
-		"email.application_auto_rejected_template_id":     "EMAIL_APPLICATION_AUTO_REJECTED_TEMPLATE_ID",
-		"email.application_intake_closed_template_id":     "EMAIL_APPLICATION_INTAKE_CLOSED_TEMPLATE_ID",
+		"email.application_new_application_template_id":    "EMAIL_APPLICATION_NEW_APPLICATION_TEMPLATE_ID",
+		"email.application_cv_rejected_template_id":        "EMAIL_APPLICATION_CV_REJECTED_TEMPLATE_ID",
+		"email.application_cv_approved_template_id":        "EMAIL_APPLICATION_CV_APPROVED_TEMPLATE_ID",
+		"email.application_decision_approved_template_id":  "EMAIL_APPLICATION_DECISION_APPROVED_TEMPLATE_ID",
+		"email.application_decision_rejected_template_id":  "EMAIL_APPLICATION_DECISION_REJECTED_TEMPLATE_ID",
+		"email.application_auto_rejected_template_id":      "EMAIL_APPLICATION_AUTO_REJECTED_TEMPLATE_ID",
+		"email.application_intake_closed_template_id":      "EMAIL_APPLICATION_INTAKE_CLOSED_TEMPLATE_ID",
+		"email.application_interviewed_template_id":        "EMAIL_APPLICATION_INTERVIEWED_TEMPLATE_ID",
+		"email.application_interview_reminder_template_id": "EMAIL_APPLICATION_INTERVIEW_REMINDER_TEMPLATE_ID",
+		"email.posting_closed_template_id":                 "EMAIL_POSTING_CLOSED_TEMPLATE_ID",
+		"email.posting_submitted_template_id":              "EMAIL_POSTING_SUBMITTED_TEMPLATE_ID",
+		"email.wallet_deposit_succeeded_template_id":       "EMAIL_WALLET_DEPOSIT_SUCCEEDED_TEMPLATE_ID",
+		"email.wallet_deposit_failed_template_id":          "EMAIL_WALLET_DEPOSIT_FAILED_TEMPLATE_ID",
+		"email.wallet_deposit_cancelled_template_id":       "EMAIL_WALLET_DEPOSIT_CANCELLED_TEMPLATE_ID",
+		"email.marketplace_listing_approved_template_id":   "EMAIL_MARKETPLACE_LISTING_APPROVED_TEMPLATE_ID",
+		"email.marketplace_listing_rejected_template_id":   "EMAIL_MARKETPLACE_LISTING_REJECTED_TEMPLATE_ID",
+		"email.marketplace_listing_suspended_template_id":  "EMAIL_MARKETPLACE_LISTING_SUSPENDED_TEMPLATE_ID",
+		"email.marketplace_listing_delisted_template_id":   "EMAIL_MARKETPLACE_LISTING_DELISTED_TEMPLATE_ID",
+		"email.marketplace_purchase_receipt_template_id":   "EMAIL_MARKETPLACE_PURCHASE_RECEIPT_TEMPLATE_ID",
+		"email.marketplace_purchase_sold_template_id":      "EMAIL_MARKETPLACE_PURCHASE_SOLD_TEMPLATE_ID",
 		"payos.client_id":                     "PAYOS_CLIENT_ID",
 		"payos.api_key":                       "PAYOS_API_KEY",
 		"payos.checksum_key":                  "PAYOS_CHECKSUM_KEY",

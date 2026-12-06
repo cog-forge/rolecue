@@ -23,6 +23,9 @@ type JobsConfig struct {
 	// RoadmapCatchup links evaluated practice results that the evaluation hook did not link to their Roadmap
 	// topics (KAN-351). Each run examines at most BatchSize sessions, oldest first.
 	RoadmapCatchup RoadmapCatchupJobConfig `mapstructure:"roadmap_catchup"`
+	// InterviewReminders emails a Candidate whose interview deadline is within Lead and who has not been
+	// reminded yet. The default of 6 hours is a design call (the deadline is 24 hours after the CV approval).
+	InterviewReminders InterviewRemindersJobConfig `mapstructure:"interview_reminders"`
 }
 
 // JobConfig is the switch and the interval of one job.
@@ -41,6 +44,11 @@ type RoadmapCatchupJobConfig struct {
 	BatchSize int `mapstructure:"batch_size"`
 }
 
+type InterviewRemindersJobConfig struct {
+	JobConfig `mapstructure:",squash"`
+	Lead      time.Duration `mapstructure:"lead"`
+}
+
 type StaleRecordingsJobConfig struct {
 	JobConfig `mapstructure:",squash"`
 	Grace     time.Duration `mapstructure:"grace"`
@@ -54,6 +62,10 @@ const (
 	MaxAbandonTimeout = 24 * time.Hour
 	MinRecordingGrace = 30 * time.Second
 	MaxRecordingGrace = 24 * time.Hour
+	// MinReminderLead and MaxReminderLead bound how long before the deadline the reminder goes out. The
+	// interview window is 24 hours, so a longer lead would remind at the moment of the approval.
+	MinReminderLead = time.Minute
+	MaxReminderLead = 24 * time.Hour
 	// MinCatchupBatch and MaxCatchupBatch bound the sessions one Roadmap catch-up run examines.
 	MinCatchupBatch = 1
 	MaxCatchupBatch = 1000
@@ -73,6 +85,9 @@ var jobEnv = map[string]string{
 	"jobs.roadmap_catchup.enabled":      "JOBS_ROADMAP_CATCHUP_ENABLED",
 	"jobs.roadmap_catchup.interval":     "JOBS_ROADMAP_CATCHUP_INTERVAL",
 	"jobs.roadmap_catchup.batch_size":   "JOBS_ROADMAP_CATCHUP_BATCH_SIZE",
+	"jobs.interview_reminders.enabled":  "JOBS_INTERVIEW_REMINDERS_ENABLED",
+	"jobs.interview_reminders.interval": "JOBS_INTERVIEW_REMINDERS_INTERVAL",
+	"jobs.interview_reminders.lead":     "JOBS_INTERVIEW_REMINDERS_LEAD",
 }
 
 func setJobDefaults(v *viper.Viper) {
@@ -88,6 +103,9 @@ func setJobDefaults(v *viper.Viper) {
 	v.SetDefault("jobs.roadmap_catchup.enabled", true)
 	v.SetDefault("jobs.roadmap_catchup.interval", "1m")
 	v.SetDefault("jobs.roadmap_catchup.batch_size", 100)
+	v.SetDefault("jobs.interview_reminders.enabled", true)
+	v.SetDefault("jobs.interview_reminders.interval", "10m")
+	v.SetDefault("jobs.interview_reminders.lead", "6h")
 }
 
 func bindJobEnv(v *viper.Viper) error {
@@ -110,6 +128,7 @@ func (c JobsConfig) Validate() error {
 		"stale_recordings":    c.StaleRecordings.Interval,
 		"recording_retention": c.RecordingRetention.Interval,
 		"roadmap_catchup":     c.RoadmapCatchup.Interval,
+		"interview_reminders": c.InterviewReminders.Interval,
 	} {
 		if interval < MinJobInterval || interval > MaxJobInterval {
 			return fmt.Errorf("jobs.%s.interval must be between %s and %s", name, MinJobInterval, MaxJobInterval)
@@ -120,6 +139,9 @@ func (c JobsConfig) Validate() error {
 	}
 	if b := c.RoadmapCatchup.BatchSize; b < MinCatchupBatch || b > MaxCatchupBatch {
 		return fmt.Errorf("jobs.roadmap_catchup.batch_size must be between %d and %d", MinCatchupBatch, MaxCatchupBatch)
+	}
+	if l := c.InterviewReminders.Lead; l < MinReminderLead || l > MaxReminderLead {
+		return fmt.Errorf("jobs.interview_reminders.lead must be between %s and %s", MinReminderLead, MaxReminderLead)
 	}
 	if g := c.StaleRecordings.Grace; g < MinRecordingGrace || g > MaxRecordingGrace {
 		return fmt.Errorf("jobs.stale_recordings.grace must be between %s and %s", MinRecordingGrace, MaxRecordingGrace)

@@ -153,3 +153,17 @@ SELECT COALESCE(refinement_note, '')::text AS refinement_note FROM public.job_de
 
 -- name: UpdateJDRefinementNote :exec
 UPDATE public.job_descriptions SET refinement_note = @refinement_note WHERE id = @id;
+
+-- The addresses that review postings: Admin accounts that verified their email and are not locked.
+-- name: ListAdminRecipients :many
+SELECT email
+FROM public.users
+WHERE role = 'admin' AND email_verified AND NOT COALESCE(is_locked, false)
+ORDER BY email;
+
+-- The posting title and its owner's name, for the email to the Admins. No JD or question column is read.
+-- name: GetSubmissionContext :one
+SELECT jp.title, u.name AS recruiter_name
+FROM public.job_postings jp
+JOIN public.users u ON u.id = jp.recruiter_id
+WHERE jp.id = @id;

@@ -222,3 +222,7 @@ SELECT balance FROM public.wallets WHERE user_id = $1;
 -- The asset of a listing, without a lock: a replay only needs it to find the buyer's current copy.
 -- name: GetListingAsset :one
 SELECT asset_id FROM public.avatar_listings WHERE id = $1;
+
+-- The address of a seller or buyer, for the marketplace emails. No other account column is read.
+-- name: GetUserEmail :one
+SELECT email FROM public.users WHERE id = @id;

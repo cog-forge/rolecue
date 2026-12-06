@@ -166,6 +166,26 @@ func (q *Queries) GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context, p
 	return i, err
 }
 
+const getUserContact = `-- name: GetUserContact :one
+SELECT name, email, COALESCE(role, 'candidate')::text AS role
+FROM public.users
+WHERE id = $1
+`
+
+type GetUserContactRow struct {
+	Name  string
+	Email string
+	Role  string
+}
+
+// The owner of a top-up, for the deposit email: name, address and role. No credential or profile column is read.
+func (q *Queries) GetUserContact(ctx context.Context, id uuid.UUID) (GetUserContactRow, error) {
+	row := q.db.QueryRow(ctx, getUserContact, id)
+	var i GetUserContactRow
+	err := row.Scan(&i.Name, &i.Email, &i.Role)
+	return i, err
+}
+
 const getWalletByUserID = `-- name: GetWalletByUserID :one
 SELECT id, user_id, balance
 FROM public.wallets

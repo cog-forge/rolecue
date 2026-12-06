@@ -103,21 +103,21 @@ func ledgerTitle(title string) string {
 // (R5). It runs once per posting because the caller only calls it on the intake_closed to closed
 // change, under the posting lock. An unfunded posting, or one whose slots were all consumed, creates
 // no wallet row and no transaction row.
-func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) error {
+func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) (int32, error) {
 	basis, err := q.GetPostingRefundBasis(ctx, postingID)
 	if err != nil {
-		return internal(err)
+		return 0, internal(err)
 	}
 	if basis.InterviewSlot == nil {
-		return nil
+		return 0, nil
 	}
 	consumed, err := q.CountConsumedInterviews(ctx, postingID)
 	if err != nil {
-		return internal(err)
+		return 0, internal(err)
 	}
 	unused := int64(*basis.InterviewSlot) - consumed
 	if unused <= 0 {
-		return nil
+		return 0, nil
 	}
 	description := fmt.Sprintf("Refund of unused interview capacity of job posting %s: %s, %d slots", postingID, ledgerTitle(basis.Title), unused)
 	// The price each slot was funded at, never the current setting: an Admin price change in between must not
@@ -128,12 +128,12 @@ func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) 
 	}
 	coins := int32(unused) * price
 	if err := ledger.Credit(ctx, q.db, basis.RecruiterID, coins, description); err != nil {
-		return err
+		return 0, err
 	}
 	logger.FromContext(ctx).Info("interview capacity refund applied in transaction", logger.Op("application.refund"),
 		zap.String("posting_id", postingID.String()), zap.String("user_id", basis.RecruiterID.String()),
 		zap.Int64("unused_slots", unused), zap.Int32("amount", coins), zap.String("currency", ledger.Currency))
-	return nil
+	return coins, nil
 }
 
 // capacityState counts the approvals and consumed interviews of a locked posting and builds the

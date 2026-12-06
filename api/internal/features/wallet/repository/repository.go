@@ -671,3 +671,12 @@ func (r *Repository) GetCoinTotals(ctx context.Context) (outstanding, allTimeRev
 	}
 	return outstanding, row.TotalRevenue, row.CoinsSold, nil
 }
+
+// UserContact reads the name, email address and role of a user, for the deposit email.
+func (r *Repository) UserContact(ctx context.Context, userID uuid.UUID) (domain.Contact, error) {
+	row, err := r.queries.GetUserContact(ctx, userID)
+	if err != nil {
+		return domain.Contact{}, apperror.Wrap(apperror.CodeInternal, "failed to read the wallet owner", err)
+	}
+	return domain.Contact{Name: row.Name, Email: row.Email, Role: row.Role}, nil
+}
