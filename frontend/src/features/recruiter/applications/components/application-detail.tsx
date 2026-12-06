@@ -30,6 +30,7 @@ import type { ApplicationDetail as ApplicationDetailRecord } from "../schemas/ap
 import { ApplicationStatus } from "./application-status";
 import { CvPreview } from "./cv-link";
 import { FinalDecision } from "./final-decision";
+import { HiringAdvice } from "./hiring-advice";
 import { InterviewResult } from "./interview-result";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -258,6 +259,14 @@ export function ApplicationDetail({
           postingId={postingId}
           applicationId={applicationId}
           interview={application.interview}
+        />
+      )}
+
+      {application.status === "interviewed" && (
+        <HiringAdvice
+          postingId={postingId}
+          applicationId={applicationId}
+          interview={application.interview ?? null}
         />
       )}
 

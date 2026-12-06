@@ -60,7 +60,9 @@ type CandidateInterview struct {
 }
 
 // FinalReview says when the Recruiter may decide and whether they can decide now. OpensAt is the
-// latest interview deadline of the posting: the Recruiter waits for every Candidate's window to close.
+// latest interview deadline of the posting: the Recruiter waits for every Candidate's window to close,
+// unless the intake is closed and every interview is done, which opens the decision at once (CanDecide
+// is then true while OpensAt is still in the future).
 type FinalReview struct {
 	OpensAt   *time.Time `json:"opens_at"`
 	CanDecide bool       `json:"can_decide"`
@@ -75,10 +77,22 @@ func InterviewStatus(completedAt *time.Time, evaluationStatus string) string {
 	return evaluationStatus
 }
 
-// CanDecide reports whether the final decision is open: the Application is interviewed and the
-// review window (the latest deadline) has opened.
-func CanDecide(status ApplicationStatus, opensAt *time.Time, now time.Time) bool {
-	return status == StatusInterviewed && opensAt != nil && !now.Before(*opensAt)
+// InterviewsSettled reports that no further interview can start on the posting: its intake is closed,
+// so no CV can be approved and given a new 24-hour window, and no Application is still
+// interview_eligible (awaiting is that count, an unfinished session included). The Recruiter then has
+// nothing left to wait for, so the final decision opens before the latest deadline.
+func InterviewsSettled(postingStatus string, awaiting int64) bool {
+	return (postingStatus == "intake_closed" || postingStatus == "closed") && awaiting == 0
+}
+
+// CanDecide reports whether the final decision is open: the Application is interviewed and either every
+// interview of the posting is settled (InterviewsSettled) or the review window (the latest deadline)
+// has opened.
+func CanDecide(status ApplicationStatus, opensAt *time.Time, settled bool, now time.Time) bool {
+	if status != StatusInterviewed {
+		return false
+	}
+	return settled || (opensAt != nil && !now.Before(*opensAt))
 }
 
 // ExpiredForRejection is the auto-reject rule (KAN-214): an interview_eligible Application whose

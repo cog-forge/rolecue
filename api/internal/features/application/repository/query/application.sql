@@ -86,7 +86,8 @@ WHERE jp.recruiter_id = @recruiter_id
 -- posting were ever CV-approved (the same definition as CountCVApprovals). Ownership is part of the
 -- filter; the caller separates "not yours" from "not on this posting" with IsPostingOwned.
 -- final_opens_at is MAX(interview_deadline) over the posting's Applications: the moment the Recruiter
--- may decide (KAN-115). The interview join attaches only a session whose role profile belongs to the
+-- may decide (KAN-115). interviews_awaiting counts the Applications still interview_eligible; with the
+-- posting's intake closed, none left means the Recruiter need not wait for the deadline. The interview join attaches only a session whose role profile belongs to the
 -- Application's Candidate, a guard on top of interviews.application_id.
 -- name: GetRecruiterApplication :one
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS status, a.created_at,
@@ -99,6 +100,8 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS 
         WHERE c.job_posting_id = jp.id AND c.interview_deadline IS NOT NULL)::bigint AS cv_approvals,
        (SELECT MAX(d.interview_deadline) FROM public.applications d
         WHERE d.job_posting_id = jp.id)::timestamptz AS final_opens_at,
+       (SELECT count(*) FROM public.applications w
+        WHERE w.job_posting_id = jp.id AND w.status = 'interview_eligible')::bigint AS interviews_awaiting,
        i.id AS interview_id, i.started_at AS interview_started_at, i.completed_at AS interview_completed_at,
        i.evaluation_status AS interview_evaluation_status, i.score AS interview_score, i.score_outcome AS interview_score_outcome,
        i.record_status AS interview_record_status, i.end_reason AS interview_end_reason
@@ -119,9 +122,11 @@ WHERE id = @id AND job_posting_id = @job_posting_id AND status = 'interviewed';
 
 -- The moment the final decision opens: the latest interview deadline of the posting's Applications.
 -- NULL when none has a deadline. db_now is the database clock, the same one the interview start and
--- the expiry pass use. Read under the posting lock.
+-- the expiry pass use. interviews_awaiting counts the Applications still interview_eligible: with the
+-- intake closed, none left opens the decision before opens_at. Read under the posting lock.
 -- name: GetFinalReviewOpensAt :one
-SELECT MAX(interview_deadline)::timestamptz AS opens_at, statement_timestamp()::timestamptz AS db_now
+SELECT MAX(interview_deadline)::timestamptz AS opens_at, statement_timestamp()::timestamptz AS db_now,
+       (count(*) FILTER (WHERE status = 'interview_eligible'))::bigint AS interviews_awaiting
 FROM public.applications
 WHERE job_posting_id = @job_posting_id;
 

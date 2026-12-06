@@ -612,17 +612,14 @@ func TestKAN75RecruitmentLifecycleAPIRegression(t *testing.T) {
 		t.Fatalf("candidate application = %+v, want the interview state with no score and no transcript", mine)
 	}
 
-	// The decision waits for the deadline of the posting: 24 hours after the approval, so it is locked now.
-	if _, err := svc.apps.Decide(ctx, recruiter, "recruiter", posting, app, appdomain.DecisionApprove, nil); err == nil {
-		t.Fatal("Decide() succeeded before the interview deadline, want FINAL_REVIEW_LOCKED")
-	} else {
-		regAssertCode(t, err, apperror.CodeFinalReviewLocked)
+	// The intake is closed and the only interview is done, so the Recruiter has nobody left to wait for:
+	// the decision opens at once, although the 24-hour deadline of the posting is still ahead.
+	if n := s.count(`SELECT count(*) FROM public.applications WHERE id = $1 AND interview_deadline > now()`, app); n != 1 {
+		t.Fatal("the test needs the interview deadline still in the future")
 	}
-	// The window closes (the test moves the deadline into the past).
-	s.setDeadline(app, time.Now().Add(-time.Minute))
 	decided, err := svc.apps.Decide(ctx, recruiter, "recruiter", posting, app, appdomain.DecisionApprove, nil)
 	if err != nil {
-		t.Fatalf("Decide() after the gate error = %v", err)
+		t.Fatalf("Decide() with every interview done error = %v", err)
 	}
 	if decided.Status != appdomain.StatusApproved {
 		t.Fatalf("status = %s after the decision, want approved", decided.Status)

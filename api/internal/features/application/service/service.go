@@ -91,8 +91,9 @@ func (s *Service) GetDetail(ctx context.Context, recruiterID uuid.UUID, role str
 		},
 		Interview: record.Interview,
 		FinalReview: domain.FinalReview{
-			OpensAt:   record.OpensAt,
-			CanDecide: domain.CanDecide(record.Item.Status, record.OpensAt, time.Now()),
+			OpensAt: record.OpensAt,
+			CanDecide: domain.CanDecide(record.Item.Status, record.OpensAt,
+				domain.InterviewsSettled(record.PostingStatus, record.InterviewsAwaiting), time.Now()),
 		},
 	}
 	if record.CVPath != nil {

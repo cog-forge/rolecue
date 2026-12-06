@@ -18,7 +18,8 @@ type DecisionRepository interface {
 
 // Decide records the Recruiter's final decision on an interviewed Application (KAN-115). The gate is
 // checked under the locks in the repository: the Application must be interviewed and now must be at or
-// after the posting's latest interview deadline. Approve ignores a reason, since only a rejection keeps
+// after the posting's latest interview deadline, or every interview of a posting with closed intake must
+// be done. Approve ignores a reason, since only a rejection keeps
 // one. It returns the Application Detail after the decision, so the client has the new state.
 func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID, decision domain.Decision, reason *string) (domain.Detail, error) {
 	if role != recruiterRole {

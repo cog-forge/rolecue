@@ -137,6 +137,72 @@ func TestFinalDecisionGateOpensAfterTheLatestDeadline(t *testing.T) {
 	}
 }
 
+// A posting funded for one Candidate: the CV approval took the slot and closed intake. When that
+// Candidate has finished the interview the Recruiter decides at once, with 23 hours of the
+// Candidate's own window still unused.
+func TestFinalDecisionOpensEarlyWhenEveryInterviewIsDone(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool)
+	owner := s.user("recruiter")
+	postingID := s.posting(owner, "intake_closed", slot(1))
+	appID := s.application(postingID, s.user("candidate"))
+	setStatusAndDeadline(s, appID, "interviewed", lcTime(lcAt(23*time.Hour)))
+
+	detail, err := svc.GetDetail(ctx, owner, "recruiter", postingID, appID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !detail.FinalReview.CanDecide || detail.FinalReview.OpensAt == nil {
+		t.Fatalf("FinalReview = %+v, want can_decide with every interview done", detail.FinalReview)
+	}
+	got, err := svc.Decide(ctx, owner, "recruiter", postingID, appID, domain.DecisionApprove, nil)
+	if err != nil {
+		t.Fatalf("Decide() with every interview done: %v", err)
+	}
+	if got.Status != domain.StatusApproved || lcStatus(s, appID) != "approved" {
+		t.Fatalf("Decide() = status %s, stored %s, want approved", got.Status, lcStatus(s, appID))
+	}
+}
+
+func TestFinalDecisionStaysLockedWhileAnotherInterviewIsDue(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool)
+	owner := s.user("recruiter")
+	postingID := s.posting(owner, "intake_closed", slot(2))
+	done := s.application(postingID, s.user("candidate"))
+	waiting := s.application(postingID, s.user("candidate"))
+	setStatusAndDeadline(s, done, "interviewed", lcTime(lcAt(20*time.Hour)))
+	// An interview that was started but not completed is still interview_eligible.
+	setStatusAndDeadline(s, waiting, "interview_eligible", lcTime(lcAt(23*time.Hour)))
+
+	_, err := svc.Decide(ctx, owner, "recruiter", postingID, done, domain.DecisionApprove, nil)
+	assertCode(t, err, apperror.CodeFinalReviewLocked)
+	detail, err := svc.GetDetail(ctx, owner, "recruiter", postingID, done)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.FinalReview.CanDecide {
+		t.Fatal("can_decide is true while another Candidate still has an interview due")
+	}
+}
+
+// While the posting is open the Recruiter can still approve another CV, which would hand out a new
+// 24-hour window, so an interviewed Candidate does not open the gate early.
+func TestFinalDecisionStaysLockedWhileTheIntakeIsOpen(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool)
+	owner := s.user("recruiter")
+	postingID := s.posting(owner, "open", slot(3))
+	appID := s.application(postingID, s.user("candidate"))
+	setStatusAndDeadline(s, appID, "interviewed", lcTime(lcAt(23*time.Hour)))
+
+	_, err := svc.Decide(ctx, owner, "recruiter", postingID, appID, domain.DecisionApprove, nil)
+	assertCode(t, err, apperror.CodeFinalReviewLocked)
+}
+
 func TestFinalDecisionStoresApproveAndRejectWithTrimmedReason(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)

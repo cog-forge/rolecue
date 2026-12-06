@@ -99,6 +99,13 @@ locals {
     AI_FOLLOW_UP_DECISION_MODEL     = "clef-flash"
     AI_FOLLOW_UP_DECISION_THRESHOLD = "0.5"
 
+    # Recruiter "Decide with AI": Clef decides hire or not, the AI_EVALUATION route above writes the reasons. Uses the
+    # CLOUDFLARE_* credentials. Leave AI_HIRING_DECISION_PROVIDER out to turn the button off.
+    AI_HIRING_DECISION_PROVIDER  = "clef"
+    AI_HIRING_DECISION_MODEL     = "clef"
+    AI_HIRING_DECISION_THRESHOLD = "0.5"
+    AI_HIRING_DECISION_TIMEOUT   = "8s"
+
     INTERVIEW_STT_PROVIDER  = "azure"
     INTERVIEW_STT_TIMEOUT   = "30s"
     AZURE_SPEECH_REGION     = "koreacentral"

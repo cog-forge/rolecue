@@ -159,6 +159,37 @@ storage validator, which deduplicates case-insensitively. A cross-batch duplicat
 that leaves too few questions triggers retry/fallback. Only the complete, validated
 bank is returned for storage. Every batch shares the bank's absolute deadline.
 
+## Hiring advice: "Decide with AI"
+
+A Recruiter who opens an interviewed Application can press **Decide with AI**. Nothing runs before that: opening
+the Application, listing it or finishing the interview never calls a model. The press runs two models in order:
+
+1. **Clef decides.** One yes/no question ("should this candidate be hired for the role?") about a state built from
+   the interview evaluation: overall score, each metric's score and weight, and every graded criterion with the
+   evaluator's reason. The state holds no name, e-mail, CV or transcript, and every text field is cleaned, capped
+   and named `untrusted_*`. The question is fixed English text. Yes probability at or above the threshold
+   (default 0.5) is the verdict `hire`, below it `no_hire`. There is **no chat fallback for the verdict**: when
+   Clef fails the request ends `AI_SERVICE_BUSY` and the budget unit is given back, never a guess from another model.
+2. **The evaluation chat route writes the reasons** (`AI_EVALUATION_*`, with its own fallbacks). It receives the
+   verdict as a fact it explains and cannot change, and answers a strict JSON object (summary, at most 4 strengths,
+   at most 4 concerns). An unusable reply falls to the next provider; when none gives one, the reasons are read from
+   the scores alone (`explanation_source: scores`) and say nothing for or against the verdict.
+
+The advice is stored in `application_ai_advice` (migration 000040), one row per Application, and goes with the
+Application when it is erased. Asking again returns it without a model call or a budget unit, and it stays readable
+after the final decision. It is advice only: it never changes the Application, it is labelled as AI output, and the
+Candidate never sees it. Asking spends one unit of the daily LLM budget and shares the LLM rate limit.
+
+Off by default: set `AI_HIRING_DECISION_PROVIDER=clef` (YAML `ai.hiring_decision`) with the `CLOUDFLARE_*`
+credentials; `_MODEL` defaults to `clef` (the stronger model, since one decision per click is cheap), `_THRESHOLD`
+to 0.5 and `_TIMEOUT` to 8 s (at most 15 s). Without a provider the feature reports itself unavailable and the button
+is hidden. The `llm.task_attempt` log (task `hiring_decision`, provider `clef`) holds model, duration, status,
+token counts, the rounded probability and the verdict, never the state or any text. The threshold is unproven: the
+live check below covered follow-up decisions only, so measure it on real interviews before relying on the verdicts.
+The opt-in billable check `go test -tags ai_live ./internal/pkg/ai -run TestLiveHiringDecision -v` logs the hire
+probability of a strong, a mixed, a weak and a steering-text evaluation on both Clef models; it needs the
+`CLOUDFLARE_*` credentials.
+
 ## Follow-up decision model: Clef (KAN-274)
 
 [Clef](https://developers.cloudflare.com/workers-ai/models/clef/) is Cloudflare's decision model on Workers AI.

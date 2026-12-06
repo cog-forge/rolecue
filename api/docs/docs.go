@@ -6195,6 +6195,192 @@ const docTemplate = `{
                 }
             }
         },
+        "/job-postings/{id}/applications/{applicationId}/ai-advice": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings. Says whether the AI advice feature is on (available) and returns the advice already stored for the Application, or null when the Recruiter has not asked for it yet. Reading never calls a model and never costs AI usage. The advice stays readable after the final decision. Errors: VALIDATION_ERROR (bad IDs), FORBIDDEN (not a Recruiter), APPLICATION_NOT_FOUND (missing, not on this posting, or the posting is not yours).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Read the AI hiring advice of an Application",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.State"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings, and only when the Recruiter asks: nothing runs on its own. The Application must be interviewed and not yet decided, and its interview must have a completed evaluation with an overall score. A decision model (Clef) says hire or not from the scores and the evaluator's feedback, and a chat model writes the reasons; when the chat model fails the reasons are read from the scores (explanation_source scores) and the verdict stands. The advice is stored: asking again returns it without calling a model or spending AI usage. It is advice only and never changes the Application. It spends one unit of the daily AI usage, given back when no advice results. Errors: VALIDATION_ERROR (bad IDs), FORBIDDEN (not a Recruiter), APPLICATION_NOT_FOUND (missing, not on this posting, or the posting is not yours), APPLICATION_NOT_INTERVIEWED (not interviewed yet, or already decided), INTERVIEW_NOT_COMPLETED (no completed evaluation with an overall score yet), LLM_BUDGET_EXCEEDED (daily AI usage spent), AI_SERVICE_BUSY (the feature is off, or the decision model failed; try again later).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Ask the AI for a hiring recommendation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Advice"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/job-postings/{id}/applications/{applicationId}/approve-cv": {
             "post": {
                 "security": [
@@ -6293,7 +6479,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, own postings. Approve or reject an Application whose status is interviewed. The decision is open only once the review window has opened: now is at or after the latest interview deadline of the Job Posting (final_review.opens_at in Application Detail); before that the answer is FINAL_REVIEW_LOCKED. A reject may carry a reason of at most 500 characters; an approve ignores it. The posting closes in the same transaction when no Application is left live. Returns the Application Detail after the decision. Errors: VALIDATION_ERROR (bad IDs or body, unknown decision, reason over 500 characters), FORBIDDEN (not a Recruiter), APPLICATION_NOT_FOUND (missing, not on this posting, or the posting is not yours), APPLICATION_NOT_INTERVIEWED (not interviewed yet), FINAL_REVIEW_LOCKED (review window not open).",
+                "description": "Recruiter only, own postings. Approve or reject an Application whose status is interviewed. The decision is open once the review window has opened: now is at or after the latest interview deadline of the Job Posting (final_review.opens_at in Application Detail), or earlier when the posting's intake is closed and no Application of it is still waiting for its interview (final_review.can_decide is then true while opens_at is still ahead); otherwise the answer is FINAL_REVIEW_LOCKED. A reject may carry a reason of at most 500 characters; an approve ignores it. The posting closes in the same transaction when no Application is left live. Returns the Application Detail after the decision. Errors: VALIDATION_ERROR (bad IDs or body, unknown decision, reason over 500 characters), FORBIDDEN (not a Recruiter), APPLICATION_NOT_FOUND (missing, not on this posting, or the posting is not yours), APPLICATION_NOT_INTERVIEWED (not interviewed yet), FINAL_REVIEW_LOCKED (review window not open).",
                 "consumes": [
                     "application/json"
                 ],
@@ -12188,6 +12374,67 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.Advice": {
+            "type": "object",
+            "properties": {
+                "application_id": {
+                    "type": "string"
+                },
+                "concerns": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "confidence": {
+                    "description": "Confidence is the decision model's probability that the Candidate should be hired, 0 to 1 with two\ndecimals. The verdict is hire at or above the configured threshold.",
+                    "type": "number"
+                },
+                "explanation_source": {
+                    "description": "ExplanationSource is model, or scores when the chat model could not write the reasons.",
+                    "enum": [
+                        "model",
+                        "scores"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.ExplanationSource"
+                        }
+                    ]
+                },
+                "generated_at": {
+                    "type": "string"
+                },
+                "source": {
+                    "description": "Source is always \"ai\", so a client labels the block as machine output.",
+                    "type": "string",
+                    "enum": [
+                        "ai"
+                    ]
+                },
+                "strengths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "summary": {
+                    "description": "Summary is one short paragraph: why the verdict follows from the interview.",
+                    "type": "string"
+                },
+                "verdict": {
+                    "enum": [
+                        "hire",
+                        "no_hire"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.Verdict"
+                        }
+                    ]
+                }
+            }
+        },
         "domain.ApplicationStatus": {
             "type": "string",
             "enum": [
@@ -13180,6 +13427,17 @@ const docTemplate = `{
                 "EvaluationPending",
                 "EvaluationCompleted",
                 "EvaluationFailed"
+            ]
+        },
+        "domain.ExplanationSource": {
+            "type": "string",
+            "enum": [
+                "model",
+                "scores"
+            ],
+            "x-enum-varnames": [
+                "ExplainedByModel",
+                "ExplainedByScores"
             ]
         },
         "domain.ExportApplication": {
@@ -15897,6 +16155,18 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.State": {
+            "type": "object",
+            "properties": {
+                "advice": {
+                    "$ref": "#/definitions/domain.Advice"
+                },
+                "available": {
+                    "description": "Available is false when the server has no decision model configured; the client then hides the button.",
+                    "type": "boolean"
+                }
+            }
+        },
         "domain.Status": {
             "type": "string",
             "enum": [
@@ -16192,6 +16462,17 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "domain.Verdict": {
+            "type": "string",
+            "enum": [
+                "hire",
+                "no_hire"
+            ],
+            "x-enum-varnames": [
+                "VerdictHire",
+                "VerdictNoHire"
+            ]
         },
         "domain.Voice": {
             "type": "object",
