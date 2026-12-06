@@ -246,6 +246,21 @@ describe("InterviewResult", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["failed", "The evaluation failed, so there is no breakdown."],
+    ["pending", "The breakdown is not ready yet."],
+  ] as const)(
+    "explains a %s evaluation inline without a toggle",
+    (status, message) => {
+      mount({ ...completed, status, score: null });
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /evaluation/i }),
+      ).not.toBeInTheDocument();
+      expect(mocks.get).not.toHaveBeenCalled();
+    },
+  );
+
   it("loads the evaluation breakdown only when the Recruiter asks", async () => {
     mount();
     expect(mocks.get).not.toHaveBeenCalledWith(

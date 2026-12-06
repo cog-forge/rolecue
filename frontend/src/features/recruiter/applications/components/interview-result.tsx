@@ -9,10 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { applicationKeys, getInterviewReport } from "../api/applications";
-import type {
-  ApplicationInterview,
-  InterviewStatus,
-} from "../schemas/application-detail-schema";
+import type { ApplicationInterview } from "../schemas/application-detail-schema";
 import { formatDeadline } from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -32,7 +29,6 @@ export function InterviewResult({
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
   const [open, setOpen] = useState(false);
-  const finished = interview.status !== "in_progress";
 
   return (
     <Card>
@@ -99,7 +95,7 @@ export function InterviewResult({
           ) : null}
         </dl>
 
-        {finished ? (
+        {interview.status === "completed" ? (
           <div className="space-y-3 border-t pt-6">
             <Button
               variant="outline"
@@ -111,16 +107,17 @@ export function InterviewResult({
                 ? t("interview.hideEvaluation")
                 : t("interview.showEvaluation")}
             </Button>
-            {open && (
-              <EvaluationBreakdown
-                interviewId={interview.id}
-                status={interview.status}
-              />
-            )}
+            {open && <EvaluationBreakdown interviewId={interview.id} />}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {t("interview.notFinished")}
+            {t(
+              interview.status === "failed"
+                ? "interview.noBreakdownFailed"
+                : interview.status === "pending"
+                  ? "interview.noBreakdownYet"
+                  : "interview.notFinished",
+            )}
           </p>
         )}
       </CardContent>
@@ -128,14 +125,8 @@ export function InterviewResult({
   );
 }
 
-// Mounted only while open, so each opening reads the report again (the evaluation may have finished).
-function EvaluationBreakdown({
-  interviewId,
-  status,
-}: {
-  interviewId: string;
-  status: InterviewStatus;
-}) {
+// Read the report on demand after the evaluation has completed.
+function EvaluationBreakdown({ interviewId }: { interviewId: string }) {
   const t = useTranslations("recruiter.applications.interview");
   const tCommon = useTranslations("common");
   const user = useSessionUser();
@@ -192,19 +183,15 @@ function EvaluationBreakdown({
         </>
       ) : (
         <div className="space-y-2">
-          <p className="text-muted-foreground">
-            {status === "failed" ? t("noBreakdownFailed") : t("noBreakdownYet")}
-          </p>
-          {status !== "failed" && (
-            <Button
-              variant="outline"
-              className="h-11 bg-background"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              {t("checkAgain")}
-            </Button>
-          )}
+          <p className="text-muted-foreground">{t("noBreakdownYet")}</p>
+          <Button
+            variant="outline"
+            className="h-11 bg-background"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {t("checkAgain")}
+          </Button>
         </div>
       )}
     </div>
