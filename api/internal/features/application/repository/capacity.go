@@ -25,7 +25,7 @@ func (r *Repository) GetCapacity(ctx context.Context, recruiterID, postingID uui
 		if err != nil {
 			return postingError(err)
 		}
-		state, err = capacityState(ctx, q, postingID, posting.Status, posting.InterviewSlot)
+		state, err = capacityState(ctx, q, postingID, posting.Status, posting.InterviewSlot, r.postingSlotPrice(ctx, posting.InterviewSlot, posting.InterviewSlotPrice))
 		return err
 	})
 	if err != nil {
@@ -34,7 +34,7 @@ func (r *Repository) GetCapacity(ctx context.Context, recruiterID, postingID uui
 	return state, nil
 }
 
-// FundCapacity buys slots interview slots for a posting the Recruiter owns, at one coin each, in one
+// FundCapacity buys slots interview slots for a posting the Recruiter owns, at the current slot price, in one
 // transaction with the slot write (R2). Under the posting lock:
 //   - a posting already funded with the same count returns its current state and charges nothing;
 //   - a posting funded with another count is INTERVIEW_CAPACITY_ALREADY_FUNDED;
@@ -50,6 +50,7 @@ func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uu
 			return postingError(err)
 		}
 		status, slot := posting.Status, posting.InterviewSlot
+		price := r.postingSlotPrice(ctx, slot, posting.InterviewSlotPrice)
 		if slot != nil {
 			if *slot != slots {
 				return domain.ErrCapacityAlreadyFunded
@@ -61,10 +62,10 @@ func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uu
 				return domain.ErrIntakeNotOpen
 			}
 			description := fmt.Sprintf("Interview capacity of job posting %s: %s, %d slots", postingID, ledgerTitle(posting.Title), slots)
-			if err := ledger.Debit(ctx, tx, recruiterID, slots*domain.PricePerInterviewSlot, description); err != nil {
+			if err := ledger.Debit(ctx, tx, recruiterID, slots*price, description); err != nil {
 				return err
 			}
-			written, err := q.SetInterviewSlot(ctx, SetInterviewSlotParams{ID: postingID, InterviewSlot: &slots})
+			written, err := q.SetInterviewSlot(ctx, SetInterviewSlotParams{ID: postingID, InterviewSlot: &slots, InterviewSlotPrice: &price})
 			if err != nil {
 				return internal(err)
 			}
@@ -73,10 +74,10 @@ func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uu
 			}
 			logger.FromContext(ctx).Info("interview capacity funding applied in transaction", logger.Op("application.fund_capacity"),
 				zap.String("posting_id", postingID.String()), zap.String("user_id", recruiterID.String()),
-				zap.Int32("slots", slots), zap.Int32("amount", slots*domain.PricePerInterviewSlot), zap.String("currency", ledger.Currency))
+				zap.Int32("slots", slots), zap.Int32("price", price), zap.Int32("amount", slots*price), zap.String("currency", ledger.Currency))
 			slot = &slots
 		}
-		state, err = capacityState(ctx, q, postingID, status, slot)
+		state, err = capacityState(ctx, q, postingID, status, slot, price)
 		return err
 	})
 	if err != nil {
@@ -119,7 +120,13 @@ func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) 
 		return nil
 	}
 	description := fmt.Sprintf("Refund of unused interview capacity of job posting %s: %s, %d slots", postingID, ledgerTitle(basis.Title), unused)
-	coins := int32(unused) * domain.PricePerInterviewSlot
+	// The price each slot was funded at, never the current setting: an Admin price change in between must not
+	// mint or burn coins. NULL is a posting funded when the price was always 1.
+	price := domain.PricePerInterviewSlot
+	if basis.InterviewSlotPrice != nil {
+		price = *basis.InterviewSlotPrice
+	}
+	coins := int32(unused) * price
 	if err := ledger.Credit(ctx, q.db, basis.RecruiterID, coins, description); err != nil {
 		return err
 	}
@@ -131,7 +138,7 @@ func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) 
 
 // capacityState counts the approvals and consumed interviews of a locked posting and builds the
 // state from them. The caller holds the posting lock.
-func capacityState(ctx context.Context, q *Queries, postingID uuid.UUID, status string, slot *int32) (domain.CapacityState, error) {
+func capacityState(ctx context.Context, q *Queries, postingID uuid.UUID, status string, slot *int32, price int32) (domain.CapacityState, error) {
 	approvals, err := q.CountCVApprovals(ctx, postingID)
 	if err != nil {
 		return domain.CapacityState{}, internal(err)
@@ -141,6 +148,6 @@ func capacityState(ctx context.Context, q *Queries, postingID uuid.UUID, status 
 		return domain.CapacityState{}, internal(err)
 	}
 	return domain.NewCapacityState(domain.CapacityInput{
-		PostingStatus: status, InterviewSlot: slot, CVApprovals: approvals, Consumed: consumed,
+		PostingStatus: status, InterviewSlot: slot, CVApprovals: approvals, Consumed: consumed, PricePerSlot: price,
 	}), nil
 }

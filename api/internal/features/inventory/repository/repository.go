@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/inventory/domain"
@@ -16,9 +17,27 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type Repository struct{ pool *pgxpool.Pool }
+type Repository struct {
+	pool *pgxpool.Pool
+	// prices, when set, supplies the slot price an Admin can change; without it domain.PricePerSlot stands.
+	prices bizsettings.Source
+}
 
 func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+// SetPriceSource makes the avatar slot price follow the live business settings. Nil keeps domain.PricePerSlot.
+// Set it before the repository serves requests.
+func (r *Repository) SetPriceSource(source bizsettings.Source) { r.prices = source }
+
+// slotPrice is what one avatar storage slot costs now, in coins.
+func (r *Repository) slotPrice(ctx context.Context) int32 {
+	if r.prices != nil {
+		if p := r.prices.Current(ctx).InventorySlotPriceCoins; p > 0 {
+			return p
+		}
+	}
+	return domain.PricePerSlot
+}
 
 func persistenceError(err error) error {
 	return apperror.Wrap(apperror.CodeInternal, "unable to load or save avatar inventory", err)
@@ -181,6 +200,7 @@ func (r *Repository) PurchaseSlot(ctx context.Context, owner uuid.UUID, amount i
 	if _, err := queries.LockAvatarInventory(ctx, owner); err != nil {
 		return domain.SlotPurchase{}, persistenceError(err)
 	}
+	price := r.slotPrice(ctx)
 	replayed := false
 	if idempotencyKey != "" {
 		// The inventory row lock serializes this owner's purchases, so a duplicate submit finds the
@@ -188,7 +208,7 @@ func (r *Repository) PurchaseSlot(ctx context.Context, owner uuid.UUID, amount i
 		paid, err := queries.GetSlotPurchaseByKey(ctx, GetSlotPurchaseByKeyParams{Payer: owner.String(), IdempotencyKey: &idempotencyKey})
 		switch {
 		case err == nil:
-			if paid != amount*domain.PricePerSlot {
+			if paid != amount*price {
 				return domain.SlotPurchase{}, apperror.New(apperror.CodeValidation, "Idempotency-Key was already used for a different purchase")
 			}
 			replayed = true
@@ -198,7 +218,7 @@ func (r *Repository) PurchaseSlot(ctx context.Context, owner uuid.UUID, amount i
 	}
 	if !replayed {
 		description := fmt.Sprintf("Avatar inventory, %d slots", amount)
-		if err := ledger.DebitKeyed(ctx, tx, owner, amount*domain.PricePerSlot, description, idempotencyKey); err != nil {
+		if err := ledger.DebitKeyed(ctx, tx, owner, amount*price, description, idempotencyKey); err != nil {
 			return domain.SlotPurchase{}, uniqueKeyError(err)
 		}
 		updated, err := queries.UpdateInventorySlot(ctx, UpdateInventorySlotParams{UserID: owner, Amount: amount, MaxSlots: domain.MaxInventorySlots})

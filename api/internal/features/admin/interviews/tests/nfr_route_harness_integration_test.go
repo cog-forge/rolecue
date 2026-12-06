@@ -114,7 +114,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	store := matrixStore{}
 	model := matrixAI{}
 
-	bankRepo := provider.ProvideQuestionBankRepository(pool, cfg)
+	bankRepo := provider.ProvideQuestionBankRepository(pool, cfg, nil)
 	bank, err := questionbank.New(bankRepo, model, 0, 3)
 	bank = mustMatrix(t, bank, err)
 	roadmapRepo := provider.ProvideRoadmapRepository(pool)
@@ -126,13 +126,13 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	profiles, err := roleprofile.NewRoleProfileApplication(extraction, profilesRepo, bank, time.Second)
 	profiles = mustMatrix(t, profiles, err).WithRoadmap(roads)
 	documents := roleprofile.NewRoleProfileDocumentApplication(profilesRepo, store, matrixPDFParser{})
-	postings, err := jobposting.New(provider.ProvideJobPostingRepository(pool, cfg), store, matrixPDFParser{})
+	postings, err := jobposting.New(provider.ProvideJobPostingRepository(pool, cfg, nil), store, matrixPDFParser{})
 	postings = mustMatrix(t, postings, err)
 	postingExtraction, err := jobposting.NewExtraction(extraction, time.Second)
 	postingExtraction = mustMatrix(t, postingExtraction, err)
-	applications, err := application.New(provider.ProvideApplicationRepository(pool), store)
+	applications, err := application.New(provider.ProvideApplicationRepository(pool, nil), store)
 	applications = mustMatrix(t, applications, err)
-	evalRepo := provider.ProvideEvaluationRepository(pool, cfg)
+	evalRepo := provider.ProvideEvaluationRepository(pool, cfg, nil)
 	weights, err := evaluation.New(evalRepo, 100)
 	weights = mustMatrix(t, weights, err)
 	scoring, err := evaluation.NewScoring(evalRepo, evalprovider.NewUnavailableGrader(errMatrixProvider))
@@ -159,8 +159,8 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	paymentClient, err := payos.NewClient("local-fixture", "local-fixture", matrixChecksum)
 	paymentClient = mustMatrix(t, paymentClient, err)
 	walletService := wallet.NewService(provider.ProvideWalletRepository(pool), matrixPayOS{paymentClient})
-	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool), store)
-	marketplace := provider.ProvideMarketplaceService(provider.ProvideMarketplaceRepository(pool), store)
+	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool, nil), store)
+	marketplace := provider.ProvideMarketplaceService(provider.ProvideMarketplaceRepository(pool), store, nil)
 	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store)
 	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store)
 
@@ -179,6 +179,6 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 		provider.ProvideRoadmapHandler(provider.ProvideRoadmapReadService(roadmapRepo)),
 		handler.NewMarketplaceHandler(marketplace), handler.NewInterviewSetupHandler(setup),
 		&handler.RecruiterOverviewHandler{},
-		provider.ProvideHiringAdviceHandler(hiringAdvice),
+		provider.ProvideHiringAdviceHandler(hiringAdvice), nil,
 	)
 }

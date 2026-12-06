@@ -4,8 +4,10 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
-// PricePerInterviewSlot is what one interview slot costs in coins (KTD8). The price is fixed at
-// 1 coin system-wide (team decision), so a refund uses the same constant.
+// PricePerInterviewSlot is what one interview slot costs in coins (KTD8) until an Admin changes it: the default
+// of the business setting, and the price of every posting funded before prices were configurable (its
+// job_postings.interview_slot_price is NULL). A posting keeps the price it was funded at, and its refund
+// credits that price, so changing the setting never changes what an existing posting is worth.
 const PricePerInterviewSlot int32 = 1
 
 // MinInterviewSlots and MaxInterviewSlots bound one funding purchase (KTD8).
@@ -40,6 +42,9 @@ type CapacityState struct {
 
 // CapacityInput is the posting state CapacityState is built from, read under the posting lock.
 type CapacityInput struct {
+	// PricePerSlot is the price each slot was funded at, or for an unfunded posting the price funding costs
+	// now; zero uses PricePerInterviewSlot.
+	PricePerSlot  int32
 	PostingStatus string
 	InterviewSlot *int32
 	CVApprovals   int64
@@ -52,10 +57,13 @@ func NewCapacityState(in CapacityInput) CapacityState {
 	state := CapacityState{
 		InterviewSlot: in.InterviewSlot,
 		Funded:        in.InterviewSlot != nil,
-		PricePerSlot:  PricePerInterviewSlot,
+		PricePerSlot:  in.PricePerSlot,
 		CVApprovals:   in.CVApprovals,
 		Consumed:      in.Consumed,
 		PostingStatus: in.PostingStatus,
+	}
+	if state.PricePerSlot <= 0 {
+		state.PricePerSlot = PricePerInterviewSlot
 	}
 	if state.Funded {
 		slot := int64(*in.InterviewSlot)

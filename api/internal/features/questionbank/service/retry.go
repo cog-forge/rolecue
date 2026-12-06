@@ -35,11 +35,11 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 	if in.DuplicateThreshold == 0 {
 		in.DuplicateThreshold = s.duplicateThreshold
 	}
-	size := s.size
+	size := s.bankSize(ctx)
 	if len(in.Topics) > 0 {
-		size = domain.PracticeBankSize(s.size, len(in.Topics))
+		size = domain.PracticeBankSize(size, len(in.Topics), in.MinPerTopicOrDefault())
 		if in.Size > 0 {
-			size = max(in.Size, domain.MinQuestionsPerTopic*len(in.Topics))
+			size = max(in.Size, in.MinPerTopicOrDefault()*len(in.Topics))
 		}
 		in.Topics = domain.BalancedQuotas(in.Topics, size)
 	}
@@ -60,7 +60,7 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 				err = ValidateBank(in, questions)
 			}
 			if err == nil {
-				coverage, coverErr := s.candidateCoverage(in, questions)
+				coverage, coverErr := s.candidateCoverage(ctx, in, questions)
 				if coverErr != nil {
 					// The check itself failed (more metrics than it can search): it must not cost the bank.
 					logger.FromContext(ctx).Warn("question generation coverage check failed", logger.Op("questionbank.generate"),
@@ -105,7 +105,7 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 // candidateCoverage applies the shared coverage rule to a validated proposal: each question covers the
 // metrics of the rubric the model chose for it, read from the full criteria of the allowed rubrics (the
 // prompt only carries a bounded summary of them).
-func (s *Service) candidateCoverage(in domain.GenerationInput, questions []domain.GeneratedQuestion) (evaluationdomain.Coverage, error) {
+func (s *Service) candidateCoverage(ctx context.Context, in domain.GenerationInput, questions []domain.GeneratedQuestion) (evaluationdomain.Coverage, error) {
 	metricsOf := make(map[uuid.UUID][]uuid.UUID, len(in.Rubrics))
 	for _, rubric := range in.Rubrics {
 		metricsOf[rubric.ID] = rubric.MetricIDs()
@@ -118,7 +118,7 @@ func (s *Service) candidateCoverage(in domain.GenerationInput, questions []domai
 		}
 		bank = append(bank, item)
 	}
-	return evaluationdomain.CheckCoverage(bank, in.ActiveMetrics, s.questionLimit)
+	return evaluationdomain.CheckCoverage(bank, in.ActiveMetrics, s.limit(ctx))
 }
 
 // waitBeforeRetry pauses briefly between attempts. It reports false when the context ended meanwhile.

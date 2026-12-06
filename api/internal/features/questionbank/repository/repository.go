@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	evaluationrepository "github.com/cog-forge/rolecue/api/internal/features/evaluation/repository"
@@ -19,6 +20,7 @@ type Repository struct {
 	pool          *pgxpool.Pool
 	queries       *Queries
 	questionLimit int
+	settings      bizsettings.Source
 }
 
 // Option configures a Repository.
@@ -29,6 +31,16 @@ type Option func(*Repository)
 // positive).
 func WithQuestionLimit(limit int) Option {
 	return func(r *Repository) { r.questionLimit = evaluationdomain.ResolveQuestionLimit(limit) }
+}
+
+// WithSettingsSource makes the coverage checks use the live core question limit instead of the startup value.
+func WithSettingsSource(source bizsettings.Source) Option {
+	return func(r *Repository) { r.settings = source }
+}
+
+// limit is the core question limit the coverage checks use now.
+func (r *Repository) limit(ctx context.Context) int {
+	return bizsettings.CoreQuestions(ctx, r.settings, r.questionLimit)
 }
 
 func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
@@ -43,7 +55,7 @@ func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
 // within the session question limit, by the shared rule of evaluation/domain (KAN-377). The caller has
 // already checked the posting is the Recruiter's own.
 func (r *Repository) Coverage(ctx context.Context, postingID uuid.UUID) (evaluationdomain.CoverageReport, error) {
-	report, err := evaluationrepository.PostingCoverage(ctx, r.pool, postingID, r.questionLimit)
+	report, err := evaluationrepository.PostingCoverage(ctx, r.pool, postingID, r.limit(ctx))
 	if err != nil {
 		return evaluationdomain.CoverageReport{}, persistenceError(err)
 	}

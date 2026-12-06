@@ -170,7 +170,7 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 	}
 	// Extra distinct questions are harmless; keep exactly size so the bank matches the config.
 	if len(topics) > 0 {
-		return trimKeepingTopics(out, size), nil
+		return trimKeepingTopics(out, size, in.MinPerTopicOrDefault()), nil
 	}
 	return out[:size], nil
 }
@@ -179,14 +179,14 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 // questions of each topic rank first, the rest follow in the order the model wrote them, and the kept ones
 // stay in their original order. A model that front-loads one topic therefore cannot push another below the
 // distribution rule just because the proposal was longer than the bank.
-func trimKeepingTopics(questions []domain.GeneratedQuestion, size int) []domain.GeneratedQuestion {
+func trimKeepingTopics(questions []domain.GeneratedQuestion, size, minPerTopic int) []domain.GeneratedQuestion {
 	if len(questions) <= size {
 		return questions
 	}
 	taken := make(map[uuid.UUID]int)
 	priority, rest := make([]int, 0, size), make([]int, 0, len(questions))
 	for i, question := range questions {
-		if question.TopicID != nil && taken[*question.TopicID] < domain.MinQuestionsPerTopic {
+		if question.TopicID != nil && taken[*question.TopicID] < minPerTopic {
 			taken[*question.TopicID]++
 			priority = append(priority, i)
 			continue
@@ -217,10 +217,11 @@ func ValidateBank(in domain.GenerationInput, questions []domain.GeneratedQuestio
 		return nil
 	}
 	counts := domain.CountByTopic(questions)
+	minimum := in.MinPerTopicOrDefault()
 	for index, topic := range in.Topics {
-		if counts[topic.ID] < domain.MinQuestionsPerTopic {
+		if counts[topic.ID] < minimum {
 			return apperror.Wrap(apperror.CodeInvalidQuestionGenerationOutput, "question generation did not cover every topic",
-				fmt.Errorf("topic %d has %d distinct questions, at least %d required", index+1, counts[topic.ID], domain.MinQuestionsPerTopic))
+				fmt.Errorf("topic %d has %d distinct questions, at least %d required", index+1, counts[topic.ID], minimum))
 		}
 	}
 	return nil

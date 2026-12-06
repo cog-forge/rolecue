@@ -49,9 +49,18 @@ type Router struct {
 	marketplaceHandler *handler.MarketplaceHandler
 	// interviewSetupHandler is set with WithInterviewSetupHandler (KAN-231). Without it the setup routes are not registered.
 	interviewSetupHandler *handler.InterviewSetupHandler
+	// businessSettingsHandler is set with WithBusinessSettingsHandler. Without it the Admin settings routes and the
+	// public price read are not registered.
+	businessSettingsHandler *handler.AdminBusinessSettingsHandler
 	// accountHandler is set with WithAccountHandler, not through NewRouter, so adding it did not change
 	// the constructor every router test calls. Without it the /account routes are not registered.
 	accountHandler *accounthandler.Handler
+}
+
+// WithBusinessSettingsHandler adds the Admin business settings routes and the public price read.
+func (r *Router) WithBusinessSettingsHandler(h *handler.AdminBusinessSettingsHandler) *Router {
+	r.businessSettingsHandler = h
+	return r
 }
 
 // WithAccountHandler enables DELETE /account and GET /account/export (KAN-280, KAN-282).
@@ -175,6 +184,11 @@ func (r *Router) Setup() *gin.Engine {
 	limits := r.requestLimits()
 
 	router.GET("/health", r.healthHandler.Health)
+	// The prices users are charged, public so the marketing pages show what the API charges. It reads the
+	// in-memory settings cache, not the database.
+	if r.businessSettingsHandler != nil {
+		router.GET("/public/pricing", r.businessSettingsHandler.Prices)
+	}
 	// The API reference is a map of every route, so production does not serve it (404).
 	if !r.cfg.IsProduction() {
 		router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -386,6 +400,10 @@ func (r *Router) Setup() *gin.Engine {
 		admin.POST("/marketplace/listings/:id/suspend", r.marketplaceHandler.Suspend)
 	}
 	admin.GET("/access-audit", r.interviewHandlers.Recording.AccessAudit)
+	if r.businessSettingsHandler != nil {
+		admin.GET("/business-settings", r.businessSettingsHandler.Get)
+		admin.PUT("/business-settings", r.businessSettingsHandler.Put)
+	}
 	admin.GET("/interview-guidelines", r.interviewHandlers.Guidelines.Get)
 	admin.PUT("/interview-guidelines", r.interviewHandlers.Guidelines.Put)
 	admin.GET("/interviews", r.adminInterviewsHandler.List)

@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -42,6 +43,24 @@ type Signer interface {
 type Service struct {
 	repo   Repository
 	signer Signer
+	// live, when set, supplies the price range an Admin can change for new and edited listings; without it the
+	// hard limits stand.
+	live bizsettings.Source
+}
+
+// SetSettingsSource makes the price range of a created or edited listing follow the live business settings. Nil
+// keeps the hard limits. A purchase is never checked against it: an existing listing stays buyable when the
+// range narrows. Set it before the service serves requests.
+func (s *Service) SetSettingsSource(source bizsettings.Source) { s.live = source }
+
+// priceRange is the price range a listing created or edited now must fall in, inside the hard limits.
+func (s *Service) priceRange(ctx context.Context) (int32, int32) {
+	lo, hi := int32(domain.MinPriceCoins), int32(domain.MaxPriceCoins)
+	if s.live == nil {
+		return lo, hi
+	}
+	v := s.live.Current(ctx)
+	return max(lo, v.MarketplaceMinPriceCoins), min(hi, v.MarketplaceMaxPriceCoins)
 }
 
 func New(repo Repository, signer Signer) *Service { return &Service{repo: repo, signer: signer} }
@@ -117,7 +136,8 @@ func (s *Service) own(ctx context.Context, seller, id uuid.UUID) (domain.Listing
 // Create starts a draft from one of the seller's avatars. seller_id always comes from the session; the asset
 // is resolved from the avatar so the client never names a seller or an asset.
 func (s *Service) Create(ctx context.Context, seller, avatar uuid.UUID, p domain.Payload) (domain.Listing, error) {
-	p, err := p.Normalize()
+	minPrice, maxPrice := s.priceRange(ctx)
+	p, err := p.NormalizeWithin(minPrice, maxPrice)
 	if err != nil {
 		return domain.Listing{}, err
 	}
@@ -178,7 +198,8 @@ func (s *Service) MyListing(ctx context.Context, seller, id uuid.UUID) (domain.L
 
 // Edit rewrites the payload of a draft or rejected listing the caller last saw at expected.
 func (s *Service) Edit(ctx context.Context, seller, id uuid.UUID, expected time.Time, p domain.Payload) (domain.Listing, error) {
-	p, err := p.Normalize()
+	minPrice, maxPrice := s.priceRange(ctx)
+	p, err := p.NormalizeWithin(minPrice, maxPrice)
 	if err != nil {
 		return domain.Listing{}, err
 	}

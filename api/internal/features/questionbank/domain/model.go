@@ -242,6 +242,9 @@ type GenerationInput struct {
 	// earlier one and is dropped (KAN-384). Zero means DefaultDuplicateThreshold; above 1 only exact
 	// duplicates are dropped. The service stamps it from config once, so every pass uses the same value.
 	DuplicateThreshold float64
+	// MinPerTopic is the fewest distinct questions each topic of a Roadmap bank needs in this generation; zero
+	// means MinQuestionsPerTopic. The service stamps the live business setting here.
+	MinPerTopic int
 }
 
 // DefaultDuplicateThreshold is the token similarity (Jaccard over informative tokens) from which two
@@ -269,8 +272,17 @@ type RoadmapTopic struct {
 // PracticeBankSize is how many questions a practice bank is generated with: the configured size, raised to
 // MinQuestionsPerTopic per topic when that is more, so a bank is always large enough for the distribution rule
 // to be satisfiable. The configured size alone guarantees nothing per topic.
-func PracticeBankSize(configured, topics int) int {
-	return max(configured, MinQuestionsPerTopic*topics)
+func PracticeBankSize(configured, topics, minPerTopic int) int {
+	return max(configured, minPerTopic*topics)
+}
+
+// MinPerTopicOrDefault is the per-topic minimum this generation enforces: the live setting the service stamped
+// on the input, or the product default when none was.
+func (in GenerationInput) MinPerTopicOrDefault() int {
+	if in.MinPerTopic > 0 {
+		return in.MinPerTopic
+	}
+	return MinQuestionsPerTopic
 }
 
 // BalancedQuotas spreads size questions over the topics as evenly as possible; the earlier (more important)

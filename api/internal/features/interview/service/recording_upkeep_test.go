@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"strings"
 	"testing"
 	"time"
@@ -166,5 +167,46 @@ func TestNewRecordingUpkeepNeedsItsDependencies(t *testing.T) {
 	}
 	if _, err := NewRecordingUpkeep(&fakeUpkeepRepository{}, &fakeDeleter{}, 0); err == nil {
 		t.Fatal("a zero grace must be refused")
+	}
+}
+
+type graceSource struct{ minutes int32 }
+
+func (g graceSource) Current(context.Context) bizsettings.Values {
+	return bizsettings.Values{StaleRecordingGraceMinutes: g.minutes}
+}
+
+func TestFailStaleUsesTheLiveGrace(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	repo := &fakeUpkeepRepository{}
+	upkeep, err := NewRecordingUpkeep(repo, &fakeDeleter{}, 5*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upkeep.SetSettingsSource(graceSource{minutes: 12})
+	ctx, _ := observedContext()
+	if _, err := upkeep.FailStale(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	if !repo.noneBefore.Equal(now.Add(-12 * time.Minute)) {
+		t.Fatalf("none before %v, want the live 12 minute grace", repo.noneBefore)
+	}
+	// The upload grant's lifetime is a code constant, never a setting.
+	if !repo.uploadingBefore.Equal(now.Add(-15 * time.Minute)) {
+		t.Fatalf("uploading before %v", repo.uploadingBefore)
+	}
+}
+
+func TestFailStaleFallsBackToTheBuiltGraceWithoutALiveValue(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	repo := &fakeUpkeepRepository{}
+	upkeep, _ := NewRecordingUpkeep(repo, &fakeDeleter{}, 5*time.Minute)
+	upkeep.SetSettingsSource(graceSource{minutes: 0})
+	ctx, _ := observedContext()
+	if _, err := upkeep.FailStale(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	if !repo.noneBefore.Equal(now.Add(-5 * time.Minute)) {
+		t.Fatalf("none before %v, want the built 5 minute grace", repo.noneBefore)
 	}
 }

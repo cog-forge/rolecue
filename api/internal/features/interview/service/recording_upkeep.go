@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
@@ -39,6 +40,22 @@ type RecordingUpkeep struct {
 	noneGrace  time.Duration
 	retention  RetentionRepository
 	policy     RetentionPolicy
+	// live, when set, supplies the grace an Admin can change; without it noneGrace stands.
+	live bizsettings.Source
+}
+
+// SetSettingsSource makes the none-recording grace follow the live business settings. Nil keeps the grace the
+// upkeep was built with. Set it before the jobs start.
+func (u *RecordingUpkeep) SetSettingsSource(source bizsettings.Source) { u.live = source }
+
+// grace is how long after completion a recording may stay none before it is failed.
+func (u *RecordingUpkeep) grace(ctx context.Context) time.Duration {
+	if u.live != nil {
+		if d := u.live.Current(ctx).StaleRecordingGrace(); d > 0 {
+			return d
+		}
+	}
+	return u.noneGrace
 }
 
 func NewRecordingUpkeep(repository RecordingUpkeepRepository, store RecordingDeleter, noneGrace time.Duration) (*RecordingUpkeep, error) {
@@ -57,7 +74,7 @@ func NewRecordingUpkeep(repository RecordingUpkeepRepository, store RecordingDel
 // new upload grant, so a late upload from the Candidate's browser is not lost. Running it again changes
 // nothing. It returns how many recordings it failed.
 func (u *RecordingUpkeep) FailStale(ctx context.Context, now time.Time) (int, error) {
-	changes, err := u.repository.FailStaleRecordings(ctx, now.Add(-u.noneGrace), now.Add(-domain.RecordingUploadTTL))
+	changes, err := u.repository.FailStaleRecordings(ctx, now.Add(-u.grace(ctx)), now.Add(-domain.RecordingUploadTTL))
 	if err != nil {
 		return 0, err
 	}

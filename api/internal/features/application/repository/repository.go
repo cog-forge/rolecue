@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
 	"time"
 
@@ -21,6 +22,35 @@ import (
 type Repository struct {
 	pool    *pgxpool.Pool
 	queries *Queries
+	// prices, when set, supplies the interview slot price an Admin can change; without it
+	// domain.PricePerInterviewSlot stands.
+	prices bizsettings.Source
+}
+
+// SetPriceSource makes the price of newly funded interview slots follow the live business settings. Nil keeps
+// domain.PricePerInterviewSlot. Set it before the repository serves requests.
+func (r *Repository) SetPriceSource(source bizsettings.Source) { r.prices = source }
+
+// slotPrice is what funding one interview slot costs now, in coins.
+func (r *Repository) slotPrice(ctx context.Context) int32 {
+	if r.prices != nil {
+		if p := r.prices.Current(ctx).InterviewSlotPriceCoins; p > 0 {
+			return p
+		}
+	}
+	return domain.PricePerInterviewSlot
+}
+
+// postingSlotPrice is the price per slot of a locked posting: the price it was funded at, or 1 for a posting
+// funded before prices were configurable; an unfunded posting shows what funding costs now.
+func (r *Repository) postingSlotPrice(ctx context.Context, slot, stored *int32) int32 {
+	if slot == nil {
+		return r.slotPrice(ctx)
+	}
+	if stored == nil {
+		return domain.PricePerInterviewSlot
+	}
+	return *stored
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {

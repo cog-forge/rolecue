@@ -84,7 +84,10 @@ const (
 	// CodeGuidelineVersionConflict is an Interview Behavior Guidelines save made against a version that is no
 	// longer the current one.
 	CodeGuidelineVersionConflict Code = "GUIDELINE_VERSION_CONFLICT"
-	CodeQuestionBankNotReady     Code = "QUESTION_BANK_NOT_READY"
+	// CodeBusinessSettingsVersionConflict is an Admin business settings save made against a version that is
+	// no longer the current one.
+	CodeBusinessSettingsVersionConflict Code = "BUSINESS_SETTINGS_VERSION_CONFLICT"
+	CodeQuestionBankNotReady            Code = "QUESTION_BANK_NOT_READY"
 	// CodeQuestionBankCoverageInsufficient means a session cannot start because the question bank cannot
 	// cover every metric the posting weights within the session's question limit (KAN-333).
 	CodeQuestionBankCoverageInsufficient Code = "QUESTION_BANK_COVERAGE_INSUFFICIENT"

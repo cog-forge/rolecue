@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	evaluationservice "github.com/cog-forge/rolecue/api/internal/features/evaluation/service"
@@ -26,7 +27,7 @@ func ProvideInterviewRepository(pool *pgxpool.Pool) *repository.Repository {
 // the results of a practice session are linked to Roadmap topics; that link can never fail the evaluation
 // (KAN-350). A focused practice start tops up a topic through the Roadmap service (KAN-347). A new start
 // re-checks the saved interview setup through the setup service (KAN-231).
-func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service) (*service.Service, error) {
+func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service, settings bizsettings.Source) (*service.Service, error) {
 	svc, err := service.New(repo, service.Settings{
 		QuestionLimit:          int32(cfg.Interview.QuestionLimit),
 		DefaultProviderVoiceID: cfg.Interview.DefaultProviderVoiceID,
@@ -39,17 +40,21 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	}
 	svc.SetEvaluator(roadmapservice.NewEvaluateThenLink(scoring, assessment))
 	svc.SetLLMBudget(budget)
+	// Practice price, core question and follow-up limits and the abandon timeout follow the Admin settings.
+	svc.SetSettingsSource(settings)
 	// A new session starts only from a saved, ready setup (KAN-231); resuming one is never checked.
 	svc.SetStartSetup(setup)
 	// A focused practice start tops up a topic that has too few bank questions before it charges.
 	svc.SetTopicTopUp(repo, roadmap)
-	if cfg.Interview.FollowUpLimit > 0 {
-		decider, err := provideFollowUpDecider(cfg)
-		if err != nil {
+	// The decider is wired whatever the startup limit is: an Admin can raise the follow-up limit later, and a
+	// limit of zero already turns follow-ups off without asking the decider.
+	decider, err := provideFollowUpDecider(cfg)
+	if err != nil {
+		if cfg.Interview.FollowUpLimit > 0 {
 			logger.FromContext(context.Background()).Warn("Live interview follow-ups are off: the LLM is not usable", logger.Cause(err))
-		} else {
-			svc.SetFollowUpDecider(decider)
 		}
+	} else {
+		svc.SetFollowUpDecider(decider)
 	}
 	return svc, nil
 }

@@ -81,6 +81,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeSetupNotReady:                    http.StatusConflict,
 	apperror.CodeJobPostingNotPending:             http.StatusConflict,
 	apperror.CodeGuidelineVersionConflict:         http.StatusConflict,
+	apperror.CodeBusinessSettingsVersionConflict:  http.StatusConflict,
 	apperror.CodeQuestionBankNotReady:             http.StatusConflict,
 	apperror.CodeQuestionBankCoverageInsufficient: http.StatusConflict,
 	apperror.CodeGradingConfigIncomplete:          http.StatusConflict,

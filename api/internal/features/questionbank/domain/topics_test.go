@@ -25,9 +25,24 @@ func sum(topics []RoadmapTopic) int {
 func TestPracticeBankSizeNeverFallsBelowTheDistributionRule(t *testing.T) {
 	cases := []struct{ configured, topics, want int }{{50, 8, 50}, {20, 4, 20}, {20, 5, 25}, {50, 12, 60}, {0, 4, 20}, {50, 0, 50}}
 	for _, c := range cases {
-		if got := PracticeBankSize(c.configured, c.topics); got != c.want {
+		if got := PracticeBankSize(c.configured, c.topics, MinQuestionsPerTopic); got != c.want {
 			t.Errorf("PracticeBankSize(%d, %d) = %d, want %d", c.configured, c.topics, got, c.want)
 		}
+	}
+}
+
+func TestPracticeBankSizeFollowsAHigherPerTopicMinimum(t *testing.T) {
+	if got := PracticeBankSize(20, 4, 8); got != 32 {
+		t.Errorf("a minimum of 8 over 4 topics needs 32 questions, got %d", got)
+	}
+}
+
+func TestGenerationInputPerTopicMinimumDefaultsToTheProductRule(t *testing.T) {
+	if got := (GenerationInput{}).MinPerTopicOrDefault(); got != MinQuestionsPerTopic {
+		t.Errorf("default = %d", got)
+	}
+	if got := (GenerationInput{MinPerTopic: 7}).MinPerTopicOrDefault(); got != 7 {
+		t.Errorf("stamped = %d", got)
 	}
 }
 

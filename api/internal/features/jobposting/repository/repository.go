@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	evaluationrepository "github.com/cog-forge/rolecue/api/internal/features/evaluation/repository"
@@ -22,6 +23,7 @@ type Repository struct {
 	pool          *pgxpool.Pool
 	queries       *Queries
 	questionLimit int
+	settings      bizsettings.Source
 }
 
 // Option configures a Repository.
@@ -32,6 +34,16 @@ type Option func(*Repository)
 // not set or not positive).
 func WithQuestionLimit(limit int) Option {
 	return func(r *Repository) { r.questionLimit = evaluationdomain.ResolveQuestionLimit(limit) }
+}
+
+// WithSettingsSource makes the coverage checks use the live core question limit instead of the startup value.
+func WithSettingsSource(source bizsettings.Source) Option {
+	return func(r *Repository) { r.settings = source }
+}
+
+// limit is the core question limit the coverage checks use now.
+func (r *Repository) limit(ctx context.Context) int {
+	return bizsettings.CoreQuestions(ctx, r.settings, r.questionLimit)
 }
 
 func NewRepository(pool *pgxpool.Pool, options ...Option) *Repository {
@@ -266,7 +278,7 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		// Metric coverage (KAN-377): the bank must be able to cover every active metric within the session's
 		// question limit, or no Candidate could start. Read under the posting lock taken above, so a bank or
 		// weight change cannot slip in between this check and the submission.
-		coverage, err := evaluationrepository.BankCoverage(ctx, tx, id, current.JdID, r.questionLimit)
+		coverage, err := evaluationrepository.BankCoverage(ctx, tx, id, current.JdID, r.limit(ctx))
 		if err != nil {
 			return err
 		}
