@@ -15,7 +15,14 @@
     "requirementMeta": "{kind} · {priority}",
     "toast": {
       "bankGenerated": "Đã tạo ngân hàng câu hỏi",
-      "bankGeneratedHint": "Hãy xem lại các câu hỏi trước khi gửi duyệt."
+      "bankGeneratedHint": "Hãy xem lại các câu hỏi trước khi gửi duyệt.",
+      "inputWarning": "Đã lưu, nhưng hãy kiểm tra các kỹ năng này",
+      "inputWarningHint": "{count} yêu cầu có vẻ không phải là kỹ năng thật. Câu hỏi tạo từ chúng có thể kém chất lượng."
+    },
+    "inputWarnings": {
+      "title": "Một số yêu cầu có thể không phải kỹ năng thật",
+      "intro": "{count} yêu cầu dưới đây không giống kỹ năng, công nghệ hay lĩnh vực mà hệ thống nhận ra, nên câu hỏi tạo từ chúng có thể kém chất lượng:",
+      "outro": "Hãy kiểm tra chính tả, hoặc thay hoặc xóa chúng trong phần yêu cầu. Hệ thống không chặn gì cả: bạn có thể giữ nguyên nếu chúng đúng."
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -43,6 +50,12 @@
       "titleMax": "Tiêu đề tối đa {max} ký tự.",
       "requirementNameRequired": "Hãy đặt tên cho yêu cầu.",
       "requirementNameMax": "Tên yêu cầu tối đa {max} ký tự.",
+      "requirementNameTooShort": "Hãy nhập ít nhất 2 ký tự.",
+      "requirementNameNoLetter": "Hãy nhập một kỹ năng hoặc chủ đề thật. Tên cần có ít nhất một chữ cái.",
+      "requirementNameRepeated": "Hãy nhập một kỹ năng thật, không phải một ký tự lặp lại.",
+      "requirementNameContact": "Hãy nhập tên kỹ năng. Liên kết, email hay số điện thoại không phải là kỹ năng.",
+      "requirementNameInjection": "Nội dung này giống một chỉ dẫn cho AI hơn là một yêu cầu. Hãy viết lại thành một kỹ năng hoặc chủ đề.",
+      "refinementInjection": "Ghi chú này giống một chỉ dẫn cho AI hơn là hướng dẫn về câu hỏi. Hãy viết lại.",
       "requirementsMin": "Hãy thêm ít nhất một yêu cầu. Ngân hàng câu hỏi được tạo từ các yêu cầu này.",
       "requirementsMax": "Tối đa {max} yêu cầu.",
       "refinementMax": "Ghi chú tinh chỉnh tối đa {max} ký tự.",

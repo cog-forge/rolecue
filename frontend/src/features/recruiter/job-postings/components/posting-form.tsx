@@ -52,7 +52,7 @@ import {
   type JobPosting,
   type PostingValues,
 } from "../schemas/job-posting-schema";
-import { isAccessDenied } from "../utils/api-error";
+import { isAccessDenied, type InputIssue } from "../utils/api-error";
 import { InterviewerPreview } from "./interviewer-preview";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
@@ -83,6 +83,7 @@ export function PostingForm({
   locks,
   submitting,
   submitError,
+  serverIssue = null,
   onSubmit,
 }: {
   mode: "create" | "edit";
@@ -91,6 +92,8 @@ export function PostingForm({
   locks: PostingFormLocks;
   submitting: boolean;
   submitError: string | null;
+  // The field the server refused (JOB_POSTING_INPUT_INVALID), highlighted like a validation error.
+  serverIssue?: InputIssue | null;
   onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
 }) {
   const t = useTranslations("recruiter.postings.form");
@@ -121,6 +124,28 @@ export function PostingForm({
     formState: { errors, isDirty, dirtyFields },
   } = form;
   const rows = useFieldArray({ control, name: "requirements" });
+  useEffect(() => {
+    if (!serverIssue) return;
+    const names = {
+      too_short: v("requirementNameTooShort"),
+      no_letter: v("requirementNameNoLetter"),
+      repeated: v("requirementNameRepeated"),
+      contact: v("requirementNameContact"),
+      injection: v("requirementNameInjection"),
+    };
+    if (serverIssue.field === "refinement_note")
+      setError(
+        "refinement_note",
+        { type: "server", message: v("refinementInjection") },
+        { shouldFocus: true },
+      );
+    else if (serverIssue.index !== null)
+      setError(
+        `requirements.${serverIssue.index}.name`,
+        { type: "server", message: names[serverIssue.reason] },
+        { shouldFocus: true },
+      );
+  }, [serverIssue, setError, v]);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const avatars = useQuery({

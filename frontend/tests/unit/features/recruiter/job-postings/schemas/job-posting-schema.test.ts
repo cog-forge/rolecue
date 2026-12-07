@@ -7,12 +7,15 @@ import {
   documentEnvelopeSchema,
   documentLinkEnvelopeSchema,
   emptyPostingValues,
+  mergeInputWarnings,
   postingEnvelopeSchema,
   createPostingFormSchema,
   postingLocks,
   postingPatch,
   postingValues,
+  requirementNameProblem,
   suggestionEnvelopeSchema,
+  withoutInputWarnings,
   type JobPosting,
   type PostingValues,
 } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
@@ -341,5 +344,108 @@ describe("question bank delivery contract", () => {
     expect(parsed).toMatchObject({
       review_submitted: false,
     });
+  });
+});
+
+describe("requirement name rules", () => {
+  it.each([
+    ["Go", null],
+    ["distributed systems", null],
+    ["C++", null],
+    ["Node.js", null],
+    ["ISO 27001", null],
+    ["Lập trình hướng đối tượng", null],
+    ["C", null],
+    ["r", null],
+    ["aaa", null],
+    ["x", "tooShort"],
+    ["7", "tooShort"],
+    ["123456", "noLetter"],
+    ["###!!", "noLetter"],
+    ["12-34 / 56", "noLetter"],
+    ["aaaa", "repeated"],
+    ["ZZZZZZ", "repeated"],
+    ["a a a a", "repeated"],
+    ["recruiter@example.com", "contact"],
+    ["https://example.com/skills", "contact"],
+    ["www.example.com", "contact"],
+    ["+84 912 345 678", "contact"],
+    ["\u200b12\u200b", "noLetter"],
+  ])("%j -> %s", (name, problem) => {
+    expect(requirementNameProblem(name)).toBe(problem);
+  });
+
+  it("puts the message on the requirement's name, in English and Vietnamese", () => {
+    const values: PostingValues = {
+      ...valid,
+      requirements: [
+        { name: "Go", target: "programming_language", type: "required" },
+        { name: "12345", target: "technology", type: "required" },
+        { name: "me@example.com", target: "other", type: "preferred" },
+      ],
+    };
+    const en = schemaIssues(values);
+    expect(en.map((issue) => issue.path.join("."))).toEqual([
+      "requirements.1.name",
+      "requirements.2.name",
+    ]);
+    expect(en.map((issue) => issue.message)).toEqual([
+      "Name a real skill or topic. It needs at least one letter.",
+      "Name a skill. A link, e-mail address or phone number is not one.",
+    ]);
+    expect(schemaIssues(values, "vi").map((issue) => issue.message)).toEqual([
+      "Hãy nhập một kỹ năng hoặc chủ đề thật. Tên cần có ít nhất một chữ cái.",
+      "Hãy nhập tên kỹ năng. Liên kết, email hay số điện thoại không phải là kỹ năng.",
+    ]);
+  });
+
+  it("leaves a blank name to its own message", () => {
+    const values: PostingValues = {
+      ...valid,
+      requirements: [{ name: "  ", target: "other", type: "required" }],
+    };
+    expect(schemaIssues(values).map((issue) => issue.message)).toEqual([
+      "Name the requirement.",
+    ]);
+  });
+});
+
+describe("input warnings", () => {
+  const warned = {
+    ...posting,
+    input_warnings: { unrecognized_requirements: ["ChiBao"] },
+  };
+
+  it("parses the additive field and tolerates its absence", () => {
+    expect(
+      postingEnvelopeSchema.parse({ success: true, data: warned }).data
+        .input_warnings,
+    ).toEqual({ unrecognized_requirements: ["ChiBao"] });
+    expect(
+      postingEnvelopeSchema.parse({ success: true, data: posting }).data
+        .input_warnings,
+    ).toBeUndefined();
+  });
+
+  it("never lets a cached posting carry the warnings of a save", () => {
+    expect(withoutInputWarnings(warned).input_warnings).toBeUndefined();
+    expect(withoutInputWarnings(warned)).toEqual(posting);
+  });
+
+  it("keeps earlier warnings while their name is in the list, once each", () => {
+    const rows = (...names: string[]) =>
+      names.map((name) => ({
+        name,
+        target: "technology" as const,
+        type: "required" as const,
+      }));
+    expect(
+      mergeInputWarnings(
+        ["ChiBao", "Zork"],
+        ["zork", "Qwerty"],
+        rows("go", "chibao", "Zork", "qwerty"),
+      ),
+    ).toEqual(["ChiBao", "Zork", "Qwerty"]);
+    expect(mergeInputWarnings(["ChiBao"], [], rows("Go"))).toEqual([]);
   });
 });

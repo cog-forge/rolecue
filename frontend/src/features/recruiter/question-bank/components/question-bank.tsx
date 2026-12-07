@@ -23,6 +23,7 @@ import {
   resubmitPosting,
   submitPosting,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
@@ -516,6 +517,8 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               <p>{notice}</p>
             </Notice>
           )}
+
+          <InputWarningsNotice postingId={postingId} />
 
           <section aria-labelledby="questions-heading" className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

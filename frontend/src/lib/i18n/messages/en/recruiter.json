@@ -15,7 +15,14 @@
     "requirementMeta": "{kind} · {priority}",
     "toast": {
       "bankGenerated": "Question bank generated",
-      "bankGeneratedHint": "Review your questions before submitting for approval."
+      "bankGeneratedHint": "Review your questions before submitting for approval.",
+      "inputWarning": "Saved, but check these skills",
+      "inputWarningHint": "{count, plural, one {# requirement doesn't} other {# requirements don't}} look like a real skill. Questions generated from {count, plural, one {it} other {them}} may be poor."
+    },
+    "inputWarnings": {
+      "title": "Some requirements may not be real skills",
+      "intro": "{count, plural, one {This requirement doesn't} other {These requirements don't}} look like a skill, technology or domain we recognise, so the questions generated from {count, plural, one {it} other {them}} may be poor:",
+      "outro": "Check the spelling, or replace or remove them in the requirements. Nothing is blocked: you can keep them if they are right."
     },
     "level": {
       "intern": "Intern",
@@ -43,6 +50,12 @@
       "titleMax": "Keep the title to {max} characters or fewer.",
       "requirementNameRequired": "Name the requirement.",
       "requirementNameMax": "Keep the name to {max} characters or fewer.",
+      "requirementNameTooShort": "Use at least 2 characters.",
+      "requirementNameNoLetter": "Name a real skill or topic. It needs at least one letter.",
+      "requirementNameRepeated": "Name a real skill, not one repeated character.",
+      "requirementNameContact": "Name a skill. A link, e-mail address or phone number is not one.",
+      "requirementNameInjection": "This reads like an instruction to the AI, not a requirement. Rewrite it as a skill or topic.",
+      "refinementInjection": "This note reads like an instruction to the AI, not guidance about the questions. Rewrite it.",
       "requirementsMin": "Add at least one requirement. The question bank is built from them.",
       "requirementsMax": "Keep to {max} requirements or fewer.",
       "refinementMax": "Keep the refinement note to {max} characters or fewer.",

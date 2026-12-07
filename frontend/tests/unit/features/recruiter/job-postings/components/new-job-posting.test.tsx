@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   replace: vi.fn(),
   toast: vi.fn(),
+  warn: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     full_name: "Rec",
@@ -29,7 +30,9 @@ vi.mock("@/features/auth/components/session-gate", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
 }));
-vi.mock("goey-toast", () => ({ gooeyToast: { success: mocks.toast } }));
+vi.mock("goey-toast", () => ({
+  gooeyToast: { success: mocks.toast, warning: mocks.warn },
+}));
 vi.mock("@/components/avatar-viewer/avatar-viewer", () => ({
   AvatarViewer: ({ label }: { label: string }) => (
     <div role="img" aria-label={label} />
@@ -83,11 +86,16 @@ const generated = {
     { id: "88888888-8888-4888-8888-888888888888", content: "Explain Go." },
   ],
 };
-function failure(status: number, code: string, message: string) {
+function failure(
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown,
+) {
   return new AxiosError("failure", "ERR_BAD_RESPONSE", undefined, undefined, {
     status,
     statusText: "Error",
-    data: { success: false, error: { code, message } },
+    data: { success: false, error: { code, message, details } },
     headers: new AxiosHeaders(),
     config: { headers: new AxiosHeaders() },
   });
@@ -680,6 +688,173 @@ it(
   },
   LONG_FLOW_MS,
 );
+
+describe("NewJobPosting input checks", () => {
+  // Uploads, extracts "Go", picks the interviewer and ticks the confirmation, so only the click is left.
+  async function readyToSave(onCreate: () => Promise<unknown>) {
+    mocks.post.mockImplementation((path: string) =>
+      path === "/job-postings/documents"
+        ? Promise.resolve(uploaded)
+        : path === "/job-postings/extract"
+          ? Promise.resolve(
+              envelope({
+                title: "Backend Engineer",
+                seniority_level: "senior",
+                requirements: [
+                  {
+                    name: "Go",
+                    target: "programming_language",
+                    type: "required",
+                  },
+                ],
+              }),
+            )
+          : path.endsWith("/questions/generate")
+            ? Promise.resolve(envelope(generated))
+            : onCreate(),
+    );
+    const client = mount();
+    await fillAndExtract();
+    await choose("Interviewer model (required)", "Linh");
+    await choose("Interviewer voice (required)", "Ava");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    );
+    return client;
+  }
+  const save = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm & generate questions" }),
+    );
+  const created_ = (path: string) =>
+    mocks.post.mock.calls.filter(([called]) => called === path);
+
+  it(
+    "refuses a name with no letter in the form, before calling the API",
+    async () => {
+      await readyToSave(() => Promise.resolve(envelope(created)));
+      fireEvent.change(screen.getByLabelText("Requirement 1"), {
+        target: { value: "12345" },
+      });
+      save();
+      expect(
+        await screen.findByText(
+          "Name a real skill or topic. It needs at least one letter.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Requirement 1")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      expect(created_("/job-postings")).toHaveLength(0);
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "highlights the requirement the server refused and keeps the draft",
+    async () => {
+      await readyToSave(() =>
+        Promise.reject(
+          failure(
+            400,
+            "JOB_POSTING_INPUT_INVALID",
+            "this text looks like an instruction to the AI, not a job requirement; rewrite it",
+            { field: "requirements", index: 0, reason: "injection" },
+          ),
+        ),
+      );
+      save();
+      expect(
+        await screen.findByText(
+          "This reads like an instruction to the AI, not a requirement. Rewrite it as a skill or topic.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Requirement 1")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      expect(screen.getByLabelText("Requirement 1")).toHaveValue("Go");
+      expect(mocks.replace).not.toHaveBeenCalled();
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "highlights a refused refinement note",
+    async () => {
+      await readyToSave(() =>
+        Promise.reject(
+          failure(400, "JOB_POSTING_INPUT_INVALID", "rewrite it", {
+            field: "refinement_note",
+            reason: "injection",
+          }),
+        ),
+      );
+      save();
+      expect(
+        await screen.findByText(
+          "This note reads like an instruction to the AI, not guidance about the questions. Rewrite it.",
+        ),
+      ).toBeInTheDocument();
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "saves with a warning for an unrecognised skill and still opens the question bank",
+    async () => {
+      const client = await readyToSave(() =>
+        Promise.resolve(
+          envelope({
+            ...created,
+            input_warnings: { unrecognized_requirements: ["ChiBao"] },
+          }),
+        ),
+      );
+      save();
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledWith(
+          `/recruiter/job-postings/${postingId}/questions`,
+        ),
+      );
+      expect(mocks.warn).toHaveBeenCalledWith(
+        "Saved, but check these skills",
+        expect.objectContaining({
+          description: expect.stringContaining("1 requirement doesn't look"),
+        }),
+      );
+      expect(
+        client.getQueryData([
+          "recruiter-job-postings",
+          mocks.user.id,
+          "input-warnings",
+          postingId,
+        ]),
+      ).toEqual(["ChiBao"]);
+      expect(
+        client.getQueryData([
+          "recruiter-job-postings",
+          mocks.user.id,
+          "detail",
+          postingId,
+        ]),
+      ).toEqual(created);
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "shows no warning when the check found nothing",
+    async () => {
+      await readyToSave(() => Promise.resolve(envelope(created)));
+      save();
+      await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+      expect(mocks.warn).not.toHaveBeenCalled();
+    },
+    LONG_FLOW_MS,
+  );
+});
 
 describe("NewJobPosting in Vietnamese", () => {
   it("shows the screen, local file errors and API errors in Vietnamese", async () => {

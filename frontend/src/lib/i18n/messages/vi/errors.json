@@ -98,6 +98,7 @@
     "JOB_POSTING_NOT_EDITABLE": "Hiện không thể chỉnh sửa tin tuyển dụng này.",
     "JOB_POSTING_TEXT_LOCKED": "Nội dung tin tuyển dụng đã bị khóa và không thể thay đổi.",
     "JOB_POSTING_NOT_REJECTED": "Tin tuyển dụng này chưa bị từ chối nên không thể gửi lại.",
+    "JOB_POSTING_INPUT_INVALID": "Một phần nội dung không dùng được để tạo câu hỏi. Hãy kiểm tra trường được đánh dấu rồi thử lại.",
     "EVALUATION_METRIC_UNKNOWN": "Một trong các tiêu chí đánh giá không tồn tại.",
     "EVALUATION_METRIC_DUPLICATE": "Có tiêu chí đánh giá bị trùng lặp.",
     "EVALUATION_WEIGHT_INVALID": "Có trọng số đánh giá không hợp lệ.",

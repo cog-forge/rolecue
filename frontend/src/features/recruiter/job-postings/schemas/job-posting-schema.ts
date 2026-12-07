@@ -61,8 +61,37 @@ export const postingSchema = z.object({
   // False while a pending posting is still being prepared and not yet in the Admin queue.
   review_submitted: z.boolean(),
   created_at: z.iso.datetime({ offset: true }),
+  // Only in the response of a create or an edit, and only when the plausibility check found something:
+  // requirement names that do not look like a real skill. The save succeeded; nothing is stored.
+  input_warnings: z
+    .object({ unrecognized_requirements: z.array(z.string()) })
+    .optional(),
 });
 export type JobPosting = z.infer<typeof postingSchema>;
+
+// The warnings belong to one save; a posting kept in the cache or read later must not carry them.
+export const withoutInputWarnings = (posting: JobPosting): JobPosting => ({
+  ...posting,
+  input_warnings: undefined,
+});
+
+// Names still flagged after a save: the earlier warnings whose requirement is still in the list (the server only
+// checks names that are new, so it would not repeat them), plus what this save flagged.
+export function mergeInputWarnings(
+  previous: string[],
+  flagged: string[],
+  requirements: Requirement[],
+): string[] {
+  const current = new Set(requirements.map((row) => row.name.toLowerCase()));
+  const merged: string[] = [];
+  for (const name of [...previous, ...flagged])
+    if (
+      current.has(name.toLowerCase()) &&
+      !merged.some((kept) => kept.toLowerCase() === name.toLowerCase())
+    )
+      merged.push(name);
+  return merged;
+}
 
 export const summarySchema = z.object({
   id: z.uuid(),
@@ -145,6 +174,47 @@ const INT32_MAX = 2_147_483_647;
 export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 
 export const runeLength = (value: string) => Array.from(value).length;
+
+// Cheap mirror of the server's requirement-name rules (the server stays authoritative and also refuses
+// text that looks like a prompt injection). One-letter languages are the only names under 2 characters.
+const SINGLE_LETTER_NAMES = new Set(["c", "r"]);
+const REPEATED_MIN = 4;
+const invisibleCharacters = /[\p{Cc}\p{Cf}\p{Co}]/gu;
+const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
+const urlPattern = /(?:https?|ftp):\/\/|\bwww\./i;
+const phonePattern = /\+?\d[\d\s().-]{7,}\d/g;
+
+export type RequirementNameProblem =
+  "tooShort" | "noLetter" | "repeated" | "contact";
+
+function looksLikeContact(name: string) {
+  if (emailPattern.test(name) || urlPattern.test(name)) return true;
+  return (name.match(phonePattern) ?? []).some((match) => {
+    const digits = match.replace(/\D/g, "").length;
+    return digits >= 9 && digits <= 15;
+  });
+}
+
+// Why a requirement name is refused before anything is sent, or null when it passes.
+export function requirementNameProblem(
+  name: string,
+): RequirementNameProblem | null {
+  const clean = name.replace(invisibleCharacters, "").trim();
+  if (
+    Array.from(clean).length < 2 &&
+    !SINGLE_LETTER_NAMES.has(clean.toLowerCase())
+  )
+    return "tooShort";
+  if (looksLikeContact(clean)) return "contact";
+  if (!/\p{L}/u.test(clean)) return "noLetter";
+  const characters = Array.from(clean.toLowerCase().replace(/\s/g, ""));
+  if (
+    characters.length >= REPEATED_MIN &&
+    characters.every((character) => character === characters[0])
+  )
+    return "repeated";
+  return null;
+}
 const trimmedLength = (value: string) => runeLength(value.trim());
 
 // Translator for the posting form's messages; the schema is built from it, so a field error is
@@ -182,8 +252,14 @@ const optionalWhole = (
 export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
-) =>
-  z
+) => {
+  const nameProblems: Record<RequirementNameProblem, string> = {
+    tooShort: t("requirementNameTooShort"),
+    noLetter: t("requirementNameNoLetter"),
+    repeated: t("requirementNameRepeated"),
+    contact: t("requirementNameContact"),
+  };
+  return z
     .object({
       // document_id is a newly uploaded PDF ("" keeps the posting's current one); raw_text and
       // file_name come from that upload and are shown, never typed. The server reads the PDF again.
@@ -212,7 +288,17 @@ export const createPostingFormSchema = (
               .refine(
                 (value) => trimmedLength(value) <= NAME_MAX,
                 t("requirementNameMax", { max: NAME_MAX }),
-              ),
+              )
+              .superRefine((value, ctx) => {
+                // A blank name already has its own message above.
+                if (trimmedLength(value) === 0) return;
+                const problem = requirementNameProblem(value);
+                if (problem)
+                  ctx.addIssue({
+                    code: "custom",
+                    message: nameProblems[problem],
+                  });
+              }),
             target: z.enum(requirementTargets),
             type: z.enum(requirementTypes),
           }),
@@ -275,6 +361,7 @@ export const createPostingFormSchema = (
           message: t("salaryOrder"),
         });
     });
+};
 export type PostingValues = z.infer<ReturnType<typeof createPostingFormSchema>>;
 
 export const emptyPostingValues: PostingValues = {
