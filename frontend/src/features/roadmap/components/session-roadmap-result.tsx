@@ -2,6 +2,7 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -78,10 +79,12 @@ function TopicResults({
   );
   return (
     <section
-      className="space-y-4 rounded-xl border bg-card p-5 sm:p-6"
+      className="space-y-4 rounded-3xl border bg-card p-4 shadow-xs sm:p-6"
       aria-label={t("resultTitle")}
     >
-      <h2 className="text-lg font-semibold">{t("resultTitle")}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">
+        {t("resultTitle")}
+      </h2>
       {roadmap.isPending ? (
         <LoadingMorph variant="compact" label={t("loadingResult")} />
       ) : roadmap.isError ? (
@@ -163,10 +166,14 @@ function TopicResults({
       <Button
         asChild
         variant="outline"
-        className="h-auto min-h-11 whitespace-normal py-2"
+        className="h-auto min-h-11 gap-2 rounded-xl border-rolecue-brand/25 bg-rolecue-brand/6 px-4 py-2 font-semibold whitespace-normal text-rolecue-brand hover:bg-rolecue-brand/12 hover:text-rolecue-brand dark:border-rolecue-brand/25 dark:bg-rolecue-brand/6 dark:hover:bg-rolecue-brand/12"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}
+          <ArrowRight
+            className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+            aria-hidden="true"
+          />
         </Link>
       </Button>
     </section>

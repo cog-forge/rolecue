@@ -30,7 +30,13 @@ export function DocumentUploadPanel({
   return (
     <div className="space-y-2">
       <FileUpload
-        variant="centered"
+        variant={file ? "default" : "centered"}
+        classNames={{
+          dropzone:
+            "rounded-2xl bg-rolecue-brand/4 hover:border-rolecue-brand/50 hover:bg-rolecue-brand/8 motion-safe:hover:not-disabled:scale-100 motion-safe:active:scale-100 [&>span:first-child]:rounded-xl [&>span:first-child]:text-rolecue-brand [&>span:last-child]:rounded-xl",
+          item: "items-center rounded-2xl",
+          leading: "rounded-xl bg-rolecue-brand/8 text-rolecue-brand",
+        }}
         value={
           file
             ? [

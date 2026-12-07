@@ -16,16 +16,17 @@ export function RoleProfileSteps({
   return (
     <ol
       aria-label={t("ariaLabel")}
-      className="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs sm:gap-x-8"
+      className="grid max-w-lg grid-cols-3 gap-2 text-xs sm:gap-3 sm:text-sm"
     >
       {steps.map((step, index) => (
         <li
           key={step}
           aria-current={index === active ? "step" : undefined}
           className={cn(
-            "flex items-center gap-2",
+            "flex min-w-0 items-center gap-1.5 border-t-2 pt-2 sm:gap-2",
+            index <= active ? "border-rolecue-brand/45" : "border-border",
             index === active
-              ? "font-medium text-foreground"
+              ? "border-rolecue-brand font-semibold text-rolecue-brand"
               : "text-muted-foreground",
           )}
         >
@@ -33,9 +34,8 @@ export function RoleProfileSteps({
             aria-hidden="true"
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-full",
-              index < active && "bg-workspace-accent/10 text-workspace-accent",
-              index === active && "bg-foreground text-background",
-              index > active && "border",
+              index <= active && "bg-rolecue-brand/10 text-rolecue-brand",
+              index > active && "bg-muted",
             )}
           >
             {index < active ? <Check className="size-3.5" /> : index + 1}

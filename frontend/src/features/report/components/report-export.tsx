@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Download, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ export function ReportExport({ report }: { report: Report }) {
   const ts = useTranslations("candidate.report.scoring");
   const locale = useLocale();
   const fmt = useFormatters();
+  const hintId = useId();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   if (
@@ -49,10 +51,28 @@ export function ReportExport({ report }: { report: Report }) {
 
   return (
     <div className="space-y-2">
-      <Button disabled={busy} onClick={() => void exportPdf()}>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={busy}
+        onClick={() => void exportPdf()}
+        aria-describedby={hintId}
+        title={t("exportHint")}
+        className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+      >
+        {busy ? (
+          <LoaderCircle
+            className="motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+        ) : (
+          <Download aria-hidden="true" />
+        )}
         {t(busy ? "exporting" : "exportPdf")}
       </Button>
-      <p className="text-sm text-muted-foreground">{t("exportHint")}</p>
+      <p id={hintId} className="sr-only">
+        {t("exportHint")}
+      </p>
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           {t("exportError")}

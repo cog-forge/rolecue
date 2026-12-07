@@ -162,8 +162,7 @@ export function RoadmapPreview({
         </div>
         <Button
           asChild
-          variant="outline"
-          className="h-auto min-h-11 justify-self-start whitespace-normal py-2"
+          className="h-auto min-h-11 gap-2 justify-self-start rounded-xl px-4 py-2 font-semibold whitespace-normal"
         >
           <Link
             href={setupHref(routes.interviews.new.interviewer, {
@@ -172,7 +171,10 @@ export function RoadmapPreview({
             })}
           >
             {topicT("practiceTopic")}
-            <ArrowRight aria-hidden="true" />
+            <ArrowRight
+              className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
         </Button>
       </div>

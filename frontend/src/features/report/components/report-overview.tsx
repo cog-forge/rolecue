@@ -4,6 +4,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -61,11 +62,15 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   }, [cache, denied]);
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
+    <section className="mx-auto w-full max-w-5xl space-y-5 pb-6">
       <Link
         href={routes.history}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
+        <ArrowLeft
+          className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+          aria-hidden="true"
+        />
         {t("backToHistory")}
       </Link>
 

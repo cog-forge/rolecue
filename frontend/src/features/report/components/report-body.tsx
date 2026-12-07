@@ -3,14 +3,11 @@ import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ReportExport } from "./report-export";
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
+import { FileText, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { routes } from "@/config/routes";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { Report, ReportQuestion } from "../schemas/report-schema";
 import { groupByQuestion } from "../utils/question-groups";
 import { formatInterviewTime } from "../utils/report-text";
@@ -44,31 +41,45 @@ export function ReportBody({
   const finished = status === "completed";
 
   return (
-    <div className="space-y-6 duration-300 animate-in fade-in motion-reduce:animate-none">
-      <header className="space-y-3">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t(`type.${type}`)}
-        </h1>
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <Badge variant="outline">{t(`status.${status}`)}</Badge>
-          <span className="tabular-nums">
-            {t.rich("startedAt", {
-              when: formatInterviewTime(report.started_at, fmt),
-              ...timeTag(report.started_at),
-            })}
-          </span>
-          {report.completed_at ? (
+    <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 space-y-2.5">
+          <p className="flex items-center gap-2 text-sm font-medium text-rolecue-brand">
+            <FileText className="size-4 shrink-0" aria-hidden="true" />
+            {t("eyebrow")}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t(`type.${type}`)}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+            <Badge
+              aria-live="polite"
+              variant={finished ? "positive" : "outline"}
+              className={
+                status === "pending"
+                  ? "border-rolecue-brand/20 bg-rolecue-brand/8 text-rolecue-brand"
+                  : undefined
+              }
+            >
+              {t(`status.${status}`)}
+            </Badge>
             <span className="tabular-nums">
-              {t.rich("completedAt", {
-                when: formatInterviewTime(report.completed_at, fmt),
-                ...timeTag(report.completed_at),
+              {t.rich("startedAt", {
+                when: formatInterviewTime(report.started_at, fmt),
+                ...timeTag(report.started_at),
               })}
             </span>
-          ) : null}
+            {report.completed_at && (
+              <span className="tabular-nums">
+                {t.rich("completedAt", {
+                  when: formatInterviewTime(report.completed_at, fmt),
+                  ...timeTag(report.completed_at),
+                })}
+              </span>
+            )}
+          </div>
         </div>
+        <ReportExport report={report} />
       </header>
 
       {finished && type === "practice" && report.injection_flagged && (
@@ -80,7 +91,6 @@ export function ReportBody({
       )}
 
       <EndNotice report={report} />
-      <ReportExport report={report} />
 
       <StatusNotice
         status={status}
@@ -90,13 +100,16 @@ export function ReportBody({
       />
 
       {finished && (report.scoring || report.summary) ? (
-        <Card>
-          <CardContent className="space-y-6 pt-6">
-            <ScoringSummary report={report} />
-            {report.summary ? (
-              <div className="space-y-2 border-t pt-4">
-                <h3 className="font-medium">{t("summary")}</h3>
-                <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+        <Card className="rounded-3xl border py-0 shadow-xs ring-0">
+          <CardContent className="p-4 sm:p-6">
+            {report.scoring ? (
+              <ScoringSummary report={report} presentation="candidate" />
+            ) : report.summary ? (
+              <div className="space-y-2">
+                <h2 className="text-lg font-semibold tracking-tight">
+                  {t("summary")}
+                </h2>
+                <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {report.summary}
                 </p>
               </div>
@@ -105,46 +118,48 @@ export function ReportBody({
         </Card>
       ) : null}
 
-      {finished && report.questions ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2 className="text-lg font-semibold">{t("questions")}</h2>
-            </CardTitle>
+      {finished && report.questions?.length ? (
+        <Card className="gap-0 rounded-3xl border py-0 shadow-xs ring-0">
+          <CardHeader className="border-b px-4 py-4 sm:px-6">
+            <h2 className="text-lg font-semibold tracking-tight">
+              {t("questions")}
+            </h2>
           </CardHeader>
-          <CardContent>
-            <ol className="space-y-6">
+          <CardContent className="px-0">
+            <ol role="list" className="divide-y">
               {groupByQuestion(report.questions).map(({ core, followUps }) => (
                 <li
                   key={core.position}
-                  className="space-y-2 border-t pt-4 first:border-t-0 first:pt-0"
+                  className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
                 >
-                  <h3 className="font-medium [overflow-wrap:anywhere]">
-                    <span className="text-muted-foreground tabular-nums">
-                      {core.question_number}.
-                    </span>{" "}
-                    {core.question}
+                  <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+                      {fmt.number(core.question_number)}
+                    </span>
+                    <span className="min-w-0 self-center">{core.question}</span>
                   </h3>
-                  <TurnDetails item={core} />
-                  {followUps.length > 0 ? (
-                    <ol className="mt-3 space-y-3 border-l-2 pl-4">
-                      {followUps.map((item) => (
-                        <li key={item.position} className="space-y-2">
-                          <h4 className="text-sm font-medium [overflow-wrap:anywhere]">
-                            <Badge variant="secondary" className="mr-2">
-                              {t("followUp")}
-                            </Badge>
-                            {item.question}
-                          </h4>
-                          <TurnDetails item={item} />
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  <GradingOf
-                    graded={report.graded_questions}
-                    questionNumber={core.question_number}
-                  />
+                  <div className="space-y-3 sm:ms-10.5">
+                    <TurnDetails item={core} />
+                    {followUps.length > 0 && (
+                      <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
+                        {followUps.map((item) => (
+                          <li key={item.position} className="space-y-2">
+                            <h4 className="text-sm font-medium wrap-anywhere">
+                              <Badge variant="secondary" className="me-2">
+                                {t("followUp")}
+                              </Badge>
+                              {item.question}
+                            </h4>
+                            <TurnDetails item={item} />
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    <GradingOf
+                      graded={report.graded_questions}
+                      questionNumber={core.question_number}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
@@ -155,14 +170,6 @@ export function ReportBody({
       {finished && type === "recruitment" && !report.breakdown ? (
         <p className="text-sm text-muted-foreground">{t("recruitmentNote")}</p>
       ) : null}
-
-      <Button
-        asChild
-        variant="outline"
-        className="h-auto min-h-11 py-2 whitespace-normal"
-      >
-        <Link href={routes.history}>{t("backToHistory")}</Link>
-      </Button>
     </div>
   );
 }
@@ -185,18 +192,22 @@ function GradingOf({
 function TurnDetails({ item }: { item: ReportQuestion }) {
   const t = useTranslations("candidate.report");
   return (
-    <>
-      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-        <span className="font-medium text-foreground">{t("answer")} </span>
-        {item.answer ?? t("noAnswer")}
-      </p>
-      {item.feedback ? (
-        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-          <span className="font-medium text-foreground">{t("feedback")} </span>
-          {item.feedback}
-        </p>
-      ) : null}
-    </>
+    <dl className="space-y-3 text-sm leading-relaxed">
+      <div className="space-y-1">
+        <dt className="font-semibold">{t("answer")}</dt>
+        <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+          {item.answer ?? t("noAnswer")}
+        </dd>
+      </div>
+      {item.feedback && (
+        <div className="space-y-1 rounded-xl bg-rolecue-brand/5 px-3 py-2.5">
+          <dt className="font-semibold text-rolecue-brand">{t("feedback")}</dt>
+          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+            {item.feedback}
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
@@ -224,7 +235,7 @@ function EndNotice({ report }: { report: Report }) {
     <section
       aria-labelledby="report-end-title"
       data-testid="report-end-notice"
-      className="rounded-xl border bg-muted/40 p-5"
+      className="rounded-2xl border bg-muted/40 p-4 sm:p-5"
     >
       <h2 id="report-end-title" className="font-semibold">
         {t(`${endKey[reason]}Title`)}
@@ -268,29 +279,36 @@ function StatusNotice({
     );
   if (status === "pending")
     return (
-      <section className="space-y-3" aria-label={t("notice.pending.title")}>
+      <section
+        className="overflow-hidden rounded-3xl border bg-card shadow-xs"
+        aria-label={t("notice.pending.title")}
+      >
         <AiLoader
           stage="evaluating"
-          panelAnimation="morph"
+          variant="inline"
           headingLevel={2}
           title={t("notice.pending.title")}
           description={t("notice.pending.text")}
+          className="p-4 sm:p-6"
         />
-        <p role="status" className="text-sm text-muted-foreground">
-          {autoRefresh ? t("autoRefresh") : t("autoRefreshStopped")}
-        </p>
-        <RotateButton
-          label={t("checkAgain")}
-          busy={checking}
-          onClick={onCheckAgain}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/25 px-4 py-3 sm:px-6">
+          <p role="status" className="text-sm text-muted-foreground">
+            {autoRefresh ? t("autoRefresh") : t("autoRefreshStopped")}
+          </p>
+          <RotateButton
+            label={t("checkAgain")}
+            busy={checking}
+            onClick={onCheckAgain}
+            className="min-h-11 rounded-xl text-sm"
+          />
+        </div>
       </section>
     );
 
   return (
     <section
       aria-labelledby="report-status-title"
-      className="rounded-xl border bg-muted/40 p-5"
+      className="rounded-2xl border bg-muted/40 p-4 sm:p-5"
     >
       <h2 id="report-status-title" className="font-semibold">
         {t(`notice.${status}.title`)}
@@ -299,7 +317,7 @@ function StatusNotice({
         {t(`notice.${status}.text`)}
       </p>
       <RotateButton
-        className="mt-4 bg-background"
+        className="mt-4 min-h-11 rounded-xl bg-background text-sm"
         label={t("checkAgain")}
         busy={checking}
         onClick={onCheckAgain}
