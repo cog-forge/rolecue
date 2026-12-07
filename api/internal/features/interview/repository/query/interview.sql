@@ -183,12 +183,17 @@ LEFT JOIN public.applications a ON a.id = i.application_id
 WHERE i.id = @id AND COALESCE(rp.candidate_id, a.candidate_id) = @candidate_id
 FOR UPDATE OF i;
 
+-- time_limit_minutes is the interview time limit of a recruitment session (its posting's interview duration),
+-- NULL for practice; first_asked_at is when the interviewer delivered the first question, which starts the clock.
 -- name: GetOwnedInterview :one
 SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar_id, i.voice_id,
-       i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id
+       i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id,
+       jp.interview_duration AS time_limit_minutes,
+       (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::timestamptz AS first_asked_at
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
 LEFT JOIN public.applications a ON a.id = i.application_id
+LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE i.id = @id AND COALESCE(rp.candidate_id, a.candidate_id) = @candidate_id;
 
 -- The stored turns in conversation order. question_number is the core question a turn belongs to: a
@@ -276,6 +281,24 @@ WHERE i.completed_at IS NULL
           (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
       ) < @idle_before::timestamptz
+ORDER BY i.started_at, i.id
+LIMIT @batch_size;
+
+-- Unfinished recruitment sessions whose interview time limit ran out before @deadline_before (the deadline
+-- plus the grace an answer in progress gets), oldest first, with their owner. The deadline is the posting's
+-- interview duration after the first delivered question; a session with no delivered question or a posting
+-- without a duration has none. Like the abandonment list, only a session whose Application still accepts the
+-- interview is listed. The list is a hint: End runs under the session lock and never changes an ended session.
+-- name: ListTimedOutInterviews :many
+SELECT i.id, a.candidate_id
+FROM public.interviews i
+JOIN public.applications a ON a.id = i.application_id
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.completed_at IS NULL
+  AND jp.interview_duration IS NOT NULL
+  AND a.status = 'interview_eligible' AND a.interview_deadline > @now::timestamptz
+  AND (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)
+      + make_interval(mins => jp.interview_duration) < @deadline_before::timestamptz
 ORDER BY i.started_at, i.id
 LIMIT @batch_size;
 

@@ -87,6 +87,10 @@ func TestReasonForTellsCompletionFromLeavingAndAbandonment(t *testing.T) {
 		{EndByCandidate, 0, 8, EndLeft},
 		{EndBySystem, 2, 8, EndAbandoned},
 		{EndBySystem, 8, 8, EndAbandoned},
+		{EndTimeLimit, 2, 8, EndTimedOut},
+		{EndTimeLimit, 0, 8, EndTimedOut},
+		// The last answer was stored after the deadline: every question is answered, so it completed.
+		{EndTimeLimit, 8, 8, EndCompleted},
 	}
 	for _, c := range cases {
 		if got := ReasonFor(c.cause, c.answered, c.questionCount); got != c.want {

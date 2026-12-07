@@ -27,6 +27,12 @@ type memoryRepository struct {
 	questions []string
 	turns     []domain.Turn
 	completed bool
+	// kind is the session type (practice when empty); limit and deadline its interview time limit, and
+	// endReason how End ended it (domain.ReasonFor of the cause).
+	kind      domain.Type
+	limit     *int32
+	deadline  *time.Time
+	endReason *domain.EndReason
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -35,8 +41,9 @@ func newMemoryRepository(questions ...string) *memoryRepository {
 
 func (r *memoryRepository) session() domain.Session {
 	session := domain.Session{
-		ID: testSession, Type: domain.TypePractice, QuestionCount: int32(len(r.questions)),
+		ID: testSession, Type: r.sessionType(), QuestionCount: int32(len(r.questions)),
 		AnsweredTurns: int32(len(r.turns)), EvaluationStatus: domain.EvaluationPending,
+		TimeLimitMinutes: r.limit, Deadline: r.deadline, EndReason: r.endReason,
 	}
 	for _, turn := range r.turns {
 		if turn.Kind == domain.TurnCore {
@@ -97,15 +104,30 @@ func (r *memoryRepository) AppendFollowUp(_ context.Context, _, _ uuid.UUID, fol
 	return r.session(), nil
 }
 
-func (r *memoryRepository) End(context.Context, domain.EndParams) (domain.EndResult, error) {
+func (r *memoryRepository) sessionType() domain.Type {
+	if r.kind == "" {
+		return domain.TypePractice
+	}
+	return r.kind
+}
+
+func (r *memoryRepository) End(_ context.Context, params domain.EndParams) (domain.EndResult, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	first := !r.completed
+	if first {
+		reason := domain.ReasonFor(params.Cause, domain.AnsweredCore(r.turns), int32(len(r.questions)))
+		r.endReason = &reason
+	}
 	r.completed = true
 	return domain.EndResult{Session: r.session(), Ended: first, StartEvaluation: first}, nil
 }
 
 func (r *memoryRepository) ListAbandoned(context.Context, time.Time, time.Time, int32) ([]domain.SessionRef, error) {
+	return nil, nil
+}
+
+func (r *memoryRepository) ListTimedOut(context.Context, time.Time, time.Time, int32) ([]domain.SessionRef, error) {
 	return nil, nil
 }
 
@@ -121,7 +143,10 @@ func (r *memoryRepository) boundary() (domain.Delivery, error) {
 	if r.completed {
 		return domain.Delivery{}, domain.ErrInterviewCompleted
 	}
-	return domain.Delivery{Type: domain.TypePractice, QuestionCount: int32(len(r.questions)), AnsweredCount: int32(len(r.turns)), ProviderVoiceID: "en-US-AvaNeural"}, nil
+	return domain.Delivery{
+		Type: r.sessionType(), QuestionCount: int32(len(r.questions)), AnsweredCount: int32(len(r.turns)), ProviderVoiceID: "en-US-AvaNeural",
+		TimeLimitMinutes: r.limit, Deadline: r.deadline,
+	}, nil
 }
 
 func (r *memoryRepository) Deliver(context.Context, uuid.UUID, uuid.UUID, string) (domain.Delivery, error) {
@@ -249,7 +274,8 @@ func (c *client) answer(position int32, text string) (InterviewerTurn, bool) {
 func (c *client) assertNothingHidden() {
 	c.t.Helper()
 	for _, msg := range c.seen {
-		for _, secret := range []string{"INTERNAL-REASON", "core_question_id", "reason"} {
+		// `"reason"` is the decider's key; session.completed's end_reason is public and does not match it.
+		for _, secret := range []string{"INTERNAL-REASON", "core_question_id", `"reason"`} {
 			if bytes.Contains(msg.Data, []byte(secret)) {
 				c.t.Fatalf("%s frame leaks %q: %s", msg.Type, secret, msg.Data)
 			}

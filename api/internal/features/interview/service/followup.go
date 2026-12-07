@@ -73,6 +73,10 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	if role != candidateRole {
 		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
 	}
+	// A session out of time asks nothing more: no follow-up is decided, so no LLM call is made.
+	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
+		return domain.Delivery{}, err
+	}
 	limit := s.followUpLimit(ctx)
 	if limit == 0 {
 		return domain.Delivery{Reaction: domain.ReactionNeutral}, nil

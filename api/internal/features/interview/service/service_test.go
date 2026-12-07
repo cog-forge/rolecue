@@ -29,6 +29,11 @@ type fakeRepository struct {
 	getErr     error
 	getCalls   int
 
+	timedOutRefs   []domain.SessionRef
+	timedOutErr    error
+	timedOutNow    time.Time
+	timedOutBefore time.Time
+
 	appendCandidate uuid.UUID
 	appendPosition  int32
 	appendAnswer    string
@@ -127,6 +132,11 @@ func (r *fakeRepository) End(_ context.Context, params domain.EndParams) (domain
 func (r *fakeRepository) ListAbandoned(_ context.Context, now, idleBefore time.Time, _ int32) ([]domain.SessionRef, error) {
 	r.abandonNow, r.abandonIdleBefore = now, idleBefore
 	return r.abandonRefs, r.abandonErr
+}
+
+func (r *fakeRepository) ListTimedOut(_ context.Context, now, deadlineBefore time.Time, _ int32) ([]domain.SessionRef, error) {
+	r.timedOutNow, r.timedOutBefore = now, deadlineBefore
+	return r.timedOutRefs, r.timedOutErr
 }
 
 func (r *fakeRepository) Deliver(_ context.Context, _, _ uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {

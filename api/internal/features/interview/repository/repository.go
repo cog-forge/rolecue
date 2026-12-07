@@ -311,6 +311,10 @@ func (r *Repository) Deliver(ctx context.Context, candidateID, id uuid.UUID, def
 			Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore,
 			Text: asked.SpokenText, AskedAt: asked.AskedAt.Time,
 		}
+		if delivery.Deadline == nil {
+			// The first delivered question starts the clock of a session with a time limit.
+			delivery.Deadline = domain.Deadline(delivery.TimeLimitMinutes, &asked.AskedAt.Time)
+		}
 		return nil
 	})
 	if err != nil {
@@ -408,7 +412,10 @@ func (r *Repository) atTurnBoundary(ctx context.Context, candidateID, id uuid.UU
 		if err != nil {
 			return internal(err)
 		}
-		d := domain.Delivery{Type: domain.Type(header.Type), QuestionCount: questionCount, AnsweredCount: int32(len(turns))}
+		d := domain.Delivery{
+			Type: domain.Type(header.Type), QuestionCount: questionCount, AnsweredCount: int32(len(turns)),
+			TimeLimitMinutes: header.TimeLimitMinutes, Deadline: domain.Deadline(header.TimeLimitMinutes, timePtr(header.FirstAskedAt)),
+		}
 		if voice != nil {
 			d.ProviderVoiceID = *voice
 		}
@@ -530,6 +537,25 @@ func (r *Repository) ListAbandoned(ctx context.Context, now, idleBefore time.Tim
 		Now:        pgtype.Timestamptz{Time: now, Valid: true},
 		IdleBefore: pgtype.Timestamptz{Time: idleBefore, Valid: true},
 		BatchSize:  limit,
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	refs := make([]domain.SessionRef, 0, len(rows))
+	for _, row := range rows {
+		refs = append(refs, domain.SessionRef{ID: row.ID, CandidateID: row.CandidateID})
+	}
+	return refs, nil
+}
+
+// ListTimedOut returns up to limit unfinished recruitment sessions whose time limit ran out before
+// deadlineBefore, with their owners, for the System Handler. now is the time a recruitment window is judged
+// at. The list is a hint: End takes the session lock and leaves an ended session as it is.
+func (r *Repository) ListTimedOut(ctx context.Context, now, deadlineBefore time.Time, limit int32) ([]domain.SessionRef, error) {
+	rows, err := r.queries.ListTimedOutInterviews(ctx, ListTimedOutInterviewsParams{
+		Now:            pgtype.Timestamptz{Time: now, Valid: true},
+		DeadlineBefore: pgtype.Timestamptz{Time: deadlineBefore, Valid: true},
+		BatchSize:      limit,
 	})
 	if err != nil {
 		return nil, internal(err)
@@ -912,6 +938,7 @@ func readSession(ctx context.Context, q *Queries, candidateID, id uuid.UUID) (do
 		EndReason:        (*domain.EndReason)(row.EndReason),
 		EvaluationStatus: domain.EvaluationStatus(row.EvaluationStatus),
 		QuestionCount:    questionCount, AnsweredCount: domain.AnsweredCore(turns), AnsweredTurns: int32(len(turns)), Turns: &turns,
+		TimeLimitMinutes: row.TimeLimitMinutes, Deadline: domain.Deadline(row.TimeLimitMinutes, timePtr(row.FirstAskedAt)),
 	}
 	if row.CompletedAt.Valid {
 		return session, nil

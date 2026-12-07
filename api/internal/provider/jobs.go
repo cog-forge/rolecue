@@ -28,6 +28,7 @@ const defaultRecordingGrace = 5 * time.Minute
 // System job names. They name the advisory lock of each job and appear in the logs.
 const (
 	jobAbandonedSessions   = "interview.abandoned_sessions"
+	jobTimedOutSessions    = "interview.timed_out_sessions"
 	jobStaleRecordings     = "interview.stale_recordings"
 	jobRecordingRetention  = "interview.recording_retention"
 	jobCVRetention         = "application.cv_retention"
@@ -73,6 +74,12 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.AbandonedSessions.Enabled, jobs.Job{
 			Name: jobAbandonedSessions, Interval: settings.AbandonedSessions.Interval,
 			Run: countRun(jobAbandonedSessions, "ended", interviews.AbandonIdle),
+		}},
+		// The interview time limit's safety net: ends recruitment sessions past their deadline plus the
+		// answer grace whose socket dropped. It shares the abandonment switch and pace (no new setting).
+		{settings.AbandonedSessions.Enabled, jobs.Job{
+			Name: jobTimedOutSessions, Interval: settings.AbandonedSessions.Interval,
+			Run: countRun(jobTimedOutSessions, "ended", interviews.EndTimedOut),
 		}},
 		{settings.StaleRecordings.Enabled, jobs.Job{
 			Name: jobStaleRecordings, Interval: settings.StaleRecordings.Interval,
