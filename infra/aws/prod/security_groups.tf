@@ -131,6 +131,17 @@ resource "aws_vpc_security_group_ingress_rule" "rds_from_migrate" {
   description                  = "migrate to PostgreSQL"
 }
 
+# Admin access to the database from a laptop: an SSM port-forward session through the NAT instance (which already has
+# the SSM agent) ends here. Nothing is exposed to the internet; reaching the instance needs IAM permission on SSM.
+resource "aws_vpc_security_group_ingress_rule" "rds_from_nat" {
+  security_group_id            = aws_security_group.rds.id
+  referenced_security_group_id = aws_security_group.nat.id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  description                  = "NAT instance to PostgreSQL (SSM port-forward for admins)"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "nat_from_private_app" {
   count = 2
 
