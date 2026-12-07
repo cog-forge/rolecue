@@ -239,8 +239,9 @@ func (s *Service) Create(ctx context.Context, candidateID uuid.UUID, role string
 	}
 	// Reserve the session's AI budget before anything is charged: an accepted session is always scored, so
 	// the user hears about a spent budget now, not after answering every question. A start that creates
-	// nothing (a retry, a resume of the same session) gives the reservation back.
-	reserved, err := s.reserveBudget(ctx, candidateID)
+	// nothing (a retry, a resume of the same session) gives the reservation back. A recruitment session
+	// takes no reservation: the recruiter's posting already paid for it (see chargesUserBudget).
+	reserved, err := s.reserveBudget(ctx, candidateID, params.Type)
 	if err != nil {
 		// A replay needs no new reservation. This lookup cannot create a session or charge coins.
 		if llmbudget.IsExceeded(err) {
@@ -418,10 +419,18 @@ func setupRefusal(setup setupdomain.Setup) error {
 	return apperror.New(apperror.CodeSetupNotReady, "The interview setup is not ready to start.").WithDetails(details)
 }
 
+// chargesUserBudget says whether an interview of this type counts against the candidate's daily AI budget.
+// A recruitment session does not: the recruiter's posting paid for it, and a candidate who spent the day's
+// budget on practice must not be locked out of an interview someone else already paid for, nor get a
+// weaker one because its follow-ups were skipped. It is a refusal of the one type, so a session type added
+// later is charged until someone decides otherwise.
+func chargesUserBudget(t domain.Type) bool { return t != domain.TypeRecruitment }
+
 // reserveBudget takes one call of the user's daily AI budget for the session about to start. It is a no-op
-// without a configured budget. The bool says whether a call was taken, so it can be given back.
-func (s *Service) reserveBudget(ctx context.Context, userID uuid.UUID) (bool, error) {
-	if s.llmBudget == nil {
+// without a configured budget and for a session type that is not charged. The bool says whether a call was
+// taken, so it can be given back.
+func (s *Service) reserveBudget(ctx context.Context, userID uuid.UUID, t domain.Type) (bool, error) {
+	if s.llmBudget == nil || !chargesUserBudget(t) {
 		return false, nil
 	}
 	if err := s.llmBudget.Consume(ctx, userID); err != nil {
@@ -735,7 +744,8 @@ func (s *Service) end(ctx context.Context, params domain.EndParams) (domain.EndR
 		// The first run was paid for when the session started. A retry (a failed run, or one whose process
 		// died) is new LLM spend, so it takes a call of the owner's budget; when none is left the claim is
 		// given back and the evaluation stays failed; the owner can complete again later without losing an attempt.
-		if result.EvaluationAttempt > 1 && s.llmBudget != nil {
+		// A recruitment session is not charged, its attempts are capped by the evaluation attempt limit instead.
+		if result.EvaluationAttempt > 1 && s.llmBudget != nil && chargesUserBudget(session.Type) {
 			if err := s.llmBudget.Consume(ctx, params.CandidateID); err != nil {
 				if relErr := s.repository.ReleaseEvaluationClaim(context.WithoutCancel(ctx), session.ID); relErr != nil {
 					logger.FromContext(ctx).Warn("interview evaluation claim could not be released",

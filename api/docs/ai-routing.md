@@ -364,9 +364,11 @@ claim grades every question again.
 
 **Reading the daily LLM budget** (default 200 operations per user and UTC day, `LLM_USER_DAILY_CALL_BUDGET`). One unit is
 spent by: each generation request (confirm, retry, regenerate), a top-up, a new practice session (reserved at start,
-and given back if the start creates nothing), and every evaluation claim after the first of a session (a repeated
-`POST /interviews/{id}/complete` after a failed evaluation). The first evaluation is paid by the unit reserved at start.
-A repeated model call inside one request or one evaluation never costs a unit.
+and given back if the start creates nothing), every follow-up decision of a practice session, and every evaluation claim
+after the first of a practice session (a repeated `POST /interviews/{id}/complete` after a failed evaluation). The first
+evaluation is paid by the unit reserved at start. A **recruitment** session spends no unit at all: its posting paid for
+it (`chargesUserBudget` in `interview/service/service.go`). A repeated model call inside one request or one evaluation
+never costs a unit.
 
 **Reading `EVALUATION_ATTEMPTS_EXCEEDED`** (409 on `POST /interviews/{id}/complete`). Each claim of an evaluation is
 one session-level attempt, at most 3 per session. The code means all 3 claims ended in a failed evaluation and the

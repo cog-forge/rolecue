@@ -63,6 +63,13 @@ func TestStartReplayWorksAfterUsingTheLastBudgetCall(t *testing.T) {
 			if !apperror.IsCode(err, wantCode) {
 				t.Fatalf("foreign replay: %v, want %s", err, wantCode)
 			}
+			if kind == "recruitment" {
+				// A recruitment start is paid for by the posting, so it never took a call of the budget.
+				if got := s.count(`SELECT count(*) FROM public.llm_usage WHERE user_id = $1`, candidate); got != 0 {
+					t.Fatalf("recruitment start left %d llm_usage rows, want 0", got)
+				}
+				return
+			}
 			other, _ := s.confirmedProfile(candidate, 2)
 			_, _, err = svc.Create(ctx, candidate, "candidate", domain.CreateInput{Type: domain.TypePractice, RoleProfileID: &other})
 			if !apperror.IsCode(err, apperror.CodeLLMBudgetExceeded) {
@@ -72,5 +79,33 @@ func TestStartReplayWorksAfterUsingTheLastBudgetCall(t *testing.T) {
 				t.Fatalf("budget calls=%d, want 1", got)
 			}
 		})
+	}
+}
+
+// A candidate who spent the whole daily budget on practice can still start the recruitment interview a
+// recruiter already paid for, and the start leaves the count where it was.
+func TestRecruitmentStartIgnoresASpentBudget(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	candidate := s.user("candidate")
+	svc := newService(t, pool, 2)
+	budget := llmbudget.New(llmbudget.NewPostgresStore(pool), 1)
+	svc.SetLLMBudget(budget)
+	if err := budget.Consume(ctx, candidate); err != nil {
+		t.Fatal(err)
+	}
+	if err := budget.Consume(ctx, candidate); !llmbudget.IsExceeded(err) {
+		t.Fatalf("second consume = %v, want the budget spent", err)
+	}
+	_, posting, _ := s.openPosting(slotOf(1), 2)
+	session, created, err := svc.Create(ctx, candidate, "candidate", recruitmentInput(s.eligibleApplication(posting, candidate)))
+	if err != nil || !created {
+		t.Fatalf("recruitment start with a spent budget: created=%v err=%v", created, err)
+	}
+	if session.Type != domain.TypeRecruitment {
+		t.Fatalf("session type = %s, want recruitment", session.Type)
+	}
+	if got := s.count(`SELECT calls FROM public.llm_usage WHERE user_id = $1`, candidate); got != 1 {
+		t.Fatalf("budget calls=%d, want 1: the recruitment start must not add to it", got)
 	}
 }
