@@ -335,7 +335,7 @@ func TestProcessKeepsTheResult(t *testing.T) {
 	start, end := 14250.0, 19950.0
 	repo := running(t0)
 	analyzer := &fakeAnalyzer{outcome: contentunderstanding.Outcome{State: contentunderstanding.Succeeded, Result: contentunderstanding.Result{
-		Summary: "A person sits.​",
+		Summary: "A person sits.\u200b",
 		Events: []contentunderstanding.Event{
 			{Type: "LOOKING_AWAY", Description: "Later", Evidence: "e"},
 			{Type: "PHONE_USAGE", StartMs: &start, EndMs: &end, Description: "Phone", Evidence: "seen"},
@@ -399,7 +399,7 @@ func TestNormalize(t *testing.T) {
 			{Type: "PHONE_USAGE", StartMs: f(1000.6), EndMs: f(2000), Description: "first"},
 			{Type: "LOOKING_AWAY", Description: "no time"},
 			{Type: "DOCUMENT_USAGE", StartMs: f(-5), EndMs: f(1e12), Description: "bad times"},
-			{Type: "PHONE_USAGE", StartMs: f(1), Description: " ​ "},
+			{Type: "PHONE_USAGE", StartMs: f(1), Description: " \u200b "},
 		},
 	})
 	if summary != "Calm summary" {

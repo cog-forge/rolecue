@@ -163,10 +163,10 @@ const (
 	CodeVideoAnalysisUnavailable Code = "VIDEO_ANALYSIS_UNAVAILABLE"
 	CodeVideoAnalysisNoRecording Code = "VIDEO_ANALYSIS_NO_RECORDING"
 	CodeVideoAnalysisAttempts    Code = "VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED"
-	CodeRecordingNotAllowed       Code = "RECORDING_NOT_ALLOWED"
-	CodeRecordingUploadLimit      Code = "RECORDING_UPLOAD_LIMIT"
-	CodeRecordingIntegrity        Code = "RECORDING_INTEGRITY"
-	CodeRecordingConsentRequired  Code = "RECORDING_CONSENT_REQUIRED"
+	CodeRecordingNotAllowed      Code = "RECORDING_NOT_ALLOWED"
+	CodeRecordingUploadLimit     Code = "RECORDING_UPLOAD_LIMIT"
+	CodeRecordingIntegrity       Code = "RECORDING_INTEGRITY"
+	CodeRecordingConsentRequired Code = "RECORDING_CONSENT_REQUIRED"
 
 	// Account erasure (KAN-280).
 	CodeAccountHasActiveWork  Code = "ACCOUNT_HAS_ACTIVE_WORK"

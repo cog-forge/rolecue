@@ -116,7 +116,7 @@ func (c *Client) Start(ctx context.Context, sourceURL string) (string, error) {
 	if err != nil {
 		return "", &Error{Op: "start", transient: true}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if resp.StatusCode != http.StatusAccepted {
 		return "", failure("start", resp.StatusCode, payload)
@@ -193,7 +193,7 @@ func (c *Client) Poll(ctx context.Context, operation string) (Outcome, error) {
 	if err != nil {
 		return Outcome{}, &Error{Op: "poll", transient: true}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	payload, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if resp.StatusCode != http.StatusOK {
 		return Outcome{}, failure("poll", resp.StatusCode, payload)
