@@ -12,41 +12,41 @@ import (
 
 // Status is where an analysis is: queued by the Recruiter's request, running at the provider, then
 // succeeded or failed.
-type Status string
+type AnalysisStatus string
 
 const (
-	StatusQueued    Status = "queued"
-	StatusRunning   Status = "running"
-	StatusSucceeded Status = "succeeded"
-	StatusFailed    Status = "failed"
+	StatusQueued    AnalysisStatus = "queued"
+	StatusRunning   AnalysisStatus = "running"
+	StatusSucceeded AnalysisStatus = "succeeded"
+	StatusFailed    AnalysisStatus = "failed"
 )
 
 // InFlight reports whether the System Handler still has work on the analysis.
-func (s Status) InFlight() bool { return s == StatusQueued || s == StatusRunning }
+func (s AnalysisStatus) InFlight() bool { return s == StatusQueued || s == StatusRunning }
 
 // EventType is what the model saw. The labels describe an observation only; LOOKING_AWAY is a sustained
 // change of head direction, not evidence of reading. Other holds any label the model invented, so the
 // list the Recruiter sees never carries text the product did not define.
-type EventType string
+type AnalysisEventType string
 
 const (
-	EventPhoneUsage          EventType = "PHONE_USAGE"
-	EventDocumentUsage       EventType = "DOCUMENT_USAGE"
-	EventParticipantAbsent   EventType = "PARTICIPANT_ABSENT"
-	EventExternalInteraction EventType = "EXTERNAL_INTERACTION"
-	EventCameraObstructed    EventType = "CAMERA_OBSTRUCTED"
-	EventLookingAway         EventType = "LOOKING_AWAY"
-	EventOther               EventType = "OTHER"
+	EventPhoneUsage          AnalysisEventType = "PHONE_USAGE"
+	EventDocumentUsage       AnalysisEventType = "DOCUMENT_USAGE"
+	EventParticipantAbsent   AnalysisEventType = "PARTICIPANT_ABSENT"
+	EventExternalInteraction AnalysisEventType = "EXTERNAL_INTERACTION"
+	EventCameraObstructed    AnalysisEventType = "CAMERA_OBSTRUCTED"
+	EventLookingAway         AnalysisEventType = "LOOKING_AWAY"
+	EventOther               AnalysisEventType = "OTHER"
 )
 
 // EventTypes lists the labels the analyzer is asked to use.
-var EventTypes = []EventType{
+var EventTypes = []AnalysisEventType{
 	EventPhoneUsage, EventDocumentUsage, EventParticipantAbsent,
 	EventExternalInteraction, EventCameraObstructed, EventLookingAway,
 }
 
 // ParseEventType maps the model's label to a known one, or EventOther.
-func ParseEventType(label string) EventType {
+func ParseEventType(label string) AnalysisEventType {
 	for _, t := range EventTypes {
 		if string(t) == label {
 			return t
@@ -69,12 +69,12 @@ const (
 
 // Event is one observation with where it happens in the recording. Times are milliseconds from the start of
 // the video; nil when the model could not tell.
-type Event struct {
-	Type        EventType `json:"type" enums:"PHONE_USAGE,DOCUMENT_USAGE,PARTICIPANT_ABSENT,EXTERNAL_INTERACTION,CAMERA_OBSTRUCTED,LOOKING_AWAY,OTHER"`
-	StartMs     *int64    `json:"start_ms"`
-	EndMs       *int64    `json:"end_ms"`
-	Description string    `json:"description"`
-	Evidence    string    `json:"evidence"`
+type AnalysisEvent struct {
+	Type        AnalysisEventType `json:"type" enums:"PHONE_USAGE,DOCUMENT_USAGE,PARTICIPANT_ABSENT,EXTERNAL_INTERACTION,CAMERA_OBSTRUCTED,LOOKING_AWAY,OTHER"`
+	StartMs     *int64            `json:"start_ms"`
+	EndMs       *int64            `json:"end_ms"`
+	Description string            `json:"description"`
+	Evidence    string            `json:"evidence"`
 }
 
 // Usage is what the provider billed for the analysis; it is kept for the operator, not shown to a Recruiter.
@@ -87,32 +87,32 @@ type Usage struct {
 
 // FailureReason says why an analysis failed, in words the UI can map. Provider text never reaches a
 // Recruiter.
-type FailureReason string
+type AnalysisFailureReason string
 
 const (
 	// FailedRecording means the recording could not be read or sent (missing, changed, unreachable).
-	FailedRecording FailureReason = "recording"
+	FailedRecording AnalysisFailureReason = "recording"
 	// FailedProvider means the provider refused or failed the analysis.
-	FailedProvider FailureReason = "provider"
+	FailedProvider AnalysisFailureReason = "provider"
 	// FailedTimeout means the provider did not finish within the time allowed.
-	FailedTimeout FailureReason = "timeout"
+	FailedTimeout AnalysisFailureReason = "timeout"
 )
 
 // Analysis is the analysis as a Recruiter sees it. Summary and Events are model output; Events is [] and
 // never null while Summary is set.
 type Analysis struct {
-	Status        Status         `json:"status" enums:"queued,running,succeeded,failed"`
-	Attempts      int            `json:"attempts"`
-	MaxAttempts   int            `json:"max_attempts"`
-	Summary       *string        `json:"summary"`
-	Events        []Event        `json:"events"`
-	FailureReason *FailureReason `json:"failure_reason" enums:"recording,provider,timeout"`
-	RequestedAt   time.Time      `json:"requested_at"`
-	FinishedAt    *time.Time     `json:"finished_at"`
+	Status        AnalysisStatus         `json:"status" enums:"queued,running,succeeded,failed"`
+	Attempts      int                    `json:"attempts"`
+	MaxAttempts   int                    `json:"max_attempts"`
+	Summary       *string                `json:"summary"`
+	Events        []AnalysisEvent        `json:"events"`
+	FailureReason *AnalysisFailureReason `json:"failure_reason" enums:"recording,provider,timeout"`
+	RequestedAt   time.Time              `json:"requested_at"`
+	FinishedAt    *time.Time             `json:"finished_at"`
 }
 
 // State is what the Recruiter's page reads: whether the feature is on, and the analysis if one was asked for.
-type State struct {
+type AnalysisState struct {
 	Available bool      `json:"available"`
 	Analysis  *Analysis `json:"analysis"`
 }
@@ -121,14 +121,14 @@ type State struct {
 type Stored struct {
 	ApplicationID uuid.UUID
 	InterviewID   uuid.UUID
-	Status        Status
+	Status        AnalysisStatus
 	RequestedBy   uuid.UUID
 	Attempts      int
 	OperationURL  string
 	Summary       *string
-	Events        []Event
+	Events        []AnalysisEvent
 	Usage         *Usage
-	FailureReason *FailureReason
+	FailureReason *AnalysisFailureReason
 	RequestedAt   time.Time
 	StartedAt     *time.Time
 	FinishedAt    *time.Time
@@ -138,7 +138,7 @@ type Stored struct {
 func (s Stored) View() Analysis {
 	events := s.Events
 	if events == nil {
-		events = []Event{}
+		events = []AnalysisEvent{}
 	}
 	return Analysis{
 		Status: s.Status, Attempts: s.Attempts, MaxAttempts: MaxAttempts, Summary: s.Summary, Events: events,

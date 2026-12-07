@@ -22,16 +22,16 @@ type videoAnalysisSpy struct {
 	err                    error
 }
 
-func (s *videoAnalysisSpy) Get(_ context.Context, userID uuid.UUID, role string, postingID, appID uuid.UUID) (domain.State, error) {
+func (s *videoAnalysisSpy) Get(_ context.Context, userID uuid.UUID, role string, postingID, appID uuid.UUID) (domain.AnalysisState, error) {
 	s.getCalls++
 	s.userID, s.role, s.postingID, s.app = userID, role, postingID, appID
-	return domain.State{Available: true}, s.err
+	return domain.AnalysisState{Available: true}, s.err
 }
 
 func (s *videoAnalysisSpy) Request(_ context.Context, userID uuid.UUID, role string, postingID, appID uuid.UUID) (domain.Analysis, error) {
 	s.requestCalls++
 	s.userID, s.role, s.postingID, s.app = userID, role, postingID, appID
-	return domain.Analysis{Status: domain.StatusQueued, Attempts: 1, MaxAttempts: domain.MaxAttempts, Events: []domain.Event{}}, s.err
+	return domain.Analysis{Status: domain.StatusQueued, Attempts: 1, MaxAttempts: domain.MaxAttempts, Events: []domain.AnalysisEvent{}}, s.err
 }
 
 func videoAnalysisRouter(user authdomain.User, service VideoAnalysisService) *gin.Engine {
@@ -57,7 +57,7 @@ func TestVideoAnalysisUsesSessionAndPathIDs(t *testing.T) {
 		t.Fatalf("get: code = %d, spy = %+v", w.Code, spy)
 	}
 	var got struct {
-		Data domain.State `json:"data"`
+		Data domain.AnalysisState `json:"data"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || !got.Data.Available {
 		t.Fatalf("get body: %s, err = %v", w.Body, err)

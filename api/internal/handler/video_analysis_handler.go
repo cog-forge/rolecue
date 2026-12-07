@@ -11,7 +11,7 @@ import (
 
 // VideoAnalysisService is the AI video analysis use case of a recruitment recording.
 type VideoAnalysisService interface {
-	Get(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.State, error)
+	Get(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.AnalysisState, error)
 	Request(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.Analysis, error)
 }
 
@@ -29,7 +29,7 @@ func NewVideoAnalysisHandler(service VideoAnalysisService) *VideoAnalysisHandler
 // @Security SessionCookie
 // @Param id path string true "Job Posting ID" format(uuid)
 // @Param applicationId path string true "Application ID" format(uuid)
-// @Success 200 {object} response.Envelope{data=domain.State}
+// @Success 200 {object} response.Envelope{data=domain.AnalysisState}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope

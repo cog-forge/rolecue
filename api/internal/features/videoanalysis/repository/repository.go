@@ -100,9 +100,9 @@ func (r *Repository) MarkRunning(ctx context.Context, applicationID uuid.UUID, o
 	return n > 0, nil
 }
 
-func (r *Repository) MarkSucceeded(ctx context.Context, applicationID uuid.UUID, summary string, events []domain.Event, usage domain.Usage) (bool, error) {
+func (r *Repository) MarkSucceeded(ctx context.Context, applicationID uuid.UUID, summary string, events []domain.AnalysisEvent, usage domain.Usage) (bool, error) {
 	if events == nil {
-		events = []domain.Event{}
+		events = []domain.AnalysisEvent{}
 	}
 	eventsJSON, err := json.Marshal(events)
 	if err != nil {
@@ -121,7 +121,7 @@ func (r *Repository) MarkSucceeded(ctx context.Context, applicationID uuid.UUID,
 	return n > 0, nil
 }
 
-func (r *Repository) MarkFailed(ctx context.Context, applicationID uuid.UUID, reason domain.FailureReason) (bool, error) {
+func (r *Repository) MarkFailed(ctx context.Context, applicationID uuid.UUID, reason domain.AnalysisFailureReason) (bool, error) {
 	text := string(reason)
 	n, err := r.queries.MarkVideoAnalysisFailed(ctx, MarkVideoAnalysisFailedParams{ApplicationID: applicationID, FailureReason: &text})
 	if err != nil {
@@ -144,7 +144,7 @@ func (r *Repository) RecordAccess(ctx context.Context, recruiterID, applicationI
 func toStored(applicationID, interviewID uuid.UUID, status string, requestedBy uuid.UUID, attempts int32, operationURL string,
 	summary *string, events, usage []byte, failure *string, requestedAt, startedAt, finishedAt pgtype.Timestamptz) (domain.Stored, error) {
 	stored := domain.Stored{
-		ApplicationID: applicationID, InterviewID: interviewID, Status: domain.Status(status), RequestedBy: requestedBy,
+		ApplicationID: applicationID, InterviewID: interviewID, Status: domain.AnalysisStatus(status), RequestedBy: requestedBy,
 		Attempts: int(attempts), OperationURL: operationURL, Summary: summary, RequestedAt: requestedAt.Time,
 	}
 	if len(events) > 0 {
@@ -160,7 +160,7 @@ func toStored(applicationID, interviewID uuid.UUID, status string, requestedBy u
 		stored.Usage = &u
 	}
 	if failure != nil {
-		reason := domain.FailureReason(*failure)
+		reason := domain.AnalysisFailureReason(*failure)
 		stored.FailureReason = &reason
 	}
 	if startedAt.Valid {

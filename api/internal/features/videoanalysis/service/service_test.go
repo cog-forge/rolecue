@@ -65,14 +65,14 @@ func (r *fakeRepo) MarkRunning(_ context.Context, _ uuid.UUID, operation string)
 	r.row.Status, r.row.OperationURL, r.row.StartedAt = domain.StatusRunning, operation, &started
 	return true, nil
 }
-func (r *fakeRepo) MarkSucceeded(_ context.Context, _ uuid.UUID, summary string, events []domain.Event, usage domain.Usage) (bool, error) {
+func (r *fakeRepo) MarkSucceeded(_ context.Context, _ uuid.UUID, summary string, events []domain.AnalysisEvent, usage domain.Usage) (bool, error) {
 	if r.row.Status != domain.StatusRunning {
 		return false, nil
 	}
 	r.row.Status, r.row.Summary, r.row.Events, r.row.Usage = domain.StatusSucceeded, &summary, events, &usage
 	return true, nil
 }
-func (r *fakeRepo) MarkFailed(_ context.Context, _ uuid.UUID, reason domain.FailureReason) (bool, error) {
+func (r *fakeRepo) MarkFailed(_ context.Context, _ uuid.UUID, reason domain.AnalysisFailureReason) (bool, error) {
 	if !r.row.Status.InFlight() {
 		return false, nil
 	}
@@ -163,7 +163,7 @@ func TestGetReportsAvailabilityAndNoAnalysis(t *testing.T) {
 }
 
 func TestGetAuditsOnlyAFinishedAnalysis(t *testing.T) {
-	for status, wantAudits := range map[domain.Status]int{
+	for status, wantAudits := range map[domain.AnalysisStatus]int{
 		domain.StatusQueued: 0, domain.StatusRunning: 0, domain.StatusFailed: 0, domain.StatusSucceeded: 1,
 	} {
 		summary := "s"
@@ -295,8 +295,8 @@ func TestProcessStartFailures(t *testing.T) {
 		rec        *fakeRecordings
 		startErr   error
 		age        time.Duration
-		wantStatus domain.Status
-		wantReason domain.FailureReason
+		wantStatus domain.AnalysisStatus
+		wantReason domain.AnalysisFailureReason
 		wantErr    bool
 		wantDone   int
 	}{
@@ -362,8 +362,8 @@ func TestProcessReadFailures(t *testing.T) {
 	cases := map[string]struct {
 		analyzer   *fakeAnalyzer
 		elapsed    time.Duration
-		wantStatus domain.Status
-		wantReason domain.FailureReason
+		wantStatus domain.AnalysisStatus
+		wantReason domain.AnalysisFailureReason
 		wantDone   int
 	}{
 		"still running":        {analyzer: &fakeAnalyzer{outcome: contentunderstanding.Outcome{State: contentunderstanding.Running}}, elapsed: time.Minute, wantStatus: domain.StatusRunning},

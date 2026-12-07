@@ -34,6 +34,13 @@ locals {
 }
 
 locals {
+  # The Recruiter's AI video analysis (api/docs/video-analysis.md). The analyzer ID and API version are the code's
+  # defaults; only the endpoint is environment-specific, and the key is a secret.
+  azure_cu_enabled = trimspace(var.azure_cu_endpoint) != ""
+  azure_cu_config  = local.azure_cu_enabled ? { AZURE_CU_ENDPOINT = var.azure_cu_endpoint } : {}
+}
+
+locals {
   app_config_api = {
     APP_ENVIRONMENT        = "production"
     APP_DEBUG              = "false"
@@ -184,7 +191,7 @@ locals {
   app_config_migrate = {}
 
   app_config = {
-    api      = merge(local.app_config_api, local.azure_foundry_config)
+    api      = merge(local.app_config_api, local.azure_foundry_config, local.azure_cu_config)
     auth     = local.app_config_auth
     frontend = local.app_config_frontend
     migrate  = local.app_config_migrate
@@ -225,7 +232,11 @@ locals {
   }
 
   app_secrets = {
-    api      = merge(local.app_secrets_api, local.azure_foundry_enabled ? { AZURE_FOUNDRY_API_KEY = "AZURE_FOUNDRY_API_KEY" } : {})
+    api = merge(
+      local.app_secrets_api,
+      local.azure_foundry_enabled ? { AZURE_FOUNDRY_API_KEY = "AZURE_FOUNDRY_API_KEY" } : {},
+      local.azure_cu_enabled ? { AZURE_CU_API_KEY = "AZURE_CU_API_KEY" } : {},
+    )
     auth     = local.app_secrets_auth
     frontend = {}
     migrate  = local.app_secrets_migrate

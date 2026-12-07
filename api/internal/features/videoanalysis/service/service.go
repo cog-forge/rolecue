@@ -55,8 +55,8 @@ type Repository interface {
 	Queue(ctx context.Context, applicationID, interviewID, requestedBy uuid.UUID) error
 	ListOpen(ctx context.Context, limit int32) ([]domain.Stored, error)
 	MarkRunning(ctx context.Context, applicationID uuid.UUID, operationURL string) (bool, error)
-	MarkSucceeded(ctx context.Context, applicationID uuid.UUID, summary string, events []domain.Event, usage domain.Usage) (bool, error)
-	MarkFailed(ctx context.Context, applicationID uuid.UUID, reason domain.FailureReason) (bool, error)
+	MarkSucceeded(ctx context.Context, applicationID uuid.UUID, summary string, events []domain.AnalysisEvent, usage domain.Usage) (bool, error)
+	MarkFailed(ctx context.Context, applicationID uuid.UUID, reason domain.AnalysisFailureReason) (bool, error)
 	// RecordAccess audits one Recruiter read of a finished analysis.
 	RecordAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
@@ -106,24 +106,24 @@ func New(repository Repository, recordings Recordings, analyzer Analyzer, settin
 
 // Get returns whether the analysis is available and the analysis already asked for. A finished analysis is
 // audited like a recording read: if the audit row cannot be written, nothing is returned.
-func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.State, error) {
+func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.AnalysisState, error) {
 	if role != recruiterRole {
-		return domain.State{}, apperror.New(apperror.CodeForbidden, "only recruiters can read a video analysis")
+		return domain.AnalysisState{}, apperror.New(apperror.CodeForbidden, "only recruiters can read a video analysis")
 	}
 	if _, err := s.repository.Target(ctx, recruiterID, postingID, applicationID); err != nil {
-		return domain.State{}, err
+		return domain.AnalysisState{}, err
 	}
-	state := domain.State{Available: s.analyzer != nil}
+	state := domain.AnalysisState{Available: s.analyzer != nil}
 	stored, err := s.repository.Get(ctx, applicationID)
 	if err != nil {
-		return domain.State{}, err
+		return domain.AnalysisState{}, err
 	}
 	if stored == nil {
 		return state, nil
 	}
 	if stored.Status == domain.StatusSucceeded {
 		if err := s.repository.RecordAccess(ctx, recruiterID, applicationID, stored.InterviewID); err != nil {
-			return domain.State{}, err
+			return domain.AnalysisState{}, err
 		}
 	}
 	view := stored.View()
@@ -281,7 +281,7 @@ func (s *Service) read(ctx context.Context, row domain.Stored, now time.Time) (b
 }
 
 // fail ends an analysis with a reason the UI can show. cause is logged and never stored.
-func (s *Service) fail(ctx context.Context, row domain.Stored, reason domain.FailureReason, cause error) (bool, error) {
+func (s *Service) fail(ctx context.Context, row domain.Stored, reason domain.AnalysisFailureReason, cause error) (bool, error) {
 	changed, err := s.repository.MarkFailed(ctx, row.ApplicationID, reason)
 	if err != nil {
 		return false, err
@@ -301,9 +301,9 @@ func (s *Service) fail(ctx context.Context, row domain.Stored, reason domain.Fai
 // control and invisible characters and capped, an unknown label becomes OTHER, a time that is negative, not a
 // number or past the video is dropped, an end before its start is dropped, an event with no description is
 // dropped, and the list is ordered by start time and capped.
-func Normalize(result contentunderstanding.Result) (string, []domain.Event) {
+func Normalize(result contentunderstanding.Result) (string, []domain.AnalysisEvent) {
 	summary := text(result.Summary, domain.MaxSummaryRunes)
-	events := make([]domain.Event, 0, len(result.Events))
+	events := make([]domain.AnalysisEvent, 0, len(result.Events))
 	for _, e := range result.Events {
 		description := text(e.Description, domain.MaxDescriptionRunes)
 		if utf8.RuneCountInString(description) == 0 {
@@ -313,7 +313,7 @@ func Normalize(result contentunderstanding.Result) (string, []domain.Event) {
 		if start != nil && end != nil && *end < *start {
 			end = nil
 		}
-		events = append(events, domain.Event{
+		events = append(events, domain.AnalysisEvent{
 			Type: domain.ParseEventType(text(e.Type, 64)), StartMs: start, EndMs: end,
 			Description: description, Evidence: text(e.Evidence, domain.MaxEvidenceRunes),
 		})
