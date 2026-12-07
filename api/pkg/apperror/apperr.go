@@ -158,6 +158,11 @@ const (
 	CodeFinalReviewLocked         Code = "FINAL_REVIEW_LOCKED"
 	CodeApplicationNotInterviewed Code = "APPLICATION_NOT_INTERVIEWED"
 	CodeRecordingNotFound         Code = "RECORDING_NOT_FOUND"
+	// Video analysis of a recruitment recording (Recruiter's request): the feature is off or its provider is
+	// unreachable, the interview has no recording to analyse, or the analysis already used its attempts.
+	CodeVideoAnalysisUnavailable Code = "VIDEO_ANALYSIS_UNAVAILABLE"
+	CodeVideoAnalysisNoRecording Code = "VIDEO_ANALYSIS_NO_RECORDING"
+	CodeVideoAnalysisAttempts    Code = "VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED"
 	CodeRecordingNotAllowed       Code = "RECORDING_NOT_ALLOWED"
 	CodeRecordingUploadLimit      Code = "RECORDING_UPLOAD_LIMIT"
 	CodeRecordingIntegrity        Code = "RECORDING_INTEGRITY"
