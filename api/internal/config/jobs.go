@@ -26,6 +26,9 @@ type JobsConfig struct {
 	// InterviewReminders emails a Candidate whose interview deadline is within Lead and who has not been
 	// reminded yet. The default of 6 hours is a design call (the deadline is 24 hours after the CV approval).
 	InterviewReminders InterviewRemindersJobConfig `mapstructure:"interview_reminders"`
+	// VideoAnalysis starts the queued video analyses and reads the running ones. It only has work when the
+	// analyzer is configured.
+	VideoAnalysis JobConfig `mapstructure:"video_analysis"`
 }
 
 // JobConfig is the switch and the interval of one job.
@@ -88,6 +91,8 @@ var jobEnv = map[string]string{
 	"jobs.interview_reminders.enabled":  "JOBS_INTERVIEW_REMINDERS_ENABLED",
 	"jobs.interview_reminders.interval": "JOBS_INTERVIEW_REMINDERS_INTERVAL",
 	"jobs.interview_reminders.lead":     "JOBS_INTERVIEW_REMINDERS_LEAD",
+	"jobs.video_analysis.enabled":       "JOBS_VIDEO_ANALYSIS_ENABLED",
+	"jobs.video_analysis.interval":      "JOBS_VIDEO_ANALYSIS_INTERVAL",
 }
 
 func setJobDefaults(v *viper.Viper) {
@@ -106,6 +111,8 @@ func setJobDefaults(v *viper.Viper) {
 	v.SetDefault("jobs.interview_reminders.enabled", true)
 	v.SetDefault("jobs.interview_reminders.interval", "10m")
 	v.SetDefault("jobs.interview_reminders.lead", "6h")
+	v.SetDefault("jobs.video_analysis.enabled", true)
+	v.SetDefault("jobs.video_analysis.interval", "10s")
 }
 
 func bindJobEnv(v *viper.Viper) error {
@@ -129,6 +136,7 @@ func (c JobsConfig) Validate() error {
 		"recording_retention": c.RecordingRetention.Interval,
 		"roadmap_catchup":     c.RoadmapCatchup.Interval,
 		"interview_reminders": c.InterviewReminders.Interval,
+		"video_analysis":      c.VideoAnalysis.Interval,
 	} {
 		if interval < MinJobInterval || interval > MaxJobInterval {
 			return fmt.Errorf("jobs.%s.interval must be between %s and %s", name, MinJobInterval, MaxJobInterval)

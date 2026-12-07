@@ -10,6 +10,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	roadmapservice "github.com/cog-forge/rolecue/api/internal/features/roadmap/service"
+	videoanalysisservice "github.com/cog-forge/rolecue/api/internal/features/videoanalysis/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
@@ -35,6 +36,7 @@ const (
 	jobTranscriptRetention = "interview.transcript_retention"
 	jobRoadmapCatchup      = "roadmap.catchup"
 	jobInterviewReminders  = "application.interview_reminders"
+	jobVideoAnalysis       = "videoanalysis.process"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -57,7 +59,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 
 // ProvideSystemJobs builds the System Handler's job runner (KAN-174) with every enabled job. main starts
 // it with the API and stops it on shutdown. With jobs.enabled off the runner has no job.
-func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, log *logger.Logger) (*jobs.Runner, error) {
+func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, log *logger.Logger) (*jobs.Runner, error) {
 	locker, err := jobs.NewPostgresLocker(pool)
 	if err != nil {
 		return nil, err
@@ -100,6 +102,11 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 			Run: countRun(jobInterviewReminders, "reminded", func(ctx context.Context, now time.Time) (int, error) {
 				return applications.SendInterviewReminders(ctx, now, settings.InterviewReminders.Lead)
 			}),
+		}},
+		// Starts the queued video analyses and reads the running ones; it does nothing while the analyzer is off.
+		{settings.VideoAnalysis.Enabled && cfg.AI.VideoAnalysis.Enabled(), jobs.Job{
+			Name: jobVideoAnalysis, Interval: settings.VideoAnalysis.Interval,
+			Run: countRun(jobVideoAnalysis, "finished", videoAnalysis.Process),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{

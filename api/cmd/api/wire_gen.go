@@ -300,15 +300,25 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	hiringAdviceHandler := provider.ProvideHiringAdviceHandler(service20)
-	service21, err := provider.ProvideBusinessSettingsService(repositoryRepository, cached)
+	repository23 := provider.ProvideVideoAnalysisRepository(pool)
+	analyzer := provider.ProvideVideoAnalyzer(config, logger)
+	service21, err := provider.ProvideVideoAnalysisService(repository23, recordingService, analyzer, config)
 	if err != nil {
 		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	adminBusinessSettingsHandler := provider.ProvideBusinessSettingsHandler(service21, cached)
-	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, adminBusinessSettingsHandler)
+	videoAnalysisHandler := provider.ProvideVideoAnalysisHandler(service21)
+	service22, err := provider.ProvideBusinessSettingsService(repositoryRepository, cached)
+	if err != nil {
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	adminBusinessSettingsHandler := provider.ProvideBusinessSettingsHandler(service22, cached)
+	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)
 	tracer, cleanup4, err := provider.ProvideTracer(config, logger)
 	if err != nil {
@@ -341,7 +351,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	runner, err := provider.ProvideSystemJobs(config, pool, service15, recordingUpkeep, catchUp, service11, logger)
+	runner, err := provider.ProvideSystemJobs(config, pool, service15, recordingUpkeep, catchUp, service11, service21, logger)
 	if err != nil {
 		cleanup4()
 		cleanup3()
