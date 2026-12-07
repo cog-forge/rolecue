@@ -72,6 +72,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /marketplace/my-listings":                                  {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"GET /marketplace/my-listings/:id":                              {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"GET /marketplace/my-listings/:id/preview":                      {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
+	"GET /marketplace/my-listings/:id/preview-source":               {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"GET /profile":                                                  {access: "session"},
 	"GET /profile/photos/:owner/:key":                               {access: "session", ownerScoped: true, fixture: "photo", ownerDenial: matrixConcealedOwner},
 	"GET /recruiter/applications":                                   {access: "recruiter", middlewareOnly: true},
@@ -150,6 +151,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"PUT /interview-setups/recruitment/:id":                         {access: "candidate", ownerScoped: true, fixture: "interview-eligible application", ownerDenial: matrixConcealedOwner},
 	"PUT /job-postings/:id/evaluation-weights":                      {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"PUT /marketplace/my-listings/:id":                              {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
+	"PUT /marketplace/my-listings/:id/preview":                      {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"PUT /role-profiles/:id":                                        {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
 }
 
