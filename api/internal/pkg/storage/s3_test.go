@@ -358,3 +358,56 @@ func TestDeleteObject(t *testing.T) {
 		})
 	}
 }
+
+func TestPutAtWritesTheGivenKeyAndReplacesIt(t *testing.T) {
+	var keys, bodies, types []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			t.Errorf("unexpected method %s", r.Method)
+		}
+		body, _ := io.ReadAll(r.Body)
+		keys = append(keys, strings.TrimPrefix(r.URL.Path, "/test-bucket/"))
+		bodies = append(bodies, string(body))
+		types = append(types, r.Header.Get("Content-Type"))
+	}))
+	defer server.Close()
+	store, err := New(testConfig(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const key = "previews/7f6c1c0e-2e6a-4d3e-9d3a-1f3f0c0b9a11.webp"
+	for _, content := range []string{"first", "second"} {
+		if err := store.PutAt(context.Background(), key, strings.NewReader(content), "image/webp"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(keys) != 2 || keys[0] != key || keys[1] != key || bodies[1] != "second" || types[0] != "image/webp" {
+		t.Fatalf("PutAt wrote keys %v bodies %v types %v", keys, bodies, types)
+	}
+}
+
+func TestPutAtRejectsBadInputWithoutCallingStorage(t *testing.T) {
+	called := false
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
+	defer server.Close()
+	store, err := New(testConfig(server.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]func() error{
+		"empty key":   func() error { return store.PutAt(context.Background(), " ", strings.NewReader("x"), "image/webp") },
+		"newline key": func() error { return store.PutAt(context.Background(), "a\nb", strings.NewReader("x"), "image/webp") },
+		"nil body":    func() error { return store.PutAt(context.Background(), "previews/a.webp", nil, "image/webp") },
+		"content type": func() error {
+			return store.PutAt(context.Background(), "previews/a.webp", strings.NewReader("x"), "webp")
+		},
+	}
+	for name, run := range cases {
+		if err := run(); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("%s: want ErrInvalidInput, got %v", name, err)
+		}
+	}
+	if called {
+		t.Fatal("invalid input reached storage")
+	}
+}

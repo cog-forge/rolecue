@@ -15,6 +15,15 @@ JOIN public.inventories inv ON inv.id = av.inventory_id
 JOIN public.avatar_assets a ON a.id = av.asset_id
 WHERE av.id = $1 AND inv.user_id = $2;
 
+-- name: GetSellerAvatarForAsset :one
+-- One avatar of the seller that carries the asset, the oldest first, so the browser can render a preview of it.
+SELECT av.id
+FROM public.avatars av
+JOIN public.inventories inv ON inv.id = av.inventory_id
+WHERE av.asset_id = $1 AND inv.user_id = $2
+ORDER BY av.created_at, av.id
+LIMIT 1;
+
 -- name: CreateListing :one
 INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins, rights_note)
 SELECT sqlc.arg(seller_id)::uuid, a.id, sqlc.arg(title), sqlc.narg(description), sqlc.arg(default_personality), sqlc.arg(price_coins), sqlc.arg(rights_note)

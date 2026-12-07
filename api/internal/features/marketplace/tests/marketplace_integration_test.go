@@ -7,6 +7,7 @@ package tests
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -627,4 +628,60 @@ func TestPreviewSigning(t *testing.T) {
 			t.Errorf("only previews/ keys may be signed, got %s", k)
 		}
 	}
+}
+
+// A fake writer stands in for the bucket; the service decides the key and checks the image.
+type previewBucket struct {
+	mu      sync.Mutex
+	objects map[string][]byte
+}
+
+func (b *previewBucket) PutAt(_ context.Context, key string, body io.ReadSeeker, _ string) error {
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.objects == nil {
+		b.objects = map[string][]byte{}
+	}
+	b.objects[key] = data
+	return nil
+}
+
+func TestSellerSavesAndHealsThePreviewOfTheirListing(t *testing.T) {
+	w := newWorld(t)
+	bucket := &previewBucket{}
+	w.svc.SetPreviewWriter(bucket)
+	seller, other := w.user("candidate"), w.user("recruiter")
+	avatar, asset := w.avatar(seller)
+	l := w.draft(seller, avatar, "Preview upload", 10)
+
+	src, err := w.svc.PreviewSourceAvatar(w.ctx, seller, l.ID)
+	if err != nil || src != avatar {
+		t.Fatalf("source avatar = %v, %v; want %v", src, err, avatar)
+	}
+	wantCode(t, func() error { _, err := w.svc.PreviewSourceAvatar(w.ctx, other, l.ID); return err }(), apperror.CodeMarketplaceListingNotFound)
+
+	image := append([]byte("RIFF\x1a\x00\x00\x00WEBPVP8 \x0e\x00\x00\x00"), make([]byte, 14)...)
+	if err := w.svc.SavePreview(w.ctx, seller, l.ID, image); err != nil {
+		t.Fatal(err)
+	}
+	if got := bucket.objects[domain.PreviewKey(asset)]; len(got) != len(image) {
+		t.Fatalf("stored %d bytes under %v", len(got), bucket.objects)
+	}
+	wantCode(t, w.svc.SavePreview(w.ctx, other, l.ID, image), apperror.CodeMarketplaceListingNotFound)
+	if len(bucket.objects) != 1 {
+		t.Fatalf("a refused save wrote: %v", bucket.objects)
+	}
+
+	// The seller still names an avatar after a bought copy appears, and the oldest one wins.
+	w.copyOf(seller, asset)
+	if src, err := w.svc.PreviewSourceAvatar(w.ctx, seller, l.ID); err != nil || src != avatar {
+		t.Fatalf("source avatar with a copy = %v, %v; want the original %v", src, err, avatar)
+	}
+	// Without any avatar of the model there is nothing to render from.
+	w.exec(`DELETE FROM public.avatars WHERE inventory_id IN (SELECT id FROM public.inventories WHERE user_id = $1)`, seller)
+	wantCode(t, func() error { _, err := w.svc.PreviewSourceAvatar(w.ctx, seller, l.ID); return err }(), apperror.CodeMarketplaceListingNotFound)
 }

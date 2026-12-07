@@ -93,6 +93,18 @@ type OwnedAvatarAsset struct {
 	Status    string
 }
 
+// SellerAvatarForAsset returns the id of one avatar the seller owns that carries the asset.
+func (r *Repository) SellerAvatarForAsset(ctx context.Context, seller, asset uuid.UUID) (uuid.UUID, bool, error) {
+	id, err := r.queries.GetSellerAvatarForAsset(ctx, GetSellerAvatarForAssetParams{AssetID: asset, UserID: seller})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, persistenceError(err)
+	}
+	return id, true, nil
+}
+
 func (r *Repository) OwnedAvatarAsset(ctx context.Context, avatar, owner uuid.UUID) (OwnedAvatarAsset, bool, error) {
 	row, err := r.queries.GetOwnedAvatarAsset(ctx, GetOwnedAvatarAssetParams{ID: avatar, UserID: owner})
 	if errors.Is(err, pgx.ErrNoRows) {

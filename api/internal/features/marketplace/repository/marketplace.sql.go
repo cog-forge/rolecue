@@ -374,6 +374,28 @@ func (q *Queries) GetPurchaseTransferByKey(ctx context.Context, arg GetPurchaseT
 	return i, err
 }
 
+const getSellerAvatarForAsset = `-- name: GetSellerAvatarForAsset :one
+SELECT av.id
+FROM public.avatars av
+JOIN public.inventories inv ON inv.id = av.inventory_id
+WHERE av.asset_id = $1 AND inv.user_id = $2
+ORDER BY av.created_at, av.id
+LIMIT 1
+`
+
+type GetSellerAvatarForAssetParams struct {
+	AssetID uuid.UUID
+	UserID  uuid.UUID
+}
+
+// One avatar of the seller that carries the asset, the oldest first, so the browser can render a preview of it.
+func (q *Queries) GetSellerAvatarForAsset(ctx context.Context, arg GetSellerAvatarForAssetParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getSellerAvatarForAsset, arg.AssetID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getUserEmail = `-- name: GetUserEmail :one
 SELECT email FROM public.users WHERE id = $1
 `

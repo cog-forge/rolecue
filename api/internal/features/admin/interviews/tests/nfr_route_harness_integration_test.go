@@ -69,6 +69,9 @@ func (matrixStore) Download(context.Context, string) (storage.Object, error) {
 	return storage.Object{Body: io.NopCloser(strings.NewReader(matrixPDF)), ContentType: "application/pdf", Size: int64(len(matrixPDF))}, nil
 }
 func (matrixStore) Delete(context.Context, string) error { return errMatrixProvider }
+func (matrixStore) PutAt(context.Context, string, io.ReadSeeker, string) error {
+	return errMatrixProvider
+}
 func (matrixStore) PresignGet(context.Context, string, time.Duration) (storage.SignedRequest, error) {
 	return storage.SignedRequest{URL: "https://storage.example.test/matrix-object", Method: "GET"}, nil
 }

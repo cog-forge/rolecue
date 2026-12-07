@@ -24,6 +24,8 @@ All routes use the session cookie. Responses use the usual envelope `{ "data": .
 | `GET /marketplace/listings/{id}/preview` | Candidate, Recruiter | 302 to the signed preview image (active listings only) |
 | `GET /marketplace/listings/{id}/preview-model` | Candidate, Recruiter | Reduced VRM as `model/gltf-binary` for an active listing with a ready avatar |
 | `GET /marketplace/my-listings/{id}/preview` | Candidate, Recruiter (owner) | Same, any status of my listing |
+| `PUT /marketplace/my-listings/{id}/preview` | Candidate, Recruiter (owner) | Save the preview image: raw `image/webp` body, at most 512 KB, 204 |
+| `GET /marketplace/my-listings/{id}/preview-source` | Candidate, Recruiter (owner) | `{avatar_id}` of one of my avatars with the listing's model, to render the preview from; 404 if I no longer have one |
 | `GET /admin/marketplace/listings/{id}/preview` | Admin | Same, any status |
 | `GET /admin/marketplace/listings?status&limit&offset` | Admin | Queue (default `status=pending`; `all` = no filter) |
 | `GET /admin/marketplace/listings/{id}` | Admin | Exact payload under review |
@@ -126,20 +128,19 @@ views point at their own preview routes). Use it directly as `<img src>`: the AP
 5 minutes, `Cache-Control: private, max-age=60`) of the key `previews/<asset_id>.webp`, which the server builds from a listing
 the caller may see (catalog: active and ready only, otherwise 404). The key is never taken from the client and the model
 file is never signed. The API does not check that the object exists, so the UI must show its default image when loading
-fails (`onError`). No pipeline writes these files yet; seed them for demo data.
+fails (`onError`). The seller's browser writes the file: it renders a portrait of the avatar (the same renderer as the
+avatar slots), puts it on the studio backdrop and sends it with `PUT /marketplace/my-listings/{id}/preview`. The API stores it at the key above after
+checking ownership, the `image/webp` type, the size (512 KB) and the WebP header; it does not decode the image. The listing
+form does this right after saving a draft, and My listings does it for a listing whose image fails to load, using
+`preview-source` to find an avatar to render from. Seed scripts still write demo previews directly.
 
 **Interactive preview.** The listing detail downloads the reduced VRM only on request. The API checks visibility,
 reads the source through private storage, and derives a preview with textures up to 512 pixels and a humanoid rig
 for gestures. Facial morph targets and authored animation tracks are omitted. Successful responses contain the
 derived file, with no URL or storage key for the source VRM. The image preview stays available if 3D loading fails.
 
-Proposed follow-up tickets for generating preview images (not built here):
-1. **Seller captures in the browser (preferred).** The listing form loads the seller's own avatar with the same VRM renderer
-   as the interview room, lets them pick 1..3 angles/poses, and uploads `.webp` through a new upload endpoint (presigned PUT,
-   size and dimension limits, webp magic-byte check). The preview becomes part of the reviewed payload: changing it
-   needs a new review, and the Admin sees it next to `rights_note`. No Blender or infrastructure change.
-2. Server render with the existing Blender converter after a successful conversion (best effort, failure falls back to the
-   default image, adds time to the conversion quota). Needs a check that headless rendering works where the API runs.
+Not built: a server-side render with the Blender converter. The seller can replace a preview with a misleading image of the
+same avatar; the Admin sees the preview on the review page and rejects such a listing.
 
 ## Privacy
 
