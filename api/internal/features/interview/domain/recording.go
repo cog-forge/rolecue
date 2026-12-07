@@ -102,17 +102,18 @@ func ValidConsentVersion(version string) bool {
 
 // Recruiter access actions written to the access audit (KAN-296).
 const (
-	AccessRecordingView  = "recording_view"
-	AccessTranscriptView = "transcript_view"
+	AccessRecordingView     = "recording_view"
+	AccessTranscriptView    = "transcript_view"
+	AccessVideoAnalysisView = "video_analysis_view"
 )
 
-// AccessAuditEntry is one successful Recruiter read of a recording or transcript.
+// AccessAuditEntry is one successful Recruiter read of a recording, a transcript or a video analysis.
 type AccessAuditEntry struct {
 	ID            uuid.UUID `json:"id"`
 	RecruiterID   uuid.UUID `json:"recruiter_id"`
 	ApplicationID uuid.UUID `json:"application_id"`
 	InterviewID   uuid.UUID `json:"interview_id"`
-	Action        string    `json:"action" enums:"recording_view,transcript_view"`
+	Action        string    `json:"action" enums:"recording_view,transcript_view,video_analysis_view"`
 	CreatedAt     time.Time `json:"created_at"`
 	// Display names for the ids above. Each is null once the account, application or posting no longer
 	// exists, because the audit keeps the ids after the data is erased.

@@ -295,6 +295,40 @@ func (s *RecordingService) Recording(ctx context.Context, recruiterID uuid.UUID,
 	}, nil
 }
 
+// AnalysisLink gives the video analyzer a read link to the recording of an Application's interview. It is the
+// System Handler's call, made after a Recruiter asked for the analysis, so nothing is audited here: the
+// Recruiter's own reads are. The same checks as a Recruiter's read apply (ready, the object still has the
+// ETag verified at completion, a known media type), but a recording that no longer matches is only refused:
+// marking it failed stays with the read that finds it. The link is never stored or logged.
+func (s *RecordingService) AnalysisLink(ctx context.Context, applicationID uuid.UUID, ttl time.Duration) (string, error) {
+	state, err := s.repository.GetApplicationRecording(ctx, applicationID)
+	if err != nil {
+		return "", err
+	}
+	if state.RecordStatus != domain.RecordReady || state.RecordPath == nil {
+		return "", domain.ErrRecordingNotFound
+	}
+	key := *state.RecordPath
+	info, err := s.store.Head(ctx, key)
+	if errors.Is(err, storage.ErrNotFound) {
+		return "", domain.ErrRecordingNotFound
+	}
+	if err != nil {
+		return "", apperror.Wrap(apperror.CodeInternal, "recording storage is unavailable", err)
+	}
+	if state.RecordETag != nil && *state.RecordETag != info.ETag {
+		return "", domain.ErrRecordingIntegrity
+	}
+	if !domain.ValidRecordingContentType(info.ContentType) {
+		return "", domain.ErrRecordingIntegrity
+	}
+	request, err := s.store.PresignGetWithOverrides(ctx, key, ttl, storage.GetOverrides{ContentType: info.ContentType})
+	if err != nil {
+		return "", apperror.Wrap(apperror.CodeInternal, "recording storage is unavailable", err)
+	}
+	return request.URL, nil
+}
+
 // refuseChangedRecording marks a ready recording failed because its object no longer matches what was
 // verified, then returns the refusal. The row is changed only if it still holds the same key.
 func (s *RecordingService) refuseChangedRecording(ctx context.Context, actorID uuid.UUID, state domain.RecordingState, key, reason string, cause error) (domain.RecruiterRecording, error) {
