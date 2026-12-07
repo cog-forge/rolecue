@@ -291,6 +291,49 @@ Known uncertainty: the borderline on-topic "statically linked Go binary for a sc
 above the threshold, so similar Go-tooling questions may sometimes be dropped and refilled. The threshold was not
 tuned. Packing blurs `clef-flash` (single requests separate better but took 1.7 s for ten).
 
+## Job posting input check: unusable requirement names (Clef, warning only)
+
+Finding (tester feedback #7): a posting whose skill was "ChiBao" produced a 30-question bank about "connection
+pooling in ChiBao applications". Requirement names were only trimmed, de-duplicated and capped, so one click on
+Generate (which can mean several model calls) spent tokens on garbage. Two tiers now run when a Recruiter saves
+a posting (create or edit), before anything is generated.
+
+**T1, hard block, no model.** `JOB_POSTING_INPUT_INVALID` (400) with `error.details {field, index, reason}`,
+never the text. A requirement name is refused when it has fewer than 2 characters (the languages C and R are
+allowed), no Unicode letter, one character repeated 4 or more times (spaces and case ignored), a URL, e-mail
+address or phone number (`textsafe.LooksLikeContact`), or an injection pattern (`textsafe.LooksLikeInjection`).
+The refinement note is refused when it looks like an injection (elsewhere such text is flagged and kept; here the
+Recruiter typed it into a prompt field). The rules run on the cleaned text, so invisible characters hide nothing.
+Postings carry no evidence text: `evidence_text` is only set by the Candidate JD flow, so there is nothing else
+to check on this path. The zod schema of the form repeats the cheap name rules; the server stays authoritative.
+
+**T2, warning only, Clef.** After the posting is saved, Clef is asked one `noul` per requirement name that is
+new in this save (create: every name; edit: names the posting did not have, compared case-insensitively):
+is it a real skill, technology, tool, framework, language, standard or professional domain that a job posting
+could ask for? The state holds `untrusted_posting` (title, seniority) and `untrusted_requirements` (ids `r1..`,
+cleaned names capped at 200 runes); each question's instructions are fixed text naming its id. A name below the
+threshold is returned in `data.input_warnings.unrecognized_requirements` of the create or edit response;
+nothing is stored and the save has already succeeded. It is a warning, not a block, because new or niche
+technologies (Bun, Zig) can be false positives.
+
+Bounds: all names of a save go in **one** request (at most **30** distinct names; later ones are not checked), so
+there is one overall time budget, the route timeout (default 3 s, at most 5 s), and no concurrency to bound. It
+runs after the save, so a refused or failed save never pays for it. **Fail-open:** provider `off`, missing
+`CLOUDFLARE_*` credentials (one startup warning), timeout, 429, 5xx, rejected credentials or invalid output give
+no warning and the save proceeds, with one `job posting input check skipped` warn log that holds a reason and a
+count. A run logs `job posting input check` with names, flagged, input tokens and duration; never text. **It is
+not charged to the daily LLM budget**, like the other Clef checks: Clef bills input tokens only (a few hundred
+for 30 names), the call is bounded by the cap above, and charging a Recruiter's save to the budget that guards
+generation would make a plausible save fail for the wrong reason.
+
+Settings: `AI_QUESTION_BANK_CHECK_POSTING_INPUT_PROVIDER` (default `clef`; `off` turns it off), `_MODEL` (default
+`clef`), `_THRESHOLD` (default 0.5), `_TIMEOUT` (default 3 s, at most 5 s). The model default is `clef` because the
+topic check found it more reliable than `clef-flash` on subtle cases (table above). The threshold and the model
+were **not** tuned for this question: no live run has been made yet (`TestLive...` tags spend Cloudflare quota and
+need approval first). A fixture for a hand check: plausible, none should be flagged: Go, PostgreSQL, React, Bun,
+Zig, Kubernetes, "distributed systems", "REST APIs"; garbage, all should be flagged: "ChiBao", "asdasd",
+"qwerty123", "abc def", "my cat".
+
 ## Transient failures, retries and the daily budget (KAN-382, KAN-383)
 
 The route above handles one call: it tries each provider once and falls back, and a 429 never sleeps. A call
