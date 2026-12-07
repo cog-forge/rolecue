@@ -119,3 +119,30 @@ func TestRedactKeepsTechnicalNumbers(t *testing.T) {
 		t.Fatalf("Redact() = %q, want the text unchanged", got)
 	}
 }
+
+func TestLooksLikeContact(t *testing.T) {
+	tests := map[string]bool{
+		"alice@example.com":     true,
+		"https://example.com/a": true,
+		"www.example.com":       true,
+		"github.com/someone":    true,
+		"+84 912 345 678":       true,
+		"0912345678":            true,
+		"call 090-123-4567 now": true,
+		"Go":                    false,
+		"C++":                   false,
+		"Node.js":               false,
+		"Socket.io":             false,
+		"ASP.NET Core":          false,
+		"ISO 27001":             false,
+		"192.168.0.1":           false,
+		"REST APIs":             false,
+		"distributed systems":   false,
+		"":                      false,
+	}
+	for in, want := range tests {
+		if got := LooksLikeContact(in); got != want {
+			t.Errorf("LooksLikeContact(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

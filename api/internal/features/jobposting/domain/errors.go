@@ -47,3 +47,37 @@ func CheckSalary(min, max *int32) error {
 	}
 	return nil
 }
+
+// Fields and reasons of an InputIssue.
+const (
+	FieldRequirements   = "requirements"
+	FieldRefinementNote = "refinement_note"
+
+	ReasonTooShort  = "too_short"
+	ReasonNoLetter  = "no_letter"
+	ReasonRepeated  = "repeated"
+	ReasonContact   = "contact"
+	ReasonInjection = "injection"
+)
+
+// InputIssue is the client-safe detail of JOB_POSTING_INPUT_INVALID: which free-text field was refused and
+// why, so the form can highlight it. For a requirement, Index is its position in the submitted list. Neither
+// the message nor the details echo the input, so a log line or a response never repeats refused text.
+type InputIssue struct {
+	Field  string `json:"field" enums:"requirements,refinement_note"`
+	Index  *int   `json:"index,omitempty"`
+	Reason string `json:"reason" enums:"too_short,no_letter,repeated,contact,injection"`
+}
+
+// InputInvalid builds the error for one refused field.
+func InputInvalid(issue InputIssue) error {
+	return apperror.New(apperror.CodeJobPostingInputInvalid, inputMessages[issue.Reason]).WithDetails(issue)
+}
+
+var inputMessages = map[string]string{
+	ReasonTooShort:  "a requirement name must have at least 2 characters",
+	ReasonNoLetter:  "a requirement name must contain at least one letter",
+	ReasonRepeated:  "a requirement name must not be one character repeated",
+	ReasonContact:   "a requirement name must not be a link, an e-mail address or a phone number",
+	ReasonInjection: "this text looks like an instruction to the AI, not a job requirement; rewrite it",
+}

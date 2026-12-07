@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -153,5 +154,39 @@ func assertResponse(t *testing.T, err error, status int, code apperror.Code, mes
 	}
 	if strings.Contains(recorder.Body.String(), "private") || strings.Contains(recorder.Body.String(), "database") {
 		t.Fatalf("internal cause leaked: %s", recorder.Body.String())
+	}
+}
+
+func TestJobPostingInputInvalidNamesTheField(t *testing.T) {
+	index := 2
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	response.Error(ctx, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: domain.ReasonNoLetter}))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", recorder.Code)
+	}
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Details struct {
+				Field  string `json:"field"`
+				Index  *int   `json:"index"`
+				Reason string `json:"reason"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	d := body.Error.Details
+	if body.Error.Code != "JOB_POSTING_INPUT_INVALID" || d.Field != "requirements" || d.Index == nil || *d.Index != 2 || d.Reason != "no_letter" {
+		t.Fatalf("body = %s", recorder.Body.String())
+	}
+	// The refinement note has no index.
+	recorder = httptest.NewRecorder()
+	ctx, _ = gin.CreateTestContext(recorder)
+	response.Error(ctx, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRefinementNote, Reason: domain.ReasonInjection}))
+	if strings.Contains(recorder.Body.String(), `"index"`) {
+		t.Fatalf("body = %s", recorder.Body.String())
 	}
 }

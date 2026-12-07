@@ -133,6 +133,28 @@ var (
 	ipv4Re  = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
 )
 
+// LooksLikeContact reports whether text holds an e-mail address, a URL or a phone number (9 to 15 digits, the
+// same rule Redact applies). Callers use it to refuse a short label, such as a skill name, that is really a
+// way to reach someone.
+func LooksLikeContact(text string) bool {
+	text = Clean(text)
+	if emailRe.MatchString(text) || urlRe.MatchString(text) {
+		return true
+	}
+	for _, match := range phoneRe.FindAllString(text, -1) {
+		digits := 0
+		for _, r := range match {
+			if r >= '0' && r <= '9' {
+				digits++
+			}
+		}
+		if digits >= 9 && digits <= 15 && !ipv4Re.MatchString(strings.TrimSpace(match)) {
+			return true
+		}
+	}
+	return false
+}
+
 // Redact replaces e-mail addresses, URLs, phone numbers and the given names with placeholders, so the text can
 // go to an LLM provider without identifying the person (KAN-298). names are the Candidate's own names; each
 // full name and each part of at least three letters is matched case-insensitively as a whole word. A digit run
