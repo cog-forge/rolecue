@@ -1,5 +1,4 @@
 "use client";
-import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
@@ -8,7 +7,7 @@ import { useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, RefreshCw } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -30,6 +29,7 @@ import type { RoleProfile } from "../schemas/role-profile-schema";
 import type { RoleReview } from "../schemas/role-review-schema";
 import { useRoleError } from "../lib/use-role-error";
 import { OriginalRoleDocument } from "./original-role-document";
+import { RoleAnalysisStatus } from "./role-analysis-status";
 import {
   RoleConfirmationProgress,
   type ConfirmationPhase,
@@ -129,33 +129,72 @@ export function RoleProfileDetail({ id }: { id: string }) {
   const reviewing = profile.status === "review";
   const analysis = profile.status === "draft" || profile.status === "analyzing";
   const running = profile.status === "analyzing";
+  const original = (
+    <div className="min-w-0 space-y-3">
+      <Accordion
+        type="single"
+        collapsible
+        className="rounded-2xl border bg-card px-3"
+      >
+        <AccordionItem value="original">
+          <AccordionTrigger className="min-h-12 items-center justify-start gap-2.5 px-2">
+            <FileText
+              className="size-4 shrink-0 text-rolecue-brand"
+              aria-hidden="true"
+            />
+            {t("originalTitle")}
+          </AccordionTrigger>
+          <AccordionContent className="px-2 pb-4">
+            <p className="max-h-96 overflow-auto leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+              {profile.rawText || t("originalMissing")}
+            </p>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+      <OriginalRoleDocument profile={profile} />
+    </div>
+  );
   // Keep the review mounted so a failed confirmation can restore the candidate’s edits.
   const details = (
     <section
       hidden={waitingForRoadmap}
-      className="mx-auto w-full max-w-6xl space-y-8"
+      className="mx-auto w-full max-w-6xl space-y-7"
     >
-      <header className="space-y-4">
-        <Link
-          href={routes.roleProfiles.root}
-          className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-        >
-          {t("back")}
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <RoleProfileStatus status={profile.status} />
-          <Button
-            variant="ghost"
-            className="h-auto min-h-11 py-2 whitespace-normal"
-            disabled={query.isFetching || busy}
-            onClick={() => {
-              review.reset();
-              prepare.reset();
-              void query.refetch();
-            }}
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Link
+            href={routes.roleProfiles.root}
+            className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <RefreshCw aria-hidden="true" /> {t("refresh")}
-          </Button>
+            <ArrowLeft
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
+            {t("back")}
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <RoleProfileStatus status={profile.status} />
+            <Button
+              variant="ghost"
+              className="h-auto min-h-11 min-w-11 rounded-xl px-3 py-2 whitespace-normal text-muted-foreground"
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              disabled={query.isFetching || busy}
+              onClick={() => {
+                review.reset();
+                prepare.reset();
+                void query.refetch();
+              }}
+            >
+              <RefreshCw
+                className={
+                  query.isFetching ? "motion-safe:animate-spin" : undefined
+                }
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">{t("refresh")}</span>
+            </Button>
+          </div>
         </div>
         <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           {t(
@@ -167,10 +206,10 @@ export function RoleProfileDetail({ id }: { id: string }) {
             `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
           )}
         </p>
-        <RoleProfileSteps
-          current={reviewing ? "review" : analysis ? "input" : "confirmed"}
-        />
       </header>
+      <RoleProfileSteps
+        current={reviewing ? "review" : analysis ? "input" : "confirmed"}
+      />
       {query.error && (
         <ErrorState
           variant="compact"
@@ -195,6 +234,7 @@ export function RoleProfileDetail({ id }: { id: string }) {
           key={profile.id}
           profile={profile}
           busy={busy}
+          source={original}
           onSave={(values) =>
             review.mutateAsync({
               kind: "save",
@@ -215,55 +255,33 @@ export function RoleProfileDetail({ id }: { id: string }) {
           }
         />
       ) : analysis ? (
-        <div className="space-y-5 rounded-2xl border bg-card p-6 sm:p-8">
-          {prepare.isPending ? (
-            <AiLoader stage="processing" title={t("analyzing")} />
+        <div className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
+          {prepare.isPending || running ? (
+            <RoleAnalysisStatus>{t("analyzing")}</RoleAnalysisStatus>
           ) : (
             <p role="status" className="text-sm text-muted-foreground">
-              {running
-                ? t("analyzing")
-                : prepare.isError
-                  ? t("analysisFailed")
-                  : t("ready")}
+              {prepare.isError ? t("analysisFailed") : t("ready")}
             </p>
           )}
           <Button
             disabled={busy}
-            className="h-auto min-h-11 py-2 whitespace-normal"
+            className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
             onClick={() => prepare.mutate()}
           >
-            {busy ? (
-              <LoaderCircle
-                className="motion-safe:animate-spin"
+            {running ? t("retryAnalysis") : t("analyze")}
+            {!busy && (
+              <ArrowRight
+                className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
                 aria-hidden="true"
               />
-            ) : (
-              <ArrowRight aria-hidden="true" />
             )}
-            {running ? t("retryAnalysis") : t("analyze")}
           </Button>
           <p className="text-xs text-muted-foreground">{t("retryHint")}</p>
         </div>
       ) : (
         <RoleReviewSummary profile={profile} />
       )}
-      <Accordion
-        type="single"
-        collapsible
-        className="rounded-xl border bg-card px-5"
-      >
-        <AccordionItem value="original">
-          <AccordionTrigger className="min-h-11 items-center">
-            {t("originalTitle")}
-          </AccordionTrigger>
-          <AccordionContent>
-            <p className="max-h-96 overflow-auto leading-relaxed whitespace-pre-wrap text-muted-foreground">
-              {profile.rawText || t("originalMissing")}
-            </p>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-      <OriginalRoleDocument profile={profile} />
+      {!reviewing && original}
     </section>
   );
   return (

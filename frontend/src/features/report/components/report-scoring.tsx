@@ -1,8 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CometCard } from "@/components/ui/comet-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { cn } from "@/lib/utils";
 import type {
   GradedQuestion,
   Report,
@@ -28,8 +31,15 @@ type Scored = Pick<
 >;
 
 /** Overall with its outcome and formula, then the session metrics with their weights. */
-export function ScoringSummary({ report }: { report: Scored }) {
+export function ScoringSummary({
+  report,
+  presentation = "standard",
+}: {
+  report: Scored & Partial<Pick<Report, "summary">>;
+  presentation?: "standard" | "candidate";
+}) {
   const t = useTranslations("candidate.report.scoring");
+  const reportT = useTranslations("candidate.report");
   const fmt = useFormatters();
   const { scoring } = report;
   if (!scoring) return null;
@@ -38,6 +48,116 @@ export function ScoringSummary({ report }: { report: Scored }) {
   const overall = report.overall_score;
   const formula = overallFormula(report, fmt.number);
   const missing = uncoveredMetrics(breakdown);
+  const candidate = presentation === "candidate";
+  const MetricsTitle = candidate ? "h2" : "h3";
+  const context = legacy ? (
+    <p className="text-sm leading-relaxed text-muted-foreground">
+      {t("legacy")}
+    </p>
+  ) : scoring.outcome === "partial" ? (
+    <p className="text-sm leading-relaxed text-muted-foreground">
+      {t("partial", {
+        graded: fmt.number(scoring.graded_questions),
+        assigned: fmt.number(scoring.assigned_questions),
+      })}
+    </p>
+  ) : null;
+  const calculation = formula && (
+    <div
+      className={cn(
+        "bg-muted/50 p-3 text-sm",
+        candidate ? "rounded-xl" : "rounded-lg",
+      )}
+    >
+      {!candidate && <p className="font-medium">{t("formulaTitle")}</p>}
+      <p className={cn("text-muted-foreground", !candidate && "mt-1")}>
+        {t("formulaRule")}
+      </p>
+      <p
+        className="mt-2 font-mono text-xs wrap-anywhere tabular-nums sm:text-sm"
+        data-testid="overall-formula"
+      >
+        {formula}
+      </p>
+    </div>
+  );
+  const gradingNote = !legacy && (
+    <p className="text-sm leading-relaxed text-muted-foreground">
+      {t("graded", {
+        graded: fmt.number(scoring.graded_questions),
+        assigned: fmt.number(scoring.assigned_questions),
+      })}{" "}
+      {t("questionTotalNote")}
+    </p>
+  );
+  const calibrationNote = (
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      {t("uncalibrated")}
+    </p>
+  );
+  const scoreContent = (
+    <div
+      className={cn(
+        "min-w-0 space-y-3",
+        candidate &&
+          "dark rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-7",
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <h2
+          id="scoring-title"
+          className={cn("text-lg font-semibold", candidate && "tracking-tight")}
+        >
+          {t("overall")}
+        </h2>
+        {scoring.outcome ? (
+          <Badge
+            variant={scoring.outcome === "withheld" ? "secondary" : "outline"}
+            data-testid="scoring-outcome"
+          >
+            {t(`outcome.${scoring.outcome}`)}
+          </Badge>
+        ) : null}
+      </div>
+      {overall !== null ? (
+        <p
+          className={cn(
+            "text-4xl font-semibold tabular-nums",
+            candidate && "wrap-anywhere text-white",
+          )}
+          data-testid="overall-score"
+        >
+          {t("outOf100", { score: formatScore(overall, fmt.number) })}
+        </p>
+      ) : (
+        <div
+          className={
+            candidate ? "space-y-1" : "rounded-lg border border-dashed p-4"
+          }
+        >
+          <p className="font-medium" data-testid="overall-withheld">
+            {t("withheld.title")}
+          </p>
+          {scoring.withheld_reason ? (
+            <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+              {t(`withheld.${scoring.withheld_reason}`, {
+                metrics: fmt.list(missing.map((metric) => metric.name)),
+              })}
+            </p>
+          ) : null}
+        </div>
+      )}
+      {!candidate && context}
+      {!candidate && calculation}
+    </div>
+  );
+  const score = candidate ? (
+    <CometCard rotateDepth={4} translateDepth={3} className="min-w-0">
+      {scoreContent}
+    </CometCard>
+  ) : (
+    scoreContent
+  );
 
   return (
     <section
@@ -45,98 +165,82 @@ export function ScoringSummary({ report }: { report: Scored }) {
       data-testid="scoring-summary"
       className="space-y-5"
     >
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="scoring-title" className="text-lg font-semibold">
-            {t("overall")}
-          </h2>
-          {scoring.outcome ? (
-            <Badge
-              variant={scoring.outcome === "withheld" ? "secondary" : "outline"}
-              data-testid="scoring-outcome"
-            >
-              {t(`outcome.${scoring.outcome}`)}
-            </Badge>
-          ) : null}
-        </div>
-        {overall !== null ? (
-          <p
-            className="text-4xl font-semibold tabular-nums"
-            data-testid="overall-score"
-          >
-            {t("outOf100", { score: formatScore(overall, fmt.number) })}
-          </p>
-        ) : (
-          <div className="rounded-lg border border-dashed p-4">
-            <p className="font-medium" data-testid="overall-withheld">
-              {t("withheld.title")}
+      {candidate && report.summary ? (
+        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
+          {score}
+          <div className="min-w-0 space-y-2 md:py-4">
+            <h2 className="text-lg font-semibold tracking-tight">
+              {reportT("summary")}
+            </h2>
+            <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
+              {report.summary}
             </p>
-            {scoring.withheld_reason ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t(`withheld.${scoring.withheld_reason}`, {
-                  metrics: fmt.list(missing.map((metric) => metric.name)),
-                })}
+          </div>
+        </div>
+      ) : (
+        score
+      )}
+      {candidate && context}
+      {(!candidate || breakdown.length > 0) && (
+        <div className="space-y-3">
+          <div>
+            <MetricsTitle
+              className={
+                candidate ? "font-semibold tracking-tight" : "font-medium"
+              }
+            >
+              {t("metrics")}
+            </MetricsTitle>
+            {!legacy && !candidate ? (
+              <p className="text-sm text-muted-foreground">
+                {t("metricsRule")}
               </p>
             ) : null}
           </div>
-        )}
-        {legacy ? (
-          <p className="text-sm text-muted-foreground">{t("legacy")}</p>
-        ) : (
-          <>
-            {scoring.outcome === "partial" ? (
-              <p className="text-sm text-muted-foreground">
-                {t("partial", {
-                  graded: fmt.number(scoring.graded_questions),
-                  assigned: fmt.number(scoring.assigned_questions),
-                })}
-              </p>
-            ) : null}
-            {formula ? (
-              <div className="rounded-lg bg-muted/50 p-3 text-sm">
-                <p className="font-medium">{t("formulaTitle")}</p>
-                <p className="mt-1 text-muted-foreground">{t("formulaRule")}</p>
-                <p
-                  className="mt-2 font-mono text-xs tabular-nums [overflow-wrap:anywhere] sm:text-sm"
-                  data-testid="overall-formula"
-                >
-                  {formula}
-                </p>
-              </div>
-            ) : null}
-          </>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <div>
-          <h3 className="font-medium">{t("metrics")}</h3>
-          {!legacy ? (
-            <p className="text-sm text-muted-foreground">{t("metricsRule")}</p>
-          ) : null}
+          <ul
+            role="list"
+            className={candidate ? "grid gap-3 sm:grid-cols-2" : "space-y-4"}
+            data-testid="metric-list"
+          >
+            {breakdown.map((metric) => (
+              <MetricRow
+                key={metric.metric_id}
+                metric={metric}
+                total={scoring.weight_total}
+                legacy={legacy}
+                candidate={candidate}
+              />
+            ))}
+          </ul>
         </div>
-        <ul className="space-y-4" data-testid="metric-list">
-          {breakdown.map((metric) => (
-            <MetricRow
-              key={metric.metric_id}
-              metric={metric}
-              total={scoring.weight_total}
-              legacy={legacy}
-            />
-          ))}
-        </ul>
-      </div>
+      )}
 
-      {!legacy ? (
-        <p className="text-sm text-muted-foreground">
-          {t("graded", {
-            graded: fmt.number(scoring.graded_questions),
-            assigned: fmt.number(scoring.assigned_questions),
-          })}{" "}
-          {t("questionTotalNote")}
-        </p>
-      ) : null}
-      <p className="text-xs text-muted-foreground">{t("uncalibrated")}</p>
+      {candidate ? (
+        <details className="group rounded-xl border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            {t(formula ? "formulaTitle" : "aboutScores")}
+            <ChevronDown
+              className="size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="space-y-3 border-t p-3">
+            {calculation}
+            {!legacy && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("metricsRule")}
+              </p>
+            )}
+            {gradingNote}
+            {calibrationNote}
+          </div>
+        </details>
+      ) : (
+        <>
+          {gradingNote}
+          {calibrationNote}
+        </>
+      )}
     </section>
   );
 }
@@ -145,16 +249,23 @@ function MetricRow({
   metric,
   total,
   legacy,
+  candidate,
 }: {
   metric: ReportMetric;
   total: number;
   legacy: boolean;
+  candidate: boolean;
 }) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
   const weight = metric.weight ?? 0;
   return (
-    <li className="space-y-2">
+    <li
+      className={cn(
+        "min-w-0 space-y-2",
+        candidate && "rounded-xl border bg-muted/20 p-3 sm:px-4",
+      )}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="font-medium [overflow-wrap:anywhere]">
           {metric.name}
@@ -180,7 +291,10 @@ function MetricRow({
           className="h-2 w-full overflow-hidden rounded-full bg-muted"
         >
           <div
-            className="h-full rounded-full bg-workspace-accent"
+            className={cn(
+              "h-full rounded-full",
+              candidate ? "bg-rolecue-brand" : "bg-workspace-accent",
+            )}
             style={{ width: `${metric.score}%` }}
           />
         </div>

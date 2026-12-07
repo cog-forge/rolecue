@@ -418,6 +418,7 @@
       "partial": "Dựa trên {graded}/{assigned} câu. Câu chưa trả lời hoặc không chấm được sẽ được bỏ qua, không tính là 0.",
       "legacy": "Buổi phỏng vấn này được chấm trước khi có chấm theo barem nên không có chi tiết từng tiêu chí.",
       "formulaTitle": "Cách tính điểm tổng",
+      "aboutScores": "Về điểm đánh giá",
       "formulaRule": "Trung bình có trọng số của điểm các tiêu chí đo: tổng (điểm × trọng số) chia cho tổng trọng số.",
       "metrics": "Điểm theo tiêu chí",
       "metricsRule": "Mỗi tiêu chí đo là trung bình, trên các câu được chấm có đánh giá nó, của số điểm đạt ở các tiêu chí con thuộc nó.",
@@ -974,7 +975,7 @@
         "confirmed": "Hồ sơ vị trí của bạn đã được xác nhận."
       },
       "description": {
-        "review": "Kết quả trích xuất của AI chỉ là điểm khởi đầu. Hãy xem lại, tinh chỉnh và lưu những gì quan trọng với bạn.",
+        "review": "Kiểm tra vị trí và các yêu cầu được trích xuất từ mô tả công việc.",
         "analysis": "Bản mô tả công việc gốc của bạn đã được lưu. Hãy trích xuất các yêu cầu kỹ thuật để bắt đầu xem lại.",
         "confirmed": "Các yêu cầu, cấp bậc và ghi chú tinh chỉnh bạn đã xem lại được lưu cho bước tiếp theo."
       },
@@ -997,19 +998,18 @@
     },
     "review": {
       "legend": "Xem lại hồ sơ vị trí",
-      "intro": "Chỉnh sửa vị trí và các yêu cầu ngay bên dưới. Những gì bạn xác nhận sẽ là bối cảnh vị trí được lưu cho buổi luyện tập của bạn.",
       "roleTitle": "Tên vị trí",
       "seniority": "Cấp bậc",
       "chooseLevel": "Chọn cấp bậc",
       "seniorityRequired": "Hãy chọn cấp bậc trước khi xác nhận.",
       "requirementsTitle": "Yêu cầu kỹ thuật",
-      "requirementsHelp": "Đặt mức thành thạo mà vị trí này đòi hỏi. Mở phần chi tiết để chỉnh phân loại hoặc mức ưu tiên. Loại dùng để nhóm một năng lực, một công nghệ cụ thể hoặc kiến thức lĩnh vực; danh mục mô tả kiểu kỹ năng kỹ thuật, chẳng hạn ngôn ngữ, framework, cơ sở dữ liệu hoặc công cụ.",
+      "requirementsHelp": "Chọn mức thành thạo cần thiết cho từng yêu cầu.",
       "addRequirement": "Thêm yêu cầu",
       "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
-      "noteHelp": "Thêm một trọng tâm hoặc điều cần loại trừ, ví dụ “Tập trung vào caching và xử lý đồng thời” hoặc “Loại trừ C#”. Ghi chú của bạn định hướng việc chuẩn bị phỏng vấn. Lưu hoặc xác nhận đều lưu ghi chú này cùng các chỉnh sửa hiện tại. Xác nhận sẽ lưu bản xem lại trước, rồi mới chuẩn bị nội dung phỏng vấn.",
+      "noteHelp": "Thêm chủ đề muốn tập trung hoặc bỏ qua, ví dụ “Tập trung vào bộ nhớ đệm” hoặc “Bỏ qua C#”.",
       "notePlaceholder": "Bạn muốn tập trung vào điều gì?",
       "noteCounter": "{count} / 2.000",
-      "confirmNote": "Xác nhận sẽ chuẩn bị và lưu nội dung phỏng vấn cho vị trí này.",
+      "confirmNote": "Xác nhận để chuẩn bị lộ trình luyện tập.",
       "status": {
         "saving": "Đang lưu bản xem lại của bạn…",
         "unsaved": "Bạn có thay đổi chưa lưu.",
@@ -1033,6 +1033,7 @@
       "category": "Danh mục kỹ năng",
       "categoryPlaceholder": "Chọn danh mục",
       "priority": "Mức ưu tiên",
+      "classificationHelp": "Loại phân biệt kỹ năng, công nghệ và kiến thức lĩnh vực. Danh mục kỹ năng có thể là ngôn ngữ, framework, cơ sở dữ liệu hoặc công cụ.",
       "savedTarget": "Mục tiêu đã lưu",
       "savedTargetHelp": "Vị trí này có một mục tiêu được lưu theo định dạng cũ. Mục tiêu giữ nguyên như đã viết cho đến khi bạn thay đổi."
     },
@@ -1873,9 +1874,7 @@
     }
   },
   "roadmap": {
-    "eyebrow": "KẾ HOẠCH LUYỆN TẬP",
     "heading": "Lộ trình luyện phỏng vấn",
-    "intro": "Biết mình đang ở đâu, chọn chủ đề và cải thiện qua từng phiên luyện tập.",
     "flaggedPracticePolicy": "Các phiên luyện tập bị gắn cờ vì nghi có tác động đến việc chấm điểm sẽ bị loại khỏi tiến độ lộ trình.",
     "backToProfile": "Về hồ sơ vị trí",
     "backToLibrary": "Xem hồ sơ vị trí",

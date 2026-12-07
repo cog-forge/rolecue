@@ -8,7 +8,7 @@ export interface AiLoaderProps {
   description?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
-  variant?: "panel" | "compact" | "plain";
+  variant?: "panel" | "compact" | "plain" | "inline";
   panelAnimation?: "orbit" | "morph";
   headingLevel?: 2 | 3;
 }
@@ -54,9 +54,37 @@ export function AiLoader({
   const morphShape = (
     <span
       aria-hidden="true"
-      className="size-11 rounded-[20%] bg-current motion-safe:animate-[ai-loader-morph_2.4s_ease-in-out_infinite]"
+      className={cn(
+        "rounded-[20%] bg-current motion-safe:animate-[ai-loader-morph_2.4s_ease-in-out_infinite]",
+        variant === "inline" ? "size-7" : "size-11",
+      )}
     />
   );
+  if (variant === "inline")
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn("flex items-start gap-4", className)}
+      >
+        <div
+          aria-hidden="true"
+          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-rolecue-brand/10 text-rolecue-brand sm:size-14"
+        >
+          {morphShape}
+        </div>
+        <div className="min-w-0 space-y-1">
+          <Title className="block text-lg leading-snug font-semibold tracking-tight">
+            {text}
+          </Title>
+          {description && (
+            <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+      </div>
+    );
   if (variant === "plain")
     return (
       <div

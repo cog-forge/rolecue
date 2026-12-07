@@ -176,8 +176,8 @@ describe("ReportOverview in Vietnamese", () => {
     expect(screen.getByText("Nhận xét:", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("Chưa ghi nhận câu trả lời.")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
-    ).toHaveLength(2);
+      screen.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
+    ).toHaveAttribute("href", "/history");
   });
 
   it("translates the not-finished notices and their action", async () => {

@@ -1,5 +1,4 @@
 "use client";
-import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
@@ -9,7 +8,15 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Check, FileText, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  ListChecks,
+  LockKeyhole,
+  ScanText,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,9 +39,16 @@ import {
 import type { RoleProfile } from "../schemas/role-profile-schema";
 import type { UploadTicket } from "../schemas/upload-schema";
 import { DocumentUploadPanel } from "./document-upload-panel";
+import { RoleAnalysisStatus } from "./role-analysis-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { useRoleError } from "../lib/use-role-error";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+
+const nextSteps = [
+  { key: "save", icon: LockKeyhole },
+  { key: "extract", icon: ScanText },
+  { key: "review", icon: ListChecks },
+] as const;
 
 export function RoleProfileEntry() {
   const t = useTranslations("candidate.roleProfiles");
@@ -151,12 +165,16 @@ export function RoleProfileEntry() {
   const busy = form.formState.isSubmitting || mutation.isPending;
   const currentPhase = phase ?? "analysis";
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-8 sm:space-y-10">
-      <header className="space-y-4">
+    <section className="mx-auto w-full max-w-6xl space-y-7">
+      <header className="space-y-3">
         <Link
-          className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           href={routes.roleProfiles.root}
         >
+          <ArrowLeft
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
           {t("entry.back")}
         </Link>
         <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -165,9 +183,9 @@ export function RoleProfileEntry() {
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           {t("entry.description")}
         </p>
-        <RoleProfileSteps current="input" />
       </header>
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <RoleProfileSteps current="input" />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
         <form
           onSubmit={(event) => {
             if (mode === "pdf") {
@@ -178,12 +196,9 @@ export function RoleProfileEntry() {
                 event,
               );
           }}
-          className="min-w-0 space-y-6"
+          className="min-w-0 rounded-3xl border bg-card shadow-xs"
         >
-          <fieldset
-            disabled={busy}
-            className="min-w-0 rounded-xl border bg-card p-5 sm:p-8"
-          >
+          <fieldset disabled={busy} className="min-w-0 p-4 sm:p-6">
             <SlidingTabs
               variant="pill"
               value={mode}
@@ -196,33 +211,33 @@ export function RoleProfileEntry() {
               }}
               aria-label={t("entry.sourceLabel")}
               className="gap-5"
-              listClassName="h-12! w-full sm:w-fit"
-              triggerClassName="min-h-11 px-5"
+              listClassName="h-auto! w-full items-stretch rounded-2xl bg-muted/70 p-1 sm:w-fit"
+              triggerClassName="h-auto min-h-11 min-w-0 rounded-xl px-2.5 whitespace-normal data-active:text-rolecue-brand motion-reduce:transition-none sm:flex-none sm:px-4 sm:whitespace-nowrap [&>span[aria-hidden=true]]:rounded-xl"
               tabs={[
                 {
                   value: "text",
-                  label: t("entry.textTab"),
+                  label: (
+                    <>
+                      <FileText aria-hidden="true" /> {t("entry.textTab")}
+                    </>
+                  ),
                   disabled: busy,
                   content: (
                     <>
                       <label
                         htmlFor="role-text"
-                        className="flex items-center gap-2 text-sm font-medium"
+                        className="text-sm font-semibold"
                       >
-                        <FileText
-                          className="size-4 text-workspace-accent"
-                          aria-hidden="true"
-                        />{" "}
                         {t("entry.textLabel")}
                       </label>
                       <Textarea
                         id="role-text"
                         {...form.register("rawText")}
-                        rows={12}
+                        rows={8}
                         aria-invalid={Boolean(form.formState.errors.rawText)}
                         aria-describedby="role-text-help role-text-error"
                         placeholder={t("entry.placeholder")}
-                        className="mt-4 min-h-64 resize-y bg-background leading-relaxed"
+                        className="mt-2 min-h-52 resize-y rounded-2xl bg-muted/30 px-4 py-3 leading-relaxed"
                       />
                       <div
                         id="role-text-help"
@@ -251,102 +266,94 @@ export function RoleProfileEntry() {
                 },
                 {
                   value: "pdf",
-                  label: t("entry.pdfTab"),
+                  label: (
+                    <>
+                      <Upload aria-hidden="true" /> {t("entry.pdfTab")}
+                    </>
+                  ),
                   disabled: busy,
                   content: (
-                    <>
-                      <DocumentUploadPanel
-                        file={file}
-                        disabled={busy}
-                        progress={progress}
-                        onChange={(next) => {
-                          setFile(next);
-                          pdfSubmission.current = null;
-                          mutation.reset();
-                          setDraftId(null);
-                        }}
-                      />
-                    </>
+                    <DocumentUploadPanel
+                      file={file}
+                      disabled={busy}
+                      progress={progress}
+                      onChange={(next) => {
+                        setFile(next);
+                        pdfSubmission.current = null;
+                        mutation.reset();
+                        setDraftId(null);
+                      }}
+                    />
                   ),
                 },
               ]}
             />
           </fieldset>
-          {busy && phase === "analysis" && (
-            <AiLoader
-              stage="processing"
-              variant="compact"
-              title={t("entry.phase.analysis.status")}
-            />
-          )}
-          {mutation.error && (
-            <ErrorState
-              variant="compact"
-              description={roleError(mutation.error)}
-            >
-              {draftId && (
-                <Link
-                  href={routes.roleProfiles.detail(draftId)}
-                  className="mt-2 inline-block font-medium underline underline-offset-4"
-                >
-                  {t("entry.draftLink")}
-                </Link>
-              )}
-            </ErrorState>
-          )}
-          <div className="flex flex-wrap items-center gap-4">
-            <Button
-              type="submit"
-              disabled={busy || (mode === "pdf" && !file)}
-              className="h-auto min-h-11 py-2 whitespace-normal"
-            >
-              {busy ? (
-                <LoaderCircle
-                  className="size-4 motion-safe:animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ArrowRight className="size-4" aria-hidden="true" />
-              )}
-              {busy
-                ? t(`entry.phase.${currentPhase}.action`)
-                : t("entry.submit")}
-            </Button>
-            {busy && mode === "pdf" && (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-auto min-h-11 py-2 whitespace-normal"
-                onClick={() => abort.current?.abort()}
+          <div className="grid gap-3 border-t p-4 sm:px-6 [&>[role=status]:empty]:absolute">
+            <RoleAnalysisStatus>
+              {busy ? t(`entry.phase.${currentPhase}.status`) : null}
+            </RoleAnalysisStatus>
+            {mutation.error && (
+              <ErrorState
+                variant="compact"
+                description={roleError(mutation.error)}
               >
-                {t("entry.cancel")}
-              </Button>
+                {draftId && (
+                  <Link
+                    href={routes.roleProfiles.detail(draftId)}
+                    className="mt-2 inline-block font-medium underline underline-offset-4"
+                  >
+                    {t("entry.draftLink")}
+                  </Link>
+                )}
+              </ErrorState>
             )}
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-xs text-muted-foreground"
-            >
-              {busy && phase === "analysis"
-                ? null
-                : busy
-                  ? t(`entry.phase.${currentPhase}.status`)
-                  : t("entry.private")}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />
+                {t("entry.private")}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+                {busy && mode === "pdf" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+                    onClick={() => abort.current?.abort()}
+                  >
+                    {t("entry.cancel")}
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  disabled={busy || (mode === "pdf" && !file)}
+                  className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+                >
+                  {busy
+                    ? t(`entry.phase.${currentPhase}.action`)
+                    : t("entry.submit")}
+                  {!busy && (
+                    <ArrowRight
+                      className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Button>
+              </div>
+            </div>
           </div>
         </form>
-        <aside className="border-l pl-5 lg:sticky lg:top-6">
-          <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+        <aside className="rounded-3xl bg-rolecue-brand/5 p-5 sm:p-6">
+          <h2 className="font-semibold tracking-tight">
             {t("entry.next.title")}
           </h2>
-          <ul className="mt-6 space-y-5 text-sm">
-            {(["save", "extract", "review"] as const).map((item) => (
-              <li key={item} className="flex gap-3">
-                <Check
-                  className="mt-0.5 size-4 shrink-0 text-workspace-accent"
-                  aria-hidden="true"
-                />
-                <span>{t(`entry.next.${item}`)}</span>
+          <ul className="mt-4 space-y-4 text-sm leading-relaxed text-muted-foreground">
+            {nextSteps.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex items-start gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-rolecue-brand/9 text-rolecue-brand">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span className="self-center">{t(`entry.next.${key}`)}</span>
               </li>
             ))}
           </ul>

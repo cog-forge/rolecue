@@ -418,6 +418,7 @@
       "partial": "Based on {graded} of {assigned} questions. Questions that were not answered or could not be graded are left out, never counted as zero.",
       "legacy": "This interview was scored before rubric grading, so there is no per-criterion detail.",
       "formulaTitle": "How the overall is calculated",
+      "aboutScores": "About these scores",
       "formulaRule": "Weighted average of the metric scores: sum of (metric score × weight) divided by the sum of the weights.",
       "metrics": "Metric scores",
       "metricsRule": "Each metric is the average, over the graded questions that assess it, of the points earned on its criteria.",
@@ -974,7 +975,7 @@
         "confirmed": "Your Role Profile is confirmed."
       },
       "description": {
-        "review": "AI extraction is a starting point. Review, refine, and save what matters to you.",
+        "review": "Check the role and the requirements extracted from your job description.",
         "analysis": "Your original job description is saved. Extract its technical requirements to begin your review.",
         "confirmed": "Your reviewed requirements, seniority and refinement note are saved for the next step."
       },
@@ -997,19 +998,18 @@
     },
     "review": {
       "legend": "Review Role Profile",
-      "intro": "Edit the role and requirements directly below. What you confirm is the role context saved for your practice.",
       "roleTitle": "Role title",
       "seniority": "Seniority",
       "chooseLevel": "Choose a level",
       "seniorityRequired": "Select a seniority level before confirming.",
       "requirementsTitle": "Technical requirements",
-      "requirementsHelp": "Set the proficiency this role calls for. Open details to adjust classification or priority. Kind groups an ability, a named technology, or domain knowledge; category describes the type of technical skill, such as a language, framework, database, or tool.",
+      "requirementsHelp": "Set the expected proficiency for each requirement.",
       "addRequirement": "Add requirement",
       "noteLabel": "Make the practice your own.",
-      "noteHelp": "Add a focus or exclusion, such as “Focus on caching and concurrency” or “Exclude C#”. Your note guides interview preparation. Saving or confirming saves this note and your current edits. Confirm saves the review first, then prepares interview content.",
+      "noteHelp": "Add topics to focus on or skip, such as “Focus on caching” or “Skip C#”.",
       "notePlaceholder": "What would you like to focus on?",
       "noteCounter": "{count} / 2,000",
-      "confirmNote": "Confirmation prepares and saves interview content for this role.",
+      "confirmNote": "Confirm to prepare your practice roadmap.",
       "status": {
         "saving": "Saving your review…",
         "unsaved": "You have unsaved changes.",
@@ -1033,6 +1033,7 @@
       "category": "Skill category",
       "categoryPlaceholder": "Select a category",
       "priority": "Priority",
+      "classificationHelp": "Kind distinguishes skills, technologies, and domain knowledge. A skill category can be a language, framework, database, or tool.",
       "savedTarget": "Saved target",
       "savedTargetHelp": "This role has a target saved in the earlier format. It stays as written until you change it."
     },
@@ -1873,9 +1874,7 @@
     }
   },
   "roadmap": {
-    "eyebrow": "YOUR PRACTICE PLAN",
     "heading": "Interview practice roadmap",
-    "intro": "See where you stand. Choose a topic and build evidence through practice.",
     "flaggedPracticePolicy": "Practice sessions flagged for possible interference with grading are excluded from roadmap progress.",
     "backToProfile": "Back to Role Profile",
     "backToLibrary": "Open Role Profiles",

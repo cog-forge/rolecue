@@ -324,7 +324,7 @@ describe("ReportOverview", () => {
     const second = screen
       .getByText("How do you test it?")
       .closest("li") as HTMLElement;
-    expect(within(second).getByText("2.")).toBeInTheDocument();
+    expect(within(second).getByText("2", { exact: true })).toBeInTheDocument();
     expect(within(second).queryByText("Follow-up")).not.toBeInTheDocument();
   });
 

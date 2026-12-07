@@ -1,17 +1,27 @@
 "use client";
 import { RotateButton } from "@/components/ui/rotate-button";
 import { CreateButton } from "@/components/ui/create-button";
-import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readApiError } from "@/lib/i18n/api-errors";
-import { ArrowLeft, ChartGantt, LoaderCircle, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ChartGantt,
+  LoaderCircle,
+  RefreshCw,
+  RotateCcw,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -99,53 +109,74 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
     !missing;
   return (
     <section className="mx-auto w-full max-w-6xl space-y-7 pb-8">
-      <Link
-        href={routes.roleProfiles.detail(profileId)}
-        className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("backToProfile")}
-      </Link>
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div className="space-y-3">
-          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <ChartGantt
-              className="size-4 text-rolecue-brand"
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Link
+            href={routes.roleProfiles.detail(profileId)}
+            className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
               aria-hidden="true"
             />
-            {profile.data?.title ?? t("eyebrow")}
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t("heading")}
-          </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            {t("intro")}
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <RotateButton
-            label={t("refresh")}
-            busy={query.isFetching}
-            disabled={running}
+            {t("backToProfile")}
+          </Link>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-auto min-h-11 min-w-11 rounded-xl px-3 py-2 text-muted-foreground"
+            aria-label={t("refresh")}
+            title={t("refresh")}
+            disabled={running || query.isFetching}
+            aria-busy={query.isFetching}
             onClick={() => {
               prepare.reset();
               void query.refetch();
             }}
-          />
-          {ready && !running && (
-            <ArrowButton
-              href={setupHref(routes.interviews.new.interviewer, {
-                roleProfileId: profileId,
-              })}
-              label={t("practiceGeneral")}
+          >
+            <RefreshCw
+              className={
+                query.isFetching ? "motion-safe:animate-spin" : undefined
+              }
+              aria-hidden="true"
             />
+            <span className="hidden sm:inline">{t("refresh")}</span>
+          </Button>
+        </div>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          {t("heading")}
+        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {profile.data?.title && (
+            <p className="flex min-w-0 flex-1 items-start gap-2 text-sm wrap-anywhere text-muted-foreground">
+              <ChartGantt
+                className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+                aria-hidden="true"
+              />
+              {profile.data.title}
+            </p>
+          )}
+          {ready && !running && (
+            <Button
+              asChild
+              variant="outline"
+              className="ms-auto h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+            >
+              <Link
+                href={setupHref(routes.interviews.new.interviewer, {
+                  roleProfileId: profileId,
+                })}
+              >
+                {t("practiceGeneral")}
+              </Link>
+            </Button>
           )}
         </div>
       </header>
       {query.isPending && !data ? (
         <div role="status" aria-busy="true" className="space-y-4">
-          <Skeleton className="h-32 rounded-xl" />
-          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-28 rounded-3xl" />
+          <Skeleton className="h-72 rounded-3xl" />
           <span className="sr-only">{t("loading")}</span>
         </div>
       ) : missing || denied ? (
@@ -167,7 +198,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           retryLabel={t("retry")}
         />
       ) : legacy ? (
-        <div className="space-y-4 rounded-xl border p-6">
+        <div className="space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold">{t("legacyTitle")}</h2>
           <p className="max-w-xl text-sm text-muted-foreground">
             {t("legacyDescription")}
@@ -189,12 +220,24 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             />
           )}
           {running ? (
-            <AiLoader
-              stage="generating"
-              variant="plain"
-              title={t("preparingTitle")}
-              description={t("preparingDescription")}
-            />
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-3 rounded-2xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4 sm:p-5"
+            >
+              <span
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-rolecue-brand/10 text-rolecue-brand"
+                aria-hidden="true"
+              >
+                <LoaderCircle className="size-5 motion-safe:animate-spin" />
+              </span>
+              <div className="space-y-1">
+                <h2 className="font-semibold">{t("preparingTitle")}</h2>
+                <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  {t("preparingDescription")}
+                </p>
+              </div>
+            </div>
           ) : !ready ? (
             query.generationTimedOut || data?.generation_status === "failed" ? (
               <ErrorState
@@ -240,7 +283,6 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             data && (
               <>
                 <RoadmapUpdateNotice roadmap={data} />
-                <RoadmapScoringNotice />
                 {data.items.length ? (
                   <>
                     <div className="grid gap-6 border-y py-6 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -288,20 +330,34 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     description={t("emptyDescription")}
                   />
                 )}
-                <div className="flex flex-wrap items-start justify-between gap-5">
-                  <div className="max-w-3xl space-y-2">
-                    <h2 className="text-sm font-semibold">{t("rulesTitle")}</h2>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {t("rules", {
-                        count: data.window_size,
-                        threshold: data.achieved_threshold,
-                      })}
-                    </p>
+                <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-5">
+                  <div className="min-w-0 space-y-3">
+                    <Accordion
+                      type="single"
+                      collapsible
+                      className="rounded-2xl border bg-card px-4"
+                    >
+                      <AccordionItem value="rules">
+                        <AccordionTrigger className="min-h-12 items-center px-1">
+                          {t("rulesTitle")}
+                        </AccordionTrigger>
+                        <AccordionContent className="space-y-2 px-1 pb-4 text-sm leading-relaxed text-muted-foreground">
+                          <p>
+                            {t("rules", {
+                              count: data.window_size,
+                              threshold: data.achieved_threshold,
+                            })}
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                    <RoadmapScoringNotice />
                   </div>
                   {!data.practice_started && !generationBlocked && (
                     <RotateButton
                       variant="ghost"
                       icon={RotateCcw}
+                      className="h-auto min-h-11 justify-self-start rounded-xl py-2 whitespace-normal"
                       label={t("regenerate")}
                       onClick={() => setConfirming(true)}
                     />

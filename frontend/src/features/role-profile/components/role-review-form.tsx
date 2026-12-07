@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, LoaderCircle, Plus, Save } from "lucide-react";
+import { ArrowRight, LoaderCircle, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,11 +27,13 @@ import { RequirementRow } from "./requirement-row";
 export function RoleReviewForm({
   profile,
   busy,
+  source,
   onSave,
   onConfirm,
 }: {
   profile: RoleProfile;
   busy: boolean;
+  source?: ReactNode;
   onSave: (review: RoleReview) => Promise<RoleProfile>;
   onConfirm: (review: RoleReview) => Promise<RoleProfile>;
 }) {
@@ -94,226 +96,239 @@ export function RoleReviewForm({
       onSubmit={(event) =>
         void form.handleSubmit((values) => submit(values, false))(event)
       }
-      className="space-y-7"
+      className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]"
     >
-      <div className="flex items-start gap-3 text-sm text-muted-foreground">
-        <Check
-          className="mt-0.5 size-4 shrink-0 text-workspace-accent"
-          aria-hidden="true"
-        />
-        <p>{t("review.intro")}</p>
-      </div>
-      <fieldset disabled={disabled} className="min-w-0 space-y-7">
-        <legend className="sr-only">{t("review.legend")}</legend>
-        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
-          <div className="space-y-2">
-            <label
-              htmlFor="role-title"
-              className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              {t("review.roleTitle")}
-            </label>
-            <Input
-              id="role-title"
-              className="h-11 bg-card"
-              {...form.register("title")}
-              aria-invalid={Boolean(form.formState.errors.title)}
-              aria-describedby="role-title-error"
-            />
-            <p id="role-title-error" className="text-xs text-destructive">
-              {form.formState.errors.title?.message}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <label
-              htmlFor="role-seniority"
-              className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              {t("review.seniority")}
-            </label>
-            <Controller
-              control={form.control}
-              name="seniorityLevel"
-              render={({ field }) => (
-                <Select
-                  value={field.value ?? "unspecified"}
-                  disabled={disabled}
-                  onValueChange={(value) =>
-                    field.onChange(value === "unspecified" ? null : value)
-                  }
-                >
-                  <SelectTrigger
-                    id="role-seniority"
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    className="w-full bg-card data-[size=default]:h-11"
-                    aria-invalid={Boolean(form.formState.errors.seniorityLevel)}
-                    aria-describedby="role-seniority-error"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper" align="start">
-                    <SelectItem value="unspecified">
-                      {t("review.chooseLevel")}
-                    </SelectItem>
-                    {(
-                      ["intern", "junior", "mid", "senior", "lead"] as const
-                    ).map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {seniorityLabel(labels, level)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <p
-              id="role-seniority-error"
-              role={form.formState.errors.seniorityLevel ? "alert" : undefined}
-              className="text-xs text-destructive"
-            >
-              {form.formState.errors.seniorityLevel?.message}
-            </p>
-          </div>
-        </div>
-        <section>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-tight">
-                {t("review.requirementsTitle")}{" "}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  {rows.fields.length}
-                </span>
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t("review.requirementsHelp")}
+      <div className="min-w-0 space-y-5">
+        <fieldset disabled={disabled} className="min-w-0 space-y-5">
+          <legend className="sr-only">{t("review.legend")}</legend>
+          <div className="grid gap-4 rounded-3xl border bg-card p-4 shadow-xs sm:grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] sm:p-5 md:grid-cols-[minmax(0,2fr)_minmax(9rem,1fr)]">
+            <div className="space-y-2">
+              <label htmlFor="role-title" className="text-sm font-semibold">
+                {t("review.roleTitle")}
+              </label>
+              <Input
+                id="role-title"
+                className="h-11 rounded-xl bg-muted/30 px-3 font-medium"
+                {...form.register("title")}
+                aria-invalid={Boolean(form.formState.errors.title)}
+                aria-describedby="role-title-error"
+              />
+              <p id="role-title-error" className="text-xs text-destructive">
+                {form.formState.errors.title?.message}
               </p>
             </div>
+            <div className="space-y-2">
+              <label htmlFor="role-seniority" className="text-sm font-semibold">
+                {t("review.seniority")}
+              </label>
+              <Controller
+                control={form.control}
+                name="seniorityLevel"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? "unspecified"}
+                    disabled={disabled}
+                    onValueChange={(value) =>
+                      field.onChange(value === "unspecified" ? null : value)
+                    }
+                  >
+                    <SelectTrigger
+                      id="role-seniority"
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      className="w-full rounded-xl bg-muted/30 px-3 data-[size=default]:h-11"
+                      aria-invalid={Boolean(
+                        form.formState.errors.seniorityLevel,
+                      )}
+                      aria-describedby="role-seniority-error"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper" align="start">
+                      <SelectItem value="unspecified">
+                        {t("review.chooseLevel")}
+                      </SelectItem>
+                      {(
+                        ["intern", "junior", "mid", "senior", "lead"] as const
+                      ).map((level) => (
+                        <SelectItem key={level} value={level}>
+                          {seniorityLabel(labels, level)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p
+                id="role-seniority-error"
+                role={
+                  form.formState.errors.seniorityLevel ? "alert" : undefined
+                }
+                className="text-xs text-destructive"
+              >
+                {form.formState.errors.seniorityLevel?.message}
+              </p>
+            </div>
+          </div>
+          <section className="@container/requirements rounded-3xl border bg-card shadow-xs">
+            <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+              <div className="min-w-0 flex-[1_1_15rem] space-y-1">
+                <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
+                  {t("review.requirementsTitle")}
+                  <span className="min-w-6 rounded-full bg-rolecue-brand/9 px-1.5 text-center text-xs leading-6 font-semibold text-rolecue-brand tabular-nums">
+                    {rows.fields.length}
+                  </span>
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {t("review.requirementsHelp")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-auto min-h-11 rounded-xl border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
+                disabled={rows.fields.length >= 200}
+                onClick={() =>
+                  rows.append({
+                    name: "",
+                    target: "Unspecified",
+                    kind: "skill",
+                    category: "other",
+                    type: null,
+                    evidenceText: null,
+                  })
+                }
+              >
+                <Plus className="size-4" aria-hidden="true" />{" "}
+                {t("review.addRequirement")}
+              </Button>
+            </div>
+            {rows.fields.map((field, index) => (
+              <RequirementRow
+                key={field.id}
+                form={form}
+                index={index}
+                disabled={disabled}
+                onRemove={() => rows.remove(index)}
+              />
+            ))}
+            {form.formState.errors.requirements?.root?.message && (
+              <p
+                role="alert"
+                className="px-4 pb-4 text-sm text-destructive sm:px-5"
+              >
+                {form.formState.errors.requirements.root.message}
+              </p>
+            )}
+            {form.formState.errors.requirements?.message && (
+              <p
+                role="alert"
+                className="px-4 pb-4 text-sm text-destructive sm:px-5"
+              >
+                {form.formState.errors.requirements.message}
+              </p>
+            )}
+          </section>
+          <div className="space-y-3 rounded-3xl border bg-card p-4 shadow-xs sm:p-5">
+            <label
+              htmlFor="refinement-note"
+              className="font-semibold tracking-tight"
+            >
+              {t("review.noteLabel")}
+            </label>
+            <p
+              id="refinement-help"
+              className="text-sm leading-relaxed text-muted-foreground"
+            >
+              {t("review.noteHelp")}
+            </p>
+            <Textarea
+              id="refinement-note"
+              {...form.register("refinementNote")}
+              rows={4}
+              className="min-h-24 rounded-xl bg-muted/30 px-3 py-2.5"
+              placeholder={t("review.notePlaceholder")}
+              aria-invalid={Boolean(form.formState.errors.refinementNote)}
+              aria-describedby="refinement-help refinement-error"
+            />
+            <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
+              <p id="refinement-error" className="text-destructive">
+                {form.formState.errors.refinementNote?.message}
+              </p>
+              <span>
+                {t("review.noteCounter", { count: String([...note].length) })}
+              </span>
+            </div>
+          </div>
+        </fieldset>
+        {submitError && (
+          <p
+            ref={submitErrorRef}
+            role="alert"
+            tabIndex={-1}
+            className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
+          >
+            {submitError}
+          </p>
+        )}
+      </div>
+      <div className="min-w-0 space-y-3 xl:sticky xl:top-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-4 shadow-sm xl:flex-col xl:items-stretch">
+          <div className="space-y-1">
+            <p
+              role="status"
+              className="flex items-center gap-2 text-sm font-medium"
+            >
+              <span
+                aria-hidden="true"
+                data-dirty={form.formState.isDirty}
+                className="size-2 shrink-0 rounded-full bg-muted-foreground/45 data-[dirty=true]:bg-rolecue-brand"
+              />
+              {saving
+                ? t("review.status.saving")
+                : form.formState.isDirty
+                  ? t("review.status.unsaved")
+                  : t("review.status.saved")}
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("review.confirmNote")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 xl:flex-col">
             <Button
               type="button"
-              variant="outline"
-              className="h-auto min-h-11 py-2 whitespace-normal"
-              disabled={rows.fields.length >= 200}
+              disabled={disabled}
+              className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
               onClick={() =>
-                rows.append({
-                  name: "",
-                  target: "Unspecified",
-                  kind: "skill",
-                  category: "other",
-                  type: null,
-                  evidenceText: null,
-                })
+                void form.handleSubmit((values) => submit(values, true))()
               }
             >
-              <Plus className="size-4" aria-hidden="true" />{" "}
-              {t("review.addRequirement")}
-            </Button>
-          </div>
-          {rows.fields.map((field, index) => (
-            <RequirementRow
-              key={field.id}
-              form={form}
-              index={index}
-              disabled={disabled}
-              onRemove={() => rows.remove(index)}
-            />
-          ))}
-          {form.formState.errors.requirements?.root?.message && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {form.formState.errors.requirements.root.message}
-            </p>
-          )}
-          {form.formState.errors.requirements?.message && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {form.formState.errors.requirements.message}
-            </p>
-          )}
-        </section>
-        <div className="space-y-3 rounded-xl border bg-card p-5 sm:p-6">
-          <label htmlFor="refinement-note" className="font-semibold">
-            {t("review.noteLabel")}
-          </label>
-          <p
-            id="refinement-help"
-            className="text-sm leading-relaxed text-muted-foreground"
-          >
-            {t("review.noteHelp")}
-          </p>
-          <Textarea
-            id="refinement-note"
-            {...form.register("refinementNote")}
-            rows={4}
-            placeholder={t("review.notePlaceholder")}
-            aria-invalid={Boolean(form.formState.errors.refinementNote)}
-            aria-describedby="refinement-help refinement-error"
-          />
-          <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-            <p id="refinement-error" className="text-destructive">
-              {form.formState.errors.refinementNote?.message}
-            </p>
-            <span>
-              {t("review.noteCounter", { count: String([...note].length) })}
-            </span>
-          </div>
-        </div>
-      </fieldset>
-      {submitError && (
-        <p
-          ref={submitErrorRef}
-          role="alert"
-          tabIndex={-1}
-          className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
-        >
-          {submitError}
-        </p>
-      )}
-      <footer className="flex flex-wrap items-center justify-between gap-5 border-t pt-6">
-        <div className="max-w-md space-y-1">
-          <p className="text-sm text-muted-foreground">
-            {t("review.confirmNote")}
-          </p>
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-xs text-muted-foreground"
-          >
-            {saving
-              ? t("review.status.saving")
-              : form.formState.isDirty
-                ? t("review.status.unsaved")
-                : t("review.status.saved")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={disabled}
-            className="h-auto min-h-11 py-2 whitespace-normal"
-          >
-            {saving ? (
-              <LoaderCircle
-                className="size-4 motion-safe:animate-spin"
+              {t("review.confirm")}
+              <ArrowRight
+                className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
                 aria-hidden="true"
               />
-            ) : (
-              <Save className="size-4" aria-hidden="true" />
-            )}
-            {saving ? t("review.saveBusy") : t("review.save")}
-          </Button>
-          <Button
-            type="button"
-            disabled={disabled}
-            className="h-auto min-h-11 py-2 whitespace-normal"
-            onClick={() =>
-              void form.handleSubmit((values) => submit(values, true))()
-            }
-          >
-            <ArrowRight className="size-4" aria-hidden="true" />
-            {t("review.confirm")}
-          </Button>
+            </Button>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={disabled}
+              className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
+            >
+              {saving ? (
+                <LoaderCircle
+                  className="size-4 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Save className="size-4" aria-hidden="true" />
+              )}
+              {saving ? t("review.saveBusy") : t("review.save")}
+            </Button>
+          </div>
         </div>
-      </footer>
+        {source}
+      </div>
     </form>
   );
 }

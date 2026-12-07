@@ -29,22 +29,22 @@ export function OriginalRoleDocument({ profile }: { profile: RoleProfile }) {
   });
   if (!profile.hasOriginalDocument) return null;
   return (
-    <div className="rounded-xl border bg-card p-5">
+    <div className="rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <FileText
-            className="mt-1 size-5 shrink-0 text-muted-foreground"
+            className="mt-1 size-4 shrink-0 text-rolecue-brand"
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{t("label")}</p>
-            <p className="mt-1 text-sm font-medium">{t("private")}</p>
+            <p className="text-sm font-semibold">{t("label")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("private")}</p>
           </div>
         </div>
         <Button
           type="button"
           variant="outline"
-          className="h-auto min-h-11 py-2 whitespace-normal"
+          className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
           disabled={open.isPending}
           onClick={() => {
             const tab = window.open("about:blank", "_blank");

@@ -34,7 +34,7 @@ export function RequirementDetails({
     name: `requirements.${index}.kind`,
   });
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 @lg/requirements:grid-cols-3">
       <div className="space-y-2">
         <label
           htmlFor={`${prefix}-kind`}
@@ -64,7 +64,7 @@ export function RequirementDetails({
                 id={`${prefix}-kind`}
                 ref={field.ref}
                 onBlur={field.onBlur}
-                className="w-full data-[size=default]:h-11"
+                className="w-full rounded-xl bg-card data-[size=default]:h-11"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -102,7 +102,7 @@ export function RequirementDetails({
                   id={`${prefix}-category`}
                   ref={field.ref}
                   onBlur={field.onBlur}
-                  className="w-full data-[size=default]:h-11"
+                  className="w-full rounded-xl bg-card data-[size=default]:h-11"
                   aria-invalid={Boolean(error?.category)}
                 >
                   <SelectValue placeholder={t("categoryPlaceholder")} />
@@ -141,7 +141,7 @@ export function RequirementDetails({
                 id={`${prefix}-type`}
                 ref={field.ref}
                 onBlur={field.onBlur}
-                className="w-full data-[size=default]:h-11"
+                className="w-full rounded-xl bg-card data-[size=default]:h-11"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -158,8 +158,11 @@ export function RequirementDetails({
           )}
         />
       </div>
+      <p className="col-span-full text-xs leading-relaxed text-muted-foreground">
+        {t("classificationHelp")}
+      </p>
       {customTarget && (
-        <div className="space-y-2 sm:col-span-2 xl:col-span-3">
+        <div className="col-span-full space-y-2">
           <label
             htmlFor={`${prefix}-saved-target`}
             className="text-xs text-muted-foreground"
@@ -169,7 +172,7 @@ export function RequirementDetails({
           <Input
             id={`${prefix}-saved-target`}
             {...form.register(`requirements.${index}.target`)}
-            className="h-11"
+            className="h-11 rounded-xl bg-card"
             aria-invalid={Boolean(error?.target)}
           />
           <p className="text-xs text-muted-foreground">

@@ -1,12 +1,18 @@
 "use client";
 
-import { ArrowButton } from "@/components/ui/arrow-button";
+import Link from "next/link";
 import { CometCard } from "@/components/ui/comet-card";
 import { CreateButton } from "@/components/ui/create-button";
 import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, ChartGantt, CircleCheck, Play } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChartGantt,
+  CircleCheck,
+  Play,
+} from "lucide-react";
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -134,6 +140,7 @@ export function RoadmapOverview() {
           variant="outline"
           href={routes.roleProfiles.new}
           label={t("createProfile")}
+          className="min-h-11 rounded-xl border-rolecue-brand/30 bg-rolecue-brand/8 text-sm font-semibold text-rolecue-brand hover:border-rolecue-brand/50 hover:bg-rolecue-brand/14 hover:text-rolecue-brand dark:border-rolecue-brand/30 dark:bg-rolecue-brand/8 dark:hover:bg-rolecue-brand/14"
         />
       </header>
       {profiles.isPending ? (
@@ -158,7 +165,7 @@ export function RoadmapOverview() {
           <CreateButton
             href={routes.roleProfiles.new}
             label={t("createProfile")}
-            className="mt-4"
+            className="mt-4 min-h-11 rounded-xl text-sm font-semibold"
           />
         </EmptyState>
       ) : (
@@ -256,7 +263,7 @@ export function RoadmapOverview() {
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="min-h-11"
+                      className="min-h-11 rounded-xl"
                       disabled={offset === 0}
                       onClick={() =>
                         setOffset(Math.max(0, offset - ROLE_PROFILES_PAGE_SIZE))
@@ -266,7 +273,7 @@ export function RoadmapOverview() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-11"
+                      className="min-h-11 rounded-xl"
                       disabled={offset + ROLE_PROFILES_PAGE_SIZE >= total}
                       onClick={() =>
                         setOffset(offset + ROLE_PROFILES_PAGE_SIZE)
@@ -297,6 +304,12 @@ function PracticeSuggestion({
   const generalHref = setupHref(routes.interviews.new.interviewer, {
     roleProfileId: profile.id,
   });
+  const practiceHref = topic
+    ? setupHref(routes.interviews.new.interviewer, {
+        roleProfileId: profile.id,
+        focusItemId: topic.id,
+      })
+    : generalHref;
   return (
     <CometCard rotateDepth={4} translateDepth={3}>
       <div className="dark space-y-5 rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-7">
@@ -343,27 +356,38 @@ function PracticeSuggestion({
         ) : (
           <p className="text-sm text-muted-foreground">{t("completedHint")}</p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            asChild
+            className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+          >
+            <Link href={practiceHref}>
+              {topicT(topic ? "practiceTopic" : "practiceGeneral")}
+              <ArrowRight
+                className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </Button>
           {topic && (
-            <ArrowButton
-              href={setupHref(routes.interviews.new.interviewer, {
-                roleProfileId: profile.id,
-                focusItemId: topic.id,
-              })}
-              label={topicT("practiceTopic")}
-            />
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal dark:border-white/35 dark:bg-white/8 dark:hover:bg-white/14"
+            >
+              <Link href={generalHref}>{topicT("practiceGeneral")}</Link>
+            </Button>
           )}
-          <ArrowButton
-            variant={topic ? "outline" : "default"}
-            href={generalHref}
-            label={topicT("practiceGeneral")}
-          />
-          <ArrowButton
-            variant="ghost"
-            arrow={ArrowUpRight}
-            href={routes.roleProfiles.roadmap(profile.id)}
-            label={t("viewRoadmap")}
-          />
+          <Button
+            asChild
+            variant="link"
+            className="h-auto min-h-11 gap-2 rounded-xl px-3 py-2 whitespace-normal text-rolecue-brand"
+          >
+            <Link href={routes.roleProfiles.roadmap(profile.id)}>
+              {t("viewRoadmap")}
+              <ArrowUpRight aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
         <RoadmapUpdateNotice roadmap={roadmap} />
       </div>

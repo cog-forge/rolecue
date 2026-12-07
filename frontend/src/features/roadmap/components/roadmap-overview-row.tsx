@@ -192,7 +192,7 @@ export function RoadmapOverviewRow({
               <Button
                 asChild
                 variant="outline"
-                className="h-auto min-h-11 justify-self-start whitespace-normal py-2"
+                className="h-auto min-h-11 rounded-xl border-rolecue-brand/30 bg-rolecue-brand/8 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/50 hover:bg-rolecue-brand/14 hover:text-rolecue-brand dark:border-rolecue-brand/30 dark:bg-rolecue-brand/8 dark:hover:bg-rolecue-brand/14"
               >
                 <Link
                   href={
@@ -214,7 +214,7 @@ export function RoadmapOverviewRow({
                   ref={trigger}
                   showIndicator={false}
                   aria-label={t("preview.toggle", { title: profile.title })}
-                  className="min-h-11 items-center gap-2 px-3 hover:bg-muted/60 hover:no-underline"
+                  className="min-h-11 items-center gap-2 rounded-xl border-border bg-muted/35 px-3 py-2 hover:bg-muted hover:no-underline aria-expanded:bg-muted"
                 >
                   <span>{t("preview.action")}</span>
                   <ChevronDown

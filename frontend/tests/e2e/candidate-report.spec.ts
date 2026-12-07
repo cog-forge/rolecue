@@ -214,6 +214,10 @@ test("a completed practice report shows the score, the breakdown and each questi
   ).toBeVisible();
   await expect(page.getByTestId("overall-score")).toHaveText("72.00 / 100");
   await expect(page.getByTestId("scoring-outcome")).toHaveText("Partial");
+  await expect(page.getByTestId("overall-formula")).toBeHidden();
+  await page
+    .getByText("How the overall is calculated", { exact: true })
+    .click();
   await expect(page.getByTestId("overall-formula")).toHaveText(
     "(80.00 × 60 + 60.00 × 40) ÷ 100 = 72.00",
   );
@@ -278,9 +282,12 @@ test("a pending practice report says it is being evaluated and Check again shows
   });
   await page.goto(`/reports/${practicePending}`);
 
-  await expect(
-    page.getByRole("heading", { name: "Your interview is being evaluated" }),
-  ).toBeVisible();
+  const pendingHeading = page.getByRole("heading", {
+    name: "Your interview is being evaluated",
+  });
+  await expect(pendingHeading).toBeVisible();
+  const loader = page.getByRole("status").filter({ has: pendingHeading });
+  await expect(loader).toHaveCSS("background-image", "none");
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
   ).toHaveCount(0);
@@ -466,6 +473,7 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   ).toBeVisible();
   await expect(page.getByTestId("overall-score")).toHaveText("72,00 / 100");
   await expect(page.getByTestId("scoring-outcome")).toHaveText("Một phần");
+  await page.getByText("Cách tính điểm tổng", { exact: true }).click();
   await expect(page.getByText(/Điểm từng câu chỉ để tham khảo/)).toBeVisible();
   await expect(
     page.getByText("Clear answers with one gap in system design."),
@@ -473,7 +481,7 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   await expect(page.getByText("Good root-cause analysis.")).toBeVisible();
   await expect(page.getByText("Chưa ghi nhận câu trả lời.")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }).first(),
+    page.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
   ).toBeVisible();
 });
 
