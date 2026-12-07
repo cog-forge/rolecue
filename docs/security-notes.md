@@ -352,13 +352,19 @@ IP bucket becomes one global bucket, so check that before production.
 `llm_usage` table (migration 000027) with one atomic upsert that refuses to pass the limit.
 `LLM_USER_DAILY_CALL_BUDGET` (`llm.user_daily_call_budget`, default 200, 0 = unlimited). Over it:
 `429 LLM_BUDGET_EXCEEDED`. It is charged once per request on the routes above, once per live
-follow-up decision, and once per interview session when it starts (practice and recruitment, before any
-coin or slot is taken; a start that creates nothing, such as a retry or a resume, gives the call back).
-When the daily budget is exhausted, a start replay can still return its existing owned session without
+follow-up decision, and once per practice session when it starts (before any coin is taken; a start that
+creates nothing, such as a retry or a resume, gives the call back).
+**A recruitment session is never charged.** The recruiter's posting paid for it, so a candidate who spent the
+day's budget on practice is not locked out of it, and its follow-ups are never skipped for lack of budget. The
+test is `chargesUserBudget(type)` in `interview/service/service.go`: every type except `recruitment` is charged,
+so a session type added later is charged until someone decides otherwise. A recruitment session's
+cost is bounded by its own limits instead: the posting's question count, the follow-up limit per question and the
+three evaluation attempts. Its AI spend is not counted anywhere per recruiter or posting.
+When the daily budget is exhausted, a practice start replay can still return its existing owned session without
 reserving another call; it cannot create a new session or charge coins.
-The session is then always scored, whether it ends over HTTP, the live socket or the abandoned-session
+A practice session is then always scored, whether it ends over HTTP, the live socket or the abandoned-session
 job; only a retried evaluation takes another call, and when none is left the retry is refused without
-using up one of its three attempts. Follow-up decisions (a spent budget skips the follow-up; it never fails the interview). A request
+using up one of its three attempts. Follow-up decisions in a practice session (a spent budget skips the follow-up; it never fails the interview). A request
 that fails validation after the charge still counted. Logs and the table hold counts only.
 `LLM_MAX_OUTPUT_TOKENS` (default 4096) reaches every provider path: Gemini `MaxTokens`, Groq
 `max_completion_tokens`, task fallbacks and the legacy route all build their model from

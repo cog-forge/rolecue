@@ -90,7 +90,7 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	if pending == nil {
 		return delivery, nil
 	}
-	if s.llmBudget != nil {
+	if s.llmBudget != nil && chargesUserBudget(delivery.Type) {
 		if err := s.llmBudget.Consume(ctx, candidateID); err != nil {
 			// Counts only: no answer, prompt or user text is logged.
 			logger.FromContext(ctx).Warn("interview follow-up skipped",
