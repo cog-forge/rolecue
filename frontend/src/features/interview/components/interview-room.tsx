@@ -42,6 +42,7 @@ import { InterviewerAvatar } from "./interviewer-avatar";
 import { RoomTranscript } from "./room-transcript";
 import { RoomAnswer } from "./room-answer";
 import { RoomStatus } from "./room-status";
+import { RoomTimer } from "./room-timer";
 import { RoomDock } from "./room-controls";
 import { RoomLeave } from "./room-leave";
 import { roomGlass } from "./room-control-button";
@@ -206,6 +207,14 @@ function LiveRoom({
   );
   const performance = suppliedPerformance ?? livePerformance;
   const completed = view.phase === "COMPLETED";
+  // A session that ended while the socket was away (the time-limit job, a reconnect check) ends without
+  // session.completed: read how it ended from the session itself.
+  const endUnknown = completed && view.endReason === null;
+  const { refetch: refetchDetails } = details;
+  useEffect(() => {
+    if (endUnknown) void refetchDetails();
+  }, [endUnknown, refetchDetails]);
+  const endReason = view.endReason ?? details.data?.end_reason ?? null;
   const { finish: finishRecording, pause: pauseRecording } = recording;
   const recordingOn = recording.enabled;
   const interrupted = view.end !== null && view.end.reason !== "completed";
@@ -273,6 +282,7 @@ function LiveRoom({
                     })}
               </span>
             )}
+            <RoomTimer view={view} />
             {view.turn?.kind === "follow_up" &&
               view.turn.position === view.position && (
                 <span
@@ -377,7 +387,11 @@ function LiveRoom({
                     )}
                   {validId && (
                     <RoomStatus
-                      view={view}
+                      view={
+                        endReason === view.endReason
+                          ? view
+                          : { ...view, endReason }
+                      }
                       interviewId={interviewId}
                       playback={playbackStatus}
                       onPlay={() => playbackController.resume()}

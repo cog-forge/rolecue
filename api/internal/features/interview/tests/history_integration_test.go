@@ -186,7 +186,7 @@ func TestHistoryItemsCarryOnlyListFields(t *testing.T) {
 		t.Fatalf("decode page: %v items=%d", err, len(decoded.Items))
 	}
 	allowed := map[string]bool{
-		"id": true, "type": true, "started_at": true, "completed_at": true, "evaluation_status": true,
+		"id": true, "type": true, "started_at": true, "completed_at": true, "end_reason": true, "evaluation_status": true,
 		"status": true, "score": true, "score_outcome": true, "role_profile_title": true, "job_posting_title": true, "application_id": true, "focus_item_id": true,
 	}
 	for key := range decoded.Items[0] {

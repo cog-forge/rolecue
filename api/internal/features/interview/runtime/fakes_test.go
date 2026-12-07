@@ -94,6 +94,32 @@ func (f *fakeSessions) Deliver(_ context.Context, _ uuid.UUID, _ string, _ uuid.
 	return d, nil
 }
 
+// Peek is Deliver without delivering: it neither counts as a delivery nor freezes the question text.
+func (f *fakeSessions) Peek(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID) (domain.Delivery, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.completed {
+		return domain.Delivery{}, domain.ErrInterviewCompleted
+	}
+	if f.notEligible {
+		return domain.Delivery{}, domain.ErrApplicationNotEligible
+	}
+	d := domain.Delivery{Type: f.kind, QuestionCount: int32(len(f.questions)), AnsweredCount: int32(len(f.answers)), ProviderVoiceID: f.voice}
+	if len(f.answers) == 0 {
+		d.Greeting = &domain.GreetingContext{InterviewerName: "Minh", RoleTitle: "Backend Developer"}
+	}
+	if len(f.answers) < len(f.questions) {
+		position := int32(len(f.answers)) + 1
+		d.Question = &domain.AskedQuestion{Position: position, QuestionNumber: position, Kind: domain.TurnCore, Text: f.questions[position-1]}
+	}
+	return d, nil
+}
+
+// EndIfTimeUp: these sessions have no time limit.
+func (f *fakeSessions) EndIfTimeUp(context.Context, uuid.UUID, string, uuid.UUID) (bool, error) {
+	return false, nil
+}
+
 func (f *fakeSessions) AppendTurn(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, position int32, answer string) (domain.Session, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

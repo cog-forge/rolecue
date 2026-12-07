@@ -110,6 +110,25 @@ describe("CandidateApplicationDetail", () => {
     expect(screen.queryByText(/transcript|recording/i)).not.toBeInTheDocument();
   });
 
+  it("says the interview ended because time ran out", async () => {
+    mocks.get.mockResolvedValue(
+      application({
+        status: "interviewed",
+        interview: {
+          id: "55555555-5555-4555-8555-555555555555",
+          completed_at: "2026-10-24T09:00:00Z",
+          status: "pending",
+          end_reason: "timed_out",
+        },
+      }),
+    );
+    renderDetail();
+    expect(await screen.findByText("How it ended")).toBeInTheDocument();
+    expect(screen.getByTestId("interview-end-reason")).toHaveTextContent(
+      "Ended when the time ran out",
+    );
+  });
+
   it("shows the deadline, a countdown and a start link to the preflight while eligible", async () => {
     mocks.get.mockResolvedValue(
       application({

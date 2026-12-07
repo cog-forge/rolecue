@@ -38,36 +38,68 @@ const (
 )
 
 // EndReason is how a session ended. Every ending goes through the one end path (the repository's End):
-// EndCompleted when every core question was answered, EndLeft when the Candidate ended it early, and
-// EndAbandoned when the System Handler ended it after the inactivity timeout. A session ended before the
-// reason was recorded has none.
+// EndCompleted when every core question was answered, EndLeft when the Candidate ended it early,
+// EndAbandoned when the System Handler ended it after the inactivity timeout, and EndTimedOut when a
+// recruitment session used up its posting's interview time limit. A session ended before the reason was
+// recorded has none.
 type EndReason string
 
 const (
 	EndCompleted EndReason = "completed"
 	EndLeft      EndReason = "left"
 	EndAbandoned EndReason = "abandoned"
+	EndTimedOut  EndReason = "timed_out"
 )
 
 // EndCause is who ends a session: the Candidate (a normal completion or leaving early, told apart by
-// the answers stored) or the System Handler after the inactivity timeout.
+// the answers stored), the System Handler after the inactivity timeout, or the interview time limit of a
+// recruitment session (TimeUp).
 type EndCause int
 
 const (
 	EndByCandidate EndCause = iota
 	EndBySystem
+	EndTimeLimit
 )
 
 // ReasonFor decides the end reason under the session lock. A Candidate ending the session after every
-// core question is answered completed it, earlier they left it; the System Handler only abandons.
+// core question is answered completed it, earlier they left it; the System Handler only abandons. The time
+// limit always times it out, even when the last core answer was the one finishing past the deadline: the
+// session did not end within its time.
 func ReasonFor(cause EndCause, answeredCore, questionCount int32) EndReason {
-	if cause == EndBySystem {
+	switch cause {
+	case EndBySystem:
 		return EndAbandoned
+	case EndTimeLimit:
+		return EndTimedOut
 	}
 	if answeredCore >= questionCount {
 		return EndCompleted
 	}
 	return EndLeft
+}
+
+// TimeLimitGrace is how long after its deadline a recruitment session may stay open before the System
+// Handler ends it: an answer started just before the deadline is allowed to finish (an answer lasts at most
+// 3 minutes, then it is transcribed and stored), so only a session nobody answers in anymore (the socket
+// dropped) is ended by the job.
+const TimeLimitGrace = 5 * time.Minute
+
+// Deadline is when a session with a time limit runs out of time: limitMinutes after its first question was
+// delivered. It is nil when the session has no limit (practice, or a posting without an interview duration)
+// or no question was delivered yet: the clock starts with the first question, not with the start.
+func Deadline(limitMinutes *int32, firstAskedAt *time.Time) *time.Time {
+	if limitMinutes == nil || *limitMinutes <= 0 || firstAskedAt == nil {
+		return nil
+	}
+	deadline := firstAskedAt.Add(time.Duration(*limitMinutes) * time.Minute).UTC()
+	return &deadline
+}
+
+// TimeUp reports whether a session's deadline is reached at now. A session without a deadline never runs
+// out of time.
+func TimeUp(deadline *time.Time, now time.Time) bool {
+	return deadline != nil && !now.Before(*deadline)
 }
 
 // PracticeInterviewCoins is the price of one practice session, in coins, until an Admin changes it: the default
@@ -148,7 +180,7 @@ type Session struct {
 	Resumed          *bool            `json:"resumed,omitempty"`
 	StartedAt        time.Time        `json:"started_at"`
 	CompletedAt      *time.Time       `json:"completed_at"`
-	EndReason        *EndReason       `json:"end_reason" enums:"completed,left,abandoned"`
+	EndReason        *EndReason       `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
 	EvaluationStatus EvaluationStatus `json:"evaluation_status" enums:"pending,completed,failed"`
 	// QuestionCount is the number of core questions and AnsweredCount how many of them are answered, so
 	// together they are the session's progress. Follow-ups are not counted.
@@ -160,6 +192,12 @@ type Session struct {
 	// CurrentQuestion is null when every question is answered or the session is completed.
 	CurrentQuestion *CurrentQuestion `json:"current_question"`
 	Turns           *[]Turn          `json:"turns,omitempty"`
+	// TimeLimitMinutes is the interview time limit of a recruitment session: its posting's interview
+	// duration. Null for practice and for a posting without one; such a session never runs out of time.
+	TimeLimitMinutes *int32 `json:"time_limit_minutes"`
+	// Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
+	// delivered. Null without a limit or before the first question. The server decides with its own clock.
+	Deadline *time.Time `json:"deadline"`
 }
 
 // EndParams asks the one end path to end a session. CandidateID is the owner, also when the System Handler

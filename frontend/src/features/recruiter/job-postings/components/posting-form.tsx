@@ -757,7 +757,7 @@ export function PostingForm({
         <TextField
           id="posting-duration"
           label={t("details.interviewDuration")}
-          hint={t("details.durationRange", {
+          hint={t("details.durationHint", {
             max: MAX_INTERVIEW_DURATION_MINUTES,
           })}
           placeholder={t("details.durationRange", {

@@ -37,10 +37,11 @@ export const applicationInterviewSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   record_status: recordStatusSchema,
-  // How the interview ended (KAN-215): completed, left early, or abandoned when inactive. Null while
+  // How the interview ended (KAN-215): completed, left early, abandoned when inactive, or timed_out when
+  // the posting's interview time limit ran out. Null while
   // it runs and for interviews ended before it was recorded.
   end_reason: z
-    .enum(["completed", "left", "abandoned"])
+    .enum(["completed", "left", "abandoned", "timed_out"])
     .nullish()
     .transform((value) => value ?? null),
 });

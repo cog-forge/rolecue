@@ -40,9 +40,11 @@ type Repository interface {
 	AppendTurn(ctx context.Context, candidateID, id uuid.UUID, position int32, answer string) (domain.Session, error)
 	End(ctx context.Context, params domain.EndParams) (domain.EndResult, error)
 	ListAbandoned(ctx context.Context, now, idleBefore time.Time, limit int32) ([]domain.SessionRef, error)
+	ListTimedOut(ctx context.Context, now, deadlineBefore time.Time, limit int32) ([]domain.SessionRef, error)
 	MarkEvaluationFailed(ctx context.Context, id uuid.UUID) error
 	ReleaseEvaluationClaim(ctx context.Context, id uuid.UUID) error
 	Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
+	Peek(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
 	FollowUpContext(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, followUpLimit int32) (domain.Delivery, *domain.FollowUpContext, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
 }
@@ -114,6 +116,8 @@ type Service struct {
 	// live, when set, supplies the settings an Admin can change (practice price, core question and follow-up
 	// limits, abandon timeout) on every operation. Without it the startup Settings stand.
 	live bizsettings.Source
+	// now is the clock the interview time limit is judged with; tests replace it.
+	now func() time.Time
 }
 
 func New(repository Repository, settings Settings) (*Service, error) {
@@ -132,7 +136,7 @@ func New(repository Repository, settings Settings) (*Service, error) {
 	if settings.AbandonTimeout < 0 {
 		return nil, fmt.Errorf("interview abandon timeout must not be negative")
 	}
-	return &Service{repository: repository, settings: settings}, nil
+	return &Service{repository: repository, settings: settings, now: time.Now}, nil
 }
 
 // SetSettingsSource makes the practice price, the core question limit, the follow-up limit and the abandon
@@ -462,6 +466,13 @@ func (s *Service) Resume(ctx context.Context, candidateID uuid.UUID, role string
 	if session.CompletedAt != nil {
 		return domain.Session{}, domain.ErrInterviewCompleted
 	}
+	// A session out of time is not resumed: it ends now, as the live socket would end it.
+	if s.timeUp(session) {
+		if _, err := s.endTimedOut(ctx, candidateID, id); err != nil {
+			return domain.Session{}, err
+		}
+		return domain.Session{}, domain.ErrInterviewCompleted
+	}
 	return presentSession(session), nil
 }
 
@@ -491,7 +502,25 @@ func (s *Service) AppendTurn(ctx context.Context, candidateID uuid.UUID, role st
 		logger.Int("question_count", int(session.QuestionCount)),
 		logger.Int("bytes", len(normalized)),
 	)
+	session, err = s.endAfterAnswerIfTimeUp(ctx, candidateID, id, session)
+	if err != nil {
+		return domain.Session{}, err
+	}
 	return presentSession(session), nil
+}
+
+// endAfterAnswerIfTimeUp ends a session whose time ran out while this answer was given: the answer is
+// stored first (time up never cuts an answer), then the session ends, so a REST client gets no next
+// question either. It returns the session as it is now.
+func (s *Service) endAfterAnswerIfTimeUp(ctx context.Context, candidateID, id uuid.UUID, session domain.Session) (domain.Session, error) {
+	if !s.timeUp(session) {
+		return session, nil
+	}
+	result, err := s.endTimedOut(ctx, candidateID, id)
+	if err != nil {
+		return domain.Session{}, err
+	}
+	return result.Session, nil
 }
 
 // Deliver prepares the next core question: the question the interviewer asks now, frozen with the
@@ -503,7 +532,70 @@ func (s *Service) Deliver(ctx context.Context, candidateID uuid.UUID, role strin
 	if role != candidateRole {
 		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
 	}
+	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
+		return domain.Delivery{}, err
+	}
 	return s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
+}
+
+// Peek reads the session at its turn boundary like Deliver, without delivering anything: no question is
+// frozen and no asked_at is written, so the time limit's clock does not start. The live engine peeks before
+// the opening greeting, which comes before the first question.
+func (s *Service) Peek(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error) {
+	if role != candidateRole {
+		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
+	}
+	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
+		return domain.Delivery{}, err
+	}
+	return s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
+}
+
+// EndIfTimeUp ends the session when its time limit ran out and reports whether it is ended now (by this
+// call or earlier). The live engine calls it right before it sends a turn it prepared: a follow-up decision
+// or the interviewer's speech can take long enough for the deadline to pass meanwhile.
+func (s *Service) EndIfTimeUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (bool, error) {
+	if role != candidateRole {
+		return false, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
+	}
+	err := s.endIfTimeUp(ctx, candidateID, id)
+	if errors.Is(err, domain.ErrInterviewCompleted) {
+		return true, nil
+	}
+	return false, err
+}
+
+// endIfTimeUp is the interview time limit (decision 2026-12-07): a recruitment session whose posting has an
+// interview duration runs out of time that long after its first question was delivered, judged by the
+// server's clock. It runs at every turn boundary, before the next turn is decided (Deliver and FollowUp; the
+// live engine calls them after an answer is stored and when a socket connects or reconnects), so time up
+// never cuts an answer: the answer in progress is stored first, then the session ends here instead of asking
+// a follow-up or another question. The session ends through the one end path with cause EndTimeLimit and is
+// evaluated on what was answered; the caller gets INTERVIEW_COMPLETED, as for any ended session. A practice
+// session, a posting without a duration, a session with no delivered question yet and an ended session are
+// left alone (Deliver reports an ended one itself).
+func (s *Service) endIfTimeUp(ctx context.Context, candidateID, id uuid.UUID) error {
+	session, err := s.repository.Get(ctx, candidateID, id)
+	if err != nil {
+		return err
+	}
+	if !s.timeUp(session) {
+		return nil
+	}
+	if _, err := s.endTimedOut(ctx, candidateID, id); err != nil {
+		return err
+	}
+	return domain.ErrInterviewCompleted
+}
+
+// timeUp is the one time-limit rule: an unfinished recruitment session whose deadline is reached by the
+// server's clock.
+func (s *Service) timeUp(session domain.Session) bool {
+	return session.CompletedAt == nil && session.Type == domain.TypeRecruitment && domain.TimeUp(session.Deadline, s.now())
+}
+
+func (s *Service) endTimedOut(ctx context.Context, candidateID, id uuid.UUID) (domain.EndResult, error) {
+	return s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndTimeLimit})
 }
 
 // Complete ends the session for its Candidate: POST /interviews/{id}/complete and the live socket after
@@ -514,7 +606,16 @@ func (s *Service) Complete(ctx context.Context, candidateID uuid.UUID, role stri
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can complete interviews")
 	}
-	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndByCandidate})
+	// Leaving after the time ran out is the time limit ending it, not the Candidate.
+	cause := domain.EndByCandidate
+	session, err := s.repository.Get(ctx, candidateID, id)
+	if err != nil {
+		return domain.Session{}, err
+	}
+	if s.timeUp(session) {
+		cause = domain.EndTimeLimit
+	}
+	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: cause})
 	if err != nil {
 		return domain.Session{}, err
 	}
@@ -545,18 +646,39 @@ func (s *Service) AbandonIdle(ctx context.Context, now time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	return s.endAll(ctx, refs, "abandoned", "interview.abandon", func(ref domain.SessionRef) domain.EndParams {
+		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem, IdleBefore: &idleBefore}
+	})
+}
+
+// EndTimedOut is the System Handler's safety net for the interview time limit: it ends, through the same end
+// path, every unfinished recruitment session whose deadline passed more than domain.TimeLimitGrace before
+// now. A live session ends at its next turn boundary (endIfTimeUp); this catches the one whose socket dropped
+// and where no answer will ever arrive. The grace lets an answer started just before the deadline finish
+// first. It returns how many sessions it ended; running it again is harmless.
+func (s *Service) EndTimedOut(ctx context.Context, now time.Time) (int, error) {
+	refs, err := s.repository.ListTimedOut(ctx, now, now.Add(-domain.TimeLimitGrace), abandonBatch)
+	if err != nil {
+		return 0, err
+	}
+	return s.endAll(ctx, refs, "timed-out", "interview.time_limit", func(ref domain.SessionRef) domain.EndParams {
+		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndTimeLimit}
+	})
+}
+
+// endAll ends the listed sessions for the System Handler. A failure on one session is logged and does not
+// stop the others; it returns how many sessions this pass ended.
+func (s *Service) endAll(ctx context.Context, refs []domain.SessionRef, what, op string, params func(domain.SessionRef) domain.EndParams) (int, error) {
 	ended := 0
 	var failures []error
 	for _, ref := range refs {
-		result, err := s.end(ctx, domain.EndParams{
-			CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem, IdleBefore: &idleBefore,
-		})
+		result, err := s.end(ctx, params(ref))
 		if err != nil {
 			if ctx.Err() != nil {
 				return ended, ctx.Err()
 			}
-			logger.FromContext(ctx).Warn("abandoned interview could not be ended",
-				logger.Op("interview.abandon"),
+			logger.FromContext(ctx).Warn(what+" interview could not be ended",
+				logger.Op(op),
 				logger.String("interview_id", ref.ID.String()),
 				logger.Cause(err),
 			)
@@ -568,7 +690,7 @@ func (s *Service) AbandonIdle(ctx context.Context, now time.Time) (int, error) {
 		}
 	}
 	if len(failures) > 0 {
-		return ended, fmt.Errorf("%d of %d abandoned interviews could not be ended: %w", len(failures), len(refs), errors.Join(failures...))
+		return ended, fmt.Errorf("%d of %d %s interviews could not be ended: %w", len(failures), len(refs), what, errors.Join(failures...))
 	}
 	return ended, nil
 }

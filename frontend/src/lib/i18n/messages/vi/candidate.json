@@ -164,7 +164,12 @@
       "next": "Bước tiếp theo",
       "open": "Mở báo cáo"
     },
-    "openReport": "Mở báo cáo của {title}"
+    "openReport": "Mở báo cáo của {title}",
+    "endReason": {
+      "left": "Bạn đã rời sớm",
+      "abandoned": "Kết thúc do không hoạt động",
+      "timed_out": "Hết giờ"
+    }
   },
   "interviewHub": {
     "title": "Phỏng vấn",
@@ -280,7 +285,7 @@
         "level": "Cấp bậc",
         "employmentType": "Loại hình công việc",
         "salary": "Mức lương",
-        "interviewLength": "Thời lượng phỏng vấn ước tính",
+        "interviewLength": "Thời gian làm bài phỏng vấn",
         "minutes": "{count} phút"
       },
       "skillsHeading": "Kỹ năng",
@@ -387,6 +392,8 @@
       "leftText": "Buổi phỏng vấn kết thúc khi bạn rời phòng. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "abandonedTitle": "Buổi phỏng vấn đã kết thúc vì không có hoạt động",
       "abandonedText": "Quá lâu không có câu hỏi hay câu trả lời nào nên buổi phỏng vấn đã được kết thúc. Chỉ những câu bạn đã trả lời được chấm điểm.",
+      "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
+      "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn và câu trả lời của bạn đã được lưu. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
     },
     "exportPdf": "Xuất PDF",
@@ -479,7 +486,9 @@
       "leaveFailedText": "Không kết nối được tới RoleCue. Buổi phỏng vấn vẫn đang diễn ra: hãy kiểm tra kết nối rồi chọn Rời phòng lần nữa, hoặc tiếp tục trả lời.",
       "completedTitle": "Đã hoàn thành buổi phỏng vấn",
       "completedText": "Đang mở báo cáo của bạn…",
-      "viewReport": "Xem báo cáo"
+      "viewReport": "Xem báo cáo",
+      "timedOutTitle": "Đã hết giờ, câu trả lời của bạn đã được lưu",
+      "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn. Chỉ những câu bạn đã trả lời được chấm điểm."
     },
     "end": {
       "supersededTitle": "Buổi phỏng vấn đang tiếp tục ở cửa sổ khác",
@@ -673,6 +682,12 @@
         "timeout": "Phòng 3D tải quá lâu nên đang hiển thị ảnh thay thế."
       },
       "credits": "Phòng 3D dùng ảnh và mô hình CC0 từ <link>Poly Haven</link>."
+    },
+    "timer": {
+      "remaining": "Còn {time}",
+      "warning": "Thời gian phỏng vấn sắp hết. Hãy bình tĩnh hoàn thành ý đang trình bày.",
+      "timeUp": "Đã hết giờ",
+      "finishingAnswer": "Đã hết giờ · kết thúc sau câu trả lời này"
     }
   },
   "avatars": {
@@ -1249,7 +1264,8 @@
         "submitted": "Đã nộp",
         "deadline": "Hạn phỏng vấn",
         "result": "Kết quả phỏng vấn",
-        "timeLeft": "Thời gian còn lại"
+        "timeLeft": "Thời gian còn lại",
+        "ended": "Cách kết thúc"
       },
       "message": {
         "pending": "CV của bạn đang chờ được xét duyệt. Trang này sẽ cập nhật khi nhà tuyển dụng quyết định.",
@@ -1267,7 +1283,13 @@
         "inProgress": "Đang diễn ra"
       },
       "resumeNote": "Tiếp tục từ chỗ bạn đã dừng. Việc tiếp tục không tốn thêm lượt phỏng vấn mới.",
-      "startNote": "Miễn phí cho bạn. Hãy hoàn thành trước thời hạn."
+      "startNote": "Miễn phí cho bạn. Hãy hoàn thành trước thời hạn.",
+      "endReason": {
+        "completed": "Đã trả lời mọi câu hỏi",
+        "left": "Bạn đã rời sớm",
+        "abandoned": "Kết thúc do không có hoạt động",
+        "timed_out": "Kết thúc do hết giờ"
+      }
     },
     "hiringSteps": {
       "review": {

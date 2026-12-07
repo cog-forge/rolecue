@@ -63,8 +63,8 @@
       "employmentTypeMax": "Hình thức làm việc tối đa {max} ký tự.",
       "salaryMin": "Hãy nhập mức lương tối thiểu là số nguyên từ 0 trở lên.",
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
-      "interviewDuration": "Hãy nhập thời lượng phỏng vấn ước tính là số phút nguyên từ 1 trở lên.",
-      "interviewDurationLimit": "Hãy nhập thời lượng phỏng vấn ước tính tối đa {max} phút.",
+      "interviewDuration": "Hãy nhập giới hạn thời gian phỏng vấn là số phút nguyên từ 1 trở lên.",
+      "interviewDurationLimit": "Hãy nhập giới hạn thời gian phỏng vấn tối đa {max} phút.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
@@ -286,7 +286,7 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
-        "interviewLength": "Thời lượng phỏng vấn ước tính",
+        "interviewLength": "Giới hạn thời gian phỏng vấn",
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
@@ -385,8 +385,9 @@
         "salaryMinPlaceholder": "VD: 2000",
         "salaryMax": "Lương tối đa",
         "salaryMaxPlaceholder": "VD: 3500",
-        "interviewDuration": "Thời lượng phỏng vấn ước tính",
-        "durationRange": "1 đến {max} phút"
+        "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
+        "durationRange": "1 đến {max} phút",
+        "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn."
       },
       "interviewer": {
         "title": "Người phỏng vấn",
@@ -618,7 +619,8 @@
       "endReason": {
         "completed": "Đã trả lời tất cả câu hỏi",
         "left": "Ứng viên đã rời phòng sớm",
-        "abandoned": "Kết thúc do không có hoạt động trong thời gian dài"
+        "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
+        "timed_out": "Kết thúc do hết thời gian phỏng vấn"
       },
       "showEvaluation": "Xem đánh giá",
       "hideEvaluation": "Ẩn đánh giá",

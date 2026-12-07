@@ -420,10 +420,13 @@ func (q *Queries) GetInterviewQuestion(ctx context.Context, arg GetInterviewQues
 
 const getOwnedInterview = `-- name: GetOwnedInterview :one
 SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar_id, i.voice_id,
-       i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id
+       i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id,
+       jp.interview_duration AS time_limit_minutes,
+       (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::timestamptz AS first_asked_at
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
 LEFT JOIN public.applications a ON a.id = i.application_id
+LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE i.id = $1 AND COALESCE(rp.candidate_id, a.candidate_id) = $2
 `
 
@@ -444,8 +447,12 @@ type GetOwnedInterviewRow struct {
 	EndReason        *string
 	EvaluationStatus string
 	FocusItemID      *uuid.UUID
+	TimeLimitMinutes *int32
+	FirstAskedAt     pgtype.Timestamptz
 }
 
+// time_limit_minutes is the interview time limit of a recruitment session (its posting's interview duration),
+// NULL for practice; first_asked_at is when the interviewer delivered the first question, which starts the clock.
 func (q *Queries) GetOwnedInterview(ctx context.Context, arg GetOwnedInterviewParams) (GetOwnedInterviewRow, error) {
 	row := q.db.QueryRow(ctx, getOwnedInterview, arg.ID, arg.CandidateID)
 	var i GetOwnedInterviewRow
@@ -461,6 +468,8 @@ func (q *Queries) GetOwnedInterview(ctx context.Context, arg GetOwnedInterviewPa
 		&i.EndReason,
 		&i.EvaluationStatus,
 		&i.FocusItemID,
+		&i.TimeLimitMinutes,
+		&i.FirstAskedAt,
 	)
 	return i, err
 }
@@ -914,6 +923,56 @@ func (q *Queries) ListRoadmapBank(ctx context.Context, jdID uuid.UUID) ([]ListRo
 	for rows.Next() {
 		var i ListRoadmapBankRow
 		if err := rows.Scan(&i.ID, &i.MetricIds, &i.RoadmapItemID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTimedOutInterviews = `-- name: ListTimedOutInterviews :many
+SELECT i.id, a.candidate_id
+FROM public.interviews i
+JOIN public.applications a ON a.id = i.application_id
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.completed_at IS NULL
+  AND jp.interview_duration IS NOT NULL
+  AND a.status = 'interview_eligible' AND a.interview_deadline > $1::timestamptz
+  AND (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)
+      + make_interval(mins => jp.interview_duration) < $2::timestamptz
+ORDER BY i.started_at, i.id
+LIMIT $3
+`
+
+type ListTimedOutInterviewsParams struct {
+	Now            pgtype.Timestamptz
+	DeadlineBefore pgtype.Timestamptz
+	BatchSize      int32
+}
+
+type ListTimedOutInterviewsRow struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+// Unfinished recruitment sessions whose interview time limit ran out before @deadline_before (the deadline
+// plus the grace an answer in progress gets), oldest first, with their owner. The deadline is the posting's
+// interview duration after the first delivered question; a session with no delivered question or a posting
+// without a duration has none. Like the abandonment list, only a session whose Application still accepts the
+// interview is listed. The list is a hint: End runs under the session lock and never changes an ended session.
+func (q *Queries) ListTimedOutInterviews(ctx context.Context, arg ListTimedOutInterviewsParams) ([]ListTimedOutInterviewsRow, error) {
+	rows, err := q.db.Query(ctx, listTimedOutInterviews, arg.Now, arg.DeadlineBefore, arg.BatchSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTimedOutInterviewsRow
+	for rows.Next() {
+		var i ListTimedOutInterviewsRow
+		if err := rows.Scan(&i.ID, &i.CandidateID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

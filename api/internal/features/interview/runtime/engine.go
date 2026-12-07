@@ -28,6 +28,10 @@ import (
 type Sessions interface {
 	Get(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	Deliver(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error)
+	// Peek reads the turn boundary like Deliver without delivering: the time limit's clock does not start.
+	Peek(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error)
+	// EndIfTimeUp ends a session whose time limit ran out and reports whether it is ended.
+	EndIfTimeUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (bool, error)
 	AppendTurn(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position int32, answer string) (domain.Session, error)
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	// FollowUp decides after a new answer whether a follow-up is asked next; the Delivery has no
@@ -172,11 +176,14 @@ type conn struct {
 	stream *sessionStream
 	log    *slog.Logger
 
-	state          State
-	sessionType    domain.Type
-	questionCount  int32
-	answered       int32
-	current        *domain.AskedQuestion
+	state         State
+	sessionType   domain.Type
+	questionCount int32
+	answered      int32
+	current       *domain.AskedQuestion
+	// timeLimit and deadline are the session's interview time limit and when it runs out (nil without one).
+	timeLimit      *int32
+	deadline       *time.Time
 	buffer         *answerBuffer
 	protocolErrors int
 	broken         bool
@@ -324,7 +331,18 @@ func (c *conn) start(ctx context.Context) bool {
 // syncAndDeliver reads the session at its turn boundary, sends session.sync and the current turn, or
 // completes a session whose answers are all stored. The caller holds the turn lock.
 func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
-	delivery, err := c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	var delivery domain.Delivery
+	var err error
+	if c.engine.greeting && !c.stream.greeted {
+		// The greeting may open the session: peek first, so the first question is not delivered (and the
+		// time limit's clock not started) while the interviewer only greets.
+		delivery, err = c.engine.sessions.Peek(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+		if _, ok := c.greeting(delivery); err == nil && !ok {
+			delivery, err = c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+		}
+	} else {
+		delivery, err = c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	}
 	if err != nil {
 		if codeOf(err) == apperror.CodeInterviewCompleted {
 			return c.finishCompleted(ctx, replyTo)
@@ -341,10 +359,36 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 		// The first question waits for the Candidate's ready; the delivery is read again then.
 		delivery.Question, c.current = &greeting, &greeting
 	}
+	turn := c.performTurn(ctx, delivery, "", "")
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, replyTo) {
+		return true
+	}
 	c.state = StateInterviewerSpeaking
 	c.sendSync(replyTo, nil)
-	c.send(TypeInterviewerTurn, "", c.performTurn(ctx, delivery, "", ""))
+	c.send(TypeInterviewerTurn, "", turn)
 	return false
+}
+
+// timeRanOut reports whether the session's deadline passed while its next turn was prepared (a follow-up
+// decision, the interviewer's speech). The service decides with its own clock; the engine only asks when
+// its view of the deadline says the time may be up.
+func (c *conn) timeRanOut(ctx context.Context) bool {
+	return c.deadline != nil && !c.engine.now().Before(*c.deadline)
+}
+
+// endTimedOut ends a session whose time ran out before its prepared turn was sent and reports the end. It
+// reports whether the socket was closed; false means the service found time left and the turn goes out.
+func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
+	defer cancel()
+	ended, err := c.engine.sessions.EndIfTimeUp(work, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	if err != nil {
+		return c.fatal(err, replyTo)
+	}
+	if !ended {
+		return false
+	}
+	return c.finishCompleted(work, replyTo)
 }
 
 // greeting is the opening line a session gets before its first question: only with the greeting on, while
@@ -382,6 +426,7 @@ func (c *conn) ready(ctx context.Context, id string) bool {
 // apply takes the session's position from a delivery.
 func (c *conn) apply(d domain.Delivery) {
 	c.sessionType, c.questionCount, c.answered, c.current = d.Type, d.QuestionCount, d.AnsweredCount, d.Question
+	c.timeLimit, c.deadline = d.TimeLimitMinutes, d.Deadline
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -656,6 +701,9 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 		}
 	}
 	turn := c.performTurn(ctx, delivery, reaction, state)
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, "") {
+		return true
+	}
 	c.setState(StateInterviewerSpeaking, "")
 	c.send(TypeInterviewerTurn, "", turn)
 	return false
@@ -672,7 +720,7 @@ func (c *conn) complete(ctx context.Context) bool {
 	}
 	c.current = nil
 	c.setState(StateCompleted, "")
-	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: string(session.EvaluationStatus)})
+	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: string(session.EvaluationStatus), EndReason: endReason(session)})
 	c.close(websocket.CloseNormalClosure, "interview completed")
 	return true
 }
@@ -694,8 +742,9 @@ func (c *conn) finishCompleted(ctx context.Context, replyTo string) bool {
 	status := string(session.EvaluationStatus)
 	c.state, c.current = StateCompleted, nil
 	c.sessionType, c.questionCount, c.answered = session.Type, session.QuestionCount, session.AnsweredTurns
+	c.timeLimit, c.deadline = session.TimeLimitMinutes, session.Deadline
 	c.sendSync(replyTo, &status)
-	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: status})
+	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: status, EndReason: endReason(session)})
 	c.close(websocket.CloseNormalClosure, "interview completed")
 	return true
 }
@@ -731,6 +780,7 @@ func (c *conn) performTurn(ctx context.Context, d domain.Delivery, reaction stri
 	turn := InterviewerTurn{
 		Position: q.Position, QuestionNumber: q.QuestionNumber, Kind: string(q.Kind), QuestionCount: d.QuestionCount, Text: text,
 		AudioStatus: AudioNoVoice, Visemes: []Viseme{}, BlendShapes: []BlendShapeFrame{}, Words: []WordTiming{}, Cues: []Cue{},
+		Deadline: formatDeadline(d.Deadline),
 	}
 	if d.ProviderVoiceID == "" {
 		return turn
@@ -798,8 +848,36 @@ func (c *conn) sendSync(replyTo string, evaluationStatus *string) {
 		SessionID: c.p.SessionID.String(), SessionType: string(c.sessionType), State: c.state,
 		QuestionCount: c.questionCount, AnsweredCount: c.answered, Position: c.openPosition(),
 		QuestionNumber: c.openQuestionNumber(), Resumed: c.lease.resumed, EvaluationStatus: evaluationStatus,
-		ServerTime: time.Now().UTC().Format(time.RFC3339),
+		ServerTime:       time.Now().UTC().Format(time.RFC3339),
+		TimeLimitSeconds: limitSeconds(c.timeLimit), Deadline: formatDeadline(c.deadline),
 	})
+}
+
+// limitSeconds is a time limit in minutes as seconds, nil without one.
+func limitSeconds(minutes *int32) *int32 {
+	if minutes == nil {
+		return nil
+	}
+	seconds := *minutes * 60
+	return &seconds
+}
+
+// formatDeadline is a deadline as an RFC 3339 UTC time, nil without one.
+func formatDeadline(deadline *time.Time) *string {
+	if deadline == nil {
+		return nil
+	}
+	formatted := deadline.UTC().Format(time.RFC3339)
+	return &formatted
+}
+
+// endReason is how an ended session ended, for session.completed.
+func endReason(session domain.Session) *string {
+	if session.EndReason == nil {
+		return nil
+	}
+	reason := string(*session.EndReason)
+	return &reason
 }
 
 // openPosition is the current question's position while one is open.

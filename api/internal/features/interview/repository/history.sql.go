@@ -38,6 +38,7 @@ SELECT i.id,
        i.type::text AS type,
        i.started_at,
        i.completed_at,
+       i.end_reason,
        i.evaluation_status,
        i.score,
        i.score_outcome,
@@ -67,6 +68,7 @@ type ListCandidateInterviewsRow struct {
 	Type             string
 	StartedAt        pgtype.Timestamptz
 	CompletedAt      pgtype.Timestamptz
+	EndReason        *string
 	EvaluationStatus string
 	Score            pgtype.Numeric
 	ScoreOutcome     *string
@@ -100,6 +102,7 @@ func (q *Queries) ListCandidateInterviews(ctx context.Context, arg ListCandidate
 			&i.Type,
 			&i.StartedAt,
 			&i.CompletedAt,
+			&i.EndReason,
 			&i.EvaluationStatus,
 			&i.Score,
 			&i.ScoreOutcome,

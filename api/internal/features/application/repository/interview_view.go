@@ -22,14 +22,15 @@ func recruiterInterview(id *uuid.UUID, startedAt, completedAt pgtype.Timestamptz
 
 // candidateInterview maps the interview columns of the Candidate's own Application:
 // the state only, never a score.
-func candidateInterview(id *uuid.UUID, completedAt pgtype.Timestamptz, evaluation *string) *domain.CandidateInterview {
+func candidateInterview(id *uuid.UUID, completedAt pgtype.Timestamptz, evaluation, endReason *string) *domain.CandidateInterview {
 	if id == nil {
 		return nil
 	}
 	completed := timePtr(completedAt)
 	return &domain.CandidateInterview{
 		ID: *id, CompletedAt: completed,
-		Status: domain.InterviewStatus(completed, derefString(evaluation)),
+		Status:    domain.InterviewStatus(completed, derefString(evaluation)),
+		EndReason: endReason,
 	}
 }
 

@@ -251,6 +251,19 @@ describe("ReportOverview", () => {
     );
   });
 
+  it("explains an interview that ran out of time", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(report({ end_reason: "timed_out", question_count: 2 })),
+    );
+    renderReport();
+    const notice = await screen.findByTestId("report-end-notice");
+    expect(
+      within(notice).getByRole("heading", {
+        name: "This interview ended because time ran out",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("explains an abandoned interview and shows nothing for a normal completion", async () => {
     mocks.get.mockResolvedValue(
       envelope(report({ end_reason: "abandoned", question_count: 2 })),

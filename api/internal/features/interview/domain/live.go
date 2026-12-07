@@ -48,6 +48,10 @@ type Delivery struct {
 	// Reaction is set by the follow-up decision that ran right after a new answer: how the interviewer takes
 	// that answer before the next turn (reaction.go). It is empty on every other delivery.
 	Reaction ReactionState
+	// TimeLimitMinutes and Deadline are the session's interview time limit and when it runs out (see
+	// Session); both nil without a limit, Deadline also nil before the first question is delivered.
+	TimeLimitMinutes *int32
+	Deadline         *time.Time
 }
 
 // FollowUpContext is what a follow-up decider sees for one slot: the core question, what was said about

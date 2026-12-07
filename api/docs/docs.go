@@ -13231,6 +13231,16 @@ const docTemplate = `{
                 "completed_at": {
                     "type": "string"
                 },
+                "end_reason": {
+                    "description": "EndReason is how the interview ended (completed, left, abandoned or timed_out); null while it runs.",
+                    "type": "string",
+                    "enum": [
+                        "completed",
+                        "left",
+                        "abandoned",
+                        "timed_out"
+                    ]
+                },
                 "id": {
                     "type": "string"
                 },
@@ -13720,12 +13730,14 @@ const docTemplate = `{
             "enum": [
                 "completed",
                 "left",
-                "abandoned"
+                "abandoned",
+                "timed_out"
             ],
             "x-enum-varnames": [
                 "EndCompleted",
                 "EndLeft",
-                "EndAbandoned"
+                "EndAbandoned",
+                "EndTimedOut"
             ]
         },
         "domain.ErasureRequest": {
@@ -14200,6 +14212,19 @@ const docTemplate = `{
                 "completed_at": {
                     "type": "string"
                 },
+                "end_reason": {
+                    "enum": [
+                        "completed",
+                        "left",
+                        "abandoned",
+                        "timed_out"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EndReason"
+                        }
+                    ]
+                },
                 "evaluation_status": {
                     "enum": [
                         "pending",
@@ -14323,7 +14348,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.AssetRef"
                 },
                 "completed_at": {
-                    "description": "CompletedAt is null while the session runs. EndReason is how it ended (completed, left or\nabandoned); null while it runs and for sessions ended before the reason was recorded.",
+                    "description": "CompletedAt is null while the session runs. EndReason is how it ended (completed, left, abandoned or\ntimed_out when the recruitment time limit ran out); null while it runs and for sessions ended before the reason was recorded.",
                     "type": "string"
                 },
                 "end_reason": {
@@ -14331,7 +14356,8 @@ const docTemplate = `{
                     "enum": [
                         "completed",
                         "left",
-                        "abandoned"
+                        "abandoned",
+                        "timed_out"
                     ]
                 },
                 "has_recording": {
@@ -14424,12 +14450,13 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "end_reason": {
-                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, or abandoned. Null\nwhile it runs and for interviews ended before the reason was recorded.",
+                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, abandoned, or timed_out\nwhen the posting's interview time limit ran out (the answers given are evaluated). Null\nwhile it runs and for interviews ended before the reason was recorded.",
                     "type": "string",
                     "enum": [
                         "completed",
                         "left",
-                        "abandoned"
+                        "abandoned",
+                        "timed_out"
                     ]
                 },
                 "id": {
@@ -15466,12 +15493,13 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "end_reason": {
-                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, or abandoned after\nthe inactivity timeout. Null while it runs and for interviews ended before the reason was recorded.",
+                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, abandoned after the\ninactivity timeout, or timed_out when the recruitment time limit ran out. Null while it runs and for interviews ended before the reason was recorded.",
                     "type": "string",
                     "enum": [
                         "completed",
                         "left",
-                        "abandoned"
+                        "abandoned",
+                        "timed_out"
                     ]
                 },
                 "graded_questions": {
@@ -16365,11 +16393,16 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "deadline": {
+                    "description": "Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was\ndelivered. Null without a limit or before the first question. The server decides with its own clock.",
+                    "type": "string"
+                },
                 "end_reason": {
                     "enum": [
                         "completed",
                         "left",
-                        "abandoned"
+                        "abandoned",
+                        "timed_out"
                     ],
                     "allOf": [
                         {
@@ -16409,6 +16442,10 @@ const docTemplate = `{
                 },
                 "started_at": {
                     "type": "string"
+                },
+                "time_limit_minutes": {
+                    "description": "TimeLimitMinutes is the interview time limit of a recruitment session: its posting's interview\nduration. Null for practice and for a posting without one; such a session never runs out of time.",
+                    "type": "integer"
                 },
                 "turns": {
                     "type": "array",

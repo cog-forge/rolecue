@@ -126,6 +126,11 @@ type ClientMessage struct {
 // SessionSync opens every connection with the full state. QuestionCount counts core questions;
 // AnsweredCount every stored answer (follow-ups included), the last answered position. QuestionNumber is
 // the core question the open turn belongs to, for progress; nil like Position when no turn is open.
+// TimeLimitSeconds is the interview time limit of a recruitment session whose posting sets one, nil
+// otherwise (practice never has one). Deadline is when that time runs out, an RFC 3339 UTC time decided by
+// the server: nil without a limit and until the first question is delivered, which starts the clock. A
+// client shows the time left as Deadline minus its clock corrected by ServerTime; the server ends the
+// session at the first turn boundary at or after Deadline, never during an answer.
 type SessionSync struct {
 	SessionID        string  `json:"session_id"`
 	SessionType      string  `json:"session_type"`
@@ -137,6 +142,8 @@ type SessionSync struct {
 	Resumed          bool    `json:"resumed"`
 	EvaluationStatus *string `json:"evaluation_status"`
 	ServerTime       string  `json:"server_time"`
+	TimeLimitSeconds *int32  `json:"time_limit_seconds"`
+	Deadline         *string `json:"deadline"`
 }
 
 // StateChange announces a server state.
@@ -194,6 +201,9 @@ type InterviewerTurn struct {
 	BlendShapes    []BlendShapeFrame `json:"blend_shapes"`
 	Words          []WordTiming      `json:"words"`
 	Cues           []Cue             `json:"cues"`
+	// Deadline is the session's time limit deadline as in SessionSync. The first question sets it, so a
+	// client learns it with the turn that started the clock.
+	Deadline *string `json:"deadline"`
 }
 
 // AnswerAccepted confirms a stored answer. Transcript is the Candidate's own answer as stored, set for
@@ -205,9 +215,12 @@ type AnswerAccepted struct {
 	Transcript    *string `json:"transcript,omitempty"`
 }
 
-// SessionCompleted ends the interview; the server closes with 1000 after it.
+// SessionCompleted ends the interview; the server closes with 1000 after it. EndReason is how it ended:
+// completed, left, abandoned or timed_out (the time limit ran out; the answers given were saved and are
+// evaluated). It is nil only for a session ended before reasons were recorded.
 type SessionCompleted struct {
-	EvaluationStatus string `json:"evaluation_status"`
+	EvaluationStatus string  `json:"evaluation_status"`
+	EndReason        *string `json:"end_reason"`
 }
 
 // Ack answers a repeated command id.

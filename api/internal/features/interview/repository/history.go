@@ -47,6 +47,7 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 			Type:             domain.Type(row.Type),
 			StartedAt:        row.StartedAt.Time,
 			CompletedAt:      completedAt,
+			EndReason:        (*domain.EndReason)(row.EndReason),
 			EvaluationStatus: evaluation,
 			Status:           domain.DeriveSessionStatus(completedAt, evaluation),
 			Score:            score,

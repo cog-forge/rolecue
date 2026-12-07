@@ -29,6 +29,11 @@ type fakeRepository struct {
 	getErr     error
 	getCalls   int
 
+	timedOutRefs   []domain.SessionRef
+	timedOutErr    error
+	timedOutNow    time.Time
+	timedOutBefore time.Time
+
 	appendCandidate uuid.UUID
 	appendPosition  int32
 	appendAnswer    string
@@ -64,6 +69,7 @@ type fakeRepository struct {
 	deliverDelivery domain.Delivery
 	deliverErr      error
 	deliverCalls    int
+	peekCalls       int
 
 	// followUpPending is returned by FollowUpContext: the open follow-up slot, or nil.
 	followUpPending *domain.FollowUpContext
@@ -129,9 +135,19 @@ func (r *fakeRepository) ListAbandoned(_ context.Context, now, idleBefore time.T
 	return r.abandonRefs, r.abandonErr
 }
 
+func (r *fakeRepository) ListTimedOut(_ context.Context, now, deadlineBefore time.Time, _ int32) ([]domain.SessionRef, error) {
+	r.timedOutNow, r.timedOutBefore = now, deadlineBefore
+	return r.timedOutRefs, r.timedOutErr
+}
+
 func (r *fakeRepository) Deliver(_ context.Context, _, _ uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {
 	r.deliverCalls++
 	r.deliverVoice = defaultProviderVoiceID
+	return r.deliverDelivery, r.deliverErr
+}
+
+func (r *fakeRepository) Peek(_ context.Context, _, _ uuid.UUID, _ string) (domain.Delivery, error) {
+	r.peekCalls++
 	return r.deliverDelivery, r.deliverErr
 }
 

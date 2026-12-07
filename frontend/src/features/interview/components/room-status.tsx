@@ -57,6 +57,22 @@ export function RoomStatus({
         </p>
       </Banner>
     );
+  // §3.2: the time limit ended the interview. The answers given were saved and are evaluated like any
+  // completion; a recruitment room still shows its recording upload under the notice.
+  if (view.phase === "COMPLETED" && view.endReason === "timed_out")
+    return (
+      <>
+        <Banner role="status" title={t("status.timedOutTitle")}>
+          <p>{t("status.timedOutText")}</p>
+          {!completion && (
+            <Button asChild variant="secondary">
+              <Link href={reportHref}>{t("status.viewReport")}</Link>
+            </Button>
+          )}
+        </Banner>
+        {completion}
+      </>
+    );
   if (view.phase === "COMPLETED" && completion) return completion;
   if (view.phase === "COMPLETED")
     return (

@@ -19,6 +19,11 @@ export const historyItemSchema = z.object({
   type: reportTypeSchema,
   started_at: z.iso.datetime({ offset: true }),
   completed_at: z.iso.datetime({ offset: true }).nullable(),
+  end_reason: z
+    .enum(["completed", "left", "abandoned", "timed_out"])
+    .nullish()
+    .catch(null)
+    .transform((value) => value ?? null),
   evaluation_status: historyEvaluationStatusSchema,
   status: reportStatusSchema,
   // The weighted overall with two decimals; null for recruitment, before evaluation and when withheld.

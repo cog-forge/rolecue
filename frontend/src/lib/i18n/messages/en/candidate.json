@@ -164,7 +164,12 @@
       "next": "Next step",
       "open": "Open report"
     },
-    "openReport": "Open the report of {title}"
+    "openReport": "Open the report of {title}",
+    "endReason": {
+      "left": "You left early",
+      "abandoned": "Ended after inactivity",
+      "timed_out": "Time ran out"
+    }
   },
   "interviewHub": {
     "title": "Interviews",
@@ -280,7 +285,7 @@
         "level": "Level",
         "employmentType": "Employment type",
         "salary": "Salary",
-        "interviewLength": "Estimated interview length",
+        "interviewLength": "Time for the interview",
         "minutes": "{count} minutes"
       },
       "skillsHeading": "Skills",
@@ -387,6 +392,8 @@
       "leftText": "The interview ended when you left. Only the questions you answered are evaluated.",
       "abandonedTitle": "This interview ended because it was inactive",
       "abandonedText": "Nothing was asked or answered for too long, so the interview was ended. Only the questions you answered are evaluated.",
+      "timedOutTitle": "This interview ended because time ran out",
+      "timedOutText": "The interview time limit was reached and your answers were saved. Only the questions you answered are evaluated.",
       "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
     },
     "exportPdf": "Export PDF",
@@ -479,7 +486,9 @@
       "leaveFailedText": "We couldn't reach RoleCue. Your interview is still running: check your connection, then choose Leave again or keep answering.",
       "completedTitle": "Interview complete",
       "completedText": "Opening your report…",
-      "viewReport": "View report"
+      "viewReport": "View report",
+      "timedOutTitle": "Time is up, your answers were saved",
+      "timedOutText": "The interview time limit was reached. Only the questions you answered are evaluated."
     },
     "end": {
       "supersededTitle": "This interview continues in another window",
@@ -673,6 +682,12 @@
         "timeout": "The 3D room took too long to load, so a photo is shown instead."
       },
       "credits": "3D rooms use CC0 photos and models from <link>Poly Haven</link>."
+    },
+    "timer": {
+      "remaining": "{time} left",
+      "warning": "The interview time is almost up. Finish your current thoughts calmly.",
+      "timeUp": "Time is up",
+      "finishingAnswer": "Time is up · finishing after this answer"
     }
   },
   "avatars": {
@@ -1249,7 +1264,8 @@
         "submitted": "Submitted",
         "deadline": "Interview deadline",
         "result": "Interview result",
-        "timeLeft": "Time left"
+        "timeLeft": "Time left",
+        "ended": "How it ended"
       },
       "message": {
         "pending": "Your CV is waiting for review. This page updates when the recruiter decides.",
@@ -1267,7 +1283,13 @@
         "inProgress": "In progress"
       },
       "resumeNote": "Pick up where you left off. Resuming uses no new interview slot.",
-      "startNote": "Free for you. Complete it before the deadline."
+      "startNote": "Free for you. Complete it before the deadline.",
+      "endReason": {
+        "completed": "Every question answered",
+        "left": "You left early",
+        "abandoned": "Ended after a period without activity",
+        "timed_out": "Ended when the time ran out"
+      }
     },
     "hiringSteps": {
       "review": {

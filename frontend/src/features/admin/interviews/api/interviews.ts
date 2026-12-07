@@ -38,7 +38,7 @@ const detailSchema = rowSchema.extend({
     .nullish()
     .transform((value) => value ?? null),
   end_reason: z
-    .enum(["completed", "left", "abandoned"])
+    .enum(["completed", "left", "abandoned", "timed_out"])
     .nullish()
     .transform((value) => value ?? null),
 });

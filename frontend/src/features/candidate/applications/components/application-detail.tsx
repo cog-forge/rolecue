@@ -173,6 +173,13 @@ function ApplicationContent({
                 {interviewResultText(application.interview, t)}
               </Fact>
             )}
+            {application.interview?.end_reason && (
+              <Fact label={t("facts.ended")}>
+                <span data-testid="interview-end-reason">
+                  {t(`endReason.${application.interview.end_reason}`)}
+                </span>
+              </Fact>
+            )}
             {application.can_start_interview && deadline && (
               <Fact label={t("facts.timeLeft")}>
                 <span className="tabular-nums">

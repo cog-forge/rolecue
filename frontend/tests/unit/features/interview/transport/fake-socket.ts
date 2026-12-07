@@ -115,6 +115,9 @@ export function syncData(
     question_number: number | null;
     resumed: boolean;
     evaluation_status: string | null;
+    server_time: string;
+    time_limit_seconds: number | null;
+    deadline: string | null;
   }> = {},
 ) {
   return {

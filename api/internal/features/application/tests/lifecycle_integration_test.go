@@ -584,8 +584,8 @@ func TestCandidateApplicationInterviewBlockNeverCarriesTheScore(t *testing.T) {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	if strings.Join(keys, ",") != "completed_at,id,status" {
-		t.Fatalf("interview block keys = %v, want exactly id, completed_at, status: a recruitment score is never shown to the Candidate", keys)
+	if strings.Join(keys, ",") != "completed_at,end_reason,id,status" {
+		t.Fatalf("interview block keys = %v, want exactly id, completed_at, status, end_reason: a recruitment score is never shown to the Candidate", keys)
 	}
 
 	// The list read has the same shape: no score in the JSON of any item.
