@@ -127,6 +127,7 @@ func TestUpdateValidation(t *testing.T) {
 		{"null requirements", domain.Edit{Requirements: domain.RequirementsChange{Present: true}}},
 		{"negative salary", domain.Edit{SalaryMax: domain.Int32Change{Present: true, Value: ptr(int32(-5))}}},
 		{"zero duration", domain.Edit{InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(0))}}},
+		{"duration exceeds the cap", domain.Edit{InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(domain.MaxInterviewDurationMinutes + 1))}}},
 		{"cleared avatar", domain.Edit{RequiredAvatarID: domain.UUIDChange{Present: true}}},
 		{"cleared voice", domain.Edit{RequiredVoiceID: domain.UUIDChange{Present: true}}},
 		{"nil voice", domain.Edit{RequiredVoiceID: domain.UUIDChange{Present: true, Value: &uuid.Nil}}},
@@ -137,7 +138,14 @@ func TestUpdateValidation(t *testing.T) {
 			repo, store := pdfPosting(t, validText())
 			repo.record.Status = domain.StatusRejected
 			_, err := newService(t, repo, store).Update(context.Background(), uuid.New(), "recruiter", id, tt.patch)
-			assertCode(t, err, apperror.CodeValidation)
+			code := apperror.CodeValidation
+			if tt.patch.SalaryMax.Present {
+				code = apperror.CodeJobPostingSalaryInvalid
+			}
+			if tt.patch.InterviewDuration.Present {
+				code = apperror.CodeJobPostingInterviewDuration
+			}
+			assertCode(t, err, code)
 			if store.downloads != 0 || repo.updateCalls != 0 {
 				t.Fatal("an invalid patch reached storage or the repository")
 			}
@@ -156,7 +164,7 @@ func TestUpdatePassesStateErrorsThrough(t *testing.T) {
 		{"not editable", domain.ErrNotEditable, apperror.CodeJobPostingNotEditable},
 		{"text locked", domain.ErrTextLocked, apperror.CodeJobPostingTextLocked},
 		{"requirements locked", domain.ErrRequirementsLocked, apperror.CodeJobPostingRequirementsLocked},
-		{"salary after merge", domain.ErrSalaryRange, apperror.CodeValidation},
+		{"salary after merge", domain.ErrSalaryRange, apperror.CodeJobPostingSalaryOrder},
 		{"voice inactive", domain.ErrVoiceNotActive, apperror.CodeValidation},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

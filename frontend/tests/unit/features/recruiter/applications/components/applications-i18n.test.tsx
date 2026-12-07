@@ -400,7 +400,8 @@ describe("ApplicationDetail in Vietnamese", () => {
     expect(screen.queryByText("English from server")).not.toBeInTheDocument();
   });
 
-  it("shows the interview result, evidence and a locked final decision", async () => {
+  it("refreshes a pending interview result and shows its evidence and locked final decision", async () => {
+    let evaluated = false;
     mocks.get.mockImplementation((url: string) => {
       if (url.endsWith("/recording"))
         return Promise.resolve(
@@ -460,7 +461,9 @@ describe("ApplicationDetail in Vietnamese", () => {
         ok(
           detail({
             status: "interviewed",
-            interview,
+            interview: evaluated
+              ? interview
+              : { ...interview, status: "pending", score: null },
             final_review: {
               opens_at: "2099-10-25T08:00:00Z",
               can_decide: false,
@@ -482,7 +485,14 @@ describe("ApplicationDetail in Vietnamese", () => {
     expect(
       screen.getByRole("heading", { name: "Phỏng vấn" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Đã đánh giá")).toBeInTheDocument();
+    const refresh = screen.getByRole("button", { name: "Kiểm tra lại" });
+    expect(
+      screen.queryByRole("button", { name: "Xem đánh giá" }),
+    ).not.toBeInTheDocument();
+    evaluated = true;
+    fireEvent.click(refresh);
+    expect(await screen.findByText("Đã đánh giá")).toBeInTheDocument();
+    expect(refresh).not.toBeInTheDocument();
     expect(screen.getByText("82,00/100")).toBeInTheDocument();
     expect(
       await screen.findByLabelText("Bản ghi hình", { selector: "video" }),

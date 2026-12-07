@@ -106,7 +106,7 @@
         "salaryFrom": "Từ {amount}",
         "salaryUpTo": "Tối đa {amount}",
         "interviewSlots": "Lượt phỏng vấn",
-        "interviewDuration": "Thời lượng phỏng vấn",
+        "interviewDuration": "Thời lượng phỏng vấn ước tính",
         "minutes": "{minutes, plural, other {# phút}}",
         "avatar": "Người phỏng vấn 3D",
         "voice": "Hồ sơ giọng nói"

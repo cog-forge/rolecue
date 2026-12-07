@@ -99,6 +99,17 @@ async function mockBank(
       });
     if (url.pathname === bankPath && method === "GET")
       return route.fulfill({ headers, json: { success: true, data: bank() } });
+    if (url.pathname === "/job-postings" && method === "GET")
+      return route.fulfill({
+        headers,
+        json: {
+          success: true,
+          data: {
+            items: [posting()],
+            pagination: { limit: 20, offset: 0, total: 1 },
+          },
+        },
+      });
     if (url.pathname === `/job-postings/${postingId}` && method === "GET")
       return route.fulfill({
         headers,
@@ -257,8 +268,17 @@ test("recruiter reviews generated questions, edits and explicitly submits", asyn
   ).toBeVisible();
   expect(api.submissions()).toBe(0);
   await review.getByRole("button", { name: "Submit for approval" }).click();
-  await expect(page.getByText("Submitted for approval.")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: /Notifications/ })
+      .getByText("Submitted for approval", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/recruiter\/job-postings$/);
   expect(api.submissions()).toBe(1);
+  await page.goBack();
+  await expect(
+    page.getByText("In the review queue", { exact: true }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
   await page.screenshot({
     path: "test-results/recruiter-question-bank-desktop.png",

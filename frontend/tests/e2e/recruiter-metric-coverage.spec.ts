@@ -133,6 +133,11 @@ async function mockCoverage(
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (url.pathname === "/auth/me") return ok(recruiter);
     if (url.pathname === bankPath && method === "GET") return ok(bank());
+    if (url.pathname === "/job-postings" && method === "GET")
+      return ok({
+        items: [posting()],
+        pagination: { limit: 20, offset: 0, total: 1 },
+      });
     if (url.pathname === `/job-postings/${postingId}` && method === "GET")
       return ok(posting());
     if (url.pathname === weightsPath && method === "GET") return ok(weights());
@@ -239,7 +244,12 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
   const review = page.getByRole("dialog", { name: "Review & submit" });
   await expect(review.getByText("All metrics covered")).toBeVisible();
   await review.getByRole("button", { name: "Submit for approval" }).click();
-  await expect(page.getByText("Submitted for approval.")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: /Notifications/ })
+      .getByText("Submitted for approval", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/recruiter\/job-postings$/);
   expect(api.submissions()).toBe(1);
   expect(errors).toEqual([]);
 });

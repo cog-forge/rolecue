@@ -4,6 +4,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthenticatedShell } from "@/features/auth/components/authenticated-shell";
+import { applicationKeys } from "@/features/recruiter/applications/api/applications";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -34,13 +35,13 @@ vi.mock("@/components/layout/application-shell", () => ({
   }: {
     children: ReactNode;
     navigationBadges?: Readonly<
-      Record<string, { count: number; label: string }>
+      Record<string, { count: number; description: string }>
     >;
   }) => (
     <main>
       {children}
       {Object.entries(navigationBadges ?? {}).map(([path, badge]) => (
-        <output key={path} aria-label={badge.label} data-path={path}>
+        <output key={path} aria-label={badge.description} data-path={path}>
           {badge.count}
         </output>
       ))}
@@ -89,13 +90,13 @@ beforeEach(() => {
   mocks.user.role = "admin";
 });
 
-describe("AuthenticatedShell moderation badge", () => {
+describe("AuthenticatedShell sidebar badges", () => {
   it("uses the pending queue total rather than the count of the one fetched row", async () => {
     mocks.get.mockResolvedValue(queue(127));
     mount();
 
     const count = await screen.findByLabelText(
-      "job postings waiting for review",
+      "127 job postings waiting for review",
     );
     expect(count).toHaveTextContent("127");
     expect(count).toHaveAttribute("data-path", "/admin/job-postings");
@@ -105,35 +106,60 @@ describe("AuthenticatedShell moderation badge", () => {
     });
   });
 
-  it("shows the new-today total on the candidate Job Board entry", async () => {
-    mocks.user.role = "candidate";
-    mocks.get.mockResolvedValue({
-      data: {
-        success: true,
+  it.each([
+    { total: 1, description: "1 new job posting today" },
+    { total: 3, description: "3 new job postings today" },
+  ])(
+    "shows $description on the candidate Job Board entry",
+    async ({ total, description }) => {
+      mocks.user.role = "candidate";
+      mocks.get.mockResolvedValue({
         data: {
-          items: [],
-          pagination: { limit: 1, offset: 0, total: 3 },
+          success: true,
+          data: {
+            items: [],
+            pagination: { limit: 1, offset: 0, total },
+          },
         },
-      },
-    });
-    mount();
+      });
+      mount();
 
-    const count = await screen.findByLabelText("job postings new today");
-    expect(count).toHaveTextContent("3");
-    expect(count).toHaveAttribute("data-path", "/jobs");
-    expect(mocks.get).not.toHaveBeenCalledWith(
-      "/admin/job-postings",
-      expect.anything(),
-    );
-  });
+      const count = await screen.findByLabelText(description);
+      expect(count).toHaveTextContent(String(total));
+      expect(count).toHaveAttribute("data-path", "/jobs");
+      expect(mocks.get).not.toHaveBeenCalledWith(
+        "/admin/job-postings",
+        expect.anything(),
+      );
+    },
+  );
 
-  it("never requests the admin queue or job-board count for a recruiter", async () => {
+  it("loads and refreshes only the recruiter's pending CV count", async () => {
     mocks.user.role = "recruiter";
-    mount();
-    await act(async () => {});
+    const pending = (count: number) => ({
+      data: { success: true, data: { count } },
+    });
+    mocks.get.mockResolvedValueOnce(pending(2)).mockResolvedValue(pending(1));
+    const client = mount();
 
-    expect(screen.getByText("Workspace content")).toBeInTheDocument();
-    expect(mocks.get).not.toHaveBeenCalled();
+    const badge = await screen.findByLabelText(
+      "2 applications awaiting CV review",
+    );
+    expect(badge).toHaveTextContent("2");
+    expect(badge).toHaveAttribute("data-path", "/recruiter/applications");
+
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: applicationKeys.pendingCount(mocks.user.id),
+      });
+    });
+    expect(
+      await screen.findByLabelText("1 application awaiting CV review"),
+    ).toHaveTextContent("1");
+    expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
+      "/recruiter/applications/pending-count",
+      "/recruiter/applications/pending-count",
+    ]);
   });
 
   it("keeps the workspace usable and omits the badge when the queue fails", async () => {
@@ -143,7 +169,7 @@ describe("AuthenticatedShell moderation badge", () => {
 
     expect(screen.getByText("Workspace content")).toBeInTheDocument();
     expect(
-      screen.queryByLabelText("job postings waiting for review"),
+      screen.queryByLabelText(/job postings waiting for review/),
     ).not.toBeInTheDocument();
   });
 
@@ -151,7 +177,7 @@ describe("AuthenticatedShell moderation badge", () => {
     mocks.get.mockResolvedValueOnce(queue(17)).mockResolvedValue(queue(16));
     const client = mount();
     expect(
-      await screen.findByLabelText("job postings waiting for review"),
+      await screen.findByLabelText("17 job postings waiting for review"),
     ).toHaveTextContent("17");
 
     await act(async () => {
@@ -162,7 +188,7 @@ describe("AuthenticatedShell moderation badge", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByLabelText("job postings waiting for review"),
+        screen.getByLabelText("16 job postings waiting for review"),
       ).toHaveTextContent("16"),
     );
     expect(mocks.get).toHaveBeenCalledTimes(2);

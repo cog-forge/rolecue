@@ -121,6 +121,35 @@ func TestListApplicationsIsOwnerScoped(t *testing.T) {
 	}
 }
 
+func TestCountPendingOwnAcrossPostings(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool)
+	owner, other := s.user("recruiter"), s.user("recruiter")
+	first := s.posting(owner, "open", slot(5))
+	second := s.posting(owner, "open", slot(5))
+	candidate := s.user("candidate")
+	pending := s.application(first, candidate)
+	s.application(second, candidate)
+	s.application(s.posting(other, "open", slot(5)), candidate)
+	s.setApplicationStatus(s.application(first, s.user("candidate")), "interview_eligible")
+
+	count, err := svc.CountPendingOwn(ctx, owner, "recruiter")
+	if err != nil || count != 2 {
+		t.Fatalf("pending count = %d, err = %v, want 2", count, err)
+	}
+	if _, err := svc.RejectCV(ctx, owner, "recruiter", first, pending, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CloseIntake(ctx, owner, "recruiter", second); err != nil {
+		t.Fatal(err)
+	}
+	count, err = svc.CountPendingOwn(ctx, owner, "recruiter")
+	if err != nil || count != 0 {
+		t.Fatalf("pending count after decisions = %d, err = %v, want 0", count, err)
+	}
+}
+
 func TestListApplicationsOfAPostingWithoutAnyIsEmpty(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)

@@ -215,6 +215,43 @@ describe("createPostingFormSchema", () => {
       "salary_max",
     ]);
   });
+
+  it("caps new estimates while keeping an existing estimate readable and editable", () => {
+    expect(issues({ ...valid, interview_duration: "120" })).toEqual([]);
+    expect(schemaIssues({ ...valid, interview_duration: "121" })).toMatchObject(
+      [
+        {
+          path: ["interview_duration"],
+          message: validationFor()("interviewDurationLimit", { max: 120 }),
+        },
+      ],
+    );
+    const legacy = { ...posting, interview_duration: 1000 };
+    const values = { ...postingValues(legacy), title: "Updated title" };
+    const schema = createPostingFormSchema(
+      validationFor(),
+      legacy.interview_duration,
+    );
+    expect(schema.safeParse(values).success).toBe(true);
+    expect(
+      schema.safeParse({ ...values, interview_duration: "999" }).success,
+    ).toBe(false);
+    expect(postingPatch(values, legacy)).toEqual({ title: "Updated title" });
+  });
+
+  it("distinguishes overflow from invalid format and reversed salaries", () => {
+    expect(
+      schemaIssues({ ...valid, salary_min: "12312312331", salary_max: "1" }),
+    ).toMatchObject([
+      { path: ["salary_min"], message: validationFor()("salaryLimit") },
+    ]);
+    expect(
+      schemaIssues({ ...valid, salary_max: "2147483648" }, "vi"),
+    ).toMatchObject([
+      { path: ["salary_max"], message: validationFor("vi")("salaryLimit") },
+    ]);
+    expect(issues({ ...valid, salary_max: "2147483647" })).toEqual([]);
+  });
 });
 
 describe("request bodies", () => {

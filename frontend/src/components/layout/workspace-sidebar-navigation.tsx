@@ -21,7 +21,7 @@ import {
 import { WorkspaceSidebarHint } from "./workspace-sidebar-hint";
 
 export type NavigationBadges = Readonly<
-  Record<string, { count: number; label: string }>
+  Record<string, { count: number; description: string }>
 >;
 
 type GroupId = NavigationGroup["id"];
@@ -151,50 +151,51 @@ function NavigationDisclosure({
         return badge && badge.count > 0 ? [badge] : [];
       });
   const count = groupBadges.reduce((sum, badge) => sum + badge.count, 0);
+  const description = groupBadges.map((badge) => badge.description).join(", ");
 
   return (
     <Collapsible.Root open={open} onOpenChange={onOpenChange}>
-      <Collapsible.Trigger
-        aria-label={label}
-        aria-current={current && !open ? true : undefined}
-        aria-describedby={count ? badgeId : undefined}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        className={cn(
-          rowClass,
-          "group cursor-pointer text-left font-semibold",
-          (current || open) && "bg-sidebar-accent/55",
-        )}
-      >
-        <span
+      <WorkspaceSidebarHint label={description} enabled={count > 0}>
+        <Collapsible.Trigger
+          aria-label={label}
+          aria-current={current && !open ? true : undefined}
+          aria-describedby={count ? badgeId : undefined}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg",
-            current && !open && "bg-workspace-accent text-white",
+            rowClass,
+            "group cursor-pointer text-left font-semibold",
+            (current || open) && "bg-sidebar-accent/55",
           )}
         >
-          <WorkspaceNavigationIcon
-            icon={group.icon}
-            animatedIcon={workspaceAnimatedIcons.get(group.icon)}
-            animate={hovered || focused}
+          <span
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-lg",
+              current && !open && "bg-workspace-accent text-white",
+            )}
+          >
+            <WorkspaceNavigationIcon
+              icon={group.icon}
+              animatedIcon={workspaceAnimatedIcons.get(group.icon)}
+              animate={hovered || focused}
+            />
+          </span>
+          <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
+          {count > 0 && (
+            <NavigationBadge
+              id={badgeId}
+              count={count}
+              description={description}
+            />
+          )}
+          <ChevronRight
+            aria-hidden
+            className="mr-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-aria-expanded:rotate-90 motion-reduce:transition-none"
           />
-        </span>
-        <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
-        {count > 0 && (
-          <NavigationBadge
-            id={badgeId}
-            count={count}
-            description={groupBadges
-              .map((badge) => `${badge.count} ${badge.label}`)
-              .join(", ")}
-          />
-        )}
-        <ChevronRight
-          aria-hidden
-          className="mr-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-aria-expanded:rotate-90 motion-reduce:transition-none"
-        />
-      </Collapsible.Trigger>
+        </Collapsible.Trigger>
+      </WorkspaceSidebarHint>
       <Collapsible.Content>
         <ul className="mt-1 ml-6 space-y-1 border-l border-sidebar-border pl-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
           {children}
@@ -224,15 +225,20 @@ function NavigationLink({
   const badgeId = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const showBadge = badge && badge.count > 0;
+  const visibleBadge = badge && badge.count > 0 ? badge : undefined;
+  const hint = visibleBadge
+    ? collapsed
+      ? `${label} · ${visibleBadge.description}`
+      : visibleBadge.description
+    : label;
 
   return (
     <li>
-      <WorkspaceSidebarHint label={label} enabled={collapsed}>
+      <WorkspaceSidebarHint label={hint} enabled={collapsed || !!visibleBadge}>
         <Link
           href={item.href}
           aria-label={label}
-          aria-describedby={showBadge ? badgeId : undefined}
+          aria-describedby={visibleBadge ? badgeId : undefined}
           aria-current={selected ? "page" : undefined}
           onClick={onNavigate}
           onMouseEnter={() => setHovered(true)}
@@ -264,11 +270,11 @@ function NavigationLink({
           {!collapsed && (
             <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
           )}
-          {showBadge && (
+          {visibleBadge && (
             <NavigationBadge
               id={badgeId}
-              count={badge.count}
-              description={`${badge.count} ${badge.label}`}
+              count={visibleBadge.count}
+              description={visibleBadge.description}
               className={collapsed ? "absolute top-0 right-0" : undefined}
             />
           )}

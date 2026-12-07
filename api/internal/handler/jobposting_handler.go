@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
@@ -97,9 +98,58 @@ func jobPostingJSON(c *gin.Context, target any) bool {
 	decoder := json.NewDecoder(c.Request.Body)
 	decoder.DisallowUnknownFields()
 	var extra any
-	if decoder.Decode(target) != nil || decoder.Decode(&extra) != io.EOF {
+	if err := decoder.Decode(target); err != nil {
+		var fieldErr *json.UnmarshalTypeError
+		if errors.As(err, &fieldErr) && (fieldErr.Field == "salary_min" || fieldErr.Field == "salary_max") {
+			response.Error(c, jobPostingSalaryError(fieldErr))
+			return false
+		}
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
 		return false
+	}
+	if decoder.Decode(&extra) != io.EOF {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
+		return false
+	}
+	return true
+}
+
+func jobPostingSalaryError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) {
+		if number, ok := strings.CutPrefix(typeErr.Value, "number "); ok {
+			if _, err := strconv.ParseUint(number, 10, 31); errors.Is(err, strconv.ErrRange) {
+				return apperror.New(apperror.CodeJobPostingSalaryLimit, "enter a salary up to 2,147,483,647")
+			}
+		}
+	}
+	return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more")
+}
+
+// Decode salary fields separately because the edit fields' custom JSON decoder does
+// not report the containing field name on type errors.
+func jobPostingEditJSON(c *gin.Context, patch *domain.Edit) bool {
+	request := struct {
+		*domain.Edit
+		SalaryMin json.RawMessage `json:"salary_min"`
+		SalaryMax json.RawMessage `json:"salary_max"`
+	}{Edit: patch}
+	if !jobPostingJSON(c, &request) {
+		return false
+	}
+	for _, field := range []struct {
+		raw    json.RawMessage
+		target *domain.Int32Change
+	}{
+		{request.SalaryMin, &patch.SalaryMin},
+		{request.SalaryMax, &patch.SalaryMax},
+	} {
+		if len(field.raw) != 0 {
+			if err := json.Unmarshal(field.raw, field.target); err != nil {
+				response.Error(c, jobPostingSalaryError(err))
+				return false
+			}
+		}
 	}
 	return true
 }
@@ -352,7 +402,7 @@ func (h *JobPostingHandler) Update(c *gin.Context) {
 		return
 	}
 	var patch domain.Edit
-	if !jobPostingJSON(c, &patch) {
+	if !jobPostingEditJSON(c, &patch) {
 		return
 	}
 	// A new PDF is read again on the server, which can outlast the default write timeout.

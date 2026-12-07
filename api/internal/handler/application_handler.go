@@ -23,12 +23,42 @@ type ApplicationService interface {
 	CloseIntake(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.IntakeClosure, error)
 	ListForPosting(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, filter domain.ListFilter) ([]domain.ListItem, int64, error)
 	ListOwn(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.ListItem, int64, error)
+	CountPendingOwn(ctx context.Context, recruiterID uuid.UUID, role string) (int64, error)
 	GetDetail(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) (domain.Detail, error)
 }
 type ApplicationHandler struct{ service ApplicationService }
 
 func NewApplicationHandler(service ApplicationService) *ApplicationHandler {
 	return &ApplicationHandler{service: service}
+}
+
+type PendingApplicationCount struct {
+	Count int64 `json:"count"`
+}
+
+// CountPendingOwn godoc
+// @Summary Count Applications awaiting CV review
+// @Description Recruiter only. Counts pending Applications across the caller's own Job Postings.
+// @Tags applications
+// @Produce json
+// @Security SessionCookie
+// @Success 200 {object} response.Envelope{data=PendingApplicationCount}
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /recruiter/applications/pending-count [get]
+func (h *ApplicationHandler) CountPendingOwn(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	count, err := h.service.CountPendingOwn(c.Request.Context(), user.ID, user.Role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, PendingApplicationCount{Count: count})
 }
 
 // RejectCVRequest is optional: an empty body rejects without a reason.

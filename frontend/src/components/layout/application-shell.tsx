@@ -25,6 +25,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { WorkspaceSearch } from "./workspace-search";
 import { useNavigationLabels } from "./navigation-labels";
 import { cn } from "@/lib/utils";
+import type { NavigationBadges } from "./workspace-sidebar-navigation";
 
 export function ApplicationShell({
   children,
@@ -36,7 +37,7 @@ export function ApplicationShell({
   children: React.ReactNode;
   user: WorkspaceUser;
   sidebarFooter?: (collapsed: boolean) => React.ReactNode;
-  navigationBadges?: Readonly<Record<string, { count: number; label: string }>>;
+  navigationBadges?: NavigationBadges;
 } & WorkspaceAccountActions) {
   const common = useTranslations("common");
   const t = useTranslations("common.shell");

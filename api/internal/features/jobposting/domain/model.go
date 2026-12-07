@@ -6,6 +6,9 @@ import (
 	"github.com/google/uuid"
 )
 
+// MaxInterviewDurationMinutes caps the estimated duration entered by recruiters.
+const MaxInterviewDurationMinutes = 120
+
 // Status mirrors the frozen job_posting_status enum. A posting is created pending and stays in
 // preparation until the Recruiter submits it; Admin approval opens intake.
 type Status string

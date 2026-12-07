@@ -42,8 +42,8 @@ INSERT INTO public.applications (job_posting_id, candidate_id, status, cv_path)
 VALUES (@job_posting_id, @candidate_id, 'pending', @cv_path)
 RETURNING id, job_posting_id, status::text AS status, created_at;
 
--- The Candidate's own Applications, newest first, with the posting's company and location. cv_path is not selected. The interview columns carry the
--- session id, completion and state only: no score, transcript, recording or feedback text.
+-- The Candidate's own Applications, prioritizing those that can start an interview now.
+-- Each group is newest first. The interview columns carry only session id, completion and state.
 -- name: ListCandidateApplications :many
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp.location AS job_posting_location,
        a.status::text AS status, a.reject_reason, a.interview_deadline, a.created_at,
@@ -56,7 +56,11 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.candidate_id = @candidate_id
-ORDER BY a.created_at DESC, a.id DESC
+ORDER BY COALESCE(a.status = 'interview_eligible'
+                  AND a.interview_deadline > statement_timestamp()
+                  AND jp.status IN ('open', 'intake_closed')
+                  AND jp.interview_slot IS NOT NULL, false) DESC,
+         a.created_at DESC, a.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountCandidateApplications :one

@@ -142,6 +142,7 @@ export const NAME_MAX = 200;
 export const REQUIREMENTS_MAX = 100;
 export const REFINEMENT_NOTE_MAX = 2_000;
 const INT32_MAX = 2_147_483_647;
+export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 
 export const runeLength = (value: string) => Array.from(value).length;
 const trimmedLength = (value: string) => runeLength(value.trim());
@@ -156,16 +157,32 @@ const optionalDetail = (message: string) =>
   z.string().refine((value) => trimmedLength(value) <= DETAIL_MAX, message);
 
 // Whole numbers typed as text; blank means "not set".
-const optionalWhole = (message: string, min: number) =>
-  z.string().refine((value) => {
-    const trimmed = value.trim();
-    if (trimmed === "") return true;
-    if (!/^\d+$/.test(trimmed)) return false;
-    const number = Number(trimmed);
-    return number >= min && number <= INT32_MAX;
-  }, message);
+const isWholeAtLeast = (value: string, min: number) =>
+  /^\d+$/.test(value) && Number(value) >= min;
 
-export const createPostingFormSchema = (t: PostingValidation) =>
+const optionalWhole = (
+  message: string,
+  min: number,
+  max: number,
+  maxMessage: string,
+  existingValue?: number | null,
+) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => !value || isWholeAtLeast(value, min), {
+      message,
+      abort: true,
+    })
+    .refine(
+      (value) => Number(value) <= max || Number(value) === existingValue,
+      maxMessage,
+    );
+
+export const createPostingFormSchema = (
+  t: PostingValidation,
+  existingInterviewDuration?: number | null,
+) =>
   z
     .object({
       // document_id is a newly uploaded PDF ("" keeps the posting's current one); raw_text and
@@ -213,9 +230,15 @@ export const createPostingFormSchema = (t: PostingValidation) =>
       employment_type: optionalDetail(
         t("employmentTypeMax", { max: DETAIL_MAX }),
       ),
-      salary_min: optionalWhole(t("salaryMin"), 0),
-      salary_max: optionalWhole(t("salaryMax"), 0),
-      interview_duration: optionalWhole(t("interviewDuration"), 1),
+      salary_min: optionalWhole(t("salaryMin"), 0, INT32_MAX, t("salaryLimit")),
+      salary_max: optionalWhole(t("salaryMax"), 0, INT32_MAX, t("salaryLimit")),
+      interview_duration: optionalWhole(
+        t("interviewDuration"),
+        1,
+        MAX_INTERVIEW_DURATION_MINUTES,
+        t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
+        existingInterviewDuration,
+      ),
       required_avatar_id: z.string().min(1, t("avatarRequired")),
       required_voice_id: z.string().min(1, t("voiceRequired")),
     })
@@ -239,7 +262,13 @@ export const createPostingFormSchema = (t: PostingValidation) =>
       });
       const min = values.salary_min.trim();
       const max = values.salary_max.trim();
-      if (/^\d+$/.test(min) && /^\d+$/.test(max) && Number(min) > Number(max))
+      if (
+        isWholeAtLeast(min, 0) &&
+        isWholeAtLeast(max, 0) &&
+        Number(min) <= INT32_MAX &&
+        Number(max) <= INT32_MAX &&
+        Number(min) > Number(max)
+      )
         ctx.addIssue({
           code: "custom",
           path: ["salary_max"],

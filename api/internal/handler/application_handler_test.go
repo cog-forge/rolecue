@@ -50,6 +50,11 @@ func (s *screeningSpy) ListOwn(context.Context, uuid.UUID, string, applicationdo
 	return []applicationdomain.ListItem{}, 0, s.err
 }
 
+func (s *screeningSpy) CountPendingOwn(_ context.Context, userID uuid.UUID, role string) (int64, error) {
+	s.userID, s.role = userID, role
+	return 3, s.err
+}
+
 func (s *screeningSpy) GetDetail(context.Context, uuid.UUID, string, uuid.UUID, uuid.UUID) (applicationdomain.Detail, error) {
 	return applicationdomain.Detail{}, s.err
 }
@@ -61,6 +66,26 @@ func screeningRouter(user authdomain.User, service ApplicationService) *gin.Engi
 	r.POST("/job-postings/:id/applications/:applicationId/approve-cv", auth, h.ApproveCV)
 	r.POST("/job-postings/:id/applications/:applicationId/reject-cv", auth, h.RejectCV)
 	return r
+}
+
+func TestCountPendingOwnUsesAuthenticatedRecruiter(t *testing.T) {
+	user := authdomain.User{ID: uuid.New(), Role: "recruiter"}
+	spy := &screeningSpy{}
+	r := gin.New()
+	r.GET("/recruiter/applications/pending-count",
+		middleware.RequireAuth(onboardingSession{user}, config.CORSConfig{}),
+		NewApplicationHandler(spy).CountPendingOwn)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/recruiter/applications/pending-count", nil))
+	if w.Code != http.StatusOK || spy.userID != user.ID || spy.role != user.Role {
+		t.Fatalf("status = %d, caller = %s/%s, response = %s", w.Code, spy.userID, spy.role, w.Body)
+	}
+	var result struct {
+		Data PendingApplicationCount
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil || result.Data.Count != 3 {
+		t.Fatalf("invalid pending count response: %s, err = %v", w.Body, err)
+	}
 }
 
 func screeningRequest(r *gin.Engine, path, contentType, body string) (*httptest.ResponseRecorder, response.Envelope) {

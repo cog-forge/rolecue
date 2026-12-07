@@ -100,6 +100,10 @@ const (
 
 	// Job Posting domain codes.
 	CodeJobPostingRequirementsLocked Code = "JOB_POSTING_REQUIREMENTS_LOCKED"
+	CodeJobPostingInterviewDuration  Code = "JOB_POSTING_INTERVIEW_DURATION"
+	CodeJobPostingSalaryLimit        Code = "JOB_POSTING_SALARY_LIMIT"
+	CodeJobPostingSalaryInvalid      Code = "JOB_POSTING_SALARY_INVALID"
+	CodeJobPostingSalaryOrder        Code = "JOB_POSTING_SALARY_ORDER"
 	CodeJobPostingNotEditable        Code = "JOB_POSTING_NOT_EDITABLE"
 	CodeJobPostingTextLocked         Code = "JOB_POSTING_TEXT_LOCKED"
 	CodeJobPostingNotRejected        Code = "JOB_POSTING_NOT_REJECTED"

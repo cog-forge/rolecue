@@ -5,10 +5,11 @@ import { GradingBank } from "./grading-bank";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { ConfirmDialog } from "@/features/recruiter/evaluation/components/confirm-dialog";
 import { ReviewSubmissionDialog } from "./review-submission-dialog";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ListPlus, LoaderCircle, Pencil, Trash2 } from "lucide-react";
+import { ArrowUp, ListPlus, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,6 +72,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const router = useRouter();
   const key = questionBankKeys.detail(user.id, postingId);
   const [gradingDirty, setGradingDirty] = useState(false);
   const [gradingPending, setGradingPending] = useState(false);
@@ -80,6 +82,17 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CoreQuestion | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const pageTitle = useRef<HTMLHeadingElement>(null);
+  const bankTop = useRef<HTMLElement>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const update = () => setShowBackToTop(window.scrollY > 400);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   const guard = useUnsavedChangesGuard(addDirty || editDirty || gradingDirty);
 
@@ -179,9 +192,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         posting_status: posting.status,
         review_submitted: posting.review_submitted,
       }));
-      refreshPosting();
+      cache.setQueryData(jobPostingKeys.detail(user.id, postingId), posting);
+      void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
       setReviewOpen(false);
       gooeyToast.success(t("submit.toast"));
+      router.push(routes.recruiter.jobPostings);
     },
     onError: onStale,
   });
@@ -330,7 +345,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       : null;
 
   return (
-    <section data-question-bank className="mx-auto w-full max-w-5xl space-y-6">
+    <section
+      ref={bankTop}
+      data-question-bank
+      className="mx-auto w-full max-w-5xl space-y-6"
+    >
       {query.isPending ? (
         <>
           <PageHeader back={back} title={t("title")} />
@@ -382,6 +401,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
           <PageHeader
             back={back}
             title={t("title")}
+            titleRef={pageTitle}
             meta={
               <>
                 <PostingStatus
@@ -627,6 +647,27 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               />
             )}
           </section>
+
+          {showBackToTop && query.data.questions.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="fixed right-4 bottom-4 z-20 min-h-11 rounded-full bg-background px-4 shadow-sm sm:right-8 sm:bottom-8"
+              aria-label={t("backToTop")}
+              onClick={() => {
+                const reducedMotion = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches;
+                pageTitle.current?.focus({ preventScroll: true });
+                bankTop.current?.scrollIntoView({
+                  behavior: reducedMotion ? "auto" : "smooth",
+                });
+              }}
+            >
+              <ArrowUp className="size-4" aria-hidden />
+              {t("backToTop")}
+            </Button>
+          )}
 
           <DeleteQuestionDialog
             question={deleting}

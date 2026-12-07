@@ -43,6 +43,7 @@ import {
 } from "../api/job-postings";
 import {
   levels,
+  MAX_INTERVIEW_DURATION_MINUTES,
   PDF_MAX_BYTES,
   createPostingFormSchema,
   requirementTargets,
@@ -61,6 +62,14 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 const PDF_FILE_TYPES = "application/pdf,.pdf";
 const isPdf = (file: File) =>
   file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+const employmentTypes = [
+  ["fullTime", "Full-time"],
+  ["partTime", "Part-time"],
+  ["contract", "Contract"],
+  ["internship", "Internship"],
+  ["freelance", "Freelance"],
+] as const;
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -91,7 +100,11 @@ export function PostingForm({
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const schema = useMemo(() => createPostingFormSchema(v), [v]);
+  const existingInterviewDuration = posting?.interview_duration;
+  const schema = useMemo(
+    () => createPostingFormSchema(v, existingInterviewDuration),
+    [v, existingInterviewDuration],
+  );
   const form = useForm<PostingValues>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -633,15 +646,71 @@ export function PostingForm({
           disabled={busy}
           registration={register("location")}
         />
-        <TextField
-          id="posting-employment-type"
-          label={t("details.employmentType")}
-          placeholder={t("details.employmentTypePlaceholder")}
-          hint={t("details.employmentTypeHint")}
-          error={errors.employment_type}
-          disabled={busy}
-          registration={register("employment_type")}
-        />
+        <div className="min-w-0 space-y-2">
+          <label
+            htmlFor="posting-employment-type"
+            className="text-sm font-medium"
+          >
+            {t("details.employmentType")}
+          </label>
+          <Controller
+            control={control}
+            name="employment_type"
+            render={({ field, fieldState: { error } }) => {
+              const options = [
+                { value: "", label: t("details.employmentTypeUnset") },
+                ...employmentTypes.map(([key, value]) => ({
+                  value,
+                  label: t(`details.employmentTypes.${key}`),
+                })),
+              ];
+              const legacy = defaultValues.employment_type;
+              if (
+                legacy &&
+                !options.some((option) => option.value === legacy)
+              ) {
+                options.push({ value: legacy, label: legacy });
+              }
+              return (
+                <Select
+                  value={String(
+                    options.findIndex((option) => option.value === field.value),
+                  )}
+                  onValueChange={(index) =>
+                    field.onChange(options[Number(index)].value)
+                  }
+                  disabled={busy}
+                >
+                  <SelectTrigger
+                    id="posting-employment-type"
+                    className="w-full bg-background shadow-none data-[size=default]:h-11"
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    aria-invalid={!!error}
+                    aria-describedby={describedBy(
+                      "posting-employment-type",
+                      false,
+                      error,
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" align="start">
+                    {options.map((option, index) => (
+                      <SelectItem key={option.value} value={String(index)}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }}
+          />
+          <FieldErrorText
+            id="posting-employment-type"
+            error={errors.employment_type}
+          />
+        </div>
         <TextField
           id="posting-salary-min"
           label={t("details.salaryMin")}
@@ -662,8 +731,13 @@ export function PostingForm({
         />
         <TextField
           id="posting-duration"
-          label={t("details.duration")}
-          placeholder={t("details.durationPlaceholder")}
+          label={t("details.interviewDuration")}
+          hint={t("details.durationRange", {
+            max: MAX_INTERVIEW_DURATION_MINUTES,
+          })}
+          placeholder={t("details.durationRange", {
+            max: MAX_INTERVIEW_DURATION_MINUTES,
+          })}
           inputMode="numeric"
           error={errors.interview_duration}
           disabled={busy}

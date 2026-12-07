@@ -321,37 +321,47 @@ func TestApplyForbiddenForRecruiterAndAdmin(t *testing.T) {
 	}
 }
 
-func TestCandidateListIsScopedPaginatedNewestFirst(t *testing.T) {
+func TestCandidateListPrioritizesInterviewReadyBeforePaginating(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	svc := newApplyService(t, pool, &fakeCVStore{})
 	mine, other := s.user("candidate"), s.user("candidate")
-	postingID := s.posting(s.user("recruiter"), "open", nil)
+	postingID := s.posting(s.user("recruiter"), "intake_closed", slot(3))
 	base := time.Now().Add(-time.Hour).Truncate(time.Second)
 	first := s.application(postingID, mine)
 	second := s.application(s.posting(s.user("recruiter"), "open", nil), mine)
 	third := s.application(s.posting(s.user("recruiter"), "open", nil), mine)
+	fourth := s.application(s.posting(s.user("recruiter"), "open", slot(3)), mine)
+	future := base.Add(2 * time.Hour)
+	setStatusAndDeadline(s, first, "interview_eligible", &future)
+	setStatusAndDeadline(s, fourth, "interview_eligible", &base)
 	s.submittedAt(first, base)
 	s.submittedAt(second, base.Add(time.Minute))
 	s.submittedAt(third, base.Add(2*time.Minute))
+	s.submittedAt(fourth, base.Add(2*time.Minute))
 	s.application(postingID, other) // another Candidate's Application must not appear
 
 	page1, err := svc.ListMine(ctx, mine, "candidate", domain.CandidateListFilter{Page: 1, PageSize: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page1.Total != 3 || page1.Page != 1 || page1.PageSize != 2 || len(page1.Items) != 2 {
-		t.Fatalf("page 1 = %+v, want total 3 with 2 items", page1)
+	if page1.Total != 4 || page1.Page != 1 || page1.PageSize != 2 || len(page1.Items) != 2 {
+		t.Fatalf("page 1 = %+v, want total 4 with 2 items", page1)
 	}
-	if page1.Items[0].ID != third || page1.Items[1].ID != second {
-		t.Fatalf("page 1 order = %v, %v, want newest first (%v, %v)", page1.Items[0].ID, page1.Items[1].ID, third, second)
+	// The newest non-eligible rows tie on time. The greater ID wins, even across page boundaries.
+	newer, older := third, fourth
+	if third.String() < fourth.String() {
+		newer, older = fourth, third
+	}
+	if page1.Items[0].ID != first || !page1.Items[0].CanStartInterview || page1.Items[1].ID != newer {
+		t.Fatalf("page 1 = %+v, want interview-ready %v followed by %v", page1, first, newer)
 	}
 	page2, err := svc.ListMine(ctx, mine, "candidate", domain.CandidateListFilter{Page: 2, PageSize: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page2.Total != 3 || len(page2.Items) != 1 || page2.Items[0].ID != first {
-		t.Fatalf("page 2 = %+v, want the oldest Application alone", page2)
+	if page2.Total != 4 || len(page2.Items) != 2 || page2.Items[0].ID != older || page2.Items[1].ID != second {
+		t.Fatalf("page 2 = %+v, want %v followed by %v", page2, older, second)
 	}
 	for _, item := range append(page1.Items, page2.Items...) {
 		if item.JobPostingTitle != "app posting" {

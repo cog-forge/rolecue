@@ -38,7 +38,7 @@ function pageFrom(value: string | null) {
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
-// The Candidate's own Applications, newest first.
+// The Candidate's own Applications, in the order returned by the API.
 export function CandidateApplicationList() {
   const t = useTranslations("candidate.applications");
   const user = useSessionUser();

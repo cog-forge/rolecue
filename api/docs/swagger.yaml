@@ -3887,6 +3887,11 @@ definitions:
         example: success
         type: string
     type: object
+  handler.PendingApplicationCount:
+    properties:
+      count:
+        type: integer
+    type: object
   handler.PracticeSetupRequest:
     properties:
       avatar_id:
@@ -10980,6 +10985,39 @@ paths:
       security:
       - SessionCookie: []
       summary: List the Applications across your Job Postings
+      tags:
+      - applications
+  /recruiter/applications/pending-count:
+    get:
+      description: Recruiter only. Counts pending Applications across the caller's
+        own Job Postings.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.PendingApplicationCount'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Count Applications awaiting CV review
       tags:
       - applications
   /recruiter/overview:

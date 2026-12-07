@@ -339,10 +339,11 @@ for (const locale of ["en", "vi"] as const)
         name: vi ? "Xem trong nhóm barem" : "View in rubric group",
       })
       .click();
-    await expect(page.locator(`#question-${qid}`)).toHaveAttribute(
-      "data-highlighted",
-      "true",
-    );
+    await expect(
+      page.getByText(
+        vi ? "Câu bạn vừa thao tác" : "Question you just worked on",
+      ),
+    ).toHaveCount(0);
     await expect(page.locator(`#question-${qid}`)).toBeFocused();
     await expect(
       page.getByText(
@@ -377,6 +378,8 @@ for (const locale of ["en", "vi"] as const)
         exact: true,
       })
       .click();
+    await expect(page).toHaveURL(/\/recruiter\/job-postings$/);
+    await page.goBack();
     await expect(
       page.getByText(vi ? "Đang chờ duyệt" : "In the review queue", {
         exact: true,
@@ -504,7 +507,9 @@ for (const width of [1440, 390])
     await editor.getByRole("button", { name: "View in rubric group" }).click();
     const row = page.locator(`#question-${newId}`);
     await expect(row).toBeFocused();
-    await expect(row).toHaveAttribute("data-highlighted", "true");
+    await expect(
+      row.getByText("Question you just worked on", { exact: true }),
+    ).toHaveCount(0);
     await expect(
       page
         .getByRole("region", { name: "Mechanism rubric" })

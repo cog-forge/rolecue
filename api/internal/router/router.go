@@ -323,6 +323,7 @@ func (r *Router) Setup() *gin.Engine {
 	// Candidate's own list.
 	recruiter := router.Group("/recruiter", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
 	recruiter.GET("/applications", r.applicationHandler.ListOwn)
+	recruiter.GET("/applications/pending-count", r.applicationHandler.CountPendingOwn)
 	if r.recruiterOverviewHandler != nil {
 		recruiter.GET("/overview", r.recruiterOverviewHandler.Get)
 	}

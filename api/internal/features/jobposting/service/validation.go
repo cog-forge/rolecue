@@ -204,10 +204,10 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 
 func checkNumbers(salaryMin, salaryMax, duration *int32) error {
 	if (salaryMin != nil && *salaryMin < 0) || (salaryMax != nil && *salaryMax < 0) {
-		return invalid("salary must not be negative")
+		return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more")
 	}
-	if duration != nil && *duration <= 0 {
-		return invalid("interview_duration must be a positive number of minutes")
+	if duration != nil && (*duration < 1 || *duration > domain.MaxInterviewDurationMinutes) {
+		return domain.ErrInterviewDuration
 	}
 	return nil
 }

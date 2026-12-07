@@ -110,7 +110,7 @@ func applyLockKey(postingID, candidateID uuid.UUID) string {
 	return fmt.Sprintf("candidate-apply:%s:%s", postingID, candidateID)
 }
 
-// ListCandidateApplications returns one page of the Candidate's own Applications, newest first, and
+// ListCandidateApplications returns one page of the Candidate's Applications, interview-ready first, and
 // the total count.
 func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID uuid.UUID, limit, offset int32) ([]domain.CandidateApplication, int64, error) {
 	rows, err := r.queries.ListCandidateApplications(ctx, ListCandidateApplicationsParams{

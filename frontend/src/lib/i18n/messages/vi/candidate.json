@@ -280,7 +280,7 @@
         "level": "Cấp bậc",
         "employmentType": "Loại hình công việc",
         "salary": "Mức lương",
-        "interviewLength": "Thời lượng phỏng vấn",
+        "interviewLength": "Thời lượng phỏng vấn ước tính",
         "minutes": "{count} phút"
       },
       "skillsHeading": "Kỹ năng",

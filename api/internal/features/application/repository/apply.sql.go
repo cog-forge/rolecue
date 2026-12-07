@@ -168,7 +168,11 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.candidate_id = $1
-ORDER BY a.created_at DESC, a.id DESC
+ORDER BY COALESCE(a.status = 'interview_eligible'
+                  AND a.interview_deadline > statement_timestamp()
+                  AND jp.status IN ('open', 'intake_closed')
+                  AND jp.interview_slot IS NOT NULL, false) DESC,
+         a.created_at DESC, a.id DESC
 LIMIT $3 OFFSET $2
 `
 
@@ -195,8 +199,8 @@ type ListCandidateApplicationsRow struct {
 	InterviewEvaluationStatus *string
 }
 
-// The Candidate's own Applications, newest first, with the posting's company and location. cv_path is not selected. The interview columns carry the
-// session id, completion and state only: no score, transcript, recording or feedback text.
+// The Candidate's own Applications, prioritizing those that can start an interview now.
+// Each group is newest first. The interview columns carry only session id, completion and state.
 func (q *Queries) ListCandidateApplications(ctx context.Context, arg ListCandidateApplicationsParams) ([]ListCandidateApplicationsRow, error) {
 	rows, err := q.db.Query(ctx, listCandidateApplications, arg.CandidateID, arg.PageOffset, arg.PageLimit)
 	if err != nil {

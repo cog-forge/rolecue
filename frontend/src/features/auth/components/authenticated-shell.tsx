@@ -9,7 +9,12 @@ import {
 } from "@/features/admin/moderation/api/moderation";
 import { useNewTodayCount } from "@/features/job-board/hooks/use-new-today-count";
 import { WalletPurchase } from "@/features/billing/components/wallet-purchase";
+import {
+  applicationKeys,
+  getPendingApplicationCount,
+} from "@/features/recruiter/applications/api/applications";
 import { ApplicationShell } from "@/components/layout/application-shell";
+import type { NavigationBadges } from "@/components/layout/workspace-sidebar-navigation";
 import { useSessionUser } from "./session-gate";
 import { useSignOut } from "../hooks/use-sign-out";
 
@@ -31,27 +36,43 @@ export function AuthenticatedShell({
     refetchIntervalInBackground: false,
   });
   const newPostings = useNewTodayCount(user.role === "candidate");
+  const pendingApplications = useQuery({
+    queryKey: applicationKeys.pendingCount(user.id),
+    queryFn: ({ signal }) => getPendingApplicationCount(signal),
+    enabled: user.role === "recruiter",
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  });
   const { signOut, pending, error } = useSignOut();
+  let navigationBadges: NavigationBadges | undefined;
+  if (user.role === "admin" && pendingReviews.isSuccess) {
+    const count = pendingReviews.data;
+    navigationBadges = {
+      [routes.admin.jobPostings]: {
+        count,
+        description: t("pendingReview", { count }),
+      },
+    };
+  } else if (user.role === "candidate" && newPostings.isSuccess) {
+    const count = newPostings.data;
+    navigationBadges = {
+      [routes.jobs]: { count, description: t("newToday", { count }) },
+    };
+  } else if (user.role === "recruiter" && pendingApplications.isSuccess) {
+    const count = pendingApplications.data;
+    navigationBadges = {
+      [routes.recruiter.applications]: {
+        count,
+        description: t("pendingApplicationReview", { count }),
+      },
+    };
+  }
   return (
     <ApplicationShell
       user={user}
-      navigationBadges={
-        user.role === "admin" && pendingReviews.isSuccess
-          ? {
-              [routes.admin.jobPostings]: {
-                count: pendingReviews.data,
-                label: t("pendingReview"),
-              },
-            }
-          : user.role === "candidate" && newPostings.isSuccess
-            ? {
-                [routes.jobs]: {
-                  count: newPostings.data,
-                  label: t("newToday"),
-                },
-              }
-            : undefined
-      }
+      navigationBadges={navigationBadges}
       sidebarFooter={
         user.role === "admin"
           ? undefined

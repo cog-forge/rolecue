@@ -50,11 +50,13 @@
       "employmentTypeMax": "Hình thức làm việc tối đa {max} ký tự.",
       "salaryMin": "Hãy nhập mức lương tối thiểu là số nguyên từ 0 trở lên.",
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
-      "interviewDuration": "Hãy nhập thời lượng phỏng vấn là số phút nguyên từ 1 trở lên.",
+      "interviewDuration": "Hãy nhập thời lượng phỏng vấn ước tính là số phút nguyên từ 1 trở lên.",
+      "interviewDurationLimit": "Hãy nhập thời lượng phỏng vấn ước tính tối đa {max} phút.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
       "requirementDuplicate": "Yêu cầu này đã có trong danh sách.",
+      "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
       "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi."
     },
@@ -271,7 +273,7 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
-        "interviewLength": "Thời lượng phỏng vấn",
+        "interviewLength": "Thời lượng phỏng vấn ước tính",
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
@@ -358,14 +360,20 @@
         "location": "Địa điểm",
         "locationPlaceholder": "VD: TP. Hồ Chí Minh hoặc Làm việc từ xa",
         "employmentType": "Hình thức làm việc",
-        "employmentTypePlaceholder": "VD: Toàn thời gian",
-        "employmentTypeHint": "Ví dụ Toàn thời gian hoặc Hợp đồng.",
+        "employmentTypeUnset": "Chưa xác định",
+        "employmentTypes": {
+          "fullTime": "Toàn thời gian",
+          "partTime": "Bán thời gian",
+          "contract": "Hợp đồng",
+          "internship": "Thực tập",
+          "freelance": "Làm việc tự do"
+        },
         "salaryMin": "Lương tối thiểu",
         "salaryMinPlaceholder": "VD: 2000",
         "salaryMax": "Lương tối đa",
         "salaryMaxPlaceholder": "VD: 3500",
-        "duration": "Thời lượng phỏng vấn (phút)",
-        "durationPlaceholder": "VD: 30"
+        "interviewDuration": "Thời lượng phỏng vấn ước tính",
+        "durationRange": "1 đến {max} phút"
       },
       "interviewer": {
         "title": "Người phỏng vấn",
@@ -896,6 +904,7 @@
     }
   },
   "questionBank": {
+    "backToTop": "Về đầu trang",
     "title": "Ngân hàng câu hỏi",
     "loading": "Đang tải ngân hàng câu hỏi…",
     "hiddenFromCandidates": "Ứng viên không bao giờ thấy các câu hỏi này.",
@@ -1076,7 +1085,6 @@
       "groupHint": "Các câu trong nhóm dùng chung tiêu chí chấm. Mỗi câu có đáp án kỳ vọng riêng.",
       "unassignedHint": "Chọn barem cho các câu này, sau đó viết và xem lại đáp án kỳ vọng.",
       "selectGroupCount": "Chọn cả {count} câu",
-      "recentlyEdited": "Câu bạn vừa thao tác",
       "newQuestionHint": "Viết câu hỏi trước, sau đó cấu hình barem và đáp án kỳ vọng ngay trong cửa sổ này. Cửa sổ sẽ giữ nguyên khi bạn thao tác.",
       "bulkPurpose": "Chọn barem khác cho các câu đã chọn. Thao tác này đổi bộ tiêu chí được áp dụng, không sửa định nghĩa barem dùng chung.",
       "editorHint": "Barem quy định cách chấm câu hỏi. Đáp án kỳ vọng mô tả những ý một câu trả lời tốt cần đề cập.",

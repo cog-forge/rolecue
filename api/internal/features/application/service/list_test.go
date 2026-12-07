@@ -25,6 +25,22 @@ func TestOnlyRecruitersListApplications(t *testing.T) {
 	}
 }
 
+func TestCountPendingOwnIsRecruiterOnly(t *testing.T) {
+	repo := &fakeRepository{total: 3}
+	svc := newService(t, repo)
+	for _, role := range []string{"candidate", "admin", ""} {
+		_, err := svc.CountPendingOwn(context.Background(), recruiterID, role)
+		assertCode(t, err, apperror.CodeForbidden)
+	}
+	if repo.countRecruit != uuid.Nil {
+		t.Fatal("repository was called for a non-recruiter")
+	}
+	count, err := svc.CountPendingOwn(context.Background(), recruiterID, "recruiter")
+	if err != nil || count != 3 || repo.countRecruit != recruiterID {
+		t.Fatalf("count = %d, caller = %s, err = %v", count, repo.countRecruit, err)
+	}
+}
+
 func TestListForPostingScopesToThePathPosting(t *testing.T) {
 	other := uuid.New()
 	repo := &fakeRepository{items: []domain.ListItem{{ID: applicationID}}, total: 41}

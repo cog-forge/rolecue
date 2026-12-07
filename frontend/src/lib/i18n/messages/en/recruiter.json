@@ -50,11 +50,13 @@
       "employmentTypeMax": "Keep the employment type to {max} characters or fewer.",
       "salaryMin": "Enter the minimum salary as a whole number, 0 or more.",
       "salaryMax": "Enter the maximum salary as a whole number, 0 or more.",
-      "interviewDuration": "Enter the interview length as a whole number of minutes, 1 or more.",
+      "interviewDuration": "Enter the estimated interview length as a whole number of minutes, 1 or more.",
+      "interviewDurationLimit": "Enter an estimated interview length of {max} minutes or less.",
       "avatarRequired": "Choose the interviewer model candidates will meet.",
       "voiceRequired": "Choose the interviewer voice.",
       "seniorityRequired": "Choose the seniority of the role.",
       "requirementDuplicate": "This requirement is already in the list.",
+      "salaryLimit": "Enter a number up to 2,147,483,647.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
       "confirmRequired": "Confirm that you reviewed the requirements before submitting."
     },
@@ -271,7 +273,7 @@
         "location": "Location",
         "employmentType": "Employment type",
         "salary": "Salary",
-        "interviewLength": "Interview length",
+        "interviewLength": "Estimated interview length",
         "interviewerModel": "Interviewer model",
         "interviewerVoice": "Interviewer voice",
         "candidatesAllowed": "Candidates allowed into interview",
@@ -358,14 +360,20 @@
         "location": "Location",
         "locationPlaceholder": "e.g. Ho Chi Minh City or Remote",
         "employmentType": "Employment type",
-        "employmentTypePlaceholder": "e.g. Full-time",
-        "employmentTypeHint": "For example Full-time or Contract.",
+        "employmentTypeUnset": "Not specified",
+        "employmentTypes": {
+          "fullTime": "Full-time",
+          "partTime": "Part-time",
+          "contract": "Contract",
+          "internship": "Internship",
+          "freelance": "Freelance"
+        },
         "salaryMin": "Minimum salary",
         "salaryMinPlaceholder": "e.g. 2000",
         "salaryMax": "Maximum salary",
         "salaryMaxPlaceholder": "e.g. 3500",
-        "duration": "Interview length (minutes)",
-        "durationPlaceholder": "e.g. 30"
+        "interviewDuration": "Estimated interview length",
+        "durationRange": "1 to {max} minutes"
       },
       "interviewer": {
         "title": "Interviewer",
@@ -896,6 +904,7 @@
     }
   },
   "questionBank": {
+    "backToTop": "Back to top",
     "title": "Question bank",
     "loading": "Loading the question bank…",
     "hiddenFromCandidates": "Candidates never see these questions.",
@@ -1076,7 +1085,6 @@
       "groupHint": "These questions share scoring criteria. Each has its own expected answer.",
       "unassignedHint": "Choose a rubric for these questions, then write and review their expected answers.",
       "selectGroupCount": "{count, plural, one {Select this question} other {Select all # questions}}",
-      "recentlyEdited": "Question you just worked on",
       "newQuestionHint": "Write the question first, then configure its rubric and expected answer in this window. It stays open while you work.",
       "bulkPurpose": "Choose a different rubric for the selected questions. This changes which criteria are used, not the rubric’s definition.",
       "editorHint": "The rubric describes how to score this question. The expected answer describes what a good answer should cover.",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { WorkspaceSidebar } from "@/components/layout/workspace-sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -33,12 +33,13 @@ const user = {
 function sidebar(
   role: "candidate" | "recruiter" | "admin",
   locale: "en" | "vi",
+  collapsed = false,
 ) {
   return renderWithIntl(
     <TooltipProvider>
       <WorkspaceSidebar
         user={{ ...user, role }}
-        collapsed={false}
+        collapsed={collapsed}
         onToggle={vi.fn()}
         onSearch={vi.fn()}
         onNavigate={vi.fn()}
@@ -46,7 +47,7 @@ function sidebar(
         signingOut={false}
         signOutError={false}
         navigationBadges={{
-          "/jobs": { count: 3, label: "tin tuyển dụng mới hôm nay" },
+          "/jobs": { count: 3, description: "3 tin tuyển dụng mới hôm nay" },
         }}
       />
     </TooltipProvider>,
@@ -106,6 +107,20 @@ describe("workspace sidebar", () => {
     expect(screen.getByText("Nguyễn Văn An")).toBeInTheDocument();
     expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "reveals the Job Board count on keyboard focus (collapsed: %s)",
+    async (collapsed) => {
+      mocks.pathname = "/jobs";
+      sidebar("candidate", "vi", collapsed);
+      const link = screen.getByRole("link", { name: "Bảng tin tuyển dụng" });
+      expect(link).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
+      act(() => link.focus());
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "3 tin tuyển dụng mới hôm nay",
+      );
+    },
+  );
 
   it("translates the recruiter and admin navigation", () => {
     const first = sidebar("recruiter", "vi");

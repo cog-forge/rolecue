@@ -179,8 +179,9 @@
       }
     },
     "badges": {
-      "pendingReview": "tin tuyển dụng đang chờ duyệt",
-      "newToday": "tin tuyển dụng mới hôm nay"
+      "pendingReview": "{count, number} tin tuyển dụng đang chờ duyệt",
+      "pendingApplicationReview": "{count, number} hồ sơ đang chờ duyệt CV",
+      "newToday": "{count, number} tin tuyển dụng mới hôm nay"
     },
     "search": {
       "title": "Tìm một trang",
