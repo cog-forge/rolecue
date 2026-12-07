@@ -180,6 +180,6 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 		provider.ProvideRoadmapHandler(provider.ProvideRoadmapReadService(roadmapRepo)),
 		handler.NewMarketplaceHandler(marketplace), handler.NewInterviewSetupHandler(setup),
 		&handler.RecruiterOverviewHandler{},
-		provider.ProvideHiringAdviceHandler(hiringAdvice), nil,
+		provider.ProvideHiringAdviceHandler(hiringAdvice), nil, nil,
 	)
 }
