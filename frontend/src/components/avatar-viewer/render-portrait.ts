@@ -9,6 +9,14 @@ export async function renderAvatarPortrait(
   access: ModelAccess,
   signal: AbortSignal,
 ) {
+  return URL.createObjectURL(await renderAvatarPortraitBlob(access, signal));
+}
+
+/** The same portrait as a WebP blob, for code that uploads it instead of showing it. */
+export async function renderAvatarPortraitBlob(
+  access: ModelAccess,
+  signal: AbortSignal,
+) {
   const { renderPortrait } = await import("./portrait-renderer");
-  return URL.createObjectURL(await renderPortrait(access, signal));
+  return renderPortrait(access, signal);
 }

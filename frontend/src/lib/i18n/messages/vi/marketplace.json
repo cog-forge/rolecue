@@ -23,6 +23,7 @@
   "view": "Xem avatar",
   "by": "Tạo bởi {name}",
   "previewUnavailable": "Chưa có ảnh xem trước",
+  "previewPreparing": "Đang tạo ảnh xem trước…",
   "preview3d": {
     "label": "Xem trước avatar",
     "open": "Xem 3D",
