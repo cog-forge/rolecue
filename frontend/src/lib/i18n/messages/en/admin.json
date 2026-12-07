@@ -221,6 +221,7 @@
         "completed": "Completed: every question answered",
         "left": "Left early by the Candidate",
         "abandoned": "Abandoned after a period without activity",
+        "timed_out": "Timed out: the interview time limit ran out",
         "unknown": "Ended (reason not recorded)"
       }
     },

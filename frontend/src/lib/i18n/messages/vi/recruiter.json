@@ -619,7 +619,8 @@
       "endReason": {
         "completed": "Đã trả lời tất cả câu hỏi",
         "left": "Ứng viên đã rời phòng sớm",
-        "abandoned": "Kết thúc do không có hoạt động trong thời gian dài"
+        "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
+        "timed_out": "Kết thúc do hết thời gian phỏng vấn"
       },
       "showEvaluation": "Xem đánh giá",
       "hideEvaluation": "Ẩn đánh giá",

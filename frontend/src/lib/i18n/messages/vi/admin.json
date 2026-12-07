@@ -221,6 +221,7 @@
         "completed": "Hoàn thành: đã trả lời tất cả câu hỏi",
         "left": "Ứng viên rời phòng sớm",
         "abandoned": "Bị bỏ dở, kết thúc do không có hoạt động",
+        "timed_out": "Hết giờ: đã hết thời gian giới hạn của buổi phỏng vấn",
         "unknown": "Đã kết thúc (không ghi nhận lý do)"
       }
     },

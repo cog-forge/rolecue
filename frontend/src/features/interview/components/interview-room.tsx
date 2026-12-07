@@ -42,6 +42,7 @@ import { InterviewerAvatar } from "./interviewer-avatar";
 import { RoomTranscript } from "./room-transcript";
 import { RoomAnswer } from "./room-answer";
 import { RoomStatus } from "./room-status";
+import { RoomTimer } from "./room-timer";
 import { RoomDock } from "./room-controls";
 import { RoomLeave } from "./room-leave";
 import { roomGlass } from "./room-control-button";
@@ -273,6 +274,7 @@ function LiveRoom({
                     })}
               </span>
             )}
+            <RoomTimer view={view} />
             {view.turn?.kind === "follow_up" &&
               view.turn.position === view.position && (
                 <span

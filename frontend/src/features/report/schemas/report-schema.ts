@@ -103,7 +103,12 @@ export const reportQuestionSchema = z.object({
 
 // How the interview ended (KAN-215): null while it runs and for interviews ended before it was
 // recorded. `question_count` is the number of core questions; `questions` lists only answered ones.
-export const endReasonSchema = z.enum(["completed", "left", "abandoned"]);
+export const endReasonSchema = z.enum([
+  "completed",
+  "left",
+  "abandoned",
+  "timed_out",
+]);
 export type EndReason = z.infer<typeof endReasonSchema>;
 
 export const reportSchema = z.object({

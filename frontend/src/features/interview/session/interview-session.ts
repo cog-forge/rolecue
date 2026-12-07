@@ -18,6 +18,7 @@ import {
   MAX_ANSWER_TEXT_LENGTH,
   newCommandId,
   type ClientMessage,
+  type EndReason,
   type EvaluationStatus,
   type InterviewerTurn,
   type ServerMessage,
@@ -49,6 +50,13 @@ export interface InterviewSessionView {
   /** The last answer failed on the server side (INTERNAL_ERROR) and can be sent again as is. */
   canResend: boolean;
   evaluationStatus: EvaluationStatus | null;
+  /** How the session ended (§3.1), once the server said so; null while it runs. */
+  endReason: EndReason | null;
+  /** §3.2 recruitment time limit in seconds; null without one (always null in practice). */
+  timeLimitSeconds: number | null;
+  /** When the time runs out, in this browser's clock (ms since epoch), corrected by the server's
+   * `server_time`; null without a limit and before the first question starts the clock. */
+  deadlineAt: number | null;
   /** Leave ends the interview (no pause): submitting while the end request runs, failed when it did
    * not reach the server and the Candidate may try again. */
   leaving: "idle" | "submitting" | "failed";
@@ -88,6 +96,9 @@ const INITIAL: InterviewSessionView = {
   sending: false,
   canResend: false,
   evaluationStatus: null,
+  endReason: null,
+  timeLimitSeconds: null,
+  deadlineAt: null,
   leaving: "idle",
 };
 
@@ -107,12 +118,15 @@ export function createInterviewSession({
   playback,
   endSession,
   newId = newCommandId,
+  now = Date.now,
 }: {
   transport: InterviewTransport<ServerMessage, ClientMessage>;
   playback: PlaybackPort;
   /** Ends the session on the server (POST /interviews/{id}/complete); the room's Leave calls it. */
   endSession: () => Promise<EndedSession>;
   newId?: () => string;
+  /** The browser clock; tests replace it. */
+  now?: () => number;
 }) {
   let view = INITIAL;
   const listeners = new Set<() => void>();
@@ -124,6 +138,15 @@ export function createInterviewSession({
   // The pending answer may not have reached the server (send failed or the socket dropped).
   let unconfirmed = false;
   let unsubscribe: (() => void) | null = null;
+  // Server clock minus this browser's clock, measured at the last session.sync (§3.2): a deadline is
+  // shown in the browser's clock without trusting it.
+  let clockOffset = 0;
+
+  function localDeadline(deadline: string | null | undefined) {
+    if (!deadline) return null;
+    const at = Date.parse(deadline);
+    return Number.isNaN(at) ? null : at - clockOffset;
+  }
 
   function publish(patch: Partial<InterviewSessionView>) {
     view = { ...view, ...patch };
@@ -185,7 +208,11 @@ export function createInterviewSession({
         const data = message.data;
         // The server moved past the pending answer: it was stored, or the session restarted the turn.
         if (pending && data.answered_count >= pending.position) clearPending();
+        const serverNow = Date.parse(data.server_time);
+        if (!Number.isNaN(serverNow)) clockOffset = serverNow - now();
         publish({
+          timeLimitSeconds: data.time_limit_seconds ?? null,
+          deadlineAt: localDeadline(data.deadline) ?? view.deadlineAt,
           sessionType: data.session_type,
           questionNumber: data.question_number ?? view.questionNumber,
           questionCount: data.question_count,
@@ -211,6 +238,7 @@ export function createInterviewSession({
         });
         publish({
           turn,
+          deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
           position: turn.position,
           questionNumber: turn.question_number,
           questionCount: turn.question_count,
@@ -239,6 +267,7 @@ export function createInterviewSession({
         playback.stop();
         publish({
           evaluationStatus: message.data.evaluation_status,
+          endReason: message.data.end_reason ?? null,
           phase: reconcile(view.phase, "completed"),
         });
         return;
@@ -391,6 +420,7 @@ export function createInterviewSession({
         phase: "COMPLETED",
         end: { reason: "completed" },
         evaluationStatus: ended.evaluation_status,
+        endReason: ended.end_reason,
       });
       transport.disconnect();
       return true;

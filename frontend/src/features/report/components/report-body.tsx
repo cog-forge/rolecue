@@ -200,13 +200,20 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
   );
 }
 
-// An interview the Candidate left, or that ended without activity, says so, with how many core
-// questions were answered. Unanswered questions have no entry in the list and are not scored.
+// An interview the Candidate left, that ended without activity or that ran out of time says so, with how
+// many core questions were answered. Unanswered questions have no entry in the list and are not scored.
+const endKey = {
+  left: "left",
+  abandoned: "abandoned",
+  timed_out: "timedOut",
+} as const;
+
 function EndNotice({ report }: { report: Report }) {
   const t = useTranslations("candidate.report.end");
   const fmt = useFormatters();
   const reason = report.end_reason;
-  if (reason !== "left" && reason !== "abandoned") return null;
+  if (reason !== "left" && reason !== "abandoned" && reason !== "timed_out")
+    return null;
   const total = report.question_count;
   const answered = report.questions
     ? report.questions.filter(
@@ -220,9 +227,11 @@ function EndNotice({ report }: { report: Report }) {
       className="rounded-xl border bg-muted/40 p-5"
     >
       <h2 id="report-end-title" className="font-semibold">
-        {t(`${reason}Title`)}
+        {t(`${endKey[reason]}Title`)}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">{t(`${reason}Text`)}</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {t(`${endKey[reason]}Text`)}
+      </p>
       {answered !== null && total !== undefined && total > 0 ? (
         <p className="mt-2 text-sm text-muted-foreground tabular-nums">
           {t("answered", {

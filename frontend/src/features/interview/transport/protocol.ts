@@ -31,6 +31,17 @@ export const evaluationStatusSchema = z.enum([
   "failed",
 ]);
 
+/** §3.1: how a session ended. An unknown future reason reads as null instead of rejecting the frame. */
+export const endReasonSchema = z.enum([
+  "completed",
+  "left",
+  "abandoned",
+  "timed_out",
+]);
+export type EndReason = z.infer<typeof endReasonSchema>;
+/** §3.2: an RFC 3339 deadline; anything unreadable is treated as no deadline. */
+const deadline = z.string().nullish().catch(null);
+
 const sessionSyncSchema = z.object({
   session_id: z.uuid(),
   session_type: z.enum(["practice", "recruitment"]),
@@ -42,6 +53,9 @@ const sessionSyncSchema = z.object({
   resumed: z.boolean(),
   evaluation_status: evaluationStatusSchema.nullable(),
   server_time: z.string(),
+  // §3.2 time limit (recruitment only). Optional so an older server still parses.
+  time_limit_seconds: z.number().int().positive().nullish().catch(null),
+  deadline,
 });
 const stateChangeSchema = z.object({
   state: serverStateSchema,
@@ -74,6 +88,7 @@ export const interviewerTurnSchema = z.object({
       name: z.string().min(1),
     }),
   ),
+  deadline,
 });
 const answerAcceptedSchema = z.object({
   position,
@@ -83,6 +98,7 @@ const answerAcceptedSchema = z.object({
 });
 const sessionCompletedSchema = z.object({
   evaluation_status: evaluationStatusSchema,
+  end_reason: endReasonSchema.nullish().catch(null),
 });
 const ackSchema = z.object({ duplicate: z.boolean() });
 const errorSchema = z.object({

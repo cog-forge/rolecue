@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
-import { evaluationStatusSchema } from "../transport/protocol";
+import { endReasonSchema, evaluationStatusSchema } from "../transport/protocol";
 
 /** How a session ended (docs/interview-ws-protocol.md §3.1). Null for sessions ended before it was
  * recorded. */
-export const endReasonSchema = z.enum(["completed", "left", "abandoned"]);
-export type EndReason = z.infer<typeof endReasonSchema>;
+export { endReasonSchema };
+export type { EndReason } from "../transport/protocol";
 
 const endedSessionSchema = z.object({
   id: z.uuid(),

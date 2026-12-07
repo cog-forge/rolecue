@@ -619,7 +619,8 @@
       "endReason": {
         "completed": "Answered every question",
         "left": "The Candidate left early",
-        "abandoned": "Ended after a period without activity"
+        "abandoned": "Ended after a period without activity",
+        "timed_out": "Ended when the interview time limit ran out"
       },
       "showEvaluation": "Show evaluation",
       "hideEvaluation": "Hide evaluation",
