@@ -119,7 +119,7 @@ ends the interview (§3.1).
 
 ### 3.1 Leaving and other endings
 
-A session ends in exactly one way on the server: one end path, shared by the three endings below. It
+A session ends in exactly one way on the server: one end path, shared by the four endings below. It
 sets `completed_at` and `end_reason` once, moves a recruitment Application from `interview_eligible` to
 `interviewed`, and starts the evaluation once. Core questions never answered stay without a turn
 (`null` in the report). Nothing is charged, refunded or consumed again: the charge and the slot belong to
@@ -131,6 +131,7 @@ the first ending.
 | `completed` | The server, after the last answer (and its follow-ups) is stored. | The socket flow above. |
 | `left` | The Candidate, before every core question is answered. | `POST /interviews/{id}/complete` (REST, not a socket command). |
 | `abandoned` | The System Handler, after `JOBS_ABANDONED_SESSIONS_TIMEOUT` (15 min) without activity. | A background job. |
+| `timed_out` | The server, when a recruitment session's time limit ran out before every core question was answered (§3.2). | The next turn boundary; a background job for a dropped socket. |
 
 **Leave is REST, not a socket message.** The room's Leave asks for confirmation, shows "submitting…",
 calls `POST /interviews/{id}/complete` and opens the report. REST works while the socket is
@@ -146,6 +147,27 @@ never be resumed.
 
 **An accidental disconnect is not a leave.** A dropped socket keeps the session; reconnecting before the
 abandonment timeout continues the same session (§8).
+
+### 3.2 Interview time limit (recruitment only)
+
+A recruitment session whose job posting sets `interview_duration` (1 to 120 minutes) has that much time.
+The clock starts when the first core question is delivered (`min(interview_questions.asked_at)`); the
+greeting, avatar loading and preflight do not count. Practice sessions and postings without a duration
+have no limit. The server alone decides, with its own clock.
+
+- **Time up never cuts an answer.** An answer recorded while the time runs out is still accepted and
+  stored. At the next turn boundary (after `answer.accepted`, and on every connect or reconnect) the
+  server checks the deadline; once reached it asks no follow-up (no LLM call) and no further question.
+  It ends the session as `timed_out` (or `completed` if that last answer was the last core question), then
+  sends `session.sync(completed)` and `session.completed` with `end_reason`, and closes with `1000`.
+- Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
+- **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
+  job) ends a session whose deadline passed more than 5 minutes ago (the 3-minute answer cap plus
+  transcription and margin), so a session nobody answers in anymore still ends.
+- The client gets `time_limit_seconds` and `deadline` in `session.sync` and `deadline` in
+  `interviewer.turn` (the first question sets it). It shows the time left as
+  `deadline - (client now + (server_time - client time at sync))`, warns calmly near the end, and when it
+  reaches zero during an answer says "finishing after this answer" instead of blocking the Candidate.
 
 **Abandonment.** The last activity of a session is derived from what is stored: the start, the latest
 question delivered (`interview_questions.asked_at`) and the latest answer stored
@@ -249,7 +271,8 @@ First message of every connection.
   "state": "interviewer_speaking",
   "question_count": 8, "answered_count": 3, "position": 4, "question_number": 3,
   "resumed": true, "evaluation_status": null,
-  "server_time": "2026-10-30T10:00:00Z"
+  "server_time": "2026-10-30T10:00:00Z",
+  "time_limit_seconds": 1800, "deadline": "2026-10-30T10:25:00Z"
 }
 ```
 
@@ -257,6 +280,10 @@ First message of every connection.
 - `question_number`: the current turn's core question (§4.1), `null` exactly when `position` is.
 - `resumed`: an earlier connection of this session existed on the same stream.
 - `evaluation_status`: only set when `state` is `completed`.
+- `time_limit_seconds`: the recruitment time limit (§3.2); `null` for practice and for a posting without
+  one. Additive: older clients ignore it.
+- `deadline`: when the time runs out, RFC 3339 UTC; `null` without a limit and until the first question is
+  delivered. Compare it with `server_time`, never with the client clock alone.
 
 ### `state`
 `{ "state": "listening", "position": 4 }`
@@ -274,10 +301,13 @@ same text, because the text is frozen when it is first delivered.
   "visemes": [ { "offset_ms": 0, "id": 0 }, { "offset_ms": 85, "id": 12 } ],
   "blend_shapes": [],
   "words": [],
-  "cues": []
+  "cues": [],
+  "deadline": null
 }
 ```
 
+- `deadline`: the time limit deadline as in `session.sync` (§3.2), `null` without one. The first core
+  question starts the clock, so its turn is the first message that carries it.
 - `kind`: `greeting` (§4.3), `core` or `follow_up` (§4.1). A follow-up is spoken like a core turn: the same voice, visemes,
   blend shapes and synthesis cache.
 - `question_number`: the core question this turn belongs to; show progress with it (§4.1).
@@ -346,9 +376,10 @@ with short-lived URLs only if turns become long or audio must be cached by the b
 - `duplicate: true` means the position was already stored; nothing changed.
 
 ### `session.completed`
-`{ "evaluation_status": "pending" }`, then the server closes with `1000`. It follows the last answer, or
-a `session.sync` in state `completed` when the session ended outside the socket (§3.1). Read
-`GET /interviews/{id}` for `end_reason`.
+`{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. It
+follows the last answer, or a `session.sync` in state `completed` when the session ended outside the
+socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `abandoned` or `timed_out`
+(`null` only for sessions ended before reasons were recorded); `GET /interviews/{id}` returns the same.
 
 ### `ack`
 `{ "duplicate": true }` with `reply_to`: a repeated command id; nothing changed.
@@ -446,7 +477,7 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 
 | Code | Meaning | Client action |
 |---|---|---|
-| 1000 | Interview ended (after `session.completed`): completed, left or abandoned. | Go to the result. |
+| 1000 | Interview ended (after `session.completed`): completed, left, abandoned or timed out. | Go to the result. |
 | 1001 | API shutting down. | Reconnect with backoff. |
 | 1006 | (Browser-side) connection lost, or refused before the upgrade. | `GET /interviews/{id}`: 2xx with `completed_at: null` means reconnect with backoff; 401, 403 or 404 means stop. |
 | 1009 | Message too big. | Fix the client; do not resend the same frame. |

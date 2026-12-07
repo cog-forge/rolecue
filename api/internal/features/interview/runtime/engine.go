@@ -172,11 +172,14 @@ type conn struct {
 	stream *sessionStream
 	log    *slog.Logger
 
-	state          State
-	sessionType    domain.Type
-	questionCount  int32
-	answered       int32
-	current        *domain.AskedQuestion
+	state         State
+	sessionType   domain.Type
+	questionCount int32
+	answered      int32
+	current       *domain.AskedQuestion
+	// timeLimit and deadline are the session's interview time limit and when it runs out (nil without one).
+	timeLimit      *int32
+	deadline       *time.Time
 	buffer         *answerBuffer
 	protocolErrors int
 	broken         bool
@@ -382,6 +385,7 @@ func (c *conn) ready(ctx context.Context, id string) bool {
 // apply takes the session's position from a delivery.
 func (c *conn) apply(d domain.Delivery) {
 	c.sessionType, c.questionCount, c.answered, c.current = d.Type, d.QuestionCount, d.AnsweredCount, d.Question
+	c.timeLimit, c.deadline = d.TimeLimitMinutes, d.Deadline
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -672,7 +676,7 @@ func (c *conn) complete(ctx context.Context) bool {
 	}
 	c.current = nil
 	c.setState(StateCompleted, "")
-	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: string(session.EvaluationStatus)})
+	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: string(session.EvaluationStatus), EndReason: endReason(session)})
 	c.close(websocket.CloseNormalClosure, "interview completed")
 	return true
 }
@@ -694,8 +698,9 @@ func (c *conn) finishCompleted(ctx context.Context, replyTo string) bool {
 	status := string(session.EvaluationStatus)
 	c.state, c.current = StateCompleted, nil
 	c.sessionType, c.questionCount, c.answered = session.Type, session.QuestionCount, session.AnsweredTurns
+	c.timeLimit, c.deadline = session.TimeLimitMinutes, session.Deadline
 	c.sendSync(replyTo, &status)
-	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: status})
+	c.send(TypeSessionCompleted, "", SessionCompleted{EvaluationStatus: status, EndReason: endReason(session)})
 	c.close(websocket.CloseNormalClosure, "interview completed")
 	return true
 }
@@ -731,6 +736,7 @@ func (c *conn) performTurn(ctx context.Context, d domain.Delivery, reaction stri
 	turn := InterviewerTurn{
 		Position: q.Position, QuestionNumber: q.QuestionNumber, Kind: string(q.Kind), QuestionCount: d.QuestionCount, Text: text,
 		AudioStatus: AudioNoVoice, Visemes: []Viseme{}, BlendShapes: []BlendShapeFrame{}, Words: []WordTiming{}, Cues: []Cue{},
+		Deadline: formatDeadline(d.Deadline),
 	}
 	if d.ProviderVoiceID == "" {
 		return turn
@@ -798,8 +804,36 @@ func (c *conn) sendSync(replyTo string, evaluationStatus *string) {
 		SessionID: c.p.SessionID.String(), SessionType: string(c.sessionType), State: c.state,
 		QuestionCount: c.questionCount, AnsweredCount: c.answered, Position: c.openPosition(),
 		QuestionNumber: c.openQuestionNumber(), Resumed: c.lease.resumed, EvaluationStatus: evaluationStatus,
-		ServerTime: time.Now().UTC().Format(time.RFC3339),
+		ServerTime:       time.Now().UTC().Format(time.RFC3339),
+		TimeLimitSeconds: limitSeconds(c.timeLimit), Deadline: formatDeadline(c.deadline),
 	})
+}
+
+// limitSeconds is a time limit in minutes as seconds, nil without one.
+func limitSeconds(minutes *int32) *int32 {
+	if minutes == nil {
+		return nil
+	}
+	seconds := *minutes * 60
+	return &seconds
+}
+
+// formatDeadline is a deadline as an RFC 3339 UTC time, nil without one.
+func formatDeadline(deadline *time.Time) *string {
+	if deadline == nil {
+		return nil
+	}
+	formatted := deadline.UTC().Format(time.RFC3339)
+	return &formatted
+}
+
+// endReason is how an ended session ended, for session.completed.
+func endReason(session domain.Session) *string {
+	if session.EndReason == nil {
+		return nil
+	}
+	reason := string(*session.EndReason)
+	return &reason
 }
 
 // openPosition is the current question's position while one is open.
