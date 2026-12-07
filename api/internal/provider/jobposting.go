@@ -1,8 +1,12 @@
 package provider
 
 import (
-	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"context"
 	"time"
+
+	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/repository"
@@ -22,13 +26,19 @@ func ProvideJobPostingRepository(pool *pgxpool.Pool, cfg *config.Config, setting
 
 // ProvideJobPostingService reads JD PDFs with the same Poppler parser as Role Profiles, and emails the Admins
 // when a posting is submitted for review through the shared dispatcher. A blank template turns that email off.
-func ProvideJobPostingService(repo *repository.Repository, store storage.Store, dispatcher *email.Dispatcher, cfg *config.Config) (*service.Service, error) {
+// It also gives the service the Clef plausibility check of requirement names, unless it is off or the
+// Cloudflare credentials are missing: a save then carries no warnings.
+func ProvideJobPostingService(repo *repository.Repository, store storage.Store, dispatcher *email.Dispatcher, cfg *config.Config, log *logger.Logger) (*service.Service, error) {
 	svc, err := service.New(repo, store, roleprofileservice.PopplerParser{})
 	if err != nil {
 		return nil, err
 	}
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, cfg.Email.PostingSubmittedTemplateID); err != nil {
 		return nil, err
+	}
+	// A nil *PostingInputCheck must not become a non-nil interface, or every edit would read the posting first.
+	if check := ai.NewPostingInputCheck(logger.ToContext(context.Background(), log), cfg); check != nil {
+		svc.SetInputChecker(check)
 	}
 	return svc, nil
 }

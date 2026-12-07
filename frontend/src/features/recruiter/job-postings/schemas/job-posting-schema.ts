@@ -1,5 +1,12 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import {
+  looksLikeInjection,
+  requirementNameProblem,
+  type RequirementNameProblem,
+} from "./input-rules";
+
+export { requirementNameProblem };
 
 // Mirrors the Go KAN-80 Job Posting contract (snake_case).
 export const postingStatuses = [
@@ -61,8 +68,37 @@ export const postingSchema = z.object({
   // False while a pending posting is still being prepared and not yet in the Admin queue.
   review_submitted: z.boolean(),
   created_at: z.iso.datetime({ offset: true }),
+  // Only in the response of a create or an edit, and only when the plausibility check found something:
+  // requirement names that do not look like a real skill. The save succeeded; nothing is stored.
+  input_warnings: z
+    .object({ unrecognized_requirements: z.array(z.string()) })
+    .optional(),
 });
 export type JobPosting = z.infer<typeof postingSchema>;
+
+// The warnings belong to one save; a posting kept in the cache or read later must not carry them.
+export const withoutInputWarnings = (posting: JobPosting): JobPosting => ({
+  ...posting,
+  input_warnings: undefined,
+});
+
+// Names still flagged after a save: the earlier warnings whose requirement is still in the list (the server only
+// checks names that are new, so it would not repeat them), plus what this save flagged.
+export function mergeInputWarnings(
+  previous: string[],
+  flagged: string[],
+  requirements: Requirement[],
+): string[] {
+  const current = new Set(requirements.map((row) => row.name.toLowerCase()));
+  const merged: string[] = [];
+  for (const name of [...previous, ...flagged])
+    if (
+      current.has(name.toLowerCase()) &&
+      !merged.some((kept) => kept.toLowerCase() === name.toLowerCase())
+    )
+      merged.push(name);
+  return merged;
+}
 
 export const summarySchema = z.object({
   id: z.uuid(),
@@ -145,6 +181,7 @@ const INT32_MAX = 2_147_483_647;
 export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 
 export const runeLength = (value: string) => Array.from(value).length;
+
 const trimmedLength = (value: string) => runeLength(value.trim());
 
 // Translator for the posting form's messages; the schema is built from it, so a field error is
@@ -182,8 +219,15 @@ const optionalWhole = (
 export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
-) =>
-  z
+) => {
+  const nameProblems: Record<RequirementNameProblem, string> = {
+    tooShort: t("requirementNameTooShort"),
+    noLetter: t("requirementNameNoLetter"),
+    repeated: t("requirementNameRepeated"),
+    contact: t("requirementNameContact"),
+    injection: t("requirementNameInjection"),
+  };
+  return z
     .object({
       // document_id is a newly uploaded PDF ("" keeps the posting's current one); raw_text and
       // file_name come from that upload and are shown, never typed. The server reads the PDF again.
@@ -212,7 +256,17 @@ export const createPostingFormSchema = (
               .refine(
                 (value) => trimmedLength(value) <= NAME_MAX,
                 t("requirementNameMax", { max: NAME_MAX }),
-              ),
+              )
+              .superRefine((value, ctx) => {
+                // A blank name already has its own message above.
+                if (trimmedLength(value) === 0) return;
+                const problem = requirementNameProblem(value);
+                if (problem)
+                  ctx.addIssue({
+                    code: "custom",
+                    message: nameProblems[problem],
+                  });
+              }),
             target: z.enum(requirementTargets),
             type: z.enum(requirementTypes),
           }),
@@ -224,6 +278,10 @@ export const createPostingFormSchema = (
         .refine(
           (value) => trimmedLength(value) <= REFINEMENT_NOTE_MAX,
           t("refinementMax", { max: REFINEMENT_NOTE_MAX }),
+        )
+        .refine(
+          (value) => !looksLikeInjection(value),
+          t("refinementInjection"),
         ),
       confirmed: z.boolean(),
       location: optionalDetail(t("locationMax", { max: DETAIL_MAX })),
@@ -275,6 +333,7 @@ export const createPostingFormSchema = (
           message: t("salaryOrder"),
         });
     });
+};
 export type PostingValues = z.infer<ReturnType<typeof createPostingFormSchema>>;
 
 export const emptyPostingValues: PostingValues = {

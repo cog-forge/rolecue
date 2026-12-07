@@ -3,9 +3,11 @@ package service
 import (
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -181,10 +183,17 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 	}
 	out := make([]domain.PostingRequirement, 0, len(rows))
 	seen := make(map[string]bool, len(rows))
-	for _, row := range rows {
+	for index, row := range rows {
+		// A blank name is refused like any other unusable one, so the form can highlight its row.
+		if utf8.ValidString(row.Name) && strings.TrimSpace(row.Name) == "" {
+			return nil, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: domain.ReasonTooShort})
+		}
 		name, err := requiredText(row.Name, "requirement name", maxNameLength)
 		if err != nil {
 			return nil, err
+		}
+		if reason := nameProblem(name); reason != "" {
+			return nil, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: reason})
 		}
 		if !domain.ValidTarget(row.Target) {
 			return nil, invalid("requirement target is invalid")
@@ -253,5 +262,64 @@ func refinementNote(value string) (string, error) {
 	if utf8.RuneCountInString(value) > maxRefinementNote {
 		return "", invalid(fmt.Sprintf("refinement_note must be at most %d characters", maxRefinementNote))
 	}
+	// Elsewhere text that looks like an injection is flagged and kept. Here the Recruiter typed it
+	// directly into a field that is placed in the generation prompt, so it is refused.
+	if textsafe.LooksLikeInjection(value) {
+		return "", domain.InputInvalid(domain.InputIssue{Field: domain.FieldRefinementNote, Reason: domain.ReasonInjection})
+	}
 	return value, nil
+}
+
+// minNameRunes is the shortest requirement name, except for the one-letter languages in singleLetterNames.
+const (
+	minNameRunes = 2
+	// minRepeatedRunes is the length from which one character repeated is refused ("aaaa").
+	minRepeatedRunes = 4
+)
+
+// singleLetterNames are real one-letter languages; every other single character is refused.
+var singleLetterNames = map[string]bool{"c": true, "r": true}
+
+// nameProblem applies the deterministic rules to a trimmed requirement name and returns the reason it is
+// refused, or "" when it passes. It sends nothing to a model: the plausibility of a well-formed name is the
+// job of the Clef check. The rules run on the cleaned text, so invisible characters cannot hide a problem.
+func nameProblem(name string) string {
+	clean := strings.TrimSpace(textsafe.Clean(name))
+	length := utf8.RuneCountInString(clean)
+	if length < minNameRunes && !singleLetterNames[strings.ToLower(clean)] {
+		return domain.ReasonTooShort
+	}
+	// A phone number has no letters, so the contact rule comes before the letter rule.
+	if textsafe.LooksLikeContact(clean) {
+		return domain.ReasonContact
+	}
+	if !strings.ContainsFunc(clean, unicode.IsLetter) {
+		return domain.ReasonNoLetter
+	}
+	if repeatsOneCharacter(clean) {
+		return domain.ReasonRepeated
+	}
+	if textsafe.LooksLikeInjection(clean) {
+		return domain.ReasonInjection
+	}
+	return ""
+}
+
+// repeatsOneCharacter reports whether the name, ignoring spaces and case, is one character repeated at least
+// minRepeatedRunes times.
+func repeatsOneCharacter(name string) bool {
+	var first rune
+	count := 0
+	for _, r := range strings.ToLower(name) {
+		if unicode.IsSpace(r) {
+			continue
+		}
+		if count == 0 {
+			first = r
+		} else if r != first {
+			return false
+		}
+		count++
+	}
+	return count >= minRepeatedRunes
 }

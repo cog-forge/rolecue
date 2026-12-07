@@ -98,6 +98,7 @@
     "JOB_POSTING_NOT_EDITABLE": "This posting can't be edited right now.",
     "JOB_POSTING_TEXT_LOCKED": "The posting text is locked and can't be changed.",
     "JOB_POSTING_NOT_REJECTED": "This posting wasn't rejected, so it can't be resubmitted.",
+    "JOB_POSTING_INPUT_INVALID": "Some of the text can't be used to build questions. Check the highlighted field and try again.",
     "EVALUATION_METRIC_UNKNOWN": "One of the evaluation criteria doesn't exist.",
     "EVALUATION_METRIC_DUPLICATE": "An evaluation criterion appears more than once.",
     "EVALUATION_WEIGHT_INVALID": "An evaluation weight isn't valid.",

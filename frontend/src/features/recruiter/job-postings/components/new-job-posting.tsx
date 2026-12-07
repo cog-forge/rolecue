@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { AiLoader } from "@/components/ui/ai-loader";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -14,8 +14,12 @@ import { Button } from "@/components/ui/button";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { generateBank } from "@/features/recruiter/question-bank/api/question-bank";
 import { createPosting, jobPostingKeys } from "../api/job-postings";
-import { createBody, emptyPostingValues } from "../schemas/job-posting-schema";
-import { apiError, isAccessDenied } from "../utils/api-error";
+import {
+  createBody,
+  emptyPostingValues,
+  withoutInputWarnings,
+} from "../schemas/job-posting-schema";
+import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { PostingProgress } from "./posting-progress";
@@ -59,8 +63,23 @@ export function NewJobPosting() {
     mutationFn: createPosting,
     retry: false,
     onSuccess: (posting) => {
-      cache.setQueryData(jobPostingKeys.detail(user.id, posting.id), posting);
+      cache.setQueryData(
+        jobPostingKeys.detail(user.id, posting.id),
+        withoutInputWarnings(posting),
+      );
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      // Saving never fails on a skill the model does not know; the Recruiter is told, and the notice stays
+      // on the posting and the question bank.
+      const flagged = posting.input_warnings?.unrecognized_requirements ?? [];
+      cache.setQueryData(
+        jobPostingKeys.inputWarnings(user.id, posting.id),
+        flagged,
+      );
+      if (flagged.length)
+        gooeyToast.warning(tp("toast.inputWarning"), {
+          description: tp("toast.inputWarningHint", { count: flagged.length }),
+          duration: 12_000,
+        });
       generate.mutate(posting);
     },
     onError: (error) => {
@@ -69,6 +88,7 @@ export function NewJobPosting() {
     },
   });
 
+  const issue = useMemo(() => inputIssue(create.error), [create.error]);
   const submitError = create.isError
     ? isAccessDenied(create.error)
       ? t("noAccess")
@@ -116,6 +136,7 @@ export function NewJobPosting() {
           locks={{ textEditable: true, requirementsLocked: false }}
           submitting={create.isPending || create.isSuccess}
           submitError={submitError}
+          serverIssue={issue}
           onSubmit={(values) => {
             if (inFlight.current) return;
             inFlight.current = true;

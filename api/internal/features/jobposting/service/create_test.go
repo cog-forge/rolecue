@@ -113,7 +113,7 @@ func TestCreateValidation(t *testing.T) {
 		{"document path", func(in *domain.CreateInput) { in.DocumentID = "../other/key.pdf" }, apperror.CodeValidation},
 		{"unknown seniority", func(in *domain.CreateInput) { in.SeniorityLevel = "principal" }, apperror.CodeValidation},
 		{"no requirements", func(in *domain.CreateInput) { in.Requirements = nil }, apperror.CodeValidation},
-		{"blank requirement", func(in *domain.CreateInput) { in.Requirements[0].Name = " " }, apperror.CodeValidation},
+		{"blank requirement", func(in *domain.CreateInput) { in.Requirements[0].Name = " " }, apperror.CodeJobPostingInputInvalid},
 		{"unknown target", func(in *domain.CreateInput) { in.Requirements[0].Target = "soft_skill" }, apperror.CodeValidation},
 		{"unknown type", func(in *domain.CreateInput) { in.Requirements[0].Type = "optional" }, apperror.CodeValidation},
 		{"duplicate requirement", func(in *domain.CreateInput) {

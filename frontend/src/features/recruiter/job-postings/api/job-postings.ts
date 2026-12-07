@@ -25,6 +25,9 @@ export const jobPostingKeys = {
     [...jobPostingKeys.all(userId), "voices"] as const,
   avatars: (userId: string) =>
     [...jobPostingKeys.all(userId), "avatars"] as const,
+  // Requirement names the last save flagged as unrecognised. Kept only in this tab; the server stores nothing.
+  inputWarnings: (userId: string, id: string) =>
+    [...jobPostingKeys.all(userId), "input-warnings", id] as const,
 };
 
 const postingPath = (id: string) => `/job-postings/${encodeURIComponent(id)}`;

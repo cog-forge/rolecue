@@ -106,6 +106,17 @@ type JobPosting struct {
 	// ReviewSubmitted separates a pending posting in the Admin queue from one still being prepared.
 	ReviewSubmitted bool      `json:"review_submitted"`
 	CreatedAt       time.Time `json:"created_at"`
+	// InputWarnings is set only in the response of a create or an edit, and only when the plausibility check
+	// found something. It is never stored and never part of a later read.
+	InputWarnings *InputWarnings `json:"input_warnings,omitempty"`
+}
+
+// InputWarnings are non-blocking remarks about what the Recruiter just saved. The save succeeded; the
+// generated questions may be poor until the listed requirements are fixed.
+type InputWarnings struct {
+	// UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,
+	// technology, tool or domain.
+	UnrecognizedRequirements []string `json:"unrecognized_requirements"`
 }
 
 // Summary is one row of the Recruiter's own posting list.

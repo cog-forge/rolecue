@@ -5679,7 +5679,7 @@
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. Trusted Origin required. Unknown fields reject the whole request.",
+                "description": "Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6028,7 +6028,7 @@
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Trusted Origin required.",
+                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -12255,9 +12255,14 @@
                 "METRIC_COVERAGE_INCOMPLETE",
                 "GRADING_CONFIG_INCOMPLETE",
                 "JOB_POSTING_REQUIREMENTS_LOCKED",
+                "JOB_POSTING_INTERVIEW_DURATION",
+                "JOB_POSTING_SALARY_LIMIT",
+                "JOB_POSTING_SALARY_INVALID",
+                "JOB_POSTING_SALARY_ORDER",
                 "JOB_POSTING_NOT_EDITABLE",
                 "JOB_POSTING_TEXT_LOCKED",
                 "JOB_POSTING_NOT_REJECTED",
+                "JOB_POSTING_INPUT_INVALID",
                 "EVALUATION_METRIC_UNKNOWN",
                 "EVALUATION_METRIC_DUPLICATE",
                 "EVALUATION_WEIGHT_INVALID",
@@ -12382,9 +12387,14 @@
                 "CodeMetricCoverageIncomplete",
                 "CodeGradingConfigIncomplete",
                 "CodeJobPostingRequirementsLocked",
+                "CodeJobPostingInterviewDuration",
+                "CodeJobPostingSalaryLimit",
+                "CodeJobPostingSalaryInvalid",
+                "CodeJobPostingSalaryOrder",
                 "CodeJobPostingNotEditable",
                 "CodeJobPostingTextLocked",
                 "CodeJobPostingNotRejected",
+                "CodeJobPostingInputInvalid",
                 "CodeEvaluationMetricUnknown",
                 "CodeEvaluationMetricDuplicate",
                 "CodeEvaluationWeightInvalid",
@@ -14270,6 +14280,18 @@
                 }
             }
         },
+        "domain.InputWarnings": {
+            "type": "object",
+            "properties": {
+                "unrecognized_requirements": {
+                    "description": "UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,\ntechnology, tool or domain.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "domain.IntakeClosure": {
             "type": "object",
             "properties": {
@@ -14463,6 +14485,14 @@
                 },
                 "id": {
                     "type": "string"
+                },
+                "input_warnings": {
+                    "description": "InputWarnings is set only in the response of a create or an edit, and only when the plausibility check\nfound something. It is never stored and never part of a later read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.InputWarnings"
+                        }
+                    ]
                 },
                 "interview_duration": {
                     "type": "integer"

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   patch: vi.fn(),
   toast: vi.fn(),
+  warn: vi.fn(),
   push: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
@@ -27,7 +28,9 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
-vi.mock("goey-toast", () => ({ gooeyToast: { success: mocks.toast } }));
+vi.mock("goey-toast", () => ({
+  gooeyToast: { success: mocks.toast, warning: mocks.warn },
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
   useSearchParams: () => new URLSearchParams(),
@@ -73,11 +76,16 @@ const base = {
 type Posting = typeof base;
 const pdfUrl = "https://storage.example.com/role-cue/jd?X-Amz-Signature=abc";
 const newDocumentId = "77777777-7777-4777-8777-777777777777";
-function failure(status: number, code: string, message: string) {
+function failure(
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown,
+) {
   return new AxiosError("failure", "ERR_BAD_RESPONSE", undefined, undefined, {
     status,
     statusText: "Error",
-    data: { success: false, error: { code, message } },
+    data: { success: false, error: { code, message, details } },
     headers: new AxiosHeaders(),
     config: { headers: new AxiosHeaders() },
   });
@@ -337,6 +345,92 @@ describe("JobPostingDetail", () => {
       "Question bank generated",
       expect.anything(),
     );
+  });
+
+  it("warns about an unrecognised skill after a save, keeps the notice and never blocks", async () => {
+    const rejected = { ...base, status: "rejected", reject_reason: "Vague." };
+    serve(rejected);
+    const saved = {
+      ...rejected,
+      requirements: [
+        { name: "Go", target: "programming_language", type: "required" },
+        { name: "ChiBao", target: "technology", type: "required" },
+      ],
+      core_question_count: 0,
+      input_warnings: { unrecognized_requirements: ["ChiBao"] },
+    };
+    mocks.patch.mockResolvedValue(envelope(saved));
+    mocks.post.mockResolvedValue(
+      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
+    );
+    const client = mount();
+    expect(
+      screen.queryByText("Some requirements may not be real skills"),
+    ).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add requirement/i }),
+    );
+    fireEvent.change(await screen.findByLabelText("Requirement 2"), {
+      target: { value: "ChiBao" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm & generate questions" }),
+    );
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.warn).toHaveBeenCalledWith(
+      "Saved, but check these skills",
+      expect.anything(),
+    );
+    expect(
+      await screen.findByText("Some requirements may not be real skills"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("ChiBao", { selector: "li" })).toBeInTheDocument();
+    // The cached posting carries no warnings, so a later read cannot repeat them.
+    expect(
+      (
+        client.getQueryData([
+          "recruiter-job-postings",
+          mocks.user.id,
+          "detail",
+          postingId,
+        ]) as { input_warnings?: unknown }
+      ).input_warnings,
+    ).toBeUndefined();
+  });
+
+  it("highlights the requirement the server refused when saving an edit", async () => {
+    const rejected = { ...base, status: "rejected", reject_reason: "Vague." };
+    serve(rejected);
+    mocks.patch.mockRejectedValue(
+      failure(400, "JOB_POSTING_INPUT_INVALID", "rewrite it", {
+        field: "requirements",
+        index: 0,
+        reason: "injection",
+      }),
+    );
+    mount();
+    fireEvent.change(await screen.findByLabelText("Requirement 1"), {
+      target: { value: "Golang" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm & generate questions" }),
+    );
+    expect(
+      await screen.findByText(
+        "This reads like an instruction to the AI, not a requirement. Rewrite it as a skill or topic.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Requirement 1")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("offers to generate again after a reload when an earlier generation failed", async () => {

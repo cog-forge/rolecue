@@ -134,6 +134,7 @@ ai:
   hiring_decision: {}
   # Question bank quality (KAN-384): near-duplicate threshold and the Clef topic check (on by default,
   # batched clef, fail-open; topic.provider: off turns it off).
+  # posting_input is the Clef check that warns about unrecognised requirement names on save (same switch).
   question_bank_check: {}
 
 interview:

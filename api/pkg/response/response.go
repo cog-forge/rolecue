@@ -140,6 +140,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeJobPostingSalaryLimit:            http.StatusBadRequest,
 	apperror.CodeJobPostingSalaryInvalid:          http.StatusBadRequest,
 	apperror.CodeJobPostingSalaryOrder:            http.StatusBadRequest,
+	apperror.CodeJobPostingInputInvalid:           http.StatusBadRequest,
 	apperror.CodeValidation:                       http.StatusBadRequest,
 	apperror.CodeInvalidProfilePhoto:              http.StatusBadRequest,
 	apperror.CodeProfilePhotoUploadUnavailable:    http.StatusBadRequest,

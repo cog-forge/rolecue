@@ -2,7 +2,7 @@
 import { AiLoader } from "@/components/ui/ai-loader";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -20,20 +20,23 @@ import {
 import { CapacityPanel } from "@/features/recruiter/capacity/components/capacity-panel";
 import { getPosting, jobPostingKeys, updatePosting } from "../api/job-postings";
 import {
+  mergeInputWarnings,
   postingLocks,
   postingPatch,
   postingValues,
+  withoutInputWarnings,
   type JobPosting,
 } from "../schemas/job-posting-schema";
 import {
   generateBank,
   questionBankKeys,
 } from "@/features/recruiter/question-bank/api/question-bank";
-import { apiError, isAccessDenied } from "../utils/api-error";
+import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
 import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
 import { PostingApplications } from "./posting-applications";
 import { JdDocumentLink } from "./jd-document-link";
 import { FormSection, PostingForm } from "./posting-form";
+import { InputWarningsNotice } from "./input-warnings-notice";
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "./posting-progress";
@@ -122,7 +125,28 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       let saved = current;
       if (Object.keys(patch).length) {
         saved = await updatePosting(postingId, patch);
-        cache.setQueryData(key, saved);
+        cache.setQueryData(key, withoutInputWarnings(saved));
+        // Remembered right away, so a failed generation after this save still keeps the notice. The server only
+        // checks names that are new, so earlier warnings stay while their name is in the list.
+        if (patch.requirements) {
+          const flagged = saved.input_warnings?.unrecognized_requirements ?? [];
+          const warningsKey = jobPostingKeys.inputWarnings(user.id, postingId);
+          cache.setQueryData(
+            warningsKey,
+            mergeInputWarnings(
+              cache.getQueryData<string[]>(warningsKey) ?? [],
+              flagged,
+              saved.requirements,
+            ),
+          );
+          if (flagged.length)
+            gooeyToast.warning(tp("toast.inputWarning"), {
+              description: tp("toast.inputWarningHint", {
+                count: flagged.length,
+              }),
+              duration: 12_000,
+            });
+        }
       }
       if (generate) await generateBank(postingId);
       return { saved, generated: generate };
@@ -149,6 +173,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
     },
     onError: onStale,
   });
+  const issue = useMemo(() => inputIssue(save.error), [save.error]);
 
   const back = {
     href: routes.recruiter.jobPostings,
@@ -281,6 +306,8 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         </Notice>
       )}
 
+      <InputWarningsNotice postingId={posting.id} />
+
       {posting.status === "rejected" && (
         <Notice tone="danger" title={t("rejected.title")}>
           {posting.reject_reason && <p>“{posting.reject_reason}”</p>}
@@ -305,6 +332,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           locks={locks}
           submitting={save.isPending}
           submitError={saveError}
+          serverIssue={issue}
           onSubmit={(values, requirementsChanged) => {
             const patch = postingPatch(values, posting);
             if (

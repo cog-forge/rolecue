@@ -130,8 +130,33 @@ var (
 	emailRe = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+`)
 	urlRe   = regexp.MustCompile(`(?i)\b(?:(?:https?|ftp)://|www\.)[^\s<>"')\]]+|\b(?:[a-z0-9\-]+\.)?(?:linkedin|github|gitlab|facebook|twitter|instagram|medium|behance|dribbble)\.com/[^\s<>"')\]]+`)
 	phoneRe = regexp.MustCompile(`\+?\d[\d\s().\-]{7,}\d`)
-	ipv4Re  = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
+	// bareLinkRe is a link written without a scheme: a host under a common TLD followed by a path
+	// (example.org/skills). .net is left out on purpose, so ASP.NET/MVC stays a skill name.
+	bareLinkRe = regexp.MustCompile(`(?i)\b[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.(?:com|org|edu|gov|info|biz|vn|xyz|app|dev)/\S+`)
+	ipv4Re     = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
 )
+
+// LooksLikeContact reports whether text holds an e-mail address, a URL (with or without a scheme) or a phone number (9 to 15 digits, the
+// same rule Redact applies). Callers use it to refuse a short label, such as a skill name, that is really a
+// way to reach someone.
+func LooksLikeContact(text string) bool {
+	text = Clean(text)
+	if emailRe.MatchString(text) || urlRe.MatchString(text) || bareLinkRe.MatchString(text) {
+		return true
+	}
+	for _, match := range phoneRe.FindAllString(text, -1) {
+		digits := 0
+		for _, r := range match {
+			if r >= '0' && r <= '9' {
+				digits++
+			}
+		}
+		if digits >= 9 && digits <= 15 && !ipv4Re.MatchString(strings.TrimSpace(match)) {
+			return true
+		}
+	}
+	return false
+}
 
 // Redact replaces e-mail addresses, URLs, phone numbers and the given names with placeholders, so the text can
 // go to an LLM provider without identifying the person (KAN-298). names are the Candidate's own names; each

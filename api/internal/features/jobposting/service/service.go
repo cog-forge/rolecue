@@ -54,12 +54,24 @@ const (
 	documentLinkTTL       = 5 * time.Minute
 )
 
+// InputChecker tells which requirement names do not look like a real skill, technology, tool or domain. It
+// never fails: on any error, or when it is off, it returns nothing, so a save is never held up or refused
+// by it. title and seniority only give the names some context.
+type InputChecker interface {
+	Unrecognized(ctx context.Context, title, seniority string, names []string) []string
+}
+
 type Service struct {
 	repository Repository
 	notices    *notices
 	documents  DocumentStore
 	parser     PDFParser
+	inputs     InputChecker
 }
+
+// SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save carries no
+// warnings.
+func (s *Service) SetInputChecker(checker InputChecker) { s.inputs = checker }
 
 func New(repository Repository, documents DocumentStore, parser PDFParser) (*Service, error) {
 	if repository == nil || documents == nil || parser == nil {
@@ -123,6 +135,7 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
+	posting.InputWarnings = s.inputWarnings(ctx, posting, requirementNames(posting.Requirements))
 	logger.FromContext(ctx).Info("job posting created", logger.Op("jobposting.create"),
 		zap.String("posting_id", posting.ID.String()), zap.String("user_id", recruiterID.String()),
 		zap.String("status", string(posting.Status)), zap.Int("count", len(posting.Requirements)))
@@ -156,11 +169,16 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 		return domain.JobPosting{}, err
 	}
 	var document *domain.NewDocument
-	if patch.DocumentID.Present {
-		current, err := s.repository.Get(ctx, recruiterID, id)
-		if err != nil {
+	// The saved posting is read once, before the write: its PDF decides whether the text changes, and its
+	// requirements tell which names are new, so only those are checked for plausibility.
+	var current domain.Record
+	checkNames := s.inputs != nil && patch.Requirements.Present
+	if checkNames || patch.DocumentID.Present {
+		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
+	}
+	if patch.DocumentID.Present {
 		// Resending the PDF the posting already has is not a change.
 		if *patch.DocumentID.Value != current.ContentPath {
 			// Checked again under the row lock; this only avoids reading the PDF for nothing.
@@ -177,7 +195,14 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	if err := s.repository.Update(ctx, recruiterID, id, patch, document); err != nil {
 		return domain.JobPosting{}, err
 	}
-	return s.read(ctx, recruiterID, id)
+	posting, err := s.read(ctx, recruiterID, id)
+	if err != nil {
+		return domain.JobPosting{}, err
+	}
+	if checkNames {
+		posting.InputWarnings = s.inputWarnings(ctx, posting, newRequirementNames(current.Requirements, *patch.Requirements.Value))
+	}
+	return posting, nil
 }
 
 // Submit sends the Recruiter's prepared posting for Admin review. Saving an edit or generating the
@@ -318,4 +343,42 @@ func (s *Service) readText(ctx context.Context, key string) (string, error) {
 
 func storageError(err error) error {
 	return apperror.Wrap(apperror.CodeInternal, "job posting file storage failed", err)
+}
+
+// inputWarnings asks the plausibility check about names and returns what it found, or nil. The check is
+// fail-open and bounded by its own timeout; it runs after the save, so a refused or failed save never pays
+// for it, and its result is never stored.
+func (s *Service) inputWarnings(ctx context.Context, posting domain.JobPosting, names []string) *domain.InputWarnings {
+	if s.inputs == nil || len(names) == 0 {
+		return nil
+	}
+	flagged := s.inputs.Unrecognized(ctx, posting.Title, string(posting.SeniorityLevel), names)
+	if len(flagged) == 0 {
+		return nil
+	}
+	return &domain.InputWarnings{UnrecognizedRequirements: flagged}
+}
+
+func requirementNames(rows []domain.PostingRequirement) []string {
+	names := make([]string, 0, len(rows))
+	for _, row := range rows {
+		names = append(names, row.Name)
+	}
+	return names
+}
+
+// newRequirementNames returns the names of next that the posting did not have before, ignoring case. A
+// requirement that only changed its target or type keeps its name and is not checked again.
+func newRequirementNames(before, next []domain.PostingRequirement) []string {
+	known := make(map[string]bool, len(before))
+	for _, row := range before {
+		known[strings.ToLower(row.Name)] = true
+	}
+	var names []string
+	for _, row := range next {
+		if !known[strings.ToLower(row.Name)] {
+			names = append(names, row.Name)
+		}
+	}
+	return names
 }
