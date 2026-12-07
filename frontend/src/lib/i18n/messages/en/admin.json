@@ -163,10 +163,11 @@
     "label": "Recruiter access audit",
     "eyebrow": "Operations",
     "title": "Access audit",
-    "description": "Every time a Recruiter opened a recording or a transcript, newest first. Only who, what and when are shown, never the content.",
+    "description": "Every time a Recruiter opened a recording, a transcript or a video analysis, newest first. Only who, what and when are shown, never the content.",
     "action": {
       "recording_view": "Opened a recording",
-      "transcript_view": "Read a transcript"
+      "transcript_view": "Read a transcript",
+      "video_analysis_view": "Read a video analysis"
     },
     "accessDenied": {
       "message": "We couldn't confirm your administrator access. The audit is hidden until access is verified.",

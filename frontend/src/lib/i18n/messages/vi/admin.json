@@ -163,10 +163,11 @@
     "label": "Nhật ký truy cập của nhà tuyển dụng",
     "eyebrow": "Vận hành",
     "title": "Nhật ký truy cập",
-    "description": "Mỗi lần nhà tuyển dụng mở bản ghi hoặc bản ghi lời thoại, mới nhất trước. Chỉ hiển thị ai, làm gì và khi nào, không bao giờ hiển thị nội dung.",
+    "description": "Mỗi lần nhà tuyển dụng mở bản ghi, bản ghi lời thoại hoặc kết quả phân tích video, mới nhất trước. Chỉ hiển thị ai, làm gì và khi nào, không bao giờ hiển thị nội dung.",
     "action": {
       "recording_view": "Đã mở bản ghi hình",
-      "transcript_view": "Đã đọc bản ghi lời thoại"
+      "transcript_view": "Đã đọc bản ghi lời thoại",
+      "video_analysis_view": "Đã đọc phân tích video"
     },
     "accessDenied": {
       "message": "Chúng tôi không thể xác nhận quyền quản trị của bạn. Nhật ký bị ẩn cho đến khi quyền truy cập được xác minh.",

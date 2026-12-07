@@ -4,7 +4,11 @@ import { apiClient } from "@/lib/api/client";
 
 export const ACCESS_AUDIT_PAGE_SIZE = 20;
 
-export const accessActions = ["recording_view", "transcript_view"] as const;
+export const accessActions = [
+  "recording_view",
+  "transcript_view",
+  "video_analysis_view",
+] as const;
 
 // A name that is gone (erased account, removed posting) arrives as null; an older API without the field
 // is read the same way.

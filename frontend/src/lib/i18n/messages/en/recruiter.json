@@ -641,6 +641,38 @@
       },
       "scoreWithheld": "No overall score"
     },
+    "analysis": {
+      "heading": "AI video analysis",
+      "intro": "An AI model can watch the recording and list what it sees, such as a phone, paper notes or the candidate leaving the frame. It only describes what is visible; you decide what it means.",
+      "button": "Analyze recording",
+      "retry": "Try again",
+      "privacy": "The recording is sent to Azure to be analyzed. This runs only when you press the button, and the Candidate does not see the result.",
+      "queued": "Waiting to start…",
+      "running": "Analyzing the recording…",
+      "runningHint": "This takes about half as long as the interview. You can leave this page; the result will be here when you come back.",
+      "failed": {
+        "recording": "The recording could not be read for analysis.",
+        "provider": "The analysis could not be completed.",
+        "timeout": "The analysis took too long and was stopped."
+      },
+      "attemptsUsed": "No attempts are left for this recording.",
+      "noRecording": "The analysis needs a ready recording.",
+      "askFailed": "We couldn't start the analysis. Try again.",
+      "summary": "Summary",
+      "events": "{count, plural, one {# observed event} other {# observed events}}",
+      "noEvents": "No unusual events were observed.",
+      "jump": "Go to {type} at {time}",
+      "disclaimer": "AI observations for you to review. They describe what is visible and are not proof of cheating or a hiring decision.",
+      "types": {
+        "PHONE_USAGE": "Phone",
+        "DOCUMENT_USAGE": "Paper or document",
+        "PARTICIPANT_ABSENT": "Out of frame",
+        "EXTERNAL_INTERACTION": "Another person",
+        "CAMERA_OBSTRUCTED": "Camera blocked",
+        "LOOKING_AWAY": "Looking away",
+        "OTHER": "Other"
+      }
+    },
     "evidence": {
       "recording": "Recording",
       "recordStatus": {

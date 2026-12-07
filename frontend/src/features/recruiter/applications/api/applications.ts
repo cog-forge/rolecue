@@ -8,6 +8,10 @@ import {
   hiringAdviceEnvelopeSchema,
   hiringAdviceStateEnvelopeSchema,
 } from "../schemas/hiring-advice-schema";
+import {
+  videoAnalysisEnvelopeSchema,
+  videoAnalysisStateEnvelopeSchema,
+} from "../schemas/video-analysis-schema";
 import { postingPageEnvelopeSchema } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
 import { applicationPageEnvelopeSchema } from "../schemas/application-schema";
 import {
@@ -43,6 +47,13 @@ export const applicationKeys = {
     [
       ...applicationKeys.all(userId),
       "recording",
+      postingId,
+      applicationId,
+    ] as const,
+  videoAnalysis: (userId: string, postingId: string, applicationId: string) =>
+    [
+      ...applicationKeys.all(userId),
+      "video-analysis",
       postingId,
       applicationId,
     ] as const,
@@ -227,4 +238,32 @@ export async function requestHiringAdvice(
     { timeout: 60_000 },
   );
   return hiringAdviceEnvelopeSchema.parse(response.data).data;
+}
+
+// Whether video analysis is on, and the analysis already asked for. Reading never calls the analyzer and
+// costs nothing. A finished analysis is written to the access audit like a recording read.
+export async function getVideoAnalysis(
+  postingId: string,
+  applicationId: string,
+  signal?: AbortSignal,
+) {
+  const response = await apiClient.get<unknown>(
+    `${applicationPath(postingId, applicationId)}/video-analysis`,
+    { signal },
+  );
+  return videoAnalysisStateEnvelopeSchema.parse(response.data).data;
+}
+
+// Asks for the analysis. Only the Recruiter's click calls this: it queues the whole recording for the analyzer,
+// which bills by the minute of video. The server answers at once and the screen polls the read above. Asking
+// again returns the analysis that exists; only a failed one starts again.
+export async function requestVideoAnalysis(
+  postingId: string,
+  applicationId: string,
+) {
+  const response = await apiClient.post<unknown>(
+    `${applicationPath(postingId, applicationId)}/video-analysis`,
+    {},
+  );
+  return videoAnalysisEnvelopeSchema.parse(response.data).data;
 }
