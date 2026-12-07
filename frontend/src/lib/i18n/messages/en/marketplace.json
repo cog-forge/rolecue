@@ -23,6 +23,7 @@
   "view": "View avatar",
   "by": "Created by {name}",
   "previewUnavailable": "Image preview unavailable",
+  "previewPreparing": "Preparing preview…",
   "preview3d": {
     "label": "Avatar preview",
     "open": "View 3D",

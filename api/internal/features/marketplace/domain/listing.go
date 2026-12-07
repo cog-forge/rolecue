@@ -159,6 +159,10 @@ type EligibleAvatar struct {
 	Name     string
 }
 
+// MaxPreviewBytes bounds a preview image. A 480x600 portrait is a few tens of KB; the limit leaves room for
+// detail without letting the endpoint store arbitrary files.
+const MaxPreviewBytes = 512 << 10
+
 // PreviewKey is the storage key by convention for a listing's preview image; it never points at the VRM.
 func PreviewKey(asset uuid.UUID) string { return "previews/" + asset.String() + ".webp" }
 

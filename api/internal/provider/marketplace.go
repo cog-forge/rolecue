@@ -21,6 +21,7 @@ func ProvideMarketplaceService(repo *repository.Repository, store storage.Store,
 	svc := service.New(repo, store)
 	svc.SetSettingsSource(settings)
 	svc.SetModelPreviewSource(store)
+	svc.SetPreviewWriter(store)
 	e := cfg.Email
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, service.NoticeTemplates{
 		Approved:        e.MarketplaceListingApprovedTemplateID,

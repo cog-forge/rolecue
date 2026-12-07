@@ -2,6 +2,9 @@ package handler
 
 import (
 	"context"
+	"io"
+	"mime"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +36,8 @@ type MarketplaceService interface {
 	CatalogPreview(ctx context.Context, caller, id uuid.UUID) (string, error)
 	CatalogModelPreview(ctx context.Context, caller, id uuid.UUID) ([]byte, error)
 	MyListingPreview(ctx context.Context, seller, id uuid.UUID) (string, error)
+	SavePreview(ctx context.Context, seller, id uuid.UUID, image []byte) error
+	PreviewSourceAvatar(ctx context.Context, seller, id uuid.UUID) (uuid.UUID, error)
 	AdminPreview(ctx context.Context, role string, id uuid.UUID) (string, error)
 	Purchase(ctx context.Context, buyer, listingID uuid.UUID, confirmedPrice int32, key string) (domain.PurchaseResult, error)
 }
@@ -814,6 +819,84 @@ func (h *MarketplaceHandler) MyListingPreview(c *gin.Context) {
 	}
 	url, err := h.service.MyListingPreview(c.Request.Context(), user, id)
 	previewRedirect(c, url, err)
+}
+
+// PreviewSourceView names the seller's avatar that carries the model of a listing.
+type PreviewSourceView struct {
+	AvatarID uuid.UUID `json:"avatar_id"`
+}
+
+// SaveMyListingPreview godoc
+// @Summary Save the preview image of my listing
+// @Description Candidate and Recruiter, owner only, any status of the caller's own listing. The body is the raw WebP image (Content-Type image/webp, at most 512 KB) that the browser rendered from the seller's avatar. It replaces the image on the listing card and the review page. The storage key is built from the listing, never taken from the client.
+// @Tags marketplace-seller
+// @Accept image/webp
+// @Security SessionCookie
+// @Param id path string true "Listing ID" format(uuid)
+// @Param image body string true "WebP image" format(binary)
+// @Success 204
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Router /marketplace/my-listings/{id}/preview [put]
+func (h *MarketplaceHandler) SaveMyListingPreview(c *gin.Context) {
+	user, _, ok := marketplaceUser(c)
+	if !ok {
+		return
+	}
+	id, ok := marketplaceID(c)
+	if !ok {
+		return
+	}
+	invalid := func() {
+		response.Error(c, apperror.New(apperror.CodeValidation, "the preview must be a WebP image of at most 512 KB"))
+	}
+	if mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type")); err != nil || mediaType != "image/webp" {
+		invalid()
+		return
+	}
+	image, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, domain.MaxPreviewBytes))
+	if err != nil {
+		invalid()
+		return
+	}
+	if err := h.service.SavePreview(c.Request.Context(), user, id, image); err != nil {
+		response.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// MyListingPreviewSource godoc
+// @Summary Avatar to render my listing preview from
+// @Description Candidate and Recruiter, owner only. Names one of the caller's own avatars that carries the model of the listing, so the browser can render the preview from it and save it. 404 when the caller no longer has such an avatar.
+// @Tags marketplace-seller
+// @Produce json
+// @Security SessionCookie
+// @Param id path string true "Listing ID" format(uuid)
+// @Success 200 {object} response.Envelope{data=PreviewSourceView}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Router /marketplace/my-listings/{id}/preview-source [get]
+func (h *MarketplaceHandler) MyListingPreviewSource(c *gin.Context) {
+	user, _, ok := marketplaceUser(c)
+	if !ok {
+		return
+	}
+	id, ok := marketplaceID(c)
+	if !ok {
+		return
+	}
+	avatar, err := h.service.PreviewSourceAvatar(c.Request.Context(), user, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, PreviewSourceView{AvatarID: avatar})
 }
 
 // AdminPreview godoc

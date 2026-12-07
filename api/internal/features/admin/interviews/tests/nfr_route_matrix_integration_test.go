@@ -187,6 +187,9 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 	switch route {
 	case "DELETE /inventory/avatars/:id", "GET /inventory/avatars/:id":
 		return nil, ""
+	case "PUT /marketplace/my-listings/:id/preview":
+		// The handler checks the media type before the owner, so a probe needs a body it would accept.
+		return []byte("RIFF\x1a\x00\x00\x00WEBPVP8 \x0e\x00\x00\x00" + strings.Repeat("\x00", 14)), "image/webp"
 	case "POST /wallet/webhook/payos":
 		body = fmt.Sprintf(`{"code":"00","desc":"success","success":true,"data":{"orderCode":%d},"signature":"%s"}`, f.orders["candidate"], signature)
 	case "POST /onboarding/role":

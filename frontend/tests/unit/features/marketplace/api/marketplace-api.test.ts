@@ -10,11 +10,13 @@ import {
   getEligibleAvatars,
   getMyListing,
   getMyListings,
+  getPreviewSource,
   marketplaceKeys,
   previewSrc,
   purchaseListing,
   purchaseOutcomeUnknown,
   saveListing,
+  saveListingPreview,
   sellerAction,
 } from "@/features/marketplace/api/marketplace";
 import {
@@ -252,4 +254,36 @@ it("treats network/5xx failures as uncertain, confirmed 409 as refusals", () => 
     config: { headers: new AxiosHeaders() },
   };
   expect(purchaseOutcomeUnknown(error)).toBe(false);
+});
+describe("listing preview upload", () => {
+  it("reads the avatar a listing can be rendered from", async () => {
+    mocks.get.mockResolvedValue(ok({ avatar_id: avatarId }));
+    expect(await getPreviewSource(listingId)).toEqual({ avatar_id: avatarId });
+    expect(mocks.get.mock.calls[0][0]).toBe(
+      `/marketplace/my-listings/${listingId}/preview-source`,
+    );
+    mocks.get.mockResolvedValue(ok({ avatar_id: "not-a-uuid" }));
+    await expect(getPreviewSource(listingId)).rejects.toThrow();
+  });
+  it("puts the WebP bytes as the body with the image content type", async () => {
+    mocks.put.mockResolvedValue({ status: 204, data: "" });
+    const image = new Blob(["RIFF"], { type: "image/webp" });
+    await saveListingPreview(listingId, image);
+    const [path, body, config] = mocks.put.mock.calls[0];
+    expect(path).toBe(`/marketplace/my-listings/${listingId}/preview`);
+    expect(body).toBe(image);
+    expect(config.headers).toEqual({ "Content-Type": "image/webp" });
+  });
+  it("refuses an image that is not WebP before any request", async () => {
+    await expect(
+      saveListingPreview(listingId, new Blob(["x"], { type: "image/png" })),
+    ).rejects.toThrow();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+  it("only accepts a listing id in the path", async () => {
+    await expect(
+      saveListingPreview("../x", new Blob(["x"], { type: "image/webp" })),
+    ).rejects.toThrow();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
 });

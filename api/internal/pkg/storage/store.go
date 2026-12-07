@@ -16,6 +16,9 @@ var (
 
 type Store interface {
 	Upload(ctx context.Context, body io.ReadSeeker, contentType string) (string, error)
+	// PutAt writes body at a caller-chosen key and replaces what is there. Use Upload or PresignPut for opaque
+	// keys; PutAt is for documented key conventions, and the caller owns authorization and content checks.
+	PutAt(ctx context.Context, key string, body io.ReadSeeker, contentType string) error
 	Download(ctx context.Context, key string) (Object, error)
 	Delete(ctx context.Context, key string) error
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (SignedRequest, error)

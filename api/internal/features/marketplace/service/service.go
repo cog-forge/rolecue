@@ -3,14 +3,16 @@
 package service
 
 import (
+	"bytes"
 	"context"
-	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"io"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/repository"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -19,6 +21,7 @@ import (
 type Repository interface {
 	EnsureUser(ctx context.Context, id uuid.UUID) error
 	OwnedAvatarAsset(ctx context.Context, avatar, owner uuid.UUID) (repository.OwnedAvatarAsset, bool, error)
+	SellerAvatarForAsset(ctx context.Context, seller, asset uuid.UUID) (uuid.UUID, bool, error)
 	Create(ctx context.Context, seller, avatar uuid.UUID, p domain.Payload) (uuid.UUID, bool, error)
 	EligibleAvatars(ctx context.Context, seller uuid.UUID) ([]domain.EligibleAvatar, error)
 	Get(ctx context.Context, id uuid.UUID) (domain.Listing, bool, error)
@@ -40,9 +43,15 @@ type Signer interface {
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (storage.SignedRequest, error)
 }
 
+// PreviewWriter stores the preview image of a listing under its convention key (storage.Store satisfies it).
+type PreviewWriter interface {
+	PutAt(ctx context.Context, key string, body io.ReadSeeker, contentType string) error
+}
+
 type Service struct {
 	repo   Repository
 	signer Signer
+	writer PreviewWriter
 	models *previewModels
 	// live, when set, supplies the price range an Admin can change for new and edited listings; without it the
 	// hard limits stand.
@@ -65,6 +74,10 @@ func (s *Service) priceRange(ctx context.Context) (int32, int32) {
 	return max(lo, v.MarketplaceMinPriceCoins), min(hi, v.MarketplaceMaxPriceCoins)
 }
 
+// SetPreviewWriter lets sellers save the preview image of their listings. Without it SavePreview fails closed.
+// Set it before the service serves requests.
+func (s *Service) SetPreviewWriter(w PreviewWriter) { s.writer = w }
+
 func New(repo Repository, signer Signer) *Service { return &Service{repo: repo, signer: signer} }
 
 // PreviewTTL is how long a preview link stays valid. Previews are public by design; the key is always
@@ -77,6 +90,48 @@ func (s *Service) signPreview(ctx context.Context, asset uuid.UUID) (string, err
 		return "", apperror.Wrap(apperror.CodeInternal, "unable to sign the preview", err)
 	}
 	return grant.URL, nil
+}
+
+// isWebP reports whether b starts like a WebP file: a RIFF container of type WEBP whose first chunk is VP8,
+// VP8L or VP8X. It is a format gate, not a decoder; the preview is shown through an img tag only.
+func isWebP(b []byte) bool {
+	return len(b) >= 20 && bytes.Equal(b[0:4], []byte("RIFF")) && bytes.Equal(b[8:12], []byte("WEBP")) && bytes.Equal(b[12:15], []byte("VP8"))
+}
+
+// SavePreview stores the preview image of one of the seller's own listings, whatever its status, at the
+// convention key previews/<asset_id>.webp. The key is built from the listing, never taken from the client.
+func (s *Service) SavePreview(ctx context.Context, seller, id uuid.UUID, image []byte) error {
+	l, err := s.MyListing(ctx, seller, id)
+	if err != nil {
+		return err
+	}
+	if len(image) > domain.MaxPreviewBytes || !isWebP(image) {
+		return apperror.New(apperror.CodeValidation, "the preview must be a WebP image of at most 512 KB")
+	}
+	if s.writer == nil {
+		return apperror.New(apperror.CodeInternal, "preview storage is not configured")
+	}
+	if err := s.writer.PutAt(ctx, domain.PreviewKey(l.AssetID), bytes.NewReader(image), "image/webp"); err != nil {
+		return apperror.Wrap(apperror.CodeInternal, "unable to store the preview", err)
+	}
+	return nil
+}
+
+// PreviewSourceAvatar names one of the seller's own avatars that carries the model of their listing, so the
+// browser can render the preview from it. A seller who no longer has such an avatar gets not found.
+func (s *Service) PreviewSourceAvatar(ctx context.Context, seller, id uuid.UUID) (uuid.UUID, error) {
+	l, err := s.MyListing(ctx, seller, id)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	avatar, ok, err := s.repo.SellerAvatarForAsset(ctx, seller, l.AssetID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !ok {
+		return uuid.Nil, notFound()
+	}
+	return avatar, nil
 }
 
 // CatalogPreview signs the preview of an active listing of a ready asset (anything else is not found).

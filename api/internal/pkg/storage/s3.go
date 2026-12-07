@@ -118,6 +118,33 @@ func (s *s3Store) Upload(ctx context.Context, body io.ReadSeeker, contentType st
 	return key, nil
 }
 
+// PutAt writes body under a key the caller chose and replaces any object already there. It exists for objects
+// whose key is a documented convention rather than an opaque grant, such as marketplace previews. The caller
+// owns authorization and must have validated the content against its own policy.
+func (s *s3Store) PutAt(ctx context.Context, key string, body io.ReadSeeker, contentType string) error {
+	if err := validateKey(key); err != nil {
+		return err
+	}
+	if body == nil {
+		return fmt.Errorf("%w: upload body is required", ErrInvalidInput)
+	}
+	if err := validateContentType(contentType); err != nil {
+		return err
+	}
+	if offset, err := body.Seek(0, io.SeekCurrent); err != nil || offset != 0 {
+		return fmt.Errorf("%w: upload body must be seekable and positioned at its start", ErrInvalidInput)
+	}
+	done := logger.Start(ctx, "storage.put_at", logger.String("content_class", contentTypeClass(contentType)))
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(key), Body: body, ContentType: aws.String(contentType), ServerSideEncryption: s.sse, SSEKMSKeyId: s.kmsKeyIDPtr()})
+	if err != nil {
+		err = fmt.Errorf("put object: %w", err)
+		done(err, failureFields(err)...)
+		return err
+	}
+	done(nil)
+	return nil
+}
+
 func (s *s3Store) Download(ctx context.Context, key string) (Object, error) {
 	if err := validateKey(key); err != nil {
 		return Object{}, err

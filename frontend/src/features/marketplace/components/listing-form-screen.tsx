@@ -33,6 +33,7 @@ import {
   sellerAction,
 } from "../api/marketplace";
 import { eligibleAvatarsQuery } from "../eligible-avatars-query";
+import { healListingPreview } from "../listing-preview-heal";
 import {
   createListingFormSchema,
   type ListingFormValues,
@@ -475,6 +476,7 @@ function ListingEditor({
               <ListingPreview
                 path={snapshot.preview_url}
                 title={snapshot.title}
+                heal={() => healListingPreview(snapshot.id)}
               />
               <dl className="space-y-4 text-sm">
                 <div>

@@ -124,18 +124,36 @@ export function MarketplaceBack({
     </Button>
   );
 }
+/**
+ * A listing image. `heal`, given only for the viewer's own listings, is called once when the image is missing
+ * and resolves true when it has stored a new one, which is then loaded under a fresh URL.
+ */
 export function ListingPreview({
   path,
   title,
   className,
+  heal,
 }: {
   path: string | null;
   title: string;
   className?: string;
+  heal?: () => Promise<boolean>;
 }) {
   const t = useTranslations("marketplace");
   const [failedPath, setFailedPath] = useState<string | null>(null);
-  const src = previewSrc(path);
+  const [healing, setHealing] = useState(false);
+  const [healed, setHealed] = useState(false);
+  const base = previewSrc(path);
+  // The API redirects to a signed link it may cache for a minute, so a stored image needs a new URL.
+  const src = base && healed ? `${base}?v=1` : base;
+  async function onMissing() {
+    setFailedPath(src);
+    if (!heal || healed || healing) return;
+    setHealing(true);
+    const stored = await heal();
+    setHealing(false);
+    if (stored) setHealed(true);
+  }
   return (
     <div
       className={cn(
@@ -143,7 +161,7 @@ export function ListingPreview({
         className,
       )}
     >
-      {src && failedPath !== src ? (
+      {src && failedPath !== src && !healing ? (
         <Image
           src={src}
           alt={title}
@@ -151,13 +169,16 @@ export function ListingPreview({
           height={640}
           unoptimized
           className="h-full w-full object-contain"
-          onError={() => setFailedPath(src)}
+          onError={() => void onMissing()}
         />
       ) : (
-        <div className="flex max-w-48 flex-col items-center gap-3 p-6 text-center text-muted-foreground">
+        <div
+          aria-busy={healing}
+          className="flex max-w-48 flex-col items-center gap-3 p-6 text-center text-muted-foreground"
+        >
           <ImageOff aria-hidden className="size-9 stroke-1" />
           <span className="text-xs leading-relaxed">
-            {t("previewUnavailable")}
+            {healing ? t("previewPreparing") : t("previewUnavailable")}
           </span>
         </div>
       )}

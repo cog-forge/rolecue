@@ -66,6 +66,7 @@ export const pageSchema = <T extends z.ZodType>(item: T) =>
 export const eligibleSchema = z.array(
   z.object({ avatar_id: z.string().uuid(), name: z.string() }),
 );
+export const previewSourceSchema = z.object({ avatar_id: z.string().uuid() });
 export const receiptSchema = z.object({
   avatar: z
     .object({

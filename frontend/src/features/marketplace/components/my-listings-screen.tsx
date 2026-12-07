@@ -8,6 +8,7 @@ import { DataTablePagination } from "@/components/data-table/data-table-paginati
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { healListingPreview } from "../listing-preview-heal";
 import {
   getMyListings,
   marketplaceKeys,
@@ -76,6 +77,7 @@ export function MyListingsScreen() {
                   <ListingPreview
                     path={item.preview_url}
                     title={item.title}
+                    heal={() => healListingPreview(item.id)}
                     className="size-20 shrink-0 sm:size-24 [&_span]:hidden [&_svg]:size-6"
                   />
                   <div className="min-w-0 flex-1 space-y-2">

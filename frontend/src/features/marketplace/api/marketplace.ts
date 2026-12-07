@@ -10,6 +10,7 @@ import {
   expectedVersionSchema,
   listingFormSchema,
   pageSchema,
+  previewSourceSchema,
   reasonSchema,
   receiptSchema,
   sellerListingSchema,
@@ -88,6 +89,28 @@ export async function getMyListing(id: string, signal?: AbortSignal) {
     { signal },
   );
   return envelope(sellerListingSchema).parse(result.data).data;
+}
+export async function getPreviewSource(id: string, signal?: AbortSignal) {
+  const result = await apiClient.get<unknown>(
+    `/marketplace/my-listings/${segment(id)}/preview-source`,
+    { signal },
+  );
+  return envelope(previewSourceSchema).parse(result.data).data;
+}
+export async function saveListingPreview(
+  id: string,
+  image: Blob,
+  signal?: AbortSignal,
+) {
+  if (image.type !== "image/webp") throw new Error("Preview must be a WebP");
+  await apiClient.put(
+    `/marketplace/my-listings/${segment(id)}/preview`,
+    image,
+    {
+      headers: { "Content-Type": "image/webp" },
+      signal,
+    },
+  );
 }
 export async function saveListing({
   id,

@@ -241,6 +241,8 @@ func (r *Router) Setup() *gin.Engine {
 		market.POST("/my-listings", r.marketplaceHandler.Create)
 		market.GET("/my-listings/:id", r.marketplaceHandler.MyListing)
 		market.GET("/my-listings/:id/preview", r.marketplaceHandler.MyListingPreview)
+		market.PUT("/my-listings/:id/preview", with(limits.expensive, r.marketplaceHandler.SaveMyListingPreview)...)
+		market.GET("/my-listings/:id/preview-source", r.marketplaceHandler.MyListingPreviewSource)
 		market.PUT("/my-listings/:id", r.marketplaceHandler.Edit)
 		market.POST("/my-listings/:id/submit", r.marketplaceHandler.Submit)
 		market.POST("/my-listings/:id/delist", r.marketplaceHandler.Delist)
