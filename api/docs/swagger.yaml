@@ -113,6 +113,9 @@ definitions:
     - FINAL_REVIEW_LOCKED
     - APPLICATION_NOT_INTERVIEWED
     - RECORDING_NOT_FOUND
+    - VIDEO_ANALYSIS_UNAVAILABLE
+    - VIDEO_ANALYSIS_NO_RECORDING
+    - VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED
     - RECORDING_NOT_ALLOWED
     - RECORDING_UPLOAD_LIMIT
     - RECORDING_INTEGRITY
@@ -245,6 +248,9 @@ definitions:
     - CodeFinalReviewLocked
     - CodeApplicationNotInterviewed
     - CodeRecordingNotFound
+    - CodeVideoAnalysisUnavailable
+    - CodeVideoAnalysisNoRecording
+    - CodeVideoAnalysisAttempts
     - CodeRecordingNotAllowed
     - CodeRecordingUploadLimit
     - CodeRecordingIntegrity
@@ -308,6 +314,7 @@ definitions:
         enum:
         - recording_view
         - transcript_view
+        - video_analysis_view
         type: string
       application_id:
         type: string
@@ -461,6 +468,107 @@ definitions:
         - hire
         - no_hire
     type: object
+  domain.Analysis:
+    properties:
+      attempts:
+        type: integer
+      events:
+        items:
+          $ref: '#/definitions/domain.AnalysisEvent'
+        type: array
+      failure_reason:
+        allOf:
+        - $ref: '#/definitions/domain.AnalysisFailureReason'
+        enum:
+        - recording
+        - provider
+        - timeout
+      finished_at:
+        type: string
+      max_attempts:
+        type: integer
+      requested_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.AnalysisStatus'
+        enum:
+        - queued
+        - running
+        - succeeded
+        - failed
+      summary:
+        type: string
+    type: object
+  domain.AnalysisEvent:
+    properties:
+      description:
+        type: string
+      end_ms:
+        type: integer
+      evidence:
+        type: string
+      start_ms:
+        type: integer
+      type:
+        allOf:
+        - $ref: '#/definitions/domain.AnalysisEventType'
+        enum:
+        - PHONE_USAGE
+        - DOCUMENT_USAGE
+        - PARTICIPANT_ABSENT
+        - EXTERNAL_INTERACTION
+        - CAMERA_OBSTRUCTED
+        - LOOKING_AWAY
+        - OTHER
+    type: object
+  domain.AnalysisEventType:
+    enum:
+    - PHONE_USAGE
+    - DOCUMENT_USAGE
+    - PARTICIPANT_ABSENT
+    - EXTERNAL_INTERACTION
+    - CAMERA_OBSTRUCTED
+    - LOOKING_AWAY
+    - OTHER
+    type: string
+    x-enum-varnames:
+    - EventPhoneUsage
+    - EventDocumentUsage
+    - EventParticipantAbsent
+    - EventExternalInteraction
+    - EventCameraObstructed
+    - EventLookingAway
+    - EventOther
+  domain.AnalysisFailureReason:
+    enum:
+    - recording
+    - provider
+    - timeout
+    type: string
+    x-enum-varnames:
+    - FailedRecording
+    - FailedProvider
+    - FailedTimeout
+  domain.AnalysisState:
+    properties:
+      analysis:
+        $ref: '#/definitions/domain.Analysis'
+      available:
+        type: boolean
+    type: object
+  domain.AnalysisStatus:
+    enum:
+    - queued
+    - running
+    - succeeded
+    - failed
+    type: string
+    x-enum-varnames:
+    - StatusQueued
+    - StatusRunning
+    - StatusSucceeded
+    - StatusFailed
   domain.ApplicationStatus:
     enum:
     - pending
@@ -9034,6 +9142,142 @@ paths:
       summary: Read the transcript of a completed application interview
       tags:
       - job-postings
+  /job-postings/{id}/applications/{applicationId}/video-analysis:
+    get:
+      description: Recruiter only, own postings. Says whether the feature is on (available)
+        and returns the analysis already asked for, or null when the Recruiter has
+        not asked. While the analysis is queued or running, status says so and the
+        client polls this route. A succeeded analysis holds a summary and the observed
+        events, with times in milliseconds from the start of the recording (null when
+        unknown). The events are observations for the Recruiter to review, never a
+        verdict. Reading a succeeded analysis is written to the access audit as video_analysis_view.
+        The Candidate never sees it.
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.AnalysisState'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read the AI video analysis of an Application's recording
+      tags:
+      - applications
+    post:
+      description: 'Recruiter only, own postings, and only when the Recruiter asks:
+        nothing runs on its own. The interview must be completed with a ready recording
+        (VIDEO_ANALYSIS_NO_RECORDING otherwise). It queues the analysis and answers
+        at once; the recording is analysed in the background, which takes about half
+        the length of the interview, and the client polls GET. Asking again returns
+        the analysis that exists; only a failed analysis is started again, up to 3
+        attempts in all (VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED). VIDEO_ANALYSIS_UNAVAILABLE
+        when the feature is not configured. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Analysis'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Ask for the AI analysis of an Application's recording
+      tags:
+      - applications
   /job-postings/{id}/close-intake:
     post:
       description: 'Recruiter only, own postings. An open posting becomes intake_closed,

@@ -13,9 +13,14 @@ import (
 )
 
 const clearDeletedRecording = `-- name: ClearDeletedRecording :execrows
-UPDATE public.interviews
+WITH analysis AS (
+    DELETE FROM public.application_video_analyses AS v
+    WHERE v.interview_id = $1
+      AND EXISTS (SELECT 1 FROM public.interviews AS x WHERE x.id = $1 AND x.type = 'recruitment' AND x.record_path = $2)
+)
+UPDATE public.interviews AS i
 SET record_path = NULL, record_status = 'deleted', record_etag = NULL
-WHERE id = $1 AND type = 'recruitment' AND record_path = $2
+WHERE i.id = $1 AND i.type = 'recruitment' AND i.record_path = $2
 `
 
 type ClearDeletedRecordingParams struct {
@@ -24,7 +29,8 @@ type ClearDeletedRecordingParams struct {
 }
 
 // Clears a purged recording: the key is gone and the status says it was deleted after retention. The key
-// must still be the one whose object was deleted.
+// must still be the one whose object was deleted. The AI video analysis of that recording goes with it, in the
+// same statement: it describes the video, so it is kept no longer than the video is.
 func (q *Queries) ClearDeletedRecording(ctx context.Context, arg ClearDeletedRecordingParams) (int64, error) {
 	result, err := q.db.Exec(ctx, clearDeletedRecording, arg.ID, arg.RecordPath)
 	if err != nil {

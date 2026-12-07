@@ -641,6 +641,38 @@
       },
       "scoreWithheld": "Chưa có điểm tổng"
     },
+    "analysis": {
+      "heading": "Phân tích video bằng AI",
+      "intro": "Một mô hình AI có thể xem bản ghi và liệt kê những gì nó thấy, như điện thoại, giấy ghi chú hoặc việc ứng viên rời khỏi khung hình. Nó chỉ mô tả những gì nhìn thấy được; bạn quyết định ý nghĩa của chúng.",
+      "button": "Phân tích bản ghi",
+      "retry": "Thử lại",
+      "privacy": "Bản ghi được gửi tới Azure để phân tích. Việc này chỉ chạy khi bạn bấm nút, và ứng viên không thấy kết quả.",
+      "queued": "Đang chờ bắt đầu…",
+      "running": "Đang phân tích bản ghi…",
+      "runningHint": "Việc này mất khoảng một nửa thời lượng buổi phỏng vấn. Bạn có thể rời trang này; kết quả sẽ ở đây khi bạn quay lại.",
+      "failed": {
+        "recording": "Không đọc được bản ghi để phân tích.",
+        "provider": "Không thể hoàn tất phân tích.",
+        "timeout": "Phân tích mất quá nhiều thời gian nên đã bị dừng."
+      },
+      "attemptsUsed": "Bản ghi này đã hết lượt thử.",
+      "noRecording": "Cần có bản ghi sẵn sàng để phân tích.",
+      "askFailed": "Không thể bắt đầu phân tích. Vui lòng thử lại.",
+      "summary": "Tóm tắt",
+      "events": "{count, plural, other {# sự kiện được ghi nhận}}",
+      "noEvents": "Không ghi nhận sự kiện bất thường nào.",
+      "jump": "Tới {type} lúc {time}",
+      "disclaimer": "Đây là quan sát của AI để bạn xem xét. Chúng mô tả những gì nhìn thấy, không phải bằng chứng gian lận hay quyết định tuyển dụng.",
+      "types": {
+        "PHONE_USAGE": "Điện thoại",
+        "DOCUMENT_USAGE": "Giấy hoặc tài liệu",
+        "PARTICIPANT_ABSENT": "Ra khỏi khung hình",
+        "EXTERNAL_INTERACTION": "Có người khác",
+        "CAMERA_OBSTRUCTED": "Camera bị che",
+        "LOOKING_AWAY": "Nhìn đi chỗ khác",
+        "OTHER": "Khác"
+      }
+    },
     "evidence": {
       "recording": "Bản ghi hình",
       "recordStatus": {

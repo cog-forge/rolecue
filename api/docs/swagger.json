@@ -6981,6 +6981,199 @@
                 }
             }
         },
+        "/job-postings/{id}/applications/{applicationId}/video-analysis": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings. Says whether the feature is on (available) and returns the analysis already asked for, or null when the Recruiter has not asked. While the analysis is queued or running, status says so and the client polls this route. A succeeded analysis holds a summary and the observed events, with times in milliseconds from the start of the recording (null when unknown). The events are observations for the Recruiter to review, never a verdict. Reading a succeeded analysis is written to the access audit as video_analysis_view. The Candidate never sees it.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Read the AI video analysis of an Application's recording",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.AnalysisState"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings, and only when the Recruiter asks: nothing runs on its own. The interview must be completed with a ready recording (VIDEO_ANALYSIS_NO_RECORDING otherwise). It queues the analysis and answers at once; the recording is analysed in the background, which takes about half the length of the interview, and the client polls GET. Asking again returns the analysis that exists; only a failed analysis is started again, up to 3 attempts in all (VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED). VIDEO_ANALYSIS_UNAVAILABLE when the feature is not configured. Trusted Origin required.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Ask for the AI analysis of an Application's recording",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Analysis"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/job-postings/{id}/close-intake": {
             "post": {
                 "security": [
@@ -12295,6 +12488,9 @@
                 "FINAL_REVIEW_LOCKED",
                 "APPLICATION_NOT_INTERVIEWED",
                 "RECORDING_NOT_FOUND",
+                "VIDEO_ANALYSIS_UNAVAILABLE",
+                "VIDEO_ANALYSIS_NO_RECORDING",
+                "VIDEO_ANALYSIS_ATTEMPTS_EXCEEDED",
                 "RECORDING_NOT_ALLOWED",
                 "RECORDING_UPLOAD_LIMIT",
                 "RECORDING_INTEGRITY",
@@ -12427,6 +12623,9 @@
                 "CodeFinalReviewLocked",
                 "CodeApplicationNotInterviewed",
                 "CodeRecordingNotFound",
+                "CodeVideoAnalysisUnavailable",
+                "CodeVideoAnalysisNoRecording",
+                "CodeVideoAnalysisAttempts",
                 "CodeRecordingNotAllowed",
                 "CodeRecordingUploadLimit",
                 "CodeRecordingIntegrity",
@@ -12513,7 +12712,8 @@
                     "type": "string",
                     "enum": [
                         "recording_view",
-                        "transcript_view"
+                        "transcript_view",
+                        "video_analysis_view"
                     ]
                 },
                 "application_id": {
@@ -12737,6 +12937,150 @@
                     ]
                 }
             }
+        },
+        "domain.Analysis": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "type": "integer"
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.AnalysisEvent"
+                    }
+                },
+                "failure_reason": {
+                    "enum": [
+                        "recording",
+                        "provider",
+                        "timeout"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.AnalysisFailureReason"
+                        }
+                    ]
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "max_attempts": {
+                    "type": "integer"
+                },
+                "requested_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "queued",
+                        "running",
+                        "succeeded",
+                        "failed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.AnalysisStatus"
+                        }
+                    ]
+                },
+                "summary": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.AnalysisEvent": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "end_ms": {
+                    "type": "integer"
+                },
+                "evidence": {
+                    "type": "string"
+                },
+                "start_ms": {
+                    "type": "integer"
+                },
+                "type": {
+                    "enum": [
+                        "PHONE_USAGE",
+                        "DOCUMENT_USAGE",
+                        "PARTICIPANT_ABSENT",
+                        "EXTERNAL_INTERACTION",
+                        "CAMERA_OBSTRUCTED",
+                        "LOOKING_AWAY",
+                        "OTHER"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.AnalysisEventType"
+                        }
+                    ]
+                }
+            }
+        },
+        "domain.AnalysisEventType": {
+            "type": "string",
+            "enum": [
+                "PHONE_USAGE",
+                "DOCUMENT_USAGE",
+                "PARTICIPANT_ABSENT",
+                "EXTERNAL_INTERACTION",
+                "CAMERA_OBSTRUCTED",
+                "LOOKING_AWAY",
+                "OTHER"
+            ],
+            "x-enum-varnames": [
+                "EventPhoneUsage",
+                "EventDocumentUsage",
+                "EventParticipantAbsent",
+                "EventExternalInteraction",
+                "EventCameraObstructed",
+                "EventLookingAway",
+                "EventOther"
+            ]
+        },
+        "domain.AnalysisFailureReason": {
+            "type": "string",
+            "enum": [
+                "recording",
+                "provider",
+                "timeout"
+            ],
+            "x-enum-varnames": [
+                "FailedRecording",
+                "FailedProvider",
+                "FailedTimeout"
+            ]
+        },
+        "domain.AnalysisState": {
+            "type": "object",
+            "properties": {
+                "analysis": {
+                    "$ref": "#/definitions/domain.Analysis"
+                },
+                "available": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "domain.AnalysisStatus": {
+            "type": "string",
+            "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "StatusQueued",
+                "StatusRunning",
+                "StatusSucceeded",
+                "StatusFailed"
+            ]
         },
         "domain.ApplicationStatus": {
             "type": "string",

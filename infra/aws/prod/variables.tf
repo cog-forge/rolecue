@@ -40,6 +40,12 @@ variable "azure_foundry_endpoint" {
   default     = ""
 }
 
+variable "azure_cu_endpoint" {
+  description = "Azure Content Understanding resource URL (https://NAME.services.ai.azure.com) for the Recruiter's AI video analysis. Set after provisioning AZURE_CU_API_KEY in SSM (secrets.sops.env, then scripts/prod/sync-secrets.sh). Empty leaves the feature off. The repo is public, so it comes from TF_VAR_azure_cu_endpoint in infra/aws/prod/ops.sops.env."
+  type        = string
+  default     = ""
+}
+
 variable "alert_email" {
   description = "Receives the CloudWatch alarm emails (SNS) and the budget notifications. The repo is public, so there is no default: it comes from TF_VAR_alert_email in infra/aws/prod/ops.sops.env (exported by `sops exec-env`)."
   type        = string

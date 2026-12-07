@@ -113,8 +113,14 @@ ORDER BY a.decided_at, i.id
 LIMIT @batch_size;
 
 -- Clears a purged recording: the key is gone and the status says it was deleted after retention. The key
--- must still be the one whose object was deleted.
+-- must still be the one whose object was deleted. The AI video analysis of that recording goes with it, in the
+-- same statement: it describes the video, so it is kept no longer than the video is.
 -- name: ClearDeletedRecording :execrows
-UPDATE public.interviews
+WITH analysis AS (
+    DELETE FROM public.application_video_analyses AS v
+    WHERE v.interview_id = @id
+      AND EXISTS (SELECT 1 FROM public.interviews AS x WHERE x.id = @id AND x.type = 'recruitment' AND x.record_path = @record_path)
+)
+UPDATE public.interviews AS i
 SET record_path = NULL, record_status = 'deleted', record_etag = NULL
-WHERE id = @id AND type = 'recruitment' AND record_path = @record_path;
+WHERE i.id = @id AND i.type = 'recruitment' AND i.record_path = @record_path;

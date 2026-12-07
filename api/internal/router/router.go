@@ -41,6 +41,7 @@ type Router struct {
 	adminOverviewHandler     *handler.AdminOverviewHandler
 	recruiterOverviewHandler *handler.RecruiterOverviewHandler
 	hiringAdviceHandler      *handler.HiringAdviceHandler
+	videoAnalysisHandler     *handler.VideoAnalysisHandler
 	interviewHandlers        *handler.InterviewHandlers
 	llmBudget                llmbudget.Guard
 	// roadmapHandler is set with WithRoadmapHandler (KAN-352). Without it the Roadmap read routes are not registered.
@@ -91,6 +92,12 @@ func (r *Router) WithMarketplaceHandler(h *handler.MarketplaceHandler) *Router {
 // WithHiringAdviceHandler adds the Recruiter's on-demand AI hiring advice routes.
 func (r *Router) WithHiringAdviceHandler(h *handler.HiringAdviceHandler) *Router {
 	r.hiringAdviceHandler = h
+	return r
+}
+
+// WithVideoAnalysisHandler adds the Recruiter's on-demand AI analysis of a recruitment recording.
+func (r *Router) WithVideoAnalysisHandler(h *handler.VideoAnalysisHandler) *Router {
+	r.videoAnalysisHandler = h
 	return r
 }
 
@@ -315,6 +322,12 @@ func (r *Router) Setup() *gin.Engine {
 	if r.hiringAdviceHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/ai-advice", r.hiringAdviceHandler.Get)
 		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llm, r.hiringAdviceHandler.Generate)...)
+	}
+	// AI analysis of the recording, on the Recruiter's request only. A non-owner gets 404 from the service. Asking
+	// sends the whole video to the analyzer, so it shares the expensive rate limit.
+	if r.videoAnalysisHandler != nil {
+		jobPostings.GET("/:id/applications/:applicationId/video-analysis", r.videoAnalysisHandler.Get)
+		jobPostings.POST("/:id/applications/:applicationId/video-analysis", with(limits.expensive, r.videoAnalysisHandler.Request)...)
 	}
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)

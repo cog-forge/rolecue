@@ -7,7 +7,13 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, RefreshCw, ScrollText, Video } from "lucide-react";
+import {
+  FileText,
+  RefreshCw,
+  ScanSearch,
+  ScrollText,
+  Video,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
@@ -133,6 +139,8 @@ export function AdminAccessAudit() {
         >
           {row.action === "recording_view" ? (
             <Video aria-hidden />
+          ) : row.action === "video_analysis_view" ? (
+            <ScanSearch aria-hidden />
           ) : (
             <FileText aria-hidden />
           )}

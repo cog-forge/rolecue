@@ -2,10 +2,10 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FileText, Video } from "lucide-react";
+import { FileText, ScanSearch, Video } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -16,8 +16,12 @@ import {
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
 import { groupByQuestion } from "@/features/report/utils/question-groups";
 import { useApplicationErrorMessage } from "../utils/application-errors";
+import { VideoAnalysis } from "./video-analysis";
+import { useVideoAnalysisState } from "../utils/use-video-analysis";
 
-// Evidence is loaded for the selected result. The browser reads video metadata and waits for playback.
+// Evidence is loaded for the selected result. The browser reads video metadata and waits for playback. When the
+// server has video analysis on, the analysis sits beside the recording and moves it; the transcript then goes
+// below. Without it the screen is the recording beside the transcript.
 export function InterviewEvidence({
   postingId,
   applicationId,
@@ -28,59 +32,118 @@ export function InterviewEvidence({
   interview: ApplicationInterview;
 }) {
   const t = useTranslations("recruiter.applications.evidence");
-  return (
-    <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-      <section
-        aria-labelledby="interview-recording"
-        className="min-w-0 overflow-hidden rounded-2xl border bg-card"
-      >
-        <h2
-          id="interview-recording"
-          className="flex items-center gap-2.5 px-4 py-3 text-base font-semibold"
-        >
-          <Video aria-hidden className="size-4 text-rolecue-brand" />
-          {t("recording")}
-        </h2>
-        <div className="px-3 pb-3">
-          {interview.record_status === "ready" ? (
-            <RecordingPlayer
-              postingId={postingId}
-              applicationId={applicationId}
-            />
-          ) : (
-            <div className="flex min-h-44 items-center justify-center rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground">
-              {t(`recordStatus.${interview.record_status}`)}
-            </div>
-          )}
-        </div>
-      </section>
+  const ta = useTranslations("recruiter.applications.analysis");
+  const video = useRef<HTMLVideoElement>(null);
+  const [currentMs, setCurrentMs] = useState(0);
+  const analysis = useVideoAnalysisState(postingId, applicationId);
+  const analysisOn = analysis.state.data?.available === true;
+  const recordingReady = interview.record_status === "ready";
 
-      <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
-        <h2
-          id="interview-transcript"
-          className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+  // The video is moved by the analysis. A video whose metadata has not loaded yet moves once it has.
+  const seek = useCallback((ms: number) => {
+    const element = video.current;
+    if (!element) return;
+    const go = () => {
+      element.currentTime = ms / 1000;
+      void element.play().catch(() => {});
+    };
+    if (element.readyState >= 1) go();
+    else element.addEventListener("loadedmetadata", go, { once: true });
+    element.scrollIntoView({ block: "nearest" });
+  }, []);
+  const track = useCallback((ms: number) => {
+    // Half a second is finer than any event and keeps the list from redrawing on every frame.
+    setCurrentMs((previous) =>
+      Math.floor(previous / 500) === Math.floor(ms / 500) ? previous : ms,
+    );
+  }, []);
+
+  const transcript = (
+    <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+      <h2
+        id="interview-transcript"
+        className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+      >
+        <FileText aria-hidden className="size-4 text-rolecue-brand" />
+        {t("transcript")}
+      </h2>
+      <div
+        role="region"
+        aria-labelledby="interview-transcript"
+        tabIndex={0}
+        className={`overflow-y-auto overscroll-y-contain px-4 py-4 outline-offset-[-3px] ${
+          analysisOn
+            ? "max-h-96"
+            : "max-h-96 xl:max-h-[clamp(21rem,36vw,27rem)]"
+        }`}
+      >
+        {interview.completed_at === null ? (
+          <p className="text-sm text-muted-foreground">
+            {t("transcriptLocked")}
+          </p>
+        ) : (
+          <TranscriptBody postingId={postingId} applicationId={applicationId} />
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <section
+          aria-labelledby="interview-recording"
+          className="min-w-0 overflow-hidden rounded-2xl border bg-card"
         >
-          <FileText aria-hidden className="size-4 text-rolecue-brand" />
-          {t("transcript")}
-        </h2>
-        <div
-          role="region"
-          aria-labelledby="interview-transcript"
-          tabIndex={0}
-          className="max-h-96 overflow-y-auto overscroll-y-contain px-4 py-4 outline-offset-[-3px] xl:max-h-[clamp(21rem,36vw,27rem)]"
-        >
-          {interview.completed_at === null ? (
-            <p className="text-sm text-muted-foreground">
-              {t("transcriptLocked")}
-            </p>
-          ) : (
-            <TranscriptBody
-              postingId={postingId}
-              applicationId={applicationId}
-            />
-          )}
-        </div>
-      </section>
+          <h2
+            id="interview-recording"
+            className="flex items-center gap-2.5 px-4 py-3 text-base font-semibold"
+          >
+            <Video aria-hidden className="size-4 text-rolecue-brand" />
+            {t("recording")}
+          </h2>
+          <div className="px-3 pb-3">
+            {recordingReady ? (
+              <RecordingPlayer
+                postingId={postingId}
+                applicationId={applicationId}
+                videoRef={video}
+                onTime={track}
+              />
+            ) : (
+              <div className="flex min-h-44 items-center justify-center rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground">
+                {t(`recordStatus.${interview.record_status}`)}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {analysisOn ? (
+          <section
+            aria-labelledby="interview-analysis"
+            className="min-w-0 overflow-hidden rounded-2xl border bg-card"
+          >
+            <h2
+              id="interview-analysis"
+              className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+            >
+              <ScanSearch aria-hidden className="size-4 text-rolecue-brand" />
+              {ta("heading")}
+            </h2>
+            <div className="max-h-[clamp(21rem,44vw,36rem)] overflow-y-auto overscroll-y-contain px-4 py-4">
+              <VideoAnalysis
+                {...analysis}
+                recordingReady={recordingReady}
+                currentMs={currentMs}
+                onSeek={seek}
+              />
+            </div>
+          </section>
+        ) : (
+          transcript
+        )}
+      </div>
+      {analysisOn && transcript}
     </div>
   );
 }
@@ -88,9 +151,13 @@ export function InterviewEvidence({
 function RecordingPlayer({
   postingId,
   applicationId,
+  videoRef,
+  onTime,
 }: {
   postingId: string;
   applicationId: string;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  onTime: (ms: number) => void;
 }) {
   const t = useTranslations("recruiter.applications.evidence");
   const errorMessage = useApplicationErrorMessage();
@@ -156,6 +223,7 @@ function RecordingPlayer({
     <div className="space-y-3">
       <video
         key={query.dataUpdatedAt}
+        ref={videoRef}
         src={url}
         controls
         playsInline
@@ -168,6 +236,8 @@ function RecordingPlayer({
           if (resume.current.time > 0) video.currentTime = resume.current.time;
           if (resume.current.play) void video.play().catch(() => {});
         }}
+        onTimeUpdate={(event) => onTime(event.currentTarget.currentTime * 1000)}
+        onSeeked={(event) => onTime(event.currentTarget.currentTime * 1000)}
         onPlay={(event) => {
           if (shouldRenew()) renew(event.currentTarget);
         }}
