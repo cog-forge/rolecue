@@ -58,6 +58,8 @@ type CandidateInterview struct {
 	ID          uuid.UUID  `json:"id"`
 	CompletedAt *time.Time `json:"completed_at"`
 	Status      string     `json:"status" enums:"in_progress,pending,completed,failed"`
+	// EndReason is how the interview ended (completed, left, abandoned or timed_out); null while it runs.
+	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
 }
 
 // FinalReview says when the Recruiter may decide and whether they can decide now. OpensAt is the

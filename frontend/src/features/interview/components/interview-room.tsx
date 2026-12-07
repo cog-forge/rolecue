@@ -207,6 +207,14 @@ function LiveRoom({
   );
   const performance = suppliedPerformance ?? livePerformance;
   const completed = view.phase === "COMPLETED";
+  // A session that ended while the socket was away (the time-limit job, a reconnect check) ends without
+  // session.completed: read how it ended from the session itself.
+  const endUnknown = completed && view.endReason === null;
+  const { refetch: refetchDetails } = details;
+  useEffect(() => {
+    if (endUnknown) void refetchDetails();
+  }, [endUnknown, refetchDetails]);
+  const endReason = view.endReason ?? details.data?.end_reason ?? null;
   const { finish: finishRecording, pause: pauseRecording } = recording;
   const recordingOn = recording.enabled;
   const interrupted = view.end !== null && view.end.reason !== "completed";
@@ -379,7 +387,11 @@ function LiveRoom({
                     )}
                   {validId && (
                     <RoomStatus
-                      view={view}
+                      view={
+                        endReason === view.endReason
+                          ? view
+                          : { ...view, endReason }
+                      }
                       interviewId={interviewId}
                       playback={playbackStatus}
                       onPlay={() => playbackController.resume()}

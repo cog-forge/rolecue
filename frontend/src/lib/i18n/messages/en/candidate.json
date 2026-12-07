@@ -164,7 +164,12 @@
       "next": "Next step",
       "open": "Open report"
     },
-    "openReport": "Open the report of {title}"
+    "openReport": "Open the report of {title}",
+    "endReason": {
+      "left": "You left early",
+      "abandoned": "Ended after inactivity",
+      "timed_out": "Time ran out"
+    }
   },
   "interviewHub": {
     "title": "Interviews",
@@ -1259,7 +1264,8 @@
         "submitted": "Submitted",
         "deadline": "Interview deadline",
         "result": "Interview result",
-        "timeLeft": "Time left"
+        "timeLeft": "Time left",
+        "ended": "How it ended"
       },
       "message": {
         "pending": "Your CV is waiting for review. This page updates when the recruiter decides.",
@@ -1277,7 +1283,13 @@
         "inProgress": "In progress"
       },
       "resumeNote": "Pick up where you left off. Resuming uses no new interview slot.",
-      "startNote": "Free for you. Complete it before the deadline."
+      "startNote": "Free for you. Complete it before the deadline.",
+      "endReason": {
+        "completed": "Every question answered",
+        "left": "You left early",
+        "abandoned": "Ended after a period without activity",
+        "timed_out": "Ended when the time ran out"
+      }
     },
     "hiringSteps": {
       "review": {

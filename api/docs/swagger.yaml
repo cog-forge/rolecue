@@ -803,6 +803,15 @@ definitions:
     properties:
       completed_at:
         type: string
+      end_reason:
+        description: EndReason is how the interview ended (completed, left, abandoned
+          or timed_out); null while it runs.
+        enum:
+        - completed
+        - left
+        - abandoned
+        - timed_out
+        type: string
       id:
         type: string
       status:
@@ -1485,6 +1494,14 @@ definitions:
         type: string
       completed_at:
         type: string
+      end_reason:
+        allOf:
+        - $ref: '#/definitions/domain.EndReason'
+        enum:
+        - completed
+        - left
+        - abandoned
+        - timed_out
       evaluation_status:
         allOf:
         - $ref: '#/definitions/domain.EvaluationStatus'

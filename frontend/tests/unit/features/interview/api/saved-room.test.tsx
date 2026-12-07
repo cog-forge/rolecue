@@ -27,6 +27,7 @@ const details = (patch: Partial<RoomDetails>): RoomDetails => ({
   role_profile_id: null,
   application_id: null,
   completed_at: null,
+  end_reason: null,
   ...patch,
 });
 

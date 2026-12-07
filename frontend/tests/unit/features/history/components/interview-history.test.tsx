@@ -193,6 +193,24 @@ describe("InterviewHistory", () => {
     expect(screen.queryByText("No score yet")).not.toBeInTheDocument();
   });
 
+  it("says when a recruitment interview ended because time ran out", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        practice(1, {
+          type: "recruitment",
+          job_posting_title: "Backend Engineer, Hanoi",
+          application_id: APPLICATION,
+          end_reason: "timed_out",
+        }),
+        practice(2, { end_reason: "completed" }),
+      ]),
+    );
+    renderHistory();
+    const notes = await screen.findAllByTestId("history-end-reason");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toHaveTextContent("Time ran out");
+  });
+
   it("pages through the history, keeping the type filter, and can jump to a page", async () => {
     mocks.search = new URLSearchParams("type=practice&page=2");
     mocks.get.mockResolvedValue(

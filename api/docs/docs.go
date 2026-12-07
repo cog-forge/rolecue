@@ -13231,6 +13231,16 @@ const docTemplate = `{
                 "completed_at": {
                     "type": "string"
                 },
+                "end_reason": {
+                    "description": "EndReason is how the interview ended (completed, left, abandoned or timed_out); null while it runs.",
+                    "type": "string",
+                    "enum": [
+                        "completed",
+                        "left",
+                        "abandoned",
+                        "timed_out"
+                    ]
+                },
                 "id": {
                     "type": "string"
                 },
@@ -14201,6 +14211,19 @@ const docTemplate = `{
                 },
                 "completed_at": {
                     "type": "string"
+                },
+                "end_reason": {
+                    "enum": [
+                        "completed",
+                        "left",
+                        "abandoned",
+                        "timed_out"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EndReason"
+                        }
+                    ]
                 },
                 "evaluation_status": {
                     "enum": [

@@ -46,6 +46,7 @@ type HistoryItem struct {
 	Type             Type             `json:"type" enums:"practice,recruitment"`
 	StartedAt        time.Time        `json:"started_at"`
 	CompletedAt      *time.Time       `json:"completed_at"`
+	EndReason        *EndReason       `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
 	EvaluationStatus EvaluationStatus `json:"evaluation_status" enums:"pending,completed,failed"`
 	Status           SessionStatus    `json:"status" enums:"in_progress,pending,completed,failed"`
 	// Score is the weighted overall with two decimals; null for recruitment, until evaluated and when the

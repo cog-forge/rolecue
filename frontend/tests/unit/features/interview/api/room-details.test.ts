@@ -17,6 +17,7 @@ it("reads only room identity and avatar, discarding legacy answer/progress paylo
         answered_count: 2,
         question_count: 8,
         completed_at: "2026-11-03T08:20:00Z",
+        end_reason: "timed_out",
       },
     },
   });
@@ -28,6 +29,7 @@ it("reads only room identity and avatar, discarding legacy answer/progress paylo
     role_profile_id: null,
     application_id: null,
     completed_at: "2026-11-03T08:20:00Z",
+    end_reason: "timed_out",
   });
   expect(get).toHaveBeenCalledExactlyOnceWith(`/interviews/${id}`, {
     signal: abort.signal,

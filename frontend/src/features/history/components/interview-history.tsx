@@ -227,11 +227,22 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       id: "status",
       header: t("columns.status"),
       cell: (item) => (
-        <StatusBadge
-          tone={item.status === "completed" ? "positive" : "neutral"}
-        >
-          {t(`status.${item.status}`)}
-        </StatusBadge>
+        <div className="flex flex-col items-start gap-1">
+          <StatusBadge
+            tone={item.status === "completed" ? "positive" : "neutral"}
+          >
+            {t(`status.${item.status}`)}
+          </StatusBadge>
+          {/* An interview that did not end normally says how it ended. */}
+          {item.end_reason && item.end_reason !== "completed" && (
+            <span
+              data-testid="history-end-reason"
+              className="text-xs text-muted-foreground"
+            >
+              {t(`endReason.${item.end_reason}`)}
+            </span>
+          )}
+        </div>
       ),
     },
     {

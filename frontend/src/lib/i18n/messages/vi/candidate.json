@@ -164,7 +164,12 @@
       "next": "Bước tiếp theo",
       "open": "Mở báo cáo"
     },
-    "openReport": "Mở báo cáo của {title}"
+    "openReport": "Mở báo cáo của {title}",
+    "endReason": {
+      "left": "Bạn đã rời sớm",
+      "abandoned": "Kết thúc do không hoạt động",
+      "timed_out": "Hết giờ"
+    }
   },
   "interviewHub": {
     "title": "Phỏng vấn",
@@ -1259,7 +1264,8 @@
         "submitted": "Đã nộp",
         "deadline": "Hạn phỏng vấn",
         "result": "Kết quả phỏng vấn",
-        "timeLeft": "Thời gian còn lại"
+        "timeLeft": "Thời gian còn lại",
+        "ended": "Cách kết thúc"
       },
       "message": {
         "pending": "CV của bạn đang chờ được xét duyệt. Trang này sẽ cập nhật khi nhà tuyển dụng quyết định.",
@@ -1277,7 +1283,13 @@
         "inProgress": "Đang diễn ra"
       },
       "resumeNote": "Tiếp tục từ chỗ bạn đã dừng. Việc tiếp tục không tốn thêm lượt phỏng vấn mới.",
-      "startNote": "Miễn phí cho bạn. Hãy hoàn thành trước thời hạn."
+      "startNote": "Miễn phí cho bạn. Hãy hoàn thành trước thời hạn.",
+      "endReason": {
+        "completed": "Đã trả lời mọi câu hỏi",
+        "left": "Bạn đã rời sớm",
+        "abandoned": "Kết thúc do không có hoạt động",
+        "timed_out": "Kết thúc do hết giờ"
+      }
     },
     "hiringSteps": {
       "review": {
