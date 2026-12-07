@@ -167,3 +167,104 @@ func TestEndTimedOutIsolatesFailuresAndPassesListErrors(t *testing.T) {
 		t.Fatalf("err = %v, want the list error", err)
 	}
 }
+
+// Review 07/12 #2: REST follows the same rule as the socket.
+func TestRESTPathsFollowTheTimeLimit(t *testing.T) {
+	deadline := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+	limit := int32(1)
+	running := timedSession(&limit, &deadline)
+	ended := running
+	endedAt := deadline.Add(time.Second)
+	reason := domain.EndTimedOut
+	ended.CompletedAt, ended.EndReason, ended.CurrentQuestion = &endedAt, &reason, nil
+
+	newSvc := func(now time.Time) (*Service, *fakeRepository) {
+		repo := &fakeRepository{
+			getSession: running, appendSession: running, completeSession: ended, completeEnded: true,
+		}
+		svc := newTestService(t, repo, Settings{})
+		clockAt(svc, now)
+		return svc, repo
+	}
+	ctx := context.Background()
+
+	t.Run("resume after the deadline ends instead of returning the next question", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(time.Second))
+		_, err := svc.Resume(ctx, candidateID, candidateRole, sessionID)
+		assertCode(t, err, apperror.CodeInterviewCompleted)
+		if len(repo.endParams) != 1 || repo.endParams[0].Cause != domain.EndTimeLimit {
+			t.Fatalf("end params = %+v", repo.endParams)
+		}
+	})
+	t.Run("resume before the deadline returns the session", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(-time.Second))
+		if _, err := svc.Resume(ctx, candidateID, candidateRole, sessionID); err != nil || repo.completeCalls != 0 {
+			t.Fatalf("err=%v ends=%d", err, repo.completeCalls)
+		}
+	})
+	t.Run("an answer after the deadline is stored, then the session ends without a next question", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(time.Second))
+		got, err := svc.AppendTurn(ctx, candidateID, candidateRole, sessionID, 2, "late answer")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if repo.appendCalls != 1 || repo.appendAnswer != "late answer" {
+			t.Fatal("the answer in progress was not stored")
+		}
+		if len(repo.endParams) != 1 || repo.endParams[0].Cause != domain.EndTimeLimit {
+			t.Fatalf("end params = %+v", repo.endParams)
+		}
+		if got.CompletedAt == nil || got.CurrentQuestion != nil || got.EndReason == nil || *got.EndReason != domain.EndTimedOut {
+			t.Fatalf("session after the late answer = %+v", got)
+		}
+	})
+	t.Run("an answer before the deadline goes on", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(-time.Second))
+		got, err := svc.AppendTurn(ctx, candidateID, candidateRole, sessionID, 2, "answer")
+		if err != nil || repo.completeCalls != 0 || got.CurrentQuestion == nil {
+			t.Fatalf("err=%v ends=%d session=%+v", err, repo.completeCalls, got)
+		}
+	})
+	t.Run("a follow-up answer after the deadline ends the session too", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(time.Second))
+		followUp := domain.AskedQuestion{Position: 3, QuestionNumber: 2, Kind: domain.TurnFollowUp, Text: "Why?", AskedAt: deadline}
+		if _, err := svc.AppendFollowUp(ctx, candidateID, candidateRole, sessionID, followUp, "because"); err != nil {
+			t.Fatal(err)
+		}
+		if len(repo.endParams) != 1 || repo.endParams[0].Cause != domain.EndTimeLimit {
+			t.Fatalf("end params = %+v", repo.endParams)
+		}
+	})
+	t.Run("leaving after the deadline is the time limit ending it", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(time.Second))
+		if _, err := svc.Complete(ctx, candidateID, candidateRole, sessionID); err != nil {
+			t.Fatal(err)
+		}
+		if repo.endParams[0].Cause != domain.EndTimeLimit {
+			t.Fatalf("cause = %v", repo.endParams[0].Cause)
+		}
+		svc, repo = newSvc(deadline.Add(-time.Second))
+		if _, err := svc.Complete(ctx, candidateID, candidateRole, sessionID); err != nil {
+			t.Fatal(err)
+		}
+		if repo.endParams[0].Cause != domain.EndByCandidate {
+			t.Fatalf("cause before the deadline = %v", repo.endParams[0].Cause)
+		}
+	})
+	t.Run("EndIfTimeUp reports the end for the live engine", func(t *testing.T) {
+		svc, _ := newSvc(deadline.Add(time.Second))
+		if ended, err := svc.EndIfTimeUp(ctx, candidateID, candidateRole, sessionID); err != nil || !ended {
+			t.Fatalf("ended=%v err=%v", ended, err)
+		}
+		svc, _ = newSvc(deadline.Add(-time.Second))
+		if ended, err := svc.EndIfTimeUp(ctx, candidateID, candidateRole, sessionID); err != nil || ended {
+			t.Fatalf("before the deadline: ended=%v err=%v", ended, err)
+		}
+	})
+	t.Run("peek never delivers", func(t *testing.T) {
+		svc, repo := newSvc(deadline.Add(-time.Second))
+		if _, err := svc.Peek(ctx, candidateID, candidateRole, sessionID); err != nil || repo.peekCalls != 1 || repo.deliverCalls != 0 {
+			t.Fatalf("err=%v peeks=%d delivers=%d", err, repo.peekCalls, repo.deliverCalls)
+		}
+	})
+}

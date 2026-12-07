@@ -89,8 +89,8 @@ func TestReasonForTellsCompletionFromLeavingAndAbandonment(t *testing.T) {
 		{EndBySystem, 8, 8, EndAbandoned},
 		{EndTimeLimit, 2, 8, EndTimedOut},
 		{EndTimeLimit, 0, 8, EndTimedOut},
-		// The last answer was stored after the deadline: every question is answered, so it completed.
-		{EndTimeLimit, 8, 8, EndCompleted},
+		// The last answer finished past the deadline: still timed out, the session did not end in time.
+		{EndTimeLimit, 8, 8, EndTimedOut},
 	}
 	for _, c := range cases {
 		if got := ReasonFor(c.cause, c.answered, c.questionCount); got != c.want {

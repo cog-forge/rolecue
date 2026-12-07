@@ -296,11 +296,32 @@ func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParam
 // returns no question. It never asks a follow-up: follow-ups are decided only after a new answer
 // (FollowUpContext).
 func (r *Repository) Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {
+	return r.deliver(ctx, candidateID, id, defaultProviderVoiceID, true)
+}
+
+// Peek is Deliver without delivering: the next core question with its current text, nothing frozen and
+// no asked_at written, so a session's time limit does not start. The live engine peeks before the opening
+// greeting; the first question is delivered after the Candidate's ready.
+func (r *Repository) Peek(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {
+	return r.deliver(ctx, candidateID, id, defaultProviderVoiceID, false)
+}
+
+func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, mark bool) (domain.Delivery, error) {
 	var delivery domain.Delivery
 	err := r.atTurnBoundary(ctx, candidateID, id, defaultProviderVoiceID, func(q *Queries, turns []domain.Turn, questionCount int32, d *domain.Delivery) error {
 		delivery = *d
 		slot, ok := domain.NextCore(turns, questionCount)
 		if !ok {
+			return nil
+		}
+		if !mark {
+			question, err := q.GetInterviewQuestion(ctx, GetInterviewQuestionParams{InterviewID: id, Position: slot.QuestionNumber})
+			if err != nil {
+				return internal(err)
+			}
+			delivery.Question = &domain.AskedQuestion{
+				Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: question.Content,
+			}
 			return nil
 		}
 		asked, err := q.MarkInterviewQuestionAsked(ctx, MarkInterviewQuestionAskedParams{InterviewID: id, Position: slot.QuestionNumber})

@@ -69,6 +69,7 @@ type fakeRepository struct {
 	deliverDelivery domain.Delivery
 	deliverErr      error
 	deliverCalls    int
+	peekCalls       int
 
 	// followUpPending is returned by FollowUpContext: the open follow-up slot, or nil.
 	followUpPending *domain.FollowUpContext
@@ -142,6 +143,11 @@ func (r *fakeRepository) ListTimedOut(_ context.Context, now, deadlineBefore tim
 func (r *fakeRepository) Deliver(_ context.Context, _, _ uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {
 	r.deliverCalls++
 	r.deliverVoice = defaultProviderVoiceID
+	return r.deliverDelivery, r.deliverErr
+}
+
+func (r *fakeRepository) Peek(_ context.Context, _, _ uuid.UUID, _ string) (domain.Delivery, error) {
+	r.peekCalls++
 	return r.deliverDelivery, r.deliverErr
 }
 

@@ -33,6 +33,8 @@ type memoryRepository struct {
 	limit     *int32
 	deadline  *time.Time
 	endReason *domain.EndReason
+	// firstAsked is when the first question was delivered (not peeked).
+	firstAsked *time.Time
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -150,6 +152,15 @@ func (r *memoryRepository) boundary() (domain.Delivery, error) {
 }
 
 func (r *memoryRepository) Deliver(context.Context, uuid.UUID, uuid.UUID, string) (domain.Delivery, error) {
+	return r.deliver(true)
+}
+
+func (r *memoryRepository) Peek(context.Context, uuid.UUID, uuid.UUID, string) (domain.Delivery, error) {
+	return r.deliver(false)
+}
+
+// deliver is Deliver (mark: the first delivery starts the clock, like asked_at) or Peek.
+func (r *memoryRepository) deliver(mark bool) (domain.Delivery, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	d, err := r.boundary()
@@ -158,8 +169,18 @@ func (r *memoryRepository) Deliver(context.Context, uuid.UUID, uuid.UUID, string
 	}
 	if slot, ok := domain.NextCore(r.turns, int32(len(r.questions))); ok {
 		d.Question = &domain.AskedQuestion{Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: r.questions[slot.QuestionNumber-1]}
+		if mark && r.firstAsked == nil {
+			now := time.Now()
+			r.firstAsked = &now
+		}
 	}
 	return d, nil
+}
+
+func (r *memoryRepository) asked() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.firstAsked != nil
 }
 
 func (r *memoryRepository) FollowUpContext(_ context.Context, _, _ uuid.UUID, _ string, limit int32) (domain.Delivery, *domain.FollowUpContext, error) {

@@ -136,6 +136,9 @@ func (s *Service) AppendFollowUp(ctx context.Context, candidateID uuid.UUID, rol
 	if err != nil {
 		return domain.Session{}, err
 	}
+	if session, err = s.endAfterAnswerIfTimeUp(ctx, candidateID, id, session); err != nil {
+		return domain.Session{}, err
+	}
 	logger.FromContext(ctx).Info("interview answer recorded",
 		logger.Op("interview.answer"),
 		logger.String("interview_id", id.String()),

@@ -28,6 +28,10 @@ import (
 type Sessions interface {
 	Get(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	Deliver(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error)
+	// Peek reads the turn boundary like Deliver without delivering: the time limit's clock does not start.
+	Peek(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error)
+	// EndIfTimeUp ends a session whose time limit ran out and reports whether it is ended.
+	EndIfTimeUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (bool, error)
 	AppendTurn(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position int32, answer string) (domain.Session, error)
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	// FollowUp decides after a new answer whether a follow-up is asked next; the Delivery has no
@@ -327,7 +331,18 @@ func (c *conn) start(ctx context.Context) bool {
 // syncAndDeliver reads the session at its turn boundary, sends session.sync and the current turn, or
 // completes a session whose answers are all stored. The caller holds the turn lock.
 func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
-	delivery, err := c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	var delivery domain.Delivery
+	var err error
+	if c.engine.greeting && !c.stream.greeted {
+		// The greeting may open the session: peek first, so the first question is not delivered (and the
+		// time limit's clock not started) while the interviewer only greets.
+		delivery, err = c.engine.sessions.Peek(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+		if _, ok := c.greeting(delivery); err == nil && !ok {
+			delivery, err = c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+		}
+	} else {
+		delivery, err = c.engine.sessions.Deliver(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	}
 	if err != nil {
 		if codeOf(err) == apperror.CodeInterviewCompleted {
 			return c.finishCompleted(ctx, replyTo)
@@ -344,10 +359,36 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 		// The first question waits for the Candidate's ready; the delivery is read again then.
 		delivery.Question, c.current = &greeting, &greeting
 	}
+	turn := c.performTurn(ctx, delivery, "", "")
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, replyTo) {
+		return true
+	}
 	c.state = StateInterviewerSpeaking
 	c.sendSync(replyTo, nil)
-	c.send(TypeInterviewerTurn, "", c.performTurn(ctx, delivery, "", ""))
+	c.send(TypeInterviewerTurn, "", turn)
 	return false
+}
+
+// timeRanOut reports whether the session's deadline passed while its next turn was prepared (a follow-up
+// decision, the interviewer's speech). The service decides with its own clock; the engine only asks when
+// its view of the deadline says the time may be up.
+func (c *conn) timeRanOut(ctx context.Context) bool {
+	return c.deadline != nil && !c.engine.now().Before(*c.deadline)
+}
+
+// endTimedOut ends a session whose time ran out before its prepared turn was sent and reports the end. It
+// reports whether the socket was closed; false means the service found time left and the turn goes out.
+func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
+	defer cancel()
+	ended, err := c.engine.sessions.EndIfTimeUp(work, c.p.CandidateID, c.p.Role, c.p.SessionID)
+	if err != nil {
+		return c.fatal(err, replyTo)
+	}
+	if !ended {
+		return false
+	}
+	return c.finishCompleted(work, replyTo)
 }
 
 // greeting is the opening line a session gets before its first question: only with the greeting on, while
@@ -660,6 +701,9 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 		}
 	}
 	turn := c.performTurn(ctx, delivery, reaction, state)
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, "") {
+		return true
+	}
 	c.setState(StateInterviewerSpeaking, "")
 	c.send(TypeInterviewerTurn, "", turn)
 	return false

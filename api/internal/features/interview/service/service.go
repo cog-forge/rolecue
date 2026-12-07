@@ -44,6 +44,7 @@ type Repository interface {
 	MarkEvaluationFailed(ctx context.Context, id uuid.UUID) error
 	ReleaseEvaluationClaim(ctx context.Context, id uuid.UUID) error
 	Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
+	Peek(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
 	FollowUpContext(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, followUpLimit int32) (domain.Delivery, *domain.FollowUpContext, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
 }
@@ -465,6 +466,13 @@ func (s *Service) Resume(ctx context.Context, candidateID uuid.UUID, role string
 	if session.CompletedAt != nil {
 		return domain.Session{}, domain.ErrInterviewCompleted
 	}
+	// A session out of time is not resumed: it ends now, as the live socket would end it.
+	if s.timeUp(session) {
+		if _, err := s.endTimedOut(ctx, candidateID, id); err != nil {
+			return domain.Session{}, err
+		}
+		return domain.Session{}, domain.ErrInterviewCompleted
+	}
 	return presentSession(session), nil
 }
 
@@ -494,7 +502,25 @@ func (s *Service) AppendTurn(ctx context.Context, candidateID uuid.UUID, role st
 		logger.Int("question_count", int(session.QuestionCount)),
 		logger.Int("bytes", len(normalized)),
 	)
+	session, err = s.endAfterAnswerIfTimeUp(ctx, candidateID, id, session)
+	if err != nil {
+		return domain.Session{}, err
+	}
 	return presentSession(session), nil
+}
+
+// endAfterAnswerIfTimeUp ends a session whose time ran out while this answer was given: the answer is
+// stored first (time up never cuts an answer), then the session ends, so a REST client gets no next
+// question either. It returns the session as it is now.
+func (s *Service) endAfterAnswerIfTimeUp(ctx context.Context, candidateID, id uuid.UUID, session domain.Session) (domain.Session, error) {
+	if !s.timeUp(session) {
+		return session, nil
+	}
+	result, err := s.endTimedOut(ctx, candidateID, id)
+	if err != nil {
+		return domain.Session{}, err
+	}
+	return result.Session, nil
 }
 
 // Deliver prepares the next core question: the question the interviewer asks now, frozen with the
@@ -512,6 +538,33 @@ func (s *Service) Deliver(ctx context.Context, candidateID uuid.UUID, role strin
 	return s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
 }
 
+// Peek reads the session at its turn boundary like Deliver, without delivering anything: no question is
+// frozen and no asked_at is written, so the time limit's clock does not start. The live engine peeks before
+// the opening greeting, which comes before the first question.
+func (s *Service) Peek(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error) {
+	if role != candidateRole {
+		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
+	}
+	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
+		return domain.Delivery{}, err
+	}
+	return s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
+}
+
+// EndIfTimeUp ends the session when its time limit ran out and reports whether it is ended now (by this
+// call or earlier). The live engine calls it right before it sends a turn it prepared: a follow-up decision
+// or the interviewer's speech can take long enough for the deadline to pass meanwhile.
+func (s *Service) EndIfTimeUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (bool, error) {
+	if role != candidateRole {
+		return false, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
+	}
+	err := s.endIfTimeUp(ctx, candidateID, id)
+	if errors.Is(err, domain.ErrInterviewCompleted) {
+		return true, nil
+	}
+	return false, err
+}
+
 // endIfTimeUp is the interview time limit (decision 2026-12-07): a recruitment session whose posting has an
 // interview duration runs out of time that long after its first question was delivered, judged by the
 // server's clock. It runs at every turn boundary, before the next turn is decided (Deliver and FollowUp; the
@@ -526,13 +579,23 @@ func (s *Service) endIfTimeUp(ctx context.Context, candidateID, id uuid.UUID) er
 	if err != nil {
 		return err
 	}
-	if session.CompletedAt != nil || session.Type != domain.TypeRecruitment || !domain.TimeUp(session.Deadline, s.now()) {
+	if !s.timeUp(session) {
 		return nil
 	}
-	if _, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndTimeLimit}); err != nil {
+	if _, err := s.endTimedOut(ctx, candidateID, id); err != nil {
 		return err
 	}
 	return domain.ErrInterviewCompleted
+}
+
+// timeUp is the one time-limit rule: an unfinished recruitment session whose deadline is reached by the
+// server's clock.
+func (s *Service) timeUp(session domain.Session) bool {
+	return session.CompletedAt == nil && session.Type == domain.TypeRecruitment && domain.TimeUp(session.Deadline, s.now())
+}
+
+func (s *Service) endTimedOut(ctx context.Context, candidateID, id uuid.UUID) (domain.EndResult, error) {
+	return s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndTimeLimit})
 }
 
 // Complete ends the session for its Candidate: POST /interviews/{id}/complete and the live socket after
@@ -543,7 +606,16 @@ func (s *Service) Complete(ctx context.Context, candidateID uuid.UUID, role stri
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can complete interviews")
 	}
-	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndByCandidate})
+	// Leaving after the time ran out is the time limit ending it, not the Candidate.
+	cause := domain.EndByCandidate
+	session, err := s.repository.Get(ctx, candidateID, id)
+	if err != nil {
+		return domain.Session{}, err
+	}
+	if s.timeUp(session) {
+		cause = domain.EndTimeLimit
+	}
+	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: cause})
 	if err != nil {
 		return domain.Session{}, err
 	}

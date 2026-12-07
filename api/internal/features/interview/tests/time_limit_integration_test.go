@@ -62,6 +62,10 @@ func TestTimeLimitReadModelStartsWithTheFirstQuestion(t *testing.T) {
 	limit := int32(1)
 	candidate, _, interview := s.timedRecruitment(svc, &limit)
 
+	// Peeking (the live engine before its greeting) does not start the clock.
+	if _, err := svc.Peek(ctx, candidate, "candidate", interview); err != nil {
+		t.Fatal(err)
+	}
 	before, err := svc.Get(ctx, candidate, "candidate", interview)
 	if err != nil {
 		t.Fatal(err)
@@ -117,11 +121,14 @@ func TestTimeUpEndsAtTheNextTurnBoundary(t *testing.T) {
 	}
 	s.askedAgo(interview, 2*time.Minute)
 
-	if _, err := svc.AppendTurn(ctx, candidate, "candidate", interview, 1, "an answer given after the deadline"); err != nil {
+	// REST and the socket share the rule: the answer is stored, then the session ends with no next question.
+	after, err := svc.AppendTurn(ctx, candidate, "candidate", interview, 1, "an answer given after the deadline")
+	if err != nil {
 		t.Fatalf("the answer in progress must be stored: %v", err)
 	}
-	_, err := svc.FollowUp(ctx, candidate, "candidate", interview)
-	assertCode(t, err, apperror.CodeInterviewCompleted)
+	if after.CompletedAt == nil || after.CurrentQuestion != nil {
+		t.Fatalf("after the late answer: %+v, want the session ended with no next question", after)
+	}
 	completedAt, reason := s.ended(interview)
 	if completedAt == nil || reason == nil || *reason != string(domain.EndTimedOut) {
 		t.Fatalf("completed_at=%v reason=%v, want timed_out", completedAt, reason)
@@ -140,6 +147,25 @@ func TestTimeUpEndsAtTheNextTurnBoundary(t *testing.T) {
 	_, err = svc.Resume(ctx, candidate, "candidate", interview)
 	assertCode(t, err, apperror.CodeInterviewCompleted)
 	noMoreEvaluations(t, evaluator, interview)
+}
+
+// A Candidate who comes back over REST after the deadline cannot resume.
+func TestResumeAfterTheDeadlineEndsTheSession(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc, evaluator := lifecycleService(t, pool, 3)
+	limit := int32(1)
+	candidate, _, interview := s.timedRecruitment(svc, &limit)
+	if _, err := svc.Deliver(ctx, candidate, "candidate", interview); err != nil {
+		t.Fatal(err)
+	}
+	s.askedAgo(interview, 2*time.Minute)
+	_, err := svc.Resume(ctx, candidate, "candidate", interview)
+	assertCode(t, err, apperror.CodeInterviewCompleted)
+	if _, reason := s.ended(interview); reason == nil || *reason != string(domain.EndTimedOut) {
+		t.Fatalf("reason = %v, want timed_out", reason)
+	}
+	waitEvaluation(t, evaluator, interview)
 }
 
 // The safety net ends only sessions past deadline + grace, once.

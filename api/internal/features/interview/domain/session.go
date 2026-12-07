@@ -64,17 +64,17 @@ const (
 
 // ReasonFor decides the end reason under the session lock. A Candidate ending the session after every
 // core question is answered completed it, earlier they left it; the System Handler only abandons. The time
-// limit ending a session before every core question is answered timed it out; when the last answer was
-// stored after the deadline every question is answered, and the session completed.
+// limit always times it out, even when the last core answer was the one finishing past the deadline: the
+// session did not end within its time.
 func ReasonFor(cause EndCause, answeredCore, questionCount int32) EndReason {
-	if cause == EndBySystem {
+	switch cause {
+	case EndBySystem:
 		return EndAbandoned
+	case EndTimeLimit:
+		return EndTimedOut
 	}
 	if answeredCore >= questionCount {
 		return EndCompleted
-	}
-	if cause == EndTimeLimit {
-		return EndTimedOut
 	}
 	return EndLeft
 }

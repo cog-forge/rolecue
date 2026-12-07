@@ -152,14 +152,20 @@ abandonment timeout continues the same session (§8).
 
 A recruitment session whose job posting sets `interview_duration` (1 to 120 minutes) has that much time.
 The clock starts when the first core question is delivered (`min(interview_questions.asked_at)`); the
-greeting, avatar loading and preflight do not count. Practice sessions and postings without a duration
+greeting, avatar loading and preflight do not count: while the greeting plays the server only peeks at the
+first question and delivers it after `ready`. Practice sessions and postings without a duration
 have no limit. The server alone decides, with its own clock.
 
 - **Time up never cuts an answer.** An answer recorded while the time runs out is still accepted and
   stored. At the next turn boundary (after `answer.accepted`, and on every connect or reconnect) the
   server checks the deadline; once reached it asks no follow-up (no LLM call) and no further question.
-  It ends the session as `timed_out` (or `completed` if that last answer was the last core question), then
-  sends `session.sync(completed)` and `session.completed` with `end_reason`, and closes with `1000`.
+  It ends the session as `timed_out` (also when that late answer was the last core question), then sends
+  `session.sync(completed)` and `session.completed` with `end_reason`, and closes with `1000`. A follow-up
+  decision or the interviewer's speech that runs past the deadline is checked again before the turn is
+  sent, so no question goes out after it.
+- REST follows the same rule: `POST /interviews/{id}/turns` after the deadline stores the answer and
+  returns the ended session (no `current_question`), resume refuses with `INTERVIEW_COMPLETED`, and a
+  leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
   job) ends a session whose deadline passed more than 5 minutes ago (the 3-minute answer cap plus
