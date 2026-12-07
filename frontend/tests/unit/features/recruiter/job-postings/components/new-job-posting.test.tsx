@@ -248,7 +248,17 @@ describe("NewJobPosting", () => {
       fireEvent.click(await screen.findByRole("option", { name: "Part-time" }));
       await choose("Interviewer model (required)", "Linh");
       await choose("Interviewer voice (required)", "Ava");
-      fireEvent.change(screen.getByLabelText("Estimated interview length"), {
+      const limit = screen.getByLabelText("Interview time limit (minutes)");
+      // The field is a real limit now: the hint says the interview ends by itself and empty means none.
+      expect(limit).toHaveAccessibleDescription(
+        expect.stringContaining(
+          "The interview ends automatically when this time is used up",
+        ),
+      );
+      expect(limit).toHaveAccessibleDescription(
+        expect.stringContaining("Leave it empty for no limit."),
+      );
+      fireEvent.change(limit, {
         target: { value: "45" },
       });
 

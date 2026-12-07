@@ -106,7 +106,7 @@
         "salaryFrom": "From {amount}",
         "salaryUpTo": "Up to {amount}",
         "interviewSlots": "Interview slots",
-        "interviewDuration": "Estimated interview length",
+        "interviewDuration": "Interview time limit",
         "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
         "avatar": "3D interviewer",
         "voice": "Voice profile"

@@ -36,7 +36,7 @@ var (
 	ErrAvatarNotOwned    = apperror.New(apperror.CodeValidation, "required avatar must be one of your own avatars")
 	ErrVoiceNotActive    = apperror.New(apperror.CodeValidation, "required voice must be an active voice profile")
 	ErrInterviewDuration = apperror.New(apperror.CodeJobPostingInterviewDuration,
-		fmt.Sprintf("enter the estimated interview length as a whole number from 1 to %d minutes", MaxInterviewDurationMinutes))
+		fmt.Sprintf("enter the interview time limit as a whole number from 1 to %d minutes", MaxInterviewDurationMinutes))
 	ErrSalaryRange = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum")
 )
 
