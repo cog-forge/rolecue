@@ -184,6 +184,10 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 	out := make([]domain.PostingRequirement, 0, len(rows))
 	seen := make(map[string]bool, len(rows))
 	for index, row := range rows {
+		// A blank name is refused like any other unusable one, so the form can highlight its row.
+		if utf8.ValidString(row.Name) && strings.TrimSpace(row.Name) == "" {
+			return nil, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: domain.ReasonTooShort})
+		}
 		name, err := requiredText(row.Name, "requirement name", maxNameLength)
 		if err != nil {
 			return nil, err

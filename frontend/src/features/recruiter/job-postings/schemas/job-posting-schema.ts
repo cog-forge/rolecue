@@ -1,5 +1,12 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import {
+  looksLikeInjection,
+  requirementNameProblem,
+  type RequirementNameProblem,
+} from "./input-rules";
+
+export { requirementNameProblem };
 
 // Mirrors the Go KAN-80 Job Posting contract (snake_case).
 export const postingStatuses = [
@@ -175,46 +182,6 @@ export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 
 export const runeLength = (value: string) => Array.from(value).length;
 
-// Cheap mirror of the server's requirement-name rules (the server stays authoritative and also refuses
-// text that looks like a prompt injection). One-letter languages are the only names under 2 characters.
-const SINGLE_LETTER_NAMES = new Set(["c", "r"]);
-const REPEATED_MIN = 4;
-const invisibleCharacters = /[\p{Cc}\p{Cf}\p{Co}]/gu;
-const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
-const urlPattern = /(?:https?|ftp):\/\/|\bwww\./i;
-const phonePattern = /\+?\d[\d\s().-]{7,}\d/g;
-
-export type RequirementNameProblem =
-  "tooShort" | "noLetter" | "repeated" | "contact";
-
-function looksLikeContact(name: string) {
-  if (emailPattern.test(name) || urlPattern.test(name)) return true;
-  return (name.match(phonePattern) ?? []).some((match) => {
-    const digits = match.replace(/\D/g, "").length;
-    return digits >= 9 && digits <= 15;
-  });
-}
-
-// Why a requirement name is refused before anything is sent, or null when it passes.
-export function requirementNameProblem(
-  name: string,
-): RequirementNameProblem | null {
-  const clean = name.replace(invisibleCharacters, "").trim();
-  if (
-    Array.from(clean).length < 2 &&
-    !SINGLE_LETTER_NAMES.has(clean.toLowerCase())
-  )
-    return "tooShort";
-  if (looksLikeContact(clean)) return "contact";
-  if (!/\p{L}/u.test(clean)) return "noLetter";
-  const characters = Array.from(clean.toLowerCase().replace(/\s/g, ""));
-  if (
-    characters.length >= REPEATED_MIN &&
-    characters.every((character) => character === characters[0])
-  )
-    return "repeated";
-  return null;
-}
 const trimmedLength = (value: string) => runeLength(value.trim());
 
 // Translator for the posting form's messages; the schema is built from it, so a field error is
@@ -258,6 +225,7 @@ export const createPostingFormSchema = (
     noLetter: t("requirementNameNoLetter"),
     repeated: t("requirementNameRepeated"),
     contact: t("requirementNameContact"),
+    injection: t("requirementNameInjection"),
   };
   return z
     .object({
@@ -310,6 +278,10 @@ export const createPostingFormSchema = (
         .refine(
           (value) => trimmedLength(value) <= REFINEMENT_NOTE_MAX,
           t("refinementMax", { max: REFINEMENT_NOTE_MAX }),
+        )
+        .refine(
+          (value) => !looksLikeInjection(value),
+          t("refinementInjection"),
         ),
       confirmed: z.boolean(),
       location: optionalDetail(t("locationMax", { max: DETAIL_MAX })),

@@ -301,11 +301,16 @@ a posting (create or edit), before anything is generated.
 **T1, hard block, no model.** `JOB_POSTING_INPUT_INVALID` (400) with `error.details {field, index, reason}`,
 never the text. A requirement name is refused when it has fewer than 2 characters (the languages C and R are
 allowed), no Unicode letter, one character repeated 4 or more times (spaces and case ignored), a URL, e-mail
-address or phone number (`textsafe.LooksLikeContact`), or an injection pattern (`textsafe.LooksLikeInjection`).
+address or phone number (`textsafe.LooksLikeContact`; a link counts without a scheme when it is a host under a
+common TLD with a path, such as `example.org/skills`, and an IPv4 address inside a name is not a phone number), or an
+injection pattern (`textsafe.LooksLikeInjection`). A blank name gets the same error (`too_short`) with its row index.
 The refinement note is refused when it looks like an injection (elsewhere such text is flagged and kept; here the
 Recruiter typed it into a prompt field). The rules run on the cleaned text, so invisible characters hide nothing.
 Postings carry no evidence text: `evidence_text` is only set by the Candidate JD flow, so there is nothing else
-to check on this path. The zod schema of the form repeats the cheap name rules; the server stays authoritative.
+to check on this path. The zod schema of the form repeats all of these rules, including the injection screen for
+names and the note (`schemas/input-rules.ts`); the server stays authoritative. Both sides are tested against one
+list of cases, `frontend/tests/fixtures/requirement-input-rules.json`, so a rule changed on one side fails the
+other side's tests until it is mirrored.
 
 **T2, warning only, Clef.** After the posting is saved, Clef is asked one `noul` per requirement name that is
 new in this save (create: every name; edit: names the posting did not have, compared case-insensitively):
@@ -325,6 +330,10 @@ count. A run logs `job posting input check` with names, flagged, input tokens an
 not charged to the daily LLM budget**, like the other Clef checks: Clef bills input tokens only (a few hundred
 for 30 names), the call is bounded by the cap above, and charging a Recruiter's save to the budget that guards
 generation would make a plausible save fail for the wrong reason.
+
+Known limit: an edit reads the saved names before the repository locks the row, so two saves of the same posting
+at the same moment can let a name that came back in the second save go unchecked. The effect is a missing warning,
+never a wrong save; moving the diff into the locking transaction is the fix if it ever matters.
 
 Settings: `AI_QUESTION_BANK_CHECK_POSTING_INPUT_PROVIDER` (default `clef`; `off` turns it off), `_MODEL` (default
 `clef`), `_THRESHOLD` (default 0.5), `_TIMEOUT` (default 3 s, at most 5 s). The model default is `clef` because the
