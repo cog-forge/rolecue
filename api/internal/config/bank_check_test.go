@@ -60,3 +60,43 @@ func TestBankCheckEnvironmentBinding(t *testing.T) {
 		t.Fatalf("env not loaded: %+v %+v", c.AI.BankCheck, r)
 	}
 }
+
+func TestPostingInputRoute(t *testing.T) {
+	// On by default with clef at 0.5 and a 3 s timeout; the topic setting does not touch it.
+	r := (BankCheckConfig{Topic: DecisionRoute{Provider: TopicCheckOff}}).PostingInputRoute()
+	if r.Provider != "clef" || r.Model != "clef" || r.Threshold != 0.5 || r.Timeout != 3*time.Second {
+		t.Fatalf("defaults: %+v", r)
+	}
+	if (BankCheckConfig{PostingInput: DecisionRoute{Provider: TopicCheckOff}}).PostingInputRoute().Provider != "" {
+		t.Fatal("off did not turn the posting input check off")
+	}
+	if (BankCheckConfig{PostingInput: DecisionRoute{Provider: TopicCheckOff}}).TopicRoute().Provider != "clef" {
+		t.Fatal("turning the posting input check off changed the topic check")
+	}
+	for name, bad := range map[string]DecisionRoute{
+		"provider":  {Provider: "jev"},
+		"model":     {Provider: "clef", Model: "x"},
+		"threshold": {Provider: "clef", Threshold: 1},
+		"timeout":   {Provider: "clef", Timeout: 6 * time.Second},
+	} {
+		if (&Config{AI: AIConfig{BankCheck: BankCheckConfig{PostingInput: bad}}}).validateAI() == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	t.Setenv("AI_QUESTION_BANK_CHECK_POSTING_INPUT_PROVIDER", "clef")
+	t.Setenv("AI_QUESTION_BANK_CHECK_POSTING_INPUT_MODEL", "clef-flash")
+	t.Setenv("AI_QUESTION_BANK_CHECK_POSTING_INPUT_THRESHOLD", "0.4")
+	t.Setenv("AI_QUESTION_BANK_CHECK_POSTING_INPUT_TIMEOUT", "2s")
+	v := viper.New()
+	if err := bindAI(v); err != nil {
+		t.Fatal(err)
+	}
+	var c Config
+	if err := v.Unmarshal(&c); err != nil {
+		t.Fatal(err)
+	}
+	got := c.AI.BankCheck.PostingInputRoute()
+	if got.Model != "clef-flash" || got.Threshold != 0.4 || got.Timeout != 2*time.Second {
+		t.Fatalf("env not loaded: %+v", got)
+	}
+}
