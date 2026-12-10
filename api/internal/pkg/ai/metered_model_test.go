@@ -207,3 +207,42 @@ func TestAICallSurvivesAFailingLedger(t *testing.T) {
 		t.Fatalf("%q %v", got, err)
 	}
 }
+
+// slowReply answers after most of the budget is gone.
+type slowReply struct{ meteredReply }
+
+func (m slowReply) Generate(ctx context.Context, in []*schema.Message, opts ...model.Option) (*schema.Message, error) {
+	select {
+	case <-time.After(600 * time.Millisecond):
+		return m.meteredReply.Generate(ctx, in, opts...)
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+type hangingStore struct{ usageStore }
+
+func (s *hangingStore) Insert(ctx context.Context, _ aiusage.Call) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+func (s *hangingStore) Finish(ctx context.Context, _ aiusage.Completion) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestAHangingLedgerDoesNotCostAGoodReply(t *testing.T) {
+	r := testRoute(config.TaskFollowUp, slowReply{meteredReply{reply: reply("ok", 1, 0, 1)}})
+	r.budget = 1500 * time.Millisecond
+	ctx := aiusage.WithRecorder(context.Background(), aiusage.NewRecorder(&hangingStore{}))
+	got, err := Run(ctx, r, func(ctx context.Context, m model.BaseChatModel) (string, error) {
+		msg, err := m.Generate(ctx, nil)
+		if err != nil {
+			return "", err
+		}
+		return msg.Content, nil
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("%q %v", got, err)
+	}
+}

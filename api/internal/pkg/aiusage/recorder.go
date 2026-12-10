@@ -10,8 +10,13 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 )
 
-// writeTimeout bounds one ledger write, so a slow database cannot hold up the call it describes.
-const writeTimeout = time.Second
+const (
+	// writeTimeout bounds one ledger write.
+	writeTimeout = time.Second
+	// callerWait is how long a provider call waits for that write. A slower one carries on alone: a ledger must
+	// never eat the time budget of the call it describes, or turn an answer already received into a timeout.
+	callerWait = 200 * time.Millisecond
+)
 
 const unclassified = "unclassified"
 
@@ -79,6 +84,7 @@ func recorderFrom(ctx context.Context) *Recorder {
 type Handle struct {
 	recorder *Recorder
 	call     Call
+	sent     <-chan struct{} // closed once the sent row has been written or given up on
 }
 
 // Start records that a request is about to be sent. It never returns nil.
@@ -97,8 +103,9 @@ func Start(ctx context.Context, provider, model, region string) *Handle {
 	} else {
 		c.OperationID = uuid.New()
 	}
-	r.write(ctx, func(ctx context.Context) error { return r.store.Insert(ctx, c) })
-	return &Handle{recorder: r, call: c}
+	sent := r.write(ctx, func(ctx context.Context) error { return r.store.Insert(ctx, c) })
+	await(sent, callerWait)
+	return &Handle{recorder: r, call: c, sent: sent}
 }
 
 // Finish closes the call with what the provider billed.
@@ -110,7 +117,7 @@ func (h *Handle) Finish(ctx context.Context, result Result) {
 		Call: h.call, Status: StatusFor(result), Reason: result.Reason, ProviderRequestID: result.ProviderRequestID,
 		FinishedAt: h.recorder.now().UTC(), Quantities: result.Quantities,
 	}
-	h.recorder.write(ctx, func(ctx context.Context) error { return h.recorder.store.Finish(ctx, completion) })
+	await(h.recorder.write(ctx, func(ctx context.Context) error { return h.recorder.store.Finish(ctx, completion) }), callerWait)
 }
 
 // Defer leaves the call open under an external operation key, for work that finishes in a later pass.
@@ -118,7 +125,9 @@ func (h *Handle) Defer(ctx context.Context, ref string) {
 	if h.recorder == nil {
 		return
 	}
-	h.recorder.write(ctx, func(ctx context.Context) error { return h.recorder.store.Defer(ctx, h.call.ID, ref) })
+	// Only a background job defers a call, so it can wait: the key needs the sent row to land on.
+	await(h.sent, writeTimeout)
+	await(h.recorder.write(ctx, func(ctx context.Context) error { return h.recorder.store.Defer(ctx, h.call.ID, ref) }), writeTimeout)
 }
 
 // Resume returns the call left open under ref. When there is none, finishing the handle does nothing.
@@ -127,22 +136,45 @@ func Resume(ctx context.Context, ref string) *Handle {
 	if r == nil {
 		return &Handle{}
 	}
-	h := &Handle{}
-	r.write(ctx, func(ctx context.Context) error {
-		call, found, err := r.store.FindByRef(ctx, ref)
-		if found {
-			h.recorder, h.call = r, call
-		}
+	var (
+		call  Call
+		found bool
+	)
+	done := r.write(ctx, func(ctx context.Context) (err error) {
+		call, found, err = r.store.FindByRef(ctx, ref)
 		return err
 	})
-	return h
+	<-done // a job waits for the answer; the write's own timeout bounds it
+	if !found {
+		return &Handle{}
+	}
+	return &Handle{recorder: r, call: call}
 }
 
-// write runs one ledger write outside the request's cancellation, with its own bound.
-func (r *Recorder) write(ctx context.Context, fn func(context.Context) error) {
-	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
-	defer cancel()
-	if err := fn(writeCtx); err != nil {
-		logger.FromContext(ctx).Warn("ai usage could not be recorded", logger.Op("aiusage.write"), logger.Cause(err))
+// await waits for a write for at most limit. A nil channel is a write that never started.
+func await(done <-chan struct{}, limit time.Duration) {
+	if done == nil {
+		return
 	}
+	timer := time.NewTimer(limit)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	}
+}
+
+// write runs one ledger write outside the request's cancellation, with its own bound, and returns a channel
+// closed when it ends.
+func (r *Recorder) write(ctx context.Context, fn func(context.Context) error) <-chan struct{} {
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	log, done := logger.FromContext(ctx), make(chan struct{})
+	go func() {
+		defer close(done)
+		defer cancel()
+		if err := fn(writeCtx); err != nil {
+			log.Warn("ai usage could not be recorded", logger.Op("aiusage.write"), logger.Cause(err))
+		}
+	}()
+	return done
 }

@@ -17,8 +17,8 @@ resources, or their usage will make this environment's figures lower than the pr
 | Azure Content Understanding | video seconds, contextualization tokens, model tokens per deployment | one row per analysis, closed by the poll that finishes it |
 
 A row holds provider, model, task, interview ID, status, times and quantities. Never a prompt, transcript, media,
-key or provider error body. A ledger write is bounded to 1 s and its failure is logged (`aiusage.write`), never
-passed to the caller.
+key or provider error body. A provider call waits at most 200 ms for a ledger write; a slower one finishes in the
+background within 1 s. A failed write is logged (`aiusage.write`), never passed to the caller.
 
 | Outcome | Status | Cost |
 | --- | --- | --- |

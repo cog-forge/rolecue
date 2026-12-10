@@ -15,6 +15,7 @@ func TestStatusFor(t *testing.T) {
 		want Status
 	}{
 		"usage":                 {Result{Quantities: q}, StatusSucceeded},
+		"only zero quantities":  {Result{Quantities: []Quantity{Count(VideoSeconds, 0), Count(InputTokens, 0)}}, StatusMissingUsage},
 		"usage, rejected reply": {Result{Quantities: q, Err: boom}, StatusSucceeded},
 		"429":                   {Result{Err: boom, HTTPStatus: 429}, StatusFailed},
 		"401":                   {Result{Err: boom, HTTPStatus: 401}, StatusFailed},

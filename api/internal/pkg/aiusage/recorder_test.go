@@ -121,17 +121,39 @@ func TestContextLabels(t *testing.T) {
 	}
 }
 
-func TestHangingStoreReturnsWithinASecond(t *testing.T) {
-	ctx := with(&fakeStore{hang: true})
+func TestHangingStoreHoldsTheCallerOnlyBriefly(t *testing.T) {
+	f := &fakeStore{hang: true}
+	ctx := with(f)
 	start := time.Now()
 	h := Start(ctx, "p", "m", "")
-	if d := time.Since(start); d > 1500*time.Millisecond {
+	if d := time.Since(start); d > 500*time.Millisecond {
 		t.Fatalf("start took %s", d)
 	}
 	start = time.Now()
 	h.Finish(ctx, Result{})
-	if d := time.Since(start); d > 1500*time.Millisecond {
+	if d := time.Since(start); d > 500*time.Millisecond {
 		t.Fatalf("finish took %s", d)
+	}
+}
+
+// slowStore commits the sent row late, after the caller has moved on.
+type slowStore struct{ fakeStore }
+
+func (s *slowStore) Insert(ctx context.Context, c Call) error {
+	time.Sleep(400 * time.Millisecond)
+	return s.fakeStore.Insert(ctx, c)
+}
+
+// A deferred call is found later by its key, so the key is only written once the sent row is there.
+func TestDeferWaitsForASlowSentRow(t *testing.T) {
+	s := &slowStore{}
+	ctx := with(s)
+	Start(ctx, "cu", "video", "").Defer(ctx, "video:slow")
+	Resume(ctx, "video:slow").Finish(ctx, Result{})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.inserted) != 1 || len(s.finished) != 1 {
+		t.Fatalf("inserted %d finished %d", len(s.inserted), len(s.finished))
 	}
 }
 

@@ -119,3 +119,20 @@ func TestTimedOutAnalysisIsUnknown(t *testing.T) {
 		t.Fatalf("%+v", store.finished)
 	}
 }
+
+// An analyzer reply without a usage block must not read as a free analysis.
+func TestAnalysisWithoutUsageIsMissingUsage(t *testing.T) {
+	analyzer := &fakeAnalyzer{operation: operationURL, outcome: contentunderstanding.Outcome{State: contentunderstanding.Succeeded,
+		Result: contentunderstanding.Result{Summary: "ok"}}}
+	svc := newService(t, queued(t0), &fakeRecordings{link: "l"}, analyzer)
+	store := &memStore{}
+	ctx := recorded(store)
+	for range 2 {
+		if _, err := svc.Process(ctx, t0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(store.finished) != 1 || store.finished[0].Status != aiusage.StatusMissingUsage {
+		t.Fatalf("%+v", store.finished)
+	}
+}

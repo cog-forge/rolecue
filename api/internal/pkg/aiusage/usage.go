@@ -6,6 +6,7 @@ package aiusage
 import (
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -88,7 +89,7 @@ type Completion struct {
 // (429 included) is a refusal; anything else that failed may still have been billed.
 func StatusFor(r Result) Status {
 	switch {
-	case len(r.Quantities) > 0:
+	case slices.ContainsFunc(r.Quantities, func(q Quantity) bool { return q.Thousandths > 0 }):
 		return StatusSucceeded
 	case r.HTTPStatus >= 400 && r.HTTPStatus < 500 && r.HTTPStatus != http.StatusRequestTimeout:
 		return StatusFailed
