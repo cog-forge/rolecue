@@ -464,7 +464,7 @@ Copy under `candidate.interviewRoom.speech`:
 | key | en | vi |
 |---|---|---|
 | `repeat` | Repeat question | Nhắc lại câu hỏi |
-| `stop` | Stop speaking | Dừng phát |
+| `stop` | Stop | Dừng phát |
 
 - [ ] **Step 1: Write the failing test**
 

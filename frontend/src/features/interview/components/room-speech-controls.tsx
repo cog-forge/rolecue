@@ -1,6 +1,8 @@
 "use client";
-import { Repeat2, VolumeX } from "lucide-react";
+import { CircleStop, Repeat2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Toolbar } from "radix-ui";
+import { Button } from "@/components/ui/button";
 import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type {
   InterviewSession,
@@ -41,11 +43,17 @@ export function RoomSpeechControls({
         />
       )}
       {speaking && (
-        <RoomControlButton
-          icon={VolumeX}
-          label={t("stop")}
-          onClick={() => session.stopSpeaking()}
-        />
+        // A word on it: an icon alone reads as the sound being off.
+        <Toolbar.Button asChild>
+          <Button
+            type="button"
+            className="h-11 min-w-11 rounded-xl"
+            onClick={() => session.stopSpeaking()}
+          >
+            <CircleStop aria-hidden />
+            {t("stop")}
+          </Button>
+        </Toolbar.Button>
       )}
     </>
   );

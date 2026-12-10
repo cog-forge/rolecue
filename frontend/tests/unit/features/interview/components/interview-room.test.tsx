@@ -719,9 +719,12 @@ it("pauses the recording while the question is repeated, and Stop resumes it", a
     screen.getByRole("button", { name: "Done answering" }),
   ).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Stop speaking" }));
+  // A word, not only an icon: a crossed-out speaker reads as "sound is off".
+  const stop = screen.getByRole("button", { name: "Stop" });
+  expect(stop).toHaveTextContent("Stop");
+  fireEvent.click(stop);
   await waitFor(() => expect(calls).toEqual(["start", "pause", "resume"]));
   expect(
-    screen.queryByRole("button", { name: "Stop speaking" }),
+    screen.queryByRole("button", { name: "Stop" }),
   ).not.toBeInTheDocument();
 });
