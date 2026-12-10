@@ -31,6 +31,7 @@ import {
   MAX_ANSWER_TEXT_LENGTH,
 } from "../transport/protocol";
 import { RoomControlButton, roomGlass } from "./room-control-button";
+import { RoomSpeechControls } from "./room-speech-controls";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
 type IssueKey =
@@ -76,7 +77,7 @@ export function RoomAnswer({
     view.position === 0 &&
     (view.phase === "INTERVIEWER_SPEAKING" || view.phase === "LISTENING")
   )
-    return <GreetingReady session={session} />;
+    return <GreetingReady view={view} session={session} />;
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
@@ -92,20 +93,29 @@ export function RoomAnswer({
 
 /** Shown while the interviewer greets, and after: the first question waits for this button. It also
  * works while the greeting still plays, to skip it. */
-function GreetingReady({ session }: { session: InterviewSession }) {
+function GreetingReady({
+  view,
+  session,
+}: {
+  view: InterviewSessionView;
+  session: InterviewSession;
+}) {
   const t = useTranslations("candidate.interviewRoom.greeting");
   return (
-    <Toolbar.Button asChild>
-      <Button
-        type="button"
-        className="h-11 rounded-xl"
-        data-testid="greeting-ready"
-        onClick={() => session.ready()}
-      >
-        <Play aria-hidden />
-        {t("ready")}
-      </Button>
-    </Toolbar.Button>
+    <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
+      <RoomSpeechControls view={view} session={session} />
+      <Toolbar.Button asChild>
+        <Button
+          type="button"
+          className="h-11 rounded-xl"
+          data-testid="greeting-ready"
+          onClick={() => session.ready()}
+        >
+          <Play aria-hidden />
+          {t("ready")}
+        </Button>
+      </Toolbar.Button>
+    </div>
   );
 }
 
@@ -139,11 +149,12 @@ function AnswerTurn({
   });
   const mic = microphone.snapshot;
   const listening = view.phase === "LISTENING";
+  const repeating = view.repeat !== "idle";
   const answerable =
     (listening || view.phase === "RECONNECTING") &&
     !view.sending &&
     !view.canResend;
-  const recording = recorded.status === "recording";
+  const recording = recorded.status !== "idle";
   const micReady = mic.readiness === "ready" && mic.stream !== null;
   const ended =
     view.phase === "COMPLETED" ||
@@ -161,7 +172,9 @@ function AnswerTurn({
     wasSending.current = view.sending;
   }, [view.sending, view.canResend]);
   useEffect(() => {
-    if (!armed.current || !listening || typing || view.sending) return;
+    // Not while the question is said again: the interviewer's voice would be part of the answer.
+    if (!armed.current || !listening || typing || view.sending || repeating)
+      return;
     if (view.canResend) return;
     if (!micReady || recording || !mic.stream) return;
     armed.current = false;
@@ -171,11 +184,16 @@ function AnswerTurn({
     typing,
     view.sending,
     view.canResend,
+    repeating,
     micReady,
     recording,
     mic.stream,
     recorder,
   ]);
+  useEffect(() => {
+    if (repeating) recorder.pause();
+    else recorder.resume();
+  }, [repeating, recording, recorder]);
   useEffect(() => {
     if (ended) recorder.cancel();
   }, [ended, recorder]);
@@ -186,7 +204,7 @@ function AnswerTurn({
     onTypingChange(false);
     if (mic.stream && mic.readiness === "muted") microphone.setMuted(false);
     else if (!mic.stream) void microphone.start();
-    else if (micReady && listening && !recording) {
+    else if (micReady && listening && !recording && !repeating) {
       armed.current = false;
       recorder.start(mic.stream);
     }
@@ -235,6 +253,7 @@ function AnswerTurn({
         </p>
       )}
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
+        <RoomSpeechControls view={view} session={session} />
         {view.canResend && (
           <RoomControlButton
             icon={RotateCcw}
@@ -272,7 +291,7 @@ function AnswerTurn({
             <RoomControlButton
               icon={AudioLines}
               label={t("answer.startVoice")}
-              disabled={!answerable || mic.requestPending}
+              disabled={!answerable || repeating || mic.requestPending}
               onClick={answerByVoice}
             />
           )

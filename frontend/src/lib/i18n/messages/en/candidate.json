@@ -467,6 +467,10 @@
       "submitting": "Submitting…"
     },
     "progress": "Question {position} of {count}",
+    "speech": {
+      "repeat": "Repeat question",
+      "stop": "Stop speaking"
+    },
     "greeting": {
       "label": "Introduction",
       "ready": "I'm ready"
