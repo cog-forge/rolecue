@@ -341,8 +341,6 @@ export function createInterviewSession({
       }
       case "answer.draft": {
         const data = message.data;
-        // A reply settles the recording that asked for it; a draft on connect replies to nothing.
-        if (pending && message.reply_to === pending.id) clearPending();
         publish({
           draft: {
             position: data.position,
@@ -352,6 +350,9 @@ export function createInterviewSession({
             durationMs: data.duration_ms,
           },
         });
+        // A reply settles the recording that asked for it; a draft on connect replies to nothing. The
+        // draft is published first, so the room never sees "nothing pending, no draft".
+        if (pending && message.reply_to === pending.id) clearPending();
         return;
       }
       case "session.completed":

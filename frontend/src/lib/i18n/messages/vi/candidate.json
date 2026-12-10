@@ -533,9 +533,16 @@
       "held": "Câu trả lời sẽ được gửi khi có kết nối trở lại.",
       "processing": "Đang xử lý câu trả lời…",
       "resend": "Gửi lại",
-      "timeLimit": "Đã hết giờ. Câu trả lời của bạn đã được gửi.",
+      "timeLimit": "Đã hết giờ. Bản ghi âm của bạn đã được gửi.",
       "recorderUnsupported": "Trình duyệt này không ghi âm được. Hãy nhập câu trả lời.",
       "recorderFailed": "Ghi âm bị dừng đột ngột. Hãy thử lại, hoặc nhập câu trả lời."
+    },
+    "draft": {
+      "title": "Hệ thống nghe được",
+      "confirm": "Xác nhận câu trả lời",
+      "replace": "Thu lại",
+      "append": "Bổ sung",
+      "left": "{count, plural, =0 {Đã hết lượt thu} other {Còn # lượt thu}}"
     },
     "issue": {
       "STT_NO_SPEECH": "Chưa nghe được giọng nói của bạn. Hãy trả lời lại.",
@@ -544,6 +551,8 @@
       "AUDIO": "Không dùng được bản ghi âm này. Hãy ghi âm lại câu trả lời.",
       "VALIDATION_ERROR": "Câu trả lời đang trống hoặc quá dài. Hãy thử lại.",
       "INTERNAL_ERROR": "Chưa lưu được câu trả lời. Hãy gửi lại.",
+      "RETAKE_LIMIT_REACHED": "Đã hết lượt thu. Hãy xác nhận hoặc gõ câu trả lời.",
+      "DRAFT_OUT_OF_DATE": "Câu trả lời đã thay đổi. Hãy xem lại rồi xác nhận.",
       "generic": "Câu trả lời chưa được nhận. Hãy trả lời lại."
     },
     "transcript": {
@@ -587,6 +596,7 @@
       "disclosure": {
         "title": "Buổi phỏng vấn này được ghi hình",
         "what": "Camera và micrô của bạn được ghi lại trong suốt buổi phỏng vấn.",
+        "retakes": "Video giữ lại toàn bộ, kể cả những câu bạn thu lại.",
         "who": "Chỉ nhà tuyển dụng của tin tuyển dụng này được xem bản ghi.",
         "why": "Bản ghi được dùng làm bằng chứng phỏng vấn cho đơn ứng tuyển của bạn.",
         "retention": "Bản ghi được xóa 90 ngày sau khi có quyết định tuyển dụng."

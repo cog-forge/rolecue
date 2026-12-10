@@ -146,6 +146,23 @@ describe("createAnswerRecorder", () => {
     expect(recorder.getSnapshot().status).toBe("idle");
   });
 
+  it("stops at the time it was given, not counting a pause", () => {
+    const { recorder, recorded } = setup();
+    recorder.start(stream, { maxMs: 10_000 });
+    clock = 4_000;
+    vi.advanceTimersByTime(4_000);
+    recorder.pause();
+    clock = 60_000;
+    vi.advanceTimersByTime(56_000);
+    recorder.resume();
+    clock = 65_999;
+    vi.advanceTimersByTime(5_999);
+    expect(recorded).toEqual([]);
+    clock = 66_000;
+    vi.advanceTimersByTime(1);
+    expect(recorded.map((item) => item.reason)).toEqual(["time-limit"]);
+  });
+
   it("cancel() discards the recording", () => {
     const { recorder, recorded } = setup();
     recorder.start(stream);

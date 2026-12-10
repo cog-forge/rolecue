@@ -728,3 +728,130 @@ it("pauses the recording while the question is repeated, and Stop resumes it", a
     screen.queryByRole("button", { name: "Stop" }),
   ).not.toBeInTheDocument();
 });
+
+/** A microphone recorder that hands over a few bytes on stop. */
+function installAnswerRecorder() {
+  const calls: string[] = [];
+  class Recorder {
+    static isTypeSupported = () => true;
+    state = "inactive";
+    mimeType = "audio/webm";
+    ondataavailable: ((event: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    onerror = null;
+    start() {
+      this.state = "recording";
+      calls.push("start");
+    }
+    pause() {
+      this.state = "paused";
+    }
+    resume() {
+      this.state = "recording";
+    }
+    stop() {
+      this.state = "inactive";
+      calls.push("stop");
+      this.ondataavailable?.({ data: new Blob(["speech"]) });
+      this.onstop?.();
+    }
+  }
+  vi.stubGlobal("MediaRecorder", Recorder);
+  return calls;
+}
+const draftData = (patch: Record<string, unknown> = {}) => ({
+  position: 1,
+  transcript: "I build APIs.",
+  take: 1,
+  retakes_left: 2,
+  duration_ms: 60_000,
+  ...patch,
+});
+/** Records an answer to question 1 and receives its draft. */
+async function reviewing(sync: Parameters<typeof syncData>[0] = {}) {
+  installMediaFakes();
+  const calls = installAnswerRecorder();
+  mount();
+  const socket = await connected();
+  fireEvent.click(screen.getByRole("button", { name: "Enable microphone" }));
+  await screen.findByRole("button", { name: "Mute microphone" });
+  await listening(socket, sync);
+  await waitFor(() => expect(calls).toEqual(["start"]));
+  await recordAndReview(socket, draftData());
+  return { socket, calls };
+}
+/** Presses Done and answers the recording with a draft. */
+async function recordAndReview(socket: FakeSocket, draft: object) {
+  const before = sent(socket, "answer.audio").length;
+  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  await waitFor(() =>
+    expect(sent(socket, "answer.audio")).toHaveLength(before + 1),
+  );
+  const recording = sent(socket, "answer.audio").at(-1);
+  serve(socket, "state", { state: "processing", position: 1 });
+  serve(socket, "answer.draft", draft, String(recording?.id));
+  serve(socket, "state", { state: "listening", position: 1 });
+}
+
+it("reviews a spoken answer: record again, add more and confirm", async () => {
+  const { socket, calls } = await reviewing();
+  expect(screen.getByText("I build APIs.")).toBeVisible();
+  expect(screen.getByText("2 recordings left")).toBeVisible();
+  // The microphone never starts over the draft by itself.
+  expect(calls).toEqual(["start", "stop"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  expect(calls).toEqual(["start", "stop", "start"]);
+  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(2));
+  const again = sent(socket, "answer.audio")[1];
+  expect(again.data).toMatchObject({ mode: "replace", base_take: 1 });
+  serve(socket, "state", { state: "processing", position: 1 });
+  serve(
+    socket,
+    "error",
+    { code: "STT_FAILED", message: "x", retryable: true, fatal: false },
+    String(again.id),
+  );
+  serve(socket, "state", { state: "listening", position: 1 });
+  // A failed retake keeps the draft, and the microphone stays off.
+  expect(screen.getByText("I build APIs.")).toBeVisible();
+  expect(calls).toEqual(["start", "stop", "start", "stop"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Add more" }));
+  expect(screen.getByRole("timer")).toHaveTextContent("2:00 left");
+  await recordAndReview(
+    socket,
+    draftData({ take: 2, retakes_left: 1, transcript: "I build APIs. In Go." }),
+  );
+  expect(sent(socket, "answer.audio")[2].data).toMatchObject({
+    mode: "append",
+    base_take: 1,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm answer" }));
+  expect(sent(socket, "answer.confirm")).toEqual([
+    expect.objectContaining({ data: { position: 1, take: 2 } }),
+  ]);
+});
+
+it("confirms the draft by itself once the interview time is up", async () => {
+  const now = new Date();
+  const { socket } = await reviewing({
+    server_time: now.toISOString(),
+    deadline: new Date(now.getTime() - 1000).toISOString(),
+    time_limit_seconds: 60,
+  });
+  await waitFor(() => expect(sent(socket, "answer.confirm")).toHaveLength(1));
+});
+
+it("does not confirm over a recording that is running at the deadline", async () => {
+  const now = new Date();
+  const { socket } = await reviewing({
+    server_time: now.toISOString(),
+    deadline: new Date(now.getTime() + 1500).toISOString(),
+    time_limit_seconds: 60,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 1800)));
+  expect(sent(socket, "answer.confirm")).toHaveLength(0);
+});

@@ -29,8 +29,10 @@ import {
   MAX_ANSWER_AUDIO_BYTES,
   MAX_ANSWER_DURATION_MS,
   MAX_ANSWER_TEXT_LENGTH,
+  type AnswerMode,
 } from "../transport/protocol";
 import { RoomControlButton, roomGlass } from "./room-control-button";
+import { RoomDraft } from "./room-draft";
 import { RoomSpeechControls } from "./room-speech-controls";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
@@ -41,6 +43,8 @@ type IssueKey =
   | "AUDIO"
   | "VALIDATION_ERROR"
   | "INTERNAL_ERROR"
+  | "RETAKE_LIMIT_REACHED"
+  | "DRAFT_OUT_OF_DATE"
   | "generic";
 const issueKeys: Partial<Record<string, IssueKey>> = {
   STT_NO_SPEECH: "STT_NO_SPEECH",
@@ -51,6 +55,8 @@ const issueKeys: Partial<Record<string, IssueKey>> = {
   AUDIO_CHUNK_ORDER: "AUDIO",
   VALIDATION_ERROR: "VALIDATION_ERROR",
   INTERNAL_ERROR: "INTERNAL_ERROR",
+  RETAKE_LIMIT_REACHED: "RETAKE_LIMIT_REACHED",
+  DRAFT_OUT_OF_DATE: "DRAFT_OUT_OF_DATE",
 };
 /** Localized copy is chosen by the server's error code, never its message. */
 const issueKey = (code: string): IssueKey => issueKeys[code] ?? "generic";
@@ -134,13 +140,16 @@ function AnswerTurn({
 }) {
   const t = useTranslations("candidate.interviewRoom");
   const textId = useId();
-  const [draft, setDraft] = useState("");
+  const [text, setText] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  // How the next recording applies to the draft, and how long it may run.
+  const mode = useRef<AnswerMode>("replace");
+  const [limitMs, setLimitMs] = useState(MAX_ANSWER_DURATION_MS);
   const { snapshot: recorded, recorder } = useAnswerRecorder((recording) => {
     void encodeAnswerAudio(recording.blob, recording.mimeType).then(
       (answer) => {
         if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
-        else if (session.submitAudio(answer))
+        else if (session.submitAudio(answer, mode.current))
           setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
         // The question moved on or an earlier answer is still pending: say so, never drop it silently.
         else setNotice("rejected");
@@ -160,10 +169,14 @@ function AnswerTurn({
     view.phase === "COMPLETED" ||
     view.phase === "TERMINATED_EARLY" ||
     view.phase === "FATAL_ERROR";
+  /** The open question's draft: what was heard, waiting for the Candidate. */
+  const draft = view.draft?.position === view.position ? view.draft : null;
 
   // With the microphone on, the answer starts recording when the server listens; again after a
   // retryable failure. "Answer by voice" re-arms it.
   const armed = useRef(true);
+  // Set when the Candidate asked to record again or add more: a draft never records by itself.
+  const retake = useRef(false);
   const wasSending = useRef(view.sending);
   useEffect(() => {
     // Not after INTERNAL_ERROR: that answer is still pending and is sent again as is.
@@ -175,10 +188,11 @@ function AnswerTurn({
     // Not while the question is said again: the interviewer's voice would be part of the answer.
     if (!armed.current || !listening || typing || view.sending || repeating)
       return;
-    if (view.canResend) return;
+    if (view.canResend || (draft && !retake.current)) return;
     if (!micReady || recording || !mic.stream) return;
     armed.current = false;
-    recorder.start(mic.stream);
+    retake.current = false;
+    recorder.start(mic.stream, { maxMs: limitMs });
   }, [
     listening,
     typing,
@@ -189,6 +203,8 @@ function AnswerTurn({
     recording,
     mic.stream,
     recorder,
+    draft,
+    limitMs,
   ]);
   useEffect(() => {
     if (repeating) recorder.pause();
@@ -198,7 +214,41 @@ function AnswerTurn({
     if (ended) recorder.cancel();
   }, [ended, recorder]);
 
-  function answerByVoice() {
+  // The time is up with a draft open: confirm it, once per take. A recording in progress finishes first
+  // and the server stores it.
+  const autoConfirmed = useRef<number | null>(null);
+  useEffect(() => {
+    if (!draft || !listening || recording || view.sending || view.canResend)
+      return;
+    if (view.deadlineAt === null || autoConfirmed.current === draft.take)
+      return;
+    const timer = setTimeout(
+      () => {
+        autoConfirmed.current = draft.take;
+        session.confirmDraft();
+      },
+      Math.max(0, view.deadlineAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [
+    draft,
+    listening,
+    recording,
+    view.sending,
+    view.canResend,
+    view.deadlineAt,
+    session,
+  ]);
+
+  function answerByVoice(next: AnswerMode = "replace") {
+    if (draft && draft.retakesLeft === 0) return;
+    const maxMs =
+      draft && next === "append"
+        ? MAX_ANSWER_DURATION_MS - draft.durationMs
+        : MAX_ANSWER_DURATION_MS;
+    mode.current = next;
+    setLimitMs(maxMs);
+    retake.current = draft !== null;
     armed.current = true;
     setNotice(null);
     onTypingChange(false);
@@ -206,7 +256,8 @@ function AnswerTurn({
     else if (!mic.stream) void microphone.start();
     else if (micReady && listening && !recording && !repeating) {
       armed.current = false;
-      recorder.start(mic.stream);
+      retake.current = false;
+      recorder.start(mic.stream, { maxMs });
     }
   }
   function changeEditor(open: boolean) {
@@ -215,7 +266,7 @@ function AnswerTurn({
     onTypingChange(open);
   }
   function sendText() {
-    if (session.submitText(draft)) setDraft("");
+    if (session.submitText(text)) setText("");
   }
 
   if (ended || view.phase === "IDLE" || view.phase === "CONNECTING")
@@ -239,8 +290,8 @@ function AnswerTurn({
               : recorded.error === "failed"
                 ? t("answer.recorderFailed")
                 : null;
-  const remaining = MAX_ANSWER_DURATION_MS - recorded.elapsedMs;
-  const trimmed = draft.trim();
+  const remaining = limitMs - recorded.elapsedMs;
+  const trimmed = text.trim();
 
   return (
     <>
@@ -251,6 +302,17 @@ function AnswerTurn({
         >
           {t("answer.yourTurn")}
         </p>
+      )}
+      {draft && !recording && !typing && (
+        <RoomDraft
+          transcript={draft.transcript}
+          retakesLeft={draft.retakesLeft}
+          canAddMore={draft.durationMs < MAX_ANSWER_DURATION_MS}
+          disabled={!answerable || repeating || mic.requestPending}
+          onConfirm={() => session.confirmDraft()}
+          onReplace={() => answerByVoice("replace")}
+          onAppend={() => answerByVoice("append")}
+        />
       )}
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
         <RoomSpeechControls view={view} session={session} />
@@ -287,12 +349,13 @@ function AnswerTurn({
             </Toolbar.Button>
           </>
         ) : (
-          !typing && (
+          !typing &&
+          !draft && (
             <RoomControlButton
               icon={AudioLines}
               label={t("answer.startVoice")}
               disabled={!answerable || repeating || mic.requestPending}
-              onClick={answerByVoice}
+              onClick={() => answerByVoice()}
             />
           )
         )}
@@ -323,16 +386,16 @@ function AnswerTurn({
               </label>
               <Textarea
                 id={textId}
-                value={draft}
+                value={text}
                 maxLength={MAX_ANSWER_TEXT_LENGTH}
                 placeholder={t("answer.textPlaceholder")}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => setText(event.target.value)}
                 className="max-h-40 min-h-20 border-white/15 bg-neutral-950/40 text-white placeholder:text-white/45"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] text-white/55 tabular-nums">
                   {t("answer.textHint", {
-                    count: draft.length,
+                    count: text.length,
                     max: MAX_ANSWER_TEXT_LENGTH,
                   })}
                 </span>
@@ -340,7 +403,8 @@ function AnswerTurn({
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={answerByVoice}
+                    onClick={() => answerByVoice()}
+                    disabled={draft?.retakesLeft === 0}
                     className="text-white hover:bg-white/10 hover:text-white"
                   >
                     <Mic aria-hidden />

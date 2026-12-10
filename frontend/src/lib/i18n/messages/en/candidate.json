@@ -533,9 +533,16 @@
       "held": "Your answer will be sent when the connection is back.",
       "processing": "Processing your answer…",
       "resend": "Send again",
-      "timeLimit": "Time's up. Your answer was sent.",
+      "timeLimit": "Time's up. Your recording was sent.",
       "recorderUnsupported": "This browser can't record audio. Type your answer instead.",
       "recorderFailed": "Recording stopped unexpectedly. Try again, or type your answer."
+    },
+    "draft": {
+      "title": "What we heard",
+      "confirm": "Confirm answer",
+      "replace": "Record again",
+      "append": "Add more",
+      "left": "{count, plural, =0 {No recordings left} one {# recording left} other {# recordings left}}"
     },
     "issue": {
       "STT_NO_SPEECH": "We didn't catch any speech. Please answer again.",
@@ -544,6 +551,8 @@
       "AUDIO": "We couldn't use that recording. Please record your answer again.",
       "VALIDATION_ERROR": "Your answer was empty or too long. Please try again.",
       "INTERNAL_ERROR": "We couldn't save your answer. Send it again.",
+      "RETAKE_LIMIT_REACHED": "No recordings left. Confirm your answer or type it.",
+      "DRAFT_OUT_OF_DATE": "Your answer changed. Check it and confirm again.",
       "generic": "Your answer wasn't accepted. Please answer again."
     },
     "transcript": {
@@ -587,6 +596,7 @@
       "disclosure": {
         "title": "This interview is recorded",
         "what": "Your camera and microphone are recorded for the whole interview.",
+        "retakes": "The video keeps everything, including answers you record again.",
         "who": "Only the recruiter of this job posting can watch the recording.",
         "why": "It is used as interview evidence for your application.",
         "retention": "It is deleted 90 days after the hiring decision."
