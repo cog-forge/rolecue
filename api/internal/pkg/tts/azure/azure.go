@@ -21,6 +21,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 )
@@ -55,6 +56,7 @@ type Config struct {
 type Client struct {
 	key        string
 	endpoint   string
+	region     string
 	timeout    time.Duration
 	maxRetries int
 	backoff    time.Duration
@@ -90,6 +92,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	}
 	c := &Client{
 		key:        cfg.Key,
+		region:     cfg.Region,
 		endpoint:   "https://" + cfg.Region + ".tts.speech.microsoft.com/cognitiveservices/v1",
 		timeout:    cfg.Timeout,
 		maxRetries: defaultMaxRetries,
@@ -112,6 +115,25 @@ type attemptError struct {
 	reason     string // classified for logs: unreachable, http_4xx, http_5xx, auth_rejected, ...
 	retryable  bool
 	retryAfter time.Duration
+	status     int  // the HTTP status of a refused request
+	billed     bool // the provider answered 200, so it synthesised the text
+}
+
+// billing says what one attempt cost: the characters when Azure synthesised, its refusal status when it did not,
+// and neither when that is unknown.
+func billing(req tts.Request, err error) aiusage.Result {
+	result := aiusage.Result{Err: err}
+	var ae *attemptError
+	if errors.As(err, &ae) {
+		result.HTTPStatus = ae.status
+	}
+	if err == nil || ae != nil && ae.billed {
+		result.Quantities = []aiusage.Quantity{aiusage.Count(aiusage.Characters, int64(req.CountChars()))}
+	}
+	if err != nil {
+		result.Reason = failureReason(err)
+	}
+	return result
 }
 
 // failureReason classifies a failed attempt for logs. Timeouts and cancellations are not attemptErrors.
@@ -147,8 +169,13 @@ func (c *Client) Synthesize(ctx context.Context, req tts.Request) (tts.Result, e
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
+	ctx = aiusage.WithOperation(ctx) // the retries of one synthesis belong together
+
 	for attempt := 1; ; attempt++ {
+		// One row per attempt in the usage ledger (KAN-396); a cached turn never gets here.
+		call := aiusage.Start(ctx, "azure_speech", tts.PriceModel(req.ProviderVoiceID), c.region)
 		audio, err := c.attempt(ctx, ssml)
+		call.Finish(ctx, billing(req, err))
 		if err == nil {
 			chars := req.CountChars()
 			c.logInfo("tts synthesized",
@@ -217,13 +244,22 @@ func (c *Client) attempt(ctx context.Context, ssml []byte) ([]byte, error) {
 		if len(audio) > maxAudioBytes {
 			reason = "response_too_large"
 		}
-		return nil, &attemptError{err: fmt.Errorf("%w: provider returned %d audio bytes", tts.ErrUnavailable, len(audio)), reason: reason}
+		return nil, &attemptError{err: fmt.Errorf("%w: provider returned %d audio bytes", tts.ErrUnavailable, len(audio)), reason: reason, billed: true}
 	}
 	return audio, nil
 }
 
 // statusError maps a non-200 response. The body is never copied into the error: it can echo the request.
 func statusError(resp *http.Response) error {
+	err := classifyStatus(resp)
+	var ae *attemptError
+	if code := resp.StatusCode; code >= 400 && code < 500 && errors.As(err, &ae) {
+		ae.status = code
+	}
+	return err
+}
+
+func classifyStatus(resp *http.Response) error {
 	code := resp.StatusCode
 	switch {
 	case code == http.StatusUnauthorized || code == http.StatusForbidden:

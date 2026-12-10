@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/config"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
@@ -40,6 +41,8 @@ type Application struct {
 	LiveInterviews *runtime.Engine
 	// Jobs runs the System Handler's background jobs; main starts it and stops it on shutdown.
 	Jobs *jobs.Runner
+	// AIUsage records every billable AI call; building it installs it for the adapters.
+	AIUsage *aiusage.Recorder
 }
 
 func InitializeApplication(configPath string) (*Application, func(), error) {
@@ -162,6 +165,10 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideApplicationExpiryRunner,
 		provider.ProvideRecordingUpkeep,
 		provider.ProvideSystemJobs,
+		provider.ProvideAICostRepository,
+		provider.ProvideAICostAlerts,
+		provider.ProvideAIUsageRecorder,
+		provider.ProvideAICostHandler,
 		provider.ProvideEmailSender,
 		provider.ProvideEmailDispatcher,
 		provider.ProvideRouter,

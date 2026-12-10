@@ -62,6 +62,7 @@ const (
 	CodePackageNotFound         Code = "PACKAGE_NOT_FOUND"
 	CodeCoinPackageNotFound     Code = "COIN_PACKAGE_NOT_FOUND"
 	CodeTransactionNotFound     Code = "TRANSACTION_NOT_FOUND"
+	CodeAICallNotFound          Code = "AI_CALL_NOT_FOUND"
 	CodePaymentGatewayError     Code = "PAYMENT_GATEWAY_ERROR"
 	CodePayOSError              Code = "PAYOS_ERROR"
 	CodeWebhookSignatureInvalid Code = "WEBHOOK_SIGNATURE_INVALID"

@@ -4,6 +4,8 @@ No route is enabled by default: unset `AI_*` settings keep the existing `LLM_*`
 model, optional-key behavior, service validation and retry policy. Set a task provider
 explicitly to enable routing. No schema, database or WebSocket contract changes.
 
+What each attempt costs is recorded in the usage ledger: see [AI cost management](ai-cost.md).
+
 | Task / env prefix | Suggested primary | Ordered fallback |
 | --- | --- | --- |
 | JD extraction / `AI_JD_EXTRACTION` | Groq `openai/gpt-oss-120b` | Cloudflare, then Gemini |

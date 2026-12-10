@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -177,6 +179,15 @@ type Usage struct {
 	ContextualizationToken int64
 	InputTokens            int64
 	OutputTokens           int64
+	// Models splits the tokens by the model deployment that billed them, in name order.
+	Models []ModelTokens
+}
+
+// ModelTokens is what one model deployment billed inside an analysis.
+type ModelTokens struct {
+	Model  string
+	Input  int64
+	Output int64
 }
 
 // Poll reads an analysis started by Start.
@@ -293,13 +304,31 @@ func decode(payload []byte) (Outcome, error) {
 // usage adds up the model tokens: the provider names them per model, for example gpt-5.4-input.
 func (w wireResponse) usage() Usage {
 	u := Usage{VideoHours: w.Usage.VideoHours, ContextualizationToken: w.Usage.Context}
-	for name, count := range w.Usage.Tokens {
-		switch {
-		case strings.HasSuffix(name, "-input"):
+	models := map[string]*ModelTokens{}
+	for _, name := range slices.Sorted(maps.Keys(w.Usage.Tokens)) {
+		count := w.Usage.Tokens[name]
+		model, isInput := strings.CutSuffix(name, "-input")
+		if !isInput {
+			var isOutput bool
+			if model, isOutput = strings.CutSuffix(name, "-output"); !isOutput {
+				continue
+			}
+		}
+		m := models[model]
+		if m == nil {
+			m = &ModelTokens{Model: model}
+			models[model] = m
+		}
+		if isInput {
+			m.Input += count
 			u.InputTokens += count
-		case strings.HasSuffix(name, "-output"):
+		} else {
+			m.Output += count
 			u.OutputTokens += count
 		}
+	}
+	for _, model := range slices.Sorted(maps.Keys(models)) {
+		u.Models = append(u.Models, *models[model])
 	}
 	return u
 }

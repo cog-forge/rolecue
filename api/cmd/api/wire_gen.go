@@ -11,6 +11,7 @@ import (
 	service2 "github.com/cog-forge/rolecue/api/internal/features/application/service"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
@@ -318,7 +319,10 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	adminBusinessSettingsHandler := provider.ProvideBusinessSettingsHandler(service22, cached)
-	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler)
+	repository24 := provider.ProvideAICostRepository(pool)
+	alerts := provider.ProvideAICostAlerts(repository24)
+	adminAICostHandler := provider.ProvideAICostHandler(config, repository24, alerts)
+	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)
 	tracer, cleanup4, err := provider.ProvideTracer(config, logger)
 	if err != nil {
@@ -359,6 +363,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
+	recorder := provider.ProvideAIUsageRecorder(repository24, alerts)
 	application := &Application{
 		Server:         server,
 		Pool:           pool,
@@ -372,6 +377,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		Email:          dispatcher,
 		LiveInterviews: engine,
 		Jobs:           runner,
+		AIUsage:        recorder,
 	}
 	return application, func() {
 		cleanup4()
@@ -401,4 +407,6 @@ type Application struct {
 	LiveInterviews *runtime.Engine
 	// Jobs runs the System Handler's background jobs; main starts it and stops it on shutdown.
 	Jobs *jobs.Runner
+	// AIUsage records every billable AI call; building it installs it for the adapters.
+	AIUsage *aiusage.Recorder
 }

@@ -52,6 +52,7 @@ definitions:
     - PACKAGE_NOT_FOUND
     - COIN_PACKAGE_NOT_FOUND
     - TRANSACTION_NOT_FOUND
+    - AI_CALL_NOT_FOUND
     - PAYMENT_GATEWAY_ERROR
     - PAYOS_ERROR
     - WEBHOOK_SIGNATURE_INVALID
@@ -187,6 +188,7 @@ definitions:
     - CodePackageNotFound
     - CodeCoinPackageNotFound
     - CodeTransactionNotFound
+    - CodeAICallNotFound
     - CodePaymentGatewayError
     - CodePayOSError
     - CodeWebhookSignatureInvalid
@@ -467,6 +469,30 @@ definitions:
         enum:
         - hire
         - no_hire
+    type: object
+  domain.Alert:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      incomplete:
+        type: boolean
+      month:
+        type: string
+      threshold_usd:
+        type: string
+      total_usd:
+        type: string
+      withdrawn_at:
+        type: string
+    type: object
+  domain.Amount:
+    properties:
+      usd:
+        type: string
+      vnd:
+        type: string
     type: object
   domain.Analysis:
     properties:
@@ -857,6 +883,19 @@ definitions:
       min:
         type: integer
     type: object
+  domain.Bucket:
+    properties:
+      groups:
+        items:
+          $ref: '#/definitions/domain.GroupSpend'
+        type: array
+      start:
+        type: string
+      total_usd:
+        type: string
+      total_vnd:
+        type: string
+    type: object
   domain.BulkRubricRequest:
     properties:
       previous_revisions:
@@ -869,6 +908,83 @@ definitions:
         type: array
       rubric_id:
         type: string
+    type: object
+  domain.CallDetail:
+    properties:
+      cost_usd:
+        type: string
+      cost_vnd:
+        type: string
+      finished_at:
+        type: string
+      id:
+        type: string
+      interview_id:
+        type: string
+      meters:
+        items:
+          $ref: '#/definitions/domain.MeterLine'
+        type: array
+      model:
+        type: string
+      operation_id:
+        type: string
+      provider:
+        type: string
+      provider_request_id:
+        type: string
+      reason:
+        type: string
+      region:
+        type: string
+      sent_at:
+        type: string
+      status:
+        type: string
+      task:
+        type: string
+    type: object
+  domain.CallItem:
+    properties:
+      cost_usd:
+        type: string
+      cost_vnd:
+        type: string
+      finished_at:
+        type: string
+      id:
+        type: string
+      interview_id:
+        type: string
+      model:
+        type: string
+      operation_id:
+        type: string
+      provider:
+        type: string
+      reason:
+        type: string
+      region:
+        type: string
+      sent_at:
+        type: string
+      status:
+        type: string
+      task:
+        type: string
+    type: object
+  domain.CallPage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.CallItem'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
     type: object
   domain.CandidateApplication:
     properties:
@@ -1035,6 +1151,46 @@ definitions:
     - CoreSkipped
     - CoreNotAsked
     - CoreUngraded
+  domain.CostSummary:
+    properties:
+      counts:
+        $ref: '#/definitions/domain.Counts'
+      environment:
+        type: string
+      from:
+        type: string
+      fx:
+        $ref: '#/definitions/domain.CurrentFX'
+      generated_at:
+        type: string
+      mixed_fx:
+        type: boolean
+      previous:
+        $ref: '#/definitions/domain.Previous'
+      reconciled:
+        $ref: '#/definitions/domain.Amount'
+      to:
+        type: string
+      top_driver:
+        $ref: '#/definitions/domain.Driver'
+      total_usd:
+        type: string
+      total_vnd:
+        type: string
+    type: object
+  domain.Counts:
+    properties:
+      calls:
+        type: integer
+      missing_usage:
+        type: integer
+      pending:
+        type: integer
+      unknown:
+        type: integer
+      unpriced:
+        type: integer
+    type: object
   domain.CoverageMetric:
     properties:
       id:
@@ -1086,6 +1242,15 @@ definitions:
         format: uuid
         type: string
       name:
+        type: string
+    type: object
+  domain.CurrentFX:
+    properties:
+      effective_at:
+        type: string
+      source:
+        type: string
+      vnd_per_usd:
         type: string
     type: object
   domain.CurrentQuestion:
@@ -1218,6 +1383,15 @@ definitions:
       expires_at:
         type: string
       url:
+        type: string
+    type: object
+  domain.Driver:
+    properties:
+      delta_usd:
+        type: string
+      key:
+        type: string
+      kind:
         type: string
     type: object
   domain.Edit:
@@ -1533,6 +1707,21 @@ definitions:
       question:
         type: string
     type: object
+  domain.FXRate:
+    properties:
+      by_name:
+        type: string
+      created_at:
+        type: string
+      effective_at:
+        type: string
+      id:
+        type: string
+      source:
+        type: string
+      vnd_per_usd:
+        type: string
+    type: object
   domain.FeatureCoinItem:
     properties:
       coins_spent:
@@ -1549,6 +1738,41 @@ definitions:
       opens_at:
         type: string
     type: object
+  domain.Forecast:
+    properties:
+      as_of:
+        type: string
+      at_least:
+        type: boolean
+      daily_rate_usd:
+        type: string
+      daily_rate_vnd:
+        type: string
+      hourly_rate_usd:
+        type: string
+      month_end_usd:
+        type: string
+      month_end_vnd:
+        type: string
+      month_total_usd:
+        type: string
+      month_total_vnd:
+        type: string
+      seconds_to_threshold:
+        type: integer
+      state:
+        type: string
+      threshold_usd:
+        type: string
+      threshold_vnd:
+        type: string
+      today_usd:
+        type: string
+      today_vnd:
+        type: string
+      unknown_calls:
+        type: integer
+    type: object
   domain.GenerationStatus:
     enum:
     - pending
@@ -1561,6 +1785,32 @@ definitions:
     - StatusGenerating
     - StatusReady
     - StatusFailed
+  domain.Group:
+    properties:
+      calls:
+        type: integer
+      key:
+        type: string
+      meter:
+        type: string
+      quantity:
+        type: string
+      unknown:
+        type: integer
+      unpriced:
+        type: integer
+      usd:
+        type: string
+      vnd:
+        type: string
+    type: object
+  domain.GroupSpend:
+    properties:
+      key:
+        type: string
+      usd:
+        type: string
+    type: object
   domain.HistoryEntry:
     properties:
       evaluated_at:
@@ -1957,6 +2207,19 @@ definitions:
       reason:
         type: string
     type: object
+  domain.MeterLine:
+    properties:
+      cost_usd:
+        type: string
+      meter:
+        type: string
+      quantity:
+        type: string
+      unit_size:
+        type: integer
+      usd_per_unit:
+        type: string
+    type: object
   domain.Metric:
     properties:
       id:
@@ -2235,6 +2498,38 @@ definitions:
           $ref: '#/definitions/domain.Weight'
         type: array
     type: object
+  domain.Previous:
+    properties:
+      from:
+        type: string
+      has_data:
+        type: boolean
+      to:
+        type: string
+      total_usd:
+        type: string
+    type: object
+  domain.Price:
+    properties:
+      by_name:
+        type: string
+      created_at:
+        type: string
+      effective_from:
+        type: string
+      id:
+        type: string
+      meter:
+        type: string
+      model:
+        type: string
+      provider:
+        type: string
+      unit_size:
+        type: integer
+      usd:
+        type: string
+    type: object
   domain.Profile:
     properties:
       company_name:
@@ -2295,6 +2590,50 @@ definitions:
         type: string
       rubric_id:
         format: uuid
+        type: string
+    type: object
+  domain.Quota:
+    properties:
+      limit:
+        type: string
+      meter:
+        type: string
+      period:
+        type: string
+      period_start:
+        type: string
+      provider:
+        type: string
+      used:
+        type: string
+    type: object
+  domain.Reconciliation:
+    properties:
+      amount:
+        type: string
+      by_name:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      difference_reason:
+        type: string
+      environment_only:
+        type: boolean
+      id:
+        type: string
+      period_end:
+        type: string
+      period_start:
+        type: string
+      provider:
+        type: string
+      resource:
+        type: string
+      source:
+        type: string
+      vnd_per_usd:
         type: string
     type: object
   domain.RecordStatus:
@@ -2717,6 +3056,27 @@ definitions:
         - partial_session
         - no_answers
         - no_gradable_questions
+        type: string
+    type: object
+  domain.RepriceRun:
+    properties:
+      by_name:
+        type: string
+      created_at:
+        type: string
+      from:
+        type: string
+      id:
+        type: string
+      model:
+        type: string
+      provider:
+        type: string
+      rows_changed:
+        type: integer
+      total_after:
+        type: string
+      total_before:
         type: string
     type: object
   domain.RequirementType:
@@ -3355,6 +3715,32 @@ definitions:
       status:
         $ref: '#/definitions/domain.Status'
       title:
+        type: string
+    type: object
+  domain.Threshold:
+    properties:
+      history:
+        items:
+          $ref: '#/definitions/domain.ThresholdChange'
+        type: array
+      month_total_usd:
+        type: string
+      reached:
+        type: boolean
+      usd:
+        type: string
+      vnd:
+        type: string
+    type: object
+  domain.ThresholdChange:
+    properties:
+      at:
+        type: string
+      by_name:
+        type: string
+      from_usd:
+        type: string
+      to_usd:
         type: string
     type: object
   domain.TopicStatus:
@@ -4697,6 +5083,582 @@ paths:
       summary: List Recruiter reads of recordings and transcripts
       tags:
       - admin
+  /admin/ai-costs/alerts:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.Alert'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Raised cost alerts
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/breakdown:
+    get:
+      description: Admin only. Largest first.
+      parameters:
+      - description: provider (default), model, task, interview or meter
+        in: query
+        name: group_by
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  additionalProperties:
+                    items:
+                      $ref: '#/definitions/domain.Group'
+                    type: array
+                  type: object
+              type: object
+      security:
+      - SessionCookie: []
+      summary: AI spend by group
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/calls:
+    get:
+      description: Admin only. Every attempt, newest first; retries and fallbacks
+        of one task share operation_id.
+      parameters:
+      - description: Page, from 1
+        in: query
+        name: page
+        type: integer
+      - description: 1 to 200, default 50
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.CallPage'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: AI provider calls
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/calls/{id}:
+    get:
+      description: Admin only.
+      parameters:
+      - description: Call ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.CallDetail'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: One AI provider call with its meters
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/export.csv:
+    get:
+      description: Admin only. The calls of the filtered range, at most 50000.
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: CSV
+          schema:
+            type: string
+      security:
+      - SessionCookie: []
+      summary: AI provider calls as CSV
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/forecast:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Forecast'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Projection of this month at today's pace
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/fx-rates:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.FXRate'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Exchange rates
+      tags:
+      - admin-ai-costs
+    post:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{vnd_per_usd, effective_at, source}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.FXRate'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Add an exchange rate
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/prices:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.Price'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Price versions
+      tags:
+      - admin-ai-costs
+    post:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required. Prices calls that had no price;
+        priced calls change only through recalculate.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{provider, model, meter, unit_size, usd, effective_from}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Price'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Add a price version
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/prices/recalculate:
+    post:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required. Applies the price in force
+        when each call was sent, from a date, optionally for one provider or model;
+        the run is recorded.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{from, provider?, model?}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.RepriceRun'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Price past calls again
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/prices/recalculations:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.RepriceRun'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Past recalculations
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/quotas:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.Quota'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Free allowances and what this environment used
+      tags:
+      - admin-ai-costs
+    put:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required. Shown only; nothing is blocked.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{provider, meter, period, limit}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.Quota'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Save a free allowance
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/reconciliations:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.Reconciliation'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Billed amounts recorded by the Admin
+      tags:
+      - admin-ai-costs
+    post:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{provider, resource, period_start, period_end, amount, currency,
+          vnd_per_usd?, environment_only, source, difference_reason}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Reconciliation'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Record a billed amount
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/series:
+    get:
+      description: Admin only.
+      parameters:
+      - description: day (default) or week
+        in: query
+        name: bucket
+        type: string
+      - description: provider (default), task or model
+        in: query
+        name: group_by
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  additionalProperties:
+                    items:
+                      $ref: '#/definitions/domain.Bucket'
+                    type: array
+                  type: object
+              type: object
+      security:
+      - SessionCookie: []
+      summary: AI spend per day or week
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/summary:
+    get:
+      description: 'Admin only. Estimated spend of the filtered range (default: this
+        UTC month), the previous period of the same elapsed length, completeness counts
+        and the reconciled amount when bills cover the range. Money is decimal text;
+        VND is null when a rate is missing.'
+      parameters:
+      - description: Date or RFC 3339, inclusive
+        in: query
+        name: from
+        type: string
+      - description: Date or RFC 3339, exclusive
+        in: query
+        name: to
+        type: string
+      - description: Provider
+        in: query
+        name: provider
+        type: string
+      - description: Model
+        in: query
+        name: model
+        type: string
+      - description: Task
+        in: query
+        name: task
+        type: string
+      - description: Interview session ID
+        in: query
+        name: interview_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.CostSummary'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: AI spend overview
+      tags:
+      - admin-ai-costs
+  /admin/ai-costs/threshold:
+    get:
+      description: Admin only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Threshold'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: The monthly alert threshold
+      tags:
+      - admin-ai-costs
+    put:
+      consumes:
+      - application/json
+      description: Admin only. Trusted Origin required. usd is a positive amount with
+        at most two decimals, or null to turn alerts off. It only alerts; nothing
+        is blocked.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: '{usd: string|null}'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Threshold'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Save the monthly alert threshold
+      tags:
+      - admin-ai-costs
   /admin/billing/export:
     get:
       description: Admin only. Read-only CSV export respecting active filters, including

@@ -9,12 +9,14 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
 
 	"go.uber.org/zap"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 )
@@ -46,6 +48,7 @@ type Synthesizer struct {
 	timeout    time.Duration
 	maxRetries int
 	backoff    time.Duration
+	region     string
 	endGrace   time.Duration
 	log        *logger.Logger
 }
@@ -71,6 +74,7 @@ func withEndGrace(d time.Duration) Option { return func(s *Synthesizer) { s.endG
 func New(cfg Config, opts ...Option) (*Synthesizer, error) {
 	s := &Synthesizer{
 		timeout:    cfg.Timeout,
+		region:     cfg.Region,
 		maxRetries: defaultMaxRetries,
 		backoff:    defaultBackoff,
 		endGrace:   defaultEndGrace,
@@ -108,6 +112,25 @@ type attemptError struct {
 	err       error
 	reason    string // classified for logs, as in the REST adapter
 	retryable bool
+	status    int  // the HTTP-like status of a refused request
+	billed    bool // the service completed, so it synthesised the text
+}
+
+// billing says what one attempt cost: the characters when the service synthesised, a refusal status when it
+// refused, and neither when that is unknown.
+func billing(req tts.Request, err error) aiusage.Result {
+	result := aiusage.Result{Err: err}
+	var ae *attemptError
+	if errors.As(err, &ae) {
+		result.HTTPStatus = ae.status
+	}
+	if err == nil || ae != nil && ae.billed {
+		result.Quantities = []aiusage.Quantity{aiusage.Count(aiusage.Characters, int64(req.CountChars()))}
+	}
+	if err != nil {
+		result.Reason = failureReason(err)
+	}
+	return result
 }
 
 func failureReason(err error) string {
@@ -143,8 +166,13 @@ func (s *Synthesizer) Synthesize(ctx context.Context, req tts.Request) (tts.Resu
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 
+	ctx = aiusage.WithOperation(ctx) // the retries of one synthesis belong together
+
 	for attempt := 1; ; attempt++ {
+		// One row per attempt in the usage ledger (KAN-396); a cached turn never gets here.
+		call := aiusage.Start(ctx, "azure_speech", tts.PriceModel(req.ProviderVoiceID), s.region)
 		res, dropped, err := s.attempt(ctx, ssml)
+		call.Finish(ctx, billing(req, err))
 		if err == nil {
 			res.Characters = chars
 			s.logInfo("tts synthesized",
@@ -204,10 +232,10 @@ func (s *Synthesizer) attempt(ctx context.Context, ssml string) (tts.Result, int
 
 	if len(audio) == 0 {
 		// Nothing in the text was speakable, such as "...".
-		return tts.Result{}, 0, &attemptError{err: fmt.Errorf("%w: provider returned no audio", tts.ErrRejected), reason: "empty_response"}
+		return tts.Result{}, 0, &attemptError{err: fmt.Errorf("%w: provider returned no audio", tts.ErrRejected), reason: "empty_response", billed: true}
 	}
 	if len(audio) > maxAudioBytes {
-		return tts.Result{}, 0, &attemptError{err: fmt.Errorf("%w: provider returned %d audio bytes", tts.ErrUnavailable, len(audio)), reason: "response_too_large"}
+		return tts.Result{}, 0, &attemptError{err: fmt.Errorf("%w: provider returned %d audio bytes", tts.ErrUnavailable, len(audio)), reason: "response_too_large", billed: true}
 	}
 	t := events.result()
 	return tts.Result{
@@ -227,7 +255,7 @@ func speakError(err error) error {
 	}
 	switch ce.code {
 	case codeTooManyRequests:
-		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrQuota, ce), reason: "rate_limited", retryable: true}
+		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrQuota, ce), reason: "rate_limited", retryable: true, status: http.StatusTooManyRequests}
 	case codeConnectionFailure:
 		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrUnavailable, ce), reason: "unreachable", retryable: true}
 	case codeServiceTimeout:
@@ -235,9 +263,9 @@ func speakError(err error) error {
 	case codeServiceError, codeServiceUnavailable:
 		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrUnavailable, ce), reason: "service_error", retryable: true}
 	case codeAuthenticationFailure, codeForbidden:
-		return &attemptError{err: fmt.Errorf("%w: credentials rejected: %w", tts.ErrUnavailable, ce), reason: "auth_rejected"}
+		return &attemptError{err: fmt.Errorf("%w: credentials rejected: %w", tts.ErrUnavailable, ce), reason: "auth_rejected", status: http.StatusForbidden}
 	case codeBadRequest:
-		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrRejected, ce), reason: "rejected"}
+		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrRejected, ce), reason: "rejected", status: http.StatusBadRequest}
 	default:
 		return &attemptError{err: fmt.Errorf("%w: %w", tts.ErrUnavailable, ce), reason: "sdk_error"}
 	}

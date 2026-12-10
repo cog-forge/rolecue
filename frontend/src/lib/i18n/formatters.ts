@@ -18,6 +18,7 @@ export const dateStyles = {
   calendarDay: { dateStyle: "medium", timeZone: "UTC" },
   // A UTC instant with its time, for audit rows. Callers add the "UTC" label themselves.
   calendarDayTime: { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" },
+  utcShortDate: { day: "numeric", month: "short", timeZone: "UTC" },
   monthYear: { month: "long", year: "numeric", timeZone: "UTC" },
   // An instant in the viewer's time zone, without naming the zone.
   localDateTime: { dateStyle: "medium", timeStyle: "short" },
@@ -159,7 +160,7 @@ export function formatRelative(
 }
 
 export function formatNumber(
-  value: number,
+  value: number | bigint,
   locale: AppLocale,
   options?: Intl.NumberFormatOptions,
 ) {

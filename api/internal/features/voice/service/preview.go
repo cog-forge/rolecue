@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/cog-forge/rolecue/api/internal/features/voice/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -88,7 +89,7 @@ func (s *Service) Preview(ctx context.Context, role string, id uuid.UUID) (domai
 	if preview, ok := s.previews.get(key); ok {
 		return preview, nil
 	}
-	result, err := s.synthesizer.Synthesize(ctx, tts.Request{Text: text, ProviderVoiceID: target.ProviderVoiceID})
+	result, err := s.synthesizer.Synthesize(aiusage.WithTask(ctx, "tts_voice_preview"), tts.Request{Text: text, ProviderVoiceID: target.ProviderVoiceID})
 	if err != nil {
 		if errors.Is(err, tts.ErrUnavailable) || errors.Is(err, tts.ErrTimeout) || errors.Is(err, tts.ErrQuota) ||
 			errors.Is(err, tts.ErrInvalidVoice) || errors.Is(err, tts.ErrRejected) {

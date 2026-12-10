@@ -1,0 +1,203 @@
+import { formatNumber } from "@/lib/i18n/formatters";
+import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/error-state";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { dateTick, utcTime } from "../lib/dates";
+import { formatUsd, formatVnd, type Currency } from "../lib/money";
+import type { Fx, Summary } from "../schemas/ai-costs-schema";
+
+export function Money({
+  usd,
+  vnd = null,
+  currency = "usd",
+  both = false,
+  unavailable = "Cost not available",
+}: {
+  usd: string | null;
+  vnd?: string | null;
+  currency?: Currency;
+  both?: boolean;
+  unavailable?: string;
+}) {
+  if (usd === null)
+    return <span className="text-muted-foreground">{unavailable}</span>;
+  const showVnd = currency === "vnd" && vnd !== null;
+  const primary = showVnd ? formatVnd(vnd) : formatUsd(usd);
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
+      <span
+        className="break-all"
+        title={`${showVnd ? vnd : usd} ${showVnd ? "VND" : "USD"}`}
+      >
+        {primary}
+      </span>
+      {(both || (currency === "vnd" && vnd === null)) && (
+        <span
+          className="text-xs font-normal text-muted-foreground"
+          title={
+            showVnd ? `${usd} USD` : vnd === null ? undefined : `${vnd} VND`
+          }
+        >
+          {showVnd ? formatUsd(usd) : formatVnd(vnd)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function FxNote({ fx, mixed }: { fx: Fx | null; mixed?: boolean }) {
+  return (
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      {fx
+        ? `Current rate: ${formatNumber(Number(fx.vnd_per_usd), "en", { maximumFractionDigits: 4 })} VND per USD · ${fx.source} · effective ${utcTime(fx.effective_at)}.`
+        : "VND not available where no exchange rate was recorded."}
+      {mixed && " This range uses multiple historical exchange rates."}
+    </p>
+  );
+}
+
+export function CostLoading({
+  label,
+  className = "h-32",
+}: {
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="status">
+      <span className="sr-only">{label}</span>
+      <Skeleton
+        aria-hidden="true"
+        className={`motion-reduce:animate-none ${className}`}
+      />
+    </div>
+  );
+}
+
+export function CostError({
+  title,
+  retry,
+}: {
+  title: string;
+  retry: () => void;
+}) {
+  return <ErrorState title={title} variant="compact" onRetry={retry} />;
+}
+
+export function CostTable({
+  label,
+  headers,
+  rows,
+  empty = "No records yet.",
+  scrollRows = false,
+}: {
+  label: string;
+  headers: string[];
+  rows: { key: string; cells: ReactNode[] }[];
+  empty?: string;
+  scrollRows?: boolean;
+}) {
+  if (!rows.length)
+    return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <div
+      role="region"
+      aria-label={label + " table scroll area"}
+      tabIndex={0}
+      className={`overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&>[data-slot=table-container]]:overflow-visible ${scrollRows ? "max-h-96" : ""}`}
+    >
+      <Table aria-label={label}>
+        <TableHeader
+          className={scrollRows ? "sticky top-0 z-10 bg-card" : undefined}
+        >
+          <TableRow>
+            {headers.map((header) => (
+              <TableHead key={header} scope="col">
+                {header}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map(({ key, cells }) => (
+            <TableRow key={key}>
+              {cells.map((cell, index) => (
+                <TableCell
+                  key={index}
+                  className="max-w-72 whitespace-normal [overflow-wrap:anywhere] first:min-w-28"
+                >
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+export function DataStatus({ summary }: { summary: Summary }) {
+  const { counts } = summary;
+  const figures = [
+    ["Pending", counts.pending],
+    ["Unknown cost", counts.unknown],
+    ["Missing usage", counts.missing_usage],
+    ["Unpriced", counts.unpriced],
+  ] as const;
+  const incomplete = figures.some(([, count]) => count > 0);
+  return (
+    <section
+      aria-label="Data completeness"
+      className="space-y-2 rounded-xl border bg-card px-4 py-3 sm:px-5"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="font-semibold">Data completeness</h2>
+        <p className="text-xs text-muted-foreground">
+          Updated {utcTime(summary.generated_at)}
+        </p>
+      </div>
+      {incomplete && (
+        <p className="text-sm font-medium">
+          Partial data. Recorded totals may rise.
+        </p>
+      )}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-2 sm:grid-cols-4">
+        {figures.map(([label, count]) => (
+          <div key={label} className="space-y-0.5">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-medium tabular-nums">
+              {formatNumber(count, "en")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function Comparison({ summary }: { summary: Summary }) {
+  const previous = summary.previous;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {previous.has_data ? (
+        <>
+          <Money usd={previous.total_usd} /> in the previous period{" "}
+          <span title={`${utcTime(previous.from)} to ${utcTime(previous.to)}`}>
+            ({dateTick(previous.from)} – {dateTick(previous.to)}, UTC)
+          </span>
+        </>
+      ) : (
+        "Previous period incomplete"
+      )}
+    </p>
+  );
+}

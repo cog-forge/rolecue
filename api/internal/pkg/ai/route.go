@@ -7,6 +7,7 @@ import (
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cog-forge/rolecue/api/internal/config"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 )
 
@@ -49,6 +50,8 @@ func NewRoute(ctx context.Context, cfg *config.Config, task config.Task) (*Route
 // replayed to another provider. Timeouts, retries and fallback share one absolute task deadline.
 func Run[T any](ctx context.Context, r *Route, call func(context.Context, model.BaseChatModel) (T, error)) (T, error) {
 	var zero T
+	// One operation ID joins the retries and fallbacks of this task in the usage ledger.
+	ctx = aiusage.WithOperation(aiusage.WithDefaultTask(ctx, string(r.task)))
 	if r.legacy {
 		return call(ctx, r.entries[0].model)
 	}

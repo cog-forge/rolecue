@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 )
 
 // SpeechStatus is the outcome of a preflight speech check.
@@ -54,7 +56,7 @@ func (c *SpeechChecker) Check(ctx context.Context, mimeType string, data []byte)
 	if !ok || len(data) == 0 || !matchesContainer(mediaType, data) {
 		return SpeechResult{}, ErrSpeechAudio
 	}
-	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	ctx, cancel := context.WithTimeout(aiusage.WithTask(ctx, "stt_speech_check"), c.timeout)
 	defer cancel()
 	transcript, err := c.transcriber.Transcribe(ctx, Audio{Data: data, MimeType: mediaType})
 	switch {

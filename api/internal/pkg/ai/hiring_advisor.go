@@ -12,6 +12,7 @@ import (
 	hd "github.com/cog-forge/rolecue/api/internal/features/hiringadvice/domain"
 	hp "github.com/cog-forge/rolecue/api/internal/features/hiringadvice/provider"
 	hs "github.com/cog-forge/rolecue/api/internal/features/hiringadvice/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 )
 
@@ -59,7 +60,7 @@ func (a *HiringAdvisor) Decide(ctx context.Context, evidence hd.Evidence) (hd.De
 	if err := ctx.Err(); err != nil {
 		return hd.Decision{}, err
 	}
-	attemptCtx, cancel := context.WithTimeout(ctx, a.timeout)
+	attemptCtx, cancel := context.WithTimeout(aiusage.WithTask(ctx, hiringTask), a.timeout)
 	defer cancel()
 	done := logger.Start(ctx, "llm.task_attempt", logger.String("provider", config.DecisionProviderClef),
 		logger.String("task", hiringTask), logger.String("model", a.clef.model))
@@ -85,7 +86,7 @@ func (a *HiringAdvisor) Decide(ctx context.Context, evidence hd.Evidence) (hd.De
 // decoded and validated inside every provider attempt, so an unusable reply is retried or falls back to the
 // next provider of the route; when none gives a usable one the service explains from the scores.
 func (a *HiringAdvisor) Explain(ctx context.Context, evidence hd.Evidence, decision hd.Decision) (hd.Explanation, error) {
-	return Run(ctx, a.writer.route, func(ctx context.Context, m model.BaseChatModel) (hd.Explanation, error) {
+	return Run(aiusage.WithTask(ctx, "hiring_explanation"), a.writer.route, func(ctx context.Context, m model.BaseChatModel) (hd.Explanation, error) {
 		explainer, err := hp.NewExplainer(m)
 		if err != nil {
 			return hd.Explanation{}, err

@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 )
@@ -117,7 +118,7 @@ func (c *PostingInputCheck) Unrecognized(ctx context.Context, title, seniority s
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	start := time.Now()
-	probabilities, usage, err := c.clef.yesProbabilities(ctx, state, asks)
+	probabilities, usage, err := c.clef.yesProbabilities(aiusage.WithTask(ctx, "input_check"), state, asks)
 	log := logger.FromContext(ctx)
 	if err != nil {
 		log.Warn("job posting input check skipped", append([]zap.Field{logger.Op("ai.posting_input_check"),

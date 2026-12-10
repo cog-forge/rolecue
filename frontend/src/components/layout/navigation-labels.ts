@@ -28,6 +28,7 @@ const itemKeys = {
   "Business Settings": "businessSettings",
   "Payment Transactions": "paymentTransactions",
   "Revenue Reports": "revenueReports",
+  "AI Costs": "aiCosts",
 } as const;
 
 function isItem(label: string): label is keyof typeof itemKeys {

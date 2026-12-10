@@ -11,6 +11,7 @@ import (
 	id "github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	ip "github.com/cog-forge/rolecue/api/internal/features/interview/provider"
 	is "github.com/cog-forge/rolecue/api/internal/features/interview/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 )
 
@@ -79,7 +80,7 @@ func (d *ClefFollowUpDecider) probability(ctx context.Context, in id.FollowUpCon
 			budget = half
 		}
 	}
-	attemptCtx, cancel := context.WithTimeout(ctx, budget)
+	attemptCtx, cancel := context.WithTimeout(aiusage.WithTask(ctx, clefTask), budget)
 	defer cancel()
 	done := logger.Start(ctx, "llm.task_attempt", logger.String("provider", config.DecisionProviderClef),
 		logger.String("task", clefTask), logger.String("model", d.clef.model))

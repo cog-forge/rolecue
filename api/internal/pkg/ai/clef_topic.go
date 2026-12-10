@@ -11,6 +11,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	qd "github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 )
@@ -135,7 +136,7 @@ func (v *clefTopicCheck) scores(ctx context.Context, topics []qd.RoadmapTopic, q
 			Topics    []topicState         `json:"untrusted_topics"`
 			Questions []topicQuestionState `json:"untrusted_questions"`
 		}{states, items}
-		probabilities, usage, err := v.clef.yesProbabilities(ctx, state, asks)
+		probabilities, usage, err := v.clef.yesProbabilities(aiusage.WithTask(ctx, "topic_check"), state, asks)
 		total.InputTokens += usage.InputTokens
 		total.OutputTokens += usage.OutputTokens
 		if err != nil {
