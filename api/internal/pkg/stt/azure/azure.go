@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/stt"
 )
@@ -31,6 +32,7 @@ type Config struct {
 type Client struct {
 	key      string
 	endpoint string
+	region   string
 	timeout  time.Duration
 	http     *http.Client
 }
@@ -50,7 +52,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	if cfg.Timeout <= 0 {
 		return nil, errors.New("azure STT timeout must be positive")
 	}
-	c := &Client{key: cfg.Key, endpoint: "https://" + cfg.Region + ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2024-11-15", timeout: cfg.Timeout, http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	c := &Client{key: cfg.Key, region: cfg.Region, endpoint: "https://" + cfg.Region + ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2024-11-15", timeout: cfg.Timeout, http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	for _, opt := range opts {
 		opt(c)
 	}
@@ -125,6 +127,17 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 	}
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	req.Header.Set("Ocp-Apim-Subscription-Key", c.key)
+	// Recorded in the usage ledger (KAN-396). Azure bills the audio it processed, which a 200 reply states even
+	// when nothing was heard.
+	call := aiusage.Start(ctx, "azure_speech", "fast-transcription", c.region)
+	status, billed := 0, time.Duration(-1)
+	defer func() {
+		usage := aiusage.Result{Err: err, HTTPStatus: status, Reason: failureReason(err)}
+		if billed >= 0 {
+			usage.Quantities = []aiusage.Quantity{aiusage.Duration(aiusage.AudioSeconds, billed)}
+		}
+		call.Finish(ctx, usage)
+	}()
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -133,6 +146,9 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 		return result, failure(stt.ErrUnavailable, "unreachable")
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		status = resp.StatusCode
+	}
 	// Never expose provider error bodies: they can echo sensitive evidence or credentials.
 	switch {
 	case resp.StatusCode == 400 || resp.StatusCode == 415:
@@ -165,6 +181,7 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 		return result, failure(stt.ErrUnavailable, "invalid_response")
 	}
 	result.Duration = time.Duration(*decoded.DurationMilliseconds) * time.Millisecond
+	billed = result.Duration
 	var phrases []string
 	for _, phrase := range decoded.CombinedPhrases {
 		if text := strings.TrimSpace(phrase.Text); text != "" {
