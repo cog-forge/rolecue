@@ -19,7 +19,14 @@ const mocks = vi.hoisted(() => ({
     image: null,
   },
 }));
-vi.mock("@/lib/api/client", () => ({ apiClient: { get: mocks.get } }));
+vi.mock("@/lib/api/client", () => ({
+  apiClient: {
+    get: (path: string, options: unknown) =>
+      path === "/admin/ai-costs/alerts"
+        ? Promise.resolve({ data: { success: true, data: [] } })
+        : mocks.get(path, options),
+  },
+}));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));

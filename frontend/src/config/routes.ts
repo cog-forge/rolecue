@@ -76,5 +76,6 @@ export const routes = {
     jobPostings: "/admin/job-postings",
     jobPosting: (id: string) => `/admin/job-postings/${segment(id)}`,
     revenue: "/admin/revenue",
+    aiCosts: "/admin/ai-costs",
   },
 } as const;

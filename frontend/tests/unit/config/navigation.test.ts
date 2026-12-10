@@ -64,6 +64,7 @@ describe("workspace navigation", () => {
       "Scoring rubrics -> /admin/rubrics",
       "Payment Transactions -> /admin/billing",
       "Revenue Reports -> /admin/revenue",
+      "AI Costs -> /admin/ai-costs",
     ]);
   });
 

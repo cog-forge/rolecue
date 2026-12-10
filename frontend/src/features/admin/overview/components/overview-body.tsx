@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
+import { AiCostAlertBanner } from "@/features/admin/ai-costs/components/ai-cost-alert-banner";
 import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { Overview } from "../schemas/overview-schema";
@@ -179,6 +180,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
 
   return (
     <div className="grid gap-4 sm:gap-5 xl:grid-cols-12">
+      <AiCostAlertBanner />
       <section
         aria-labelledby="admin-overview-key-metrics"
         className="min-w-0 space-y-3 xl:col-span-12"

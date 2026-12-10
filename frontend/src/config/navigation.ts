@@ -236,6 +236,11 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             href: routes.admin.revenue,
             icon: ChartNoAxesCombined,
           },
+          {
+            label: "AI Costs",
+            href: routes.admin.aiCosts,
+            icon: ChartGantt,
+          },
         ],
       },
     ],
