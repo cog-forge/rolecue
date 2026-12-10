@@ -3,7 +3,8 @@
 This is the authoritative contract between the live interview room (KAN-249) and the interview engine
 (KAN-52, bounded follow-ups KAN-56). The server is authoritative: it decides which question is asked,
 whether a follow-up is asked, when the session listens, when an answer counts and when the interview ends. The client renders what the server says and reports
-two facts only: that the interviewer turn finished playing, and the Candidate's answer.
+two facts only: that the interviewer turn finished playing, and the Candidate's answer. A spoken answer is
+first a **draft**: the Candidate confirms it, records it again or adds to it (KAN-389).
 
 Code: `api/internal/features/interview/runtime` (engine, hub, STT boundary) and
 `api/internal/handler/interview_live_handler.go` (upgrade). `docs/IMPLEMENTATION_PLAN.md` §2 is stale and
@@ -77,6 +78,10 @@ Two independent guards; neither can advance the session twice.
 1. **Message id.** The server remembers the ids of the last 256 commands it accepted for the session
    (across reconnects, for the life of the stream). Repeating one gets `ack` with `duplicate: true` and
    has no effect. A command that failed is not remembered, so it may be retried with the same id.
+A recording is also guarded by `base_take` (§5): one that builds on an older draft than the stored one was
+already applied and is answered with the current `answer.draft`, without transcription. `answer.confirm`
+names the draft's `take`, so it never confirms text the Candidate did not review.
+
 2. **Position (durable).** Every answer names the `position` it answers: the turn's place in the
    conversation (§4.1). An answer for a position that is
    already stored is acknowledged with `answer.accepted` and `duplicate: true`, without running STT or
@@ -93,7 +98,7 @@ The server announces each state change with a `state` message, before any conten
 | (socket opening) | Handshake in progress. | `CONNECTING` |
 | `interviewer_speaking` | A question is out; the client plays it (or shows it as text). | `ASSET_LOADING` on first sync, then `INTERVIEWER_SPEAKING` |
 | `listening` | The server accepts an answer for the current position. | `LISTENING` |
-| `processing` | The answer arrived; STT and persistence are running. | `PROCESSING_ANSWER` |
+| `processing` | The answer arrived; STT or persistence is running. | `PROCESSING_ANSWER` |
 | `transitioning` | The answer is stored; the next turn is being prepared, or the session is completing. | `TRANSITIONING` |
 | `completed` | The session ended (all answered, the Candidate left, or it was abandoned) and evaluation has started. | `COMPLETED` |
 | (socket lost) | Abnormal close or ping timeout. | `RECONNECTING` |
@@ -104,13 +109,15 @@ connect ─► session.sync(interviewer_speaking, position 0) ─► interviewer
         ─► client: turn.played ─► state(listening, position 0)
         ─► client: ready ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn (position 1)
         ─► client: turn.played ─► state(listening)
-        ─► client: answer.audio … final ─► state(processing) ─► answer.accepted
+        ─► client: answer.audio … final ─► state(processing) ─► answer.draft ─► state(listening)
+        ─► client: answer.confirm ─► state(processing) ─► answer.accepted
         ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn   (next position)
         … last answer ─► state(transitioning) ─► state(completed) ─► session.completed ─► close 1000
 ```
 
 A session with a stored answer skips the greeting lines (§4.3). The next position is a core question or
-a follow-up (`kind`); the flow is the same for both. While
+a follow-up (`kind`); the flow is the same for both. A typed answer has no draft: `answer.text` goes
+straight to `answer.accepted`. While
 `transitioning`, the server may decide a follow-up (§4.2), which is bounded by
 `INTERVIEW_FOLLOW_UP_TIMEOUT`.
 
@@ -157,7 +164,10 @@ first question and delivers it after `ready`. Practice sessions and postings wit
 have no limit. The server alone decides, with its own clock.
 
 - **Time up never cuts an answer.** An answer recorded while the time runs out is still accepted and
-  stored. At the next turn boundary (after `answer.accepted`, and on every connect or reconnect) the
+  stored. A recording that ends after the deadline is stored at once, without review: `answer.accepted`
+  follows `state(processing)`. An open draft is stored as the answer by whatever ends the session for the
+  time limit (the room confirms it when its countdown reaches zero; otherwise a connect,
+  `POST /interviews/{id}/complete` or the background job below). At the next turn boundary (after `answer.accepted`, and on every connect or reconnect) the
   server checks the deadline; once reached it asks no follow-up (no LLM call) and no further question.
   It ends the session as `timed_out` (also when that late answer was the last core question), then sends
   `session.sync(completed)` and `session.completed` with `end_reason`, and closes with `1000`. A follow-up
@@ -167,6 +177,7 @@ have no limit. The server alone decides, with its own clock.
   returns the ended session (no `current_question`), resume refuses with `INTERVIEW_COMPLETED`, and a
   leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
+- Every other ending (Leave, abandonment) drops an open draft.
 - A `repeat` (§5) of the question that is still open is allowed after the deadline: it is not a new
   question, and the clock does not stop for it.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
@@ -179,7 +190,7 @@ have no limit. The server alone decides, with its own clock.
 
 **Abandonment.** The last activity of a session is derived from what is stored: the start, the latest
 question delivered (`interview_questions.asked_at`) and the latest answer stored
-(`conversation_turns.answered_at`). An answer lasts at most 3 minutes, so a session with none of these
+(`conversation_turns.answered_at`), or the latest recording of a draft (`answer_drafts.updated_at`). An answer lasts at most 3 minutes, so a session with none of these
 for the timeout is abandoned even if a socket is still open; a reconnect alone does not count as
 activity. A recruitment session is abandoned only while its window is open; after the deadline the
 Application expiry pass owns it. The job runs every `JOBS_ABANDONED_SESSIONS_INTERVAL` (1 min), takes a
@@ -224,8 +235,8 @@ before it delivers the next core question:
 - The loop is bounded whatever the provider returns: at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups per
   core question, counted from the stored follow-up answers. The session completes after the last core
   question and its follow-ups.
-- **A follow-up exists only in the socket that asked it.** It is stored with its answer (as a
-  `follow_up` turn). If the socket drops, is superseded or the API restarts before the answer is stored,
+- **A follow-up exists only in the socket that asked it**, until it has a draft (§8). It is stored with its
+  answer (as a `follow_up` turn). If the socket drops, is superseded or the API restarts before the answer is stored,
   the follow-up is dropped: the reconnect continues with the next core question, at the same `position`
   (team decision 2026-11-03). A reconnect, a replayed answer or a duplicate never triggers a decision.
 - Clients must not send an answer held for the dropped follow-up to the core question that replaced it;
@@ -381,6 +392,21 @@ without the reaction that may have opened the turn (§4.2.1). It is not a new tu
 change, nothing is stored, and the lead-in is never part of the question or the evaluation. When
 `audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
 
+### `answer.draft`
+`{ "position": 4, "transcript": "…", "take": 1, "retakes_left": 2, "duration_ms": 8200 }`
+
+What speech-to-text heard, not stored as an answer yet. It answers the final chunk of a recording
+(`reply_to`) and is followed by `state(listening)`. On a connect with an open draft it follows
+`interviewer.turn` without `reply_to`.
+
+- `take` numbers the recordings of the draft, from 1. A failed recording leaves the draft and `take` as they
+  were.
+- `retakes_left`: how many more recordings it takes, `replace` and `append` together
+  (`INTERVIEW_ANSWER_RETAKE_LIMIT`). At 0 the Candidate confirms, or types instead.
+- `duration_ms`: the speech the draft holds, so the room records an `append` for what is left of 3 minutes;
+  0 when the transcriber reports none.
+- The transcript cannot be edited. The draft is never returned over REST.
+
 ### `answer.accepted`
 `{ "position": 4, "answered_count": 4, "duplicate": false, "transcript": "…" }`
 
@@ -409,14 +435,16 @@ socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `
 | Code | Retryable | Fatal | When |
 |---|---|---|---|
 | `PROTOCOL_ERROR` | no | after 8 | Malformed JSON, unknown type or field, bad `v` or `id`, binary frame. The 8th closes with `4000`. |
-| `INVALID_STATE` | no | no | A command not allowed now, such as an answer while `interviewer_speaking` or an answer to the greeting. |
+| `INVALID_STATE` | no | no | A command not allowed now, such as an answer while `interviewer_speaking`, an answer to the greeting or a confirm without a draft. |
+| `DRAFT_OUT_OF_DATE` | no | no | A recording or a confirm that names another take than the stored one. Followed by `answer.draft` when there is one. |
+| `RETAKE_LIMIT_REACHED` | no | no | A recording beyond the question's extra recordings. Nothing is transcribed; confirm or type. |
 | `INTERVIEW_TURN_CONFLICT` | no | no | An answer for a later position than the current one. Followed by a fresh `session.sync`. |
 | `AUDIO_FORMAT_UNSUPPORTED` | yes | no | Unknown `mime_type`, or bytes that do not match it. |
 | `AUDIO_TOO_LARGE` | yes | no | The answer exceeds the audio limits (§6). |
 | `AUDIO_CHUNK_ORDER` | yes | no | A chunk out of order, or a first chunk without `mime_type`. The partial answer is discarded. |
 | `STT_NO_SPEECH` | yes | no | The transcript is empty. The state returns to `listening`; ask the Candidate to answer again. |
 | `STT_FAILED` | yes | no | Speech-to-text failed or timed out. The state returns to `listening` (Integrations §3.2). |
-| `ANSWER_TOO_LONG` | yes | no | The transcriber reports a recording longer than 3 minutes (plus 5 s grace). The state returns to `listening`; ask for a shorter answer. |
+| `ANSWER_TOO_LONG` | yes | no | The transcriber reports a recording, or a draft with its appended part, longer than 3 minutes (plus 5 s grace). The state returns to `listening`; ask for a shorter answer. |
 | `VALIDATION_ERROR` | yes | no | The answer text is empty or longer than 8000 characters. |
 | `APPLICATION_NOT_ELIGIBLE` | no | yes | Recruitment window closed (24-hour deadline) or the Application was decided. Close `4003`. |
 | `RATE_LIMITED` | yes | no / yes | More than `INTERVIEW_LIVE_MESSAGE_RATE` messages a second (burst `INTERVIEW_LIVE_MESSAGE_BURST`). The refused messages are dropped. After 100 refused in a row it is fatal: close `1008`. |
@@ -434,7 +462,7 @@ as a duplicate.
 One answer is one recording, sent as one message or as consecutive chunks that share the same `id`:
 
 ```json
-{ "position": 4, "chunk": 0, "final": false, "mime_type": "audio/webm;codecs=opus", "audio": "<base64>" }
+{ "position": 4, "chunk": 0, "final": false, "mime_type": "audio/webm;codecs=opus", "audio": "<base64>", "mode": "append", "base_take": 1 }
 ```
 
 - Accepted only in `listening`, for the current position.
@@ -442,6 +470,10 @@ One answer is one recording, sent as one message or as consecutive chunks that s
   repeated chunk number is ignored (retransmit). A new `id` while a recording is open discards the open
   one.
 - `final: true` on the last chunk; the server then moves to `processing`.
+- Read on chunk 0, both optional: `mode` is `replace` (default) or `append`, how the recording applies to an
+  open draft; `base_take` is the draft's `take` it builds on, 0 without a draft. A lower `base_take` than the
+  stored one is a resend: the server answers with `answer.draft` and ignores the recording. A higher one is
+  `DRAFT_OUT_OF_DATE`.
 - Formats: `audio/webm` (Opus; Chrome, Edge, Firefox `MediaRecorder` default), `audio/ogg` (Opus),
   `audio/mp4` (Safari `MediaRecorder`), `audio/wav` (tests). Codec parameters are allowed. The first
   bytes must match the container.
@@ -457,6 +489,13 @@ version without changing turn semantics.
 ### `answer.text`
 `{ "position": 4, "text": "…" }`. A typed answer (accessibility fallback, or no microphone). Same rules as
 `answer.audio`, without STT. 1 to 8000 characters after trimming.
+
+`answer.text` while a draft is open stores the typed text and drops the draft.
+
+### `answer.confirm`
+`{ "position": 4, "take": 2 }`, with an `id`. Stores the reviewed draft as the answer; accepted only in
+`listening`. The server answers `state(processing)`, `answer.accepted` and goes on as for any answer. A
+position already stored is `answer.accepted` with `duplicate: true`.
 
 ### `ready`
 `{}`, with an `id`. The Candidate is ready for the first question: it ends the opening greeting (§4.3),
@@ -523,13 +562,15 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 - An answer whose last chunk reached the server is stored even if the socket drops during `processing`;
   the reconnect then starts at the next question.
 - A partial recording (no `final` chunk) is discarded; the reconnect asks the same question again.
+- A draft is stored (`answer_drafts`), so it survives a dropped socket, an API restart and a deploy: the
+  reconnect asks the question again, then sends `answer.draft`. A session with a draft is not greeted again.
 - Before `ready`, a reconnect re-sends the greeting (§4.3); a client that already played it sends
   `turn.played` right away and keeps offering `ready`.
 - After reconnecting, the server re-sends the current core `interviewer.turn` in `interviewer_speaking`,
   without the reaction that may have opened it (§4.2.1).
   A client that already played that turn (same `position`, `kind` and `question_number`) may send
   `turn.played` right away.
-- A follow-up that was not answered is never re-sent: the reconnect asks the next core question
+- A follow-up that was not answered is never re-sent unless it has a draft: the reconnect asks the next core question
   (§4.2). A reconnect while a follow-up is being decided waits for the old socket's turn (at most
   `INTERVIEW_FOLLOW_UP_TIMEOUT`) and then also goes on with the next core question.
 - A session whose answers are all stored but which was not completed (the socket dropped in between)
@@ -577,6 +618,7 @@ type Transcript struct {
 | `INTERVIEW_STT_TIMEOUT` | `30s` | Bound for one transcription (1s to 2m). |
 | `INTERVIEW_DEFAULT_PROVIDER_VOICE_ID` | `en-US-JennyNeural` | Provider voice for sessions without a voice ("Default voice" in setup; team decision 2026-10-30). Empty: such sessions get text-only turns. |
 | `INTERVIEW_TTS_CACHE_ENTRIES` | `128` | In-memory cache of synthesized turns per (provider voice, text); `0` disables. |
+| `INTERVIEW_ANSWER_RETAKE_LIMIT` | `2` | Recordings after the first one for a spoken answer (0 to 5). `0`: review and confirm only. |
 | `INTERVIEW_FOLLOW_UP_LIMIT` | `1` | Most follow-ups after one core question (0 to 3). `0` turns follow-ups off: core questions only. Follow-ups also stay off when no LLM is configured. |
 | `INTERVIEW_FOLLOW_UP_TIMEOUT` | `5s` | Bound for one follow-up decision (1s to 15s); after it the next core question follows. |
 | `JOBS_ABANDONED_SESSIONS_TIMEOUT` | `15m` | Inactivity after which the System Handler ends a session as `abandoned` (30s to 24h; §3.1). `JOBS_ABANDONED_SESSIONS_ENABLED` and `_INTERVAL` (`1m`) switch and pace the job. |

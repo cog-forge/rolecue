@@ -66,6 +66,8 @@ const (
 	TypePong             = "pong"
 	// TypeInterviewerRepeat is the open question said again, as asked with repeat.
 	TypeInterviewerRepeat = "interviewer.repeat"
+	// TypeAnswerDraft is the transcribed answer the Candidate reviews before it is stored (KAN-389).
+	TypeAnswerDraft = "answer.draft"
 )
 
 // Client message types.
@@ -78,6 +80,14 @@ const (
 	TypeReady = "ready"
 	// TypeRepeat asks for the open question to be said again.
 	TypeRepeat = "repeat"
+	// TypeAnswerConfirm stores the reviewed draft as the answer.
+	TypeAnswerConfirm = "answer.confirm"
+)
+
+// How a recording applies to an open draft (AnswerAudio.Mode); empty means ModeReplace.
+const (
+	ModeReplace = "replace"
+	ModeAppend  = "append"
 )
 
 // Close codes besides the standard ones (1000, 1001, 1009, 1011).
@@ -100,6 +110,8 @@ const (
 	CodeSTTFailed              = "STT_FAILED"
 	CodeAnswerTooLong          = "ANSWER_TOO_LONG"
 	CodeRateLimited            = "RATE_LIMITED"
+	CodeDraftOutOfDate         = "DRAFT_OUT_OF_DATE"
+	CodeRetakeLimit            = "RETAKE_LIMIT_REACHED"
 )
 
 // Audio status of an interviewer turn.
@@ -250,13 +262,33 @@ type TurnPlayed struct {
 	Position int32 `json:"position"`
 }
 
-// AnswerAudio is one chunk of a recorded answer. Every chunk of one answer shares the message id.
+// AnswerAudio is one chunk of a recorded answer. Every chunk of one answer shares the message id. Mode and
+// BaseTake are read on chunk 0: how the recording applies to the open draft, and the draft's take it builds
+// on (0 without one), which makes a resent recording harmless.
 type AnswerAudio struct {
 	Position int32  `json:"position"`
 	Chunk    int    `json:"chunk"`
 	Final    bool   `json:"final"`
 	MimeType string `json:"mime_type,omitempty"`
 	Audio    []byte `json:"audio"`
+	Mode     string `json:"mode,omitempty"`
+	BaseTake int32  `json:"base_take,omitempty"`
+}
+
+// AnswerConfirm stores the draft the Candidate reviewed: the one of this position at this take.
+type AnswerConfirm struct {
+	Position int32 `json:"position"`
+	Take     int32 `json:"take"`
+}
+
+// AnswerDraft is a spoken answer as transcribed, not stored as an answer yet. Take numbers its recordings,
+// RetakesLeft is how many more it allows and DurationMs the length of its speech (0 when unknown).
+type AnswerDraft struct {
+	Position    int32  `json:"position"`
+	Transcript  string `json:"transcript"`
+	Take        int32  `json:"take"`
+	RetakesLeft int32  `json:"retakes_left"`
+	DurationMs  int64  `json:"duration_ms"`
 }
 
 // AnswerText is a typed answer.

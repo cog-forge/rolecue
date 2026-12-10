@@ -167,6 +167,12 @@ func (c *liveClient) answer(position int32, id string, audio bool) runtime.Answe
 	if audio {
 		recording := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, "opus frames"...)
 		c.send(runtime.TypeAnswerAudio, id, runtime.AnswerAudio{Position: position, Final: true, MimeType: "audio/webm;codecs=opus", Audio: recording})
+		// A spoken answer is a draft until the Candidate confirms it.
+		c.expectState(runtime.StateProcessing)
+		var draft runtime.AnswerDraft
+		c.expect(runtime.TypeAnswerDraft, &draft)
+		c.expectState(runtime.StateListening)
+		c.send(runtime.TypeAnswerConfirm, id+"-confirm", runtime.AnswerConfirm{Position: position, Take: draft.Take})
 	} else {
 		c.send(runtime.TypeAnswerText, id, runtime.AnswerText{Position: position, Text: "typed answer " + id})
 	}

@@ -321,7 +321,7 @@ func followUpText(call int) string {
 
 func followUpHarness(t *testing.T, repo *memoryRepository, decider *followUpDecider, limit int32, opts ...harnessOption) *harness {
 	t.Helper()
-	svc, err := service.New(repo, service.Settings{FollowUpLimit: limit, FollowUpTimeout: 300 * time.Millisecond})
+	svc, err := service.New(repo, service.Settings{FollowUpLimit: limit, FollowUpTimeout: 300 * time.Millisecond, RetakeLimit: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

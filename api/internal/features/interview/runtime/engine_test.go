@@ -39,12 +39,13 @@ func TestFullPracticeInterviewDrivesEveryStateInOrder(t *testing.T) {
 	recording := webm(strings.Repeat("a", 1000))
 	c.send(TypeAnswerAudio, "answer-1", AnswerAudio{Position: 1, Chunk: 0, MimeType: "audio/webm;codecs=opus", Audio: recording[:500]})
 	c.send(TypeAnswerAudio, "answer-1", AnswerAudio{Position: 1, Chunk: 1, Final: true, Audio: recording[500:]})
-	c.expectState(StateProcessing)
-	var accepted AnswerAccepted
-	msg := c.expect(TypeAnswerAccepted, &accepted)
-	if msg.ReplyTo != "answer-1" || accepted.Position != 1 || accepted.AnsweredCount != 1 || accepted.Duplicate ||
+	if draft := c.draft("answer-1"); draft.Transcript != FakeTranscript {
+		t.Fatalf("draft = %+v", draft)
+	}
+	accepted := c.confirm("confirm-1", 1, 1)
+	if accepted.Position != 1 || accepted.AnsweredCount != 1 || accepted.Duplicate ||
 		accepted.Transcript == nil || *accepted.Transcript != FakeTranscript {
-		t.Fatalf("accepted = %+v reply_to %q", accepted, msg.ReplyTo)
+		t.Fatalf("accepted = %+v", accepted)
 	}
 	c.expectState(StateTransitioning)
 	c.expectState(StateInterviewerSpeaking)
@@ -132,9 +133,8 @@ func TestNFR6_SpeechFaults(t *testing.T) {
 		}
 		transcriber.SetError(nil)
 		c.send(TypeAnswerAudio, "answer", audio)
-		c.expectState(StateProcessing)
-		var accepted AnswerAccepted
-		c.expect(TypeAnswerAccepted, &accepted)
+		c.draft("answer")
+		accepted := c.confirm("confirm", 1, 1)
 		if accepted.Position != 1 || accepted.Duplicate || accepted.AnsweredCount != 1 {
 			t.Fatal("a successful retry must accept the original question exactly once")
 		}
@@ -189,8 +189,8 @@ func TestDuplicateAndReplayedEventsNeverAdvanceTwice(t *testing.T) {
 	}
 
 	c.send(TypeAnswerAudio, "answer-1", AnswerAudio{Position: 1, Final: true, MimeType: "audio/webm", Audio: webm("x")})
-	c.expectState(StateProcessing)
-	c.expect(TypeAnswerAccepted, nil)
+	c.draft("answer-1")
+	c.confirm("confirm-1", 1, 1)
 	c.expectState(StateTransitioning)
 	c.expectState(StateInterviewerSpeaking)
 	c.expect(TypeInterviewerTurn, nil)
@@ -260,7 +260,7 @@ func TestReconnectRestoresStateAndSequence(t *testing.T) {
 	}
 }
 
-func TestAbnormalDisconnectDuringProcessingStillStoresTheAnswer(t *testing.T) {
+func TestAbnormalDisconnectDuringProcessingKeepsTheDraft(t *testing.T) {
 	sessions := newFakeSessions(domain.TypePractice, "Q1", "Q2")
 	gate := &gateTranscriber{started: make(chan struct{}, 1), release: make(chan struct{})}
 	h := newHarness(t, sessions, withTranscriber(gate))
@@ -272,20 +272,16 @@ func TestAbnormalDisconnectDuringProcessingStillStoresTheAnswer(t *testing.T) {
 	_ = c.ws.NetConn().Close()
 	close(gate.release)
 
-	select {
-	case got := <-sessions.appended:
-		if got != 1 {
-			t.Fatalf("answered = %d", got)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the answer that fully arrived was not stored after the drop")
+	// The new socket waits for the old one's transcription, then shows what it heard.
+	next, _, draft := h.reconnect()
+	if draft.Transcript != "an answer given while the socket dropped" || draft.Take != 1 {
+		t.Fatalf("draft after drop = %+v", draft)
 	}
-	next := h.dial()
-	var sync SessionSync
-	next.expect(TypeSessionSync, &sync)
-	if sync.AnsweredCount != 1 || *sync.Position != 2 {
-		t.Fatalf("sync after drop = %+v", sync)
+	if answers, _, _ := sessions.counts(); answers != 0 {
+		t.Fatalf("stored without confirming: %d", answers)
 	}
+	next.listen("p1-again", 1)
+	next.confirm("c1", 1, 1)
 }
 
 func TestPartialRecordingIsDiscardedOnDrop(t *testing.T) {
@@ -450,9 +446,8 @@ func TestAnswerRules(t *testing.T) {
 
 	// A failed command may be retried with the same id.
 	c.send(TypeAnswerAudio, "broken", AnswerAudio{Position: 1, Final: true, MimeType: "audio/webm", Audio: webm("x")})
-	c.expectState(StateProcessing)
-	var accepted AnswerAccepted
-	c.expect(TypeAnswerAccepted, &accepted)
+	c.draft("broken")
+	accepted := c.confirm("confirm", 1, 1)
 	if accepted.Duplicate || accepted.AnsweredCount != 1 {
 		t.Fatalf("accepted = %+v", accepted)
 	}

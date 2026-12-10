@@ -61,9 +61,8 @@ func TestTurnsCarryTheInterviewID(t *testing.T) {
 	c, _, _ := h.connect()
 	c.listen("played-1", 1)
 	c.send(TypeAnswerAudio, "answer-1", AnswerAudio{Position: 1, Chunk: 0, Final: true, MimeType: "audio/webm;codecs=opus", Audio: webm(strings.Repeat("a", 100))})
-	c.expectState(StateProcessing)
-	var accepted AnswerAccepted
-	c.expect(TypeAnswerAccepted, &accepted)
+	c.draft("answer-1")
+	c.confirm("confirm-1", 1, 1)
 
 	got := seen.tasks()
 	for _, task := range []string{"tts_interviewer", "stt_answer"} {
