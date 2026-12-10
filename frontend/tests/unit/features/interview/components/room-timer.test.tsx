@@ -26,6 +26,7 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     issue: null,
     sending: false,
     canResend: false,
+    repeat: "idle",
     evaluationStatus: null,
     endReason: null,
     timeLimitSeconds: 30 * 60,

@@ -46,3 +46,23 @@ it("plays the protocol for a text-only practice interview without any network", 
     messages.map((_, index) => index + 1),
   );
 });
+
+it("answers repeat with the open question behind a lead-in", async () => {
+  const transport = createScriptedTransport({
+    sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000249",
+    delayMs: 10,
+  });
+  const messages: ServerMessage[] = [];
+  transport.subscribe((message) => messages.push(message));
+  void transport.connect();
+  await vi.advanceTimersByTimeAsync(10);
+  transport.send({ id: "r1", type: "repeat", data: { position: 1 } });
+  await vi.advanceTimersByTimeAsync(10);
+  const repeat = messages.at(-1);
+  expect(repeat?.type).toBe("interviewer.repeat");
+  expect(repeat?.reply_to).toBe("r1");
+  expect(
+    repeat?.type === "interviewer.repeat" &&
+      repeat.data.text.endsWith(scriptedQuestions[0]),
+  ).toBe(true);
+});
