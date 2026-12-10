@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
@@ -77,6 +78,7 @@ func NewScoring(repository InterviewRepository, grader Grader) (*Scoring, error)
 //   - A grader, calculator or save error marks the evaluation failed and writes nothing else, so the claim and
 //     retry mechanism can run it again.
 func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
+	ctx = aiusage.WithInterview(ctx, interviewID)
 	record, err := s.repository.InterviewRecord(ctx, interviewID)
 	if err != nil {
 		return err

@@ -193,3 +193,17 @@ func TestMeteredCanceledBeforeSendingRecordsNothing(t *testing.T) {
 		t.Fatalf("%+v", s.finished)
 	}
 }
+
+func TestAICallSurvivesAFailingLedger(t *testing.T) {
+	r := testRoute(config.TaskEvaluation, meteredReply{reply: reply("ok", 1, 0, 1)})
+	got, err := Run(recording(&usageStore{err: errors.New("ledger down")}), r, func(ctx context.Context, m model.BaseChatModel) (string, error) {
+		msg, err := m.Generate(ctx, nil)
+		if err != nil {
+			return "", err
+		}
+		return msg.Content, nil
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("%q %v", got, err)
+	}
+}

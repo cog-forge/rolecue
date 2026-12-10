@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -120,6 +121,8 @@ func (e *Engine) Hub() *Hub { return e.hub }
 // Serve drives one upgraded socket until the interview completes, the socket drops, a newer socket of
 // the same session takes over, or the API shuts down. It closes the socket before it returns.
 func (e *Engine) Serve(ctx context.Context, ws *websocket.Conn, p Participant) {
+	// Every AI call of this socket is billed to its interview in the usage ledger (KAN-396).
+	ctx = aiusage.WithInterview(ctx, p.SessionID)
 	defer func() { _ = ws.Close() }()
 	if ws.Subprotocol() != Subprotocol {
 		writeClose(ws, CloseProtocolViolation, "offer the "+Subprotocol+" subprotocol")
@@ -645,7 +648,7 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, aud
 }
 
 func (c *conn) transcribe(ctx context.Context, audio Audio) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.engine.sttTimeout)
+	ctx, cancel := context.WithTimeout(aiusage.WithTask(ctx, "stt_answer"), c.engine.sttTimeout)
 	defer cancel()
 	transcript, err := c.engine.transcriber.Transcribe(ctx, audio)
 	if err != nil {
@@ -853,7 +856,7 @@ func (e *Engine) synthesize(ctx context.Context, log *slog.Logger, voice, text s
 	if cached, ok := e.cache.get(voice, text); ok {
 		return cached, true
 	}
-	ctx, cancel := context.WithTimeout(ctx, synthesisTimeout)
+	ctx, cancel := context.WithTimeout(aiusage.WithTask(ctx, "tts_interviewer"), synthesisTimeout)
 	defer cancel()
 	result, err := e.synthesizer.Synthesize(ctx, tts.Request{Text: text, ProviderVoiceID: voice})
 	if err != nil {
