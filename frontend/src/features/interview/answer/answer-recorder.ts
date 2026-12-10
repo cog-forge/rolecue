@@ -2,7 +2,7 @@ import { MAX_ANSWER_DURATION_MS } from "../transport/protocol";
 import { ANSWER_BITS_PER_SECOND, ANSWER_MIME_TYPES } from "./answer-audio";
 
 export interface AnswerRecorderSnapshot {
-  status: "idle" | "recording";
+  status: "idle" | "recording" | "paused";
   elapsedMs: number;
   error: "unsupported" | "failed" | null;
 }
@@ -33,6 +33,8 @@ export function createAnswerRecorder({
   let recorder: MediaRecorder | null = null;
   let parts: Blob[] = [];
   let startedAt = 0;
+  // Time recorded before the last pause: paused time is not part of the answer.
+  let before = 0;
   let ticker: ReturnType<typeof setInterval> | null = null;
   let limit: ReturnType<typeof setTimeout> | null = null;
   let reason: FinishedRecording["reason"] = "done";
@@ -49,6 +51,19 @@ export function createAnswerRecorder({
     if (ticker) clearInterval(ticker);
     if (limit) clearTimeout(limit);
     ticker = limit = null;
+  }
+  const elapsed = () =>
+    Math.min(MAX_ANSWER_DURATION_MS, before + now() - startedAt);
+  /** Counts down what is left of the 3 minutes, from now. */
+  function startTimers() {
+    startedAt = now();
+    ticker = setInterval(() => {
+      publish({ status: "recording", elapsedMs: elapsed(), error: null });
+    }, TICK_MS);
+    limit = setTimeout(
+      () => stopWith("time-limit", true),
+      MAX_ANSWER_DURATION_MS - before,
+    );
   }
   function stopWith(nextReason: FinishedRecording["reason"], save: boolean) {
     if (!recorder) return;
@@ -128,20 +143,24 @@ export function createAnswerRecorder({
         return false;
       }
       recorder = current;
-      startedAt = now();
+      before = 0;
       publish({ status: "recording", elapsedMs: 0, error: null });
-      ticker = setInterval(() => {
-        publish({
-          status: "recording",
-          elapsedMs: Math.min(MAX_ANSWER_DURATION_MS, now() - startedAt),
-          error: null,
-        });
-      }, TICK_MS);
-      limit = setTimeout(
-        () => stopWith("time-limit", true),
-        MAX_ANSWER_DURATION_MS,
-      );
+      startTimers();
       return true;
+    },
+    /** Holds the recording, for example while the question is said again. */
+    pause() {
+      if (!recorder || snapshot.status !== "recording") return;
+      recorder.pause();
+      before = elapsed();
+      clearTimers();
+      publish({ status: "paused", elapsedMs: before, error: null });
+    },
+    resume() {
+      if (!recorder || snapshot.status !== "paused") return;
+      recorder.resume();
+      publish({ status: "recording", elapsedMs: before, error: null });
+      startTimers();
     },
     /** "Done answering": stop and hand the recording over. */
     finish() {

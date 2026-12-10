@@ -11,7 +11,7 @@ class FakeRecorder {
   static isTypeSupported(type: string) {
     return FakeRecorder.supported.has(type);
   }
-  state: "inactive" | "recording" = "inactive";
+  state: "inactive" | "recording" | "paused" = "inactive";
   mimeType: string;
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
@@ -24,6 +24,12 @@ class FakeRecorder {
     FakeRecorder.instances.push(this);
   }
   start() {
+    this.state = "recording";
+  }
+  pause() {
+    this.state = "paused";
+  }
+  resume() {
     this.state = "recording";
   }
   stop() {
@@ -88,6 +94,39 @@ describe("createAnswerRecorder", () => {
       error: null,
     });
     expect(track.stop).not.toHaveBeenCalled();
+  });
+
+  it("pauses and resumes one recording without counting the paused time", () => {
+    const { recorder, recorded } = setup();
+    recorder.start(stream);
+    clock = 100_000;
+    vi.advanceTimersByTime(100_000);
+    recorder.pause();
+    expect(FakeRecorder.instances[0].state).toBe("paused");
+    expect(recorder.getSnapshot()).toMatchObject({
+      status: "paused",
+      elapsedMs: 100_000,
+    });
+    clock = 400_000;
+    vi.advanceTimersByTime(300_000);
+    expect(recorded).toEqual([]);
+    recorder.resume();
+    clock = 479_999;
+    vi.advanceTimersByTime(79_999);
+    expect(recorded).toEqual([]);
+    clock = 480_000;
+    vi.advanceTimersByTime(1);
+    expect(recorded[0].reason).toBe("time-limit");
+    expect(FakeRecorder.instances).toHaveLength(1);
+  });
+
+  it("hands a paused recording over on Done", () => {
+    const { recorder, recorded } = setup();
+    recorder.start(stream);
+    recorder.pause();
+    recorder.finish();
+    expect(recorded).toHaveLength(1);
+    expect(recorder.getSnapshot().status).toBe("idle");
   });
 
   it("stops itself at 3:00 and keeps the recording", () => {
