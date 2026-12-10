@@ -29,17 +29,18 @@ export function RoomDraft({
   return (
     <section
       aria-label={t("title")}
-      className="flex w-full max-w-xl basis-full flex-col items-center gap-2 px-2 pb-1"
+      // The whole first row of the toolbar, so the controls stay together on the row under it.
+      className="order-first flex w-full basis-full flex-col items-center gap-2 px-2 pt-1"
     >
       <p className="text-[11px] font-medium text-white/60">{t("title")}</p>
-      <p className="max-h-24 w-full overflow-y-auto text-center text-sm leading-relaxed text-white">
+      <p className="max-h-24 w-full max-w-xl overflow-y-auto text-center text-sm leading-relaxed text-white">
         {transcript}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-1">
         <Toolbar.Button asChild>
           <Button
             type="button"
-            className="h-11 rounded-xl"
+            className="h-11 rounded-xl bg-white text-neutral-950 hover:bg-white/90"
             disabled={disabled}
             onClick={onConfirm}
           >

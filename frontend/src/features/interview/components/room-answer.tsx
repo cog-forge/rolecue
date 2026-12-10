@@ -303,7 +303,7 @@ function AnswerTurn({
           {t("answer.yourTurn")}
         </p>
       )}
-      {draft && !recording && !typing && (
+      {draft && !recording && (
         <RoomDraft
           transcript={draft.transcript}
           retakesLeft={draft.retakesLeft}

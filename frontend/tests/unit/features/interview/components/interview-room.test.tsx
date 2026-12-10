@@ -834,6 +834,13 @@ it("reviews a spoken answer: record again, add more and confirm", async () => {
   ]);
 });
 
+it("keeps what was heard in view while the Candidate types instead", async () => {
+  await reviewing();
+  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  expect(screen.getByLabelText("Your answer")).toBeInTheDocument();
+  expect(screen.getByText("I build APIs.")).toBeInTheDocument();
+});
+
 it("confirms the draft by itself once the interview time is up", async () => {
   const now = new Date();
   const { socket } = await reviewing({
