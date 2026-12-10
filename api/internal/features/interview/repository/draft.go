@@ -38,6 +38,13 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 		if err != nil {
 			return err
 		}
+		followUp, err := openFollowUp(ctx, q, id, turns)
+		if err != nil {
+			return err
+		}
+		if followUp != nil && (question.Kind != domain.TurnFollowUp || question.Text != followUp.Text) {
+			return domain.ErrTurnConflict
+		}
 		if draft, err = domain.NextDraft(stored, question, take, retakeLimit); err != nil {
 			return err
 		}

@@ -46,6 +46,7 @@ type Repository interface {
 	Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
 	Peek(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
 	FollowUpContext(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, followUpLimit int32) (domain.Delivery, *domain.FollowUpContext, error)
+	SaveFollowUp(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, question domain.AskedQuestion) (domain.Delivery, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error)
@@ -538,11 +539,9 @@ func (s *Service) endAfterAnswerIfTimeUp(ctx context.Context, candidateID, id uu
 	return result.Session, nil
 }
 
-// Deliver prepares the next core question: the question the interviewer asks now, frozen with the
-// session's provider voice so a reconnect repeats the same words. It never charges and never consumes a
-// slot. A completed session is INTERVIEW_COMPLETED and a closed recruitment window
-// APPLICATION_NOT_ELIGIBLE. It never asks a follow-up, so a reconnect during a follow-up goes on with
-// the next core question (team decision 2026-11-03).
+// Deliver restores the open follow-up or prepares the next core question, frozen with the session's
+// provider voice. It never charges or consumes a slot. A completed session is INTERVIEW_COMPLETED and
+// a closed recruitment window APPLICATION_NOT_ELIGIBLE.
 func (s *Service) Deliver(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error) {
 	if role != candidateRole {
 		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")

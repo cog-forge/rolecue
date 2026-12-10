@@ -163,6 +163,13 @@ func (r *fakeRepository) FollowUpContext(_ context.Context, _, _ uuid.UUID, _ st
 	return r.deliverDelivery, r.followUpPending, r.followUpErr
 }
 
+func (r *fakeRepository) SaveFollowUp(_ context.Context, _, _ uuid.UUID, _ string, question domain.AskedQuestion) (domain.Delivery, error) {
+	question.AskedAt = time.Now()
+	d := r.deliverDelivery
+	d.Question = &question
+	return d, nil
+}
+
 func (r *fakeRepository) AppendFollowUp(_ context.Context, candidateID, _ uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error) {
 	r.appendCalls++
 	r.appendCandidate, r.appendedFollowUp, r.appendAnswer, r.appendLimit = candidateID, followUp, answer, followUpLimit

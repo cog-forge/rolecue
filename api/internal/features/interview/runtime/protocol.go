@@ -156,6 +156,7 @@ type SessionSync struct {
 	Position         *int32  `json:"position"`
 	QuestionNumber   *int32  `json:"question_number"`
 	Resumed          bool    `json:"resumed"`
+	RestoredQuestion bool    `json:"restored_question,omitempty"`
 	EvaluationStatus *string `json:"evaluation_status"`
 	ServerTime       string  `json:"server_time"`
 	TimeLimitSeconds *int32  `json:"time_limit_seconds"`

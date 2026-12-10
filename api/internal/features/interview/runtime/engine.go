@@ -183,11 +183,12 @@ type conn struct {
 	stream *sessionStream
 	log    *slog.Logger
 
-	state         State
-	sessionType   domain.Type
-	questionCount int32
-	answered      int32
-	current       *domain.AskedQuestion
+	state            State
+	sessionType      domain.Type
+	questionCount    int32
+	answered         int32
+	current          *domain.AskedQuestion
+	restoredQuestion bool
 	// draft is the unconfirmed spoken answer to current, nil without one.
 	draft *domain.AnswerDraft
 	// voice is the provider voice of the open turn, kept to say it again on repeat.
@@ -361,6 +362,9 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 		return c.fatal(err, replyTo)
 	}
 	c.apply(delivery)
+	if c.engine.greeting && delivery.RestoredQuestion {
+		c.stream.greeted = true
+	}
 	if delivery.Question == nil {
 		c.state = StateTransitioning
 		c.sendSync(replyTo, nil)
@@ -407,7 +411,7 @@ func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
 // nothing is answered or drafted and the Candidate has not yet said they are ready in this stream. The
 // caller holds the turn lock.
 func (c *conn) greeting(d domain.Delivery) (domain.AskedQuestion, bool) {
-	if !c.engine.greeting || c.stream.greeted || d.AnsweredCount != 0 || d.Question == nil || d.Draft != nil {
+	if !c.engine.greeting || c.stream.greeted || d.AnsweredCount != 0 || d.Question == nil || d.Draft != nil || d.RestoredQuestion {
 		return domain.AskedQuestion{}, false
 	}
 	var about domain.GreetingContext
@@ -461,6 +465,7 @@ func (c *conn) apply(d domain.Delivery) {
 	c.timeLimit, c.deadline = d.TimeLimitMinutes, d.Deadline
 	c.voice = d.ProviderVoiceID
 	c.draft = d.Draft
+	c.restoredQuestion = d.RestoredQuestion
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -698,7 +703,6 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 	var session domain.Session
 	var err error
 	if c.current.Kind == domain.TurnFollowUp {
-		// The follow-up exists only in this socket; it is stored with its answer.
 		session, err = c.engine.sessions.AppendFollowUp(work, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current, text)
 	} else {
 		session, err = c.engine.sessions.AppendTurn(work, c.p.CandidateID, c.p.Role, c.p.SessionID, position, text)
@@ -869,6 +873,7 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	}
 	c.setState(StateInterviewerSpeaking, "")
 	c.send(TypeInterviewerTurn, "", turn)
+	c.sendDraft("")
 	return false
 }
 
@@ -1010,7 +1015,7 @@ func (c *conn) sendSync(replyTo string, evaluationStatus *string) {
 	c.send(TypeSessionSync, replyTo, SessionSync{
 		SessionID: c.p.SessionID.String(), SessionType: string(c.sessionType), State: c.state,
 		QuestionCount: c.questionCount, AnsweredCount: c.answered, Position: c.openPosition(),
-		QuestionNumber: c.openQuestionNumber(), Resumed: c.lease.resumed, EvaluationStatus: evaluationStatus,
+		QuestionNumber: c.openQuestionNumber(), Resumed: c.lease.resumed, RestoredQuestion: c.current != nil && c.restoredQuestion, EvaluationStatus: evaluationStatus,
 		ServerTime:       time.Now().UTC().Format(time.RFC3339),
 		TimeLimitSeconds: limitSeconds(c.timeLimit), Deadline: formatDeadline(c.deadline),
 	})

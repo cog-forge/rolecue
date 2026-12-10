@@ -56,7 +56,7 @@ func TestNextDraft(t *testing.T) {
 
 func TestNextDraftRefusesATooLongAppendedAnswer(t *testing.T) {
 	question := AskedQuestion{Position: 1, Kind: TurnCore, Text: "Q1"}
-	stored := &AnswerDraft{Position: 1, Kind: TurnCore, Transcript: strings.Repeat("a", MaxAnswerLength-1), Take: 1}
+	stored := &AnswerDraft{Position: 1, Kind: TurnCore, Question: "Q1", Transcript: strings.Repeat("a", MaxAnswerLength-1), Take: 1}
 	_, err := NextDraft(stored, question, Take{Text: "bb", Append: true, Base: 1}, 2)
 	var appErr *apperror.AppError
 	if !errors.As(err, &appErr) || appErr.Code != apperror.CodeValidation {

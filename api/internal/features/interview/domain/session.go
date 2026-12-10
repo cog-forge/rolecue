@@ -140,9 +140,8 @@ type CreateParams struct {
 	StartKey *string
 }
 
-// CurrentQuestion is the one question the Candidate sees now. The full bank is never returned. Position
-// is its place in the conversation, the number an answer names; QuestionNumber is its core question
-// number. It is always a core question: a follow-up exists only in the live socket that asks it.
+// CurrentQuestion is the core question available to REST clients. Position is its place in the
+// conversation and QuestionNumber is its core question number. The live socket delivers open follow-ups.
 type CurrentQuestion struct {
 	Position       int32  `json:"position"`
 	QuestionNumber int32  `json:"question_number"`

@@ -213,6 +213,13 @@ func (r *Repository) AppendTurn(ctx context.Context, candidateID, id uuid.UUID, 
 		if err != nil || unchanged {
 			return err
 		}
+		open, err := openFollowUp(ctx, q, id, turns)
+		if err != nil {
+			return err
+		}
+		if open != nil {
+			return domain.ErrTurnConflict
+		}
 		question, err := q.GetInterviewQuestion(ctx, GetInterviewQuestionParams{InterviewID: id, Position: slot.QuestionNumber})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.ErrTurnConflict
@@ -229,20 +236,31 @@ func (r *Repository) AppendTurn(ctx context.Context, candidateID, id uuid.UUID, 
 }
 
 // AppendFollowUp stores the answer to a follow-up the live interviewer asked, together with the
-// follow-up's text and the time it was asked. A follow-up is stored only with its answer: one that was
-// asked but never answered (the socket dropped) leaves no trace. The rules are in domain.AcceptFollowUp:
-// the slot must still be open within followUpLimit, so no core question ever gets more follow-ups than
-// the limit, and a retry of a stored answer changes nothing.
+// follow-up's text and the time it was asked. A retry of a stored answer changes nothing.
 func (r *Repository) AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error) {
 	return r.appendAnswer(ctx, candidateID, id, func(q *Queries, turns []domain.Turn, _ int32) error {
-		guideline, err := sessionGuideline(ctx, q, id)
+		unchanged, err := domain.ClassifyTurn(turns, domain.TurnFollowUp, followUp.Position, answer)
+		if err != nil || unchanged {
+			return err
+		}
+		open, err := openFollowUp(ctx, q, id, turns)
 		if err != nil {
 			return err
 		}
-		// The same limit FollowUpContext applied: a follow-up asked under the session's guideline is stored under it.
-		_, unchanged, err := domain.AcceptFollowUp(turns, guideline.EffectiveFollowUpLimit(followUpLimit), followUp.Position, answer)
-		if err != nil || unchanged {
-			return err
+		if open != nil {
+			if open.Position != followUp.Position || open.QuestionNumber != followUp.QuestionNumber || open.Text != followUp.Text {
+				return domain.ErrTurnConflict
+			}
+			followUp = *open
+		} else {
+			// Accept an in-flight follow-up from before KAN-409 with the previous slot rules.
+			guideline, err := sessionGuideline(ctx, q, id)
+			if err != nil {
+				return err
+			}
+			if _, _, err := domain.AcceptFollowUp(turns, guideline.EffectiveFollowUpLimit(followUpLimit), followUp.Position, answer); err != nil {
+				return err
+			}
 		}
 		return insertTurn(ctx, q, InsertInterviewTurnParams{
 			InterviewID: id, Position: followUp.Position, Kind: string(domain.TurnFollowUp), Question: followUp.Text, Answer: &answer,
@@ -288,18 +306,19 @@ func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParam
 	if err := q.DeleteAnswerDraft(ctx, params.InterviewID); err != nil {
 		return internal(err)
 	}
+	if params.Kind == string(domain.TurnFollowUp) {
+		if err := q.ClearOpenFollowUp(ctx, params.InterviewID); err != nil {
+			return internal(err)
+		}
+	}
 	if err := q.InsertInterviewTurn(ctx, params); err != nil {
 		return internal(err)
 	}
 	return nil
 }
 
-// Deliver prepares the next core question under the session lock: it refuses a completed session and a
-// recruitment session whose window closed (the same rules as AppendTurn), then freezes the text and the
-// time of the next core question and the session's provider voice. A repeat for the same question
-// returns what was frozen the first time. When every core question is answered it freezes nothing and
-// returns no question. It never asks a follow-up: follow-ups are decided only after a new answer
-// (FollowUpContext).
+// Deliver restores an open follow-up or freezes the next core question under the session lock.
+// A repeat delivery returns the wording frozen the first time.
 func (r *Repository) Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {
 	return r.deliver(ctx, candidateID, id, defaultProviderVoiceID, true)
 }
@@ -319,13 +338,24 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 		if err != nil {
 			return err
 		}
-		delivery.Draft = draft
-		// A follow-up with a draft is asked again: the next core question waits until it is answered.
+		open, err := openFollowUp(ctx, q, id, turns)
+		if err != nil {
+			return err
+		}
+		if open != nil {
+			delivery.Question, delivery.RestoredQuestion = open, true
+			if draft != nil && draft.For(*open) {
+				delivery.Draft = draft
+			}
+			return nil
+		}
+		// Existing sessions may have a follow-up stored only in a KAN-389 draft.
 		if draft != nil && draft.Kind == domain.TurnFollowUp {
 			delivery.Question = &domain.AskedQuestion{
 				Position: draft.Position, QuestionNumber: domain.AnsweredCore(turns), Kind: domain.TurnFollowUp,
 				Text: draft.Question, AskedAt: draft.AskedAt,
 			}
+			delivery.Draft, delivery.RestoredQuestion = draft, true
 			return nil
 		}
 		slot, ok := domain.NextCore(turns, questionCount)
@@ -339,6 +369,11 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 			}
 			delivery.Question = &domain.AskedQuestion{
 				Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: question.Content,
+				AskedAt: question.AskedAt.Time,
+			}
+			delivery.RestoredQuestion = question.AskedAt.Valid
+			if draft != nil && draft.For(*delivery.Question) {
+				delivery.Draft = draft
 			}
 			return nil
 		}
@@ -349,6 +384,10 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 		delivery.Question = &domain.AskedQuestion{
 			Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore,
 			Text: asked.SpokenText, AskedAt: asked.AskedAt.Time,
+		}
+		delivery.RestoredQuestion = asked.PreviouslyDelivered
+		if draft != nil && draft.For(*delivery.Question) {
+			delivery.Draft = draft
 		}
 		if delivery.Deadline == nil {
 			// The first delivered question starts the clock of a session with a time limit.
@@ -537,6 +576,9 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 				}
 			}
 			if err := q.DeleteAnswerDraft(ctx, params.ID); err != nil {
+				return internal(err)
+			}
+			if err := q.ClearOpenFollowUp(ctx, params.ID); err != nil {
 				return internal(err)
 			}
 			reason := string(domain.ReasonFor(params.Cause, domain.AnsweredCore(turns), questionCount))
