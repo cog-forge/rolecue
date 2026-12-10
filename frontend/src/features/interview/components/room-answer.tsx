@@ -145,16 +145,22 @@ function AnswerTurn({
   // How the next recording applies to the draft, and how long it may run.
   const mode = useRef<AnswerMode>("replace");
   const [limitMs, setLimitMs] = useState(MAX_ANSWER_DURATION_MS);
+  // A finished recording is being read: it is not sent yet, but the draft on screen is already old.
+  const [preparing, setPreparing] = useState(false);
   const { snapshot: recorded, recorder } = useAnswerRecorder((recording) => {
-    void encodeAnswerAudio(recording.blob, recording.mimeType).then(
-      (answer) => {
-        if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
-        else if (session.submitAudio(answer, mode.current))
-          setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
-        // The question moved on or an earlier answer is still pending: say so, never drop it silently.
-        else setNotice("rejected");
-      },
-    );
+    setPreparing(true);
+    void encodeAnswerAudio(recording.blob, recording.mimeType)
+      .then(
+        (answer) => {
+          if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
+          else if (session.submitAudio(answer, mode.current))
+            setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
+          // The question moved on or an earlier answer is still pending: say so, never drop it silently.
+          else setNotice("rejected");
+        },
+        () => setNotice("audio"),
+      )
+      .finally(() => setPreparing(false));
   });
   const mic = microphone.snapshot;
   const listening = view.phase === "LISTENING";
@@ -162,7 +168,9 @@ function AnswerTurn({
   const answerable =
     (listening || view.phase === "RECONNECTING") &&
     !view.sending &&
-    !view.canResend;
+    !view.canResend &&
+    !preparing &&
+    view.leaving !== "submitting";
   const recording = recorded.status !== "idle";
   const micReady = mic.readiness === "ready" && mic.stream !== null;
   const ended =
@@ -214,12 +222,13 @@ function AnswerTurn({
     if (ended) recorder.cancel();
   }, [ended, recorder]);
 
-  // The time is up with a draft open: confirm it, once per take. A recording in progress finishes first
-  // and the server stores it.
+  // The time is up with a draft open: confirm it, once per take. A recording in progress is sent first
+  // and the server stores it; a Leave in flight may still fail, so it is waited for.
   const autoConfirmed = useRef<number | null>(null);
   useEffect(() => {
     if (!draft || !listening || recording || view.sending || view.canResend)
       return;
+    if (preparing || view.leaving === "submitting") return;
     if (view.deadlineAt === null || autoConfirmed.current === draft.take)
       return;
     const timer = setTimeout(
@@ -237,6 +246,8 @@ function AnswerTurn({
     view.sending,
     view.canResend,
     view.deadlineAt,
+    view.leaving,
+    preparing,
     session,
   ]);
 

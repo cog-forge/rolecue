@@ -862,3 +862,77 @@ it("does not confirm over a recording that is running at the deadline", async ()
   await act(() => new Promise((resolve) => setTimeout(resolve, 1800)));
   expect(sent(socket, "answer.confirm")).toHaveLength(0);
 });
+
+/** Holds `Blob.arrayBuffer` so a finished recording stays unsent until the test says so. */
+function holdAudioReading() {
+  let release: (failure?: Error) => void = () => {};
+  const gate = new Promise<void>((resolve, reject) => {
+    release = (failure) => (failure ? reject(failure) : resolve());
+  });
+  const read = Blob.prototype.arrayBuffer;
+  const spy = vi
+    .spyOn(Blob.prototype, "arrayBuffer")
+    .mockImplementation(async function (this: Blob) {
+      await gate;
+      return read.call(this);
+    });
+  return { release: (failure?: Error) => release(failure), spy };
+}
+const pass = (ms: number) =>
+  act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+const deadlineSoon = () => {
+  const now = new Date();
+  return {
+    server_time: now.toISOString(),
+    deadline: new Date(now.getTime() + 1500).toISOString(),
+    time_limit_seconds: 60,
+  };
+};
+
+it("does not confirm the old draft while the new recording is being prepared", async () => {
+  const { socket } = await reviewing(deadlineSoon());
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  const audio = holdAudioReading();
+  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  await pass(1800);
+  expect(sent(socket, "answer.confirm")).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Confirm answer" })).toBeDisabled();
+
+  await act(async () => audio.release());
+  await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(2));
+  expect(sent(socket, "answer.confirm")).toHaveLength(0);
+  audio.spy.mockRestore();
+});
+
+it("says so and unlocks the draft when a recording cannot be read", async () => {
+  await reviewing();
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  const audio = holdAudioReading();
+  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  await act(async () => audio.release(new Error("unreadable")));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Confirm answer" })).toBeEnabled();
+  audio.spy.mockRestore();
+});
+
+it("keeps the draft locked while leaving and stores it if leaving fails after the deadline", async () => {
+  let fail: (reason: Error) => void = () => {};
+  mocks.post.mockReturnValue(
+    new Promise((_, reject) => {
+      fail = reject;
+    }),
+  );
+  const { socket } = await reviewing(deadlineSoon());
+  fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Leave and submit" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Confirm answer", hidden: true }),
+  ).toBeDisabled();
+  await pass(1800);
+  expect(sent(socket, "answer.confirm")).toHaveLength(0);
+
+  await act(async () => fail(new Error("offline")));
+  await waitFor(() => expect(sent(socket, "answer.confirm")).toHaveLength(1));
+});

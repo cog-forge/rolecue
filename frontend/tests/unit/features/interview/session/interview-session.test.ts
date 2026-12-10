@@ -941,6 +941,15 @@ describe("answer drafts", () => {
     expect(sentOf(t.transport.sent, "answer.confirm")).toHaveLength(2);
   });
 
+  it("keeps the draft when leaving fails and drops it once the session ended", async () => {
+    reviewing();
+    t.endSession.mockRejectedValueOnce(new Error("offline"));
+    await expect(t.session.leave()).resolves.toBe(false);
+    expect(t.view().draft?.take).toBe(1);
+    await expect(t.session.leave()).resolves.toBe(true);
+    expect(t.view().draft).toBeNull();
+  });
+
   it("has nothing to confirm without a draft", () => {
     t.toListening();
     expect(t.session.confirmDraft()).toBe(false);

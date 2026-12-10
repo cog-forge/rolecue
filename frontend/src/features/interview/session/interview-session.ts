@@ -512,9 +512,9 @@ export function createInterviewSession({
       unconfirmed = false;
       playback.stop();
       cancelRepeat();
+      // The draft stays: the server drops it only if the session really ends.
       publish({
         leaving: "submitting",
-        draft: null,
         sending: false,
         canResend: false,
         issue: null,
@@ -540,6 +540,7 @@ export function createInterviewSession({
       if (!unsubscribe) return false;
       publish({
         leaving: "idle",
+        draft: null,
         phase: "COMPLETED",
         end: { reason: "completed" },
         evaluationStatus: ended.evaluation_status,
