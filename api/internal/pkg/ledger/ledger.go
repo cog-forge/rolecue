@@ -100,6 +100,80 @@ func CreditForOrder(ctx context.Context, db DBTX, userID uuid.UUID, amount int32
 	return nil
 }
 
+// AdminAdjustResult summarizes an audited Admin coin adjustment applied inside the caller's transaction.
+type AdminAdjustResult struct {
+	TransactionID uuid.UUID
+	BalanceBefore int32
+	BalanceAfter  int32
+}
+
+// AdminAdjust applies a signed coin adjustment (delta > 0 credits, delta < 0 debits) to userID's wallet,
+// writing one keyed COIN row (`adj1:<key>`) in public.transactions. Callers must hold the account advisory lock
+// and check idempotency before calling.
+func AdminAdjust(ctx context.Context, db DBTX, userID uuid.UUID, delta int32, description, key string) (AdminAdjustResult, error) {
+	if delta == 0 {
+		return AdminAdjustResult{}, apperror.New(apperror.CodeValidation, "coin adjustment delta must be non-zero")
+	}
+	if delta > 0 {
+		if err := ensureWallet(ctx, db, userID); err != nil {
+			return AdminAdjustResult{}, err
+		}
+	}
+	walletID, balance, found, err := lockWallet(ctx, db, userID)
+	if err != nil {
+		return AdminAdjustResult{}, err
+	}
+	if delta < 0 {
+		need := -delta
+		if !found || balance < need {
+			return AdminAdjustResult{}, insufficientBalance()
+		}
+		nextBalance := balance - need
+		if err := setBalance(ctx, db, walletID, nextBalance); err != nil {
+			return AdminAdjustResult{}, err
+		}
+		txRow, err := queries(db).InsertKeyedCoinTransactionReturning(ctx, repository.InsertKeyedCoinTransactionReturningParams{
+			FromParty:      userID.String(),
+			ToParty:        Counterparty,
+			Amount:         need,
+			Currency:       Currency,
+			Description:    textPtr(description),
+			IdempotencyKey: textPtr(key),
+		})
+		if err != nil {
+			return AdminAdjustResult{}, persistence(err)
+		}
+		logger.FromContext(ctx).Info("admin wallet debit applied in transaction", logger.Op("wallet.admin_adjust"),
+			zap.String("user_id", userID.String()), zap.Int32("delta", delta), zap.Int32("balance_after", nextBalance),
+			zap.String("currency", Currency))
+		return AdminAdjustResult{TransactionID: txRow.ID, BalanceBefore: balance, BalanceAfter: nextBalance}, nil
+	}
+
+	if !found {
+		return AdminAdjustResult{}, persistence(pgx.ErrNoRows)
+	}
+	if int64(balance)+int64(delta) > math.MaxInt32 {
+		return AdminAdjustResult{}, apperror.New(apperror.CodeInternal, "wallet balance would exceed the maximum")
+	}
+	nextBalance := balance + delta
+	if err := setBalance(ctx, db, walletID, nextBalance); err != nil {
+		return AdminAdjustResult{}, err
+	}
+	txRow, err := queries(db).InsertKeyedCoinTransactionReturning(ctx, repository.InsertKeyedCoinTransactionReturningParams{
+		FromParty:      Counterparty,
+		ToParty:        userID.String(),
+		Amount:         delta,
+		Currency:       Currency,
+		Description:    textPtr(description),
+		IdempotencyKey: textPtr(key),
+	})
+	if err != nil {
+		return AdminAdjustResult{}, persistence(err)
+	}
+	logCredit(ctx, "wallet.admin_adjust", userID, delta, nextBalance, "admin_adjustment")
+	return AdminAdjustResult{TransactionID: txRow.ID, BalanceBefore: balance, BalanceAfter: nextBalance}, nil
+}
+
 // logCredit records a coin credit. The write belongs to the caller's transaction, so the line is
 // final only once that transaction commits.
 func logCredit(ctx context.Context, op string, userID uuid.UUID, amount, balanceAfter int32, reason string) {

@@ -19,6 +19,8 @@ import (
 type ModerationService interface {
 	List(ctx context.Context, role string, filter domain.ListFilter) ([]domain.PostingSummary, int64, error)
 	Get(ctx context.Context, role string, id uuid.UUID) (domain.ReviewPosting, error)
+	ReviewWithAI(ctx context.Context, role string, id uuid.UUID) (domain.AIReviewSummary, error)
+	CommentQuestion(ctx context.Context, adminID uuid.UUID, role string, postingID, questionID uuid.UUID, comment string) (domain.QuestionCommentResult, error)
 	Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.ReviewPosting, error)
 	Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string) (domain.ReviewPosting, error)
 }
@@ -32,6 +34,10 @@ func NewModerationHandler(service ModerationService) *ModerationHandler {
 // The name matches the reject_reason field returned in the posting.
 type RejectPostingRequest struct {
 	RejectReason *string `json:"reject_reason" binding:"required"`
+}
+
+type QuestionCommentRequest struct {
+	Comment *string `json:"comment"`
 }
 
 func moderationUser(c *gin.Context) (uuid.UUID, string, bool) {
@@ -202,6 +208,53 @@ func (h *ModerationHandler) Get(c *gin.Context) {
 		return
 	}
 	result, err := h.service.Get(c.Request.Context(), role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+func (h *ModerationHandler) ReviewWithAI(c *gin.Context) {
+	_, role, ok := moderationUser(c)
+	if !ok {
+		return
+	}
+	id, ok := moderationID(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.ReviewWithAI(c.Request.Context(), role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+func (h *ModerationHandler) CommentQuestion(c *gin.Context) {
+	adminID, role, ok := moderationUser(c)
+	if !ok {
+		return
+	}
+	postingID, ok := moderationID(c)
+	if !ok {
+		return
+	}
+	questionID, err := uuid.Parse(c.Param("questionId"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid question ID"))
+		return
+	}
+	var req QuestionCommentRequest
+	if !moderationJSON(c, &req) {
+		return
+	}
+	comment := ""
+	if req.Comment != nil {
+		comment = *req.Comment
+	}
+	result, err := h.service.CommentQuestion(c.Request.Context(), adminID, role, postingID, questionID, comment)
 	if err != nil {
 		response.Error(c, err)
 		return

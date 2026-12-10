@@ -58,6 +58,8 @@ type Router struct {
 	accountHandler *accounthandler.Handler
 	// aiCostHandler is set with WithAICostHandler. Without it the Admin AI cost routes are not registered.
 	aiCostHandler *handler.AdminAICostHandler
+	// reusableBankHandler is set with WithReusableBankHandler (WS-1A). Without it /recruiter/question-bank routes are not registered.
+	reusableBankHandler *handler.ReusableBankHandler
 }
 
 // WithAICostHandler adds the Admin AI cost routes (KAN-396).
@@ -117,6 +119,12 @@ func (r *Router) WithRecruiterOverviewHandler(h *handler.RecruiterOverviewHandle
 
 func (r *Router) WithAccountHandler(h *accounthandler.Handler) *Router {
 	r.accountHandler = h
+	return r
+}
+
+// WithReusableBankHandler adds the Recruiter private reusable Question Bank routes (WS-1A).
+func (r *Router) WithReusableBankHandler(h *handler.ReusableBankHandler) *Router {
+	r.reusableBankHandler = h
 	return r
 }
 
@@ -308,7 +316,8 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/:id/resubmit", r.jobPostingHandler.Resubmit)
 	jobPostings.GET("/:id/document", r.jobPostingHandler.Document)
 	jobPostings.GET("/:id/questions", r.questionBankHandler.List)
-	jobPostings.POST("/:id/questions/generate", with(limits.llm, r.questionBankHandler.Generate)...)
+	jobPostings.POST("/:id/questions/generate", with(limits.llmRateOnly, r.questionBankHandler.Generate)...)
+	jobPostings.POST("/:id/questions/import", with(limits.expensive, r.questionBankHandler.Import)...)
 	jobPostings.POST("/:id/questions/apply-rubric", r.questionBankHandler.ApplyRubric)
 	jobPostings.POST("/:id/questions", r.questionBankHandler.Add)
 	jobPostings.PATCH("/:id/questions/:questionId", r.questionBankHandler.Update)
@@ -349,6 +358,18 @@ func (r *Router) Setup() *gin.Engine {
 	recruiter.GET("/applications/pending-count", r.applicationHandler.CountPendingOwn)
 	if r.recruiterOverviewHandler != nil {
 		recruiter.GET("/overview", r.recruiterOverviewHandler.Get)
+	}
+	if r.reusableBankHandler != nil {
+		recruiter.GET("/question-bank", r.reusableBankHandler.List)
+		recruiter.GET("/question-bank/tags", r.reusableBankHandler.ListTags)
+		recruiter.GET("/question-bank/topics", r.reusableBankHandler.ListTopics)
+		recruiter.POST("/question-bank/topics", r.reusableBankHandler.CreateTopic)
+		recruiter.POST("/question-bank", r.reusableBankHandler.Create)
+		recruiter.PATCH("/question-bank/:id", r.reusableBankHandler.Update)
+		recruiter.DELETE("/question-bank/:id", r.reusableBankHandler.Delete)
+		recruiter.POST("/question-bank/bulk-save/preview", with(limits.expensive, r.reusableBankHandler.BulkSavePreview)...)
+		recruiter.POST("/question-bank/bulk-save/classify", with(limits.expensive, r.reusableBankHandler.BulkSaveClassify)...)
+		recruiter.POST("/question-bank/bulk-save/confirm", with(limits.expensive, r.reusableBankHandler.BulkSaveConfirm)...)
 	}
 
 	// Scoring rubrics (KAN-326). Admins manage the system rubrics and Recruiters their own; the service applies
@@ -411,11 +432,27 @@ func (r *Router) Setup() *gin.Engine {
 	admin.GET("/users/:id", r.accountsHandler.Get)
 	admin.POST("/users/:id/lock", r.accountsHandler.Lock)
 	admin.POST("/users/:id/unlock", r.accountsHandler.Unlock)
+	admin.POST("/users/:id/wallet/adjust", with(limits.expensive, r.accountsHandler.AdjustWallet)...)
+	admin.PATCH("/users/:id/config", r.accountsHandler.UpdateConfig)
+	admin.GET("/users/:id/audit-logs", r.accountsHandler.ListAuditLogs)
 	admin.GET("/job-postings", r.moderationHandler.List)
 	admin.GET("/job-postings/:id", r.moderationHandler.Get)
+	admin.POST("/job-postings/:id/ai-review", r.moderationHandler.ReviewWithAI)
+	admin.PATCH("/job-postings/:id/questions/:questionId/comment", r.moderationHandler.CommentQuestion)
 	admin.POST("/job-postings/:id/approve", r.moderationHandler.Approve)
 	admin.POST("/job-postings/:id/reject", r.moderationHandler.Reject)
 	admin.GET("/overview", r.adminOverviewHandler.Get)
+	if r.reusableBankHandler != nil {
+		admin.GET("/question-topics", r.reusableBankHandler.AdminListTopics)
+		admin.POST("/question-topics", r.reusableBankHandler.AdminCreateTopic)
+		admin.PATCH("/question-topics/:id", r.reusableBankHandler.AdminUpdateTopic)
+		admin.DELETE("/question-topics/:id", r.reusableBankHandler.AdminDeleteTopic)
+		admin.GET("/classification-frameworks", r.reusableBankHandler.AdminListFrameworks)
+		admin.POST("/classification-frameworks", r.reusableBankHandler.AdminCreateFramework)
+		admin.PATCH("/classification-frameworks/:id", r.reusableBankHandler.AdminUpdateFramework)
+		admin.POST("/classification-frameworks/:id/set-default", r.reusableBankHandler.AdminSetDefaultFramework)
+		admin.DELETE("/classification-frameworks/:id", r.reusableBankHandler.AdminDeleteFramework)
+	}
 	if r.marketplaceHandler != nil {
 		admin.GET("/marketplace/listings", r.marketplaceHandler.AdminList)
 		admin.GET("/marketplace/listings/:id", r.marketplaceHandler.AdminGet)

@@ -2,8 +2,9 @@
   "moderation": {
     "status": {
       "pending": "Chờ duyệt",
+      "resubmitted": "Gửi duyệt lại",
       "open": "Đã duyệt",
-      "intake_closed": "Đã ngừng nhận đơn",
+      "intake_closed": "Ngừng nhận hồ sơ",
       "closed": "Đã đóng",
       "rejected": "Đã từ chối"
     },
@@ -73,6 +74,12 @@
         "title": "Không thể tải tin tuyển dụng này"
       },
       "preparing": "Nhà tuyển dụng vẫn đang chuẩn bị",
+      "resubmission": {
+        "title": "Đã chỉnh sửa & gửi duyệt lại",
+        "attempt": "Lần gửi #{count}",
+        "previousReason": "Lý do từ chối lần trước",
+        "hint": "Kiểm tra xem nhà tuyển dụng đã khắc phục vấn đề bên dưới trước khi duyệt."
+      },
       "conflict": "Hiện chưa thể quyết định tin tuyển dụng này. Chúng tôi đã làm mới tin giúp bạn.",
       "saveFailed": "Không thể lưu quyết định của bạn. Vui lòng thử lại.",
       "toast": {
@@ -126,6 +133,53 @@
         "evaluationUnavailable": "Chưa có thông tin đánh giá.",
         "weightPercent": "{value}%",
         "weightPlain": "Trọng số {value}"
+      },
+      "questions": {
+        "title": "Câu hỏi phỏng vấn",
+        "description": "Xem trước toàn bộ câu hỏi phỏng vấn và đáp án tham khảo của nhà tuyển dụng trước khi duyệt.",
+        "empty": "Tin tuyển dụng này chưa có câu hỏi phỏng vấn nào.",
+        "ready": "Sẵn sàng",
+        "incomplete": "Chưa đủ cấu hình chấm",
+        "referenceAnswer": "Đáp án tham khảo",
+        "noAnswer": "Chưa có đáp án tham khảo.",
+        "pagination": "Hiển thị {from}–{to} trên {total}",
+        "previous": "Trước",
+        "next": "Sau",
+        "commentedCount": "{count} câu có ghi chú",
+        "addComment": "Nhận xét",
+        "editComment": "Sửa nhận xét",
+        "commentLabel": "Nhận xét của quản trị viên",
+        "commentPlaceholder": "Nhập góp ý cụ thể cho nhà tuyển dụng về câu hỏi này…",
+        "saveComment": "Lưu nhận xét",
+        "clearComment": "Xóa",
+        "commentSaved": "Đã lưu nhận xét",
+        "commentRemoved": "Đã xóa nhận xét",
+        "commentFailed": "Không thể lưu nhận xét. Vui lòng thử lại."
+      },
+      "aiReview": {
+        "title": "Trợ lý AI kiểm duyệt",
+        "description": "Tạo bản tóm tắt đánh giá độ nhất quán giữa JD và câu hỏi, độ chính xác chuyên môn và sự phù hợp với cấp bậc.",
+        "run": "Chạy đánh giá AI",
+        "rerun": "Đánh giá lại",
+        "running": "Đang phân tích tin tuyển dụng & câu hỏi…",
+        "failed": "Chưa thể tạo đánh giá AI lúc này. Vui lòng thử lại.",
+        "recommendations": {
+          "approve_recommended": "Đủ điều kiện duyệt",
+          "needs_review": "Cần xem kỹ thêm",
+          "reject_recommended": "Nên yêu cầu chỉnh sửa"
+        },
+        "dimensions": {
+          "consistency": "Nhất quán JD & Câu hỏi",
+          "correctness": "Độ chính xác & Chất lượng",
+          "level_alignment": "Phù hợp cấp bậc"
+        },
+        "statuses": {
+          "pass": "Đạt",
+          "warn": "Lưu ý",
+          "fail": "Có vấn đề"
+        },
+        "strengths": "Điểm mạnh",
+        "concerns": "Điểm cần lưu ý"
       }
     },
     "dialog": {
@@ -1125,13 +1179,19 @@
       "lifecycle": {
         "title": "Vòng đời phiên",
         "description": "Thời gian chờ khi buổi phỏng vấn không hoạt động hoặc thiếu bản ghi."
+      },
+      "quotas": {
+        "title": "Hạn mức & giới hạn",
+        "description": "Hạn mức mặc định toàn hệ thống cho mọi người dùng. Cấu hình riêng của từng tài khoản trong mục Người dùng sẽ ghi đè giá trị mặc định này."
       }
     },
     "units": {
       "coins": "coin",
       "count": "câu hỏi",
       "minutes": "phút",
-      "followUps": "câu đào sâu"
+      "followUps": "câu đào sâu",
+      "postings": "tin tuyển dụng",
+      "actions": "lượt/ngày"
     },
     "fields": {
       "practice_price_coins": {
@@ -1181,6 +1241,19 @@
       "stale_recording_grace_minutes": {
         "label": "Chờ tải bản ghi lên trong",
         "help": "Sau khi buổi phỏng vấn tuyển dụng kết thúc, bản ghi được phép thiếu trong khoảng này trước khi bị đánh dấu thất bại."
+      },
+      "reusable_question_bank_limit": {
+        "label": "Sức chứa Ngân hàng câu hỏi mặc định",
+        "help": "Số lượng câu hỏi đang hoạt động tối đa mặc định trong Ngân hàng câu hỏi riêng của mỗi Nhà tuyển dụng (áp dụng khi tài khoản không có hạn mức riêng).",
+        "warning": "Giảm hạn mức này không xóa câu hỏi đã có; Nhà tuyển dụng đang vượt ngưỡng sẽ không thể thêm/khôi phục câu mới cho đến khi giảm bớt hoặc được cấp hạn mức riêng."
+      },
+      "max_active_job_postings": {
+        "label": "Số tin tuyển dụng hoạt động tối đa mặc định",
+        "help": "Số tin tuyển dụng chưa đóng tối đa mặc định mà mỗi Nhà tuyển dụng có thể quản lý cùng lúc (trừ khi được cấu hình riêng)."
+      },
+      "daily_ai_actions_limit": {
+        "label": "Giới hạn thao tác AI mỗi ngày mặc định",
+        "help": "Hạn mức lượt tạo/phân loại AI mặc định mỗi ngày cho từng người dùng (trừ khi được cấu hình riêng)."
       }
     },
     "field": {

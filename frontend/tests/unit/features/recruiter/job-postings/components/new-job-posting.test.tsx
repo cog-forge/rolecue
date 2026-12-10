@@ -263,7 +263,7 @@ describe("NewJobPosting", () => {
       });
 
       fireEvent.click(
-        screen.getByRole("button", { name: "Confirm & generate questions" }),
+        screen.getByRole("button", { name: "Save & Set Up Questions" }),
       );
       expect(
         await screen.findByText(
@@ -278,7 +278,7 @@ describe("NewJobPosting", () => {
         }),
       );
       fireEvent.click(
-        screen.getByRole("button", { name: "Confirm & generate questions" }),
+        screen.getByRole("button", { name: "Save & Set Up Questions" }),
       );
       await waitFor(() =>
         expect(mocks.post).toHaveBeenCalledWith("/job-postings", {
@@ -294,6 +294,7 @@ describe("NewJobPosting", () => {
           salary_min: null,
           salary_max: null,
           interview_duration: 45,
+          target_question_count: 20,
           required_avatar_id: avatarId,
           required_voice_id: voiceId,
         }),
@@ -303,7 +304,7 @@ describe("NewJobPosting", () => {
           `/recruiter/job-postings/${postingId}/questions`,
         ),
       );
-      expect(mocks.post).toHaveBeenCalledWith(
+      expect(mocks.post).not.toHaveBeenCalledWith(
         `/job-postings/${postingId}/questions/generate`,
       );
       expect(mocks.post).not.toHaveBeenCalledWith(
@@ -409,7 +410,7 @@ describe("NewJobPosting", () => {
   it("shows field errors before calling the API", async () => {
     mount();
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      screen.getByRole("button", { name: "Save & Set Up Questions" }),
     );
     expect(
       await screen.findByText("Upload the job description as a PDF."),
@@ -458,12 +459,12 @@ describe("NewJobPosting", () => {
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
     const submit = screen.getByRole("button", {
-      name: "Confirm & generate questions",
+      name: "Save & Set Up Questions",
     });
     fireEvent.click(submit);
     fireEvent.click(submit);
     expect(
-      await screen.findByRole("button", { name: "Generating questions…" }),
+      await screen.findByRole("button", { name: "Saving…" }),
     ).toBeDisabled();
     reject(
       failure(
@@ -545,7 +546,7 @@ describe("NewJobPosting", () => {
       await waitFor(() => expect(confirm()).not.toBeChecked());
 
       fireEvent.click(
-        screen.getByRole("button", { name: "Confirm & generate questions" }),
+        screen.getByRole("button", { name: "Save & Set Up Questions" }),
       );
       expect(
         await screen.findByText(
@@ -589,116 +590,6 @@ describe("NewJobPosting", () => {
   });
 });
 
-it(
-  "retries failed generation on the saved posting without creating or submitting again",
-  async () => {
-    let attempts = 0;
-    mocks.post.mockImplementation((path: string) => {
-      if (path === "/job-postings/documents") return Promise.resolve(uploaded);
-      if (path === "/job-postings/extract")
-        return Promise.resolve(
-          envelope({
-            title: "Backend Engineer",
-            seniority_level: "senior",
-            requirements: created.requirements,
-          }),
-        );
-      if (path === "/job-postings")
-        return Promise.resolve(
-          envelope({ ...created, review_submitted: false }),
-        );
-      if (path === `/job-postings/${postingId}/questions/generate`) {
-        attempts++;
-        return attempts === 1
-          ? Promise.reject(
-              failure(502, "QUESTION_GENERATION_FAILED", "LLM unavailable"),
-            )
-          : Promise.resolve(envelope(generated));
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    });
-    mount();
-    await fillAndExtract();
-    await choose("Interviewer model (required)", "Linh");
-    await choose("Interviewer voice (required)", "Ava");
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn't generate questions. Try again.",
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry generating questions" }),
-    );
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith(
-        `/recruiter/job-postings/${postingId}/questions`,
-      ),
-    );
-    expect(
-      mocks.post.mock.calls.filter(([path]) => path === "/job-postings"),
-    ).toHaveLength(1);
-    expect(
-      mocks.post.mock.calls.filter(
-        ([path]) => path === `/job-postings/${postingId}/questions/generate`,
-      ),
-    ).toHaveLength(2);
-    expect(
-      mocks.post.mock.calls.some(([path]) => String(path).endsWith("/submit")),
-    ).toBe(false);
-  },
-  LONG_FLOW_MS,
-);
-
-it(
-  "returns to the saved posting when it was locked meanwhile",
-  async () => {
-    mocks.post.mockImplementation((path: string) => {
-      if (path === "/job-postings/documents") return Promise.resolve(uploaded);
-      if (path === "/job-postings/extract")
-        return Promise.resolve(
-          envelope({
-            title: "Backend Engineer",
-            seniority_level: "senior",
-            requirements: created.requirements,
-          }),
-        );
-      if (path === "/job-postings") return Promise.resolve(envelope(created));
-      return Promise.reject(
-        failure(
-          409,
-          "QUESTION_BANK_LOCKED",
-          "the question bank can only be changed while the job posting is pending or rejected",
-        ),
-      );
-    });
-    mount();
-    await fillAndExtract();
-    await choose("Interviewer model (required)", "Linh");
-    await choose("Interviewer voice (required)", "Ava");
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
-    );
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith(
-        `/recruiter/job-postings/${postingId}`,
-      ),
-    );
-    expect(
-      mocks.post.mock.calls.filter(
-        ([path]) => path === `/job-postings/${postingId}/questions/generate`,
-      ),
-    ).toHaveLength(1);
-  },
-  LONG_FLOW_MS,
-);
-
 describe("NewJobPosting input checks", () => {
   // Uploads, extracts "Go", picks the interviewer and ticks the confirmation, so only the click is left.
   async function readyToSave(onCreate: () => Promise<unknown>) {
@@ -734,7 +625,7 @@ describe("NewJobPosting input checks", () => {
   }
   const save = () =>
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      screen.getByRole("button", { name: "Save & Set Up Questions" }),
     );
   const created_ = (path: string) =>
     mocks.post.mock.calls.filter(([called]) => called === path);

@@ -51,6 +51,10 @@ func (f *fakeRepository) Get(_ context.Context, _ uuid.UUID) (domain.ReviewPosti
 	return *f.posting, nil
 }
 
+func (f *fakeRepository) SetQuestionComment(_ context.Context, _, _ uuid.UUID, _ *string) error {
+	return nil
+}
+
 func (f *fakeRepository) Decide(_ context.Context, _ uuid.UUID, status domain.PostingStatus, reason *string) error {
 	f.decideCalls++
 	if f.decideErr != nil {

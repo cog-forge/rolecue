@@ -21,6 +21,22 @@ func (r *accountRepository) Get(context.Context, uuid.UUID) (domain.Account, err
 func (r *accountRepository) WithAccountLock(_ context.Context, _ uuid.UUID, fn func(domain.Account) error) error {
 	return fn(r.account)
 }
+func (r *accountRepository) AdjustWallet(_ context.Context, _, _ uuid.UUID, req domain.WalletAdjustRequest) (domain.WalletAdjustResult, error) {
+	r.account.CoinBalance += req.Delta
+	return domain.WalletAdjustResult{User: r.account, TransactionID: uuid.New(), Delta: req.Delta}, nil
+}
+func (r *accountRepository) UpdateUserConfig(_ context.Context, _, _ uuid.UUID, req domain.UserConfigRequest) (domain.Account, error) {
+	r.account.QuestionBankCustomLimit = req.QuestionBankLimit
+	if req.QuestionBankLimit != nil {
+		r.account.QuestionBankLimit = *req.QuestionBankLimit
+	} else {
+		r.account.QuestionBankLimit = 100
+	}
+	return r.account, nil
+}
+func (r *accountRepository) ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error) {
+	return []domain.AuditLogEntry{}, nil
+}
 
 type authAdmin struct {
 	repo  *accountRepository
@@ -132,4 +148,91 @@ func TestNFR6_AccountLockNoticeFailure(t *testing.T) {
 	t.Run("lock_remains_effective", TestPolicyAndMailFailure)
 	t.Run("auth_response_keeps_failed_status", TestBetterAuthPluginInvocation)
 	t.Logf("N-6: 1 account-lock email fault checked for an effective lock and notification.status=failed")
+}
+
+func TestAdjustWalletValidationAndSuccess(t *testing.T) {
+	svc, repo, _, _ := fixture()
+	adminID := uuid.New()
+	repo.account.Role = "recruiter"
+	repo.account.CoinBalance = 500
+
+	// Self-adjustment is forbidden
+	if _, err := svc.AdjustWallet(context.Background(), repo.account.ID, repo.account.ID, domain.WalletAdjustRequest{
+		Delta:          100,
+		Reason:         "Self grant attempt",
+		IdempotencyKey: "11111111-1111-1111-1111-111111111111",
+	}); !apperror.IsCode(err, apperror.CodeForbidden) {
+		t.Fatalf("self adjust must be forbidden: %v", err)
+	}
+
+	// Zero delta, short reason, missing idempotency key fail validation
+	invalidCases := []domain.WalletAdjustRequest{
+		{Delta: 0, Reason: "Valid reason here", IdempotencyKey: "key-1"},
+		{Delta: 100, Reason: "ab", IdempotencyKey: "key-2"},
+		{Delta: 100, Reason: "Valid reason here", IdempotencyKey: "   "},
+		{Delta: 2_000_000, Reason: "Exceeds max single adjustment", IdempotencyKey: "key-3"},
+	}
+	for _, req := range invalidCases {
+		if _, err := svc.AdjustWallet(context.Background(), adminID, repo.account.ID, req); !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Fatalf("expected validation error for %+v, got %v", req, err)
+		}
+	}
+
+	// Valid credit
+	res, err := svc.AdjustWallet(context.Background(), adminID, repo.account.ID, domain.WalletAdjustRequest{
+		Delta:          250,
+		Reason:         "  Enterprise onboarding grant  ",
+		IdempotencyKey: "22222222-2222-2222-2222-222222222222",
+	})
+	if err != nil || res.User.CoinBalance != 750 || res.Delta != 250 {
+		t.Fatalf("valid credit failed: res=%+v err=%v", res, err)
+	}
+
+	// Valid debit
+	res, err = svc.AdjustWallet(context.Background(), adminID, repo.account.ID, domain.WalletAdjustRequest{
+		Delta:          -150,
+		Reason:         "Manual correction",
+		IdempotencyKey: "33333333-3333-3333-3333-333333333333",
+	})
+	if err != nil || res.User.CoinBalance != 600 || res.Delta != -150 {
+		t.Fatalf("valid debit failed: res=%+v err=%v", res, err)
+	}
+}
+
+func TestUpdateConfigValidationAndSuccess(t *testing.T) {
+	svc, repo, _, _ := fixture()
+	adminID := uuid.New()
+	repo.account.Role = "recruiter"
+
+	tooLow := int32(0)
+	if _, err := svc.UpdateConfig(context.Background(), adminID, repo.account.ID, domain.UserConfigRequest{
+		QuestionBankLimit: &tooLow,
+	}); !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Fatalf("expected validation error for limit 0, got %v", err)
+	}
+
+	tooHigh := int32(50001)
+	if _, err := svc.UpdateConfig(context.Background(), adminID, repo.account.ID, domain.UserConfigRequest{
+		QuestionBankLimit: &tooHigh,
+	}); !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Fatalf("expected validation error for limit 50001, got %v", err)
+	}
+
+	custom := int32(100)
+	acc, err := svc.UpdateConfig(context.Background(), adminID, repo.account.ID, domain.UserConfigRequest{
+		QuestionBankLimit: &custom,
+		Reason:            "Starter tier quota",
+	})
+	if err != nil || acc.QuestionBankLimit != 100 || acc.QuestionBankCustomLimit == nil || *acc.QuestionBankCustomLimit != 100 {
+		t.Fatalf("custom limit update failed: acc=%+v err=%v", acc, err)
+	}
+
+	// Reset to system default (nil)
+	acc, err = svc.UpdateConfig(context.Background(), adminID, repo.account.ID, domain.UserConfigRequest{
+		QuestionBankLimit: nil,
+		Reason:            "Reset to system default",
+	})
+	if err != nil || acc.QuestionBankLimit != 100 || acc.QuestionBankCustomLimit != nil {
+		t.Fatalf("reset to default failed: acc=%+v err=%v", acc, err)
+	}
 }

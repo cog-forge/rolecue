@@ -164,10 +164,10 @@ func (q *Queries) GetLevelIDByName(ctx context.Context, name string) (uuid.UUID,
 
 const getOwnedPosting = `-- name: GetOwnedPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
-       jp.review_submitted,
+       jp.review_submitted, jp.review_withdrawn_at,
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count
 FROM public.job_postings jp
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id
@@ -183,28 +183,31 @@ type GetOwnedPostingParams struct {
 }
 
 type GetOwnedPostingRow struct {
-	ID                uuid.UUID
-	JdID              uuid.UUID
-	Title             string
-	Status            string
-	RejectReason      *string
-	Location          *string
-	EmploymentType    *string
-	SalaryMin         *int32
-	SalaryMax         *int32
-	InterviewSlot     *int32
-	InterviewDuration *int32
-	CreatedAt         pgtype.Timestamptz
-	RequiredAvatarID  uuid.UUID
-	AvatarName        *string
-	RequiredVoiceID   uuid.UUID
-	VoiceName         *string
-	ContentPath       *string
-	RawText           *string
-	RefinementNote    string
-	LevelName         string
-	ReviewSubmitted   bool
-	CoreQuestionCount int64
+	ID                  uuid.UUID
+	JdID                uuid.UUID
+	Title               string
+	Status              string
+	RejectReason        *string
+	Location            *string
+	EmploymentType      *string
+	SalaryMin           *int32
+	SalaryMax           *int32
+	InterviewSlot       *int32
+	InterviewDuration   *int32
+	TargetQuestionCount *int32
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+	RequiredAvatarID    uuid.UUID
+	AvatarName          *string
+	RequiredVoiceID     uuid.UUID
+	VoiceName           *string
+	ContentPath         *string
+	RawText             *string
+	RefinementNote      string
+	LevelName           string
+	ReviewSubmitted     bool
+	ReviewWithdrawnAt   pgtype.Timestamptz
+	CoreQuestionCount   int64
 }
 
 func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams) (GetOwnedPostingRow, error) {
@@ -222,7 +225,9 @@ func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams
 		&i.SalaryMax,
 		&i.InterviewSlot,
 		&i.InterviewDuration,
+		&i.TargetQuestionCount,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 		&i.RequiredAvatarID,
 		&i.AvatarName,
 		&i.RequiredVoiceID,
@@ -232,6 +237,7 @@ func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams
 		&i.RefinementNote,
 		&i.LevelName,
 		&i.ReviewSubmitted,
+		&i.ReviewWithdrawnAt,
 		&i.CoreQuestionCount,
 	)
 	return i, err
@@ -286,31 +292,33 @@ func (q *Queries) InsertJobDescription(ctx context.Context, arg InsertJobDescrip
 const insertJobPosting = `-- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
     jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max,
-    interview_duration, required_avatar_id, required_voice_id
+    interview_duration, target_question_count, required_avatar_id, required_voice_id
 )
 VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10
+    $7, $8, $9, $10, $11
 )
-RETURNING id, created_at
+RETURNING id, created_at, updated_at
 `
 
 type InsertJobPostingParams struct {
-	JdID              uuid.UUID
-	RecruiterID       uuid.UUID
-	Title             string
-	Location          *string
-	EmploymentType    *string
-	SalaryMin         *int32
-	SalaryMax         *int32
-	InterviewDuration *int32
-	RequiredAvatarID  uuid.UUID
-	RequiredVoiceID   uuid.UUID
+	JdID                uuid.UUID
+	RecruiterID         uuid.UUID
+	Title               string
+	Location            *string
+	EmploymentType      *string
+	SalaryMin           *int32
+	SalaryMax           *int32
+	InterviewDuration   *int32
+	TargetQuestionCount *int32
+	RequiredAvatarID    uuid.UUID
+	RequiredVoiceID     uuid.UUID
 }
 
 type InsertJobPostingRow struct {
 	ID        uuid.UUID
 	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) InsertJobPosting(ctx context.Context, arg InsertJobPostingParams) (InsertJobPostingRow, error) {
@@ -323,11 +331,12 @@ func (q *Queries) InsertJobPosting(ctx context.Context, arg InsertJobPostingPara
 		arg.SalaryMin,
 		arg.SalaryMax,
 		arg.InterviewDuration,
+		arg.TargetQuestionCount,
 		arg.RequiredAvatarID,
 		arg.RequiredVoiceID,
 	)
 	var i InsertJobPostingRow
-	err := row.Scan(&i.ID, &i.CreatedAt)
+	err := row.Scan(&i.ID, &i.CreatedAt, &i.UpdatedAt)
 	return i, err
 }
 
@@ -384,7 +393,7 @@ func (q *Queries) ListAdminRecipients(ctx context.Context) ([]string, error) {
 
 const listOwnedPostings = `-- name: ListOwnedPostings :many
 SELECT jp.id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.interview_slot, jp.created_at, jp.review_submitted,
+       jp.interview_slot, jp.target_question_count, jp.created_at, jp.updated_at, jp.review_submitted, jp.review_withdrawn_at,
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count
 FROM public.job_postings jp
 WHERE jp.recruiter_id = $1
@@ -392,7 +401,7 @@ WHERE jp.recruiter_id = $1
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
-ORDER BY jp.created_at DESC, jp.id DESC
+ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
 LIMIT $7 OFFSET $6
 `
 
@@ -407,16 +416,19 @@ type ListOwnedPostingsParams struct {
 }
 
 type ListOwnedPostingsRow struct {
-	ID                uuid.UUID
-	Title             string
-	Status            string
-	RejectReason      *string
-	Location          *string
-	EmploymentType    *string
-	InterviewSlot     *int32
-	CreatedAt         pgtype.Timestamptz
-	ReviewSubmitted   bool
-	CoreQuestionCount int64
+	ID                  uuid.UUID
+	Title               string
+	Status              string
+	RejectReason        *string
+	Location            *string
+	EmploymentType      *string
+	InterviewSlot       *int32
+	TargetQuestionCount *int32
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+	ReviewSubmitted     bool
+	ReviewWithdrawnAt   pgtype.Timestamptz
+	CoreQuestionCount   int64
 }
 
 // Every filter is optional: a NULL argument disables it. The search matches the title.
@@ -445,8 +457,11 @@ func (q *Queries) ListOwnedPostings(ctx context.Context, arg ListOwnedPostingsPa
 			&i.Location,
 			&i.EmploymentType,
 			&i.InterviewSlot,
+			&i.TargetQuestionCount,
 			&i.CreatedAt,
+			&i.UpdatedAt,
 			&i.ReviewSubmitted,
+			&i.ReviewWithdrawnAt,
 			&i.CoreQuestionCount,
 		); err != nil {
 			return nil, err
@@ -554,7 +569,12 @@ func (q *Queries) OwnedAvatarName(ctx context.Context, arg OwnedAvatarNameParams
 }
 
 const submitPosting = `-- name: SubmitPosting :exec
-UPDATE public.job_postings SET status = 'pending', reject_reason = NULL, review_submitted = true
+UPDATE public.job_postings
+SET status = 'pending',
+    reject_reason = NULL,
+    review_submitted = true,
+    review_withdrawn_at = NULL,
+    submission_count = submission_count + 1
 WHERE id = $1 AND recruiter_id = $2
 `
 
@@ -563,7 +583,8 @@ type SubmitPostingParams struct {
 	RecruiterID uuid.UUID
 }
 
-// Sends a prepared posting to the Admin queue; a rejected posting's old feedback no longer applies.
+// Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason is cleared
+// while last_reject_reason is preserved for Admin resubmission context.
 // Called only after LockOwnedPosting and the bank and presentation checks.
 func (q *Queries) SubmitPosting(ctx context.Context, arg SubmitPostingParams) error {
 	_, err := q.db.Exec(ctx, submitPosting, arg.ID, arg.RecruiterID)
@@ -621,30 +642,35 @@ UPDATE public.job_postings SET
     salary_min = CASE WHEN $7::boolean THEN $8::integer ELSE salary_min END,
     salary_max = CASE WHEN $9::boolean THEN $10::integer ELSE salary_max END,
     interview_duration = CASE WHEN $11::boolean THEN $12::integer ELSE interview_duration END,
-    required_avatar_id = CASE WHEN $13::boolean THEN $14::uuid ELSE required_avatar_id END,
-    required_voice_id = CASE WHEN $15::boolean THEN $16::uuid ELSE required_voice_id END
-WHERE id = $17 AND recruiter_id = $18 AND status IN ('pending', 'rejected')
+    target_question_count = CASE WHEN $13::boolean THEN $14::integer ELSE target_question_count END,
+    required_avatar_id = CASE WHEN $15::boolean THEN $16::uuid ELSE required_avatar_id END,
+    required_voice_id = CASE WHEN $17::boolean THEN $18::uuid ELSE required_voice_id END,
+    review_withdrawn_at = CASE WHEN status = 'pending' AND review_submitted THEN NOW() ELSE review_withdrawn_at END,
+    review_submitted = CASE WHEN status = 'pending' AND review_submitted THEN false ELSE review_submitted END
+WHERE id = $19 AND recruiter_id = $20 AND status IN ('pending', 'rejected')
 `
 
 type UpdatePostingParams struct {
-	SetTitle             bool
-	Title                string
-	SetLocation          bool
-	Location             *string
-	SetEmploymentType    bool
-	EmploymentType       *string
-	SetSalaryMin         bool
-	SalaryMin            *int32
-	SetSalaryMax         bool
-	SalaryMax            *int32
-	SetInterviewDuration bool
-	InterviewDuration    *int32
-	SetAvatar            bool
-	RequiredAvatarID     uuid.UUID
-	SetVoice             bool
-	RequiredVoiceID      uuid.UUID
-	ID                   uuid.UUID
-	RecruiterID          uuid.UUID
+	SetTitle               bool
+	Title                  string
+	SetLocation            bool
+	Location               *string
+	SetEmploymentType      bool
+	EmploymentType         *string
+	SetSalaryMin           bool
+	SalaryMin              *int32
+	SetSalaryMax           bool
+	SalaryMax              *int32
+	SetInterviewDuration   bool
+	InterviewDuration      *int32
+	SetTargetQuestionCount bool
+	TargetQuestionCount    *int32
+	SetAvatar              bool
+	RequiredAvatarID       uuid.UUID
+	SetVoice               bool
+	RequiredVoiceID        uuid.UUID
+	ID                     uuid.UUID
+	RecruiterID            uuid.UUID
 }
 
 func (q *Queries) UpdatePosting(ctx context.Context, arg UpdatePostingParams) error {
@@ -661,6 +687,8 @@ func (q *Queries) UpdatePosting(ctx context.Context, arg UpdatePostingParams) er
 		arg.SalaryMax,
 		arg.SetInterviewDuration,
 		arg.InterviewDuration,
+		arg.SetTargetQuestionCount,
+		arg.TargetQuestionCount,
 		arg.SetAvatar,
 		arg.RequiredAvatarID,
 		arg.SetVoice,

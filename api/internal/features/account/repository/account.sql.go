@@ -223,6 +223,15 @@ func (q *Queries) DeleteOwnedPostingMetrics(ctx context.Context, id uuid.UUID) e
 	return err
 }
 
+const deleteOwnedReusableQuestions = `-- name: DeleteOwnedReusableQuestions :exec
+DELETE FROM public.reusable_questions WHERE owner_id = $1
+`
+
+func (q *Queries) DeleteOwnedReusableQuestions(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnedReusableQuestions, id)
+	return err
+}
+
 const deleteOwnedRoadmaps = `-- name: DeleteOwnedRoadmaps :exec
 DELETE FROM public.roadmaps WHERE role_profile_id IN (SELECT rp.id FROM public.role_profiles rp WHERE rp.candidate_id = $1)
 `

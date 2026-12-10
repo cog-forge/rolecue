@@ -8,7 +8,7 @@ export const LIST_PAGE_SIZE = 20;
 export const SEARCH_MAX = 200;
 // Go takes the offset as an int32, so the page stays within it.
 const PAGE_MAX = Math.floor(2_147_483_647 / LIST_PAGE_SIZE) + 1;
-export type ListStatus = PostingStatus | "all" | "approved" | "preparing";
+export type ListStatus = PostingStatus | "all" | "approved" | "draft";
 export type ListFilters = Readonly<{
   status: ListStatus;
   search: string;
@@ -31,12 +31,13 @@ export function parseListFilters(params: SearchParams): ListFilters {
   const status = single(params.status);
   const page = Number(single(params.page));
   const search = (single(params.q) ?? "").trim();
+  const normalizedStatus = status === "preparing" ? "draft" : status;
   return {
     status:
-      status === "approved" ||
-      status === "preparing" ||
-      postingStatuses.includes(status as PostingStatus)
-        ? (status as ListStatus)
+      normalizedStatus === "approved" ||
+      normalizedStatus === "draft" ||
+      postingStatuses.includes(normalizedStatus as PostingStatus)
+        ? (normalizedStatus as ListStatus)
         : "all",
     search: Array.from(search).length <= SEARCH_MAX ? search : "",
     page: Number.isInteger(page) && page > 0 && page <= PAGE_MAX ? page : 1,
@@ -63,7 +64,7 @@ export function listApiParams(filters: ListFilters) {
     params.status = "open";
     params.funded = filters.status === "open" ? "true" : "false";
   }
-  if (filters.status === "preparing" || filters.status === "pending") {
+  if (filters.status === "draft" || filters.status === "pending") {
     params.status = "pending";
     params.review_submitted = filters.status === "pending" ? "true" : "false";
   }

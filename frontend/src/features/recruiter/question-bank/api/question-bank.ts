@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api/client";
 import {
   bankEnvelopeSchema,
   generatedEnvelopeSchema,
+  importFromBankEnvelopeSchema,
   questionEnvelopeSchema,
 } from "../schemas/question-bank-schema";
 
@@ -23,11 +24,23 @@ export async function getBank(postingId: string, signal?: AbortSignal) {
   return bankEnvelopeSchema.parse(response.data).data;
 }
 
-export async function generateBank(postingId: string) {
+export async function generateBank(postingId: string, count?: number) {
   const response = await apiClient.post<unknown>(
     `${bankPath(postingId)}/generate`,
+    count != null ? { count } : undefined,
   );
-  return generatedEnvelopeSchema.parse(response.data).data.questions;
+  return generatedEnvelopeSchema.parse(response.data).data;
+}
+
+export async function importFromBank(
+  postingId: string,
+  questionIds: string[],
+) {
+  const response = await apiClient.post<unknown>(
+    `${bankPath(postingId)}/import`,
+    { question_ids: questionIds },
+  );
+  return importFromBankEnvelopeSchema.parse(response.data).data;
 }
 
 export async function addQuestion(postingId: string, content: string) {
@@ -85,5 +98,5 @@ export async function applyRubric(
     `${bankPath(postingId)}/apply-rubric`,
     body,
   );
-  return generatedEnvelopeSchema.parse(response.data).data.questions;
+  return generatedEnvelopeSchema.parse(response.data).data;
 }

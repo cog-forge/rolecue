@@ -29,10 +29,17 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
   AND (sqlc.narg(published_from)::timestamptz IS NULL OR jp.published_at >= sqlc.narg(published_from)::timestamptz)
   AND (sqlc.narg(published_to)::timestamptz IS NULL OR jp.published_at < sqlc.narg(published_to)::timestamptz)
-  AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
+  AND (sqlc.narg(search)::text IS NULL
+       OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR COALESCE(u.company_name, '') ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || sqlc.narg(search)::text || '%'))
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
   AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
-ORDER BY jp.published_at DESC NULLS LAST, jp.created_at DESC, jp.id DESC
+  AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
+  AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int)
+ORDER BY
+  CASE WHEN @sort::text = 'salary_desc' THEN COALESCE(jp.salary_max, jp.salary_min) END DESC NULLS LAST,
+  jp.published_at DESC NULLS LAST, jp.created_at DESC, jp.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- Joins the same tables as the list, so a posting the list cannot show is not counted either.
@@ -46,9 +53,14 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
   AND (sqlc.narg(published_from)::timestamptz IS NULL OR jp.published_at >= sqlc.narg(published_from)::timestamptz)
   AND (sqlc.narg(published_to)::timestamptz IS NULL OR jp.published_at < sqlc.narg(published_to)::timestamptz)
-  AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
+  AND (sqlc.narg(search)::text IS NULL
+       OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR COALESCE(u.company_name, '') ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || sqlc.narg(search)::text || '%'))
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
-  AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text));
+  AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
+  AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
+  AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int);
 
 -- name: GetOpenPosting :one
 SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, jp.location, jp.employment_type,

@@ -27,13 +27,13 @@ UPDATE public.job_descriptions SET level_id = @level_id WHERE id = @id;
 -- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
     jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max,
-    interview_duration, required_avatar_id, required_voice_id
+    interview_duration, target_question_count, required_avatar_id, required_voice_id
 )
 VALUES (
     @jd_id, @recruiter_id, @title, sqlc.narg(location), sqlc.narg(employment_type), sqlc.narg(salary_min),
-    sqlc.narg(salary_max), sqlc.narg(interview_duration), @required_avatar_id, @required_voice_id
+    sqlc.narg(salary_max), sqlc.narg(interview_duration), sqlc.narg(target_question_count), @required_avatar_id, @required_voice_id
 )
-RETURNING id, created_at;
+RETURNING id, created_at, updated_at;
 
 -- An avatar belongs to its owner through inventories.user_id. No row means not owned.
 -- name: OwnedAvatarName :one
@@ -50,10 +50,10 @@ SELECT name FROM public.voices WHERE id = @id AND is_active FOR SHARE;
 
 -- name: GetOwnedPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
-       jp.review_submitted,
+       jp.review_submitted, jp.review_withdrawn_at,
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count
 FROM public.job_postings jp
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id
@@ -71,7 +71,7 @@ ORDER BY name, id;
 -- Every filter is optional: a NULL argument disables it. The search matches the title.
 -- name: ListOwnedPostings :many
 SELECT jp.id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.interview_slot, jp.created_at, jp.review_submitted,
+       jp.interview_slot, jp.target_question_count, jp.created_at, jp.updated_at, jp.review_submitted, jp.review_withdrawn_at,
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count
 FROM public.job_postings jp
 WHERE jp.recruiter_id = @recruiter_id
@@ -79,7 +79,7 @@ WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
   AND (sqlc.narg(funded)::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = sqlc.narg(funded)::boolean)
   AND (sqlc.narg(review_submitted)::boolean IS NULL OR jp.review_submitted = sqlc.narg(review_submitted)::boolean)
-ORDER BY jp.created_at DESC, jp.id DESC
+ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountOwnedPostings :one
@@ -138,14 +138,23 @@ UPDATE public.job_postings SET
     salary_min = CASE WHEN sqlc.arg(set_salary_min)::boolean THEN sqlc.narg(salary_min)::integer ELSE salary_min END,
     salary_max = CASE WHEN sqlc.arg(set_salary_max)::boolean THEN sqlc.narg(salary_max)::integer ELSE salary_max END,
     interview_duration = CASE WHEN sqlc.arg(set_interview_duration)::boolean THEN sqlc.narg(interview_duration)::integer ELSE interview_duration END,
+    target_question_count = CASE WHEN sqlc.arg(set_target_question_count)::boolean THEN sqlc.narg(target_question_count)::integer ELSE target_question_count END,
     required_avatar_id = CASE WHEN sqlc.arg(set_avatar)::boolean THEN sqlc.narg(required_avatar_id)::uuid ELSE required_avatar_id END,
-    required_voice_id = CASE WHEN sqlc.arg(set_voice)::boolean THEN sqlc.narg(required_voice_id)::uuid ELSE required_voice_id END
+    required_voice_id = CASE WHEN sqlc.arg(set_voice)::boolean THEN sqlc.narg(required_voice_id)::uuid ELSE required_voice_id END,
+    review_withdrawn_at = CASE WHEN status = 'pending' AND review_submitted THEN NOW() ELSE review_withdrawn_at END,
+    review_submitted = CASE WHEN status = 'pending' AND review_submitted THEN false ELSE review_submitted END
 WHERE id = @id AND recruiter_id = @recruiter_id AND status IN ('pending', 'rejected');
 
--- Sends a prepared posting to the Admin queue; a rejected posting's old feedback no longer applies.
+-- Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason is cleared
+-- while last_reject_reason is preserved for Admin resubmission context.
 -- Called only after LockOwnedPosting and the bank and presentation checks.
 -- name: SubmitPosting :exec
-UPDATE public.job_postings SET status = 'pending', reject_reason = NULL, review_submitted = true
+UPDATE public.job_postings
+SET status = 'pending',
+    reject_reason = NULL,
+    review_submitted = true,
+    review_withdrawn_at = NULL,
+    submission_count = submission_count + 1
 WHERE id = @id AND recruiter_id = @recruiter_id;
 
 -- name: GetJDRefinementNote :one

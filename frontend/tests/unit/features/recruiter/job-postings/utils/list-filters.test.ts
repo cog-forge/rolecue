@@ -47,7 +47,7 @@ describe("list filters", () => {
     );
   });
 
-  it.each(["approved", "preparing"])(
+  it.each(["approved", "draft"])(
     "preserves the %s stage in links and shared URLs",
     (status) => {
       const filters = parseListFilters({ status, q: " Go ", page: "2" });
@@ -60,9 +60,18 @@ describe("list filters", () => {
     },
   );
 
+  it("normalizes legacy preparing URL status to draft", () => {
+    expect(parseListFilters({ status: "preparing", page: "2" })).toEqual({
+      status: "draft",
+      search: "",
+      page: 2,
+    });
+  });
+
   it.each([
     ["approved", { status: "open", funded: "false" }],
     ["open", { status: "open", funded: "true" }],
+    ["draft", { status: "pending", review_submitted: "false" }],
     ["preparing", { status: "pending", review_submitted: "false" }],
     ["pending", { status: "pending", review_submitted: "true" }],
   ] as const)(

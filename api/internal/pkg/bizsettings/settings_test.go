@@ -16,6 +16,7 @@ func valid() Values {
 		MarketplaceMinPriceCoins: 1, MarketplaceMaxPriceCoins: 1_000_000,
 		CoreQuestions: 8, FollowUpsPerQuestion: 1, QuestionBankSize: 50, MinQuestionsPerTopic: 5,
 		AbandonedSessionMinutes: 15, StaleRecordingGraceMinutes: 5,
+		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
 	}
 }
 
@@ -202,5 +203,11 @@ func setField(v *Values, key string, n int32) {
 		v.AbandonedSessionMinutes = n
 	case "stale_recording_grace_minutes":
 		v.StaleRecordingGraceMinutes = n
+	case "reusable_question_bank_limit":
+		v.ReusableQuestionBankLimit = n
+	case "max_active_job_postings":
+		v.MaxActiveJobPostings = n
+	case "daily_ai_actions_limit":
+		v.DailyAIActionsLimit = n
 	}
 }

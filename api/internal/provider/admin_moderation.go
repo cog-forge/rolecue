@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"fmt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/service"
 	evaluationservice "github.com/cog-forge/rolecue/api/internal/features/evaluation/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
@@ -26,6 +28,11 @@ func ProvideModerationService(repo *repository.Repository, store storage.Store, 
 		return nil, err
 	}
 	svc.SetEvaluationReader(evaluation)
+	if reviewer, err := ai.NewModerationReviewer(context.Background(), cfg); err != nil {
+		log.Warn("admin ai review is off: evaluation model route could not be built", logger.Op("provider.moderation_reviewer"), logger.Cause(err))
+	} else {
+		svc.SetAIReviewer(reviewer)
+	}
 	approvedID, rejectedID := cfg.Email.ModerationApprovedTemplateID, cfg.Email.ModerationRejectedTemplateID
 	if cfg.Email.Provider == "resend" && (approvedID == "" || rejectedID == "") {
 		return nil, fmt.Errorf("moderation email requires EMAIL_MODERATION_APPROVED_TEMPLATE_ID and EMAIL_MODERATION_REJECTED_TEMPLATE_ID")

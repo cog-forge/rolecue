@@ -1,6 +1,8 @@
 import { apiClient } from "@/lib/api/client";
 import {
+  aiReviewSummaryEnvelopeSchema,
   postingPageEnvelopeSchema,
+  questionCommentEnvelopeSchema,
   reviewPostingEnvelopeSchema,
 } from "../schemas/moderation-schema";
 import { queueApiParams, type QueueFilters } from "../utils/queue-filters";
@@ -45,6 +47,25 @@ export async function rejectPosting(id: string, rejectReason: string) {
     reject_reason: rejectReason,
   });
   return reviewPostingEnvelopeSchema.parse(response.data).data;
+}
+
+export async function reviewPostingWithAI(id: string) {
+  const response = await apiClient.post<unknown>(
+    `${postingPath(id)}/ai-review`,
+  );
+  return aiReviewSummaryEnvelopeSchema.parse(response.data).data;
+}
+
+export async function commentQuestion(
+  postingId: string,
+  questionId: string,
+  comment: string,
+) {
+  const response = await apiClient.patch<unknown>(
+    `${postingPath(postingId)}/questions/${encodeURIComponent(questionId)}/comment`,
+    { comment },
+  );
+  return questionCommentEnvelopeSchema.parse(response.data).data;
 }
 
 // A count query uses the existing queue total, independent of the current page and filters.

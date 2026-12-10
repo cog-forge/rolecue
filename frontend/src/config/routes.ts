@@ -44,6 +44,7 @@ export const routes = {
   },
   reports: { detail: (id: string) => `/reports/${segment(id)}` },
   recruiter: {
+    questionBank: "/recruiter/question-bank",
     rubrics: "/recruiter/rubrics",
     dashboard: "/recruiter/dashboard",
     jobPostings: "/recruiter/job-postings",
@@ -71,6 +72,7 @@ export const routes = {
     accessAudit: "/admin/access-audit",
     interviewGuidelines: "/admin/interview-guidelines",
     businessSettings: "/admin/business-settings",
+    questionTaxonomy: "/admin/question-taxonomy",
     voices: "/admin/voices",
     billing: "/admin/billing",
     jobPostings: "/admin/job-postings",

@@ -62,8 +62,8 @@ describe("primaryAction", () => {
       href: `/recruiter/job-postings/${postingId}/questions`,
     });
     expect(primaryAction(posting(), t)).toEqual({
-      label: "Review requirements",
-      href: "#posting-requirements",
+      label: "Review & submit",
+      href: `/recruiter/job-postings/${postingId}/questions`,
     });
     expect(
       primaryAction(posting({ status: "open", interview_slot: null }), t)

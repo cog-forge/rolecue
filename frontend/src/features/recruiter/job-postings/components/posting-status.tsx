@@ -2,81 +2,78 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { PostingStatus as Status } from "../schemas/job-posting-schema";
 
-// A pending posting is either still being prepared by the Recruiter or waiting in the Admin
-// queue, so the label comes from the submission as well as the enum.
+// Recruiter 7-status lifecycle model (0 overlapping colors, 1-to-1 match across Filter <-> Badge <-> CTA):
+// 1. draft (pending & !review_submitted) -> slate
+// 2. rejected (Needs revision)           -> rose
+// 3. pending (In review)                 -> amber
+// 4. approved (Needs funding)            -> sky
+// 5. open (Live)                         -> emerald
+// 6. intake_closed (Applications closed) -> violet
+// 7. closed (Closed)                     -> muted
 type Stage =
-  | "preparing"
-  | "ready"
+  | "draft"
+  | "rejected"
+  | "pending"
   | "approved"
   | "approved_unknown"
-  | "pending"
   | "open"
   | "intake_closed"
-  | "closed"
-  | "rejected";
+  | "closed";
 
-// One pale tint with dark text of the same hue per stage; blue marks the stage that waits on
-// the Recruiter, amber the one that waits on an administrator.
 const toneClass: Record<Stage, string> = {
-  approved_unknown: "bg-muted text-muted-foreground ring-border",
-  preparing: "bg-muted text-foreground/80 ring-border",
-  ready:
-    "bg-rolecue-brand/8 text-rolecue-brand ring-rolecue-brand/20 dark:text-sky-300",
-  approved:
-    "bg-rolecue-brand/8 text-rolecue-brand ring-rolecue-brand/20 dark:text-sky-300",
+  draft:
+    "bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-200",
+  rejected:
+    "bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-200",
   pending:
-    "bg-amber-50 text-amber-900 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200",
-  open: "bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200",
-  intake_closed: "bg-muted text-foreground/80 ring-border",
+    "bg-amber-50 text-amber-900 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-200",
+  approved:
+    "bg-sky-50 text-sky-900 ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-200",
+  approved_unknown:
+    "bg-sky-50/70 text-sky-900 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-200",
+  open: "bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-200",
+  intake_closed:
+    "bg-violet-50 text-violet-900 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-200",
   closed: "bg-muted text-muted-foreground ring-border",
-  rejected: "bg-destructive/8 text-destructive ring-destructive/20",
 };
 const dotClass: Record<Stage, string> = {
-  approved_unknown: "bg-muted-foreground",
-  preparing: "bg-muted-foreground",
-  ready: "bg-rolecue-brand dark:bg-sky-300",
-  approved: "bg-rolecue-brand dark:bg-sky-300",
+  draft: "bg-slate-500 dark:bg-slate-400",
+  rejected: "bg-rose-600 dark:bg-rose-400",
   pending: "bg-amber-500",
+  approved: "bg-sky-600 dark:bg-sky-400",
+  approved_unknown: "bg-sky-500/70 dark:bg-sky-400/70",
   open: "bg-emerald-600 dark:bg-emerald-400",
-  intake_closed: "bg-foreground/60",
+  intake_closed: "bg-violet-600 dark:bg-violet-400",
   closed: "bg-muted-foreground/60",
-  rejected: "bg-destructive",
 };
 
 function stageOf(
   status: Status,
-  ready: boolean,
   submitted: boolean,
   interviewSlot?: number | null,
 ): Stage {
   if (status === "open" && interviewSlot === undefined)
     return "approved_unknown";
   if (status === "open" && interviewSlot === null) return "approved";
-  if (status !== "pending" || submitted) return status;
-  return ready ? "ready" : "preparing";
+  if (status === "pending" && !submitted) return "draft";
+  return status;
 }
 
 // Status is always text plus a dot, never colour alone (team design rule).
 export function PostingStatus({
   status,
   className,
-  questionBankReady,
   reviewSubmitted,
   interviewSlot,
 }: {
   status: Status;
   className?: string;
-  questionBankReady: boolean;
+  questionBankReady?: boolean;
   reviewSubmitted: boolean;
   interviewSlot?: number | null;
 }) {
   const t = useTranslations("recruiter.postings.status");
-  const stage = stageOf(
-    status,
-    questionBankReady,
-    reviewSubmitted,
-    interviewSlot,
-  );
+  const stage = stageOf(status, reviewSubmitted, interviewSlot);
   return (
     <span
       className={cn(

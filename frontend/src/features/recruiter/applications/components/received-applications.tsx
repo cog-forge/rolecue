@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import type { Application } from "../schemas/application-schema";
 import {
@@ -34,7 +35,7 @@ export function ReceivedApplications() {
   } | null>(null);
   const [caughtUp, setCaughtUp] = useState(false);
 
-  const items = query.data?.items ?? [];
+  const items = useMemo(() => query.data?.items ?? [], [query.data?.items]);
   const requested = parseSelectedApplication(params.get("application"));
   let index = requested
     ? items.findIndex((item) => item.id === requested)
@@ -61,14 +62,54 @@ export function ReceivedApplications() {
   };
   const panelOpen = split && !!selectedId && !!selectedPosting;
 
+  // ATS keyboard navigation (J/K or ArrowDown/ArrowUp) to triage candidates rapidly.
+  useEffect(() => {
+    if (!panelOpen || items.length < 2) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.key === "j" || e.key === "ArrowDown") && index < items.length - 1) {
+        e.preventDefault();
+        setCaughtUp(false);
+        pushUrl(inboxHref(filters, items[index + 1].id));
+      } else if ((e.key === "k" || e.key === "ArrowUp") && index > 0) {
+        e.preventDefault();
+        setCaughtUp(false);
+        pushUrl(inboxHref(filters, items[index - 1].id));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [panelOpen, items, index, filters]);
+
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+    <section className="mx-auto w-full max-w-7xl space-y-5">
+      <PageHeader
+        back={
+          filters.posting
+            ? {
+                href: routes.recruiter.jobPosting(filters.posting),
+                label: "Back to job posting",
+              }
+            : undefined
+        }
+        title={t("title")}
+        description={t("description")}
+      />
       <ApplicationToolbar />
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] items-start gap-6",
-          panelOpen && "lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]",
+          "grid grid-cols-[minmax(0,1fr)] items-start gap-5",
+          panelOpen && "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
         )}
       >
         <ApplicationResults

@@ -1,9 +1,22 @@
 import { useId } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { FilterChips } from "@/components/data-table/panel-controls";
 import { Input } from "@/components/ui/input";
-import { accountFilters, type AccountQuery } from "../api/accounts";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  accountRoleFilters,
+  accountStatusFilters,
+  type AccountQuery,
+  type AccountRoleFilter,
+  type AccountStatusFilter,
+} from "../api/accounts";
 
 export function AccountsToolbar({
   query,
@@ -21,50 +34,88 @@ export function AccountsToolbar({
   const t = useTranslations("admin.accounts.toolbar");
   const roles = useTranslations("common.shell.roles");
   const searchId = useId();
+
+  const roleTabs: { id: AccountRoleFilter; label: string }[] = [
+    { id: "all", label: t("filterAll") },
+    { id: "recruiter", label: roles("recruiter") },
+    { id: "candidate", label: roles("candidate") },
+    { id: "admin", label: roles("admin") },
+  ];
+
   return (
     <div role="search" aria-label={t("label")} className="w-full space-y-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full max-w-xs">
-          <label htmlFor={searchId} className="sr-only">
-            {t("searchLabel")}
-          </label>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id={searchId}
-            type="search"
-            className="h-10 bg-background pl-9 shadow-none"
-            placeholder={t("searchPlaceholder")}
-            maxLength={500}
-            disabled={disabled}
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-          />
-        </div>
-        <FilterChips
-          label={t("filterLabel")}
-          value={query.filter}
-          disabled={disabled}
-          onChange={(filter) =>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={query.role}
+          onValueChange={(value) =>
             onChange({
               ...query,
               offset: 0,
               searchValue: search.trim(),
-              filter: accountFilters.parse(filter),
+              filter: "all",
+              role: accountRoleFilters.parse(value),
             })
           }
-          options={[
-            { id: "all", label: t("filterAll") },
-            { id: "locked", label: t("filterLocked") },
-            { id: "candidate", label: roles("candidate") },
-            { id: "recruiter", label: roles("recruiter") },
-            { id: "admin", label: roles("admin") },
-          ]}
-        />
+        >
+          <TabsList>
+            {roleTabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id} disabled={disabled}>
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <label htmlFor={searchId} className="sr-only">
+              {t("searchLabel")}
+            </label>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              id={searchId}
+              type="search"
+              className="h-9 bg-background pl-9 text-sm shadow-none"
+              placeholder={t("searchPlaceholder")}
+              maxLength={500}
+              disabled={disabled}
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+            />
+          </div>
+
+          <Select
+            value={query.status}
+            disabled={disabled}
+            onValueChange={(value) =>
+              onChange({
+                ...query,
+                offset: 0,
+                searchValue: search.trim(),
+                filter: "all",
+                status: accountStatusFilters.parse(value) as AccountStatusFilter,
+              })
+            }
+          >
+            <SelectTrigger
+              aria-label="Account status filter"
+              className="h-9 w-36 bg-background text-xs shadow-none data-[size=default]:h-9"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="locked">{t("filterLocked")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      {query.filter === "locked" && (
+
+      {query.status === "locked" && (
         <p id="locked-filter-hint" className="text-xs text-muted-foreground">
           {t("lockedHint")}
         </p>

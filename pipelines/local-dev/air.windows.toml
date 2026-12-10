@@ -1,0 +1,34 @@
+root = "."
+testdata_dir = "testdata"
+tmp_dir = "tmp"
+
+[build]
+  args_bin = []
+  bin = "./tmp/main.exe"
+  cmd = "go build -o ./tmp/main.exe ./cmd/api"
+  delay = 400
+  exclude_dir = ["assets", "tmp", "vendor", "testdata", "node_modules", "docs", ".tools"]
+  exclude_file = []
+  exclude_regex = ["_test\\.go$"]
+  exclude_unchanged = false
+  follow_symlink = false
+  full_bin = ""
+  include_dir = []
+  include_ext = ["go", "yml", "yaml"]
+  include_file = []
+  kill_delay = "200ms"
+  log = "tmp/air-build-errors.log"
+  poll = false
+  post_cmd = []
+  pre_cmd = []
+  rerun = false
+  rerun_delay = 300
+  send_interrupt = false
+  stop_on_error = true
+
+[log]
+  main_only = false
+  time = false
+
+[misc]
+  clean_on_exit = true

@@ -3,7 +3,12 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  LoaderCircle,
+  Scale,
+} from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { gooeyToast } from "goey-toast";
 import { useTranslations } from "next-intl";
@@ -11,13 +16,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { routes } from "@/config/routes";
 import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
-import { jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
+import {
+  getPosting,
+  jobPostingKeys,
+} from "@/features/recruiter/job-postings/api/job-postings";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
+import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
 import { PostingTabs } from "@/features/recruiter/job-postings/components/posting-tabs";
+import { WithdrawReviewDialog } from "@/features/recruiter/job-postings/components/withdraw-review-dialog";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import {
   apiError,
@@ -51,6 +67,24 @@ const staleCodes = new Set([
   "EVALUATION_METRIC_UNKNOWN",
 ]);
 
+const metricBarColors = [
+  "bg-sky-500",
+  "bg-emerald-500",
+  "bg-violet-500",
+  "bg-amber-500",
+  "bg-rose-500",
+  "bg-cyan-500",
+] as const;
+
+const metricDotColors = [
+  "bg-sky-500",
+  "bg-emerald-500",
+  "bg-violet-500",
+  "bg-amber-500",
+  "bg-rose-500",
+  "bg-cyan-500",
+] as const;
+
 export function EvaluationCriteria({ postingId }: { postingId: string }) {
   const t = useTranslations("recruiter.evaluation");
   const tCommon = useTranslations("common");
@@ -76,6 +110,12 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
   const metrics = useQuery({
     queryKey: metricsKey,
     queryFn: ({ signal }) => getMetrics(signal),
+    retry: false,
+  });
+  const posting = useQuery({
+    queryKey: jobPostingKeys.detail(user.id, postingId),
+    queryFn: ({ signal }) => getPosting(postingId, signal),
+    staleTime: 30_000,
     retry: false,
   });
   const error = weights.error ?? metrics.error;
@@ -154,6 +194,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
         title={t("title")}
         description={t("description")}
       />
+      {posting.data && <PostingProgress posting={posting.data} />}
       <PostingTabs
         postingId={postingId}
         active="evaluation"
@@ -171,6 +212,10 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
             postingId={postingId}
             metrics={metrics.data}
             saved={saved}
+            inReview={
+              posting.data?.status === "pending" &&
+              Boolean(posting.data?.review_submitted)
+            }
             onDirtyChange={setDirty}
             onSaved={(next) => {
               cache.setQueryData(weightsKey, next);
@@ -208,6 +253,7 @@ function WeightsForm({
   postingId,
   metrics,
   saved,
+  inReview = false,
   onSaved,
   onReset,
   onStale,
@@ -216,6 +262,7 @@ function WeightsForm({
   postingId: string;
   metrics: readonly Metric[];
   saved: PostingWeights;
+  inReview?: boolean;
   onSaved: (saved: PostingWeights) => void;
   onReset: (defaults: PostingWeights) => void;
   onStale: () => void;
@@ -252,6 +299,9 @@ function WeightsForm({
 
   // Back to the equal-split defaults (Decision 13a): the saved set is deleted, not overwritten.
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pendingWithdrawBody, setPendingWithdrawBody] = useState<
+    NonNullable<typeof evaluation.body> | null
+  >(null);
   const reset = useMutation({
     mutationFn: () => resetWeights(postingId),
     retry: false,
@@ -304,6 +354,20 @@ function WeightsForm({
   // How the equal-split defaults are described: split a total, or every metric counting the same.
   const splitMode = saved.total > 0 ? "split" : "same";
   const splitTotal = formatPercent(saved.total, fmt);
+  const totalTarget = saved.total > 0 ? saved.total : Math.max(evaluation.sum, 100);
+  const splitEqually = () => {
+    if (!metrics.length) return;
+    const total = saved.total > 0 ? saved.total : 100;
+    const base = Math.floor(total / metrics.length);
+    const remainder = total - base * metrics.length;
+    metrics.forEach((metric, index) => {
+      const value = base + (index < remainder ? 1 : 0);
+      form.setValue(`drafts.${metric.id}`, String(value), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    });
+  };
 
   return (
     <form
@@ -312,6 +376,10 @@ function WeightsForm({
       className="space-y-6"
       onSubmit={form.handleSubmit(() => {
         if (save.isPending || !evaluation.body || !dirty) return;
+        if (inReview) {
+          setPendingWithdrawBody(evaluation.body);
+          return;
+        }
         save.mutate(evaluation.body);
       })}
     >
@@ -322,27 +390,101 @@ function WeightsForm({
         </Notice>
       )}
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t("weights.title")}</h2>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <Scale className="size-4 text-rolecue-brand" aria-hidden />
+            <h2 className="text-base font-semibold">{t("weights.title")}</h2>
           </CardTitle>
+          {metrics.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-full px-3 text-xs"
+              disabled={busy}
+              onClick={splitEqually}
+            >
+              {t("weights.splitEqually")}
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
-          <ul className="divide-y rounded-xl border bg-muted/20">
-            {metrics.map((metric) => {
+          <TooltipProvider delayDuration={150}>
+            <div className="space-y-1.5">
+              <div
+                aria-label={t("weights.distribution")}
+                className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
+              >
+                {metrics.map((metric, index) => {
+                  const numeric = Number(drafts?.[metric.id] ?? 0);
+                  const pct =
+                    Number.isFinite(numeric) && numeric > 0 && totalTarget > 0
+                      ? Math.min(100, (numeric / totalTarget) * 100)
+                      : 0;
+                  if (pct <= 0) return null;
+                  return (
+                    <Tooltip key={metric.id}>
+                      <TooltipTrigger asChild>
+                        <div
+                          className={cn(
+                            "h-full transition-all duration-200 first:rounded-l-full last:rounded-r-full",
+                            metricBarColors[index % metricBarColors.length],
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {metric.name}: {numeric}%
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            </div>
+          </TooltipProvider>
+          <ul className="divide-y rounded-xl border border-border/80 bg-card">
+            {metrics.map((metric, index) => {
               const id = `weight-${metric.id}`;
               const error = evaluation.fieldErrors[metric.id];
+              const numeric = Number(drafts?.[metric.id] ?? 0);
+              const barPct =
+                Number.isFinite(numeric) && numeric > 0 && totalTarget > 0
+                  ? Math.min(100, (numeric / totalTarget) * 100)
+                  : 0;
               return (
                 <li
                   key={metric.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/25"
                 >
-                  <label
-                    htmlFor={id}
-                    className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
-                  >
-                    {metric.name}
-                  </label>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-2.5 shrink-0 rounded-full",
+                          metricDotColors[index % metricDotColors.length],
+                        )}
+                      />
+                      <label
+                        htmlFor={id}
+                        className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]"
+                      >
+                        {metric.name}
+                      </label>
+                    </div>
+                    <div
+                      aria-hidden
+                      className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-200",
+                          metricBarColors[index % metricBarColors.length],
+                        )}
+                        style={{ width: `${barPct}%` }}
+                      />
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Input
                       id={id}
@@ -351,13 +493,16 @@ function WeightsForm({
                       step="any"
                       min={0}
                       placeholder="0"
-                      className="h-11 w-28 text-right tabular-nums"
+                      className="h-10 w-24 text-right font-semibold tabular-nums"
                       disabled={busy}
                       aria-invalid={error !== undefined}
                       aria-describedby={error ? `${id}-error` : undefined}
                       {...form.register(`drafts.${metric.id}`)}
                     />
-                    <span aria-hidden className="text-sm text-muted-foreground">
+                    <span
+                      aria-hidden
+                      className="text-sm font-medium text-muted-foreground"
+                    >
                       %
                     </span>
                   </div>
@@ -378,12 +523,21 @@ function WeightsForm({
             role="status"
             aria-live="polite"
             className={cn(
-              "flex flex-wrap items-center justify-between gap-2 text-sm",
-              evaluation.valid ? "text-muted-foreground" : "text-foreground",
+              "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm",
+              evaluation.valid
+                ? "border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-300"
+                : "border-amber-500/40 bg-amber-500/[0.08] text-amber-800 dark:text-amber-300",
             )}
           >
-            <span className="font-medium">{t("weights.total")}</span>
-            <span className="tabular-nums">{sumLabel}</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              {evaluation.valid ? (
+                <CheckCircle2 className="size-4" aria-hidden />
+              ) : (
+                <AlertCircle className="size-4" aria-hidden />
+              )}
+              {t("weights.total")}
+            </span>
+            <span className="font-bold tabular-nums">{sumLabel}</span>
           </p>
           {evaluation.formError && dirty && (
             <p role="alert" className="text-sm text-destructive">
@@ -449,6 +603,17 @@ function WeightsForm({
           </Button>
         )}
       </div>
+      <WithdrawReviewDialog
+        open={pendingWithdrawBody !== null}
+        pending={save.isPending}
+        onCancel={() => setPendingWithdrawBody(null)}
+        onConfirm={() => {
+          if (!pendingWithdrawBody) return;
+          const body = pendingWithdrawBody;
+          setPendingWithdrawBody(null);
+          save.mutate(body);
+        }}
+      />
       <ConfirmDialog
         open={confirmReset}
         title={t("resetDialog.title")}
@@ -473,15 +638,17 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
   const t = useTranslations("recruiter.evaluation");
   const fmt = useFormatters();
   const sum = saved.weights.reduce((acc, weight) => acc + weight.percentage, 0);
+  const totalTarget = sum > 0 ? sum : 100;
   return (
     <div className="space-y-6">
       <Notice tone="locked">
         <p>{t("readOnly.locked")}</p>
       </Notice>
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t("weights.title")}</h2>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <Scale className="size-4 text-rolecue-brand" aria-hidden />
+            <h2 className="text-base font-semibold">{t("weights.title")}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -490,24 +657,75 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
               {t("readOnly.noCustom")}
             </p>
           )}
-          <ul className="divide-y rounded-xl border bg-muted/20 text-sm">
-            {saved.weights.map((weight) => (
-              <li
-                key={weight.metric_id}
-                className="flex flex-wrap justify-between gap-2 p-3"
-              >
-                <span className="font-medium [overflow-wrap:anywhere]">
-                  {weight.name}
-                </span>
-                <span className="tabular-nums">
-                  {formatPercent(weight.percentage, fmt)}%
-                </span>
-              </li>
-            ))}
+          <div
+            aria-label={t("weights.distribution")}
+            className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
+          >
+            {saved.weights.map((weight, index) => {
+              const pct = Math.min(100, (weight.percentage / totalTarget) * 100);
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={weight.metric_id}
+                  title={`${weight.name}: ${weight.percentage}%`}
+                  className={cn(
+                    "h-full first:rounded-l-full last:rounded-r-full",
+                    metricBarColors[index % metricBarColors.length],
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              );
+            })}
+          </div>
+          <ul className="divide-y rounded-xl border border-border/80 bg-card text-sm">
+            {saved.weights.map((weight, index) => {
+              const barPct = Math.min(
+                100,
+                (weight.percentage / totalTarget) * 100,
+              );
+              return (
+                <li
+                  key={weight.metric_id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-2.5 shrink-0 rounded-full",
+                          metricDotColors[index % metricDotColors.length],
+                        )}
+                      />
+                      <span className="font-semibold text-foreground [overflow-wrap:anywhere]">
+                        {weight.name}
+                      </span>
+                    </div>
+                    <div
+                      aria-hidden
+                      className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          metricBarColors[index % metricBarColors.length],
+                        )}
+                        style={{ width: `${barPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <span className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                    {formatPercent(weight.percentage, fmt)}%
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-          <p className="flex justify-between text-sm">
-            <span className="font-medium">{t("weights.total")}</span>
-            <span className="tabular-nums">{formatPercent(sum, fmt)}%</span>
+          <p className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5 text-sm">
+            <span className="font-semibold">{t("weights.total")}</span>
+            <span className="font-bold tabular-nums">
+              {formatPercent(sum, fmt)}%
+            </span>
           </p>
         </CardContent>
       </Card>

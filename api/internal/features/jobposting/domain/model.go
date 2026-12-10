@@ -9,6 +9,13 @@ import (
 // MaxInterviewDurationMinutes caps the estimated duration entered by recruiters.
 const MaxInterviewDurationMinutes = 120
 
+// Bounds for a Job Posting's soft Question Pool Target and hard core-question bank cap.
+const (
+	MinTargetQuestionCount = 1
+	MaxTargetQuestionCount = 100
+	MaxQuestionBankSize    = 100
+)
+
 // Status mirrors the frozen job_posting_status enum. A posting is created pending and stays in
 // preparation until the Recruiter submits it; Admin approval opens intake.
 type Status string
@@ -101,11 +108,14 @@ type JobPosting struct {
 	RequiredAvatar    *Ref    `json:"required_avatar"`
 	RequiredVoice     *Ref    `json:"required_voice"`
 	// CoreQuestionCount shows whether the question bank exists; requirements lock once it does, and
-	// the posting can be submitted only with at least one question.
-	CoreQuestionCount int64 `json:"core_question_count"`
+	// the posting can be submitted only with 1 to 100 questions.
+	CoreQuestionCount   int64  `json:"core_question_count"`
+	TargetQuestionCount *int32 `json:"target_question_count"`
 	// ReviewSubmitted separates a pending posting in the Admin queue from one still being prepared.
-	ReviewSubmitted bool      `json:"review_submitted"`
-	CreatedAt       time.Time `json:"created_at"`
+	ReviewSubmitted   bool       `json:"review_submitted"`
+	ReviewWithdrawnAt *time.Time `json:"review_withdrawn_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 	// InputWarnings is set only in the response of a create or an edit, and only when the plausibility check
 	// found something. It is never stored and never part of a later read.
 	InputWarnings *InputWarnings `json:"input_warnings,omitempty"`
@@ -121,16 +131,19 @@ type InputWarnings struct {
 
 // Summary is one row of the Recruiter's own posting list.
 type Summary struct {
-	ID                uuid.UUID `json:"id"`
-	Title             string    `json:"title"`
-	Status            Status    `json:"status"`
-	RejectReason      *string   `json:"reject_reason"`
-	Location          *string   `json:"location"`
-	EmploymentType    *string   `json:"employment_type"`
-	InterviewSlot     *int32    `json:"interview_slot"`
-	CoreQuestionCount int64     `json:"core_question_count"`
-	ReviewSubmitted   bool      `json:"review_submitted"`
-	CreatedAt         time.Time `json:"created_at"`
+	ID                  uuid.UUID  `json:"id"`
+	Title               string     `json:"title"`
+	Status              Status     `json:"status"`
+	RejectReason        *string    `json:"reject_reason"`
+	Location            *string    `json:"location"`
+	EmploymentType      *string    `json:"employment_type"`
+	InterviewSlot       *int32     `json:"interview_slot"`
+	CoreQuestionCount   int64      `json:"core_question_count"`
+	TargetQuestionCount *int32     `json:"target_question_count"`
+	ReviewSubmitted     bool       `json:"review_submitted"`
+	ReviewWithdrawnAt   *time.Time `json:"review_withdrawn_at"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
 }
 
 // Record is what the repository stores and returns. ContentPath is the storage key of the JD PDF,
@@ -157,19 +170,20 @@ type DocumentLink struct {
 // CreateInput holds only client-controlled fields; the owner comes from the session. DocumentID is
 // the uploaded JD PDF; RawText is filled by the service from that PDF, never by the client.
 type CreateInput struct {
-	Title             string
-	DocumentID        string
-	RawText           string
-	SeniorityLevel    Level
-	Requirements      []PostingRequirement
-	RefinementNote    string
-	Location          *string
-	EmploymentType    *string
-	SalaryMin         *int32
-	SalaryMax         *int32
-	InterviewDuration *int32
-	RequiredAvatarID  uuid.UUID
-	RequiredVoiceID   uuid.UUID
+	Title               string
+	DocumentID          string
+	RawText             string
+	SeniorityLevel      Level
+	Requirements        []PostingRequirement
+	RefinementNote      string
+	Location            *string
+	EmploymentType      *string
+	SalaryMin           *int32
+	SalaryMax           *int32
+	InterviewDuration   *int32
+	TargetQuestionCount *int32
+	RequiredAvatarID    uuid.UUID
+	RequiredVoiceID     uuid.UUID
 }
 
 // NewPosting is a validated CreateInput plus the storage key of its PDF.

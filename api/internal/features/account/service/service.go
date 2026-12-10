@@ -30,6 +30,8 @@ type Repository interface {
 	ExportInterviewSetups(context.Context, uuid.UUID) ([]domain.ExportInterviewSetup, error)
 	ExportInterviews(context.Context, uuid.UUID) ([]domain.ExportInterview, error)
 	ExportPostings(context.Context, uuid.UUID) ([]domain.ExportPosting, error)
+	ExportRecruiterQuestionBank(context.Context, uuid.UUID) ([]domain.ExportRecruiterQuestion, error)
+	ExportCandidateQuestionBank(context.Context, uuid.UUID) ([]domain.ExportCandidateQuestion, error)
 }
 
 // Store is the part of the object store the service uses.
@@ -170,6 +172,9 @@ func (s *Service) Export(ctx context.Context, user authdomain.User) (domain.Data
 		if out.Postings, err = s.repository.ExportPostings(ctx, user.ID); err != nil {
 			return domain.DataExport{}, err
 		}
+		if out.QuestionBank, err = s.repository.ExportRecruiterQuestionBank(ctx, user.ID); err != nil {
+			return domain.DataExport{}, err
+		}
 	} else if err = s.candidateData(ctx, user.ID, &out); err != nil {
 		return domain.DataExport{}, err
 	}
@@ -189,6 +194,9 @@ func (s *Service) candidateData(ctx context.Context, id uuid.UUID, out *domain.D
 		return err
 	}
 	if out.Interviews, err = s.repository.ExportInterviews(ctx, id); err != nil {
+		return err
+	}
+	if out.PracticeQuestionBank, err = s.repository.ExportCandidateQuestionBank(ctx, id); err != nil {
 		return err
 	}
 	for n := range out.Applications {

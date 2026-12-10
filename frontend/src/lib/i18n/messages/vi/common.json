@@ -172,11 +172,13 @@
         "revenueReports": "Báo cáo doanh thu",
         "aiCosts": "Chi phí AI",
         "interviewGuidelines": "Hướng dẫn phỏng vấn",
-        "scoringRubrics": "Barem chấm điểm",
+        "questionBank": "Ngân hàng câu hỏi",
+        "scoringRubrics": "Hướng dẫn chấm điểm",
         "roadmaps": "Lộ trình luyện tập",
         "marketplace": "Chợ avatar",
         "marketplaceReview": "Duyệt chợ avatar",
-        "businessSettings": "Cấu hình nghiệp vụ"
+        "businessSettings": "Cấu hình nghiệp vụ",
+        "questionTaxonomy": "Danh mục câu hỏi"
       }
     },
     "badges": {
@@ -293,30 +295,30 @@
     "loadingLabel": "Đang tải hồ sơ của bạn"
   },
   "rubricReview": {
-    "search": "Tìm barem",
-    "rubric": "Barem",
-    "choose": "Chọn barem",
-    "unavailable": "Barem không còn khả dụng",
-    "none": "Không có barem",
-    "noMatches": "Không có barem phù hợp.",
-    "viewCriteria": "Xem tiêu chí của barem",
+    "search": "Tìm hướng dẫn chấm điểm",
+    "rubric": "Hướng dẫn chấm điểm",
+    "choose": "Chọn hướng dẫn chấm điểm",
+    "unavailable": "Hướng dẫn chấm điểm không còn khả dụng",
+    "none": "Không có hướng dẫn chấm điểm",
+    "noMatches": "Không có hướng dẫn chấm điểm phù hợp.",
+    "viewCriteria": "Xem tiêu chí hướng dẫn chấm điểm",
     "loading": "Đang tải tiêu chí…",
-    "failed": "Không tải được tiêu chí barem.",
+    "failed": "Không tải được tiêu chí hướng dẫn chấm điểm.",
     "retry": "Thử lại",
-    "metricUnavailable": "Chỉ số không còn khả dụng",
+    "metricUnavailable": "Mảng đánh giá không còn khả dụng",
     "points": "{count} điểm"
   },
   "coverage": {
-    "title": "Độ phủ tiêu chí",
-    "summary": "đã phủ {covered}/{total} tiêu chí",
+    "title": "Mảng đánh giá đã phủ",
+    "summary": "đã phủ {covered}/{total} mảng đánh giá",
     "count": "{covered}/{total}",
-    "ok": "Đã phủ đủ các tiêu chí",
+    "ok": "Đã phủ đủ các mảng đánh giá",
     "missing": "Chưa có câu đo:",
-    "hintRecruiter": "Hãy gán barem phủ {count, plural, other {tiêu chí này}}, ví dụ {rubrics}.",
-    "hintRecruiterNoRubric": "Hãy thêm câu hỏi có barem phủ tiêu chí này.",
-    "hintAdmin": "Nhà tuyển dụng cần chỉnh bộ câu hỏi trước khi duyệt.",
+    "hintRecruiter": "Hãy gán hướng dẫn chấm điểm phủ {count, plural, other {mảng này}}, ví dụ {rubrics}.",
+    "hintRecruiterNoRubric": "Hãy thêm câu hỏi có hướng dẫn chấm điểm phủ mảng này.",
+    "hintAdmin": "Nhà tuyển dụng cần chỉnh bộ câu hỏi phỏng vấn trước khi duyệt.",
     "exceeds": "Mỗi buổi phỏng vấn hỏi {limit} câu; bộ này cần {min} câu để phủ hết.",
-    "blockedRecruiter": "Hãy phủ đủ tiêu chí để gửi duyệt.",
-    "blockedAdmin": "Bộ câu hỏi chưa phủ hết các tiêu chí."
+    "blockedRecruiter": "Hãy phủ đủ mảng đánh giá để gửi duyệt.",
+    "blockedAdmin": "Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."
   }
 }

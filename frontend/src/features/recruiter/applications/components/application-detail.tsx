@@ -198,11 +198,11 @@ export function ApplicationDetail({
               </div>
             )}
             {reasonText && (
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">
+              <div className="space-y-1.5 rounded-xl border border-destructive/35 bg-destructive/[0.06] p-3.5 sm:col-span-2">
+                <dt className="text-xs font-semibold tracking-wide text-destructive uppercase">
                   {t("facts.rejectReason")}
                 </dt>
-                <dd className="font-medium [overflow-wrap:anywhere]">
+                <dd className="border-l-2 border-destructive pl-3 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
                   {reasonText}
                 </dd>
               </div>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
+	"github.com/cog-forge/rolecue/api/internal/middleware"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -17,6 +18,9 @@ type AccountsService interface {
 	List(context.Context, domain.ListFilter) (domain.List, error)
 	Get(context.Context, uuid.UUID) (domain.Account, error)
 	SetLock(context.Context, string, uuid.UUID, bool, domain.LockRequest) (domain.Transition, error)
+	AdjustWallet(context.Context, uuid.UUID, uuid.UUID, domain.WalletAdjustRequest) (domain.WalletAdjustResult, error)
+	UpdateConfig(context.Context, uuid.UUID, uuid.UUID, domain.UserConfigRequest) (domain.Account, error)
+	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
 }
 
 type AccountsHandler struct{ service AccountsService }
@@ -44,7 +48,14 @@ func (h *AccountsHandler) List(c *gin.Context) {
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid account pagination"))
 		return
 	}
-	result, err := h.service.List(c.Request.Context(), domain.ListFilter{Search: c.Query("search"), Filter: c.DefaultQuery("filter", "all"), Limit: int32(limit), Offset: offset})
+	result, err := h.service.List(c.Request.Context(), domain.ListFilter{
+		Search: c.Query("search"),
+		Filter: c.DefaultQuery("filter", "all"),
+		Role:   c.Query("role"),
+		Status: c.Query("status"),
+		Limit:  int32(limit),
+		Offset: offset,
+	})
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -108,6 +119,63 @@ func (h *AccountsHandler) Unlock(c *gin.Context) {
 		return
 	}
 	h.setLock(c, false, domain.LockRequest{})
+}
+
+func (h *AccountsHandler) AdjustWallet(c *gin.Context) {
+	actor, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	targetID, ok := accountID(c)
+	if !ok {
+		return
+	}
+	var input domain.WalletAdjustRequest
+	if !accountJSON(c, &input) {
+		return
+	}
+	result, err := h.service.AdjustWallet(c.Request.Context(), actor.ID, targetID, input)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+func (h *AccountsHandler) UpdateConfig(c *gin.Context) {
+	actor, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	targetID, ok := accountID(c)
+	if !ok {
+		return
+	}
+	var input domain.UserConfigRequest
+	if !accountJSON(c, &input) {
+		return
+	}
+	result, err := h.service.UpdateConfig(c.Request.Context(), actor.ID, targetID, input)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+func (h *AccountsHandler) ListAuditLogs(c *gin.Context) {
+	targetID, ok := accountID(c)
+	if !ok {
+		return
+	}
+	items, err := h.service.ListAuditLogs(c.Request.Context(), targetID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"logs": items})
 }
 
 func (h *AccountsHandler) setLock(c *gin.Context, locking bool, input domain.LockRequest) {

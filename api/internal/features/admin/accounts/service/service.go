@@ -7,7 +7,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -43,6 +45,9 @@ type Repository interface {
 	List(context.Context, domain.ListFilter) (domain.List, error)
 	Get(context.Context, uuid.UUID) (domain.Account, error)
 	WithAccountLock(context.Context, uuid.UUID, func(domain.Account) error) error
+	AdjustWallet(context.Context, uuid.UUID, uuid.UUID, domain.WalletAdjustRequest) (domain.WalletAdjustResult, error)
+	UpdateUserConfig(context.Context, uuid.UUID, uuid.UUID, domain.UserConfigRequest) (domain.Account, error)
+	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
 }
 
 type AuthAdmin interface {
@@ -63,16 +68,106 @@ func (s *Service) List(ctx context.Context, filter domain.ListFilter) (domain.Li
 	if utf8.RuneCountInString(filter.Search) > 500 || filter.Limit < 1 || filter.Limit > 100 || filter.Offset < 0 {
 		return domain.List{}, apperror.New(apperror.CodeValidation, "invalid account search or pagination")
 	}
+	if filter.Filter == "" {
+		filter.Filter = "all"
+	}
 	switch filter.Filter {
 	case "all", "locked", "candidate", "recruiter", "admin":
 	default:
 		return domain.List{}, apperror.New(apperror.CodeValidation, "invalid account filter")
 	}
+	switch filter.Role {
+	case "", "all", "candidate", "recruiter", "admin":
+	default:
+		return domain.List{}, apperror.New(apperror.CodeValidation, "invalid role filter")
+	}
+	switch filter.Status {
+	case "", "all", "active", "locked":
+	default:
+		return domain.List{}, apperror.New(apperror.CodeValidation, "invalid status filter")
+	}
 	return s.repository.List(ctx, filter)
+}
+
+const (
+	maxSingleCoinAdjustment = 1_000_000
+	minQuestionBankLimit    = 1
+	maxQuestionBankLimit    = 50_000
+)
+
+func (s *Service) AdjustWallet(ctx context.Context, actorAdminID, targetUserID uuid.UUID, req domain.WalletAdjustRequest) (domain.WalletAdjustResult, error) {
+	if actorAdminID == uuid.Nil || targetUserID == uuid.Nil {
+		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "invalid account ID")
+	}
+	if actorAdminID == targetUserID {
+		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeForbidden, "administrators cannot adjust their own wallet")
+	}
+	if req.Delta == 0 || req.Delta > maxSingleCoinAdjustment || req.Delta < -maxSingleCoinAdjustment {
+		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "coin adjustment must be non-zero and within ±1,000,000")
+	}
+	req.Reason = strings.TrimSpace(textsafe.Clean(req.Reason))
+	reasonLen := utf8.RuneCountInString(req.Reason)
+	if reasonLen < 3 || reasonLen > 255 {
+		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "enter a reason between 3 and 255 characters")
+	}
+	req.IdempotencyKey = strings.TrimSpace(req.IdempotencyKey)
+	if req.IdempotencyKey == "" || len(req.IdempotencyKey) > 64 {
+		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "idempotency_key is required")
+	}
+	return s.repository.AdjustWallet(ctx, actorAdminID, targetUserID, req)
+}
+
+func (s *Service) UpdateConfig(ctx context.Context, actorAdminID, targetUserID uuid.UUID, req domain.UserConfigRequest) (domain.Account, error) {
+	if actorAdminID == uuid.Nil || targetUserID == uuid.Nil {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "invalid account ID")
+	}
+	if req.QuestionBankLimit != nil && (*req.QuestionBankLimit < bizsettings.ReusableQuestionBankLimitBound.Min || *req.QuestionBankLimit > bizsettings.ReusableQuestionBankLimitBound.Max) {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "question_bank_limit must be between 1 and 50,000 (or null for default)")
+	}
+	if req.MaxActiveJobPostings != nil && (*req.MaxActiveJobPostings < bizsettings.MaxActiveJobPostingsBound.Min || *req.MaxActiveJobPostings > bizsettings.MaxActiveJobPostingsBound.Max) {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "max_active_job_postings must be between 1 and 1,000 (or null for default)")
+	}
+	if req.InterviewSlotPriceCoins != nil && (*req.InterviewSlotPriceCoins < bizsettings.SlotPriceBound.Min || *req.InterviewSlotPriceCoins > bizsettings.SlotPriceBound.Max) {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "interview_slot_price_coins must be between 1 and 1,000 (or null for default)")
+	}
+	if req.PracticePriceCoins != nil && (*req.PracticePriceCoins < bizsettings.PracticePriceBound.Min || *req.PracticePriceCoins > bizsettings.PracticePriceBound.Max) {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "practice_price_coins must be between 0 and 1,000 (or null for default)")
+	}
+	if req.DailyAIActionsLimit != nil && (*req.DailyAIActionsLimit < bizsettings.DailyAIActionsLimitBound.Min || *req.DailyAIActionsLimit > bizsettings.DailyAIActionsLimitBound.Max) {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "daily_ai_actions_limit must be between 1 and 10,000 (or null for default)")
+	}
+	if req.PlanTier != nil {
+		tier := strings.TrimSpace(*req.PlanTier)
+		if tier == "" {
+			req.PlanTier = nil
+		} else {
+			switch tier {
+			case "starter", "growth", "enterprise", "scholarship", "vip":
+				req.PlanTier = &tier
+			default:
+				return domain.Account{}, apperror.New(apperror.CodeValidation, "invalid plan_tier")
+			}
+		}
+	}
+	req.Reason = strings.TrimSpace(textsafe.Clean(req.Reason))
+	if req.Reason == "" {
+		req.Reason = "Admin per-user configuration override"
+	}
+	if utf8.RuneCountInString(req.Reason) > 255 {
+		return domain.Account{}, apperror.New(apperror.CodeValidation, "reason must be 255 characters or fewer")
+	}
+	return s.repository.UpdateUserConfig(ctx, actorAdminID, targetUserID, req)
 }
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (domain.Account, error) {
 	return s.repository.Get(ctx, id)
+}
+
+func (s *Service) ListAuditLogs(ctx context.Context, targetUserID uuid.UUID) ([]domain.AuditLogEntry, error) {
+	if targetUserID == uuid.Nil {
+		return nil, apperror.New(apperror.CodeValidation, "invalid account ID")
+	}
+	return s.repository.ListAuditLogs(ctx, targetUserID)
 }
 
 func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, locking bool, request domain.LockRequest) (domain.Transition, error) {

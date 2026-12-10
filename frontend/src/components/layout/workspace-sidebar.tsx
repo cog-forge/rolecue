@@ -180,8 +180,12 @@ export function WorkspaceSidebar({
         onNavigate={onNavigate}
       />
 
-      {footer}
-      <div className="shrink-0 space-y-1 border-t pt-2">
+      {footer && (
+        <div className="mt-1 shrink-0 border-t border-foreground/15 pt-3.5">
+          {footer}
+        </div>
+      )}
+      <div className="shrink-0 space-y-1 border-t border-sidebar-border pt-2">
         <DropdownMenu>
           <WorkspaceSidebarHint
             label={user.full_name || t("account.fallbackName")}

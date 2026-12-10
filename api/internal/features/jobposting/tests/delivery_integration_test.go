@@ -71,19 +71,18 @@ func TestDeliveryGenerateReviewThenSubmit(t *testing.T) {
 	if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeQuestionBankNotReady {
 		t.Fatalf("submit before generation: %v", err)
 	}
-	if _, err := svc.Add(ctx, f.recruiter, "recruiter", id, "Skip generation?"); codeOf(err) != apperror.CodeQuestionBankNotReady {
-		t.Fatalf("manual question before generation: %v", err)
+	// WS-1A: manual question creation works on an empty bank (0 questions), and subsequent AI
+	// generation appends without replacing existing questions.
+	if _, err := svc.Add(ctx, f.recruiter, "recruiter", id, "What is a goroutine leak?"); err != nil {
+		t.Fatalf("manual question on empty bank: %v", err)
 	}
 	if _, err := svc.Generate(ctx, f.recruiter, "recruiter", id); codeOf(err) != apperror.CodeQuestionGenerationFailed {
 		t.Fatalf("generation failure: %v", err)
 	}
 	generated, err := svc.Generate(ctx, f.recruiter, "recruiter", id)
 	questions := generated.Questions
-	if err != nil || len(questions) != 5 {
-		t.Fatalf("retry: questions=%d err=%v", len(questions), err)
-	}
-	if _, err := svc.Add(ctx, f.recruiter, "recruiter", id, "What is a goroutine leak?"); err != nil {
-		t.Fatalf("add after generation: %v", err)
+	if err != nil || len(questions) != 6 {
+		t.Fatalf("retry append: questions=%d err=%v", len(questions), err)
 	}
 	posting, err := f.repo.Get(ctx, f.recruiter, id)
 	if err != nil || posting.CoreQuestionCount != 6 || posting.ReviewSubmitted {

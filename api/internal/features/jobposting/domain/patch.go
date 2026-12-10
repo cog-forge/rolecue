@@ -67,18 +67,19 @@ func decodeChange[T any](data []byte, present *bool, value **T) error {
 // inputs, and an unchanged voice is not a new voice selection. DocumentID (a newly uploaded JD PDF)
 // may change only on a rejected posting, to fix what the Admin objected to.
 type Edit struct {
-	Title             StringChange       `json:"title" swaggertype:"string"`
-	DocumentID        StringChange       `json:"document_id" swaggertype:"string"`
-	SeniorityLevel    StringChange       `json:"seniority_level" swaggertype:"string" enums:"intern,junior,mid,senior,lead"`
-	Requirements      RequirementsChange `json:"requirements" swaggertype:"array,object"`
-	RefinementNote    StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
-	Location          StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
-	EmploymentType    StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
-	SalaryMin         Int32Change        `json:"salary_min" swaggertype:"integer" extensions:"x-nullable"`
-	SalaryMax         Int32Change        `json:"salary_max" swaggertype:"integer" extensions:"x-nullable"`
-	InterviewDuration Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
-	RequiredAvatarID  UUIDChange         `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
-	RequiredVoiceID   UUIDChange         `json:"required_voice_id" swaggertype:"string" format:"uuid"`
+	Title               StringChange       `json:"title" swaggertype:"string"`
+	DocumentID          StringChange       `json:"document_id" swaggertype:"string"`
+	SeniorityLevel      StringChange       `json:"seniority_level" swaggertype:"string" enums:"intern,junior,mid,senior,lead"`
+	Requirements        RequirementsChange `json:"requirements" swaggertype:"array,object"`
+	RefinementNote      StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
+	Location            StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
+	EmploymentType      StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
+	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer" extensions:"x-nullable"`
+	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer" extensions:"x-nullable"`
+	InterviewDuration   Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
+	TargetQuestionCount Int32Change        `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
+	RequiredAvatarID    UUIDChange         `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
+	RequiredVoiceID     UUIDChange         `json:"required_voice_id" swaggertype:"string" format:"uuid"`
 }
 
 // SameRequirements reports whether two validated lists hold the same requirements, in any order.

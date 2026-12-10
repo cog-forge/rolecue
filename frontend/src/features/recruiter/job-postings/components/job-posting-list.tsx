@@ -48,16 +48,17 @@ import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
-// Filter values; their labels come from the catalog (`list.filter.*` and `status.*`).
+// Filter values ordered along the 7-status posting lifecycle; labels come directly from `status.*`
+// so the filter dropdown matches every status badge 1-to-1.
 const statusOptions: ListStatus[] = [
   "all",
-  "preparing",
+  "draft",
+  "rejected",
   "pending",
   "approved",
   "open",
   "intake_closed",
   "closed",
-  "rejected",
 ];
 const listHref = (filters: ListFilters) =>
   `${routes.recruiter.jobPostings}${listSearch(filters)}`;
@@ -169,11 +170,7 @@ export function JobPostingList() {
             <SelectContent position="popper" align="start">
               {statusOptions.map((status) => (
                 <SelectItem key={status} value={status}>
-                  {status === "all"
-                    ? tCommon("labels.all")
-                    : status === "approved"
-                      ? t("filter.needsFunding")
-                      : ts(status)}
+                  {status === "all" ? tCommon("labels.all") : ts(status)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -255,29 +252,33 @@ export function JobPostingList() {
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">
               <colgroup>
                 <col />
-                <col className="w-56" />
+                <col className="w-52" />
                 <col className="w-24" />
                 <col className="w-32" />
-                <col className="w-56" />
+                <col className="w-32" />
+                <col className="w-44" />
               </colgroup>
               <caption className="sr-only">
                 {t("caption", { first: firstRow, last: lastRow, total })}
               </caption>
-              <thead className="hidden xl:table-header-group">
+              <thead className="hidden bg-muted/35 xl:table-header-group">
                 <tr className="border-b text-xs text-muted-foreground">
-                  <th scope="col" className="h-10 pr-4 pl-5 font-normal">
+                  <th scope="col" className="h-10 pr-4 pl-5 font-medium">
                     {t("columns.posting")}
                   </th>
-                  <th scope="col" className="h-10 pr-4 font-normal">
+                  <th scope="col" className="h-10 pr-4 font-medium">
                     {t("columns.status")}
                   </th>
-                  <th scope="col" className="h-10 pr-4 text-left font-normal">
+                  <th scope="col" className="h-10 pr-4 text-left font-medium">
                     {t("columns.questions")}
                   </th>
-                  <th scope="col" className="h-10 pr-4 text-left font-normal">
+                  <th scope="col" className="h-10 pr-4 text-left font-medium">
+                    {t("columns.updated")}
+                  </th>
+                  <th scope="col" className="h-10 pr-4 text-left font-medium">
                     {t("columns.created")}
                   </th>
-                  <th scope="col" className="h-10 pr-5 text-right font-normal">
+                  <th scope="col" className="h-10 pr-5 text-right font-medium">
                     <span className="sr-only">{t("columns.actions")}</span>
                   </th>
                 </tr>
@@ -325,21 +326,40 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
   const details = [posting.location, posting.employment_type]
     .filter(Boolean)
     .join(" · ");
-  const editable =
-    posting.status === "pending" || posting.status === "rejected";
+  const preparing =
+    posting.status === "pending" && !posting.review_submitted;
   const needsFunding =
     posting.status === "open" && posting.interview_slot === null;
   const count = posting.core_question_count;
+  const rejected = posting.status === "rejected";
+  const actionLabel = needsFunding
+    ? t("fund")
+    : rejected
+      ? t("fixAndResubmit")
+      : preparing
+        ? t("continue")
+        : t("view");
+  const actionAria = needsFunding
+    ? t("fundFor", { title: posting.title })
+    : rejected || preparing
+      ? t("editFor", { title: posting.title })
+      : t("viewFor", { title: posting.title });
   return (
-    <tr className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 align-top xl:align-middle xl:table-row xl:p-0">
+    <tr
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 align-top transition-colors hover:bg-muted/30 xl:table-row xl:p-0 xl:align-middle",
+        needsFunding && "bg-sky-500/[0.04]",
+        rejected && "bg-rose-500/[0.04]",
+      )}
+    >
       <td className="min-w-0 xl:py-3.5 xl:pr-4 xl:pl-5">
         <Link
           href={routes.recruiter.jobPosting(posting.id)}
-          className="rounded-sm font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="rounded-sm text-[15px] font-semibold text-foreground underline-offset-4 outline-none [overflow-wrap:anywhere] hover:text-rolecue-brand hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {posting.title}
         </Link>
-        <span className="block text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+        <span className="mt-0.5 block text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
           {details || t("noDetails")}
           <span className="xl:hidden">
             {" · "}
@@ -349,11 +369,6 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
             })}
           </span>
         </span>
-        {posting.status === "rejected" && posting.reject_reason && (
-          <span className="mt-1 block text-[13px] text-destructive [overflow-wrap:anywhere]">
-            {t("reason", { reason: posting.reject_reason })}
-          </span>
-        )}
       </td>
       <td className="xl:py-3.5 xl:pr-4">
         <PostingStatus
@@ -364,7 +379,26 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
         />
       </td>
       <td className="hidden text-left tabular-nums xl:table-cell xl:py-3.5 xl:pr-4">
-        {count > 0 ? count : <span className="text-muted-foreground">0</span>}
+        <span
+          className={cn(
+            "inline-flex min-w-8 items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
+            count > 0
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+          )}
+        >
+          {count}
+        </span>
+      </td>
+      <td className="hidden text-left font-medium whitespace-nowrap text-foreground tabular-nums xl:table-cell xl:py-3.5 xl:pr-4">
+        {(() => {
+          const updatedAt = posting.updated_at ?? posting.created_at;
+          return (
+            <time dateTime={updatedAt} title={updatedAt}>
+              {fmt.date(updatedAt, "calendarDay")}
+            </time>
+          );
+        })()}
       </td>
       <td className="hidden text-left whitespace-nowrap text-muted-foreground tabular-nums xl:table-cell xl:py-3.5 xl:pr-4">
         <time dateTime={posting.created_at} title={posting.created_at}>
@@ -373,28 +407,16 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
       </td>
       <td className="col-span-2 xl:py-2.5 xl:pr-5">
         <div className="flex flex-wrap gap-2 xl:justify-end">
-          {!needsFunding && (
-            <Button asChild variant="ghost" className="h-9 rounded-full px-3">
-              <Link
-                href={routes.recruiter.jobPostingQuestions(posting.id)}
-                aria-label={t("questionBankFor", { title: posting.title })}
-              >
-                {t("questions")}
-              </Link>
-            </Button>
-          )}
-          <Button asChild variant="outline" className="h-9 rounded-full px-3">
+          <Button
+            asChild
+            variant="outline"
+            className="h-9 rounded-full px-3.5"
+          >
             <Link
               href={`${routes.recruiter.jobPosting(posting.id)}${needsFunding ? "#interview-capacity" : ""}`}
-              aria-label={
-                needsFunding
-                  ? t("fundFor", { title: posting.title })
-                  : editable
-                    ? t("editFor", { title: posting.title })
-                    : t("viewFor", { title: posting.title })
-              }
+              aria-label={actionAria}
             >
-              {needsFunding ? t("fund") : editable ? t("edit") : t("view")}
+              {actionLabel}
               <ChevronRight aria-hidden />
             </Link>
           </Button>

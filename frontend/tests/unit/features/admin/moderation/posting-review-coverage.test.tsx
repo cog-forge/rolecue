@@ -93,14 +93,14 @@ describe("Admin review and metric coverage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Metric coverage",
+        name: "Evaluation Areas Covered",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "4");
     expect(screen.getByText("Not measured:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The Recruiter must fix the question bank before approval.",
+        "The Recruiter must fix the interview questions before approval.",
       ),
     ).toBeInTheDocument();
     // The Recruiter's rubric hints are not for the Admin.
@@ -108,7 +108,9 @@ describe("Admin review and metric coverage", () => {
     const approve = screen.getByRole("button", { name: "Approve" });
     expect(approve).toBeDisabled();
     expect(
-      screen.getByText("The question bank doesn't cover every metric yet."),
+      screen.getByText(
+        "The interview questions don't cover every evaluation area yet.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
   });
@@ -129,7 +131,7 @@ describe("Admin review and metric coverage", () => {
     expect(
       await screen.findByRole("button", { name: "Approve" }),
     ).toBeEnabled();
-    expect(screen.getByText("All metrics covered")).toBeInTheDocument();
+    expect(screen.getByText("All evaluation areas covered")).toBeInTheDocument();
   });
 
   it("shows the translated block reason when the server refuses an approval the page thought possible", async () => {
@@ -168,7 +170,7 @@ describe("Admin review and metric coverage", () => {
 
     expect(
       await screen.findByText(
-        "This posting's questions don't cover every evaluation metric yet. Fix the coverage and try again.",
+        "This posting's interview questions don't cover every evaluation area yet. Fix the coverage and try again.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("backend english")).not.toBeInTheDocument();
@@ -184,11 +186,11 @@ describe("Admin review and metric coverage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Độ phủ tiêu chí",
+        name: "Mảng đánh giá đã phủ",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Bộ câu hỏi chưa phủ hết các tiêu chí."),
+      screen.getByText("Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."),
     ).toBeInTheDocument();
   });
 });

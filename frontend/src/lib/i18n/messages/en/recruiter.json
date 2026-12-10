@@ -1,21 +1,28 @@
 {
   "postings": {
     "status": {
-      "preparing": "Preparing",
-      "ready": "Ready to submit",
-      "pending": "Pending review",
-      "approved": "Approved · Funding required",
+      "draft": "Draft",
+      "preparing": "Draft",
+      "ready": "Draft",
+      "pending": "In review",
+      "approved": "Needs funding",
       "approved_unknown": "Approved",
       "open": "Live",
-      "intake_closed": "Intake closed",
+      "intake_closed": "Applications closed",
       "closed": "Closed",
-      "rejected": "Rejected"
+      "rejected": "Needs revision"
+    },
+    "withdrawReviewDialog": {
+      "title": "Withdraw from admin review?",
+      "description": "This job posting is currently waiting for an administrator to review it. Making changes now will withdraw it from the review queue.",
+      "statusNote": "Status will change from In review back to Draft. You will need to submit it for approval again when you finish editing.",
+      "confirm": "Continue & withdraw",
+      "confirming": "Updating…"
     },
     "backToList": "My Job Postings",
     "requirementMeta": "{kind} · {priority}",
     "toast": {
-      "bankGenerated": "Question bank generated",
-      "bankGeneratedHint": "Review your questions before submitting for approval.",
+      "bankGenerated": "Interview questions generated",
       "inputWarning": "Saved, but check these skills",
       "inputWarningHint": "{count, plural, one {# requirement doesn't} other {# requirements don't}} look like a real skill. Questions generated from {count, plural, one {it} other {them}} may be poor."
     },
@@ -56,7 +63,7 @@
       "requirementNameContact": "Name a skill. A link, e-mail address or phone number is not one.",
       "requirementNameInjection": "This reads like an instruction to the AI, not a requirement. Rewrite it as a skill or topic.",
       "refinementInjection": "This note reads like an instruction to the AI, not guidance about the questions. Rewrite it.",
-      "requirementsMin": "Add at least one requirement. The question bank is built from them.",
+      "requirementsMin": "Add at least one requirement. Interview questions are built from them.",
       "requirementsMax": "Keep to {max} requirements or fewer.",
       "refinementMax": "Keep the refinement note to {max} characters or fewer.",
       "locationMax": "Keep the location to {max} characters or fewer.",
@@ -65,6 +72,8 @@
       "salaryMax": "Enter the maximum salary as a whole number, 0 or more.",
       "interviewDuration": "Enter the interview time limit as a whole number of minutes, 1 or more.",
       "interviewDurationLimit": "Enter an interview time limit of {max} minutes or less.",
+      "targetQuestionCount": "Enter a question pool target as a whole number from 1 to {max}.",
+      "targetQuestionCountLimit": "Enter a question pool target of {max} or less.",
       "avatarRequired": "Choose the interviewer model candidates will meet.",
       "voiceRequired": "Choose the interviewer voice.",
       "seniorityRequired": "Choose the seniority of the role.",
@@ -75,8 +84,8 @@
     },
     "guidance": {
       "action": {
+        "setUpQuestions": "Set up questions",
         "reviewAndSubmit": "Review & submit",
-        "reviewRequirements": "Review requirements",
         "editAndResubmit": "Edit and resubmit",
         "fundAndPublish": "Fund & publish",
         "reviewApplications": "Review applications"
@@ -95,8 +104,8 @@
       },
       "next": {
         "waitingForReview": "Waiting for an administrator to review it. You can still edit the posting until then.",
-        "bankReady": "The question bank is ready. Review it, then submit the posting for approval.",
-        "confirmRequirements": "Confirm the requirements below to generate the question bank. Nothing is sent for approval until you submit.",
+        "bankReady": "Interview questions are ready. Review them, then submit the posting for approval.",
+        "confirmRequirements": "Save your requirements, then set up interview questions from your Question Bank, write your own, or generate with AI. Nothing is sent for approval until you submit.",
         "rejected": "Make the requested changes, then resubmit the posting for approval.",
         "approvedUnfunded": "Approved, so the posting can no longer be edited. Fund interview slots to open intake to candidates.",
         "approved": "Approved, so the posting can no longer be edited."
@@ -132,8 +141,7 @@
         "requirementsReview": "Review what RoleCue extracted",
         "generating": "Generating questions…",
         "questionCount": "{count, plural, one {# question} other {# questions}}",
-        "notGenerated": "Not generated yet",
-        "generatedAfterConfirm": "Generated after you confirm",
+        "generatedAfterConfirm": "Set up after saving",
         "approved": "Approved",
         "changesRequested": "Changes requested",
         "waitingForAdmin": "Waiting for an administrator",
@@ -166,7 +174,7 @@
       "loadFailed": "We couldn't load the applications. Open the <inbox>review inbox</inbox> to see them.",
       "summary": "<count>{total}</count> {total, plural, one {application} other {applications}}, <count>{waiting}</count> awaiting review",
       "reviewWaiting": "Review {waiting} awaiting {waiting, plural, one {CV} other {CVs}}",
-      "open": "Open applications"
+      "open": "Open for applications"
     },
     "preview": {
       "loading": "Loading 3D preview…",
@@ -200,13 +208,14 @@
       },
       "empty": {
         "all": "You haven't created a job posting yet.",
-        "preparing": "No postings are being prepared.",
-        "approved": "No approved postings are waiting for funding.",
-        "pending": "No postings are waiting for review.",
-        "open": "No postings are open for applications.",
-        "intake_closed": "No postings have closed intake.",
-        "closed": "No postings are closed.",
-        "rejected": "No postings were rejected.",
+        "draft": "No draft postings.",
+        "preparing": "No draft postings.",
+        "approved": "No postings are waiting for funding.",
+        "pending": "No postings are in review.",
+        "open": "No live postings.",
+        "intake_closed": "No postings have closed applications.",
+        "closed": "No closed postings.",
+        "rejected": "No postings need revision.",
         "noMatch": "No postings match “{query}”.",
         "showAll": "Show all postings",
         "hint": "Upload a job description and RoleCue suggests the requirements to interview for."
@@ -216,6 +225,7 @@
         "posting": "Job posting",
         "status": "Status",
         "questions": "Questions",
+        "updated": "Updated",
         "created": "Created",
         "actions": "Actions"
       },
@@ -224,8 +234,10 @@
         "summary": "{count, plural, one {# question} other {# questions}} · Created {date}",
         "reason": "Reason: {reason}",
         "questions": "Questions",
-        "questionBankFor": "Question bank for {title}",
+        "questionBankFor": "Interview questions for {title}",
         "fund": "Fund & publish",
+        "continue": "Continue",
+        "fixAndResubmit": "Fix & resubmit",
         "edit": "Edit",
         "view": "View",
         "fundFor": "Fund & publish {title}",
@@ -243,19 +255,10 @@
     },
     "new": {
       "title": "New job posting",
-      "description": "Upload the job description and review the requirements RoleCue suggests. Confirming them generates the question bank. Review the questions and evaluation criteria before submitting for approval.",
+      "description": "Upload the job description and review the requirements RoleCue suggests. Next, set up interview questions from your Question Bank, write your own, or generate with AI before submitting for approval.",
       "noAccess": "You don't have access to create job postings. Checking your account access…",
       "saveFailed": "{reason} Your draft is still here.",
-      "saveFailedReason": "We couldn't save the posting.",
-      "generateFailedReason": "We couldn't generate questions.",
-      "generation": {
-        "failedTitle": "Questions weren't generated",
-        "failedBody": "{reason} Your posting is saved, so retrying only generates the questions.",
-        "pendingTitle": "Generating questions…",
-        "pendingBody": "Your posting is saved. This can take a minute, and it is not submitted for approval yet.",
-        "retry": "Retry generating questions",
-        "open": "Open the saved posting"
-      }
+      "saveFailedReason": "We couldn't save the posting."
     },
     "detail": {
       "loading": "Loading the job posting…",
@@ -278,7 +281,7 @@
       "notFunded": "not funded yet",
       "rejected": {
         "title": "An administrator asked for changes",
-        "body": "Correct the posting below and save, then resubmit it from its <bank>question bank</bank>."
+        "body": "Correct the posting below and save, then resubmit it from its <bank>interview questions</bank>."
       },
       "readOnly": {
         "seniority": "Seniority",
@@ -309,7 +312,7 @@
     "form": {
       "createLabel": "Create job posting",
       "editLabel": "Edit job posting",
-      "next": "Next, review your question bank and evaluation criteria before submitting. After approval, fund interview slots to publish this posting.",
+      "next": "Next, review your interview questions and evaluation criteria before submitting. After approval, fund interview slots to publish this posting.",
       "jd": {
         "title": "Job description",
         "editable": "Upload the job description as a PDF with selectable text, up to 5 MB. RoleCue reads it and suggests the requirements.",
@@ -342,10 +345,10 @@
       },
       "role": {
         "title": "Role and requirements",
-        "description": "Candidates are interviewed on these requirements, and the question bank is built from them.",
+        "description": "Candidates are interviewed on these requirements, and interview questions are built from them.",
         "titleLabel": "Title (required)",
         "titlePlaceholder": "e.g. Senior Backend Engineer",
-        "deleteWarning": "Replacing the job description PDF or changing the seniority, requirements or refinement note deletes the {count, plural, one {# question} other {# questions}} in this posting's question bank. You can generate them again afterwards.",
+        "deleteWarning": "Replacing the job description PDF or changing the seniority, requirements or refinement note deletes the {count, plural, one {# question} other {# questions}} in this posting's interview questions. You can generate them again afterwards.",
         "seniorityLabel": "Seniority (required)",
         "seniorityPlaceholder": "Choose seniority",
         "requirementsLegend": "Requirements (at least one)",
@@ -362,8 +365,8 @@
         "confirm": "I reviewed these requirements and they describe the role."
       },
       "locked": {
-        "notice": "Seniority, requirements and refinement note are locked because this posting's question bank was generated from them. Delete its questions to change them.",
-        "open": "Open the question bank",
+        "notice": "Seniority, requirements and refinement note are locked because this posting's interview questions were generated from them. Delete its questions to change them.",
+        "open": "Open interview questions",
         "seniority": "Seniority",
         "refinementNote": "Refinement note"
       },
@@ -812,7 +815,7 @@
       "title": "Interview slots",
       "funded": "Funded slots",
       "approved": "CVs approved",
-      "openForApproval": "Still open for approval",
+      "openForApproval": "Open slots",
       "started": "Interviews started",
       "approvedUnfunded": "Approved by an administrator. Fund interview slots to open intake: candidates can't see or apply to this posting until you do.",
       "notFunded": "Interview slots are not funded yet. No CV can be approved until they are."
@@ -887,7 +890,7 @@
   },
   "evaluation": {
     "title": "Evaluation criteria",
-    "description": "Decide how much each skill counts when a candidate’s interview is scored. This is separate from the question bank.",
+    "description": "Decide how much each skill counts when a candidate’s interview is scored. This is separate from the interview questions.",
     "loading": "Loading the evaluation criteria…",
     "loadError": {
       "denied": {
@@ -902,7 +905,7 @@
         "title": "We couldn't load the evaluation criteria"
       }
     },
-    "withdrawnNotice": "Your change left the question bank unable to cover every evaluation metric, so the posting left the review queue. Fix the questions or the weights, then submit it again.",
+    "withdrawnNotice": "Your change left the interview questions unable to cover every evaluation metric, so the posting left the review queue. Fix the questions or the weights, then submit it again.",
     "staleNotice": "This posting changed, so we refreshed the criteria and your unsaved changes were discarded.",
     "leaveDialog": {
       "title": "Leave without saving?",
@@ -916,7 +919,9 @@
     },
     "weights": {
       "title": "Weights",
-      "total": "Total"
+      "total": "Total",
+      "splitEqually": "Split equally",
+      "distribution": "Score weight distribution"
     },
     "sumOf": "{sum} of {total}",
     "drafts": {
@@ -952,25 +957,25 @@
   },
   "questionBank": {
     "backToTop": "Back to top",
-    "title": "Question bank",
-    "loading": "Loading the question bank…",
+    "title": "Interview Questions",
+    "loading": "Loading interview questions…",
     "hiddenFromCandidates": "Candidates never see these questions.",
-    "changed": "This question bank changed. We refreshed it for you.",
+    "changed": "These interview questions changed. We refreshed them for you.",
     "denied": {
-      "title": "You don't have access to this question bank",
+      "title": "You don't have access to these interview questions",
       "body": "Checking your account access… Only the recruiter who owns this job posting can manage its questions."
     },
     "error": {
       "notFoundTitle": "This job posting doesn't exist",
       "notFoundBody": "It may have been removed, or it belongs to another recruiter.",
-      "failedTitle": "We couldn't load the question bank"
+      "failedTitle": "We couldn't load the interview questions"
     },
     "state": {
-      "readOnlyApproved": "This posting is approved, so the question bank is read-only.",
-      "readOnlyIntakeClosed": "This posting is intake closed, so the question bank is read-only.",
-      "readOnlyClosed": "This posting is closed, so the question bank is read-only.",
+      "readOnlyApproved": "This posting is approved, so its interview questions are read-only.",
+      "readOnlyIntakeClosed": "This posting is intake closed, so its interview questions are read-only.",
+      "readOnlyClosed": "This posting is closed, so its interview questions are read-only.",
       "submitted": "Submitted for approval. You can still edit the questions until an administrator reviews the posting.",
-      "review": "Check the rubric and expected answer for each question, then submit the posting for approval.",
+      "review": "Check the scoring guide and reference answer for each question, then submit the posting for approval.",
       "needsQuestion": "The posting needs at least one question before you can submit it for approval."
     },
     "evaluation": {
@@ -1014,13 +1019,7 @@
     },
     "empty": {
       "none": "This posting has no core questions.",
-      "unavailable": "No questions yet. Automatic generation isn't available right now; please try again later.",
-      "title": "No questions yet",
-      "description": "Generate {count, plural, one {# question} other {# questions}} from the requirements you confirmed. You can edit, add and remove questions before submitting.",
-      "generate": "Generate questions",
-      "generating": "Generating questions…",
-      "retry": "Retry generating questions",
-      "wait": "This can take up to a minute. You can stay on this page."
+      "unavailable": "No questions yet. Automatic generation isn't available right now; add from your Question Bank or write your own."
     },
     "editor": {
       "hint": "Asked by the AI interviewer. Candidates never see the bank."
@@ -1043,7 +1042,7 @@
       "description": "Check the posting and evaluation criteria before sending them to an administrator. Funding comes after approval.",
       "posting": "Job posting",
       "seniority": "Seniority",
-      "bank": "Question bank",
+      "bank": "Interview questions",
       "questionCount": "{count, plural, one {# question} other {# questions}}",
       "interviewer": "Interviewer",
       "voice": "Voice",
@@ -1071,9 +1070,9 @@
       "configured": "Grading configured",
       "review": "Review grading for question {number}",
       "view": "View grading for question {number}",
-      "answer": "Expected answer",
-      "noAnswer": "No expected answer yet.",
-      "noRubric": "No rubric · needs configuration",
+      "answer": "Reference answer",
+      "noAnswer": "No reference answer yet.",
+      "noRubric": "No scoring guide · needs configuration",
       "guidance": "Aim for {words} words: key points, valid alternatives and common misconceptions. Maximum {maxWords} words and {maxCharacters} characters.",
       "counter": "{words}/{maxWords} words · {characters}/{maxCharacters} characters",
       "tooLong": "Shorten the answer to fit both server limits.",
@@ -1090,11 +1089,18 @@
       "reapply": "Keep my draft against this version",
       "reloadFailed": "Could not load the current question. It may have been removed.",
       "incomplete": "{count, plural, one {# question needs} other {# questions need}} grading configuration",
-      "ready": "Grading configuration is complete",
-      "readinessHint": "Every question needs an active rubric and a valid expected answer before submission. Evaluation weights remain separate.",
+      "ready": "Ready to score",
+      "readinessHint": "Every question needs an active scoring guide and a valid reference answer before submission. Evaluation weights remain separate.",
       "questionIssue": "Question {number}",
       "bulkTitle": "Apply a rubric to selected questions",
-      "selected": "{count} selected · maximum {max}",
+      "selected": "{count, plural, one {# selected} other {# selected}}",
+      "deleteSelected": "Delete selected",
+      "bulkDeleteTitle": "Delete {count, plural, one {# question} other {# questions}}?",
+      "bulkDeleteDescription": "This permanently removes the selected questions from this posting. Any copies already saved in your Question Bank will not be affected.",
+      "bulkDeleteConfirm": "Delete {count, plural, one {# question} other {# questions}}",
+      "bulkDeleting": "Deleting…",
+      "bulkDeletedToast": "Deleted {count, plural, one {# question} other {# questions}}.",
+      "bulkDeleteFailed": "Could not delete all selected questions. Please try again.",
       "apply": "Apply rubric",
       "saveFirst": "Save or discard your current edits before continuing.",
       "bulkHint": "Applying saves immediately. Answers are cleared only for questions whose rubric changes; review and save each answer afterwards.",
@@ -1140,7 +1146,253 @@
       "discardDraft": "Discard draft changes",
       "changeRubric": "Change rubric",
       "rubricHint": "The criteria apply to every question using this rubric. You can change this question’s rubric without editing the shared criteria.",
-      "viewInGroup": "View in rubric group"
+      "viewInGroup": "View in scoring guide group"
+    },
+    "hybrid": {
+      "poolProgress": "{current} / {target} interview questions ready",
+      "poolProgressNoTarget": "{current} interview questions ready (max {max})",
+      "targetLabel": "Total Interview Questions",
+      "targetHelper": "Every candidate will be asked all configured Main Questions in their interview.",
+      "targetSaved": "Total interview questions updated.",
+      "targetInvalid": "Enter a whole number between 1 and 100.",
+      "targetBelowCurrent": "Question count cannot be lower than your current {current} questions. Delete extra questions first.",
+      "saveTarget": "Save count",
+      "addFromBank": "Add from Question Bank",
+      "generateInitial": "Generate {count} with AI",
+      "generateRemaining": "Generate remaining {count} with AI",
+      "generateMore": "Generate {count} more with AI",
+      "targetReached": "All questions added",
+      "limitReached": "Question limit reached",
+      "targetReachedHint": "All {current}/{target} interview questions are ready. Increase Total Interview Questions above to add or generate more.",
+      "writeQuestion": "Write a question",
+      "saveToBank": "Save to Question Bank",
+      "saveUnsavedToBank": "Save {count} new to Bank",
+      "saveUnsavedToBankTitle": "{already} of {total} questions are already in your Question Bank",
+      "savedInBankBadge": "Saved in Bank",
+      "adminCommentLabel": "Admin review comment",
+      "pendingLockNotice": "Adding or importing the first question locks this posting's JD requirements and seniority.",
+      "withdrawnBannerTitle": "Submission withdrawn after edit",
+      "withdrawnBannerBody": "Your posting left the admin review queue when its questions or weights changed. Review everything and submit again when ready.",
+      "withdrawnSubmitAgain": "Submit again",
+      "rejectedClearModalTitle": "Save questions before clearing this posting's questions?",
+      "rejectedClearModalBody": "Changing the JD, seniority, requirements, or refinement note on a rejected posting will clear its {count, plural, one {# interview question} other {# interview questions}}. You can save them to your Question Bank first.",
+      "rejectedSaveFirst": "Save questions to Bank first",
+      "rejectedContinueClear": "Continue & clear questions",
+      "inconsistentModalTitle": "Existing questions may become inconsistent",
+      "inconsistentModalBody": "This posting already has {count, plural, one {# interview question} other {# interview questions}}. Updating the role title, requirements, or interview settings may make some existing questions out of sync.",
+      "inconsistentSaveStay": "Save & stay here",
+      "inconsistentSaveReview": "Save & review questions",
+      "saveAndSetupQuestions": "Save & Set Up Questions"
+    }
+  },
+  "reusableBank": {
+    "title": "Question Bank",
+    "description": "Your private library of reusable interview questions. Importing into a job posting creates an independent copy.",
+    "addQuestion": "Add question",
+    "capacityLabel": "{active} / {max} active questions",
+    "capacityHint": "Archive unused questions to free capacity without affecting any existing job posting.",
+    "capacityAria": "Question Bank active capacity",
+    "sortLabel": "Sort questions",
+    "referenceAnswerPrefix": "Reference answer",
+    "usedCount": "{count, plural, =0 {Not imported yet} one {Imported into # posting} other {Imported into # postings}}",
+    "pagination": "Showing {from}–{to} of {total}",
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "tabs": {
+      "active": "Active",
+      "needsAttention": "Needs attention",
+      "archived": "Archived"
+    },
+    "sort": {
+      "updated_desc": "Recently updated",
+      "created_desc": "Newest first",
+      "most_used": "Most used"
+    },
+    "filters": {
+      "allTopics": "All topics",
+      "topicsHeading": "Topics",
+      "searchPlaceholder": "Search question text…",
+      "seniority": "Seniority",
+      "allSeniority": "All seniority levels",
+      "difficulty": "Difficulty",
+      "allDifficulty": "All difficulties",
+      "evaluationArea": "Evaluation area",
+      "allEvaluationAreas": "All evaluation areas",
+      "scoringGuide": "Scoring guide",
+      "allScoringGuides": "All scoring guides",
+      "clear": "Clear filters",
+      "showAllTags": "Show all {count} tags",
+      "showLessTags": "Show fewer tags"
+    },
+    "badges": {
+      "ready": "Ready to import",
+      "updateScoringGuide": "Update scoring guide",
+      "addReferenceAnswer": "Add reference answer"
+    },
+    "actions": {
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete permanently"
+    },
+    "toast": {
+      "archived": "Question archived.",
+      "restored": "Question restored.",
+      "deleted": "Question permanently deleted.",
+      "actionFailed": "Could not update this question."
+    },
+    "empty": {
+      "title": "Your Question Bank is empty",
+      "description": "Create reusable questions here or save strong questions from any job posting.",
+      "needsAttentionTitle": "All active questions are ready",
+      "needsAttentionDescription": "Every active question in your Bank already has an active scoring guide and a valid reference answer.",
+      "archivedTitle": "No archived questions",
+      "archivedDescription": "Questions you archive appear here and can be restored or permanently deleted anytime.",
+      "filteredTitle": "No matching questions",
+      "filteredDescription": "Adjust or clear your filters to see other questions."
+    },
+    "error": {
+      "title": "Could not load your Question Bank"
+    },
+    "deleteDialog": {
+      "title": "Delete archived question permanently?",
+      "description": "This permanently removes the template from your Question Bank. Existing job postings and past interviews are never affected.",
+      "confirm": "Delete permanently"
+    },
+    "editor": {
+      "createTitle": "Add to Question Bank",
+      "editTitle": "Edit Question Bank template",
+      "description": "Editing a template never changes questions already imported into job postings.",
+      "contentLabel": "Question",
+      "contentPlaceholder": "Write a self-contained technical interview question…",
+      "seniorityLabel": "Seniority level",
+      "seniorityAny": "Select seniority",
+      "difficultyLabel": "Difficulty",
+      "notSet": "Not set",
+      "difficulty": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
+      "scoringGuideLabel": "Scoring guide",
+      "scoringGuidePlaceholder": "Choose a scoring guide",
+      "scoringGuideHint": "Required before importing into a job posting.",
+      "archivedScoringGuideNotice": "The previous scoring guide was archived or removed. Choose an active scoring guide or leave unset.",
+      "referenceAnswerLabel": "Reference answer",
+      "referenceAnswerPlaceholder": "Key points, acceptable alternatives, and common misconceptions…",
+      "wordCounter": "{words}/{maxWords} words · {chars}/{maxChars} chars",
+      "tagsLabel": "Skills & tags",
+      "tagsPlaceholder": "Type a tag and press Enter (e.g. go, sql)",
+      "addTag": "Add",
+      "removeTag": "Remove tag {tag}",
+      "suggestedTags": "Suggested:",
+      "cancel": "Cancel",
+      "createAction": "Save to Question Bank",
+      "saveChanges": "Save changes",
+      "createdToast": "Question added to your Question Bank.",
+      "updatedToast": "Question Bank item updated.",
+      "saveError": "Could not save this question.",
+      "validation": {
+        "contentRequired": "Question text is required.",
+        "contentMax": "Keep the question to {max} characters or fewer.",
+        "tagLength": "Each tag must be 1 to {max} characters.",
+        "tagsMax": "Use at most {max} tags.",
+        "answerMaxChars": "Keep the reference answer to {max} characters or fewer.",
+        "answerMaxWords": "Keep the reference answer to {max} words or fewer."
+      }
+    },
+    "conflict": {
+      "exactTitle": "Duplicate question found",
+      "similarTitle": "Similar question found ({percent}% match)",
+      "exactDescription": "An identical active question already exists in your Question Bank. Replace the existing template or cancel.",
+      "similarDescription": "Compare your draft with the existing question in your Bank, then choose how to proceed.",
+      "existingLabel": "Existing in Question Bank",
+      "newLabel": "Your new draft",
+      "referenceAnswer": "Reference answer",
+      "cancel": "Cancel",
+      "replaceExisting": "Replace existing",
+      "saveAnyway": "Save anyway"
+    },
+    "bulkSave": {
+      "title": "Save to Question Bank",
+      "description": "Review {count, plural, one {# question} other {# questions}} for duplicates before saving to your private Bank.",
+      "loadingPreview": "Checking your Question Bank for duplicates…",
+      "previewError": "Could not preview selected questions.",
+      "confirmError": "Could not save selected questions.",
+      "groupNew": "{count} new",
+      "groupSimilar": "{count} similar",
+      "groupSemantic": "{count} semantic duplicate",
+      "groupExact": "{count} exact duplicate",
+      "topicLabel": "Topic",
+      "noTopic": "Uncategorized",
+      "statusSemantic": "Semantic duplicate ({percent}%)",
+      "aiMatchReason": "AI overlap note",
+      "actionMergeTags": "Merge tags & topic",
+      "capacityStatus": "Bank capacity: {active} / {max}",
+      "sharedTagsLabel": "Optional tags for all saved items",
+      "sharedTagsPlaceholder": "Comma-separated (e.g. backend, go, sql)",
+      "sharedDifficultyLabel": "Optional difficulty",
+      "difficultyOptional": "Not set",
+      "difficulty": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
+      "statusNew": "New",
+      "statusExact": "Exact duplicate",
+      "statusSimilar": "Similar ({percent}%)",
+      "actionSaveNew": "Save as new",
+      "actionReplaceOld": "Replace existing",
+      "actionSkip": "Skip",
+      "existingInBank": "Existing in Bank",
+      "duplicateInBatch": "Matches an earlier selected question in this batch.",
+      "duplicateTargetHint": "Another item in this batch is already replacing this Bank question.",
+      "outcomeSummaryWarning": "Saved {saved}, replaced {replaced}, skipped {skipped}, failed {failed}. Review the items below.",
+      "outcome": {
+        "saved": "Saved",
+        "replaced": "Replaced",
+        "merged": "Merged tags & topic",
+        "skipped_duplicate": "Skipped (duplicate)",
+        "skipped_capacity_limit": "Skipped (Bank 1,000 limit reached)",
+        "failed_stale": "Failed (Bank item changed elsewhere)",
+        "failed_duplicate_conflict": "Failed (duplicate conflict)",
+        "failed_invalid_rubric": "Failed (scoring guide or reference answer incomplete)"
+      },
+      "close": "Close",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "confirmAction": "Confirm save",
+      "savedToast": "Saved {saved}, replaced {replaced}, skipped {skipped}."
+    },
+    "importModal": {
+      "title": "Add from Question Bank",
+      "description": "Only active questions with a scoring guide and reference answer are shown. You can add up to {remaining} more questions to this posting.",
+      "searchPlaceholder": "Search your Question Bank…",
+      "seniorityFilter": "Seniority",
+      "allSeniority": "All seniority levels",
+      "difficultyFilter": "Difficulty",
+      "allDifficulty": "All difficulties",
+      "missingCoverageHint": "{count, plural, one {# evaluation area is still uncovered.} other {# evaluation areas are still uncovered.}}",
+      "filterMissingAreas": "Filter Bank for missing areas",
+      "loading": "Loading ready questions…",
+      "loadError": "Could not load your Question Bank.",
+      "retry": "Try again",
+      "empty": "No ready questions match these filters.",
+      "pagination": "Showing {from}–{to} of {total}",
+      "pageOf": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next",
+      "alreadyInPosting": "Already in this posting",
+      "selectAllPage": "Select all on page",
+      "deselectPage": "Deselect page",
+      "selectedCount": "{selected} / {max} selected",
+      "cancel": "Cancel",
+      "importing": "Importing…",
+      "importAction": "Import {count, plural, one {# question} other {# questions}}",
+      "importedToast": "Imported {count, plural, one {# question} other {# questions}} into this posting.",
+      "importedWithSkippedToast": "Imported {count, plural, one {# question} other {# questions}} ({skipped} skipped).",
+      "importError": "Could not import questions."
     }
   }
 }

@@ -70,7 +70,7 @@ func TestListReportsLockedBank(t *testing.T) {
 	}
 }
 
-// A rejected posting is corrected with its bank; an empty bank is generated rather than edited.
+// Pending and rejected postings are editable even with 0 questions so Recruiters can import or write manually.
 func TestListEditableWhilePreparingWithAGeneratedBank(t *testing.T) {
 	for _, tc := range []struct {
 		status    string
@@ -79,7 +79,7 @@ func TestListEditableWhilePreparingWithAGeneratedBank(t *testing.T) {
 	}{
 		{domain.PostingPending, 1, true},
 		{domain.PostingRejected, 1, true},
-		{domain.PostingPending, 0, false},
+		{domain.PostingPending, 0, true},
 		{"open", 1, false},
 	} {
 		repo := readyRepo()

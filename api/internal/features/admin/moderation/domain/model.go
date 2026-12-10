@@ -42,11 +42,15 @@ type NamedRef struct {
 
 // PostingSummary is one row of the moderation queue.
 type PostingSummary struct {
-	ID        uuid.UUID     `json:"id"`
-	Title     string        `json:"title"`
-	Status    PostingStatus `json:"status"`
-	Recruiter Recruiter     `json:"recruiter"`
-	CreatedAt time.Time     `json:"created_at"`
+	ID               uuid.UUID     `json:"id"`
+	Title            string        `json:"title"`
+	Status           PostingStatus `json:"status"`
+	Recruiter        Recruiter     `json:"recruiter"`
+	CreatedAt        time.Time     `json:"created_at"`
+	UpdatedAt        time.Time     `json:"updated_at"`
+	SubmissionCount  int32         `json:"submission_count"`
+	LastRejectReason *string       `json:"last_reject_reason"`
+	IsResubmission   bool          `json:"is_resubmission"`
 }
 
 // ReviewPosting is the read-only review view; the Admin can only decide, never edit it. The Admin
@@ -55,6 +59,36 @@ type Requirement struct {
 	Name   string `json:"name"`
 	Target string `json:"target"`
 	Type   string `json:"type"`
+}
+
+type ReviewQuestion struct {
+	ID                uuid.UUID  `json:"id"`
+	Content           string     `json:"content"`
+	ExpectedAnswer    *string    `json:"expected_answer"`
+	RubricID          *uuid.UUID `json:"rubric_id"`
+	RubricName        *string    `json:"rubric_name"`
+	GradingIncomplete bool       `json:"grading_incomplete"`
+	AdminComment      *string    `json:"admin_comment"`
+}
+
+type QuestionCommentResult struct {
+	QuestionID   uuid.UUID `json:"question_id"`
+	AdminComment *string   `json:"admin_comment"`
+}
+
+type AIReviewDimension struct {
+	Status  string `json:"status"`
+	Summary string `json:"summary"`
+}
+
+type AIReviewSummary struct {
+	Recommendation string            `json:"recommendation"`
+	Summary        string            `json:"summary"`
+	Consistency    AIReviewDimension `json:"consistency"`
+	Correctness    AIReviewDimension `json:"correctness"`
+	LevelAlignment AIReviewDimension `json:"level_alignment"`
+	Strengths      []string          `json:"strengths"`
+	Concerns       []string          `json:"concerns"`
 }
 
 type ReviewPosting struct {
@@ -68,6 +102,9 @@ type ReviewPosting struct {
 	Title             string                           `json:"title"`
 	Status            PostingStatus                    `json:"status"`
 	RejectReason      *string                          `json:"reject_reason"`
+	LastRejectReason  *string                          `json:"last_reject_reason"`
+	SubmissionCount   int32                            `json:"submission_count"`
+	IsResubmission    bool                             `json:"is_resubmission"`
 	Recruiter         Recruiter                        `json:"recruiter"`
 	Location          *string                          `json:"location"`
 	EmploymentType    *string                          `json:"employment_type"`
@@ -93,6 +130,8 @@ type ReviewPosting struct {
 	StoredText *string `json:"-"`
 	// CoreQuestionCount tells the Admin whether the posting can be approved (it needs at least one).
 	CoreQuestionCount int64 `json:"core_question_count"`
+	// Questions holds the posting's interview questions so the Admin can inspect them before approving.
+	Questions []ReviewQuestion `json:"questions"`
 	// GradingIncompleteCount is how many questions lack an active rubric or a valid expected answer; the
 	// posting cannot be approved while it is above zero (KAN-331). Counts only: the Admin does not see
 	// expected answers here.

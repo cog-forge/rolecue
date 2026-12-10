@@ -1,7 +1,9 @@
 -- name: GetRecruiterPosting :one
-SELECT jd_id, status::text AS status, review_submitted
-FROM public.job_postings
-WHERE id = @id AND recruiter_id = @recruiter_id;
+SELECT jp.jd_id, jp.status::text AS status, jp.review_submitted, jp.review_withdrawn_at,
+       jp.target_question_count, jd.level_id
+FROM public.job_postings jp
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id;
 
 -- Ids are random UUIDs, so this order is stable between reads but unrelated to generation order;
 -- core_questions has no position column and the frozen schema must not change.
@@ -15,7 +17,7 @@ ORDER BY id;
 -- be used (KAN-329, KAN-331). The interview runtime keeps using ListCoreQuestions, which never selects
 -- rubric_id or expected_answer. A rubric is permitted when it is a system rubric or one the Recruiter owns.
 -- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer,
+SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -24,12 +26,20 @@ WHERE cq.jd_id = @jd_id
 ORDER BY cq.id;
 
 -- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer,
+SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.id = @id;
+
+-- Batched active-hash check to compute read-only "Saved in Bank" badges without mutating locked postings.
+-- name: ListActiveBankHashesByOwner :many
+SELECT normalized_hash
+FROM public.reusable_questions
+WHERE owner_id = @owner_id::uuid
+  AND is_active = true
+  AND normalized_hash = ANY(@hashes::text[]);
 
 -- The readiness rule (KAN-331): every question needs a rubric that is active and permitted for the posting's
 -- owner, and an expected answer that is not blank and within the bounds. The same predicate is repeated in
@@ -49,7 +59,10 @@ WHERE cq.jd_id = @jd_id
 -- cannot approve content that changed after the Recruiter submitted it (the Admin's decision waits for the
 -- posting lock these writes hold and then finds the posting no longer submitted).
 -- name: WithdrawSubmission :exec
-UPDATE public.job_postings SET review_submitted = false WHERE id = @id AND review_submitted;
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = statement_timestamp()
+WHERE id = @id AND review_submitted;
 
 -- name: LockQuestionContent :one
 SELECT cq.content
@@ -90,13 +103,12 @@ FROM public.job_descriptions jd
 JOIN public.levels l ON l.id = jd.level_id
 WHERE jd.id = @id;
 
--- A question is added only to a generated bank, so manual questions cannot skip generation.
+-- Manual question authoring is allowed even when a posting has 0 questions (hybrid setup flow).
 -- name: AddCoreQuestion :one
 INSERT INTO public.core_questions (jd_id, content)
 SELECT jp.jd_id, @content::text
 FROM public.job_postings jp
 WHERE jp.id = @posting_id AND jp.recruiter_id = @recruiter_id AND jp.status IN ('pending', 'rejected')
-  AND EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id)
 RETURNING id, content, rubric_id, expected_answer;
 
 -- name: UpdateCoreQuestion :one
@@ -191,5 +203,52 @@ SELECT EXISTS (SELECT 1 FROM public.interview_questions WHERE core_question_id =
 
 -- name: WriteQuestionGrading :exec
 UPDATE public.core_questions
-SET content = @content::text, rubric_id = sqlc.narg(rubric_id)::uuid, expected_answer = sqlc.narg(expected_answer)::text
+SET content = @content::text,
+    rubric_id = sqlc.narg(rubric_id)::uuid,
+    expected_answer = sqlc.narg(expected_answer)::text,
+    source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END
 WHERE id = @id;
+
+-- Unlocked rubric-id discovery before Global Lock Hierarchy step 3 (LockUsableRubrics -> LockImportBankQuestions).
+-- name: ListBankRubricIDsForImport :many
+SELECT DISTINCT rubric_id
+FROM public.reusable_questions
+WHERE owner_id = @owner_id::uuid
+  AND id = ANY(@ids::uuid[])
+  AND rubric_id IS NOT NULL
+ORDER BY rubric_id;
+
+-- Step 4 of Global Lock Hierarchy: FOR NO KEY UPDATE does not block FK FOR KEY SHARE on reusable_questions.
+-- name: LockImportBankQuestions :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.is_active,
+       (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))::boolean AS rubric_usable
+FROM public.reusable_questions rq
+LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
+WHERE rq.owner_id = @owner_id::uuid
+  AND rq.id = ANY(@ids::uuid[])
+ORDER BY rq.id
+FOR NO KEY UPDATE OF rq;
+
+-- name: ListExistingCoreQuestionsForImport :many
+SELECT id, content, source_bank_question_id
+FROM public.core_questions
+WHERE jd_id = @jd_id::uuid
+ORDER BY id;
+
+-- name: InsertImportedCoreQuestions :exec
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id)
+SELECT @jd_id::uuid,
+       (@contents::text[])[i],
+       NULLIF((@rubric_ids::text[])[i], '')::uuid,
+       NULLIF((@expected_answers::text[])[i], ''),
+       NULLIF((@source_bank_ids::text[])[i], '')::uuid
+FROM generate_series(1, cardinality(@contents::text[])) AS i
+ORDER BY i;
+
+-- Monotonic usage counter increment: never touches updated_at so optimistic-concurrency tokens stay valid.
+-- name: IncrementBankImportCounts :exec
+UPDATE public.reusable_questions
+SET import_count = import_count + 1,
+    last_imported_at = statement_timestamp()
+WHERE owner_id = @owner_id::uuid
+  AND id = ANY(@ids::uuid[]);

@@ -18,6 +18,7 @@ func defaults() bizsettings.Values {
 		MarketplaceMinPriceCoins: 1, MarketplaceMaxPriceCoins: 1_000_000,
 		CoreQuestions: 8, FollowUpsPerQuestion: 1, QuestionBankSize: 50, MinQuestionsPerTopic: 5,
 		AbandonedSessionMinutes: 15, StaleRecordingGraceMinutes: 5,
+		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
 	}
 }
 

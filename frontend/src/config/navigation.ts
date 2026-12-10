@@ -1,8 +1,10 @@
 import {
+  BookOpen,
   ChartGantt,
   ChartPie,
   Compass,
   FolderInput,
+  FolderTree,
   Video,
   Gavel,
   IdCard,
@@ -148,7 +150,12 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             icon: Video,
           },
           {
-            label: "Scoring rubrics",
+            label: "Question Bank",
+            href: routes.recruiter.questionBank,
+            icon: BookOpen,
+          },
+          {
+            label: "Scoring Guides",
             href: routes.recruiter.rubrics,
             icon: ListChecks,
           },
@@ -219,6 +226,11 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             label: "Scoring rubrics",
             href: routes.admin.rubrics,
             icon: ListChecks,
+          },
+          {
+            label: "Question Taxonomy",
+            href: routes.admin.questionTaxonomy,
+            icon: FolderTree,
           },
         ],
       },

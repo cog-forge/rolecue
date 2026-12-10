@@ -274,6 +274,7 @@ describe("request bodies", () => {
       salary_min: 1000,
       salary_max: null,
       interview_duration: null,
+      target_question_count: 20,
       required_avatar_id: avatarId,
       required_voice_id: voiceId,
     });

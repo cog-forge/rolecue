@@ -38,10 +38,15 @@ describe("MetricCoverage", () => {
   it("shows a meter with one segment per metric, the missing metrics as chips and one short hint", () => {
     renderWithIntl(<MetricCoverage coverage={failing} audience="recruiter" />);
 
-    const meter = screen.getByRole("meter", { name: "Metric coverage" });
+    const meter = screen.getByRole("meter", {
+      name: "Evaluation Areas Covered",
+    });
     expect(meter).toHaveAttribute("aria-valuenow", "3");
     expect(meter).toHaveAttribute("aria-valuemax", "5");
-    expect(meter).toHaveAttribute("aria-valuetext", "3 of 5 metrics covered");
+    expect(meter).toHaveAttribute(
+      "aria-valuetext",
+      "3 of 5 evaluation areas covered",
+    );
     expect(meter.children).toHaveLength(5);
     expect(screen.getByText("3/5")).toBeInTheDocument();
     const panel = screen.getByRole("status");
@@ -54,7 +59,7 @@ describe("MetricCoverage", () => {
     ).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Assign a rubric that covers them, for example Explain a mechanism.",
+        "Assign a scoring guide that covers them, for example Explain a mechanism.",
       ),
     ).toBeInTheDocument();
   });
@@ -83,7 +88,7 @@ describe("MetricCoverage", () => {
 
     expect(
       screen.getByText(
-        "The Recruiter must fix the question bank before approval.",
+        "The Recruiter must fix the interview questions before approval.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/for example/)).not.toBeInTheDocument();
@@ -104,7 +109,7 @@ describe("MetricCoverage", () => {
 
     expect(
       screen.getByText(
-        "An interview asks 2 questions; this bank needs 3 to cover every metric.",
+        "An interview asks 2 questions; this pool needs 3 to cover every evaluation area.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Not measured:")).not.toBeInTheDocument();
@@ -114,7 +119,7 @@ describe("MetricCoverage", () => {
     renderWithIntl(<MetricCoverage coverage={passing} audience="recruiter" />);
 
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("All metrics covered");
+    expect(status).toHaveTextContent("All evaluation areas covered");
     expect(status).toHaveTextContent("5/5");
     expect(status).toHaveAttribute("data-coverage", "ok");
     expect(screen.getByRole("meter")).toHaveAttribute("data-tone", "ok");
@@ -143,12 +148,12 @@ describe("MetricCoverage", () => {
     });
 
     expect(
-      screen.getByRole("meter", { name: "Độ phủ tiêu chí" }),
-    ).toHaveAttribute("aria-valuetext", "đã phủ 3/5 tiêu chí");
+      screen.getByRole("meter", { name: "Mảng đánh giá đã phủ" }),
+    ).toHaveAttribute("aria-valuetext", "đã phủ 3/5 mảng đánh giá");
     expect(screen.getByText("Chưa có câu đo:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Hãy gán barem phủ tiêu chí này, ví dụ Explain a mechanism.",
+        "Hãy gán hướng dẫn chấm điểm phủ mảng này, ví dụ Explain a mechanism.",
       ),
     ).toBeInTheDocument();
   });

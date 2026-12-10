@@ -4,6 +4,8 @@ import type { NavigationGroup } from "@/config/navigation";
 
 // Item names are stable in the config; the catalog supplies what people read.
 const itemKeys = {
+  "Question Bank": "questionBank",
+  "Scoring Guides": "scoringRubrics",
   "Scoring rubrics": "scoringRubrics",
   "Avatar Marketplace": "marketplace",
   "Marketplace Review": "marketplaceReview",
@@ -26,6 +28,7 @@ const itemKeys = {
   "Voice Profiles": "voiceProfiles",
   "Interview Guidelines": "interviewGuidelines",
   "Business Settings": "businessSettings",
+  "Question Taxonomy": "questionTaxonomy",
   "Payment Transactions": "paymentTransactions",
   "Revenue Reports": "revenueReports",
   "AI Costs": "aiCosts",

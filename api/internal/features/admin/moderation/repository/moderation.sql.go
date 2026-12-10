@@ -87,10 +87,16 @@ const decidePosting = `-- name: DecidePosting :execrows
 UPDATE public.job_postings
 SET status = $1::text::public.job_posting_status,
     reject_reason = $2::text,
-    review_submitted = ($1::text <> 'rejected')
+    last_reject_reason = CASE
+        WHEN $1::text = 'rejected' THEN $2::text
+        ELSE last_reject_reason
+    END,
+    review_submitted = ($1::text <> 'rejected'),
+    review_withdrawn_at = NULL
 WHERE job_postings.id = $3 AND job_postings.status = 'pending' AND review_submitted
   AND ($1::text <> 'open'
-       OR EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id))
+       OR (EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id)
+           AND (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id) <= 100))
 `
 
 type DecidePostingParams struct {
@@ -112,8 +118,9 @@ func (q *Queries) DecidePosting(ctx context.Context, arg DecidePostingParams) (i
 }
 
 const getPosting = `-- name: GetPosting :one
-SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at,
+SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.last_reject_reason, jp.submission_count,
+       jp.location, jp.employment_type,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,
@@ -147,6 +154,8 @@ type GetPostingRow struct {
 	Title                  string
 	Status                 string
 	RejectReason           *string
+	LastRejectReason       *string
+	SubmissionCount        int32
 	Location               *string
 	EmploymentType         *string
 	SalaryMin              *int32
@@ -154,6 +163,7 @@ type GetPostingRow struct {
 	InterviewSlot          *int32
 	InterviewDuration      *int32
 	CreatedAt              pgtype.Timestamptz
+	UpdatedAt              pgtype.Timestamptz
 	RecruiterID            uuid.UUID
 	RecruiterName          string
 	RecruiterEmail         string
@@ -182,6 +192,8 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 		&i.Title,
 		&i.Status,
 		&i.RejectReason,
+		&i.LastRejectReason,
+		&i.SubmissionCount,
 		&i.Location,
 		&i.EmploymentType,
 		&i.SalaryMin,
@@ -189,6 +201,7 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 		&i.InterviewSlot,
 		&i.InterviewDuration,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 		&i.RecruiterID,
 		&i.RecruiterName,
 		&i.RecruiterEmail,
@@ -211,7 +224,8 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 }
 
 const listPostings = `-- name: ListPostings :many
-SELECT jp.id, jp.title, jp.status::text AS status, jp.created_at,
+SELECT jp.id, jp.title, jp.status::text AS status, jp.created_at, jp.updated_at,
+       jp.submission_count, jp.last_reject_reason,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -220,7 +234,7 @@ WHERE (jp.status <> 'pending' OR jp.review_submitted)
   AND ($2::uuid IS NULL OR jp.recruiter_id = $2::uuid)
   AND ($3::timestamptz IS NULL OR jp.created_at >= $3::timestamptz)
   AND ($4::timestamptz IS NULL OR jp.created_at < $4::timestamptz)
-ORDER BY jp.created_at DESC, jp.id DESC
+ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
 LIMIT $6 OFFSET $5
 `
 
@@ -234,13 +248,16 @@ type ListPostingsParams struct {
 }
 
 type ListPostingsRow struct {
-	ID             uuid.UUID
-	Title          string
-	Status         string
-	CreatedAt      pgtype.Timestamptz
-	RecruiterID    uuid.UUID
-	RecruiterName  string
-	RecruiterEmail string
+	ID               uuid.UUID
+	Title            string
+	Status           string
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	SubmissionCount  int32
+	LastRejectReason *string
+	RecruiterID      uuid.UUID
+	RecruiterName    string
+	RecruiterEmail   string
 }
 
 // Every filter is optional: a NULL argument disables it. The date window is [created_from, created_to).
@@ -267,9 +284,74 @@ func (q *Queries) ListPostings(ctx context.Context, arg ListPostingsParams) ([]L
 			&i.Title,
 			&i.Status,
 			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.SubmissionCount,
+			&i.LastRejectReason,
 			&i.RecruiterID,
 			&i.RecruiterName,
 			&i.RecruiterEmail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReviewQuestions = `-- name: ListReviewQuestions :many
+SELECT cq.id, cq.content, cq.expected_answer, cq.rubric_id, r.name AS rubric_name, cq.admin_comment,
+       NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid)
+            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
+            AND char_length(cq.expected_answer) <= $2::int
+            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $3::int) AS grading_incomplete
+FROM public.core_questions cq
+LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
+WHERE cq.jd_id = $4
+ORDER BY cq.id ASC
+`
+
+type ListReviewQuestionsParams struct {
+	RecruiterID uuid.UUID
+	MaxRunes    int32
+	MaxWords    int32
+	JdID        uuid.UUID
+}
+
+type ListReviewQuestionsRow struct {
+	ID                uuid.UUID
+	Content           string
+	ExpectedAnswer    *string
+	RubricID          *uuid.UUID
+	RubricName        *string
+	AdminComment      *string
+	GradingIncomplete *bool
+}
+
+func (q *Queries) ListReviewQuestions(ctx context.Context, arg ListReviewQuestionsParams) ([]ListReviewQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listReviewQuestions,
+		arg.RecruiterID,
+		arg.MaxRunes,
+		arg.MaxWords,
+		arg.JdID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReviewQuestionsRow
+	for rows.Next() {
+		var i ListReviewQuestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.ExpectedAnswer,
+			&i.RubricID,
+			&i.RubricName,
+			&i.AdminComment,
+			&i.GradingIncomplete,
 		); err != nil {
 			return nil, err
 		}
@@ -338,4 +420,28 @@ func (q *Queries) LockPostingForDecision(ctx context.Context, id uuid.UUID) (Loc
 		&i.ReviewSubmitted,
 	)
 	return i, err
+}
+
+const setQuestionAdminComment = `-- name: SetQuestionAdminComment :execrows
+UPDATE public.core_questions cq
+SET admin_comment = $1::text,
+    admin_commented_at = CASE WHEN $1::text IS NULL THEN NULL ELSE NOW() END
+FROM public.job_postings jp
+WHERE cq.id = $2
+  AND cq.jd_id = jp.jd_id
+  AND jp.id = $3
+`
+
+type SetQuestionAdminCommentParams struct {
+	AdminComment *string
+	QuestionID   uuid.UUID
+	PostingID    uuid.UUID
+}
+
+func (q *Queries) SetQuestionAdminComment(ctx context.Context, arg SetQuestionAdminCommentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setQuestionAdminComment, arg.AdminComment, arg.QuestionID, arg.PostingID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

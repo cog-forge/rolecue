@@ -14,6 +14,9 @@ export const settingKeys = [
   "min_questions_per_topic",
   "abandoned_session_minutes",
   "stale_recording_grace_minutes",
+  "reusable_question_bank_limit",
+  "max_active_job_postings",
+  "daily_ai_actions_limit",
 ] as const;
 export type SettingKey = (typeof settingKeys)[number];
 
@@ -42,6 +45,14 @@ export const settingGroups = [
     id: "lifecycle",
     keys: ["abandoned_session_minutes", "stale_recording_grace_minutes"],
   },
+  {
+    id: "quotas",
+    keys: [
+      "reusable_question_bank_limit",
+      "max_active_job_postings",
+      "daily_ai_actions_limit",
+    ],
+  },
 ] as const satisfies ReadonlyArray<{
   id: string;
   keys: ReadonlyArray<SettingKey>;
@@ -50,7 +61,7 @@ export const settingGroups = [
 // What the number means, which picks the unit printed next to the input.
 export const settingUnits: Record<
   SettingKey,
-  "coins" | "count" | "followUps" | "minutes"
+  "coins" | "count" | "followUps" | "minutes" | "postings" | "actions"
 > = {
   practice_price_coins: "coins",
   inventory_slot_price_coins: "coins",
@@ -63,6 +74,9 @@ export const settingUnits: Record<
   min_questions_per_topic: "count",
   abandoned_session_minutes: "minutes",
   stale_recording_grace_minutes: "minutes",
+  reusable_question_bank_limit: "count",
+  max_active_job_postings: "postings",
+  daily_ai_actions_limit: "actions",
 };
 
 // The settings whose side effects the page spells out next to the input (admin.businessSettings.fields.<key>.warning).
@@ -71,6 +85,7 @@ export const warnedSettingKeys = [
   "interview_slot_price_coins",
   "core_questions",
   "question_bank_size",
+  "reusable_question_bank_limit",
 ] as const satisfies ReadonlyArray<SettingKey>;
 export type WarnedSettingKey = (typeof warnedSettingKeys)[number];
 
@@ -93,6 +108,9 @@ export const settingValuesSchema = z.object({
   min_questions_per_topic: wholeNumber,
   abandoned_session_minutes: wholeNumber,
   stale_recording_grace_minutes: wholeNumber,
+  reusable_question_bank_limit: wholeNumber,
+  max_active_job_postings: wholeNumber,
+  daily_ai_actions_limit: wholeNumber,
 });
 export type SettingValues = z.infer<typeof settingValuesSchema>;
 

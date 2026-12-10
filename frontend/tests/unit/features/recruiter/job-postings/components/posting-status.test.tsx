@@ -41,7 +41,7 @@ describe("PostingStatus", () => {
     };
     renderWithIntl(<PostingStatus {...props} />);
 
-    expect(screen.getByText("Intake closed")).toBeInTheDocument();
+    expect(screen.getByText("Applications closed")).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
 });

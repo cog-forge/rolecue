@@ -318,9 +318,6 @@ describe("JobPostingDetail", () => {
       core_question_count: 0,
     };
     mocks.patch.mockResolvedValue(envelope(saved));
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
     mount();
     fireEvent.change(await screen.findByLabelText("Requirement 1"), {
       target: { value: "Golang" },
@@ -328,23 +325,19 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
-    );
-    await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(
-        `/job-postings/${postingId}/questions/generate`,
-      ),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
         `/recruiter/job-postings/${postingId}/questions`,
       ),
     );
-    expect(mocks.toast).toHaveBeenCalledWith(
-      "Question bank generated",
-      expect.anything(),
+    expect(mocks.post).not.toHaveBeenCalledWith(
+      `/job-postings/${postingId}/questions/generate`,
     );
+    expect(mocks.toast).toHaveBeenCalledWith("Changes saved");
   });
 
   it("warns about an unrecognised skill after a save, keeps the notice and never blocks", async () => {
@@ -360,9 +353,6 @@ describe("JobPostingDetail", () => {
       input_warnings: { unrecognized_requirements: ["ChiBao"] },
     };
     mocks.patch.mockResolvedValue(envelope(saved));
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
     const client = mount();
     expect(
       screen.queryByText("Some requirements may not be real skills"),
@@ -376,8 +366,9 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.warn).toHaveBeenCalledWith(
@@ -418,8 +409,9 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     expect(
       await screen.findByText(
@@ -433,35 +425,22 @@ describe("JobPostingDetail", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("offers to generate again after a reload when an earlier generation failed", async () => {
-    // The posting was saved but its generation failed, so it still has no questions.
-    const failed = {
+  it("links a pending posting with no questions directly to Interview Questions without auto-generating", async () => {
+    const empty = {
       ...base,
       review_submitted: false,
       core_question_count: 0,
     };
-    serve(failed);
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
+    serve(empty);
     mount();
-    expect(
-      await screen.findByText(/Confirm the requirements below to generate/),
-    ).toBeInTheDocument();
-    const confirm = screen.getByRole("button", {
-      name: "Confirm & generate questions",
-    });
-    expect(confirm).toBeEnabled();
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    const link = await screen.findByRole("link", { name: "Review & submit" });
+    expect(link).toHaveAttribute(
+      "href",
+      `/recruiter/job-postings/${postingId}/questions`,
     );
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(
-        `/job-postings/${postingId}/questions/generate`,
-      ),
+    expect(mocks.post).not.toHaveBeenCalledWith(
+      `/job-postings/${postingId}/questions/generate`,
     );
-    expect(mocks.patch).not.toHaveBeenCalled();
   });
 
   it("replaces the PDF of a rejected posting and sends only the new document", async () => {

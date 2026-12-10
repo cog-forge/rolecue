@@ -38,29 +38,21 @@ export function primaryAction(
   posting: JobPosting,
   t: GuidanceTranslator,
 ): Action | null {
-  const hasBank = posting.core_question_count > 0;
   switch (posting.status) {
     case "pending":
       if (posting.review_submitted) return null;
-      return hasBank
-        ? {
-            label: t("action.reviewAndSubmit"),
-            href: routes.recruiter.jobPostingQuestions(posting.id),
-          }
-        : {
-            label: t("action.reviewRequirements"),
-            href: "#posting-requirements",
-          };
+      return {
+        label:
+          posting.core_question_count > 0
+            ? t("action.reviewAndSubmit")
+            : t("action.setUpQuestions"),
+        href: routes.recruiter.jobPostingQuestions(posting.id),
+      };
     case "rejected":
-      return hasBank
-        ? {
-            label: t("action.editAndResubmit"),
-            href: routes.recruiter.jobPostingQuestions(posting.id),
-          }
-        : {
-            label: t("action.reviewRequirements"),
-            href: "#posting-requirements",
-          };
+      return {
+        label: t("action.editAndResubmit"),
+        href: routes.recruiter.jobPostingQuestions(posting.id),
+      };
     case "open":
       return posting.interview_slot === null
         ? { label: t("action.fundAndPublish"), href: "#interview-capacity" }

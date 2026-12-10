@@ -4,14 +4,17 @@ import (
 	"context"
 	"errors"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"time"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	evaluationrepository "github.com/cog-forge/rolecue/api/internal/features/evaluation/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -72,12 +75,36 @@ func (r *Repository) ActiveMetrics(ctx context.Context, postingID *uuid.UUID) ([
 	return ids, nil
 }
 
+// ExistingCoverageBank returns the metric coverage entries of core questions currently stored for jdID.
+func (r *Repository) ExistingCoverageBank(ctx context.Context, jdID uuid.UUID) ([]evaluationdomain.CoverageQuestion, error) {
+	bank, err := evaluationrepository.CoverageBank(ctx, r.pool, jdID)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	return bank, nil
+}
+
+func timePtr(ts pgtype.Timestamptz) *time.Time {
+	if !ts.Valid {
+		return nil
+	}
+	t := ts.Time
+	return &t
+}
+
 func (r *Repository) Posting(ctx context.Context, recruiterID, postingID uuid.UUID) (domain.Posting, error) {
 	row, err := r.queries.GetRecruiterPosting(ctx, GetRecruiterPostingParams{ID: postingID, RecruiterID: recruiterID})
 	if err != nil {
 		return domain.Posting{}, persistenceError(err)
 	}
-	return domain.Posting{JDID: row.JdID, Status: row.Status, ReviewSubmitted: row.ReviewSubmitted}, nil
+	return domain.Posting{
+		JDID:                row.JdID,
+		LevelID:             row.LevelID,
+		Status:              row.Status,
+		ReviewSubmitted:     row.ReviewSubmitted,
+		ReviewWithdrawnAt:   timePtr(row.ReviewWithdrawnAt),
+		TargetQuestionCount: row.TargetQuestionCount,
+	}, nil
 }
 
 func (r *Repository) CandidateOwnsJD(ctx context.Context, candidateID, jdID uuid.UUID) error {
@@ -115,9 +142,43 @@ func listBank(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID) ([]d
 		return nil, persistenceError(err)
 	}
 	out := make([]domain.BankQuestion, 0, len(rows))
+	hashesToCheck := make([]string, 0, len(rows))
+	hashSet := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
-		out = append(out, domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
-			domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer))
+		bq := domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
+			domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
+		bq.SourceBankQuestionID = row.SourceBankQuestionID
+		bq.AdminComment = row.AdminComment
+		if row.SourceBankQuestionID != nil {
+			bq.SavedInBank = true
+		} else if recruiterID != uuid.Nil {
+			h := questiontext.NormalizedHash(row.Content)
+			if _, seen := hashSet[h]; !seen {
+				hashSet[h] = struct{}{}
+				hashesToCheck = append(hashesToCheck, h)
+			}
+		}
+		out = append(out, bq)
+	}
+	if recruiterID != uuid.Nil && len(hashesToCheck) > 0 {
+		savedHashes, err := q.ListActiveBankHashesByOwner(ctx, ListActiveBankHashesByOwnerParams{
+			OwnerID: recruiterID,
+			Hashes:  hashesToCheck,
+		})
+		if err != nil {
+			return nil, persistenceError(err)
+		}
+		matched := make(map[string]struct{}, len(savedHashes))
+		for _, h := range savedHashes {
+			matched[h] = struct{}{}
+		}
+		for i := range out {
+			if !out[i].SavedInBank {
+				if _, ok := matched[questiontext.NormalizedHash(out[i].Content)]; ok {
+					out[i].SavedInBank = true
+				}
+			}
+		}
 	}
 	return out, nil
 }
@@ -127,8 +188,23 @@ func bankQuestion(ctx context.Context, q *Queries, recruiterID, id uuid.UUID) (d
 	if err != nil {
 		return domain.BankQuestion{}, persistenceError(err)
 	}
-	return domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
-		domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer), nil
+	bq := domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
+		domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
+	bq.SourceBankQuestionID = row.SourceBankQuestionID
+	bq.AdminComment = row.AdminComment
+	if row.SourceBankQuestionID != nil {
+		bq.SavedInBank = true
+	} else if recruiterID != uuid.Nil {
+		savedHashes, err := q.ListActiveBankHashesByOwner(ctx, ListActiveBankHashesByOwnerParams{
+			OwnerID: recruiterID,
+			Hashes:  []string{questiontext.NormalizedHash(row.Content)},
+		})
+		if err != nil {
+			return domain.BankQuestion{}, persistenceError(err)
+		}
+		bq.SavedInBank = len(savedHashes) > 0
+	}
+	return bq, nil
 }
 
 // RubricCatalog returns the rubrics a generation for this Recruiter may choose from, capped at
@@ -191,7 +267,14 @@ func (r *Repository) GenerationInput(ctx context.Context, jdID uuid.UUID) (domai
 // affects no row, a cheap follow-up query tells "not found" from "locked".
 func (r *Repository) Add(ctx context.Context, recruiterID, postingID uuid.UUID, content string) (domain.BankQuestion, error) {
 	var added domain.BankQuestion
-	err := r.withEditablePosting(ctx, recruiterID, postingID, false, func(q *Queries) error {
+	err := r.withEditablePosting(ctx, recruiterID, postingID, false, func(q *Queries, jdID uuid.UUID) error {
+		count, err := q.CountCoreQuestions(ctx, jdID)
+		if err != nil {
+			return persistenceError(err)
+		}
+		if count >= domain.MaxQuestionBankSize {
+			return errBankLimitReached
+		}
 		row, err := q.AddCoreQuestion(ctx, AddCoreQuestionParams{Content: content, PostingID: postingID, RecruiterID: recruiterID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return r.postingRefusal(ctx, q, recruiterID, postingID, false)
@@ -233,7 +316,7 @@ func usableRubric(ctx context.Context, q *Queries, recruiterID uuid.UUID, id *uu
 // WriteQuestion takes the same posting lock as submit and approval, before validating or changing rows.
 func (r *Repository) WriteQuestion(ctx context.Context, recruiterID, postingID uuid.UUID, questionID *uuid.UUID, patch domain.QuestionPatch) (domain.BankQuestion, error) {
 	var saved domain.BankQuestion
-	err := r.withEditablePosting(ctx, recruiterID, postingID, questionID != nil, func(q *Queries) error {
+	err := r.withEditablePosting(ctx, recruiterID, postingID, questionID != nil, func(q *Queries, jdID uuid.UUID) error {
 		if err := usableRubric(ctx, q, recruiterID, patch.RubricID); patch.SetRubric && err != nil {
 			return err
 		}
@@ -241,6 +324,13 @@ func (r *Repository) WriteQuestion(ctx context.Context, recruiterID, postingID u
 		if id == nil {
 			if patch.Content == nil {
 				return apperror.New(apperror.CodeValidation, "content is required")
+			}
+			count, err := q.CountCoreQuestions(ctx, jdID)
+			if err != nil {
+				return persistenceError(err)
+			}
+			if count >= domain.MaxQuestionBankSize {
+				return errBankLimitReached
 			}
 			row, err := q.AddCoreQuestion(ctx, AddCoreQuestionParams{Content: *patch.Content, PostingID: postingID, RecruiterID: recruiterID})
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -301,7 +391,11 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 	if inUse {
 		return domain.BankQuestion{}, apperror.New(apperror.CodeCoreQuestionInUse, "question has been used in an interview")
 	}
-	if err := q.WriteQuestionGrading(ctx, WriteQuestionGradingParams{ID: id, Content: after.Content, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer}); err != nil {
+	clearSourceLink := patch.Content != nil && questiontext.NormalizedHash(before.Content) != questiontext.NormalizedHash(after.Content)
+	if err := q.WriteQuestionGrading(ctx, WriteQuestionGradingParams{
+		ID: id, Content: after.Content, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer,
+		ClearSourceBankLink: clearSourceLink,
+	}); err != nil {
 		return domain.BankQuestion{}, persistenceError(err)
 	}
 	if err := q.WithdrawSubmission(ctx, postingID); err != nil {
@@ -313,7 +407,7 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 // ApplyRubric is atomic. Only changed bindings clear the answer; a repeat assignment is a no-op.
 func (r *Repository) ApplyRubric(ctx context.Context, recruiterID, postingID uuid.UUID, request domain.BulkRubricRequest) ([]domain.BankQuestion, error) {
 	saved := make([]domain.BankQuestion, 0, len(request.QuestionIDs))
-	err := r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries) error {
+	err := r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries, _ uuid.UUID) error {
 		if err := usableRubric(ctx, q, recruiterID, &request.RubricID); err != nil {
 			return err
 		}
@@ -347,7 +441,7 @@ func (r *Repository) ApplyRubric(ctx context.Context, recruiterID, postingID uui
 
 // Delete withdraws the posting from the Admin queue, like any other change to the bank.
 func (r *Repository) Delete(ctx context.Context, recruiterID, postingID, questionID uuid.UUID) error {
-	return r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries) error {
+	return r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries, _ uuid.UUID) error {
 		n, err := q.DeleteCoreQuestion(ctx, DeleteCoreQuestionParams{ID: questionID, PostingID: postingID, RecruiterID: recruiterID})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && (pgErr.Code == "23503" || pgErr.Code == "23001") {
@@ -365,17 +459,272 @@ func (r *Repository) Delete(ctx context.Context, recruiterID, postingID, questio
 
 // withEditablePosting runs fn in a transaction that first locks the Recruiter's posting while it is
 // still editable. A posting that is missing, foreign or no longer editable is refused before fn runs.
-func (r *Repository) withEditablePosting(ctx context.Context, recruiterID, postingID uuid.UUID, questionMissing bool, fn func(*Queries) error) error {
+func (r *Repository) withEditablePosting(ctx context.Context, recruiterID, postingID uuid.UUID, questionMissing bool, fn func(*Queries, uuid.UUID) error) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
-		if _, err := q.LockEditablePosting(ctx, LockEditablePostingParams{ID: postingID, RecruiterID: recruiterID}); err != nil {
+		jdID, err := q.LockEditablePosting(ctx, LockEditablePostingParams{ID: postingID, RecruiterID: recruiterID})
+		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return r.postingRefusal(ctx, q, recruiterID, postingID, questionMissing)
 			}
 			return persistenceError(err)
 		}
-		return fn(q)
+		return fn(q, jdID)
 	})
+}
+
+// ImportFromBank snapshots ready items from the Recruiter's private Question Bank into an editable posting.
+// Strictly obeys the Global Lock Hierarchy:
+// 1. LockEditablePosting -> 3. LockUsableRubrics (ORDER BY id FOR SHARE) -> 4. LockImportBankQuestions (ORDER BY id FOR NO KEY UPDATE) -> 5. core_questions.
+func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID uuid.UUID, questionIDs []uuid.UUID) (domain.ImportFromBankResult, error) {
+	var result domain.ImportFromBankResult
+	err := r.withEditablePosting(ctx, recruiterID, postingID, false, func(q *Queries, jdID uuid.UUID) error {
+		// Deduplicate requested IDs preserving order.
+		uniqueIDs := make([]uuid.UUID, 0, len(questionIDs))
+		seenReq := make(map[uuid.UUID]struct{}, len(questionIDs))
+		for _, id := range questionIDs {
+			if _, ok := seenReq[id]; !ok {
+				seenReq[id] = struct{}{}
+				uniqueIDs = append(uniqueIDs, id)
+			}
+		}
+
+		// Step 3: Lock referenced rubrics FOR SHARE before locking reusable_questions.
+		rubricIDs, err := q.ListBankRubricIDsForImport(ctx, ListBankRubricIDsForImportParams{
+			OwnerID: recruiterID,
+			Ids:     uniqueIDs,
+		})
+		if err != nil {
+			return persistenceError(err)
+		}
+		lockedRubricSet := make(map[uuid.UUID]struct{}, len(rubricIDs))
+		if len(rubricIDs) > 0 {
+			usableIDs := make([]uuid.UUID, 0, len(rubricIDs))
+			for _, id := range rubricIDs {
+				if id != nil {
+					usableIDs = append(usableIDs, *id)
+				}
+			}
+			if len(usableIDs) > 0 {
+				locked, err := q.LockUsableRubrics(ctx, LockUsableRubricsParams{
+					RubricIds:   usableIDs,
+					RecruiterID: recruiterID,
+				})
+				if err != nil {
+					return persistenceError(err)
+				}
+				for _, id := range locked {
+					lockedRubricSet[id] = struct{}{}
+				}
+			}
+		}
+
+		// Step 4: Lock owned Bank rows in deterministic ID order FOR NO KEY UPDATE.
+		bankRows, err := q.LockImportBankQuestions(ctx, LockImportBankQuestionsParams{
+			OwnerID: recruiterID,
+			Ids:     uniqueIDs,
+		})
+		if err != nil {
+			return persistenceError(err)
+		}
+		byID := make(map[uuid.UUID]LockImportBankQuestionsRow, len(bankRows))
+		for _, row := range bankRows {
+			byID[row.ID] = row
+		}
+
+		existingRows, err := q.ListExistingCoreQuestionsForImport(ctx, jdID)
+		if err != nil {
+			return persistenceError(err)
+		}
+		if len(existingRows) >= domain.MaxQuestionBankSize {
+			return errBankLimitReached
+		}
+		existingSourceIDs := make(map[uuid.UUID]struct{}, len(existingRows))
+		existingHashes := make(map[string]struct{}, len(existingRows))
+		for _, ex := range existingRows {
+			if ex.SourceBankQuestionID != nil {
+				existingSourceIDs[*ex.SourceBankQuestionID] = struct{}{}
+			}
+			existingHashes[questiontext.NormalizedHash(ex.Content)] = struct{}{}
+		}
+
+		contents := make([]string, 0, len(uniqueIDs))
+		rubricStrs := make([]string, 0, len(uniqueIDs))
+		answers := make([]string, 0, len(uniqueIDs))
+		sourceIDStrs := make([]string, 0, len(uniqueIDs))
+		importedIDs := make([]uuid.UUID, 0, len(uniqueIDs))
+
+		var skippedAlready, skippedNotReady int
+		for _, reqID := range uniqueIDs {
+			row, ok := byID[reqID]
+			if !ok {
+				skippedNotReady++
+				continue
+			}
+			if _, dupSource := existingSourceIDs[row.ID]; dupSource {
+				skippedAlready++
+				continue
+			}
+			hash := questiontext.NormalizedHash(row.Content)
+			if _, dupHash := existingHashes[hash]; dupHash {
+				skippedAlready++
+				continue
+			}
+			rubricOK := row.RubricID != nil && row.RubricUsable
+			if rubricOK {
+				_, rubricOK = lockedRubricSet[*row.RubricID]
+			}
+			answerOK := row.ExpectedAnswer != nil && domain.ExpectedAnswerValid(*row.ExpectedAnswer)
+			if !row.IsActive || !rubricOK || !answerOK {
+				skippedNotReady++
+				continue
+			}
+
+			existingSourceIDs[row.ID] = struct{}{}
+			existingHashes[hash] = struct{}{}
+			contents = append(contents, row.Content)
+			rubricStrs = append(rubricStrs, row.RubricID.String())
+			answers = append(answers, *row.ExpectedAnswer)
+			sourceIDStrs = append(sourceIDStrs, row.ID.String())
+			importedIDs = append(importedIDs, row.ID)
+		}
+
+		if len(existingRows)+len(importedIDs) > domain.MaxQuestionBankSize {
+			return errBankLimitReached
+		}
+
+		if len(importedIDs) > 0 {
+			if err := q.InsertImportedCoreQuestions(ctx, InsertImportedCoreQuestionsParams{
+				JdID:            jdID,
+				Contents:        contents,
+				RubricIds:       rubricStrs,
+				ExpectedAnswers: answers,
+				SourceBankIds:   sourceIDStrs,
+			}); err != nil {
+				return persistenceError(err)
+			}
+			if err := q.IncrementBankImportCounts(ctx, IncrementBankImportCountsParams{
+				OwnerID: recruiterID,
+				Ids:     importedIDs,
+			}); err != nil {
+				return persistenceError(err)
+			}
+			if err := q.WithdrawSubmission(ctx, postingID); err != nil {
+				return persistenceError(err)
+			}
+		}
+
+		bank, err := listBank(ctx, q, jdID, recruiterID)
+		if err != nil {
+			return err
+		}
+		postingRow, err := q.GetRecruiterPosting(ctx, GetRecruiterPostingParams{ID: postingID, RecruiterID: recruiterID})
+		if err != nil {
+			return persistenceError(err)
+		}
+		result = domain.ImportFromBankResult{
+			Questions:               bank,
+			Imported:                len(importedIDs),
+			SkippedAlreadyInPosting: skippedAlready,
+			SkippedNotReady:         skippedNotReady,
+			ReviewSubmitted:         postingRow.ReviewSubmitted,
+			ReviewWithdrawnAt:       timePtr(postingRow.ReviewWithdrawnAt),
+		}
+		return nil
+	})
+	if err != nil {
+		return domain.ImportFromBankResult{}, err
+	}
+	return result, nil
+}
+
+// AppendForPosting appends AI-generated questions to an editable posting under the posting lock,
+// re-running exact and near-duplicate checks against freshly locked DB rows and clamping TOCTOU
+// overflow to 100 - existing (preferring questions that cover missing metrics) rather than wasting tokens.
+func (r *Repository) AppendForPosting(ctx context.Context, recruiterID, postingID uuid.UUID, questions []domain.GeneratedQuestion, duplicateThreshold float64, missingMetrics map[uuid.UUID]struct{}, rubricMetrics map[uuid.UUID][]uuid.UUID) ([]domain.BankQuestion, error) {
+	var saved []domain.BankQuestion
+	err := r.withEditablePosting(ctx, recruiterID, postingID, false, func(q *Queries, jdID uuid.UUID) error {
+		existingRows, err := q.ListExistingCoreQuestionsForImport(ctx, jdID)
+		if err != nil {
+			return persistenceError(err)
+		}
+		if len(existingRows) >= domain.MaxQuestionBankSize {
+			return errBankLimitReached
+		}
+
+		seenHashes := make(map[string]struct{}, len(existingRows)+len(questions))
+		keptTokens := make([]map[string]struct{}, 0, len(existingRows)+len(questions))
+		for _, ex := range existingRows {
+			seenHashes[questiontext.NormalizedHash(ex.Content)] = struct{}{}
+			keptTokens = append(keptTokens, questiontext.Tokens(ex.Content))
+		}
+
+		threshold := duplicateThreshold
+		if threshold <= 0 {
+			threshold = domain.DefaultDuplicateThreshold
+		}
+		deduped := make([]domain.GeneratedQuestion, 0, len(questions))
+		for _, candidate := range questions {
+			h := questiontext.NormalizedHash(candidate.Content)
+			if _, dup := seenHashes[h]; dup {
+				continue
+			}
+			tokens := questiontext.Tokens(candidate.Content)
+			isNear := false
+			for _, other := range keptTokens {
+				if ok, _ := questiontext.NearDuplicate(tokens, other, threshold); ok {
+					isNear = true
+					break
+				}
+			}
+			if isNear {
+				continue
+			}
+			seenHashes[h] = struct{}{}
+			keptTokens = append(keptTokens, tokens)
+			deduped = append(deduped, candidate)
+		}
+
+		remaining := domain.MaxQuestionBankSize - len(existingRows)
+		if len(deduped) > remaining {
+			// Prefer questions whose rubric covers currently missing metrics before keeping the rest.
+			priority := make([]domain.GeneratedQuestion, 0, remaining)
+			rest := make([]domain.GeneratedQuestion, 0, len(deduped))
+			for _, item := range deduped {
+				coversMissing := false
+				if item.RubricID != nil && len(missingMetrics) > 0 {
+					for _, mID := range rubricMetrics[*item.RubricID] {
+						if _, miss := missingMetrics[mID]; miss {
+							coversMissing = true
+							break
+						}
+					}
+				}
+				if coversMissing {
+					priority = append(priority, item)
+				} else {
+					rest = append(rest, item)
+				}
+			}
+			combined := append(priority, rest...)
+			deduped = combined[:remaining]
+		}
+
+		if len(deduped) > 0 {
+			if _, err := insertGraded(ctx, q, jdID, recruiterID, deduped); err != nil {
+				return err
+			}
+			if err := q.WithdrawSubmission(ctx, postingID); err != nil {
+				return persistenceError(err)
+			}
+		}
+		saved, err = listBank(ctx, q, jdID, recruiterID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return saved, nil
 }
 
 // SaveForPosting stores a freshly generated bank. Locking the posting row serializes concurrent
@@ -542,10 +891,13 @@ func (r *Repository) postingRefusal(ctx context.Context, q *Queries, recruiterID
 	if questionMissing {
 		return apperror.New(apperror.CodeCoreQuestionNotFound, "question not found")
 	}
-	return apperror.New(apperror.CodeQuestionBankNotReady, "generate the question bank before adding questions")
+	return errBankLocked
 }
 
-var errBankLocked = apperror.New(apperror.CodeQuestionBankLocked, "the question bank can only be changed while the job posting is pending or rejected")
+var (
+	errBankLocked       = apperror.New(apperror.CodeQuestionBankLocked, "the question bank can only be changed while the job posting is pending or rejected")
+	errBankLimitReached = apperror.New(apperror.CodeQuestionBankLimitReached, "a job posting can have at most 100 interview questions")
+)
 
 func persistenceError(err error) error {
 	if err == nil {

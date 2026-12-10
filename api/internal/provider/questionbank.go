@@ -10,6 +10,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -18,7 +19,7 @@ import (
 func ProvideQuestionBankRepository(pool *pgxpool.Pool, cfg *config.Config, settings bizsettings.Source) *repository.Repository {
 	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
-func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository, settings bizsettings.Source) (*service.Service, error) {
+func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository, settings bizsettings.Source, budget llmbudget.Guard) (*service.Service, error) {
 	model, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskBank)
 	if err != nil {
 		return nil, err
@@ -34,6 +35,7 @@ func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository,
 	svc.SetQuestionLimit(cfg.Interview.QuestionLimit)
 	svc.SetSettingsSource(settings)
 	svc.SetDuplicateThreshold(cfg.AI.BankCheck.DuplicateThreshold)
+	svc.SetLLMBudget(budget)
 	return svc, nil
 }
 func ProvideQuestionBankHandler(cfg *config.Config, svc *service.Service) *handler.QuestionBankHandler {

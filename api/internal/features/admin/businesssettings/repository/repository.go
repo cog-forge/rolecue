@@ -41,6 +41,8 @@ func (r *Repository) Current(ctx context.Context) (domain.Stored, bool, error) {
 			CoreQuestions: row.CoreQuestions, FollowUpsPerQuestion: row.FollowUpsPerQuestion,
 			QuestionBankSize: row.QuestionBankSize, MinQuestionsPerTopic: row.MinQuestionsPerTopic,
 			AbandonedSessionMinutes: row.AbandonedSessionMinutes, StaleRecordingGraceMinutes: row.StaleRecordingGraceMinutes,
+			ReusableQuestionBankLimit: row.ReusableQuestionBankLimit, MaxActiveJobPostings: row.MaxActiveJobPostings,
+			DailyAIActionsLimit: row.DailyAiActionsLimit,
 		},
 	}, true, nil
 }
@@ -75,7 +77,9 @@ func (r *Repository) Save(ctx context.Context, adminID uuid.UUID, expectedVersio
 			CoreQuestions: values.CoreQuestions, FollowUpsPerQuestion: values.FollowUpsPerQuestion,
 			QuestionBankSize: values.QuestionBankSize, MinQuestionsPerTopic: values.MinQuestionsPerTopic,
 			AbandonedSessionMinutes: values.AbandonedSessionMinutes, StaleRecordingGraceMinutes: values.StaleRecordingGraceMinutes,
-			UpdatedBy: adminID,
+			ReusableQuestionBankLimit: values.ReusableQuestionBankLimit, MaxActiveJobPostings: values.MaxActiveJobPostings,
+			DailyAiActionsLimit: values.DailyAIActionsLimit,
+			UpdatedBy:           adminID,
 		})
 		if err != nil {
 			return err

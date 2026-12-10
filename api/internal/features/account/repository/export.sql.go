@@ -302,6 +302,64 @@ func (q *Queries) ExportProfile(ctx context.Context, id uuid.UUID) (ExportProfil
 	return i, err
 }
 
+const exportReusableQuestions = `-- name: ExportReusableQuestions :many
+SELECT id, source_type, content, tags, level_id, difficulty, rubric_id, expected_answer,
+       is_active, import_count, last_imported_at, created_at, updated_at
+FROM public.reusable_questions
+WHERE owner_id = $1
+ORDER BY created_at, id
+`
+
+type ExportReusableQuestionsRow struct {
+	ID             uuid.UUID
+	SourceType     string
+	Content        string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	IsActive       bool
+	ImportCount    int32
+	LastImportedAt pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+func (q *Queries) ExportReusableQuestions(ctx context.Context, id uuid.UUID) ([]ExportReusableQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, exportReusableQuestions, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportReusableQuestionsRow
+	for rows.Next() {
+		var i ExportReusableQuestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SourceType,
+			&i.Content,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.IsActive,
+			&i.ImportCount,
+			&i.LastImportedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportRoadmapItems = `-- name: ExportRoadmapItems :many
 SELECT ri.roadmap_id, ri.id, ri.title, ri.description, ri.position
 FROM public.roadmap_items ri

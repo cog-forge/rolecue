@@ -42,6 +42,10 @@ type fakeRepository struct {
 	coverage      evaluationdomain.CoverageReport
 	coverageErr   error
 	coverageCalls int
+	existingCov   []evaluationdomain.CoverageQuestion
+	importResult  domain.ImportFromBankResult
+	importErr     error
+	importIDs     []uuid.UUID
 }
 
 func (f *fakeRepository) Coverage(context.Context, uuid.UUID) (evaluationdomain.CoverageReport, error) {
@@ -117,6 +121,29 @@ func (f *fakeRepository) SaveForPosting(_ context.Context, recruiterID, _ uuid.U
 	}
 	f.gotRecruit, f.saved, f.savedGraded, f.savedFor = recruiterID, contents, questions, "posting"
 	return out, f.saveErr
+}
+
+func (f *fakeRepository) AppendForPosting(_ context.Context, recruiterID, _ uuid.UUID, questions []domain.GeneratedQuestion, _ float64, _ map[uuid.UUID]struct{}, _ map[uuid.UUID][]uuid.UUID) ([]domain.BankQuestion, error) {
+	f.saveCalls++
+	contents := make([]string, 0, len(questions))
+	out := make([]domain.BankQuestion, 0, len(questions))
+	for _, q := range questions {
+		contents = append(contents, q.Content)
+		out = append(out, domain.NewBankQuestion(uuid.New(), q.Content, q.RubricID, domain.RubricState{Active: true, Permitted: true}, q.ExpectedAnswer))
+	}
+	f.gotRecruit, f.saved, f.savedGraded, f.savedFor = recruiterID, contents, questions, "posting"
+	return out, f.saveErr
+}
+
+func (f *fakeRepository) ImportFromBank(_ context.Context, recruiterID, _ uuid.UUID, questionIDs []uuid.UUID) (domain.ImportFromBankResult, error) {
+	f.opCalls++
+	f.gotRecruit = recruiterID
+	f.importIDs = questionIDs
+	return f.importResult, f.importErr
+}
+
+func (f *fakeRepository) ExistingCoverageBank(context.Context, uuid.UUID) ([]evaluationdomain.CoverageQuestion, error) {
+	return f.existingCov, nil
 }
 
 func (f *fakeRepository) SaveForPractice(_ context.Context, _, _ uuid.UUID, questions []domain.GeneratedQuestion) ([]domain.CoreQuestion, error) {

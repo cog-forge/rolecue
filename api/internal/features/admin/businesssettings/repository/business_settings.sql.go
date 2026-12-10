@@ -39,6 +39,7 @@ const getCurrentBusinessSettings = `-- name: GetCurrentBusinessSettings :one
 SELECT s.id, s.version, s.practice_price_coins, s.inventory_slot_price_coins, s.interview_slot_price_coins,
        s.marketplace_min_price_coins, s.marketplace_max_price_coins, s.core_questions, s.follow_ups_per_question,
        s.question_bank_size, s.min_questions_per_topic, s.abandoned_session_minutes, s.stale_recording_grace_minutes,
+       s.reusable_question_bank_limit, s.max_active_job_postings, s.daily_ai_actions_limit,
        s.updated_by, COALESCE(u.name, '')::text AS updated_by_name, s.created_at
 FROM public.business_settings s
 LEFT JOIN public.users u ON u.id = s.updated_by
@@ -60,6 +61,9 @@ type GetCurrentBusinessSettingsRow struct {
 	MinQuestionsPerTopic       int32
 	AbandonedSessionMinutes    int32
 	StaleRecordingGraceMinutes int32
+	ReusableQuestionBankLimit  int32
+	MaxActiveJobPostings       int32
+	DailyAiActionsLimit        int32
 	UpdatedBy                  uuid.UUID
 	UpdatedByName              string
 	CreatedAt                  pgtype.Timestamptz
@@ -83,6 +87,9 @@ func (q *Queries) GetCurrentBusinessSettings(ctx context.Context) (GetCurrentBus
 		&i.MinQuestionsPerTopic,
 		&i.AbandonedSessionMinutes,
 		&i.StaleRecordingGraceMinutes,
+		&i.ReusableQuestionBankLimit,
+		&i.MaxActiveJobPostings,
+		&i.DailyAiActionsLimit,
 		&i.UpdatedBy,
 		&i.UpdatedByName,
 		&i.CreatedAt,
@@ -94,13 +101,16 @@ const insertBusinessSettings = `-- name: InsertBusinessSettings :one
 INSERT INTO public.business_settings
     (version, practice_price_coins, inventory_slot_price_coins, interview_slot_price_coins,
      marketplace_min_price_coins, marketplace_max_price_coins, core_questions, follow_ups_per_question,
-     question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes, updated_by)
+     question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes,
+     reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, updated_by)
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
-        $9, $10, $11, $12, $13)
+        $9, $10, $11, $12,
+        $13, $14, $15, $16)
 RETURNING id, version, practice_price_coins, inventory_slot_price_coins, interview_slot_price_coins,
           marketplace_min_price_coins, marketplace_max_price_coins, core_questions, follow_ups_per_question,
           question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes,
+          reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit,
           updated_by, created_at
 `
 
@@ -117,10 +127,34 @@ type InsertBusinessSettingsParams struct {
 	MinQuestionsPerTopic       int32
 	AbandonedSessionMinutes    int32
 	StaleRecordingGraceMinutes int32
+	ReusableQuestionBankLimit  int32
+	MaxActiveJobPostings       int32
+	DailyAiActionsLimit        int32
 	UpdatedBy                  uuid.UUID
 }
 
-func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusinessSettingsParams) (BusinessSetting, error) {
+type InsertBusinessSettingsRow struct {
+	ID                         uuid.UUID
+	Version                    int32
+	PracticePriceCoins         int32
+	InventorySlotPriceCoins    int32
+	InterviewSlotPriceCoins    int32
+	MarketplaceMinPriceCoins   int32
+	MarketplaceMaxPriceCoins   int32
+	CoreQuestions              int32
+	FollowUpsPerQuestion       int32
+	QuestionBankSize           int32
+	MinQuestionsPerTopic       int32
+	AbandonedSessionMinutes    int32
+	StaleRecordingGraceMinutes int32
+	ReusableQuestionBankLimit  int32
+	MaxActiveJobPostings       int32
+	DailyAiActionsLimit        int32
+	UpdatedBy                  uuid.UUID
+	CreatedAt                  pgtype.Timestamptz
+}
+
+func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusinessSettingsParams) (InsertBusinessSettingsRow, error) {
 	row := q.db.QueryRow(ctx, insertBusinessSettings,
 		arg.Version,
 		arg.PracticePriceCoins,
@@ -134,9 +168,12 @@ func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusiness
 		arg.MinQuestionsPerTopic,
 		arg.AbandonedSessionMinutes,
 		arg.StaleRecordingGraceMinutes,
+		arg.ReusableQuestionBankLimit,
+		arg.MaxActiveJobPostings,
+		arg.DailyAiActionsLimit,
 		arg.UpdatedBy,
 	)
-	var i BusinessSetting
+	var i InsertBusinessSettingsRow
 	err := row.Scan(
 		&i.ID,
 		&i.Version,
@@ -151,6 +188,9 @@ func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusiness
 		&i.MinQuestionsPerTopic,
 		&i.AbandonedSessionMinutes,
 		&i.StaleRecordingGraceMinutes,
+		&i.ReusableQuestionBankLimit,
+		&i.MaxActiveJobPostings,
+		&i.DailyAiActionsLimit,
 		&i.UpdatedBy,
 		&i.CreatedAt,
 	)

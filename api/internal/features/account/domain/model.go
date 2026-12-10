@@ -57,6 +57,10 @@ type DataExport struct {
 	InterviewSetups []ExportInterviewSetup `json:"interview_setups,omitempty"`
 	Interviews      []ExportInterview      `json:"interviews,omitempty"`
 	Postings        []ExportPosting        `json:"job_postings,omitempty"`
+	// QuestionBank holds a Recruiter's private reusable Question Bank items (WS-1A).
+	QuestionBank []ExportRecruiterQuestion `json:"question_bank,omitempty"`
+	// PracticeQuestionBank holds a Candidate's private practice questions (Phase 5), strictly omitting rubric_id and expected_answer.
+	PracticeQuestionBank []ExportCandidateQuestion `json:"practice_question_bank,omitempty"`
 }
 
 // ExportProfile is the account's own profile data.
@@ -205,4 +209,35 @@ type ExportPosting struct {
 	SalaryMax      *int32     `json:"salary_max"`
 	CreatedAt      time.Time  `json:"created_at"`
 	PublishedAt    *time.Time `json:"published_at"`
+}
+
+// ExportRecruiterQuestion is one question in a Recruiter's private reusable Question Bank (WS-1A).
+type ExportRecruiterQuestion struct {
+	ID             uuid.UUID  `json:"id"`
+	SourceType     string     `json:"source_type"`
+	Content        string     `json:"content"`
+	Tags           []string   `json:"tags"`
+	LevelID        *uuid.UUID `json:"level_id"`
+	Difficulty     *string    `json:"difficulty"`
+	RubricID       *uuid.UUID `json:"rubric_id"`
+	ExpectedAnswer *string    `json:"expected_answer"`
+	IsActive       bool       `json:"is_active"`
+	ImportCount    int32      `json:"import_count"`
+	LastImportedAt *time.Time `json:"last_imported_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+// ExportCandidateQuestion is one question in a Candidate's private Practice Question Bank (Phase 5).
+// It strictly omits rubric_id and expected_answer at compile time.
+type ExportCandidateQuestion struct {
+	ID         uuid.UUID  `json:"id"`
+	SourceType string     `json:"source_type"`
+	Content    string     `json:"content"`
+	Tags       []string   `json:"tags"`
+	LevelID    *uuid.UUID `json:"level_id"`
+	Difficulty *string    `json:"difficulty"`
+	IsActive   bool       `json:"is_active"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 }

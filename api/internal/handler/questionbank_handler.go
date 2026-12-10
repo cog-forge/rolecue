@@ -1,10 +1,13 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
+	"mime"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
@@ -18,11 +21,18 @@ import (
 type QuestionBankService interface {
 	WriteQuestion(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, questionID *uuid.UUID, patch domain.QuestionPatch) (domain.QuestionMutation, error)
 	ApplyRubric(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, request domain.BulkRubricRequest) (domain.BankMutation, error)
+	ImportFromBank(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, questionIDs []uuid.UUID) (domain.ImportFromBankResult, error)
 	List(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.Bank, error)
 	Generate(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.BankMutation, error)
+	GenerateWithCount(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, count *int) (domain.BankMutation, error)
 	Add(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, content string) (domain.BankQuestion, error)
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, postingID, questionID uuid.UUID, content string) (domain.BankQuestion, error)
 	Delete(ctx context.Context, recruiterID uuid.UUID, role string, postingID, questionID uuid.UUID) error
+}
+
+// GenerateQuestionsRequest is the optional body of POST /job-postings/{id}/questions/generate.
+type GenerateQuestionsRequest struct {
+	Count *int `json:"count,omitempty"`
 }
 type QuestionBankHandler struct {
 	service          QuestionBankService
@@ -83,6 +93,41 @@ func questionBankJSON(c *gin.Context, target any) bool {
 	return true
 }
 
+// decodeOptionalQuestionBankJSON handles endpoints whose JSON body is optional even under chunked
+// transfer encoding or HTTP/2 (where ContentLength may be -1). Empty/whitespace-only bodies succeed
+// without requiring Content-Type: application/json; non-empty bodies enforce strict JSON decoding.
+func decodeOptionalQuestionBankJSON(c *gin.Context, target any) bool {
+	if c.Request.Body == nil || c.Request.ContentLength == 0 {
+		return true
+	}
+	body := http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "request body must be valid JSON up to 16 KiB"))
+		return false
+	}
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return true
+	}
+	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
+	if err != nil || !strings.EqualFold(mediaType, "application/json") {
+		response.Error(c, apperror.New(apperror.CodeValidation, "Content-Type must be application/json"))
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(target); err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "request body must be valid JSON with known fields only"))
+		return false
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		response.Error(c, apperror.New(apperror.CodeValidation, "request body must contain a single JSON object"))
+		return false
+	}
+	return true
+}
+
 func questionBankPatch(c *gin.Context) (domain.QuestionPatch, bool) {
 	var req QuestionRequest
 	if !questionBankJSON(c, &req) {
@@ -129,19 +174,22 @@ func (h *QuestionBankHandler) List(c *gin.Context) {
 }
 
 // Generate godoc
-// @Summary Generate the core-question bank of your own job posting
-// @Description Recruiter only. Runs only while the bank is empty: a posting that already has questions returns 409 (a bank emptied by deleting every question can be generated again). Only while the posting is pending or rejected. Requires confirmed requirements. One generation call also picks, for each question, an allowed rubric (an active system template or one of your own active rubrics) and writes its expected answer; a question without a suitable rubric is saved with rubric_id null and grading_incomplete true. If the generated bank cannot cover every active metric within the interview question limit the model is asked again within its retry budget, and the best bank is saved anyway: the response carries a coverage report (passes, covered of total, missing metrics) that the Recruiter must fix before submitting. Generating never submits the posting for review. Trusted Origin required.
+// @Summary Generate or append core questions for your own job posting
+// @Description Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body `count` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.
 // @Tags job-posting-questions
+// @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job posting ID"
+// @Param request body GenerateQuestionsRequest false "Optional count of questions to append (1..50)"
 // @Success 201 {object} response.Envelope{data=domain.BankMutation}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
 // @Failure 404 {object} response.Envelope
 // @Failure 409 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
 // @Failure 500 {object} response.Envelope
 // @Failure 502 {object} response.Envelope
 // @Failure 503 {object} response.Envelope
@@ -155,12 +203,16 @@ func (h *QuestionBankHandler) Generate(c *gin.Context) {
 	if !ok {
 		return
 	}
+	var req GenerateQuestionsRequest
+	if !decodeOptionalQuestionBankJSON(c, &req) {
+		return
+	}
 	cancel, ok := generationDeadline(c, h.generationBudget)
 	if !ok {
 		return
 	}
 	defer cancel()
-	result, err := h.service.Generate(c.Request.Context(), userID, role, postingID)
+	result, err := h.service.GenerateWithCount(c.Request.Context(), userID, role, postingID, req.Count)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -168,9 +220,52 @@ func (h *QuestionBankHandler) Generate(c *gin.Context) {
 	response.Created(c, questionBankResponse(result))
 }
 
+// Import godoc
+// @Summary Import ready questions from your private Question Bank into a job posting
+// @Description Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Trusted Origin required; body limit 64 KiB.
+// @Tags job-posting-questions
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job posting ID"
+// @Param request body domain.ImportFromBankRequest true "1 to 50 Question Bank IDs to import"
+// @Success 200 {object} response.Envelope{data=domain.ImportFromBankResult}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/{id}/questions/import [post]
+func (h *QuestionBankHandler) Import(c *gin.Context) {
+	userID, role, ok := questionBankUser(c)
+	if !ok {
+		return
+	}
+	postingID, ok := questionBankID(c, "id", "job posting")
+	if !ok {
+		return
+	}
+	var req domain.ImportFromBankRequest
+	if !decodeStrictJSON(c, 64<<10, &req) {
+		return
+	}
+	res, err := h.service.ImportFromBank(c.Request.Context(), userID, role, postingID, req.QuestionIDs)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	if res.Questions == nil {
+		res.Questions = []domain.BankQuestion{}
+	}
+	response.OK(c, res)
+}
+
 // Add godoc
-// @Summary Add a question to the bank of your own job posting
-// @Description Recruiter only, while the posting is pending or rejected and its current bank has been delivered. Trusted Origin required. Unknown fields reject the whole request.
+// @Summary Add a question to your own job posting
+// @Description Recruiter only, while the posting is pending or rejected (works even when the posting has 0 questions, up to the 100-question pool cap). Trusted Origin required. Unknown fields reject the whole request.
 // @Tags job-posting-questions
 // @Accept json
 // @Produce json
@@ -210,7 +305,7 @@ func (h *QuestionBankHandler) Add(c *gin.Context) {
 
 // Update godoc
 // @Summary Edit question content, rubric or expected answer in your own bank
-// @Description Recruiter only, while the posting is pending or rejected and its current bank has been delivered. Trusted Origin required. Unknown fields reject the whole request.
+// @Description Recruiter only, while the posting is pending or rejected. Trusted Origin required. Unknown fields reject the whole request.
 // @Tags job-posting-questions
 // @Accept json
 // @Produce json
@@ -255,7 +350,7 @@ func (h *QuestionBankHandler) Update(c *gin.Context) {
 
 // Delete godoc
 // @Summary Delete a question from the bank of your own job posting
-// @Description Recruiter only, while the posting is pending or rejected and its current bank has been delivered. A question already used by an interview cannot be deleted. Trusted Origin required.
+// @Description Recruiter only, while the posting is pending or rejected. A question already used by an interview cannot be deleted. Trusted Origin required.
 // @Tags job-posting-questions
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"

@@ -53,6 +53,9 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if err := checkNumbers(in.SalaryMin, in.SalaryMax, in.InterviewDuration); err != nil {
 		return in, err
 	}
+	if err := checkTargetQuestionCount(in.TargetQuestionCount); err != nil {
+		return in, err
+	}
 	if err := domain.CheckSalary(in.SalaryMin, in.SalaryMax); err != nil {
 		return in, err
 	}
@@ -120,6 +123,11 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 	}
 	if err := checkNumbers(p.SalaryMin.Value, p.SalaryMax.Value, p.InterviewDuration.Value); err != nil {
 		return p, err
+	}
+	if p.TargetQuestionCount.Present {
+		if err := checkTargetQuestionCount(p.TargetQuestionCount.Value); err != nil {
+			return p, err
+		}
 	}
 	if p.RequiredAvatarID.Present && (p.RequiredAvatarID.Value == nil || *p.RequiredAvatarID.Value == uuid.Nil) {
 		return p, invalid("required_avatar_id cannot be cleared")
@@ -217,6 +225,13 @@ func checkNumbers(salaryMin, salaryMax, duration *int32) error {
 	}
 	if duration != nil && (*duration < 1 || *duration > domain.MaxInterviewDurationMinutes) {
 		return domain.ErrInterviewDuration
+	}
+	return nil
+}
+
+func checkTargetQuestionCount(target *int32) error {
+	if target != nil && (*target < domain.MinTargetQuestionCount || *target > domain.MaxTargetQuestionCount) {
+		return invalid(fmt.Sprintf("target_question_count must be between %d and %d", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount))
 	}
 	return nil
 }

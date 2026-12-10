@@ -18,7 +18,10 @@ var (
 	ErrResubmitRequired = apperror.New(apperror.CodeJobPostingNotPending, "a rejected job posting is sent for review again with resubmit")
 
 	// ErrBankNotReady: the Admin interviews from the bank, so it must not be empty when submitted.
-	ErrBankNotReady = apperror.New(apperror.CodeQuestionBankNotReady, "generate the question bank before submitting for review")
+	ErrBankNotReady = apperror.New(apperror.CodeQuestionBankNotReady, "add at least one interview question before submitting for review")
+
+	// ErrBankLimitReached: a posting can hold at most MaxQuestionBankSize (100) core questions.
+	ErrBankLimitReached = apperror.New(apperror.CodeQuestionBankLimitReached, "a job posting can have at most 100 interview questions")
 
 	// ErrGradingIncomplete: every question needs a usable rubric and a valid expected answer before review
 	// (KAN-331). The bank view says which questions and why.

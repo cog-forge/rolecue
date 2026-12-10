@@ -74,6 +74,12 @@ func (f *fakeRepo) ExportInterviews(context.Context, uuid.UUID) ([]domain.Export
 func (f *fakeRepo) ExportPostings(context.Context, uuid.UUID) ([]domain.ExportPosting, error) {
 	return f.postings, nil
 }
+func (f *fakeRepo) ExportRecruiterQuestionBank(context.Context, uuid.UUID) ([]domain.ExportRecruiterQuestion, error) {
+	return nil, nil
+}
+func (f *fakeRepo) ExportCandidateQuestionBank(context.Context, uuid.UUID) ([]domain.ExportCandidateQuestion, error) {
+	return nil, nil
+}
 
 type fakeStore struct {
 	deleted   []string

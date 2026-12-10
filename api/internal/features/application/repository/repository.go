@@ -42,9 +42,16 @@ func (r *Repository) slotPrice(ctx context.Context) int32 {
 }
 
 // postingSlotPrice is the price per slot of a locked posting: the price it was funded at, or 1 for a posting
-// funded before prices were configurable; an unfunded posting shows what funding costs now.
-func (r *Repository) postingSlotPrice(ctx context.Context, slot, stored *int32) int32 {
+// funded before prices were configurable; an unfunded posting shows what funding costs now, honoring any
+// per-recruiter override in user_configs before falling back to the live system default.
+func (r *Repository) postingSlotPrice(ctx context.Context, tx pgx.Tx, recruiterID uuid.UUID, slot, stored *int32) int32 {
 	if slot == nil {
+		if tx != nil && recruiterID != uuid.Nil {
+			var override *int32
+			if err := tx.QueryRow(ctx, `SELECT interview_slot_price_coins FROM public.user_configs WHERE user_id = $1`, recruiterID).Scan(&override); err == nil && override != nil && *override > 0 {
+				return *override
+			}
+		}
 		return r.slotPrice(ctx)
 	}
 	if stored == nil {

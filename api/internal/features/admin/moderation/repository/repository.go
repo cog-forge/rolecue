@@ -3,8 +3,10 @@ package repository
 import (
 	"context"
 	"errors"
-	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"strings"
 	"time"
+
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -72,8 +74,15 @@ func (r *Repository) List(ctx context.Context, filter domain.ListFilter) ([]doma
 	out := make([]domain.PostingSummary, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, domain.PostingSummary{
-			ID: row.ID, Title: row.Title, Status: domain.PostingStatus(row.Status), CreatedAt: row.CreatedAt.Time,
-			Recruiter: domain.Recruiter{ID: row.RecruiterID, Name: row.RecruiterName, Email: row.RecruiterEmail},
+			ID:               row.ID,
+			Title:            row.Title,
+			Status:           domain.PostingStatus(row.Status),
+			CreatedAt:        row.CreatedAt.Time,
+			UpdatedAt:        row.UpdatedAt.Time,
+			SubmissionCount:  row.SubmissionCount,
+			LastRejectReason: row.LastRejectReason,
+			IsResubmission:   isResubmission(row.Status, true, row.LastRejectReason),
+			Recruiter:        domain.Recruiter{ID: row.RecruiterID, Name: row.RecruiterName, Email: row.RecruiterEmail},
 		})
 	}
 	return out, total, nil
@@ -92,6 +101,27 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 	for _, requirement := range requirements {
 		confirmed = append(confirmed, domain.Requirement{Name: requirement.Name, Target: requirement.Target, Type: requirement.Type})
 	}
+	questionRows, err := r.queries.ListReviewQuestions(ctx, ListReviewQuestionsParams{
+		JdID:        row.JdID,
+		RecruiterID: row.RecruiterID,
+		MaxRunes:    qbdomain.MaxExpectedAnswerRunes,
+		MaxWords:    qbdomain.MaxExpectedAnswerWords,
+	})
+	if err != nil {
+		return domain.ReviewPosting{}, persistenceError(err)
+	}
+	questions := make([]domain.ReviewQuestion, 0, len(questionRows))
+	for _, q := range questionRows {
+		questions = append(questions, domain.ReviewQuestion{
+			ID:                q.ID,
+			Content:           q.Content,
+			ExpectedAnswer:    q.ExpectedAnswer,
+			RubricID:          q.RubricID,
+			RubricName:        q.RubricName,
+			GradingIncomplete: q.GradingIncomplete != nil && *q.GradingIncomplete,
+			AdminComment:      q.AdminComment,
+		})
+	}
 	coverage, err := evaluationrepository.BankCoverage(ctx, r.pool, row.ID, row.JdID, r.limit(ctx))
 	if err != nil {
 		return domain.ReviewPosting{}, persistenceError(err)
@@ -100,7 +130,10 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 		Coverage:    &coverage,
 		CompanyName: row.CompanyName, CompanyWebsite: row.CompanyWebsite,
 		SeniorityLevel: row.SeniorityLevel, RefinementNote: row.RefinementNote, Requirements: confirmed,
-		ID: row.ID, Title: row.Title, Status: domain.PostingStatus(row.Status), RejectReason: row.RejectReason,
+		ID: row.ID, Title: row.Title, Status: domain.PostingStatus(row.Status),
+		RejectReason: row.RejectReason, LastRejectReason: row.LastRejectReason,
+		SubmissionCount: row.SubmissionCount,
+		IsResubmission:  isResubmission(row.Status, row.ReviewSubmitted, row.LastRejectReason),
 		Recruiter: domain.Recruiter{ID: row.RecruiterID, Name: row.RecruiterName, Email: row.RecruiterEmail},
 		Location:  row.Location, EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
 		InterviewSlot: row.InterviewSlot, InterviewDuration: row.InterviewDuration,
@@ -110,6 +143,7 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 		ContentPath:            row.ContentPath,
 		StoredText:             row.RawText,
 		CoreQuestionCount:      row.CoreQuestionCount,
+		Questions:              questions,
 		GradingIncompleteCount: row.GradingIncompleteCount,
 		ReviewSubmitted:        row.ReviewSubmitted,
 		WeightsConfigured:      row.WeightsConfigured,
@@ -143,6 +177,9 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.Pos
 			if count == 0 {
 				return domain.ErrQuestionBankNotReady
 			}
+			if count > 100 {
+				return domain.ErrQuestionBankLimitReached
+			}
 			incomplete, err := q.CountIncompleteGrading(ctx, CountIncompleteGradingParams{
 				JdID: locked.JdID, RecruiterID: locked.RecruiterID, MaxRunes: qbdomain.MaxExpectedAnswerRunes, MaxWords: qbdomain.MaxExpectedAnswerWords})
 			if err != nil {
@@ -175,6 +212,26 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.Pos
 		return persistenceError(err)
 	}
 	return err
+}
+
+func (r *Repository) SetQuestionComment(ctx context.Context, postingID, questionID uuid.UUID, comment *string) error {
+	n, err := r.queries.SetQuestionAdminComment(ctx, SetQuestionAdminCommentParams{
+		PostingID:    postingID,
+		QuestionID:   questionID,
+		AdminComment: comment,
+	})
+	if err != nil {
+		return persistenceError(err)
+	}
+	if n == 0 {
+		return apperror.New(apperror.CodeJobPostingNotFound, "question not found in this job posting")
+	}
+	return nil
+}
+
+func isResubmission(status string, reviewSubmitted bool, lastRejectReason *string) bool {
+	return status == string(domain.PostingStatusPending) && reviewSubmitted &&
+		lastRejectReason != nil && strings.TrimSpace(*lastRejectReason) != ""
 }
 
 func isDomainError(err error) bool {

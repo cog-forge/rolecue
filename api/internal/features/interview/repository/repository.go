@@ -718,9 +718,16 @@ func startPractice(ctx context.Context, tx pgx.Tx, q *Queries, random domain.Ran
 	if err := insertQuestions(ctx, q, interviewID, questions); err != nil {
 		return uuid.Nil, err
 	}
-	if p.PracticeCoins > 0 {
+	effectivePracticeCoins := p.PracticeCoins
+	if p.CandidateID != uuid.Nil {
+		var overridePrice *int32
+		if err := tx.QueryRow(ctx, `SELECT practice_price_coins FROM public.user_configs WHERE user_id = $1`, p.CandidateID).Scan(&overridePrice); err == nil && overridePrice != nil {
+			effectivePracticeCoins = *overridePrice
+		}
+	}
+	if effectivePracticeCoins > 0 {
 		description := fmt.Sprintf("Practice interview %s", interviewID)
-		if err := ledger.Debit(ctx, tx, p.CandidateID, p.PracticeCoins, description); err != nil {
+		if err := ledger.Debit(ctx, tx, p.CandidateID, effectivePracticeCoins, description); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -769,7 +776,7 @@ func startRecruitment(ctx context.Context, q *Queries, random domain.RandomSourc
 	if err != nil {
 		return uuid.Nil, false, internal(err)
 	}
-	questions, err := startQuestions(ctx, q, random, posting.JdID, active, p.QuestionLimit, domain.SampleQuestions)
+	questions, err := recruitmentQuestions(ctx, q, posting.JdID, active)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
@@ -844,22 +851,32 @@ func practiceQuestions(ctx context.Context, q *Queries, random domain.RandomSour
 	return domain.SampleQuestionsPreferring(domain.SamplingQuestions(bank), domain.GeneralPracticeRanks(bank, achieved), active, int(limit), random)
 }
 
-// startQuestions samples the core questions of a new session from the bank of the Job Description with the
-// given sampler: at most limit of them. Recruitment passes domain.SampleQuestions, which refuses a bank that
-// cannot cover every active metric within the limit; practice passes domain.SampleQuestionsBestEffort, which
-// covers as many as it can and never refuses for coverage. An empty bank is not ready either way. It
-// returns the chosen bank question ids in the order the session asks them. It only reads; the caller has not
-// written anything yet, and a refusal rolls the whole start back.
-func startQuestions(ctx context.Context, q *Queries, random domain.RandomSource, jdID uuid.UUID, active []uuid.UUID, limit int32, sampler domain.Sampler) ([]uuid.UUID, error) {
+// recruitmentQuestions returns the full fixed set of core questions configured for the Job
+// Description in deterministic order (no random sampling or 8-question cap). Every candidate
+// interviewing for the posting is asked the exact configured questions, provided the set is
+// non-empty and covers every active evaluation metric.
+func recruitmentQuestions(ctx context.Context, q *Queries, jdID uuid.UUID, active []uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := q.ListBankQuestions(ctx, jdID)
 	if err != nil {
 		return nil, internal(err)
 	}
-	bank := make([]domain.SamplingQuestion, 0, len(rows))
-	for _, row := range rows {
-		bank = append(bank, domain.SamplingQuestion{ID: row.ID, Metrics: row.MetricIds})
+	if len(rows) == 0 {
+		return nil, domain.ErrQuestionBankNotReady
 	}
-	return sampler(bank, active, int(limit), random)
+	covered := make(map[uuid.UUID]bool, len(active))
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+		for _, m := range row.MetricIds {
+			covered[m] = true
+		}
+	}
+	for _, metricID := range active {
+		if !covered[metricID] {
+			return nil, domain.ErrQuestionCoverageInsufficient
+		}
+	}
+	return ids, nil
 }
 
 // checkReferences checks that a chosen avatar and voice exist. Defaults from the posting go through the

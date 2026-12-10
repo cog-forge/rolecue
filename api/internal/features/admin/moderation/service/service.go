@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -25,6 +26,7 @@ type Repository interface {
 	List(ctx context.Context, filter domain.ListFilter) ([]domain.PostingSummary, int64, error)
 	Get(ctx context.Context, id uuid.UUID) (domain.ReviewPosting, error)
 	Decide(ctx context.Context, id uuid.UUID, status domain.PostingStatus, rejectReason *string) error
+	SetQuestionComment(ctx context.Context, postingID, questionID uuid.UUID, comment *string) error
 }
 
 // TextStore holds the JD that Job Posting creation uploaded; content_path holds its key. It is a
@@ -44,8 +46,13 @@ type EvaluationReader interface {
 	ModerationWeights(context.Context, string, uuid.UUID) (evaluationdomain.PostingWeights, error)
 }
 
+type AIReviewer interface {
+	Review(ctx context.Context, posting domain.ReviewPosting) (domain.AIReviewSummary, error)
+}
+
 type Service struct {
 	evaluation EvaluationReader
+	reviewer   AIReviewer
 	repository Repository
 	texts      TextStore
 	log        *logger.Logger
@@ -66,6 +73,9 @@ func New(repository Repository, texts TextStore, log *logger.Logger) (*Service, 
 
 // SetEvaluationReader supplies the shared evaluation service without duplicating its defaults.
 func (s *Service) SetEvaluationReader(reader EvaluationReader) { s.evaluation = reader }
+
+// SetAIReviewer enables AI-assisted pre-approval summaries for Administrators.
+func (s *Service) SetAIReviewer(reviewer AIReviewer) { s.reviewer = reviewer }
 
 func requireAdmin(role string) error {
 	if role != adminRole {
@@ -89,6 +99,53 @@ func (s *Service) Get(ctx context.Context, role string, id uuid.UUID) (domain.Re
 		return domain.ReviewPosting{}, err
 	}
 	return s.review(ctx, id)
+}
+
+func (s *Service) ReviewWithAI(ctx context.Context, role string, id uuid.UUID) (domain.AIReviewSummary, error) {
+	if err := requireAdmin(role); err != nil {
+		return domain.AIReviewSummary{}, err
+	}
+	if s.reviewer == nil {
+		return domain.AIReviewSummary{}, apperror.New(apperror.CodeInternal, "AI review assistant is currently unavailable.")
+	}
+	posting, err := s.review(ctx, id)
+	if err != nil {
+		return domain.AIReviewSummary{}, err
+	}
+	summary, err := s.reviewer.Review(ctx, posting)
+	if err != nil {
+		s.log.WithContext(ctx).Warn("admin ai review failed", logger.Op("moderation.ai_review"), logger.String("job_posting_id", id.String()), logger.Cause(err))
+		return domain.AIReviewSummary{}, apperror.New(apperror.CodeInternal, "AI review could not be generated right now. Please try again.")
+	}
+	return summary, nil
+}
+
+func (s *Service) CommentQuestion(ctx context.Context, adminID uuid.UUID, role string, postingID, questionID uuid.UUID, rawComment string) (domain.QuestionCommentResult, error) {
+	if err := requireAdmin(role); err != nil {
+		return domain.QuestionCommentResult{}, err
+	}
+	trimmed := strings.TrimSpace(rawComment)
+	if strings.ContainsRune(trimmed, 0) {
+		return domain.QuestionCommentResult{}, apperror.New(apperror.CodeValidation, "comment contains invalid characters")
+	}
+	if utf8.RuneCountInString(trimmed) > domain.MaxRejectReasonRunes {
+		return domain.QuestionCommentResult{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("comment must be at most %d characters", domain.MaxRejectReasonRunes))
+	}
+	var commentPtr *string
+	if trimmed != "" {
+		commentPtr = &trimmed
+	}
+	if err := s.repository.SetQuestionComment(ctx, postingID, questionID, commentPtr); err != nil {
+		return domain.QuestionCommentResult{}, err
+	}
+	s.log.WithContext(ctx).Info("admin question comment updated",
+		logger.Op("moderation.comment_question"),
+		logger.String("admin_id", adminID.String()),
+		logger.String("job_posting_id", postingID.String()),
+		logger.String("question_id", questionID.String()),
+		logger.Int("comment_length", utf8.RuneCountInString(trimmed)),
+	)
+	return domain.QuestionCommentResult{QuestionID: questionID, AdminComment: commentPtr}, nil
 }
 
 func (s *Service) Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.ReviewPosting, error) {

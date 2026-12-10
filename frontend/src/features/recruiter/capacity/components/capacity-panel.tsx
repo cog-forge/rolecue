@@ -5,6 +5,7 @@ import Link from "next/link";
 import { routes } from "@/config/routes";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -151,38 +152,77 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   const posting = query.data;
   const open = posting.posting_status === "open";
   const closed = posting.posting_status === "closed";
+  const needsFunding = open && !posting.funded;
+  const preApproval =
+    posting.posting_status === "pending" ||
+    posting.posting_status === "rejected";
+  const utilizationPct =
+    posting.funded && posting.interview_slot && posting.interview_slot > 0
+      ? Math.min(
+          100,
+          Math.round((posting.cv_approvals / posting.interview_slot) * 100),
+        )
+      : 0;
 
   return (
-    <Card id="interview-capacity">
-      <CardHeader>
-        <CardTitle>
-          <h2>{t("title")}</h2>
+    <Card
+      id="interview-capacity"
+      className={cn(
+        needsFunding &&
+          "border-amber-500/45 bg-amber-500/[0.04] ring-1 ring-amber-500/20 dark:border-amber-400/40 dark:bg-amber-500/[0.07]",
+        preApproval && "border-border/70 bg-muted/20 shadow-none",
+      )}
+    >
+      <CardHeader className="pb-3">
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{t("title")}</h2>
+          {posting.funded && posting.interview_slot !== null && (
+            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+              {fmt.number(posting.cv_approvals)} /{" "}
+              {fmt.number(posting.interview_slot)}
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6 text-sm">
         <section className="space-y-3" aria-labelledby="capacity-slots-heading">
-          <h3 id="capacity-slots-heading" className="font-semibold">
+          <h3
+            id="capacity-slots-heading"
+            className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          >
             {t("slots.title")}
           </h3>
           {posting.funded && posting.interview_slot !== null ? (
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <CapacityFigure
-                label={t("slots.funded")}
-                value={posting.interview_slot}
-              />
-              <CapacityFigure
-                label={t("slots.approved")}
-                value={posting.cv_approvals}
-              />
-              <CapacityFigure
-                label={t("slots.openForApproval")}
-                value={posting.available_to_approve}
-              />
-              <CapacityFigure
-                label={t("slots.started")}
-                value={posting.consumed}
-              />
-            </dl>
+            <div className="space-y-3">
+              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <CapacityFigure
+                  label={t("slots.funded")}
+                  value={posting.interview_slot}
+                />
+                <CapacityFigure
+                  label={t("slots.approved")}
+                  value={posting.cv_approvals}
+                />
+                <CapacityFigure
+                  label={t("slots.openForApproval")}
+                  value={posting.available_to_approve}
+                  tone={posting.available_to_approve > 0 ? "emerald" : "amber"}
+                />
+                <CapacityFigure
+                  label={t("slots.started")}
+                  value={posting.consumed}
+                />
+              </dl>
+              <div
+                aria-hidden
+                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-rolecue-brand transition-all duration-300"
+                  style={{ width: `${utilizationPct}%` }}
+                />
+              </div>
+            </div>
           ) : (
             <p className="text-muted-foreground">
               {open ? t("slots.approvedUnfunded") : t("slots.notFunded")}
@@ -190,33 +230,46 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
           )}
         </section>
 
-        <section className="space-y-2" aria-labelledby="capacity-cvs-heading">
-          <h3 id="capacity-cvs-heading" className="font-semibold">
-            {t("cvs.title")}
-          </h3>
-          <SubmittedCount
-            takesApplications={takesApplications}
-            query={submitted}
-          />
+        <section
+          className="space-y-1.5 rounded-lg border border-border/70 bg-background/60 px-3.5 py-2.5"
+          aria-labelledby="capacity-cvs-heading"
+        >
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h3
+              id="capacity-cvs-heading"
+              className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+            >
+              {t("cvs.title")}:
+            </h3>
+            <SubmittedCount
+              takesApplications={takesApplications}
+              query={submitted}
+            />
+          </div>
           {open && !posting.funded && (
-            <p className="text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("cvs.applyAfterFunding")}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">{t("cvs.note")}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {t("cvs.note")}
+          </p>
         </section>
 
         {!posting.funded && open && (
           <section
-            className="space-y-3"
+            className="space-y-3 rounded-xl border border-amber-500/35 bg-background p-4 shadow-xs"
             aria-labelledby="capacity-fund-heading"
           >
-            <h3 id="capacity-fund-heading" className="font-semibold">
+            <h3
+              id="capacity-fund-heading"
+              className="text-sm font-semibold text-foreground"
+            >
               {t("fund.title")}
             </h3>
             <p className="text-muted-foreground">{t("fund.note")}</p>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 p-3">
-              <p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5">
+              <p className="font-medium text-foreground">
                 {wallet.isSuccess
                   ? t("fund.walletBalance", {
                       amount: fmt.coins(wallet.data.balance),
@@ -227,7 +280,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               </p>
               <Link
                 href={routes.recruiter.billing}
-                className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-rolecue-brand underline underline-offset-4 dark:text-sky-300"
               >
                 {t("fund.viewWallet")}
               </Link>
@@ -318,12 +371,38 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   );
 }
 
-function CapacityFigure({ label, value }: { label: string; value: number }) {
+function CapacityFigure({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string;
+  value: number;
+  tone?: "default" | "emerald" | "amber";
+}) {
   const fmt = useFormatters();
   return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums">
+    <div
+      className={cn(
+        "rounded-lg border px-3.5 py-2.5",
+        tone === "emerald"
+          ? "border-emerald-500/30 bg-emerald-500/[0.06]"
+          : tone === "amber"
+            ? "border-amber-500/35 bg-amber-500/[0.06]"
+            : "border-border/80 bg-background/80",
+      )}
+    >
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          "mt-1 text-xl font-bold tabular-nums",
+          tone === "emerald"
+            ? "text-emerald-700 dark:text-emerald-300"
+            : tone === "amber"
+              ? "text-amber-700 dark:text-amber-300"
+              : "text-foreground",
+        )}
+      >
         {fmt.number(value)}
       </dd>
     </div>

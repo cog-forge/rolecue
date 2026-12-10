@@ -146,7 +146,10 @@ func (q *Queries) LockEditablePosting(ctx context.Context, arg LockEditablePosti
 }
 
 const withdrawSubmission = `-- name: WithdrawSubmission :execrows
-UPDATE public.job_postings SET review_submitted = false WHERE id = $1 AND review_submitted
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = statement_timestamp()
+WHERE id = $1 AND review_submitted
 `
 
 // A weight change that leaves the bank unable to cover the active metrics takes the posting out of the Admin

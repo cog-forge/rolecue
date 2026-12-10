@@ -2,8 +2,9 @@
   "moderation": {
     "status": {
       "pending": "Pending review",
+      "resubmitted": "Resubmitted",
       "open": "Approved",
-      "intake_closed": "Intake closed",
+      "intake_closed": "Applications closed",
       "closed": "Closed",
       "rejected": "Rejected"
     },
@@ -73,6 +74,12 @@
         "title": "We couldn't load this job posting"
       },
       "preparing": "Still being prepared by the recruiter",
+      "resubmission": {
+        "title": "Resubmitted after revision",
+        "attempt": "Submission #{count}",
+        "previousReason": "Previous rejection reason",
+        "hint": "Verify that the recruiter addressed the concern below before approving."
+      },
       "conflict": "This posting can't be decided right now. We refreshed it for you.",
       "saveFailed": "We couldn't save your decision. Please try again.",
       "toast": {
@@ -126,6 +133,53 @@
         "evaluationUnavailable": "Evaluation details are unavailable.",
         "weightPercent": "{value}%",
         "weightPlain": "{value} weight"
+      },
+      "questions": {
+        "title": "Interview questions",
+        "description": "Review the recruiter's interview questions and reference answers before approving.",
+        "empty": "No interview questions have been added to this posting yet.",
+        "ready": "Ready",
+        "incomplete": "Grading incomplete",
+        "referenceAnswer": "Reference answer",
+        "noAnswer": "No reference answer provided.",
+        "pagination": "Showing {from}–{to} of {total}",
+        "previous": "Previous",
+        "next": "Next",
+        "commentedCount": "{count} commented",
+        "addComment": "Comment",
+        "editComment": "Edit comment",
+        "commentLabel": "Admin comment",
+        "commentPlaceholder": "Leave specific feedback for the recruiter about this question…",
+        "saveComment": "Save comment",
+        "clearComment": "Remove",
+        "commentSaved": "Comment saved",
+        "commentRemoved": "Comment removed",
+        "commentFailed": "Could not save comment. Please try again."
+      },
+      "aiReview": {
+        "title": "AI Review Assistant",
+        "description": "Get an instant summary checking consistency between JD & questions, technical correctness, and seniority alignment.",
+        "run": "Run AI review",
+        "rerun": "Re-run AI review",
+        "running": "Analyzing posting & questions…",
+        "failed": "AI review could not be generated right now. Please try again.",
+        "recommendations": {
+          "approve_recommended": "Looks ready to approve",
+          "needs_review": "Needs closer review",
+          "reject_recommended": "Changes recommended"
+        },
+        "dimensions": {
+          "consistency": "JD & Question Consistency",
+          "correctness": "Correctness & Quality",
+          "level_alignment": "Seniority Level Fit"
+        },
+        "statuses": {
+          "pass": "Pass",
+          "warn": "Watch",
+          "fail": "Issue"
+        },
+        "strengths": "Strengths",
+        "concerns": "Potential concerns"
       }
     },
     "dialog": {
@@ -1125,13 +1179,19 @@
       "lifecycle": {
         "title": "Session lifecycle",
         "description": "Timeouts for idle interviews and missing recordings."
+      },
+      "quotas": {
+        "title": "Quotas & limits",
+        "description": "System-wide default quotas for all users. Per-user overrides in Users take precedence over these defaults."
       }
     },
     "units": {
       "coins": "{count, plural, one {coin} other {coins}}",
       "count": "{count, plural, one {question} other {questions}}",
       "minutes": "{count, plural, one {minute} other {minutes}}",
-      "followUps": "{count, plural, one {follow-up} other {follow-ups}}"
+      "followUps": "{count, plural, one {follow-up} other {follow-ups}}",
+      "postings": "{count, plural, one {posting} other {postings}}",
+      "actions": "{count, plural, one {action/day} other {actions/day}}"
     },
     "fields": {
       "practice_price_coins": {
@@ -1181,6 +1241,19 @@
       "stale_recording_grace_minutes": {
         "label": "Wait for a recording upload for",
         "help": "How long after a recruitment interview ends its recording may stay missing before it is marked failed."
+      },
+      "reusable_question_bank_limit": {
+        "label": "Default Question Bank capacity",
+        "help": "Default maximum number of active questions in a Recruiter's private Question Bank. Applies to all Recruiters without a custom per-user override.",
+        "warning": "Lowering this limit never deletes existing questions; Recruiters above the new limit simply cannot add or restore more until they free slots or receive a custom override."
+      },
+      "max_active_job_postings": {
+        "label": "Default max active job postings",
+        "help": "Default maximum number of non-closed job postings a Recruiter can manage simultaneously unless overridden per user."
+      },
+      "daily_ai_actions_limit": {
+        "label": "Default daily AI actions limit",
+        "help": "Default daily AI generation and classification budget per user unless overridden per user."
       }
     },
     "field": {

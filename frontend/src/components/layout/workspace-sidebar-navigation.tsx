@@ -50,7 +50,7 @@ export function WorkspaceSidebarNavigation({
     active && groups.find((group) => group.items.includes(active));
   const [disclosures, setDisclosures] = useState(() => ({
     pathname,
-    open: new Set<GroupId>([currentGroup?.id ?? groups[0].id]),
+    open: new Set<GroupId>(groups.map((group) => group.id)),
   }));
 
   // Direct links and browser history should reveal the new page even if its group was closed.
@@ -76,7 +76,7 @@ export function WorkspaceSidebarNavigation({
   return (
     <nav
       aria-label={t("roleNavigation", { role })}
-      className="min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain"
+      className="sidebar-scroll -mr-2 min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-2.5"
     >
       <ul>{renderItem(overview)}</ul>
       <ul className="space-y-1">

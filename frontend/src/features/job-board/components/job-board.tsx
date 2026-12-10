@@ -29,6 +29,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -38,7 +45,10 @@ import { getJobBoard, jobBoardKeys } from "../api/job-board";
 import type { BoardPosting } from "../schemas/job-board-schema";
 import { isAccessDenied } from "../utils/api-error";
 import {
+  BOARD_EMPLOYMENT_TYPES,
+  BOARD_LEVELS,
   BOARD_PAGE_SIZE,
+  BOARD_POSTED_WINDOWS,
   FILTER_MAX,
   boardSearch,
   defaultBoardFilters,
@@ -47,6 +57,9 @@ import {
   parseBoardFilters,
   parseSelectedJob,
   type BoardFilters,
+  type BoardLevel,
+  type BoardPostedWindow,
+  type BoardSort,
 } from "../utils/board-filters";
 import {
   fullDate,
@@ -175,7 +188,7 @@ export function JobBoard() {
       <PageHeader title={t("title")} description={t("description")} />
 
       <FilterForm
-        key={`${filters.search}\n${filters.location}\n${filters.type}`}
+        key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
         filters={filters}
       />
 
@@ -382,7 +395,7 @@ function PostingCard({
           {skills.map((skill) => (
             <li
               key={skill}
-              className="rounded-md bg-muted px-2 py-0.5 text-xs [overflow-wrap:anywhere]"
+              className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 [overflow-wrap:anywhere] dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
             >
               {skill}
             </li>
@@ -450,102 +463,259 @@ function PageLink({
   );
 }
 
-const fields = [
-  { name: "search", id: "board-search" },
-  { name: "location", id: "board-location" },
-  { name: "type", id: "board-type" },
+const ALL_FILTER = "__all__";
+const LOCATION_PRESETS = [
+  "Ho Chi Minh City",
+  "Hanoi",
+  "Da Nang",
+  "Remote",
 ] as const;
-type FieldName = (typeof fields)[number]["name"];
 
 function FilterForm({ filters }: { filters: BoardFilters }) {
   const t = useTranslations("candidate.jobBoard.filters");
-  const [values, setValues] = useState<Record<FieldName, string>>({
-    search: filters.search,
-    location: filters.location,
-    type: filters.type,
-  });
-  const tooLong = fields.some((field) => isFilterTooLong(values[field.name]));
+  const [search, setSearch] = useState(filters.search);
+  const [location, setLocation] = useState(filters.location);
+  const searchTooLong = isFilterTooLong(search);
+  const locationTooLong = isFilterTooLong(location);
+  const tooLong = searchTooLong || locationTooLong;
+
+  const updateImmediate = (patch: Partial<BoardFilters>) => {
+    pushFilters({
+      ...filters,
+      search: search.trim(),
+      location: location.trim(),
+      ...patch,
+      page: 1,
+    });
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tooLong) return;
     pushFilters({
-      search: values.search.trim(),
-      location: values.location.trim(),
-      type: values.type.trim(),
+      ...filters,
+      search: search.trim(),
+      location: location.trim(),
       page: 1,
     });
   };
+
   return (
     <form
       role="search"
       noValidate
       aria-label={t("form")}
       onSubmit={submit}
-      className="grid gap-3 border-b pb-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-start"
+      className="space-y-3"
     >
-      {fields.map((field) => {
-        const invalid = isFilterTooLong(values[field.name]);
-        const hint = field.name === "type" ? `${field.id}-hint` : null;
-        const describedBy = [hint, invalid ? `${field.id}-error` : null]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          <div key={field.name} className="space-y-1">
-            <label htmlFor={field.id} className="text-xs font-medium">
-              {t(`${field.name}.label`)}
-            </label>
-            <Input
-              id={field.id}
-              type="search"
-              placeholder={t(`${field.name}.placeholder`)}
-              value={values[field.name]}
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  [field.name]: event.target.value,
-                }))
-              }
-              className="h-11 rounded-full"
-              aria-invalid={invalid}
-              aria-describedby={describedBy || undefined}
-            />
-            {field.name === "type" && (
-              <p
-                id={hint ?? undefined}
-                className="text-xs text-muted-foreground"
-              >
-                {t("type.hint")}
-              </p>
-            )}
-            {invalid && (
-              <p
-                id={`${field.id}-error`}
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {t("tooLong", { max: FILTER_MAX })}
-              </p>
-            )}
-          </div>
-        );
-      })}
-      <div className="flex gap-2 sm:col-span-2 lg:col-span-1 lg:pt-5">
+      {/* Row 1: Unified VietnamWorks-style search capsule */}
+      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-xs sm:flex-row sm:items-center sm:rounded-full sm:p-1.5">
+        <div className="relative flex-1">
+          <label htmlFor="board-search" className="sr-only">
+            {t("search.label")}
+          </label>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="board-search"
+            type="search"
+            placeholder={t("search.placeholder")}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="h-10 border-0 bg-transparent pl-10 text-sm shadow-none focus-visible:ring-0"
+            aria-invalid={searchTooLong}
+            aria-describedby={searchTooLong ? "board-search-error" : undefined}
+          />
+        </div>
+
+        <span
+          aria-hidden
+          className="hidden h-6 w-px shrink-0 bg-border sm:block"
+        />
+
+        <div className="relative sm:w-52">
+          <label htmlFor="board-location" className="sr-only">
+            {t("location.label")}
+          </label>
+          <MapPin
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="board-location"
+            type="search"
+            list="board-location-presets"
+            placeholder={t("location.placeholder")}
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:ring-0"
+            aria-invalid={locationTooLong}
+            aria-describedby={
+              locationTooLong ? "board-location-error" : undefined
+            }
+          />
+          <datalist id="board-location-presets">
+            {LOCATION_PRESETS.map((city) => (
+              <option key={city} value={city} />
+            ))}
+          </datalist>
+        </div>
+
         <Button
           type="submit"
-          className="h-auto min-h-11 py-2 whitespace-normal rounded-full"
+          className="h-10 shrink-0 rounded-full px-6"
           disabled={tooLong}
         >
-          <Search aria-hidden />
+          <Search className="size-4" aria-hidden />
           {t("submit")}
         </Button>
+      </div>
+
+      {(searchTooLong || locationTooLong) && (
+        <div className="space-y-1">
+          {searchTooLong && (
+            <p
+              id="board-search-error"
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              {t("tooLong", { max: FILTER_MAX })}
+            </p>
+          )}
+          {locationTooLong && (
+            <p
+              id="board-location-error"
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              {t("tooLong", { max: FILTER_MAX })}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+        <Select
+          value={filters.level || ALL_FILTER}
+          onValueChange={(value) =>
+            updateImmediate({
+              level: value === ALL_FILTER ? "" : (value as BoardLevel),
+            })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("level.label")}
+            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+          >
+            <SelectValue placeholder={t("level.all")} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value={ALL_FILTER}>{t("level.all")}</SelectItem>
+            {BOARD_LEVELS.map((lvl) => (
+              <SelectItem key={lvl} value={lvl}>
+                {t(`level.${lvl}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.type || ALL_FILTER}
+          onValueChange={(value) =>
+            updateImmediate({ type: value === ALL_FILTER ? "" : value })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("type.label")}
+            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+          >
+            <SelectValue placeholder={t("type.all")} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value={ALL_FILTER}>{t("type.all")}</SelectItem>
+            {BOARD_EMPLOYMENT_TYPES.map((typeOption) => (
+              <SelectItem key={typeOption} value={typeOption}>
+                {typeOption}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.minSalary || ALL_FILTER}
+          onValueChange={(value) =>
+            updateImmediate({ minSalary: value === ALL_FILTER ? "" : value })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("salary.label")}
+            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+          >
+            <SelectValue placeholder={t("salary.all")} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value={ALL_FILTER}>{t("salary.all")}</SelectItem>
+            <SelectItem value="1">{t("salary.disclosed")}</SelectItem>
+            <SelectItem value="1000">{t("salary.from1000")}</SelectItem>
+            <SelectItem value="2000">{t("salary.from2000")}</SelectItem>
+            <SelectItem value="3000">{t("salary.from3000")}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.posted || ALL_FILTER}
+          onValueChange={(value) =>
+            updateImmediate({
+              posted: value === ALL_FILTER ? "" : (value as BoardPostedWindow),
+            })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("posted.label")}
+            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+          >
+            <SelectValue placeholder={t("posted.all")} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value={ALL_FILTER}>{t("posted.all")}</SelectItem>
+            {BOARD_POSTED_WINDOWS.map((win) => (
+              <SelectItem key={win} value={win}>
+                {t(`posted.${win}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.sort}
+          onValueChange={(value) =>
+            updateImmediate({ sort: value as BoardSort })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("sort.label")}
+            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value="newest">{t("sort.newest")}</SelectItem>
+            <SelectItem value="salary_desc">{t("sort.salary_desc")}</SelectItem>
+          </SelectContent>
+        </Select>
+
         {hasTextFilters(filters) && (
           <Button
             asChild
             variant="ghost"
-            className="h-auto min-h-11 py-2 whitespace-normal rounded-full"
+            size="sm"
+            className="ml-auto h-9 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
           >
             <FilterLink filters={defaultBoardFilters}>
-              <X aria-hidden />
+              <X className="size-3.5" aria-hidden />
               {t("clear")}
             </FilterLink>
           </Button>

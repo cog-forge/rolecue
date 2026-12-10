@@ -53,7 +53,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	repositoryRepository := provider.ProvideBusinessSettingsRepository(pool)
 	cached := provider.ProvideBusinessSettingsSource(repositoryRepository, config)
 	repository2 := provider.ProvideQuestionBankRepository(pool, config, cached)
-	service, err := provider.ProvideQuestionBankService(config, repository2, cached)
+	guard := provider.ProvideLLMBudget(config, pool)
+	service, err := provider.ProvideQuestionBankService(config, repository2, cached, guard)
 	if err != nil {
 		cleanup2()
 		cleanup()
@@ -209,7 +210,6 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	guard := provider.ProvideLLMBudget(config, pool)
 	roadmapSessionSource := provider.ProvideRoadmapSessionSource(repository7)
 	assessmentService := provider.ProvideRoadmapAssessmentService(roadmapSessionSource, repository3)
 	repository17 := provider.ProvideInterviewSetupRepository(pool)
@@ -322,7 +322,10 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	repository24 := provider.ProvideAICostRepository(pool)
 	alerts := provider.ProvideAICostAlerts(repository24)
 	adminAICostHandler := provider.ProvideAICostHandler(config, repository24, alerts)
-	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler)
+	repository25 := provider.ProvideReusableBankRepository(pool)
+	service23 := provider.ProvideReusableBankService(repository25, config)
+	reusableBankHandler := provider.ProvideReusableBankHandler(service23)
+	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)
 	tracer, cleanup4, err := provider.ProvideTracer(config, logger)
 	if err != nil {

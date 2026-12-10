@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"time"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	evaluationrepository "github.com/cog-forge/rolecue/api/internal/features/evaluation/repository"
@@ -14,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -65,6 +68,23 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 	var record domain.Record
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
+		// Enforce effective max_active_job_postings (per-user override → live business_settings → 20).
+		var activeCount int64
+		var maxPostings int32
+		if err := tx.QueryRow(ctx, `
+			SELECT
+				(SELECT count(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status <> 'closed'),
+				COALESCE(
+					(SELECT max_active_job_postings FROM public.user_configs WHERE user_id = $1),
+					(SELECT max_active_job_postings FROM public.business_settings ORDER BY version DESC LIMIT 1),
+					20
+				)::int
+		`, recruiterID).Scan(&activeCount, &maxPostings); err != nil {
+			return err
+		}
+		if activeCount >= int64(maxPostings) {
+			return apperror.New(apperror.CodeValidation, fmt.Sprintf("active job posting limit reached (%d / %d); close an existing posting or request a higher quota", activeCount, maxPostings))
+		}
 		avatar, voice, err := checkReferences(ctx, q, recruiterID, &input.RequiredAvatarID, &input.RequiredVoiceID)
 		if err != nil {
 			return err
@@ -86,8 +106,9 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		row, err := q.InsertJobPosting(ctx, InsertJobPostingParams{
 			JdID: jdID, RecruiterID: recruiterID, Title: input.Title, Location: input.Location,
 			EmploymentType: input.EmploymentType, SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax,
-			InterviewDuration: input.InterviewDuration, RequiredAvatarID: input.RequiredAvatarID,
-			RequiredVoiceID: input.RequiredVoiceID,
+			InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
+			RequiredAvatarID: input.RequiredAvatarID,
+			RequiredVoiceID:  input.RequiredVoiceID,
 		})
 		if err != nil {
 			return err
@@ -96,8 +117,9 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 			ID: row.ID, Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
 			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, InterviewDuration: input.InterviewDuration,
-			RequiredAvatar: &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
-			RequiredVoice:  &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time,
+			TargetQuestionCount: input.TargetQuestionCount,
+			RequiredAvatar:      &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
+			RequiredVoice:       &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 		}}
 		return nil
 	})
@@ -128,7 +150,9 @@ func (r *Repository) List(ctx context.Context, recruiterID uuid.UUID, filter dom
 		out = append(out, domain.Summary{
 			ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason,
 			Location: row.Location, EmploymentType: row.EmploymentType, InterviewSlot: row.InterviewSlot,
-			CreatedAt: row.CreatedAt.Time, CoreQuestionCount: row.CoreQuestionCount, ReviewSubmitted: row.ReviewSubmitted,
+			TargetQuestionCount: row.TargetQuestionCount,
+			CreatedAt:           row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CoreQuestionCount: row.CoreQuestionCount,
+			ReviewSubmitted: row.ReviewSubmitted, ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		})
 	}
 	return out, total, nil
@@ -146,11 +170,13 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 	record := domain.Record{ContentPath: storedPath(row.ContentPath), StoredText: row.RawText, JobPosting: domain.JobPosting{
 		ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason,
 		SeniorityLevel: domain.Level(row.LevelName), RefinementNote: row.RefinementNote, ReviewSubmitted: row.ReviewSubmitted,
-		Location: row.Location, EmploymentType: row.EmploymentType,
+		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
+		Location:          row.Location, EmploymentType: row.EmploymentType,
 		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, InterviewDuration: row.InterviewDuration,
-		InterviewSlot: row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
+		TargetQuestionCount: row.TargetQuestionCount,
+		InterviewSlot:       row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice: namedRef(row.RequiredVoiceID, row.VoiceName), CoreQuestionCount: row.CoreQuestionCount,
-		CreatedAt: row.CreatedAt.Time, Requirements: make([]domain.PostingRequirement, 0, len(requirements)),
+		CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Requirements: make([]domain.PostingRequirement, 0, len(requirements)),
 	}}
 	for _, req := range requirements {
 		record.Requirements = append(record.Requirements, domain.PostingRequirement{Name: req.Name, Target: req.Target, Type: domain.RequirementType(req.Type)})
@@ -294,6 +320,9 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		if count == 0 {
 			return domain.ErrBankNotReady
 		}
+		if count > domain.MaxQuestionBankSize {
+			return domain.ErrBankLimitReached
+		}
 		incomplete, err := q.CountIncompleteGrading(ctx, CountIncompleteGradingParams{
 			JdID: current.JdID, RecruiterID: recruiterID, MaxRunes: qbdomain.MaxExpectedAnswerRunes, MaxWords: qbdomain.MaxExpectedAnswerWords})
 		if err != nil {
@@ -387,6 +416,7 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 		SetSalaryMin: patch.SalaryMin.Present, SalaryMin: patch.SalaryMin.Value,
 		SetSalaryMax: patch.SalaryMax.Present, SalaryMax: patch.SalaryMax.Value,
 		SetInterviewDuration: patch.InterviewDuration.Present, InterviewDuration: patch.InterviewDuration.Value,
+		SetTargetQuestionCount: patch.TargetQuestionCount.Present, TargetQuestionCount: patch.TargetQuestionCount.Value,
 		SetAvatar: patch.RequiredAvatarID.Present, SetVoice: patch.RequiredVoiceID.Present,
 	}
 	if patch.Title.Value != nil {
@@ -473,6 +503,14 @@ func namedRef(id uuid.UUID, name *string) *domain.Ref {
 		return nil
 	}
 	return &domain.Ref{ID: id, Name: name}
+}
+
+func timePtr(ts pgtype.Timestamptz) *time.Time {
+	if !ts.Valid {
+		return nil
+	}
+	t := ts.Time
+	return &t
 }
 
 func persistenceError(err error) error {
