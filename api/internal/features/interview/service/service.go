@@ -47,6 +47,10 @@ type Repository interface {
 	Peek(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
 	FollowUpContext(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, followUpLimit int32) (domain.Delivery, *domain.FollowUpContext, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
+	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
+	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error)
+	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, position, take int32) (domain.Session, error)
+	DeleteStaleDrafts(ctx context.Context, before time.Time) (int64, error)
 }
 
 // Evaluator scores a completed session. It writes the session's evaluation status itself; the service
@@ -75,13 +79,15 @@ type ApplicationNotifier interface {
 // session is shown as text only. FollowUpLimit is the most follow-ups the live interviewer asks after one
 // core question; zero turns follow-ups off. FollowUpTimeout bounds one follow-up decision; zero uses the
 // default. AbandonTimeout is how long an unfinished session may go without activity before the System
-// Handler ends it (KAN-180); zero leaves idle sessions alone.
+// Handler ends it (KAN-180); zero leaves idle sessions alone. RetakeLimit is the most recordings after the
+// first one for a spoken answer (KAN-389); zero leaves review and confirm only.
 type Settings struct {
 	QuestionLimit          int32
 	DefaultProviderVoiceID string
 	FollowUpLimit          int32
 	FollowUpTimeout        time.Duration
 	AbandonTimeout         time.Duration
+	RetakeLimit            int32
 }
 
 // FocusReader reads what a focused practice start needs before it generates or charges anything.
@@ -544,7 +550,7 @@ func (s *Service) Deliver(ctx context.Context, candidateID uuid.UUID, role strin
 	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
 		return domain.Delivery{}, err
 	}
-	return s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
+	return s.withRetakesLeft(s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID))
 }
 
 // Peek reads the session at its turn boundary like Deliver, without delivering anything: no question is
@@ -557,7 +563,7 @@ func (s *Service) Peek(ctx context.Context, candidateID uuid.UUID, role string, 
 	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
 		return domain.Delivery{}, err
 	}
-	return s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
+	return s.withRetakesLeft(s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID))
 }
 
 // EndIfTimeUp ends the session when its time limit ran out and reports whether it is ended now (by this
@@ -646,6 +652,10 @@ const abandonBatch = 100
 // resumed. A session that became active meanwhile is left alone. It returns how many sessions it ended;
 // a failure on one session is logged and does not stop the others. Running it again is harmless.
 func (s *Service) AbandonIdle(ctx context.Context, now time.Time) (int, error) {
+	// Drafts left in a session nothing else will end, whatever the abandonment setting is.
+	if _, err := s.repository.DeleteStaleDrafts(ctx, now.Add(-staleDraftAge)); err != nil {
+		return 0, err
+	}
 	timeout := s.abandonTimeout(ctx)
 	if timeout <= 0 {
 		return 0, nil

@@ -80,6 +80,12 @@ type fakeRepository struct {
 	appendedFollowUp domain.AskedQuestion
 	appendLimit      int32
 
+	savedTake      domain.Take
+	savedLimit     int32
+	confirmSession domain.Session
+	confirmed      [2]int32 // position and take of the last confirmation
+	staleBefore    time.Time
+
 	// failed receives each interview the service marks failed, so a test waits for the background
 	// goroutine without sleeping.
 	failed chan uuid.UUID
@@ -173,6 +179,21 @@ func (r *fakeRepository) MarkEvaluationFailed(_ context.Context, id uuid.UUID) e
 		r.failed <- id
 	}
 	return nil
+}
+
+func (r *fakeRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error) {
+	r.savedTake, r.savedLimit = take, retakeLimit
+	return domain.AnswerDraft{Position: question.Position, Transcript: take.Text, Take: 1}, nil
+}
+
+func (r *fakeRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, position, take int32) (domain.Session, error) {
+	r.confirmed = [2]int32{position, take}
+	return r.confirmSession, nil
+}
+
+func (r *fakeRepository) DeleteStaleDrafts(_ context.Context, before time.Time) (int64, error) {
+	r.staleBefore = before
+	return 0, nil
 }
 
 // fakeEvaluator reports each call on a channel, so a test waits for the background goroutine without

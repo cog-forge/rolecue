@@ -35,6 +35,8 @@ type memoryRepository struct {
 	endReason *domain.EndReason
 	// firstAsked is when the first question was delivered (not peeked).
 	firstAsked *time.Time
+	// draft is the unconfirmed spoken answer.
+	draft *domain.AnswerDraft
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -80,6 +82,7 @@ func (r *memoryRepository) AppendTurn(_ context.Context, _, _ uuid.UUID, positio
 		return domain.Session{}, err
 	}
 	if !unchanged {
+		r.draft = nil
 		r.turns = append(r.turns, domain.Turn{
 			Position: position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore,
 			Question: r.questions[slot.QuestionNumber-1], Answer: answer,
@@ -99,11 +102,63 @@ func (r *memoryRepository) AppendFollowUp(_ context.Context, _, _ uuid.UUID, fol
 		return domain.Session{}, err
 	}
 	if !unchanged {
+		r.draft = nil
 		r.turns = append(r.turns, domain.Turn{
 			Position: followUp.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnFollowUp, Question: followUp.Text, Answer: answer,
 		})
 	}
 	return r.session(), nil
+}
+
+func (r *memoryRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take, limit int32) (domain.AnswerDraft, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.completed {
+		return domain.AnswerDraft{}, domain.ErrInterviewCompleted
+	}
+	draft, err := domain.NextDraft(r.draft, question, take, limit)
+	if err != nil {
+		return domain.AnswerDraft{}, err
+	}
+	r.draft = &draft
+	return draft, nil
+}
+
+func (r *memoryRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, position, take int32) (domain.Session, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.completed {
+		return domain.Session{}, domain.ErrInterviewCompleted
+	}
+	if position <= int32(len(r.turns)) {
+		return r.session(), nil
+	}
+	if r.draft == nil || r.draft.Position != position || r.draft.Take != take {
+		return domain.Session{}, domain.ErrDraftOutOfDate
+	}
+	r.commitDraft()
+	return r.session(), nil
+}
+
+func (r *memoryRepository) DeleteStaleDrafts(context.Context, time.Time) (int64, error) {
+	return 0, nil
+}
+
+// commitDraft stores the draft as a turn; the caller holds the lock.
+func (r *memoryRepository) commitDraft() {
+	number := int32(0)
+	for _, turn := range r.turns {
+		if turn.Kind == domain.TurnCore {
+			number++
+		}
+	}
+	if r.draft.Kind == domain.TurnCore {
+		number++
+	}
+	r.turns = append(r.turns, domain.Turn{
+		Position: r.draft.Position, QuestionNumber: number, Kind: r.draft.Kind, Question: r.draft.Question, Answer: r.draft.Transcript,
+	})
+	r.draft = nil
 }
 
 func (r *memoryRepository) sessionType() domain.Type {
@@ -118,6 +173,10 @@ func (r *memoryRepository) End(_ context.Context, params domain.EndParams) (doma
 	defer r.mu.Unlock()
 	first := !r.completed
 	if first {
+		if params.Cause == domain.EndTimeLimit && r.draft != nil && r.draft.Position == int32(len(r.turns))+1 {
+			r.commitDraft()
+		}
+		r.draft = nil
 		reason := domain.ReasonFor(params.Cause, domain.AnsweredCore(r.turns), int32(len(r.questions)))
 		r.endReason = &reason
 	}
@@ -166,6 +225,16 @@ func (r *memoryRepository) deliver(mark bool) (domain.Delivery, error) {
 	d, err := r.boundary()
 	if err != nil {
 		return d, err
+	}
+	if r.draft != nil && r.draft.Position == int32(len(r.turns))+1 {
+		draft := *r.draft
+		d.Draft = &draft
+		if draft.Kind == domain.TurnFollowUp {
+			d.Question = &domain.AskedQuestion{
+				Position: draft.Position, QuestionNumber: r.session().AnsweredCount, Kind: domain.TurnFollowUp, Text: draft.Question, AskedAt: draft.AskedAt,
+			}
+			return d, nil
+		}
 	}
 	if slot, ok := domain.NextCore(r.turns, int32(len(r.questions))); ok {
 		d.Question = &domain.AskedQuestion{Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: r.questions[slot.QuestionNumber-1]}
