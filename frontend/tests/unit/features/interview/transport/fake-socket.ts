@@ -114,6 +114,7 @@ export function syncData(
     position: number | null;
     question_number: number | null;
     resumed: boolean;
+    restored_question: boolean;
     evaluation_status: string | null;
     server_time: string;
     time_limit_seconds: number | null;

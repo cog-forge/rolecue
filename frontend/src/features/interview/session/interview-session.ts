@@ -57,6 +57,7 @@ export interface InterviewSessionView {
   turn: InterviewerTurn | null;
   transcript: readonly TranscriptEntry[];
   draft: AnswerDraft | null;
+  recovery: "accepted" | "retrying" | "draft" | "unreceived" | null;
   /** Server error code of the last answer, for localized retry copy. */
   issue: string | null;
   /** An answer is out and the server has not taken it yet. */
@@ -89,7 +90,7 @@ type PendingAnswer = { id: string; position: number; turn: string | null } & (
       mode: AnswerMode;
       baseTake: number;
     }
-  | { kind: "confirm"; take: number }
+  | { kind: "confirm"; take: number; transcript: string }
 );
 /** Errors after which the Candidate answers again; the server is back in listening. */
 const answerAgainCodes = new Set([
@@ -117,6 +118,7 @@ const INITIAL: InterviewSessionView = {
   turn: null,
   transcript: [],
   draft: null,
+  recovery: null,
   issue: null,
   sending: false,
   canResend: false,
@@ -128,11 +130,8 @@ const INITIAL: InterviewSessionView = {
   leaving: "idle",
 };
 
-/**
- * Identifies an interviewer turn. A position alone is not enough: a follow-up that was never answered is
- * dropped on reconnect, and the next core question takes its position (§4.2).
- */
-function turnKey(turn: InterviewerTurn) {
+/** Identifies the question across reconnects, including when an older server reuses a position. */
+export function turnKey(turn: InterviewerTurn) {
   return `${turn.position}:${turn.kind}:${turn.question_number}`;
 }
 
@@ -231,7 +230,12 @@ export function createInterviewSession({
     const messages = pendingMessages(pending);
     // While reconnecting the answer waits; it goes out when the server listens again.
     unconfirmed = view.phase !== "LISTENING" || !sendAll(messages);
-    publish({ sending: true, canResend: false, issue: null });
+    publish({
+      sending: true,
+      canResend: false,
+      issue: null,
+      recovery: view.recovery === "retrying" ? "retrying" : null,
+    });
   }
   function clearPending(issue: string | null = null) {
     pending = null;
@@ -267,8 +271,26 @@ export function createInterviewSession({
     switch (message.type) {
       case "session.sync": {
         const data = message.data;
-        // The server moved past the pending answer: it was stored, or the session restarted the turn.
-        if (pending && data.answered_count >= pending.position) clearPending();
+        let { recovery } = view;
+        if (!message.reply_to) {
+          const previous = pending?.position ?? view.position;
+          if (previous && data.answered_count >= previous)
+            recovery = "accepted";
+          else if (pending && data.state !== "completed") recovery = "retrying";
+          else if (
+            (previous || data.restored_question) &&
+            (data.state === "completed" || (data.position ?? 0) > 0)
+          )
+            recovery = "unreceived";
+          else if (data.answered_count > 0) recovery = "accepted";
+        }
+        if (
+          pending &&
+          (data.answered_count >= pending.position ||
+            data.state === "completed")
+        )
+          clearPending();
+
         const serverNow = Date.parse(data.server_time);
         if (!Number.isNaN(serverNow)) clockOffset = serverNow - now();
         publish({
@@ -278,6 +300,7 @@ export function createInterviewSession({
           questionNumber: data.question_number ?? view.questionNumber,
           questionCount: data.question_count,
           answeredCount: data.answered_count,
+          recovery,
           evaluationStatus: data.evaluation_status,
         });
         enterServerState(data.state, data.position);
@@ -289,9 +312,11 @@ export function createInterviewSession({
         return;
       case "interviewer.turn": {
         const turn = message.data;
-        // An answer held for another turn at this position (a follow-up dropped on reconnect) is not
-        // sent to the core question that replaced it.
-        if (pending && pending.turn !== turnKey(turn)) clearPending();
+        // Reconcile the question before any pending answer can be sent again.
+        if (pending && pending.turn !== turnKey(turn)) {
+          clearPending();
+          publish({ recovery: "unreceived" });
+        }
         cancelRepeat();
         addEntry({
           id: `question-${turnKey(turn)}`,
@@ -333,6 +358,7 @@ export function createInterviewSession({
             text: data.transcript,
           });
         if (pending?.position === data.position) clearPending();
+        if (view.recovery === "retrying") publish({ recovery: "accepted" });
         if (view.draft?.position === data.position) publish({ draft: null });
         publish({
           answeredCount: Math.max(view.answeredCount, data.answered_count),
@@ -341,6 +367,12 @@ export function createInterviewSession({
       }
       case "answer.draft": {
         const data = message.data;
+        if (
+          data.position !== view.position ||
+          view.turn?.position !== data.position
+        )
+          return;
+        const restored = !message.reply_to && view.recovery !== null;
         publish({
           draft: {
             position: data.position,
@@ -350,14 +382,30 @@ export function createInterviewSession({
             durationMs: data.duration_ms,
           },
         });
-        // A reply settles the recording that asked for it; a draft on connect replies to nothing. The
-        // draft is published first, so the room never sees "nothing pending, no draft".
-        if (pending && message.reply_to === pending.id) clearPending();
+        // A restored take can settle an interrupted recording or invalidate an old confirmation.
+        if (
+          pending?.kind === "confirm" &&
+          restored &&
+          (pending.take !== data.take || pending.transcript !== data.transcript)
+        ) {
+          clearPending("DRAFT_OUT_OF_DATE");
+        } else if (
+          pending &&
+          (message.reply_to === pending.id ||
+            (restored &&
+              pending.kind === "audio" &&
+              data.take > pending.baseTake))
+        ) {
+          clearPending();
+        }
+        if ((restored || view.recovery === "retrying") && !pending)
+          publish({ recovery: "draft" });
         return;
       }
       case "session.completed":
         playback.stop();
         cancelRepeat();
+        if (pending) clearPending();
         publish({
           draft: null,
           evaluationStatus: message.data.evaluation_status,
@@ -366,8 +414,19 @@ export function createInterviewSession({
         });
         return;
       case "ack":
-        // A remembered answer id: the server already has this answer.
-        if (pending && message.reply_to === pending.id) clearPending();
+        // A remembered command may have saved an answer or a recording for review.
+        if (pending && message.reply_to === pending.id) {
+          if (view.recovery === "retrying") {
+            const recovery =
+              pending.kind !== "audio"
+                ? "accepted"
+                : openDraft()
+                  ? "draft"
+                  : "unreceived";
+            publish({ recovery });
+          }
+          clearPending();
+        }
         return;
       case "error": {
         const { code, fatal } = message.data;
@@ -379,7 +438,11 @@ export function createInterviewSession({
         if (code === "INTERNAL_ERROR") {
           unconfirmed = false;
           publish({ sending: false, canResend: true, issue: code });
-        } else if (answerAgainCodes.has(code)) clearPending(code);
+        } else if (answerAgainCodes.has(code)) {
+          clearPending(code);
+          if (view.recovery === "retrying")
+            publish({ recovery: openDraft() ? "draft" : "unreceived" });
+        }
         return;
       }
       case "pong":
@@ -404,6 +467,7 @@ export function createInterviewSession({
         : end.reason === "superseded" || end.reason === "not-eligible"
           ? transition(view.phase, "TERMINATE")
           : transition(view.phase, "FAIL");
+    if (end.reason === "completed" && pending) clearPending();
     publish({ end, phase, sending: false });
   }
   /** An answer is taken while listening, and held through a reconnect of the same question. */
@@ -412,6 +476,7 @@ export function createInterviewSession({
       !pending &&
       view.leaving !== "submitting" &&
       view.position !== null &&
+      view.turn?.position === view.position &&
       !greeting() &&
       (view.phase === "LISTENING" || view.phase === "RECONNECTING")
     );
@@ -498,6 +563,7 @@ export function createInterviewSession({
         turn: view.turn && turnKey(view.turn),
         kind: "confirm",
         take: draft.take,
+        transcript: draft.transcript,
       };
       sendPending();
       return true;

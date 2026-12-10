@@ -204,7 +204,7 @@ describe("server-driven phases", () => {
     });
   });
 
-  it("drops a follow-up lost in a reconnect and plays the core question that takes its position", () => {
+  it("drops a pending follow-up answer when an older server reuses its position", () => {
     t.toListening();
     t.session.submitText("Token bucket");
     t.transport.emit(
@@ -466,12 +466,65 @@ describe("reconnect", () => {
       "session.sync",
       syncData({ position: 2, answered_count: 1, resumed: true }),
     );
-    expect(t.view()).toMatchObject({ sending: false, position: 2 });
+    expect(t.view()).toMatchObject({
+      sending: false,
+      position: 2,
+      recovery: "accepted",
+    });
     t.transport.emit("interviewer.turn", textTurn(2));
     t.done.at(-1)?.();
     t.transport.emit("state", { state: "listening", position: 2 });
     expect(sentOf(t.transport.sent, "answer.text")).toHaveLength(1);
     expect(t.session.submitText("Second")).toBe(true);
+  });
+
+  it("uses a restored question on a different stream even after a page reload", () => {
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({
+        position: 2,
+        question_number: 1,
+        answered_count: 1,
+        restored_question: true,
+      }),
+    );
+    t.transport.emit(
+      "interviewer.turn",
+      textTurn(2, { kind: "follow_up", question_number: 1 }),
+    );
+    expect(t.view()).toMatchObject({
+      position: 2,
+      answeredCount: 1,
+      recovery: "unreceived",
+    });
+  });
+
+  it("reports an interrupted answer as unreceived when the final sync is past the deadline", () => {
+    t.toListening();
+    t.session.submitText("Still sending");
+    t.transport.status("reconnecting");
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({
+        state: "completed",
+        position: null,
+        question_number: null,
+        answered_count: 0,
+      }),
+    );
+    t.transport.emit("session.completed", {
+      evaluation_status: "pending",
+      end_reason: "timed_out",
+    });
+    expect(t.view()).toMatchObject({
+      phase: "COMPLETED",
+      recovery: "unreceived",
+      sending: false,
+      endReason: "timed_out",
+    });
+    expect(sentOf(t.transport.sent, "answer.text")).toHaveLength(1);
   });
 
   it("holds an answer given while reconnecting and sends it when listening", () => {
@@ -910,6 +963,43 @@ describe("answer drafts", () => {
     expect(t.view().draft).toBeNull();
     t.transport.emit("answer.draft", draftData({ take: 2, retakes_left: 1 }));
     expect(t.view().draft?.take).toBe(2);
+  });
+
+  it("shows a durable draft from a lost upload without sending the recording again", () => {
+    t.toListening();
+    t.session.submitAudio(recording);
+    t.transport.status("reconnecting");
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData({ restored_question: true }));
+    t.transport.emit("interviewer.turn", textTurn(1));
+    t.transport.emit("answer.draft", draftData());
+    t.transport.emit("state", { state: "listening", position: 1 });
+    expect(t.view()).toMatchObject({
+      recovery: "draft",
+      sending: false,
+      draft: { take: 1 },
+    });
+    expect(sentOf(t.transport.sent, "answer.audio")).toHaveLength(1);
+  });
+
+  it("asks for review when the recovered draft differs from the pending confirmation", () => {
+    reviewing();
+    t.session.confirmDraft();
+    t.transport.status("reconnecting");
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData({ restored_question: true }));
+    t.transport.emit("interviewer.turn", textTurn(1));
+    t.transport.emit(
+      "answer.draft",
+      draftData({ transcript: "A different transcript" }),
+    );
+    t.transport.emit("state", { state: "listening", position: 1 });
+    expect(t.view()).toMatchObject({
+      recovery: "draft",
+      issue: "DRAFT_OUT_OF_DATE",
+      sending: false,
+    });
+    expect(sentOf(t.transport.sent, "answer.confirm")).toHaveLength(1);
   });
 
   it.each(["DRAFT_OUT_OF_DATE", "RETAKE_LIMIT_REACHED"])(

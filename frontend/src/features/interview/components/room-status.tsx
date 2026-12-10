@@ -63,7 +63,13 @@ export function RoomStatus({
     return (
       <>
         <Banner role="status" title={t("status.timedOutTitle")}>
-          <p>{t("status.timedOutText")}</p>
+          <p>
+            {t(
+              view.recovery === "unreceived"
+                ? "recovery.timedOut"
+                : "status.timedOutText",
+            )}
+          </p>
           {!completion && (
             <Button asChild variant="secondary">
               <Link href={reportHref}>{t("status.viewReport")}</Link>
@@ -73,10 +79,21 @@ export function RoomStatus({
         {completion}
       </>
     );
-  if (view.phase === "COMPLETED" && completion) return completion;
+  if (view.phase === "COMPLETED" && completion)
+    return view.recovery === "accepted" ? (
+      <>
+        <Banner role="status">
+          <p>{t("recovery.accepted")}</p>
+        </Banner>
+        {completion}
+      </>
+    ) : (
+      completion
+    );
   if (view.phase === "COMPLETED")
     return (
       <Banner role="status" title={t("status.completedTitle")}>
+        {view.recovery === "accepted" && <p>{t("recovery.accepted")}</p>}
         <p>{t("status.completedText")}</p>
         <Button asChild variant="secondary">
           <Link href={reportHref}>{t("status.viewReport")}</Link>

@@ -60,12 +60,17 @@ export async function mockLiveServer(
         ]
       : []),
   ]);
+  let activeSocket: WebSocketRoute | null = null;
   const server = {
     connections: 0,
+    async dropConnection() {
+      await activeSocket?.close({
+        code: 1011,
+        reason: "e2e: engine restarted",
+      });
+    },
     frames: [] as ClientFrame[][],
     position: 1,
-    // The turn being asked; it runs ahead of `position` when a follow-up was dropped on reconnect.
-    index: 0,
     completed: false,
   };
   let seq = 0;
@@ -79,6 +84,7 @@ export async function mockLiveServer(
     const frames: ClientFrame[] = [];
     server.frames.push(frames);
     server.connections++;
+    activeSocket = ws;
     let state = "interviewer_speaking";
     const send = (type: string, data: unknown, replyTo?: string) =>
       ws.send(
@@ -105,7 +111,7 @@ export async function mockLiveServer(
       );
     };
     const turn = () => {
-      const question = turns[server.index];
+      const question = turns[server.position - 1];
       send("interviewer.turn", {
         position: server.position,
         question_number: question.questionNumber,
@@ -154,7 +160,7 @@ export async function mockLiveServer(
         id,
       );
       setState("transitioning");
-      if (server.index === turns.length - 1) {
+      if (server.position - 1 === turns.length - 1) {
         server.completed = true;
         setState("completed");
         send("session.completed", { evaluation_status: "pending" });
@@ -162,18 +168,9 @@ export async function mockLiveServer(
         return;
       }
       server.position++;
-      server.index++;
       setState("interviewer_speaking");
       turn();
     };
-    // Like the engine, a follow-up that was never answered is dropped on reconnect (§4.2): the next
-    // core question takes its position.
-    if (
-      server.connections > 1 &&
-      turns[server.index].kind === "follow_up" &&
-      server.index < turns.length - 1
-    )
-      server.index++;
     send("session.sync", {
       session_id: sessionId,
       session_type: sessionType,
@@ -181,12 +178,21 @@ export async function mockLiveServer(
       question_count: questions.length,
       answered_count: server.position - 1,
       position: server.position,
-      question_number: turns[server.index].questionNumber,
+      question_number: turns[server.position - 1].questionNumber,
       resumed: server.connections > 1,
+      restored_question: server.connections > 1,
       evaluation_status: null,
       server_time: new Date().toISOString(),
     });
     turn();
+    if (take > 0)
+      send("answer.draft", {
+        position: server.position,
+        transcript: spoken,
+        take,
+        retakes_left: 3 - take,
+        duration_ms: 1_000,
+      });
     ws.onMessage((raw) => {
       const frame = JSON.parse(String(raw)) as ClientFrame;
       frames.push(frame);
@@ -201,7 +207,7 @@ export async function mockLiveServer(
         setState("listening", frame.id);
         if (dropWhenListeningAt === server.position && !dropped) {
           dropped = true;
-          void ws.close({ code: 1011, reason: "e2e: engine restarted" });
+          void server.dropConnection();
         }
         return;
       }

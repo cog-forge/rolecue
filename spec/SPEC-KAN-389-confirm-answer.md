@@ -42,7 +42,7 @@ to it (defense feedback 2026-12-08). Only the confirmed text is stored and score
 
 - The draft survives a dropped socket, an API restart and a deploy: the server sends the question again, then
   the draft.
-- A follow-up that has a draft is asked again. A follow-up without a draft is still dropped (KAN-409).
+- A follow-up that has a draft is asked again. KAN-409 extends recovery to follow-ups without a draft.
 - A recording sent twice (a resend after reconnecting) is applied once.
 
 ## What is kept

@@ -24,6 +24,7 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     turn: null,
     transcript: [],
     draft: null,
+    recovery: null,
     issue: null,
     sending: false,
     canResend: false,
