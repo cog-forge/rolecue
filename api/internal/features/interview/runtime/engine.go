@@ -34,6 +34,10 @@ type Sessions interface {
 	// EndIfTimeUp ends a session whose time limit ran out and reports whether it is ended.
 	EndIfTimeUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (bool, error)
 	AppendTurn(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position int32, answer string) (domain.Session, error)
+	// SaveDraft keeps a transcribed recording of the open question for review; ConfirmDraft stores the
+	// reviewed draft as the answer (KAN-389).
+	SaveDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
+	ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	// FollowUp decides after a new answer whether a follow-up is asked next; the Delivery has no
 	// Question when none is. AppendFollowUp stores the answer to a follow-up this engine asked.
@@ -184,6 +188,8 @@ type conn struct {
 	questionCount int32
 	answered      int32
 	current       *domain.AskedQuestion
+	// draft is the unconfirmed spoken answer to current, nil without one.
+	draft *domain.AnswerDraft
 	// voice is the provider voice of the open turn, kept to say it again on repeat.
 	voice string
 	// timeLimit and deadline are the session's interview time limit and when it runs out (nil without one).
@@ -371,6 +377,7 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 	c.state = StateInterviewerSpeaking
 	c.sendSync(replyTo, nil)
 	c.send(TypeInterviewerTurn, "", turn)
+	c.sendDraft("")
 	return false
 }
 
@@ -397,10 +404,10 @@ func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
 }
 
 // greeting is the opening line a session gets before its first question: only with the greeting on, while
-// nothing is answered and the Candidate has not yet said they are ready in this stream. The caller holds
-// the turn lock.
+// nothing is answered or drafted and the Candidate has not yet said they are ready in this stream. The
+// caller holds the turn lock.
 func (c *conn) greeting(d domain.Delivery) (domain.AskedQuestion, bool) {
-	if !c.engine.greeting || c.stream.greeted || d.AnsweredCount != 0 || d.Question == nil {
+	if !c.engine.greeting || c.stream.greeted || d.AnsweredCount != 0 || d.Question == nil || d.Draft != nil {
 		return domain.AskedQuestion{}, false
 	}
 	var about domain.GreetingContext
@@ -453,6 +460,7 @@ func (c *conn) apply(d domain.Delivery) {
 	c.sessionType, c.questionCount, c.answered, c.current = d.Type, d.QuestionCount, d.AnsweredCount, d.Question
 	c.timeLimit, c.deadline = d.TimeLimitMinutes, d.Deadline
 	c.voice = d.ProviderVoiceID
+	c.draft = d.Draft
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -474,7 +482,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeReady, TypeRepeat:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeReady, TypeRepeat:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -514,6 +522,12 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 			return false
 		}
 		return c.processAnswer(ctx, msg.ID, answer.Position, nil, answer.Text)
+	case TypeAnswerConfirm:
+		var asked AnswerConfirm
+		if decodeStrict(msg.Data, &asked) != nil {
+			return c.protocolError(msg.ID, "invalid answer.confirm data")
+		}
+		return c.confirm(ctx, msg.ID, asked)
 	default:
 		var chunk AnswerAudio
 		if decodeStrict(msg.Data, &chunk) != nil {
@@ -578,7 +592,13 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 			c.sendError(id, CodeAudioFormatUnsupported, "the recording format is not supported", true, false)
 			return false
 		}
-		c.buffer = &answerBuffer{id: id, position: chunk.Position, mediaType: mediaType}
+		if chunk.Mode != "" && chunk.Mode != ModeReplace && chunk.Mode != ModeAppend {
+			return c.protocolError(id, "unknown answer mode")
+		}
+		if !c.recordingAllowed(id, chunk.BaseTake) {
+			return false
+		}
+		c.buffer = &answerBuffer{id: id, position: chunk.Position, mediaType: mediaType, appends: chunk.Mode == ModeAppend, base: chunk.BaseTake}
 	}
 	result, code := c.buffer.add(chunk)
 	switch {
@@ -589,39 +609,90 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 	case result != chunkComplete:
 		return false
 	}
-	audio := Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType}
+	spoken := recording{audio: Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType}, appends: c.buffer.appends, base: c.buffer.base}
 	c.buffer = nil
-	return c.processAnswer(ctx, id, chunk.Position, &audio, "")
+	return c.processAnswer(ctx, id, chunk.Position, &spoken, "")
 }
 
-// processAnswer transcribes and stores one answer, then moves to the next turn. The work runs on a
-// context detached from the socket: an answer that fully arrived is stored even if the socket drops
-// meanwhile, so the reconnect continues after it.
-func (c *conn) processAnswer(ctx context.Context, id string, position int32, audio *Audio, text string) bool {
+// recording is one whole spoken answer and how it applies to the open draft.
+type recording struct {
+	audio   Audio
+	appends bool
+	base    int32
+}
+
+// recordingAllowed checks a new recording against the draft it builds on, before any transcription.
+func (c *conn) recordingAllowed(id string, base int32) bool {
+	var take int32
+	if c.draft != nil {
+		take = c.draft.Take
+	}
+	switch {
+	case base < take:
+		// Already applied (a resend after a reconnect or a restart): show where the draft stands.
+		c.stream.accept(id)
+		c.sendDraft(id)
+	case base > take:
+		c.sendError(id, CodeDraftOutOfDate, "the recording builds on a draft that changed", false, false)
+		c.sendDraft("")
+	case c.draft != nil && c.draft.RetakesLeft == 0:
+		c.sendError(id, CodeRetakeLimit, "no more recordings for this question; confirm or type the answer", false, false)
+	default:
+		return true
+	}
+	return false
+}
+
+// sendDraft sends the open draft, if there is one.
+func (c *conn) sendDraft(replyTo string) {
+	if c.draft == nil {
+		return
+	}
+	c.send(TypeAnswerDraft, replyTo, AnswerDraft{
+		Position: c.draft.Position, Transcript: c.draft.Transcript, Take: c.draft.Take,
+		RetakesLeft: c.draft.RetakesLeft, DurationMs: c.draft.Audio.Milliseconds(),
+	})
+}
+
+// confirm stores the draft the Candidate reviewed.
+func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool {
+	if !c.answerAllowed(id, asked.Position) {
+		return false
+	}
+	if c.draft == nil {
+		c.sendError(id, CodeInvalidState, "there is no draft to confirm", false, false)
+		return false
+	}
+	if asked.Take != c.draft.Take {
+		c.sendError(id, CodeDraftOutOfDate, "the draft changed; review it again", false, false)
+		c.sendDraft("")
+		return false
+	}
+	c.stream.turn.Lock()
+	defer c.stream.turn.Unlock()
+	c.setState(StateProcessing, id)
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
+	defer cancel()
+	draft := *c.draft
+	session, err := c.engine.sessions.ConfirmDraft(work, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
+	if err != nil {
+		return c.answerFailed(work, id, err)
+	}
+	return c.answerStored(work, id, draft.Position, session, draft.Transcript)
+}
+
+// processAnswer takes one answer: a typed one is stored and the session moves on; a spoken one is
+// transcribed into the draft the Candidate reviews. The work runs on a context detached from the socket: an
+// answer that fully arrived is kept even if the socket drops meanwhile, so the reconnect continues after it.
+func (c *conn) processAnswer(ctx context.Context, id string, position int32, spoken *recording, text string) bool {
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
 	c.setState(StateProcessing, id)
 
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.sttTimeout+persistTimeout)
 	defer cancel()
-	if audio != nil {
-		transcript, err := c.transcribe(work, *audio)
-		if err != nil {
-			code, message := CodeSTTFailed, "the answer could not be transcribed; answer again"
-			switch {
-			case errors.Is(err, ErrNoSpeech):
-				code, message = CodeSTTNoSpeech, "no speech was recognized; answer again"
-			case errors.Is(err, ErrUnsupportedAudio):
-				code, message = CodeAudioFormatUnsupported, "the recording could not be decoded; record the answer again"
-			case errors.Is(err, ErrAnswerTooLong):
-				code, message = CodeAnswerTooLong, "the answer is longer than 3 minutes; answer again more briefly"
-			default:
-				c.log.Warn("live interview transcription failed", "error", err)
-			}
-			c.retryAnswer(id, code, message)
-			return false
-		}
-		text = transcript
+	if spoken != nil {
+		return c.draftAnswer(work, id, *spoken)
 	}
 
 	var session domain.Session
@@ -635,32 +706,82 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, aud
 	if err != nil {
 		return c.answerFailed(work, id, err)
 	}
+	return c.answerStored(work, id, position, session, text)
+}
+
+// draftAnswer transcribes a recording into the open draft and listens again. A recording that ends after the
+// time limit is stored at once: there is no time left to review it, and time up never cuts an answer.
+func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) bool {
+	transcript, err := c.transcribe(ctx, spoken.audio)
+	if err == nil && spoken.appends && c.draft != nil && c.draft.Audio+transcript.Duration > MaxAnswerDuration+answerDurationGrace {
+		err = ErrAnswerTooLong
+	}
+	if err != nil {
+		code, message := CodeSTTFailed, "the answer could not be transcribed; answer again"
+		switch {
+		case errors.Is(err, ErrNoSpeech):
+			code, message = CodeSTTNoSpeech, "no speech was recognized; answer again"
+		case errors.Is(err, ErrUnsupportedAudio):
+			code, message = CodeAudioFormatUnsupported, "the recording could not be decoded; record the answer again"
+		case errors.Is(err, ErrAnswerTooLong):
+			code, message = CodeAnswerTooLong, "the answer is longer than 3 minutes; answer again more briefly"
+		default:
+			c.log.Warn("live interview transcription failed", "error", err)
+		}
+		c.retryAnswer(id, code, message)
+		return false
+	}
+	draft, err := c.engine.sessions.SaveDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current, domain.Take{
+		Text: transcript.Text, Audio: transcript.Duration, Append: spoken.appends, Base: spoken.base,
+	})
+	if err != nil {
+		return c.answerFailed(ctx, id, err)
+	}
+	c.stream.accept(id)
+	c.draft = &draft
+	if c.timeRanOut(ctx) {
+		session, err := c.engine.sessions.ConfirmDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
+		if err != nil {
+			// The recording is applied, so a resend of it is only acknowledged: the room needs the
+			// draft to confirm it.
+			c.sendDraft(id)
+			return c.answerFailed(ctx, id, err)
+		}
+		return c.answerStored(ctx, id, draft.Position, session, draft.Transcript)
+	}
+	c.sendDraft(id)
+	c.setState(StateListening, "")
+	return false
+}
+
+// answerStored acknowledges a stored answer and moves past it.
+func (c *conn) answerStored(ctx context.Context, id string, position int32, session domain.Session, text string) bool {
 	c.stream.accept(id)
 	stored := session.AnsweredTurns > c.answered
 	c.answered = session.AnsweredTurns
+	c.draft = nil
 	// The Candidate sees their own transcript in every room, so they can check what was understood.
 	// Recruitment answers still stay Recruiter-only evidence for every later read.
 	transcript := strings.TrimSpace(text)
-	accepted := AnswerAccepted{Position: position, AnsweredCount: session.AnsweredTurns, Transcript: &transcript}
-	c.send(TypeAnswerAccepted, id, accepted)
+	c.send(TypeAnswerAccepted, id, AnswerAccepted{Position: position, AnsweredCount: session.AnsweredTurns, Transcript: &transcript})
 	// Only a newly stored answer can lead to a follow-up; a retry that changed nothing never does.
-	return c.advance(work, stored)
+	return c.advance(ctx, stored)
 }
 
-func (c *conn) transcribe(ctx context.Context, audio Audio) (string, error) {
+func (c *conn) transcribe(ctx context.Context, audio Audio) (Transcript, error) {
 	ctx, cancel := context.WithTimeout(aiusage.WithTask(ctx, "stt_answer"), c.engine.sttTimeout)
 	defer cancel()
 	transcript, err := c.engine.transcriber.Transcribe(ctx, audio)
 	if err != nil {
-		return "", err
+		return Transcript{}, err
 	}
 	if transcript.Duration > MaxAnswerDuration+answerDurationGrace {
-		return "", ErrAnswerTooLong
+		return Transcript{}, ErrAnswerTooLong
 	}
 	if strings.TrimSpace(transcript.Text) == "" {
-		return "", ErrNoSpeech
+		return Transcript{}, ErrNoSpeech
 	}
-	return transcript.Text, nil
+	return transcript, nil
 }
 
 // retryAnswer reports a recoverable answer failure and listens again.
@@ -671,6 +792,15 @@ func (c *conn) retryAnswer(id, code, message string) {
 
 // answerFailed maps a storage failure of an answer. It reports whether the socket was closed.
 func (c *conn) answerFailed(ctx context.Context, id string, err error) bool {
+	switch {
+	case errors.Is(err, domain.ErrRetakeLimit):
+		c.retryAnswer(id, CodeRetakeLimit, "no more recordings for this question; confirm or type the answer")
+		return false
+	case errors.Is(err, domain.ErrDraftOutOfDate):
+		// Another socket changed the draft: resend the truth.
+		c.sendError(id, CodeDraftOutOfDate, "the draft changed; review it again", false, false)
+		return c.syncAndDeliver(ctx, id)
+	}
 	switch codeOf(err) {
 	case apperror.CodeInterviewCompleted:
 		return c.finishCompleted(ctx, id)

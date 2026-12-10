@@ -1,5 +1,6 @@
 import {
   MAX_AUDIO_CHUNK_BYTES,
+  type AnswerMode,
   type ClientMessage,
 } from "../transport/protocol";
 
@@ -38,11 +39,13 @@ export async function encodeAnswerAudio(
   return { mimeType, chunks, bytes: bytes.length };
 }
 
-/** The chunk messages of one answer: the same id, mime_type on chunk 0 only, final on the last. */
+/** The chunk messages of one answer: the same id, final on the last. Chunk 0 alone carries the mime_type
+ * and how the recording applies to the draft it builds on. */
 export function answerAudioMessages(
   id: string,
   position: number,
   answer: RecordedAnswer,
+  take: { mode: AnswerMode; base_take: number },
 ): ClientMessage[] {
   return answer.chunks.map((audio, chunk) => ({
     id,
@@ -51,7 +54,7 @@ export function answerAudioMessages(
       position,
       chunk,
       final: chunk === answer.chunks.length - 1,
-      ...(chunk === 0 ? { mime_type: answer.mimeType } : {}),
+      ...(chunk === 0 ? { mime_type: answer.mimeType, ...take } : {}),
       audio,
     },
   }));

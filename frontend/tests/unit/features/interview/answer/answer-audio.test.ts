@@ -43,12 +43,17 @@ describe("encodeAnswerAudio", () => {
 });
 
 describe("answerAudioMessages", () => {
-  it("shares one id, numbers chunks, sends mime_type first and final last", () => {
-    const messages = answerAudioMessages("c-9", 4, {
-      mimeType: "audio/webm;codecs=opus",
-      chunks: ["AA==", "AQ==", "Ag=="],
-      bytes: 3,
-    });
+  it("shares one id, numbers chunks, sends mime_type and the draft first and final last", () => {
+    const messages = answerAudioMessages(
+      "c-9",
+      4,
+      {
+        mimeType: "audio/webm;codecs=opus",
+        chunks: ["AA==", "AQ==", "Ag=="],
+        bytes: 3,
+      },
+      { mode: "append", base_take: 2 },
+    );
     expect(messages).toEqual([
       {
         id: "c-9",
@@ -58,6 +63,8 @@ describe("answerAudioMessages", () => {
           chunk: 0,
           final: false,
           mime_type: "audio/webm;codecs=opus",
+          mode: "append",
+          base_take: 2,
           audio: "AA==",
         },
       },
@@ -74,11 +81,12 @@ describe("answerAudioMessages", () => {
     ]);
   });
   it("marks a single chunk as final", () => {
-    const [only] = answerAudioMessages("c-1", 1, {
-      mimeType: "audio/mp4",
-      chunks: ["AA=="],
-      bytes: 1,
-    });
+    const [only] = answerAudioMessages(
+      "c-1",
+      1,
+      { mimeType: "audio/mp4", chunks: ["AA=="], bytes: 1 },
+      { mode: "replace", base_take: 0 },
+    );
     expect(only.type === "answer.audio" && only.data).toMatchObject({
       chunk: 0,
       final: true,

@@ -96,6 +96,14 @@ const answerAcceptedSchema = z.object({
   duplicate: z.boolean(),
   transcript: z.string().optional(),
 });
+/** What speech-to-text heard, before the Candidate confirms it (KAN-389). */
+const answerDraftSchema = z.object({
+  position,
+  transcript: z.string(),
+  take: z.number().int().positive(),
+  retakes_left: count,
+  duration_ms: count,
+});
 const sessionCompletedSchema = z.object({
   evaluation_status: evaluationStatusSchema,
   end_reason: endReasonSchema.nullish().catch(null),
@@ -138,6 +146,11 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...envelope,
+    type: z.literal("answer.draft"),
+    data: answerDraftSchema,
+  }),
+  z.object({
+    ...envelope,
     type: z.literal("session.completed"),
     data: sessionCompletedSchema,
   }),
@@ -153,6 +166,9 @@ export type SessionSync = z.infer<typeof sessionSyncSchema>;
 export type InterviewerTurn = z.infer<typeof interviewerTurnSchema>;
 export type AnswerAccepted = z.infer<typeof answerAcceptedSchema>;
 export type ServerError = z.infer<typeof errorSchema>;
+
+/** How a recording applies to an open draft (§5). */
+export type AnswerMode = "replace" | "append";
 
 /** Client commands (§5). `id` is required except on ping; repeat it to retry the same command. */
 export type ClientMessage =
@@ -170,8 +186,15 @@ export type ClientMessage =
         chunk: number;
         final: boolean;
         mime_type?: string;
+        mode?: AnswerMode;
+        base_take?: number;
         audio: string;
       };
+    }
+  | {
+      id: string;
+      type: "answer.confirm";
+      data: { position: number; take: number };
     }
   | { id: string; type: "ready"; data: Record<string, never> }
   | { id: string; type: "repeat"; data: { position: number } }

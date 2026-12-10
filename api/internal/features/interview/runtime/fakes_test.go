@@ -41,10 +41,13 @@ type fakeSessions struct {
 	completeCalls int
 	// appended receives the answered count after each stored answer.
 	appended chan int32
+	// draft is the unconfirmed spoken answer; retakes the recordings allowed after the first.
+	draft   *domain.AnswerDraft
+	retakes int32
 }
 
 func newFakeSessions(kind domain.Type, questions ...string) *fakeSessions {
-	return &fakeSessions{kind: kind, questions: questions, spoken: map[int32]string{}, voice: "en-US-AvaNeural", appended: make(chan int32, 16)}
+	return &fakeSessions{kind: kind, questions: questions, spoken: map[int32]string{}, voice: "en-US-AvaNeural", appended: make(chan int32, 16), retakes: 2}
 }
 
 func (f *fakeSessions) session() domain.Session {
@@ -91,6 +94,7 @@ func (f *fakeSessions) Deliver(_ context.Context, _ uuid.UUID, _ string, _ uuid.
 		f.spoken[position] = f.questions[position-1]
 	}
 	d.Question = &domain.AskedQuestion{Position: position, QuestionNumber: position, Kind: domain.TurnCore, Text: f.spoken[position], AskedAt: time.Now()}
+	d.Draft = f.openDraft(position)
 	return d, nil
 }
 
@@ -111,6 +115,7 @@ func (f *fakeSessions) Peek(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUI
 	if len(f.answers) < len(f.questions) {
 		position := int32(len(f.answers)) + 1
 		d.Question = &domain.AskedQuestion{Position: position, QuestionNumber: position, Kind: domain.TurnCore, Text: f.questions[position-1]}
+		d.Draft = f.openDraft(position)
 	}
 	return d, nil
 }
@@ -146,10 +151,45 @@ func (f *fakeSessions) AppendTurn(_ context.Context, _ uuid.UUID, _ string, _ uu
 		return domain.Session{}, err
 	}
 	if !unchanged {
+		f.draft = nil
 		f.answers = append(f.answers, answer)
 		f.appended <- int32(len(f.answers))
 	}
 	return f.session(), nil
+}
+
+// openDraft copies the draft of the position; the caller holds the lock.
+func (f *fakeSessions) openDraft(position int32) *domain.AnswerDraft {
+	if f.draft == nil || f.draft.Position != position {
+		return nil
+	}
+	draft := *f.draft
+	draft.RetakesLeft = domain.RetakesLeft(draft.Take, f.retakes)
+	return &draft
+}
+
+func (f *fakeSessions) SaveDraft(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.completed {
+		return domain.AnswerDraft{}, domain.ErrInterviewCompleted
+	}
+	draft, err := domain.NextDraft(f.draft, question, take, f.retakes)
+	if err != nil {
+		return domain.AnswerDraft{}, err
+	}
+	f.draft = &draft
+	return *f.openDraft(draft.Position), nil
+}
+
+func (f *fakeSessions) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
+	f.mu.Lock()
+	draft := f.openDraft(reviewed.Position)
+	f.mu.Unlock()
+	if draft == nil || !draft.Reviewed(reviewed) {
+		return domain.Session{}, domain.ErrDraftOutOfDate
+	}
+	return f.AppendTurn(ctx, candidateID, role, id, reviewed.Position, draft.Transcript)
 }
 
 // FollowUp never asks one: these sessions have follow-ups off (followup_test.go covers them).
@@ -428,6 +468,28 @@ func (h *harness) connect() (*client, SessionSync, InterviewerTurn) {
 	var turn InterviewerTurn
 	c.expect(TypeInterviewerTurn, &turn)
 	return c, sync, turn
+}
+
+// draft reads what a recording sent with id leads to: processing, the draft to review, listening again.
+func (c *client) draft(id string) AnswerDraft {
+	c.t.Helper()
+	c.expectState(StateProcessing)
+	var draft AnswerDraft
+	if msg := c.expect(TypeAnswerDraft, &draft); msg.ReplyTo != id {
+		c.t.Fatalf("draft reply_to = %q, want %q", msg.ReplyTo, id)
+	}
+	c.expectState(StateListening)
+	return draft
+}
+
+// confirm accepts the draft and reads the stored answer.
+func (c *client) confirm(id string, position, take int32) AnswerAccepted {
+	c.t.Helper()
+	c.send(TypeAnswerConfirm, id, AnswerConfirm{Position: position, Take: take})
+	c.expectState(StateProcessing)
+	var accepted AnswerAccepted
+	c.expect(TypeAnswerAccepted, &accepted)
+	return accepted
 }
 
 // listen ends the interviewer turn at the position.

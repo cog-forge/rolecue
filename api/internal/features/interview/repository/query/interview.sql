@@ -252,14 +252,15 @@ SET completed_at = statement_timestamp(), end_reason = @end_reason
 WHERE id = @id AND completed_at IS NULL;
 
 -- The last activity of a session, derived from what is stored (no activity column): the start, the latest
--- question the interviewer delivered and the latest stored answer. GREATEST skips the NULLs of a session
+-- question the interviewer delivered, the latest stored answer and the latest recording of a draft. GREATEST skips the NULLs of a session
 -- that has no delivery or answer yet. The socket being open is not activity: an answer lasts at most 3
 -- minutes, so a session with nothing delivered or stored for the inactivity timeout is abandoned.
 -- name: InterviewLastActivity :one
 SELECT GREATEST(
            i.started_at,
            (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
-           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
+           (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
        )::timestamptz AS last_activity
 FROM public.interviews i
 WHERE i.id = @id;
@@ -279,7 +280,8 @@ WHERE i.completed_at IS NULL
   AND GREATEST(
           i.started_at,
           (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
-          (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+          (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
+          (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
       ) < @idle_before::timestamptz
 ORDER BY i.started_at, i.id
 LIMIT @batch_size;

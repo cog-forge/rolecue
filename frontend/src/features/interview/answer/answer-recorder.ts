@@ -35,6 +35,8 @@ export function createAnswerRecorder({
   let startedAt = 0;
   // Time recorded before the last pause: paused time is not part of the answer.
   let before = 0;
+  // The longest this recording may run: less than 3 minutes when it is added to a draft.
+  let max = MAX_ANSWER_DURATION_MS;
   let ticker: ReturnType<typeof setInterval> | null = null;
   let limit: ReturnType<typeof setTimeout> | null = null;
   let reason: FinishedRecording["reason"] = "done";
@@ -52,18 +54,14 @@ export function createAnswerRecorder({
     if (limit) clearTimeout(limit);
     ticker = limit = null;
   }
-  const elapsed = () =>
-    Math.min(MAX_ANSWER_DURATION_MS, before + now() - startedAt);
-  /** Counts down what is left of the 3 minutes, from now. */
+  const elapsed = () => Math.min(max, before + now() - startedAt);
+  /** Counts down what is left of the recording's time, from now. */
   function startTimers() {
     startedAt = now();
     ticker = setInterval(() => {
       publish({ status: "recording", elapsedMs: elapsed(), error: null });
     }, TICK_MS);
-    limit = setTimeout(
-      () => stopWith("time-limit", true),
-      MAX_ANSWER_DURATION_MS - before,
-    );
+    limit = setTimeout(() => stopWith("time-limit", true), max - before);
   }
   function stopWith(nextReason: FinishedRecording["reason"], save: boolean) {
     if (!recorder) return;
@@ -103,7 +101,10 @@ export function createAnswerRecorder({
         recordedListeners.delete(listener);
       };
     },
-    start(stream: MediaStream) {
+    start(
+      stream: MediaStream,
+      { maxMs = MAX_ANSWER_DURATION_MS }: { maxMs?: number } = {},
+    ) {
       if (recorder) return true;
       if (typeof MediaRecorder === "undefined") {
         publish({ ...IDLE, error: "unsupported" });
@@ -144,6 +145,7 @@ export function createAnswerRecorder({
       }
       recorder = current;
       before = 0;
+      max = maxMs;
       publish({ status: "recording", elapsedMs: 0, error: null });
       startTimers();
       return true;

@@ -282,7 +282,11 @@ func (r *Repository) appendAnswer(ctx context.Context, candidateID, id uuid.UUID
 	return session, nil
 }
 
+// insertTurn stores one answer. A stored answer, spoken or typed, drops the session's draft.
 func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParams) error {
+	if err := q.DeleteAnswerDraft(ctx, params.InterviewID); err != nil {
+		return internal(err)
+	}
 	if err := q.InsertInterviewTurn(ctx, params); err != nil {
 		return internal(err)
 	}
@@ -310,6 +314,19 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 	var delivery domain.Delivery
 	err := r.atTurnBoundary(ctx, candidateID, id, defaultProviderVoiceID, func(q *Queries, turns []domain.Turn, questionCount int32, d *domain.Delivery) error {
 		delivery = *d
+		draft, err := openDraft(ctx, q, id, turns)
+		if err != nil {
+			return err
+		}
+		delivery.Draft = draft
+		// A follow-up with a draft is asked again: the next core question waits until it is answered.
+		if draft != nil && draft.Kind == domain.TurnFollowUp {
+			delivery.Question = &domain.AskedQuestion{
+				Position: draft.Position, QuestionNumber: domain.AnsweredCore(turns), Kind: domain.TurnFollowUp,
+				Text: draft.Question, AskedAt: draft.AskedAt,
+			}
+			return nil
+		}
 		slot, ok := domain.NextCore(turns, questionCount)
 		if !ok {
 			return nil
@@ -502,6 +519,24 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 			questionCount, turns, err := readTurns(ctx, q, params.ID)
 			if err != nil {
 				return err
+			}
+			// Time up never cuts an answer: the unconfirmed draft is the answer. Any other ending drops it.
+			if params.Cause == domain.EndTimeLimit {
+				draft, err := openDraft(ctx, q, params.ID, turns)
+				if err != nil {
+					return err
+				}
+				if draft != nil {
+					if err := commitDraft(ctx, q, params.ID, *draft); err != nil {
+						return err
+					}
+					if turns, err = listTurns(ctx, q, params.ID); err != nil {
+						return err
+					}
+				}
+			}
+			if err := q.DeleteAnswerDraft(ctx, params.ID); err != nil {
+				return internal(err)
 			}
 			reason := string(domain.ReasonFor(params.Cause, domain.AnsweredCore(turns), questionCount))
 			if err := q.SetInterviewEnded(ctx, SetInterviewEndedParams{ID: params.ID, EndReason: &reason}); err != nil {
