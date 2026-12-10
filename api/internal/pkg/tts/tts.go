@@ -111,6 +111,14 @@ func (r Request) Validate() error {
 	return nil
 }
 
+// PriceModel is the voice tier a synthesis is billed as: HD voices cost more than neural ones.
+func PriceModel(voiceID string) string {
+	if strings.Contains(voiceID, "DragonHD") {
+		return "neural-hd"
+	}
+	return "neural"
+}
+
 // CountChars is the number of characters a request is billed for.
 func (r Request) CountChars() int {
 	return utf8.RuneCountInString(r.Text)
