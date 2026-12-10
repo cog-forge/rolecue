@@ -181,6 +181,8 @@ type conn struct {
 	questionCount int32
 	answered      int32
 	current       *domain.AskedQuestion
+	// voice is the provider voice of the open turn, kept to say it again on repeat.
+	voice string
 	// timeLimit and deadline are the session's interview time limit and when it runs out (nil without one).
 	timeLimit      *int32
 	deadline       *time.Time
@@ -423,10 +425,31 @@ func (c *conn) ready(ctx context.Context, id string) bool {
 	return c.next(ctx, false)
 }
 
+// repeat says the open question again behind a short fixed lead-in. It changes no state and stores
+// nothing, so it never counts as an answer or as activity, and it stays possible after the time limit while
+// the question is open.
+func (c *conn) repeat(ctx context.Context, id string, asked Repeat) {
+	c.stream.turn.Lock()
+	defer c.stream.turn.Unlock()
+	if c.current == nil || c.current.Kind == domain.TurnGreeting || asked.Position != c.current.Position ||
+		(c.state != StateInterviewerSpeaking && c.state != StateListening) {
+		c.sendError(id, CodeInvalidState, "there is no open question to repeat at that position", false, false)
+		return
+	}
+	c.stream.accept(id)
+	lead := domain.RepeatLead(c.stream.repeats)
+	c.stream.repeats++
+	turn := c.performTurn(ctx, domain.Delivery{
+		Question: c.current, QuestionCount: c.questionCount, ProviderVoiceID: c.voice, Deadline: c.deadline,
+	}, lead, domain.ReactionNeutral)
+	c.send(TypeInterviewerRepeat, id, turn)
+}
+
 // apply takes the session's position from a delivery.
 func (c *conn) apply(d domain.Delivery) {
 	c.sessionType, c.questionCount, c.answered, c.current = d.Type, d.QuestionCount, d.AnsweredCount, d.Question
 	c.timeLimit, c.deadline = d.TimeLimitMinutes, d.Deadline
+	c.voice = d.ProviderVoiceID
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -448,7 +471,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeReady:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeReady, TypeRepeat:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -472,6 +495,13 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 			return c.protocolError(msg.ID, "ready carries no data")
 		}
 		return c.ready(ctx, msg.ID)
+	case TypeRepeat:
+		var asked Repeat
+		if decodeStrict(msg.Data, &asked) != nil {
+			return c.protocolError(msg.ID, "invalid repeat data")
+		}
+		c.repeat(ctx, msg.ID, asked)
+		return false
 	case TypeAnswerText:
 		var answer AnswerText
 		if decodeStrict(msg.Data, &answer) != nil {

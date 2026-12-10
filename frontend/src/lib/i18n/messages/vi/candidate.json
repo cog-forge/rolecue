@@ -467,6 +467,10 @@
       "submitting": "Đang nộp…"
     },
     "progress": "Câu {position}/{count}",
+    "speech": {
+      "repeat": "Nhắc lại câu hỏi",
+      "stop": "Dừng phát"
+    },
     "greeting": {
       "label": "Giới thiệu",
       "ready": "Tôi đã sẵn sàng"

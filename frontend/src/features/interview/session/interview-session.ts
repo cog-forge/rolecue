@@ -31,6 +31,8 @@ export type TranscriptEntry = {
   text: string;
   partial?: boolean;
 };
+/** The repeat the Candidate asked for: out to the server, or being said now. */
+export type RepeatStatus = "idle" | "requested" | "playing";
 export interface InterviewSessionView {
   phase: InterviewState;
   connection: ConnectionStatus;
@@ -49,6 +51,7 @@ export interface InterviewSessionView {
   sending: boolean;
   /** The last answer failed on the server side (INTERNAL_ERROR) and can be sent again as is. */
   canResend: boolean;
+  repeat: RepeatStatus;
   evaluationStatus: EvaluationStatus | null;
   /** How the session ended (§3.1), once the server said so; null while it runs. */
   endReason: EndReason | null;
@@ -95,6 +98,7 @@ const INITIAL: InterviewSessionView = {
   issue: null,
   sending: false,
   canResend: false,
+  repeat: "idle",
   evaluationStatus: null,
   endReason: null,
   timeLimitSeconds: null,
@@ -138,6 +142,8 @@ export function createInterviewSession({
   // The pending answer may not have reached the server (send failed or the socket dropped).
   let unconfirmed = false;
   let unsubscribe: (() => void) | null = null;
+  // The command id of the repeat in progress; an answer to any other id is stale and never plays.
+  let repeatId: string | null = null;
   // Server clock minus this browser's clock, measured at the last session.sync (§3.2): a deadline is
   // shown in the browser's clock without trusting it.
   let clockOffset = 0;
@@ -159,8 +165,28 @@ export function createInterviewSession({
   function sendAll(messages: ClientMessage[]) {
     return messages.every((message) => transport.send(message));
   }
+  /** Forgets the repeat in progress. The caller decides what happens to the audio. */
+  function cancelRepeat() {
+    repeatId = null;
+    if (view.repeat !== "idle") publish({ repeat: "idle" });
+  }
+  /** The interviewer finished (or was stopped): an open turn not yet reported as played is now. */
+  function finishSpeaking() {
+    cancelRepeat();
+    if (
+      view.phase === "INTERVIEWER_SPEAKING" &&
+      view.turn &&
+      view.turn.position === view.position
+    )
+      reportPlayed(view.turn);
+  }
   function sendPending() {
     if (!pending) return;
+    // Answering silences a repeat that is still being said.
+    if (repeatId !== null) {
+      playback.stop();
+      cancelRepeat();
+    }
     const messages: ClientMessage[] =
       pending.kind === "text"
         ? [
@@ -194,6 +220,9 @@ export function createInterviewSession({
   ) {
     const phase = reconcile(view.phase, state);
     if (state !== "interviewer_speaking") playback.stop();
+    // A repeat asked as the first play ended is still on its way when the server starts listening.
+    if (state !== "interviewer_speaking" && state !== "listening")
+      cancelRepeat();
     if (pending && position !== null && pending.position !== position)
       clearPending();
     publish({ phase, position: position ?? view.position });
@@ -231,6 +260,7 @@ export function createInterviewSession({
         // An answer held for another turn at this position (a follow-up dropped on reconnect) is not
         // sent to the core question that replaced it.
         if (pending && pending.turn !== turnKey(turn)) clearPending();
+        cancelRepeat();
         addEntry({
           id: `question-${turnKey(turn)}`,
           speaker: "interviewer",
@@ -249,6 +279,17 @@ export function createInterviewSession({
         else playback.play(turn, () => reportPlayed(turn));
         return;
       }
+      case "interviewer.repeat": {
+        if (message.reply_to !== repeatId) return;
+        // Speech that failed on the server falls back to the audio the turn already has.
+        const spoken =
+          message.data.audio_status === "ready" ? message.data : view.turn;
+        if (!spoken) return;
+        // Published first: a turn without audio ends inside play().
+        publish({ repeat: "playing" });
+        playback.play(spoken, finishSpeaking);
+        return;
+      }
       case "answer.accepted": {
         const data = message.data;
         if (data.transcript !== undefined)
@@ -265,6 +306,7 @@ export function createInterviewSession({
       }
       case "session.completed":
         playback.stop();
+        cancelRepeat();
         publish({
           evaluationStatus: message.data.evaluation_status,
           endReason: message.data.end_reason ?? null,
@@ -277,6 +319,10 @@ export function createInterviewSession({
         return;
       case "error": {
         const { code, fatal } = message.data;
+        if (repeatId !== null && message.reply_to === repeatId) {
+          finishSpeaking();
+          return;
+        }
         if (fatal || !pending || message.reply_to !== pending.id) return;
         if (code === "INTERNAL_ERROR") {
           unconfirmed = false;
@@ -293,11 +339,13 @@ export function createInterviewSession({
     publish({ connection });
     if (!lost) return;
     playback.stop();
+    cancelRepeat();
     if (pending) unconfirmed = true;
     publish({ phase: transition(view.phase, "CONNECTION_LOST") });
   }
   function onEnd(end: TransportEnd) {
     playback.stop();
+    cancelRepeat();
     const phase =
       end.reason === "completed"
         ? reconcile(view.phase, "completed")
@@ -390,6 +438,7 @@ export function createInterviewSession({
       pending = null;
       unconfirmed = false;
       playback.stop();
+      cancelRepeat();
       publish({
         leaving: "submitting",
         sending: false,
@@ -433,6 +482,40 @@ export function createInterviewSession({
         return false;
       return transport.send({ id: newId(), type: "ready", data: {} });
     },
+    /** Asks for the open question to be said again. A turn still playing starts over. */
+    repeatQuestion() {
+      const turn = view.turn;
+      if (
+        !turn ||
+        turn.kind === "greeting" ||
+        turn.position !== view.position ||
+        (view.phase !== "INTERVIEWER_SPEAKING" && view.phase !== "LISTENING") ||
+        view.connection !== "connected" ||
+        view.sending ||
+        view.canResend ||
+        view.leaving === "submitting" ||
+        view.repeat !== "idle"
+      )
+        return false;
+      const id = newId();
+      if (
+        !transport.send({
+          id,
+          type: "repeat",
+          data: { position: turn.position },
+        })
+      )
+        return false;
+      playback.stop();
+      repeatId = id;
+      publish({ repeat: "requested" });
+      return true;
+    },
+    /** Silences the interviewer: the greeting, a question or its repeat. The text stays shown. */
+    stopSpeaking() {
+      playback.stop();
+      finishSpeaking();
+    },
     /** Sends the failed answer again with the same id (allowed: failed commands are not remembered). */
     resend() {
       if (pending && view.canResend && view.phase === "LISTENING")
@@ -445,6 +528,7 @@ export function createInterviewSession({
       playback.stop();
       pending = null;
       unconfirmed = false;
+      repeatId = null;
       view = INITIAL;
     },
   };

@@ -699,3 +699,125 @@ describe("opening greeting", () => {
     expect(sentOf(t.transport.sent, "ready")).toEqual([]);
   });
 });
+
+describe("repeat and stop", () => {
+  const audible = {
+    audio_status: "ready" as const,
+    audio: { mime_type: "audio/wav", data: "AAAA" },
+  };
+  const lead = "Of course, let me repeat that. Question 1?";
+  const repeatTurn = () => textTurn(1, { ...audible, text: lead });
+  const played = () => sentOf(t.transport.sent, "turn.played");
+  /** On question 1 with its audio still playing. */
+  function speaking() {
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData());
+    t.transport.emit("interviewer.turn", textTurn(1, audible));
+  }
+
+  it("asks the server, plays its turn and keeps the question's caption", () => {
+    t.toListening(1);
+    expect(t.session.repeatQuestion()).toBe(true);
+    expect(sentOf(t.transport.sent, "repeat")).toEqual([
+      { id: "id-2", type: "repeat", data: { position: 1 } },
+    ]);
+    expect(t.view().repeat).toBe("requested");
+    expect(t.session.repeatQuestion()).toBe(false);
+    t.transport.emit("interviewer.repeat", repeatTurn(), "id-2");
+    expect(t.view().repeat).toBe("playing");
+    expect(t.playback.play).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: lead }),
+      expect.any(Function),
+    );
+    expect(t.view().turn?.text).toBe("Question 1?");
+    expect(t.view().transcript).toHaveLength(1);
+    t.done.at(-1)?.();
+    expect(t.view()).toMatchObject({ repeat: "idle", phase: "LISTENING" });
+    expect(played()).toHaveLength(1);
+  });
+
+  it("replays the turn's own audio when the repeat has none, then reports it played", () => {
+    speaking();
+    t.session.repeatQuestion();
+    expect(t.playback.stop).toHaveBeenCalled();
+    t.transport.emit("interviewer.repeat", textTurn(1, { text: lead }), "id-1");
+    expect(t.playback.play).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: "Question 1?" }),
+      expect.any(Function),
+    );
+    t.done.at(-1)?.();
+    expect(played()).toHaveLength(1);
+  });
+
+  it("still plays a repeat asked as the first play ended", () => {
+    speaking();
+    t.done[0]();
+    t.session.repeatQuestion();
+    t.transport.emit("state", { state: "listening", position: 1 });
+    expect(t.view().repeat).toBe("requested");
+    t.transport.emit("interviewer.repeat", repeatTurn(), "id-2");
+    expect(t.view().repeat).toBe("playing");
+  });
+
+  it("counts a stopped first play as played", () => {
+    speaking();
+    t.session.stopSpeaking();
+    expect(t.playback.stop).toHaveBeenCalled();
+    expect(played()).toEqual([
+      { id: "id-1", type: "turn.played", data: { position: 1 } },
+    ]);
+  });
+
+  it("never plays a repeat that arrives after Stop", () => {
+    t.toListening(1);
+    t.session.repeatQuestion();
+    t.session.stopSpeaking();
+    const plays = t.playback.play.mock.calls.length;
+    t.transport.emit("interviewer.repeat", repeatTurn(), "id-2");
+    expect(t.playback.play).toHaveBeenCalledTimes(plays);
+    expect(t.view().repeat).toBe("idle");
+  });
+
+  it("drops a repeat the connection lost and asks for none while offline", () => {
+    t.toListening(1);
+    t.session.repeatQuestion();
+    t.transport.status("disconnected");
+    expect(t.view().repeat).toBe("idle");
+    expect(t.session.repeatQuestion()).toBe(false);
+  });
+
+  it("stops the repeat when the answer is sent", () => {
+    t.toListening(1);
+    t.session.repeatQuestion();
+    t.transport.emit("interviewer.repeat", repeatTurn(), "id-2");
+    t.playback.stop.mockClear();
+    expect(t.session.submitText("done")).toBe(true);
+    expect(t.playback.stop).toHaveBeenCalled();
+    expect(t.view().repeat).toBe("idle");
+    expect(sentOf(t.transport.sent, "answer.text")).toHaveLength(1);
+  });
+
+  it("goes back to idle when the server refuses", () => {
+    t.toListening(1);
+    t.session.repeatQuestion();
+    t.transport.emit(
+      "error",
+      { code: "INVALID_STATE", message: "x", retryable: false, fatal: false },
+      "id-2",
+    );
+    expect(t.view().repeat).toBe("idle");
+  });
+
+  it("does not repeat the greeting", () => {
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({ position: 0, question_number: 0 }),
+    );
+    t.transport.emit(
+      "interviewer.turn",
+      textTurn(0, { kind: "greeting", question_number: 0 }),
+    );
+    expect(t.session.repeatQuestion()).toBe(false);
+  });
+});

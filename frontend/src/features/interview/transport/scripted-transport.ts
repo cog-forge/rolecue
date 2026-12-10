@@ -64,23 +64,37 @@ export function createScriptedTransport({
       },
     });
   }
+  function repeat(id: string) {
+    later(() =>
+      emit({
+        type: "interviewer.repeat",
+        reply_to: id,
+        data: turnData(
+          `Of course, let me repeat that. ${scriptedQuestions[position - 1]}`,
+        ),
+      }),
+    );
+  }
   function turn() {
     emit({
       type: "interviewer.turn",
-      data: {
-        position,
-        question_number: position,
-        kind: "core",
-        question_count: scriptedQuestions.length,
-        text: scriptedQuestions[position - 1],
-        audio: null,
-        audio_status: "unavailable",
-        visemes: [],
-        blend_shapes: [],
-        words: [],
-        cues: [],
-      },
+      data: turnData(scriptedQuestions[position - 1]),
     });
+  }
+  function turnData(text: string) {
+    return {
+      position,
+      question_number: position,
+      kind: "core" as const,
+      question_count: scriptedQuestions.length,
+      text,
+      audio: null,
+      audio_status: "unavailable" as const,
+      visemes: [],
+      blend_shapes: [],
+      words: [],
+      cues: [],
+    };
   }
   function answer(id: string, transcript: string) {
     setState("processing", id);
@@ -159,6 +173,7 @@ export function createScriptedTransport({
         state === "listening"
       )
         answer(message.id, "(Scripted preview: spoken answer received.)");
+      else if (message.type === "repeat") repeat(message.id);
       return true;
     },
     subscribe(listener) {

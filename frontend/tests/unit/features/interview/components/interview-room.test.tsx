@@ -573,6 +573,12 @@ it("greets first and starts the first question only when the candidate is ready,
     expect(screen.getByText(intro)).toBeVisible();
     // The greeting takes no answer: no microphone or typed answer, only the ready button.
     await screen.findByRole("button", { name: ready });
+    // The greeting is not a question: there is nothing to repeat.
+    expect(
+      screen.queryByRole("button", {
+        name: locale === "en" ? "Repeat question" : "Nhắc lại câu hỏi",
+      }),
+    ).not.toBeInTheDocument();
     await waitFor(() => expect(sent(socket, "turn.played")).toHaveLength(1));
     serve(socket, "state", { state: "listening", position: 0 });
     expect(screen.queryByRole("button", { name: voice })).toBeNull();
@@ -667,4 +673,58 @@ it("leaves a completed interview with a plain link", async () => {
     "href",
     "/history",
   );
+});
+it("pauses the recording while the question is repeated, and Stop resumes it", async () => {
+  installMediaFakes();
+  const calls: string[] = [];
+  class Recorder {
+    static isTypeSupported = () => true;
+    state = "inactive";
+    mimeType = "audio/webm";
+    ondataavailable = null;
+    onstop: (() => void) | null = null;
+    onerror = null;
+    start() {
+      this.state = "recording";
+      calls.push("start");
+    }
+    pause() {
+      this.state = "paused";
+      calls.push("pause");
+    }
+    resume() {
+      this.state = "recording";
+      calls.push("resume");
+    }
+    stop() {
+      this.state = "inactive";
+      this.onstop?.();
+    }
+  }
+  vi.stubGlobal("MediaRecorder", Recorder);
+  mount();
+  const socket = await connected();
+  fireEvent.click(screen.getByRole("button", { name: "Enable microphone" }));
+  await screen.findByRole("button", { name: "Mute microphone" });
+  await listening(socket);
+  await waitFor(() => expect(calls).toEqual(["start"]));
+
+  fireEvent.click(screen.getByRole("button", { name: "Repeat question" }));
+  expect(sent(socket, "repeat")).toHaveLength(1);
+  await waitFor(() => expect(calls).toEqual(["start", "pause"]));
+  expect(
+    screen.getByRole("button", { name: "Repeat question" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Done answering" }),
+  ).toBeInTheDocument();
+
+  // A word, not only an icon: a crossed-out speaker reads as "sound is off".
+  const stop = screen.getByRole("button", { name: "Stop" });
+  expect(stop).toHaveTextContent("Stop");
+  fireEvent.click(stop);
+  await waitFor(() => expect(calls).toEqual(["start", "pause", "resume"]));
+  expect(
+    screen.queryByRole("button", { name: "Stop" }),
+  ).not.toBeInTheDocument();
 });

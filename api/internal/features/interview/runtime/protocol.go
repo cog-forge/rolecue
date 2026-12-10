@@ -64,6 +64,8 @@ const (
 	TypeAck              = "ack"
 	TypeError            = "error"
 	TypePong             = "pong"
+	// TypeInterviewerRepeat is the open question said again, as asked with repeat.
+	TypeInterviewerRepeat = "interviewer.repeat"
 )
 
 // Client message types.
@@ -74,6 +76,8 @@ const (
 	TypePing        = "ping"
 	// TypeReady ends the opening greeting: the Candidate is ready for the first question.
 	TypeReady = "ready"
+	// TypeRepeat asks for the open question to be said again.
+	TypeRepeat = "repeat"
 )
 
 // Close codes besides the standard ones (1000, 1001, 1009, 1011).
@@ -234,6 +238,11 @@ type ErrorData struct {
 	Message   string `json:"message"`
 	Retryable bool   `json:"retryable"`
 	Fatal     bool   `json:"fatal"`
+}
+
+// Repeat asks for the open question at the position to be said again.
+type Repeat struct {
+	Position int32 `json:"position"`
 }
 
 // TurnPlayed reports that the interviewer turn finished playing.

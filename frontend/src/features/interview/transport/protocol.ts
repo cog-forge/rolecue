@@ -128,6 +128,11 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...envelope,
+    type: z.literal("interviewer.repeat"),
+    data: interviewerTurnSchema,
+  }),
+  z.object({
+    ...envelope,
     type: z.literal("answer.accepted"),
     data: answerAcceptedSchema,
   }),
@@ -169,6 +174,7 @@ export type ClientMessage =
       };
     }
   | { id: string; type: "ready"; data: Record<string, never> }
+  | { id: string; type: "repeat"; data: { position: number } }
   | { id?: string; type: "ping"; data: Record<string, never> };
 
 /** Decodes one text frame. Anything that is not JSON or not a v1 server message is rejected. */
