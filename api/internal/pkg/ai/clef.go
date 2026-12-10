@@ -10,6 +10,9 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/cog-forge/rolecue/api/internal/config"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 )
 
 // Clef is Cloudflare's decision model on Workers AI (KAN-274). It answers typed questions about a state with
@@ -76,7 +79,7 @@ const maxClefQuestions = 64
 
 // yesProbabilities asks up to maxClefQuestions yes/no questions about one state in one request. Every id must
 // come back as a noul answer with a probability in [0, 1], or the whole reply is invalid output.
-func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions map[string]ClefYesNo) (map[string]float64, ClefUsage, error) {
+func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions map[string]ClefYesNo) (_ map[string]float64, billed ClefUsage, failed error) {
 	if len(questions) == 0 || len(questions) > maxClefQuestions {
 		return nil, ClefUsage{}, errors.New("clef request needs 1 to 64 questions")
 	}
@@ -103,6 +106,21 @@ func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions 
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "rolecue/1.0")
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ClefUsage{}, ctxErr
+	}
+	// Recorded in the usage ledger (KAN-396). Clef bills input tokens only.
+	call := aiusage.Start(ctx, config.DecisionProviderClef, c.model, "")
+	defer func() {
+		result := aiusage.Result{Err: failed, HTTPStatus: providerStatus(failed)}
+		if billed.InputTokens > 0 {
+			result.Quantities = []aiusage.Quantity{aiusage.Count(aiusage.InputTokens, int64(billed.InputTokens))}
+		}
+		if failed != nil {
+			result.Reason = llmFailureReason(failed)
+		}
+		call.Finish(ctx, result)
+	}()
 	resp, err := c.client.Do(req)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
