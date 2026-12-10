@@ -587,14 +587,15 @@ const interviewLastActivity = `-- name: InterviewLastActivity :one
 SELECT GREATEST(
            i.started_at,
            (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
-           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
+           (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
        )::timestamptz AS last_activity
 FROM public.interviews i
 WHERE i.id = $1
 `
 
 // The last activity of a session, derived from what is stored (no activity column): the start, the latest
-// question the interviewer delivered and the latest stored answer. GREATEST skips the NULLs of a session
+// question the interviewer delivered, the latest stored answer and the latest recording of a draft. GREATEST skips the NULLs of a session
 // that has no delivery or answer yet. The socket being open is not activity: an answer lasts at most 3
 // minutes, so a session with nothing delivered or stored for the inactivity timeout is abandoned.
 func (q *Queries) InterviewLastActivity(ctx context.Context, id uuid.UUID) (pgtype.Timestamptz, error) {
@@ -615,7 +616,8 @@ WHERE i.completed_at IS NULL
   AND GREATEST(
           i.started_at,
           (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
-          (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+          (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
+          (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
       ) < $2::timestamptz
 ORDER BY i.started_at, i.id
 LIMIT $3

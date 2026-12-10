@@ -52,6 +52,8 @@ type Delivery struct {
 	// Session); both nil without a limit, Deadline also nil before the first question is delivered.
 	TimeLimitMinutes *int32
 	Deadline         *time.Time
+	// Draft is the unconfirmed answer to Question, nil without one (KAN-389).
+	Draft *AnswerDraft
 }
 
 // FollowUpContext is what a follow-up decider sees for one slot: the core question, what was said about
