@@ -298,6 +298,8 @@ describe("answers", () => {
           chunk: 0,
           final: false,
           mime_type: "audio/webm;codecs=opus",
+          mode: "replace",
+          base_take: 0,
           audio: "AAAA",
         },
       },
@@ -819,5 +821,130 @@ describe("repeat and stop", () => {
       textTurn(0, { kind: "greeting", question_number: 0 }),
     );
     expect(t.session.repeatQuestion()).toBe(false);
+  });
+});
+
+describe("answer drafts", () => {
+  const recording = {
+    mimeType: "audio/webm",
+    chunks: ["AAAA"],
+    bytes: 3,
+  };
+  const draftData = (patch: Record<string, unknown> = {}) => ({
+    position: 1,
+    transcript: "I build APIs.",
+    take: 1,
+    retakes_left: 2,
+    duration_ms: 4000,
+    ...patch,
+  });
+  /** Listening at question 1 with a recording sent (command id-2) and its draft back. */
+  function reviewing() {
+    t.toListening();
+    t.session.submitAudio(recording);
+    t.transport.emit("state", { state: "processing", position: 1 });
+    t.transport.emit("answer.draft", draftData(), "id-2");
+    t.transport.emit("state", { state: "listening", position: 1 });
+  }
+
+  it("holds the draft for review without adding it to the transcript", () => {
+    reviewing();
+    expect(t.view().draft).toEqual({
+      position: 1,
+      transcript: "I build APIs.",
+      take: 1,
+      retakesLeft: 2,
+      durationMs: 4000,
+    });
+    expect(t.view().sending).toBe(false);
+    expect(t.view().phase).toBe("LISTENING");
+    expect(
+      t.view().transcript.filter((entry) => entry.speaker === "candidate"),
+    ).toEqual([]);
+  });
+
+  it("confirms the reviewed take and then shows the answer", () => {
+    reviewing();
+    expect(t.session.confirmDraft()).toBe(true);
+    expect(sentOf(t.transport.sent, "answer.confirm")).toEqual([
+      {
+        id: "id-3",
+        type: "answer.confirm",
+        data: { position: 1, take: 1 },
+      },
+    ]);
+    expect(t.session.confirmDraft()).toBe(false);
+    t.transport.emit(
+      "answer.accepted",
+      {
+        position: 1,
+        answered_count: 1,
+        duplicate: false,
+        transcript: "I build APIs.",
+      },
+      "id-3",
+    );
+    expect(t.view().draft).toBeNull();
+    expect(t.view().sending).toBe(false);
+    expect(t.view().transcript.at(-1)).toMatchObject({
+      speaker: "candidate",
+      text: "I build APIs.",
+    });
+  });
+
+  it("records again or adds on top of the draft's take", () => {
+    reviewing();
+    expect(t.session.submitAudio(recording, "append")).toBe(true);
+    expect(sentOf(t.transport.sent, "answer.audio").at(-1)).toMatchObject({
+      data: { mode: "append", base_take: 1 },
+    });
+  });
+
+  it("keeps the draft through a disconnect and takes it again after the turn", () => {
+    reviewing();
+    t.transport.status("disconnected");
+    expect(t.view().draft?.take).toBe(1);
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData({ position: 1 }));
+    t.transport.emit("interviewer.turn", textTurn(1));
+    expect(t.view().draft).toBeNull();
+    t.transport.emit("answer.draft", draftData({ take: 2, retakes_left: 1 }));
+    expect(t.view().draft?.take).toBe(2);
+  });
+
+  it.each(["DRAFT_OUT_OF_DATE", "RETAKE_LIMIT_REACHED"])(
+    "reports %s and lets the Candidate act again",
+    (code) => {
+      reviewing();
+      t.session.submitAudio(recording);
+      t.transport.emit(
+        "error",
+        { code, message: "x", retryable: false, fatal: false },
+        "id-3",
+      );
+      expect(t.view().sending).toBe(false);
+      expect(t.view().issue).toBe(code);
+      expect(t.view().draft?.take).toBe(1);
+    },
+  );
+
+  it("can send a failed confirm again", () => {
+    reviewing();
+    t.session.confirmDraft();
+    t.transport.emit(
+      "error",
+      { code: "INTERNAL_ERROR", message: "x", retryable: true, fatal: false },
+      "id-3",
+    );
+    expect(t.view().canResend).toBe(true);
+    t.session.resend();
+    expect(sentOf(t.transport.sent, "answer.confirm")).toHaveLength(2);
+  });
+
+  it("has nothing to confirm without a draft", () => {
+    t.toListening();
+    expect(t.session.confirmDraft()).toBe(false);
+    t.session.submitAudio(recording);
+    expect(t.session.confirmDraft()).toBe(false);
   });
 });

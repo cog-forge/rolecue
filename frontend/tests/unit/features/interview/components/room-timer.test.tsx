@@ -23,6 +23,7 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     answeredCount: 0,
     turn: null,
     transcript: [],
+    draft: null,
     issue: null,
     sending: false,
     canResend: false,

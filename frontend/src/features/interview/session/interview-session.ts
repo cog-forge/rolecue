@@ -17,6 +17,7 @@ import type { EndedSession } from "../api/leave-interview";
 import {
   MAX_ANSWER_TEXT_LENGTH,
   newCommandId,
+  type AnswerMode,
   type ClientMessage,
   type EndReason,
   type EvaluationStatus,
@@ -30,6 +31,16 @@ export type TranscriptEntry = {
   speaker: "interviewer" | "candidate";
   text: string;
   partial?: boolean;
+};
+/** The spoken answer to the open question as it was heard, waiting for the Candidate (§4). */
+export type AnswerDraft = {
+  position: number;
+  transcript: string;
+  /** Numbers the recordings of this draft, from 1. */
+  take: number;
+  retakesLeft: number;
+  /** Speech the draft holds; 0 when the server does not know. */
+  durationMs: number;
 };
 /** The repeat the Candidate asked for: out to the server, or being said now. */
 export type RepeatStatus = "idle" | "requested" | "playing";
@@ -45,6 +56,7 @@ export interface InterviewSessionView {
   answeredCount: number;
   turn: InterviewerTurn | null;
   transcript: readonly TranscriptEntry[];
+  draft: AnswerDraft | null;
   /** Server error code of the last answer, for localized retry copy. */
   issue: string | null;
   /** An answer is out and the server has not taken it yet. */
@@ -70,7 +82,14 @@ interface PlaybackPort {
 }
 /** The answer and the turn it answers (`turnKey`): a position alone can be reused (see `turnKey`). */
 type PendingAnswer = { id: string; position: number; turn: string | null } & (
-  { kind: "text"; text: string } | { kind: "audio"; audio: RecordedAnswer }
+  | { kind: "text"; text: string }
+  | {
+      kind: "audio";
+      audio: RecordedAnswer;
+      mode: AnswerMode;
+      baseTake: number;
+    }
+  | { kind: "confirm"; take: number }
 );
 /** Errors after which the Candidate answers again; the server is back in listening. */
 const answerAgainCodes = new Set([
@@ -83,6 +102,8 @@ const answerAgainCodes = new Set([
   "VALIDATION_ERROR",
   "INVALID_STATE",
   "INTERVIEW_TURN_CONFLICT",
+  "DRAFT_OUT_OF_DATE",
+  "RETAKE_LIMIT_REACHED",
 ]);
 const INITIAL: InterviewSessionView = {
   phase: "IDLE",
@@ -95,6 +116,7 @@ const INITIAL: InterviewSessionView = {
   answeredCount: 0,
   turn: null,
   transcript: [],
+  draft: null,
   issue: null,
   sending: false,
   canResend: false,
@@ -112,6 +134,25 @@ const INITIAL: InterviewSessionView = {
  */
 function turnKey(turn: InterviewerTurn) {
   return `${turn.position}:${turn.kind}:${turn.question_number}`;
+}
+
+function pendingMessages(pending: PendingAnswer): ClientMessage[] {
+  const { id, position } = pending;
+  switch (pending.kind) {
+    case "text":
+      return [
+        { id, type: "answer.text", data: { position, text: pending.text } },
+      ];
+    case "confirm":
+      return [
+        { id, type: "answer.confirm", data: { position, take: pending.take } },
+      ];
+    case "audio":
+      return answerAudioMessages(id, position, pending.audio, {
+        mode: pending.mode,
+        base_take: pending.baseTake,
+      });
+  }
 }
 
 /** Drives one room from the server's messages. The server decides every phase; this only
@@ -187,16 +228,7 @@ export function createInterviewSession({
       playback.stop();
       cancelRepeat();
     }
-    const messages: ClientMessage[] =
-      pending.kind === "text"
-        ? [
-            {
-              id: pending.id,
-              type: "answer.text",
-              data: { position: pending.position, text: pending.text },
-            },
-          ]
-        : answerAudioMessages(pending.id, pending.position, pending.audio);
+    const messages = pendingMessages(pending);
     // While reconnecting the answer waits; it goes out when the server listens again.
     unconfirmed = view.phase !== "LISTENING" || !sendAll(messages);
     publish({ sending: true, canResend: false, issue: null });
@@ -268,6 +300,8 @@ export function createInterviewSession({
         });
         publish({
           turn,
+          // The server sends the draft of this turn right after it, when there is one.
+          draft: null,
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
           position: turn.position,
           questionNumber: turn.question_number,
@@ -299,8 +333,24 @@ export function createInterviewSession({
             text: data.transcript,
           });
         if (pending?.position === data.position) clearPending();
+        if (view.draft?.position === data.position) publish({ draft: null });
         publish({
           answeredCount: Math.max(view.answeredCount, data.answered_count),
+        });
+        return;
+      }
+      case "answer.draft": {
+        const data = message.data;
+        // A reply settles the recording that asked for it; a draft on connect replies to nothing.
+        if (pending && message.reply_to === pending.id) clearPending();
+        publish({
+          draft: {
+            position: data.position,
+            transcript: data.transcript,
+            take: data.take,
+            retakesLeft: data.retakes_left,
+            durationMs: data.duration_ms,
+          },
         });
         return;
       }
@@ -308,6 +358,7 @@ export function createInterviewSession({
         playback.stop();
         cancelRepeat();
         publish({
+          draft: null,
           evaluationStatus: message.data.evaluation_status,
           endReason: message.data.end_reason ?? null,
           phase: reconcile(view.phase, "completed"),
@@ -364,6 +415,10 @@ export function createInterviewSession({
       (view.phase === "LISTENING" || view.phase === "RECONNECTING")
     );
   }
+  /** The draft of the open question, if there is one. */
+  function openDraft() {
+    return view.draft?.position === view.position ? view.draft : null;
+  }
   /** The opening greeting is the open turn: it takes no answer, only `ready`. */
   function greeting() {
     return view.turn?.kind === "greeting" && view.position === 0;
@@ -416,7 +471,8 @@ export function createInterviewSession({
       sendPending();
       return true;
     },
-    submitAudio(audio: RecordedAnswer) {
+    /** Sends one recording: it becomes the draft, replaces it or is appended to it. */
+    submitAudio(audio: RecordedAnswer, mode: AnswerMode = "replace") {
       if (!answerable() || view.position === null || audio.chunks.length === 0)
         return false;
       pending = {
@@ -425,6 +481,22 @@ export function createInterviewSession({
         turn: view.turn && turnKey(view.turn),
         kind: "audio",
         audio,
+        mode,
+        baseTake: openDraft()?.take ?? 0,
+      };
+      sendPending();
+      return true;
+    },
+    /** Confirms the draft shown now as the answer. */
+    confirmDraft() {
+      const draft = openDraft();
+      if (!answerable() || view.position === null || !draft) return false;
+      pending = {
+        id: newId(),
+        position: view.position,
+        turn: view.turn && turnKey(view.turn),
+        kind: "confirm",
+        take: draft.take,
       };
       sendPending();
       return true;
@@ -441,6 +513,7 @@ export function createInterviewSession({
       cancelRepeat();
       publish({
         leaving: "submitting",
+        draft: null,
         sending: false,
         canResend: false,
         issue: null,
