@@ -70,6 +70,9 @@ export async function mockLiveServer(
   };
   let seq = 0;
   let dropped = false;
+  // The draft of the open spoken answer (KAN-389): its take, 0 without one.
+  const spoken = "Spoken answer from the e2e server.";
+  let take = 0;
   // Like the engine, accepted command ids are remembered for the whole stream, across reconnects.
   const accepted = new Set<string>();
   await page.routeWebSocket(liveUrl, (ws: WebSocketRoute) => {
@@ -119,8 +122,26 @@ export async function mockLiveServer(
         cues: [],
       });
     };
+    const draft = (id: string) => {
+      accepted.add(id);
+      setState("processing", id);
+      take++;
+      send(
+        "answer.draft",
+        {
+          position: server.position,
+          transcript: spoken,
+          take,
+          retakes_left: 3 - take,
+          duration_ms: 1_000,
+        },
+        id,
+      );
+      setState("listening");
+    };
     const answered = (id: string, transcript: string) => {
       accepted.add(id);
+      take = 0;
       setState("processing", id);
       send(
         "answer.accepted",
@@ -188,7 +209,9 @@ export async function mockLiveServer(
       if (frame.type === "answer.text")
         answered(String(frame.id), String(frame.data.text));
       if (frame.type === "answer.audio" && frame.data.final === true)
-        answered(String(frame.id), "Spoken answer from the e2e server.");
+        draft(String(frame.id));
+      if (frame.type === "answer.confirm" && frame.data.take === take)
+        answered(String(frame.id), spoken);
     });
   });
   return server;
