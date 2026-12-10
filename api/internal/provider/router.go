@@ -45,9 +45,10 @@ func ProvideRouter(
 	hiringAdviceHandler *handler.HiringAdviceHandler,
 	videoAnalysisHandler *handler.VideoAnalysisHandler,
 	businessSettingsHandler *handler.AdminBusinessSettingsHandler,
+	aiCostHandler *handler.AdminAICostHandler,
 ) *gin.Engine {
 	appRouter := router.NewRouter(cfg, log, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers).WithLLMBudget(llmBudget)
-	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).Setup()
+	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).WithAICostHandler(aiCostHandler).Setup()
 }
 
 func ProvideHTTPServer(

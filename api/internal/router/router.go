@@ -56,6 +56,14 @@ type Router struct {
 	// accountHandler is set with WithAccountHandler, not through NewRouter, so adding it did not change
 	// the constructor every router test calls. Without it the /account routes are not registered.
 	accountHandler *accounthandler.Handler
+	// aiCostHandler is set with WithAICostHandler. Without it the Admin AI cost routes are not registered.
+	aiCostHandler *handler.AdminAICostHandler
+}
+
+// WithAICostHandler adds the Admin AI cost routes (KAN-396).
+func (r *Router) WithAICostHandler(h *handler.AdminAICostHandler) *Router {
+	r.aiCostHandler = h
+	return r
 }
 
 // WithBusinessSettingsHandler adds the Admin business settings routes and the public price read.
@@ -417,6 +425,9 @@ func (r *Router) Setup() *gin.Engine {
 		admin.POST("/marketplace/listings/:id/suspend", r.marketplaceHandler.Suspend)
 	}
 	admin.GET("/access-audit", r.interviewHandlers.Recording.AccessAudit)
+	if r.aiCostHandler != nil {
+		r.aiCostHandler.Register(admin.Group("/ai-costs"))
+	}
 	if r.businessSettingsHandler != nil {
 		admin.GET("/business-settings", r.businessSettingsHandler.Get)
 		admin.PUT("/business-settings", r.businessSettingsHandler.Put)

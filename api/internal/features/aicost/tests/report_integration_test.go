@@ -9,6 +9,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/aicost/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/aicost/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
 
@@ -200,5 +201,21 @@ func TestForecastFromTheLedger(t *testing.T) {
 	f, err = report.Forecast(l.ctx)
 	if err != nil || f.State != "ok" || f.MonthTotalUSD != "40.0000000000" || f.SecondsToThreshold == nil || *f.SecondsToThreshold != 60*3600 {
 		t.Fatalf("%+v %v", f, err)
+	}
+}
+
+func TestReportRejectsBadViews(t *testing.T) {
+	l, _, report := newReport(t, midMonth)
+	_, badBucket := report.Series(l.ctx, l.filter(2), "hour", "task")
+	_, badGroup := report.Breakdown(l.ctx, l.filter(2), "colour")
+	_, badSize := report.Calls(l.ctx, l.filter(2), 1, 500)
+	_, badPage := report.Calls(l.ctx, l.filter(2), 0, 50)
+	for name, err := range map[string]error{"bucket": badBucket, "group": badGroup, "size": badSize, "page": badPage} {
+		if !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := report.Call(l.ctx, uuid.New()); !apperror.IsCode(err, apperror.CodeAICallNotFound) {
+		t.Errorf("unknown call: %v", err)
 	}
 }

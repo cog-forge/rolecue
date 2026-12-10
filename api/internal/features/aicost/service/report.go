@@ -139,14 +139,14 @@ func previousPeriod(from, to time.Time) (time.Time, time.Time) {
 }
 
 // Summary is the overview of the filtered range.
-func (r *Report) Summary(ctx context.Context, f Filter) (domain.Summary, error) {
+func (r *Report) Summary(ctx context.Context, f Filter) (domain.CostSummary, error) {
 	calls, err := r.calls(ctx, f)
 	if err != nil {
-		return domain.Summary{}, err
+		return domain.CostSummary{}, err
 	}
 	fx, err := r.repo.FXInForce(ctx, r.now())
 	if err != nil {
-		return domain.Summary{}, err
+		return domain.CostSummary{}, err
 	}
 	total, rates, byTask := newSum(), map[string]bool{}, map[string]*big.Rat{}
 	for _, c := range calls {
@@ -160,11 +160,11 @@ func (r *Report) Summary(ctx context.Context, f Filter) (domain.Summary, error) 
 	previous.From, previous.To = previousPeriod(f.From, f.To)
 	before, err := r.calls(ctx, previous)
 	if err != nil {
-		return domain.Summary{}, err
+		return domain.CostSummary{}, err
 	}
 	hasData, err := r.repo.HasUsageBy(ctx, previous.From)
 	if err != nil {
-		return domain.Summary{}, err
+		return domain.CostSummary{}, err
 	}
 	beforeTotal := newSum()
 	for _, c := range before {
@@ -173,9 +173,9 @@ func (r *Report) Summary(ctx context.Context, f Filter) (domain.Summary, error) 
 	}
 	reconciled, err := r.reconciled(ctx, f, calls, fx)
 	if err != nil {
-		return domain.Summary{}, err
+		return domain.CostSummary{}, err
 	}
-	return domain.Summary{
+	return domain.CostSummary{
 		Environment: r.environment, From: f.From, To: f.To, GeneratedAt: r.now().UTC(),
 		TotalUSD: money(total.usd), TotalVND: total.vndOrNil(fx), Counts: r.count(calls), FX: fx, MixedFX: len(rates) > 1,
 		Previous:  domain.Previous{From: previous.From, To: previous.To, TotalUSD: money(beforeTotal.usd), HasData: hasData},
@@ -534,4 +534,14 @@ func (r *Report) Forecast(ctx context.Context) (domain.Forecast, error) {
 	forecast.DailyRateVND, forecast.MonthEndVND = vnd(&forecast.DailyRateUSD), vnd(forecast.MonthEndUSD)
 	forecast.ThresholdVND = vnd(forecast.ThresholdUSD)
 	return forecast, nil
+}
+
+// ThresholdVND adds the threshold's equivalent at the exchange rate in force.
+func (r *Report) ThresholdVND(ctx context.Context, t domain.Threshold) (domain.Threshold, error) {
+	fx, err := r.repo.FXInForce(ctx, r.now())
+	if err != nil || fx == nil || t.USD == nil {
+		return t, err
+	}
+	t.VND = new(money(new(big.Rat).Mul(amount(*t.USD), amount(fx.VNDPerUSD))))
+	return t, nil
 }

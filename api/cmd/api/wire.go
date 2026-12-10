@@ -168,6 +168,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideAICostRepository,
 		provider.ProvideAICostAlerts,
 		provider.ProvideAIUsageRecorder,
+		provider.ProvideAICostHandler,
 		provider.ProvideEmailSender,
 		provider.ProvideEmailDispatcher,
 		provider.ProvideRouter,

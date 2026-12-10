@@ -6,8 +6,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Summary is the overview of a range. VND fields are nil when a priced call has no exchange rate.
-type Summary struct {
+// CostSummary is the overview of a range. VND fields are nil when a priced call has no exchange rate.
+type CostSummary struct {
 	Environment string     `json:"environment"`
 	From        time.Time  `json:"from"`
 	To          time.Time  `json:"to"`

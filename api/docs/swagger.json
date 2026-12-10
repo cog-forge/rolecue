@@ -260,6 +260,990 @@
                 }
             }
         },
+        "/admin/ai-costs/alerts": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Raised cost alerts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.Alert"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/breakdown": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Largest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "AI spend by group",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "provider (default), model, task, interview or meter",
+                        "name": "group_by",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/definitions/domain.Group"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/calls": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Every attempt, newest first; retries and fallbacks of one task share operation_id.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "AI provider calls",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "1 to 200, default 50",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.CallPage"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/calls/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "One AI provider call with its meters",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Call ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.CallDetail"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/export.csv": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. The calls of the filtered range, at most 50000.",
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "AI provider calls as CSV",
+                "responses": {
+                    "200": {
+                        "description": "CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/forecast": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Projection of this month at today's pace",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Forecast"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/fx-rates": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Exchange rates",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.FXRate"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Add an exchange rate",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{vnd_per_usd, effective_at, source}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.FXRate"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/prices": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Price versions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.Price"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required. Prices calls that had no price; priced calls change only through recalculate.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Add a price version",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{provider, model, meter, unit_size, usd, effective_from}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Price"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/prices/recalculate": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required. Applies the price in force when each call was sent, from a date, optionally for one provider or model; the run is recorded.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Price past calls again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{from, provider?, model?}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.RepriceRun"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/prices/recalculations": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Past recalculations",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.RepriceRun"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/quotas": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Free allowances and what this environment used",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.Quota"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required. Shown only; nothing is blocked.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Save a free allowance",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{provider, meter, period, limit}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.Quota"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/reconciliations": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Billed amounts recorded by the Admin",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/domain.Reconciliation"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Record a billed amount",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{provider, resource, period_start, period_end, amount, currency, vnd_per_usd?, environment_only, source, difference_reason}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Reconciliation"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/series": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "AI spend per day or week",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "day (default) or week",
+                        "name": "bucket",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "provider (default), task or model",
+                        "name": "group_by",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/definitions/domain.Bucket"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/summary": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Estimated spend of the filtered range (default: this UTC month), the previous period of the same elapsed length, completeness counts and the reconciled amount when bills cover the range. Money is decimal text; VND is null when a rate is missing.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "AI spend overview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Date or RFC 3339, inclusive",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Date or RFC 3339, exclusive",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider",
+                        "name": "provider",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Model",
+                        "name": "model",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Task",
+                        "name": "task",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Interview session ID",
+                        "name": "interview_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.CostSummary"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/ai-costs/threshold": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "The monthly alert threshold",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Threshold"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required. usd is a positive amount with at most two decimals, or null to turn alerts off. It only alerts; nothing is blocked.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-ai-costs"
+                ],
+                "summary": "Save the monthly alert threshold",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "{usd: string|null}",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Threshold"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/admin/billing/export": {
             "get": {
                 "security": [
@@ -12568,6 +13552,7 @@
                 "PACKAGE_NOT_FOUND",
                 "COIN_PACKAGE_NOT_FOUND",
                 "TRANSACTION_NOT_FOUND",
+                "AI_CALL_NOT_FOUND",
                 "PAYMENT_GATEWAY_ERROR",
                 "PAYOS_ERROR",
                 "WEBHOOK_SIGNATURE_INVALID",
@@ -12703,6 +13688,7 @@
                 "CodePackageNotFound",
                 "CodeCoinPackageNotFound",
                 "CodeTransactionNotFound",
+                "CodeAICallNotFound",
                 "CodePaymentGatewayError",
                 "CodePayOSError",
                 "CodeWebhookSignatureInvalid",
@@ -13076,6 +14062,43 @@
                             "$ref": "#/definitions/domain.Verdict"
                         }
                     ]
+                }
+            }
+        },
+        "domain.Alert": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "incomplete": {
+                    "type": "boolean"
+                },
+                "month": {
+                    "type": "string"
+                },
+                "threshold_usd": {
+                    "type": "string"
+                },
+                "total_usd": {
+                    "type": "string"
+                },
+                "withdrawn_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Amount": {
+            "type": "object",
+            "properties": {
+                "usd": {
+                    "type": "string"
+                },
+                "vnd": {
+                    "type": "string"
                 }
             }
         },
@@ -13634,6 +14657,26 @@
                 }
             }
         },
+        "domain.Bucket": {
+            "type": "object",
+            "properties": {
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.GroupSpend"
+                    }
+                },
+                "start": {
+                    "type": "string"
+                },
+                "total_usd": {
+                    "type": "string"
+                },
+                "total_vnd": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.BulkRubricRequest": {
             "type": "object",
             "properties": {
@@ -13651,6 +14694,123 @@
                 },
                 "rubric_id": {
                     "type": "string"
+                }
+            }
+        },
+        "domain.CallDetail": {
+            "type": "object",
+            "properties": {
+                "cost_usd": {
+                    "type": "string"
+                },
+                "cost_vnd": {
+                    "type": "string"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interview_id": {
+                    "type": "string"
+                },
+                "meters": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.MeterLine"
+                    }
+                },
+                "model": {
+                    "type": "string"
+                },
+                "operation_id": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "provider_request_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "region": {
+                    "type": "string"
+                },
+                "sent_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "task": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.CallItem": {
+            "type": "object",
+            "properties": {
+                "cost_usd": {
+                    "type": "string"
+                },
+                "cost_vnd": {
+                    "type": "string"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interview_id": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "operation_id": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "region": {
+                    "type": "string"
+                },
+                "sent_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "task": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.CallPage": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.CallItem"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
@@ -13881,6 +15041,67 @@
                 "CoreUngraded"
             ]
         },
+        "domain.CostSummary": {
+            "type": "object",
+            "properties": {
+                "counts": {
+                    "$ref": "#/definitions/domain.Counts"
+                },
+                "environment": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "fx": {
+                    "$ref": "#/definitions/domain.CurrentFX"
+                },
+                "generated_at": {
+                    "type": "string"
+                },
+                "mixed_fx": {
+                    "type": "boolean"
+                },
+                "previous": {
+                    "$ref": "#/definitions/domain.Previous"
+                },
+                "reconciled": {
+                    "$ref": "#/definitions/domain.Amount"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "top_driver": {
+                    "$ref": "#/definitions/domain.Driver"
+                },
+                "total_usd": {
+                    "type": "string"
+                },
+                "total_vnd": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Counts": {
+            "type": "object",
+            "properties": {
+                "calls": {
+                    "type": "integer"
+                },
+                "missing_usage": {
+                    "type": "integer"
+                },
+                "pending": {
+                    "type": "integer"
+                },
+                "unknown": {
+                    "type": "integer"
+                },
+                "unpriced": {
+                    "type": "integer"
+                }
+            }
+        },
         "domain.CoverageMetric": {
             "type": "object",
             "properties": {
@@ -13943,6 +15164,20 @@
                     "format": "uuid"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.CurrentFX": {
+            "type": "object",
+            "properties": {
+                "effective_at": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "vnd_per_usd": {
                     "type": "string"
                 }
             }
@@ -14140,6 +15375,20 @@
                     "type": "string"
                 },
                 "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Driver": {
+            "type": "object",
+            "properties": {
+                "delta_usd": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "kind": {
                     "type": "string"
                 }
             }
@@ -14601,6 +15850,29 @@
                 }
             }
         },
+        "domain.FXRate": {
+            "type": "object",
+            "properties": {
+                "by_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "effective_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "vnd_per_usd": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.FeatureCoinItem": {
             "type": "object",
             "properties": {
@@ -14626,6 +15898,59 @@
                 }
             }
         },
+        "domain.Forecast": {
+            "type": "object",
+            "properties": {
+                "as_of": {
+                    "type": "string"
+                },
+                "at_least": {
+                    "type": "boolean"
+                },
+                "daily_rate_usd": {
+                    "type": "string"
+                },
+                "daily_rate_vnd": {
+                    "type": "string"
+                },
+                "hourly_rate_usd": {
+                    "type": "string"
+                },
+                "month_end_usd": {
+                    "type": "string"
+                },
+                "month_end_vnd": {
+                    "type": "string"
+                },
+                "month_total_usd": {
+                    "type": "string"
+                },
+                "month_total_vnd": {
+                    "type": "string"
+                },
+                "seconds_to_threshold": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "threshold_usd": {
+                    "type": "string"
+                },
+                "threshold_vnd": {
+                    "type": "string"
+                },
+                "today_usd": {
+                    "type": "string"
+                },
+                "today_vnd": {
+                    "type": "string"
+                },
+                "unknown_calls": {
+                    "type": "integer"
+                }
+            }
+        },
         "domain.GenerationStatus": {
             "type": "string",
             "enum": [
@@ -14640,6 +15965,46 @@
                 "StatusReady",
                 "StatusFailed"
             ]
+        },
+        "domain.Group": {
+            "type": "object",
+            "properties": {
+                "calls": {
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "unknown": {
+                    "type": "integer"
+                },
+                "unpriced": {
+                    "type": "integer"
+                },
+                "usd": {
+                    "type": "string"
+                },
+                "vnd": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.GroupSpend": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "usd": {
+                    "type": "string"
+                }
+            }
         },
         "domain.HistoryEntry": {
             "type": "object",
@@ -15177,6 +16542,26 @@
                 }
             }
         },
+        "domain.MeterLine": {
+            "type": "object",
+            "properties": {
+                "cost_usd": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "string"
+                },
+                "unit_size": {
+                    "type": "integer"
+                },
+                "usd_per_unit": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Metric": {
             "type": "object",
             "properties": {
@@ -15592,6 +16977,55 @@
                 }
             }
         },
+        "domain.Previous": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "has_data": {
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "total_usd": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Price": {
+            "type": "object",
+            "properties": {
+                "by_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "effective_from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "unit_size": {
+                    "type": "integer"
+                },
+                "usd": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Profile": {
             "type": "object",
             "properties": {
@@ -15679,6 +17113,73 @@
                 "rubric_id": {
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "domain.Quota": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "period": {
+                    "type": "string"
+                },
+                "period_start": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "used": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Reconciliation": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "string"
+                },
+                "by_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "difference_reason": {
+                    "type": "string"
+                },
+                "environment_only": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "period_end": {
+                    "type": "string"
+                },
+                "period_start": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "resource": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "vnd_per_usd": {
+                    "type": "string"
                 }
             }
         },
@@ -16242,6 +17743,38 @@
                         "no_answers",
                         "no_gradable_questions"
                     ]
+                }
+            }
+        },
+        "domain.RepriceRun": {
+            "type": "object",
+            "properties": {
+                "by_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "rows_changed": {
+                    "type": "integer"
+                },
+                "total_after": {
+                    "type": "string"
+                },
+                "total_before": {
+                    "type": "string"
                 }
             }
         },
@@ -17105,6 +18638,46 @@
                     "$ref": "#/definitions/domain.Status"
                 },
                 "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Threshold": {
+            "type": "object",
+            "properties": {
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ThresholdChange"
+                    }
+                },
+                "month_total_usd": {
+                    "type": "string"
+                },
+                "reached": {
+                    "type": "boolean"
+                },
+                "usd": {
+                    "type": "string"
+                },
+                "vnd": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.ThresholdChange": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "by_name": {
+                    "type": "string"
+                },
+                "from_usd": {
+                    "type": "string"
+                },
+                "to_usd": {
                     "type": "string"
                 }
             }
