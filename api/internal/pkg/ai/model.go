@@ -40,7 +40,7 @@ func NewChatModel(ctx context.Context, cfg config.LLMConfig) (model.BaseChatMode
 		if err != nil {
 			return nil, err
 		}
-		return &loggedModel{inner: inner, provider: cfg.Provider, model: cfg.Model}, nil
+		return &loggedModel{inner: metered(inner, cfg.Provider, cfg.Model), provider: cfg.Provider, model: cfg.Model}, nil
 	}
 	attempts := int32(1)
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{
@@ -65,5 +65,5 @@ func NewChatModel(ctx context.Context, cfg config.LLMConfig) (model.BaseChatMode
 	if err != nil {
 		return nil, err
 	}
-	return &loggedModel{inner: inner, provider: cfg.Provider, model: cfg.Model}, nil
+	return &loggedModel{inner: metered(inner, cfg.Provider, cfg.Model), provider: cfg.Provider, model: cfg.Model}, nil
 }
