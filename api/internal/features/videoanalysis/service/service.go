@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/videoanalysis/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/contentunderstanding"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
@@ -223,13 +224,18 @@ func (s *Service) start(ctx context.Context, row domain.Stored, now time.Time) (
 		}
 		return s.fail(ctx, row, domain.FailedRecording, err)
 	}
-	operation, err := s.analyzer.Start(ctx, link)
+	// Recorded in the usage ledger (KAN-396): one row per analysis started, closed by the poll that ends it.
+	usageCtx := aiusage.WithInterview(aiusage.WithTask(ctx, "video_analysis"), row.InterviewID)
+	call := aiusage.Start(usageCtx, "azure_content_understanding", "video", "")
+	operation, err := s.analyzer.Start(usageCtx, link)
 	if err != nil {
+		call.Finish(usageCtx, aiusage.Result{Err: err, HTTPStatus: providerStatus(err), Reason: "start_failed"})
 		if errors.Is(err, contentunderstanding.ErrTransient) && !s.queueExpired(row, now) {
 			return false, nil
 		}
 		return s.fail(ctx, row, domain.FailedProvider, err)
 	}
+	call.Defer(usageCtx, usageRef(operation))
 	if _, err := s.repository.MarkRunning(ctx, row.ApplicationID, operation); err != nil {
 		return false, err
 	}
@@ -260,6 +266,7 @@ func (s *Service) read(ctx context.Context, row domain.Stored, now time.Time) (b
 	case contentunderstanding.Failed:
 		return s.fail(ctx, row, domain.FailedProvider, fmt.Errorf("the analyzer failed (%s)", outcome.Code))
 	}
+	aiusage.Resume(ctx, usageRef(row.OperationURL)).Finish(ctx, aiusage.Result{Quantities: billed(outcome.Result.Usage)})
 	summary, events := Normalize(outcome.Result)
 	usage := domain.Usage{
 		VideoSeconds:           outcome.Result.Usage.VideoHours * 3600,
@@ -282,6 +289,10 @@ func (s *Service) read(ctx context.Context, row domain.Stored, now time.Time) (b
 
 // fail ends an analysis with a reason the UI can show. cause is logged and never stored.
 func (s *Service) fail(ctx context.Context, row domain.Stored, reason domain.AnalysisFailureReason, cause error) (bool, error) {
+	// An analysis given up on after it started may still be billed, so its cost stays unknown.
+	if row.OperationURL != "" {
+		aiusage.Resume(ctx, usageRef(row.OperationURL)).Finish(ctx, aiusage.Result{Err: errAbandoned, Reason: string(reason)})
+	}
 	changed, err := s.repository.MarkFailed(ctx, row.ApplicationID, reason)
 	if err != nil {
 		return false, err
