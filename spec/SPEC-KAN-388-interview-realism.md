@@ -29,7 +29,7 @@ Review theo từng dòng, dựa trên kịch bản nghiệm thu của cả tính
 | Tình huống | Hành vi RoleCue | Điều kiện đạt |
 | --- | --- | --- |
 | Mở đầu và chuyển chủ đề | Giữ lời chào và nút sẵn sàng. Khi đổi chủ đề, có câu dẫn ngắn trước câu hỏi tiếp theo. | Lời chào và câu dẫn không được tính là câu hỏi hoặc câu trả lời. |
-| Nghe không rõ, xin nhắc lại | Nút **Nhắc lại** phát nguyên câu hiện tại. Dùng audio có sẵn; nếu chưa có audio, dùng Azure TTS đọc nguyên văn hoặc hiển thị văn bản khi TTS lỗi. | Phát hai lần vẫn cùng câu, cùng nội dung và không ghi thêm câu trả lời, coin hay slot. |
+| Nghe không rõ, xin nhắc lại | Nút **Nhắc lại** phát nguyên câu hiện tại. Azure TTS đọc một câu dẫn cố định rồi nguyên văn câu hỏi; TTS lỗi thì phát lại audio đang có, không có thì hiển thị văn bản. | Phát hai lần vẫn cùng câu, cùng nội dung và không ghi thêm câu trả lời, coin hay slot. |
 | Hiểu không rõ, xin giải thích | Tách **Làm rõ** khỏi **Nhắc lại**. Practice có thể diễn đạt lại. Recruitment dùng cách giải thích đã duyệt hoặc hiện lại câu gốc. | Câu hỏi và tiêu chí chấm vẫn nhận diện được. Câu giải thích không đưa gợi ý đáp án. |
 | Suy nghĩ, ngập ngừng và nói tiếp | Giữ lượt mở khi ứng viên xin thêm thời gian. Nếu im lặng kéo dài, nhắc trung tính một lần theo chính sách phiên. | Im lặng, tiếng “ừm” hay một nhịp ngắt không tự lưu câu trả lời hoặc chuyển đề. Deadline recruitment vẫn do server quyết định. |
 | Mic mute, mất thiết bị hoặc có tiếng nền | Hiện trạng thái mic và hướng dẫn bật lại, đổi thiết bị hoặc thu lại. Với chế độ đã cho phép nhập chữ, giữ đường gửi bằng chữ hiện có. | Tình huống kỹ thuật không bị tính là câu trả lời kém. Khi mic hoạt động lại, ứng viên thấy đúng câu cần trả lời. |

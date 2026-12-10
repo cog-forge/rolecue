@@ -44,6 +44,8 @@ type sessionStream struct {
 	// lastReaction is the reaction line spoken last, under turn, so the next one differs. It is not
 	// persisted: a stream that expired restarts without memory, and a repeat then is harmless.
 	lastReaction string
+	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
+	repeats int
 
 	// The fields below are guarded by Hub.mu.
 	current    *lease

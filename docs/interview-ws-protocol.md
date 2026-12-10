@@ -167,6 +167,8 @@ have no limit. The server alone decides, with its own clock.
   returns the ended session (no `current_question`), resume refuses with `INTERVIEW_COMPLETED`, and a
   leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
+- A `repeat` (§5) of the question that is still open is allowed after the deadline: it is not a new
+  question, and the clock does not stop for it.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
   job) ends a session whose deadline passed more than 5 minutes ago (the 3-minute answer cap plus
   transcription and margin), so a session nobody answers in anymore still ends.
@@ -370,6 +372,15 @@ could be shared. The size is small: interviewer audio is 48 kHz mono MP3, about 
 question (about 240 KB as base64). Audio over 3 MiB is not sent (`audio_status: unavailable`). Revisit
 with short-lived URLs only if turns become long or audio must be cached by the browser.
 
+### `interviewer.repeat`
+The open question said again, answering a `repeat` command (`reply_to`). The data has the shape of
+`interviewer.turn`, with the same `position`, `question_number` and `kind`. `text` and the speech open with
+a short fixed lead-in ("Of course, let me repeat that.", then "Sure, here is the question again.", then
+"No problem, I will say it once more.", then again from the first), followed by the question word for word,
+without the reaction that may have opened the turn (§4.2.1). It is not a new turn: the state does not
+change, nothing is stored, and the lead-in is never part of the question or the evaluation. When
+`audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
+
 ### `answer.accepted`
 `{ "position": 4, "answered_count": 4, "duplicate": false, "transcript": "…" }`
 
@@ -414,7 +425,8 @@ socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `
 ## 5. Client messages
 
 ### `turn.played`
-`{ "position": 4 }`. The interviewer turn finished playing (or the text was shown). Moves
+`{ "position": 4 }`. The interviewer turn finished playing, the text was shown, or the Candidate stopped
+the playback. Moves
 `interviewer_speaking` to `listening`. A repeat for the same position, or an older one, is acknowledged
 as a duplicate.
 
@@ -452,6 +464,13 @@ in `interviewer_speaking` (skipping the rest of it) or in `listening`. The serve
 `state(transitioning)` (`reply_to` the id), then the first core question. Without an open greeting (a
 double click, a `ready` that crossed the first question) it is acknowledged with `ack` `duplicate: true`
 and changes nothing. Any data is a `PROTOCOL_ERROR`.
+
+### `repeat`
+`{ "position": 4 }`, with an `id`. Asks for the open core question or follow-up to be said again. Accepted
+in `interviewer_speaking` and `listening`, without a limit; the server answers with `interviewer.repeat`.
+For the greeting, another position or another state it is `INVALID_STATE`. It writes nothing and is not
+activity for the abandonment timeout (§3.1). A client that is recording an answer pauses the recording
+until the repeat ends, so the interviewer's voice is not part of the answer.
 
 ### `ping`
 `{}`. The server answers `pong` with `reply_to`. Optional: the server also sends WebSocket ping frames,
