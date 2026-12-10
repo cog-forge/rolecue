@@ -49,7 +49,7 @@ type Repository interface {
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error)
-	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, position, take int32) (domain.Session, error)
+	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
 	DeleteStaleDrafts(ctx context.Context, before time.Time) (int64, error)
 }
 

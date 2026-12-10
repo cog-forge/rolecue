@@ -186,8 +186,8 @@ func (r *fakeRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question d
 	return domain.AnswerDraft{Position: question.Position, Transcript: take.Text, Take: 1}, nil
 }
 
-func (r *fakeRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, position, take int32) (domain.Session, error) {
-	r.confirmed = [2]int32{position, take}
+func (r *fakeRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
+	r.confirmed = [2]int32{reviewed.Position, reviewed.Take}
 	return r.confirmSession, nil
 }
 

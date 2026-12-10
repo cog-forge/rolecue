@@ -53,18 +53,18 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 	return draft, nil
 }
 
-// ConfirmDraft stores the reviewed draft as the answer at the position. A repeat of a stored position
-// changes nothing; a draft that is not the one the Candidate reviewed is ErrDraftOutOfDate.
-func (r *Repository) ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, position, take int32) (domain.Session, error) {
+// ConfirmDraft stores the reviewed draft as the answer at its position. A repeat of a stored position
+// changes nothing; a stored draft that is not the one the Candidate reviewed is ErrDraftOutOfDate.
+func (r *Repository) ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	return r.appendAnswer(ctx, candidateID, id, func(q *Queries, turns []domain.Turn, _ int32) error {
-		if position >= 1 && position <= int32(len(turns)) {
+		if reviewed.Position >= 1 && reviewed.Position <= int32(len(turns)) {
 			return nil
 		}
 		draft, err := openDraft(ctx, q, id, turns)
 		if err != nil {
 			return err
 		}
-		if draft == nil || draft.Position != position || draft.Take != take {
+		if draft == nil || !draft.Reviewed(reviewed) {
 			return domain.ErrDraftOutOfDate
 		}
 		return commitDraft(ctx, q, id, *draft)

@@ -48,6 +48,11 @@ func (f draftFixture) save(t *testing.T, ctx context.Context, text string, base 
 	return draft
 }
 
+// reviewed is the draft of one recording of question, as the socket holding it would confirm it.
+func reviewed(question domain.AskedQuestion, take int32) domain.AnswerDraft {
+	return domain.AnswerDraft{Position: question.Position, Kind: question.Kind, Question: question.Text, Take: take}
+}
+
 func (f draftFixture) rows() (turns, drafts int) {
 	return f.s.count(`SELECT count(*) FROM public.conversation_turns WHERE interview_id = $1`, f.interview),
 		f.s.count(`SELECT count(*) FROM public.answer_drafts WHERE interview_id = $1`, f.interview)
@@ -70,7 +75,7 @@ func TestDraftIsSavedReplacedAndConfirmed(t *testing.T) {
 		t.Fatalf("delivered draft = %+v", delivery.Draft)
 	}
 	for range 2 {
-		session, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, 1, 2)
+		session, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 2))
 		if err != nil {
 			t.Fatalf("ConfirmDraft: %v", err)
 		}
@@ -87,10 +92,35 @@ func TestConfirmRefusesAStaleDraft(t *testing.T) {
 	ctx, f := newDraftFixture(t)
 	f.save(t, ctx, "first", 0)
 	f.save(t, ctx, "second", 1)
-	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, 1, 1); !errors.Is(err, domain.ErrDraftOutOfDate) {
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 1)); !errors.Is(err, domain.ErrDraftOutOfDate) {
 		t.Fatalf("err = %v, want ErrDraftOutOfDate", err)
 	}
 	if turns, drafts := f.rows(); turns != 0 || drafts != 1 {
+		t.Fatalf("turns=%d drafts=%d", turns, drafts)
+	}
+}
+
+// Two sockets on two API instances can hold a follow-up and a core question at one position, and both
+// drafts are take 1: confirming one must never store the other's words.
+func TestConfirmRefusesTheDraftOfAnotherQuestion(t *testing.T) {
+	ctx, f := newDraftFixture(t)
+	f.save(t, ctx, "core answer", 0)
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 1)); err != nil {
+		t.Fatal(err)
+	}
+	followUp := domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "Why?", AskedAt: time.Now().UTC()}
+	seen, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, followUp, domain.Take{Text: "about the follow-up"}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	core := domain.AskedQuestion{Position: 2, QuestionNumber: 2, Kind: domain.TurnCore, Text: "Q2", AskedAt: time.Now().UTC()}
+	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, core, domain.Take{Text: "about question two"}, 2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, seen); !errors.Is(err, domain.ErrDraftOutOfDate) {
+		t.Fatalf("err = %v, want ErrDraftOutOfDate", err)
+	}
+	if turns, drafts := f.rows(); turns != 1 || drafts != 1 {
 		t.Fatalf("turns=%d drafts=%d", turns, drafts)
 	}
 }
@@ -105,7 +135,7 @@ func TestEndForTimeLimitStoresTheDraft(t *testing.T) {
 	if !result.Ended || result.Session.AnsweredTurns != 1 || result.Session.EndReason == nil || *result.Session.EndReason != domain.EndTimedOut {
 		t.Fatalf("result = %+v", result.Session)
 	}
-	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, 1, 1); !errors.Is(err, domain.ErrInterviewCompleted) {
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 1)); !errors.Is(err, domain.ErrInterviewCompleted) {
 		t.Fatalf("confirm after the end: %v", err)
 	}
 	if turns, drafts := f.rows(); turns != 1 || drafts != 0 || !f.stored("what I had") {
@@ -127,7 +157,7 @@ func TestEndForLeaveDropsTheDraft(t *testing.T) {
 func TestFollowUpDraftIsDeliveredAgain(t *testing.T) {
 	ctx, f := newDraftFixture(t)
 	f.save(t, ctx, "core answer", 0)
-	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, 1, 1); err != nil {
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 1)); err != nil {
 		t.Fatal(err)
 	}
 	followUp := domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "Why that choice?", AskedAt: time.Now().UTC()}
@@ -145,7 +175,7 @@ func TestFollowUpDraftIsDeliveredAgain(t *testing.T) {
 	if asked := f.s.count(`SELECT count(*) FROM public.interview_questions WHERE interview_id = $1 AND position = 2 AND asked_at IS NOT NULL`, f.interview); asked != 0 {
 		t.Fatal("core question 2 was marked as asked")
 	}
-	session, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, 2, 1)
+	session, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(followUp, 1))
 	if err != nil || session.AnsweredTurns != 2 || session.AnsweredCount != 1 {
 		t.Fatalf("confirm follow-up: %+v, %v", session, err)
 	}

@@ -41,13 +41,13 @@ func (s *Service) SaveDraft(ctx context.Context, candidateID uuid.UUID, role str
 	return draft, nil
 }
 
-// ConfirmDraft stores the draft the Candidate reviewed (its position and take) as the answer. It follows the
+// ConfirmDraft stores the draft the Candidate reviewed as the answer. It follows the
 // rules of any answer: a repeat changes nothing, and a session out of time ends after the answer is stored.
-func (s *Service) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position, take int32) (domain.Session, error) {
+func (s *Service) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can answer interviews")
 	}
-	session, err := s.repository.ConfirmDraft(ctx, candidateID, id, position, take)
+	session, err := s.repository.ConfirmDraft(ctx, candidateID, id, reviewed)
 	if err != nil {
 		return domain.Session{}, err
 	}
@@ -55,8 +55,8 @@ func (s *Service) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role 
 		logger.Op("interview.answer"),
 		logger.String("interview_id", id.String()),
 		logger.String("user_id", candidateID.String()),
-		logger.Int("question_index", int(position)),
-		logger.Int("take", int(take)),
+		logger.Int("question_index", int(reviewed.Position)),
+		logger.Int("take", int(reviewed.Take)),
 		logger.Int("answered_count", int(session.AnsweredCount)),
 		logger.Int("question_count", int(session.QuestionCount)),
 	)

@@ -182,14 +182,14 @@ func (f *fakeSessions) SaveDraft(_ context.Context, _ uuid.UUID, _ string, _ uui
 	return *f.openDraft(draft.Position), nil
 }
 
-func (f *fakeSessions) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position, take int32) (domain.Session, error) {
+func (f *fakeSessions) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	f.mu.Lock()
-	draft := f.openDraft(position)
+	draft := f.openDraft(reviewed.Position)
 	f.mu.Unlock()
-	if draft == nil || draft.Take != take {
+	if draft == nil || !draft.Reviewed(reviewed) {
 		return domain.Session{}, domain.ErrDraftOutOfDate
 	}
-	return f.AppendTurn(ctx, candidateID, role, id, position, draft.Transcript)
+	return f.AppendTurn(ctx, candidateID, role, id, reviewed.Position, draft.Transcript)
 }
 
 // FollowUp never asks one: these sessions have follow-ups off (followup_test.go covers them).

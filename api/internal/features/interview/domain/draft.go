@@ -35,6 +35,12 @@ type AnswerDraft struct {
 	RetakesLeft int32
 }
 
+// Reviewed reports whether d is the draft the Candidate looked at. Position and Take alone do not say: a
+// follow-up and a core question can hold the same position, each with its own first recording.
+func (d AnswerDraft) Reviewed(seen AnswerDraft) bool {
+	return d.Position == seen.Position && d.Take == seen.Take && d.Kind == seen.Kind && d.Question == seen.Question
+}
+
 // Take is one transcribed recording. Append adds it to the draft instead of replacing it, and Base is the
 // draft's Take it builds on, 0 without a draft: it makes a resent recording harmless.
 type Take struct {

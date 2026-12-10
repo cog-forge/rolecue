@@ -1,11 +1,13 @@
 package runtime
 
 import (
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/gorilla/websocket"
 )
 
@@ -269,5 +271,47 @@ func TestRecordingAfterTheDeadlineIsStoredWithoutReview(t *testing.T) {
 			}
 			c.expectClose(websocket.CloseNormalClosure)
 		})
+	}
+}
+
+// The recording is applied once it is a draft, so a resend of it is only acknowledged. When storing it as
+// the answer then fails, the room needs the draft to confirm.
+func TestLateRecordingThatCannotBeStoredReturnsTheDraft(t *testing.T) {
+	deadline := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	repo := timedRepository(deadline, "Q1", "Q2")
+	transcriber := NewFakeTranscriber()
+	h := followUpHarness(t, repo, &followUpDecider{}, 0, withTranscriber(transcriber))
+	var late atomic.Bool
+	h.engine.now = func() time.Time {
+		if late.Load() {
+			return deadline.Add(time.Minute)
+		}
+		return time.Now()
+	}
+	c, _, turn := h.connect()
+	c.listen("played-1", turn.Position)
+
+	late.Store(true)
+	repo.mu.Lock()
+	past := time.Now().Add(-time.Second)
+	repo.deadline = &past
+	repo.confirmErr = errors.New("connection reset")
+	repo.mu.Unlock()
+	transcriber.SetText("my last words")
+	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
+	c.expectState(StateProcessing)
+	var draft AnswerDraft
+	if msg := c.expect(TypeAnswerDraft, &draft); msg.ReplyTo != "a1" || draft.Transcript != "my last words" || draft.Take != 1 {
+		t.Fatalf("draft = %s %+v", msg.ReplyTo, draft)
+	}
+	c.expectError(string(apperror.CodeInternal))
+	c.expectState(StateListening)
+
+	c.send(TypeAnswerConfirm, "c1", AnswerConfirm{Position: 1, Take: 1})
+	c.expectState(StateProcessing)
+	var accepted AnswerAccepted
+	c.expect(TypeAnswerAccepted, &accepted)
+	if accepted.Transcript == nil || *accepted.Transcript != "my last words" || accepted.AnsweredCount != 1 {
+		t.Fatalf("accepted = %+v", accepted)
 	}
 }

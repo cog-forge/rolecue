@@ -71,3 +71,22 @@ func TestRetakesLeft(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewedNeedsTheSameQuestionAndRecording(t *testing.T) {
+	stored := AnswerDraft{Position: 2, Kind: TurnFollowUp, Question: "Why?", Take: 1}
+	if !stored.Reviewed(stored) {
+		t.Fatal("the draft itself is refused")
+	}
+	for name, change := range map[string]func(*AnswerDraft){
+		"position": func(d *AnswerDraft) { d.Position = 3 },
+		"take":     func(d *AnswerDraft) { d.Take = 2 },
+		"kind":     func(d *AnswerDraft) { d.Kind = TurnCore },
+		"question": func(d *AnswerDraft) { d.Question = "How?" },
+	} {
+		seen := stored
+		change(&seen)
+		if stored.Reviewed(seen) {
+			t.Errorf("a draft with another %s is accepted", name)
+		}
+	}
+}

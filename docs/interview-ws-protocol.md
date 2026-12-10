@@ -165,7 +165,8 @@ have no limit. The server alone decides, with its own clock.
 
 - **Time up never cuts an answer.** An answer recorded while the time runs out is still accepted and
   stored. A recording that ends after the deadline is stored at once, without review: `answer.accepted`
-  follows `state(processing)`. An open draft is stored as the answer by whatever ends the session for the
+  follows `state(processing)`. If storing it fails, `answer.draft` is sent before the `error`, and the room
+  confirms that draft. An open draft is stored as the answer by whatever ends the session for the
   time limit (the room confirms it when its countdown reaches zero; otherwise a connect,
   `POST /interviews/{id}/complete` or the background job below). At the next turn boundary (after `answer.accepted`, and on every connect or reconnect) the
   server checks the deadline; once reached it asks no follow-up (no LLM call) and no further question.

@@ -37,7 +37,7 @@ type Sessions interface {
 	// SaveDraft keeps a transcribed recording of the open question for review; ConfirmDraft stores the
 	// reviewed draft as the answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
-	ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position, take int32) (domain.Session, error)
+	ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	// FollowUp decides after a new answer whether a follow-up is asked next; the Delivery has no
 	// Question when none is. AppendFollowUp stores the answer to a follow-up this engine asked.
@@ -673,7 +673,12 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	c.setState(StateProcessing, id)
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
-	return c.confirmDraft(work, id, *c.draft)
+	draft := *c.draft
+	session, err := c.engine.sessions.ConfirmDraft(work, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
+	if err != nil {
+		return c.answerFailed(work, id, err)
+	}
+	return c.answerStored(work, id, draft.Position, session, draft.Transcript)
 }
 
 // processAnswer takes one answer: a typed one is stored and the session moves on; a spoken one is
@@ -733,22 +738,20 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 		return c.answerFailed(ctx, id, err)
 	}
 	c.stream.accept(id)
-	if c.timeRanOut(ctx) {
-		return c.confirmDraft(ctx, id, draft)
-	}
 	c.draft = &draft
+	if c.timeRanOut(ctx) {
+		session, err := c.engine.sessions.ConfirmDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
+		if err != nil {
+			// The recording is applied, so a resend of it is only acknowledged: the room needs the
+			// draft to confirm it.
+			c.sendDraft(id)
+			return c.answerFailed(ctx, id, err)
+		}
+		return c.answerStored(ctx, id, draft.Position, session, draft.Transcript)
+	}
 	c.sendDraft(id)
 	c.setState(StateListening, "")
 	return false
-}
-
-// confirmDraft stores a draft as the answer and moves on. The caller holds the turn lock.
-func (c *conn) confirmDraft(ctx context.Context, id string, draft domain.AnswerDraft) bool {
-	session, err := c.engine.sessions.ConfirmDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, draft.Position, draft.Take)
-	if err != nil {
-		return c.answerFailed(ctx, id, err)
-	}
-	return c.answerStored(ctx, id, draft.Position, session, draft.Transcript)
 }
 
 // answerStored acknowledges a stored answer and moves past it.

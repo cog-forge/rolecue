@@ -37,6 +37,8 @@ type memoryRepository struct {
 	firstAsked *time.Time
 	// draft is the unconfirmed spoken answer.
 	draft *domain.AnswerDraft
+	// confirmErr fails the next ConfirmDraft once, as a storage hiccup does.
+	confirmErr error
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -124,16 +126,20 @@ func (r *memoryRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question
 	return draft, nil
 }
 
-func (r *memoryRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, position, take int32) (domain.Session, error) {
+func (r *memoryRepository) ConfirmDraft(_ context.Context, _, _ uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if err := r.confirmErr; err != nil {
+		r.confirmErr = nil
+		return domain.Session{}, err
+	}
 	if r.completed {
 		return domain.Session{}, domain.ErrInterviewCompleted
 	}
-	if position <= int32(len(r.turns)) {
+	if reviewed.Position <= int32(len(r.turns)) {
 		return r.session(), nil
 	}
-	if r.draft == nil || r.draft.Position != position || r.draft.Take != take {
+	if r.draft == nil || !r.draft.Reviewed(reviewed) {
 		return domain.Session{}, domain.ErrDraftOutOfDate
 	}
 	r.commitDraft()

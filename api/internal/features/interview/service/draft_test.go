@@ -14,7 +14,7 @@ var draftQuestion = domain.AskedQuestion{Position: 1, QuestionNumber: 1, Kind: d
 func TestSaveDraftNormalisesAndReportsRetakesLeft(t *testing.T) {
 	repo := &fakeRepository{}
 	svc := newTestService(t, repo, Settings{RetakeLimit: 2})
-	draft, err := svc.SaveDraft(context.Background(), candidateID, candidateRole, sessionID, draftQuestion, domain.Take{Text: "  hi​  "})
+	draft, err := svc.SaveDraft(context.Background(), candidateID, candidateRole, sessionID, draftQuestion, domain.Take{Text: "  hi\u200b  "})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestSaveDraftNormalisesAndReportsRetakesLeft(t *testing.T) {
 	assertCode(t, err, apperror.CodeValidation)
 	_, err = svc.SaveDraft(context.Background(), candidateID, "recruiter", sessionID, draftQuestion, domain.Take{Text: "hi"})
 	assertCode(t, err, apperror.CodeForbidden)
-	_, err = svc.ConfirmDraft(context.Background(), candidateID, "recruiter", sessionID, 1, 1)
+	_, err = svc.ConfirmDraft(context.Background(), candidateID, "recruiter", sessionID, domain.AnswerDraft{Position: 1, Take: 1})
 	assertCode(t, err, apperror.CodeForbidden)
 }
 
@@ -36,7 +36,7 @@ func TestConfirmDraftEndsATimedOutSession(t *testing.T) {
 	repo := &fakeRepository{confirmSession: session, completeSession: session, completeEnded: true}
 	svc := newTestService(t, repo, Settings{})
 	clockAt(svc, deadline.Add(time.Second))
-	if _, err := svc.ConfirmDraft(context.Background(), candidateID, candidateRole, sessionID, 1, 2); err != nil {
+	if _, err := svc.ConfirmDraft(context.Background(), candidateID, candidateRole, sessionID, domain.AnswerDraft{Position: 1, Take: 2}); err != nil {
 		t.Fatal(err)
 	}
 	if repo.confirmed != [2]int32{1, 2} {
