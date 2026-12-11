@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	roadmapdomain "github.com/cog-forge/rolecue/api/internal/features/roadmap/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
@@ -863,18 +864,20 @@ func recruitmentQuestions(ctx context.Context, q *Queries, jdID uuid.UUID, activ
 	if len(rows) == 0 {
 		return nil, domain.ErrQuestionBankNotReady
 	}
-	covered := make(map[uuid.UUID]bool, len(active))
+	bank := make([]domain.SamplingQuestion, 0, len(rows))
 	ids := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
+		bank = append(bank, domain.SamplingQuestion{ID: row.ID, Metrics: row.MetricIds})
 		ids = append(ids, row.ID)
-		for _, m := range row.MetricIds {
-			covered[m] = true
-		}
 	}
-	for _, metricID := range active {
-		if !covered[metricID] {
-			return nil, domain.ErrQuestionCoverageInsufficient
-		}
+	// The same verdict the submission and Admin review use, so a posting that passed them can be started.
+	// In particular a bank without any rubric passes.
+	coverage, err := evaluationdomain.CheckCoverage(bank, active, len(bank))
+	if err != nil {
+		return nil, internal(err)
+	}
+	if !coverage.Passes {
+		return nil, domain.ErrQuestionCoverageInsufficient
 	}
 	return ids, nil
 }
