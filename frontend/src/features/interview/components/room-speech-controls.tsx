@@ -10,7 +10,7 @@ import type {
 } from "../session/interview-session";
 import { RoomControlButton } from "./room-control-button";
 
-/** Hear the open question again, or silence the interviewer. */
+/** Hear the open question again, or silence the interviewer (a nudge included). */
 export function RoomSpeechControls({
   view,
   session,
@@ -21,7 +21,10 @@ export function RoomSpeechControls({
   const t = useTranslations("candidate.interviewRoom.speech");
   const playback = useInterviewerPlaybackStatus();
   const speaking =
-    playback === "loading" || playback === "playing" || view.repeat !== "idle";
+    playback === "loading" ||
+    playback === "playing" ||
+    view.repeat !== "idle" ||
+    view.nudge === "playing";
   const openQuestion =
     view.turn !== null &&
     view.turn.kind !== "greeting" &&

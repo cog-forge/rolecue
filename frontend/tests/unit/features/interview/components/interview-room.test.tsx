@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { AvatarPerformance } from "@/components/avatar-viewer/avatar-director";
 import { InterviewRoom } from "@/features/interview/components/interview-room";
 import type { AppLocale } from "@/lib/i18n/config";
@@ -779,9 +779,11 @@ function installAnswerRecorder() {
     }
     pause() {
       this.state = "paused";
+      calls.push("pause");
     }
     resume() {
       this.state = "recording";
+      calls.push("resume");
     }
     stop() {
       this.state = "inactive";
@@ -1022,4 +1024,344 @@ it("records nothing behind the skip dialog", async () => {
   );
   await screen.findByRole("button", { name: "Mute microphone", hidden: true });
   expect(calls).toEqual([]);
+});
+
+/** An analyser whose input level the test sets: silence until `speak()`. */
+function installVoice() {
+  let amplitude = 0;
+  class Context extends EventTarget {
+    state = "running";
+    createMediaStreamSource() {
+      return { connect: vi.fn(), disconnect: vi.fn() };
+    }
+    createAnalyser() {
+      return {
+        fftSize: 1024,
+        disconnect: vi.fn(),
+        getFloatTimeDomainData: (samples: Float32Array) =>
+          samples.fill(amplitude),
+      };
+    }
+    resume = () => Promise.resolve();
+    close = () => Promise.resolve();
+  }
+  vi.stubGlobal("AudioContext", Context);
+  return {
+    speak: () => (amplitude = 0.2),
+    hush: () => (amplitude = 0),
+  };
+}
+
+// Fake minutes run the 50 ms input meter thousands of times: slow on a busy machine.
+describe("thinking time and silence", { timeout: 20_000 }, () => {
+  const line = "Take your time. Start whenever you're ready.";
+  beforeEach(() => {
+    vi.useFakeTimers({
+      shouldAdvanceTime: true,
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "Date",
+        "performance",
+      ],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const click = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  const countdown = () => screen.getByRole("timer").textContent;
+  const noPause = () =>
+    expect(
+      screen.queryByRole("button", { name: "Pause timer" }),
+    ).not.toBeInTheDocument();
+
+  /** Question 1 is open and its answer is recording. */
+  async function recording(sync: Parameters<typeof syncData>[0] = {}) {
+    installMediaFakes();
+    const voice = installVoice();
+    const calls = installAnswerRecorder();
+    mount();
+    const socket = await connected();
+    click("Enable microphone");
+    await screen.findByRole("button", { name: "Mute microphone" });
+    await listening(socket, sync);
+    await waitFor(() => expect(calls).toEqual(["start"]));
+    return { socket, voice, calls };
+  }
+  const timeLimit = (ms: number) => ({
+    server_time: new Date().toISOString(),
+    deadline: new Date(Date.now() + ms).toISOString(),
+    time_limit_seconds: 60,
+  });
+  function answerNudge(socket: FakeSocket, attempt: number, text = line) {
+    const asked = sent(socket, "nudge").at(-1);
+    serve(
+      socket,
+      "interviewer.nudge",
+      { ...textTurn(1, { text }), attempt },
+      String(asked?.id),
+    );
+  }
+
+  it("holds the countdown while paused, as long as the Candidate wants", async () => {
+    const { socket } = await recording();
+    await wait(10_000);
+    click("Pause timer");
+    const held = countdown();
+    expect(held).toMatch(/2:50/);
+    // Longer than the answer itself may be, with the server answering the client's pings.
+    for (let elapsed = 0; elapsed < 240_000; elapsed += 30_000) {
+      await wait(30_000);
+      serve(socket, "pong", {});
+    }
+    expect(countdown()).toBe(held);
+    expect(screen.getByText("Timer paused. Take your time.")).toBeVisible();
+    click("I'm ready");
+    await wait(5_000);
+    expect(countdown()).toMatch(/2:45/);
+    // Done also works from a pause.
+    click("Pause timer");
+    click("Done answering");
+    await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(1));
+  });
+
+  it("stays paused after the question is repeated", async () => {
+    const { calls } = await recording();
+    click("Pause timer");
+    click("Repeat question");
+    click("Stop");
+    await wait(1_000);
+    expect(calls).toEqual(["start", "pause"]);
+    expect(screen.getByRole("button", { name: "I'm ready" })).toBeVisible();
+  });
+
+  it("holds the recording while the microphone is off", async () => {
+    const { socket, calls } = await recording();
+    click("Mute microphone");
+    await waitFor(() => expect(calls).toEqual(["start", "pause"]));
+    expect(
+      screen.getByText("Your microphone is off. The timer is paused."),
+    ).toBeVisible();
+    await wait(60_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+    click("Unmute microphone");
+    await waitFor(() => expect(calls).toEqual(["start", "pause", "resume"]));
+  });
+
+  it("ends a pause when the interview time is up", async () => {
+    const { calls } = await recording(timeLimit(5_000));
+    click("Pause timer");
+    await wait(6_000);
+    await waitFor(() => expect(calls).toEqual(["start", "pause", "resume"]));
+    noPause();
+  });
+
+  it("says a line after 15 silent seconds and hints at the microphone with the third", async () => {
+    const { socket, calls } = await recording();
+    await wait(14_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+    await wait(1_500);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+    answerNudge(socket, 1);
+    expect(screen.getByText(line)).toBeVisible();
+    // The question stays; a line without speech never held the recording.
+    expect(screen.getByText("Question 1?")).toBeVisible();
+    expect(calls).toEqual(["start"]);
+
+    await wait(15_500);
+    answerNudge(socket, 2, "Second line.");
+    await wait(15_500);
+    answerNudge(socket, 3, "Third line.");
+    expect(
+      screen.getByText(/Check that the right microphone is selected/),
+    ).toBeVisible();
+    await wait(60_000);
+    expect(sent(socket, "nudge")).toHaveLength(3);
+  });
+
+  it.each([
+    ["the timer is paused", () => click("Pause timer")],
+    ["the microphone is off", () => click("Mute microphone")],
+    ["the Candidate is typing", () => click("Type instead")],
+  ])("sends no nudge while %s", async (_, act_) => {
+    const { socket } = await recording();
+    act_();
+    await wait(60_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+  });
+
+  it("sends no nudge after the interview time is up", async () => {
+    const { socket } = await recording(timeLimit(5_000));
+    await wait(60_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+  });
+
+  it("sends no nudge once the Candidate has spoken, and drops the caption", async () => {
+    const { socket, voice } = await recording();
+    await wait(15_500);
+    answerNudge(socket, 1);
+    voice.speak();
+    await wait(2_000);
+    voice.hush();
+    await wait(60_000);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+  });
+
+  it("drops a nudge still on its way when the Candidate starts speaking", async () => {
+    const { socket, voice } = await recording();
+    await wait(15_500);
+    voice.speak();
+    await wait(600);
+    answerNudge(socket, 1);
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+  });
+
+  it("stays paused after the skip dialog is closed", async () => {
+    const { calls } = await recording();
+    click("Pause timer");
+    click("I don't know");
+    await screen.findByRole("dialog", { name: "Skip this question?" });
+    click("Keep answering");
+    await wait(1_000);
+    expect(calls).toEqual(["start", "pause"]);
+    expect(screen.getByRole("button", { name: "I'm ready" })).toBeVisible();
+  });
+
+  it("sends no nudge while the skip dialog is open", async () => {
+    const { socket } = await recording();
+    click("I don't know");
+    await screen.findByRole("dialog", { name: "Skip this question?" });
+    await wait(40_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+  });
+
+  /** The browser's audio element, answering `play` as given. */
+  function stubAudio(play: () => Promise<void>) {
+    const spy = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockImplementation(play);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => "blob:speech"),
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    return spy;
+  }
+  const spokenTurn = (text: string) =>
+    textTurn(1, {
+      text,
+      audio_status: "ready",
+      audio: { mime_type: "audio/mpeg", data: "SUQz" },
+    });
+  const refused = () =>
+    Promise.reject(new DOMException("Blocked", "NotAllowedError"));
+  /** A nudge with speech. */
+  function answerSpokenNudge(socket: FakeSocket, play: () => Promise<void>) {
+    const spy = stubAudio(play);
+    const asked = sent(socket, "nudge").at(-1);
+    serve(
+      socket,
+      "interviewer.nudge",
+      { ...spokenTurn(line), attempt: 1 },
+      String(asked?.id),
+    );
+    return spy;
+  }
+
+  it("keeps recording when the browser refuses to play a repeat, and can ask again", async () => {
+    const { socket, calls } = await recording();
+    const repeat = () => {
+      click("Repeat question");
+      serve(
+        socket,
+        "interviewer.repeat",
+        spokenTurn("Once more. Question 1?"),
+        String(sent(socket, "repeat").at(-1)?.id),
+      );
+    };
+    const play = stubAudio(refused);
+    repeat();
+    await wait(100);
+    expect(calls.at(-1)).not.toBe("pause");
+    // Asking again is a tap, so the browser plays it, and the recording is held while it is heard.
+    play.mockImplementation(() => Promise.resolve());
+    repeat();
+    expect(sent(socket, "repeat")).toHaveLength(2);
+    await wait(100);
+    expect(calls.at(-1)).toBe("pause");
+  });
+
+  it("keeps recording when the browser refuses to play the nudge", async () => {
+    const { socket, calls } = await recording();
+    await wait(15_500);
+    answerSpokenNudge(socket, refused);
+    await wait(100);
+    expect(calls.at(-1)).not.toBe("pause");
+    expect(screen.getByText(line)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Play question" }),
+    ).not.toBeInTheDocument();
+    const before = countdown();
+    await wait(2_000);
+    expect(countdown()).not.toBe(before);
+  });
+
+  it.each([
+    ["the Candidate paused", () => click("Pause timer")],
+    ["the microphone was muted", () => click("Mute microphone")],
+    ["the Candidate started typing", () => click("Type instead")],
+    ["the interview time ran out", () => wait(5_000)],
+  ])("drops a nudge that arrives after %s", async (name, act_) => {
+    const { socket } = await recording(
+      name === "the interview time ran out" ? timeLimit(18_000) : {},
+    );
+    await wait(15_500);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+    await act_();
+    const play = answerSpokenNudge(socket, () => Promise.resolve());
+    expect(play).not.toHaveBeenCalled();
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+  });
+
+  it("stops a nudge still playing when the interview time runs out", async () => {
+    const { socket } = await recording(timeLimit(18_000));
+    await wait(15_500);
+    answerSpokenNudge(socket, () => Promise.resolve());
+    expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
+    await wait(3_000);
+    expect(
+      screen.queryByRole("button", { name: "Stop" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("starts the 15 seconds again after a 100 ms sound", async () => {
+    const { socket, voice } = await recording();
+    await wait(10_000);
+    voice.speak();
+    await wait(100);
+    voice.hush();
+    await wait(14_000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+    await wait(1_500);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+  });
+
+  it("does not take a 700 ms hesitation for an answer", async () => {
+    const { socket, voice } = await recording();
+    voice.speak();
+    await wait(700);
+    voice.hush();
+    await wait(16_000);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+  });
 });

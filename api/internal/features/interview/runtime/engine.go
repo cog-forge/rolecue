@@ -153,7 +153,7 @@ func (e *Engine) Serve(ctx context.Context, ws *websocket.Conn, p Participant) {
 	defer cancel()
 
 	c := &conn{
-		engine: e, ws: ws, p: p, lease: l, stream: l.stream,
+		engine: e, ws: ws, p: p, lease: l, stream: l.stream, workers: &workers, later: make(chan func()),
 		log:     slog.With("interview_id", p.SessionID.String()),
 		revoked: make(chan struct{}),
 		limiter: newTokenBucket(e.messageRate, e.messageBurst, e.now),
@@ -213,6 +213,18 @@ type conn struct {
 	revokedOnce sync.Once
 	limiter     *tokenBucket
 	throttled   int
+
+	// later takes work finished off the run goroutine back to it; workers waits for what is still running.
+	later   chan func()
+	workers *sync.WaitGroup
+	// repeating is the repeat whose speech is being synthesized, nil without one.
+	repeating *pendingRepeat
+}
+
+// pendingRepeat is one repeat waiting for its speech; replyTo is the newest command it answers.
+type pendingRepeat struct {
+	position int32
+	replyTo  string
 }
 
 func (c *conn) read(ctx context.Context, out chan<- inbound) {
@@ -316,6 +328,8 @@ func (c *conn) run(ctx context.Context, incoming <-chan inbound) {
 		case <-c.revoked:
 			c.close(CloseSessionInvalid, "the login is no longer valid")
 			return
+		case finish := <-c.later:
+			finish()
 		case in := <-incoming:
 			if in.err == nil && !c.limiter.allow() {
 				if c.throttle() {
@@ -449,22 +463,103 @@ func (c *conn) ready(ctx context.Context, id string) bool {
 
 // repeat says the open question again behind a short fixed lead-in. It changes no state and stores
 // nothing, so it never counts as an answer or as activity, and it stays possible after the time limit while
-// the question is open.
+// the question is open. The speech is synthesized off the run goroutine, one at a time: a repeat asked again
+// meanwhile is answered by that same synthesis.
 func (c *conn) repeat(ctx context.Context, id string, asked Repeat) {
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
-	if c.current == nil || c.current.Kind == domain.TurnGreeting || asked.Position != c.current.Position ||
-		(c.state != StateInterviewerSpeaking && c.state != StateListening) {
+	if !c.repeatable(asked.Position) {
 		c.sendError(id, CodeInvalidState, "there is no open question to repeat at that position", false, false)
 		return
 	}
 	c.stream.accept(id)
+	if waiting := c.repeating; waiting != nil && waiting.position == asked.Position {
+		waiting.replyTo = id
+		return
+	}
+	pending := &pendingRepeat{position: asked.Position, replyTo: id}
+	c.repeating = pending
 	lead := domain.RepeatLead(c.stream.repeats)
 	c.stream.repeats++
-	turn := c.performTurn(ctx, domain.Delivery{
+	say := c.turnSpeech(domain.Delivery{
 		Question: c.current, QuestionCount: c.questionCount, ProviderVoiceID: c.voice, Deadline: c.deadline,
 	}, lead, domain.ReactionNeutral)
-	c.send(TypeInterviewerRepeat, id, turn)
+	c.offRun(ctx, func() func() {
+		turn := say(ctx)
+		return func() {
+			if c.repeating == pending {
+				c.repeating = nil
+			}
+			// Dropped when the question moved on: the messages that moved it told the client.
+			if c.repeatable(pending.position) {
+				c.send(TypeInterviewerRepeat, pending.replyTo, turn)
+			}
+		}
+	})
+}
+
+// repeatable reports whether the question at the position is open to be said again.
+func (c *conn) repeatable(position int32) bool {
+	return c.current != nil && c.current.Kind != domain.TurnGreeting && c.current.Position == position &&
+		(c.state == StateInterviewerSpeaking || c.state == StateListening)
+}
+
+// offRun does work off the run goroutine, then runs what it returns on it. Work must not touch c.
+func (c *conn) offRun(ctx context.Context, work func() func()) {
+	c.workers.Add(1)
+	go func() {
+		defer c.workers.Done()
+		done := work()
+		select {
+		case c.later <- done:
+		case <-ctx.Done():
+		}
+	}()
+}
+
+// nudge speaks a short line because the Candidate has not started answering. Like repeat it changes no state
+// and stores nothing. The browser times the silence; the server only limits how often it speaks. The speech
+// is synthesized off the run goroutine, so an answer sent meanwhile is not kept waiting.
+func (c *conn) nudge(ctx context.Context, id string, asked Nudge) {
+	c.stream.turn.Lock()
+	defer c.stream.turn.Unlock()
+	if !c.nudgeDue(asked.Position) || c.stream.nudges[asked.Position] >= domain.MaxNudges {
+		c.sendError(id, CodeInvalidState, "no nudge is due at that position", false, false)
+		return
+	}
+	c.stream.accept(id)
+	attempt := c.stream.nudges[asked.Position] + 1
+	c.stream.nudges[asked.Position] = attempt
+	line := *c.current
+	line.Text = domain.NudgeLine(attempt, c.stream.nudgeTurns[attempt-1])
+	c.stream.nudgeTurns[attempt-1]++
+	turn := newTurn(domain.Delivery{Question: &line, QuestionCount: c.questionCount, Deadline: c.deadline}, line.Text)
+	voice, engine, log := c.voice, c.engine, c.log
+	c.offRun(ctx, func() func() {
+		// A reassurance is performed the same way every time, not by the question's cue rules.
+		if voice != "" && engine.speak(ctx, log, voice, &turn) {
+			turn.Cues = []Cue{
+				{Kind: string(domain.CueEmotion), Name: domain.EmotionFriendly},
+				{Kind: string(domain.CueGesture), Name: domain.GestureListen},
+			}
+		}
+		nudge := InterviewerNudge{InterviewerTurn: turn, Attempt: attempt}
+		return func() { c.sendNudge(id, nudge) }
+	})
+}
+
+// nudgeDue reports whether the question at the position is open and still without a spoken answer.
+func (c *conn) nudgeDue(position int32) bool {
+	return c.current != nil && c.current.Kind != domain.TurnGreeting && c.current.Position == position &&
+		c.state == StateListening && c.draft == nil
+}
+
+// sendNudge delivers the synthesized line unless the answer moved on meanwhile; the client learnt that from
+// the messages that moved it, so nothing is said about the dropped line.
+func (c *conn) sendNudge(replyTo string, nudge InterviewerNudge) {
+	if c.nudgeDue(nudge.Position) {
+		c.send(TypeInterviewerNudge, replyTo, nudge)
+	}
 }
 
 // apply takes the session's position from a delivery.
@@ -495,7 +590,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat, TypeNudge:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -519,6 +614,13 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 			return c.protocolError(msg.ID, "ready carries no data")
 		}
 		return c.ready(ctx, msg.ID)
+	case TypeNudge:
+		var asked Nudge
+		if decodeStrict(msg.Data, &asked) != nil {
+			return c.protocolError(msg.ID, "invalid nudge data")
+		}
+		c.nudge(ctx, msg.ID, asked)
+		return false
 	case TypeRepeat:
 		var asked Repeat
 		if decodeStrict(msg.Data, &asked) != nil {
@@ -995,25 +1097,48 @@ func (c *conn) fatal(err error, replyTo string) bool {
 // speech. A non-empty reaction is spoken before the question as part of the same turn: the turn's text,
 // speech and cues cover both, while d.Question keeps the question alone.
 func (c *conn) performTurn(ctx context.Context, d domain.Delivery, reaction string, state domain.ReactionState) InterviewerTurn {
-	q := d.Question
+	return c.turnSpeech(d, reaction, state)(ctx)
+}
+
+// turnSpeech takes what a turn needs from the connection and returns what speaks it. That reads nothing of
+// the connection, so it may run off the run goroutine.
+func (c *conn) turnSpeech(d domain.Delivery, reaction string, state domain.ReactionState) func(context.Context) InterviewerTurn {
+	q := *d.Question
 	text := q.Text
 	var lead *reactionLead
 	if reaction != "" {
 		text = reaction + " " + q.Text
 		lead = &reactionLead{Words: len(strings.Fields(reaction)), State: state}
 	}
-	turn := InterviewerTurn{
+	turn := newTurn(d, text)
+	voice, greeted, engine, log := d.ProviderVoiceID, c.stream.greeted, c.engine, c.log
+	return func(ctx context.Context) InterviewerTurn {
+		if voice == "" || !engine.speak(ctx, log, voice, &turn) {
+			return turn
+		}
+		// Cues only accompany spoken audio: a text-only turn is shown idle and neutral (KAN-250).
+		turn.Cues = planCues(q, turn.Words, greeted, lead)
+		return turn
+	}
+}
+
+// newTurn is the delivery's question saying text, before any speech.
+func newTurn(d domain.Delivery, text string) InterviewerTurn {
+	q := d.Question
+	return InterviewerTurn{
 		Position: q.Position, QuestionNumber: q.QuestionNumber, Kind: string(q.Kind), QuestionCount: d.QuestionCount, Text: text,
 		AudioStatus: AudioNoVoice, Visemes: []Viseme{}, BlendShapes: []BlendShapeFrame{}, Words: []WordTiming{}, Cues: []Cue{},
 		Deadline: formatDeadline(d.Deadline),
 	}
-	if d.ProviderVoiceID == "" {
-		return turn
-	}
-	result, ok := c.engine.synthesize(ctx, c.log, d.ProviderVoiceID, text)
+}
+
+// speak adds the speech of the turn's text. It reports false, leaving a text-only turn, when that fails. It
+// touches no connection state, so it may run off the run goroutine.
+func (e *Engine) speak(ctx context.Context, log *slog.Logger, voice string, turn *InterviewerTurn) bool {
+	result, ok := e.synthesize(ctx, log, voice, turn.Text)
 	if !ok {
 		turn.AudioStatus = AudioUnavailable
-		return turn
+		return false
 	}
 	turn.AudioStatus = AudioReady
 	turn.Audio = &TurnAudio{MimeType: result.MimeType, Data: result.Audio}
@@ -1026,9 +1151,7 @@ func (c *conn) performTurn(ctx context.Context, d domain.Delivery, reaction stri
 	for _, w := range result.Words {
 		turn.Words = append(turn.Words, WordTiming{OffsetMs: w.OffsetMs, DurationMs: w.DurationMs, Text: w.Text})
 	}
-	// Cues only accompany spoken audio: a text-only turn is shown idle and neutral (KAN-250).
-	turn.Cues = planCues(*q, turn.Words, c.stream.greeted, lead)
-	return turn
+	return true
 }
 
 // roundWeights keeps three decimals of each blend-shape weight. The avatar cannot show finer steps, and a

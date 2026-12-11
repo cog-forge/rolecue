@@ -1122,3 +1122,143 @@ describe("skipping a question", () => {
     expect(t.session.skipQuestion()).toBe(false);
   });
 });
+
+describe("silence nudge", () => {
+  const audible = {
+    audio_status: "ready" as const,
+    audio: { mime_type: "audio/wav", data: "AAAA" },
+  };
+  const line = "Take your time. Start whenever you're ready.";
+  const nudgeTurn = (extra: Record<string, unknown> = {}) => ({
+    ...textTurn(1, { ...audible, text: line }),
+    attempt: 1,
+    ...extra,
+  });
+  const nudges = () => sentOf(t.transport.sent, "nudge");
+  /** The id of the nudge that is out. */
+  const nudgeId = () => String((nudges().at(-1) as { id: string }).id);
+  const answerNudge = (extra?: Record<string, unknown>) =>
+    t.transport.emit("interviewer.nudge", nudgeTurn(extra), nudgeId());
+
+  it("asks once while listening", () => {
+    expect(t.session.nudge()).toBe(false);
+    t.toListening(1);
+    expect(t.session.nudge()).toBe(true);
+    expect(nudges()).toEqual([
+      { id: nudgeId(), type: "nudge", data: { position: 1 } },
+    ]);
+    expect(t.view().nudge).toBe("requested");
+    expect(t.session.nudge()).toBe(false);
+  });
+
+  it("is not asked over a draft, a repeat or an answer on its way", () => {
+    t.toListening(1);
+    t.session.repeatQuestion();
+    expect(t.session.nudge()).toBe(false);
+    t.session.stopSpeaking();
+    t.session.submitText("mine");
+    expect(t.session.nudge()).toBe(false);
+  });
+
+  it("is not asked once there is a draft", () => {
+    t.toListening(1);
+    t.transport.emit("answer.draft", {
+      position: 1,
+      transcript: "so far",
+      take: 1,
+      retakes_left: 2,
+      duration_ms: 900,
+    });
+    expect(t.session.nudge()).toBe(false);
+  });
+
+  it("plays the line without touching the question, transcript or turn report", () => {
+    t.toListening(1);
+    t.session.nudge();
+    const reported = sentOf(t.transport.sent, "turn.played").length;
+    answerNudge();
+    expect(t.view().nudge).toBe("playing");
+    expect(t.view().nudgeLine).toEqual({
+      position: 1,
+      attempt: 1,
+      text: line,
+    });
+    expect(t.playback.play).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: line }),
+      expect.any(Function),
+    );
+    expect(t.view().turn?.text).toBe("Question 1?");
+    expect(t.view().transcript).toHaveLength(1);
+    t.done.at(-1)?.();
+    expect(t.view().nudge).toBe("idle");
+    expect(sentOf(t.transport.sent, "turn.played")).toHaveLength(reported);
+  });
+
+  it("only shows a line that has no speech", () => {
+    t.toListening(1);
+    t.session.nudge();
+    const played = t.playback.play.mock.calls.length;
+    answerNudge({ audio_status: "unavailable", audio: null });
+    expect(t.view().nudge).toBe("idle");
+    expect(t.view().nudgeLine?.text).toBe(line);
+    expect(t.playback.play).toHaveBeenCalledTimes(played);
+  });
+
+  it("drops a nudge cancelled before it arrives", () => {
+    t.toListening(1);
+    t.session.nudge();
+    const id = nudgeId();
+    t.session.cancelNudge();
+    const played = t.playback.play.mock.calls.length;
+    t.transport.emit("interviewer.nudge", nudgeTurn(), id);
+    expect(t.view().nudge).toBe("idle");
+    expect(t.view().nudgeLine).toBeNull();
+    expect(t.playback.play).toHaveBeenCalledTimes(played);
+  });
+
+  it.each([
+    ["answering", () => t.session.submitText("mine")],
+    ["repeating", () => t.session.repeatQuestion()],
+    ["Stop", () => t.session.stopSpeaking()],
+    ["a dropped socket", () => t.transport.status("reconnecting")],
+    ["a new turn", () => t.transport.emit("interviewer.turn", textTurn(2))],
+  ])("is silenced by %s", (_, act) => {
+    t.toListening(1);
+    t.session.nudge();
+    answerNudge();
+    t.playback.stop.mockClear();
+    t.playback.play.mockClear();
+    act();
+    expect(t.view().nudge).toBe("idle");
+    // Stopped outright, or replaced by the next line.
+    expect(
+      t.playback.stop.mock.calls.length + t.playback.play.mock.calls.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("stays quiet after a refusal, without an error for the Candidate", () => {
+    t.toListening(1);
+    t.session.nudge();
+    t.transport.emit(
+      "error",
+      {
+        code: "INVALID_STATE",
+        message: "no",
+        retryable: false,
+        fatal: false,
+      },
+      nudgeId(),
+    );
+    expect(t.view().nudge).toBe("idle");
+    expect(t.view().issue).toBeNull();
+    expect(t.session.nudge()).toBe(false);
+  });
+
+  it("stops after the third", () => {
+    t.toListening(1);
+    t.session.nudge();
+    answerNudge({ attempt: 3 });
+    t.done.at(-1)?.();
+    expect(t.session.nudge()).toBe(false);
+  });
+});

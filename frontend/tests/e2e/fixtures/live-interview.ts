@@ -31,6 +31,8 @@ export function silentWav(seconds = 0.4, rate = 8000) {
   return buffer.toString("base64");
 }
 
+export const nudgeLine = "Take your time. Start whenever you're ready.";
+
 export async function mockLiveServer(
   page: Page,
   {
@@ -214,6 +216,25 @@ export async function mockLiveServer(
         return;
       }
       if (state !== "listening" || position !== server.position) return;
+      if (frame.type === "nudge")
+        send(
+          "interviewer.nudge",
+          {
+            position: server.position,
+            question_number: turns[server.position - 1].questionNumber,
+            kind: turns[server.position - 1].kind,
+            question_count: questions.length,
+            text: nudgeLine,
+            audio: { mime_type: "audio/wav", data: silentWav() },
+            audio_status: "ready",
+            visemes: [],
+            blend_shapes: [],
+            words: [],
+            cues: [],
+            attempt: 1,
+          },
+          frame.id,
+        );
       if (frame.type === "answer.text")
         answered(String(frame.id), String(frame.data.text));
       if (frame.type === "answer.audio" && frame.data.final === true)

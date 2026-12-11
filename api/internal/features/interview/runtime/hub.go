@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/google/uuid"
 )
 
@@ -46,6 +47,10 @@ type sessionStream struct {
 	lastReaction string
 	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
 	repeats int
+	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
+	nudges map[int32]int
+	// nudgeTurns counts the nudges said per attempt, under turn: it picks the next line of that group.
+	nudgeTurns [domain.MaxNudges]int
 
 	// The fields below are guarded by Hub.mu.
 	current    *lease
@@ -114,7 +119,7 @@ func (h *Hub) attach(sessionID uuid.UUID) (*lease, error) {
 	}
 	stream, ok := h.streams[sessionID]
 	if !ok {
-		stream = &sessionStream{id: uuid.NewString(), seen: make(map[string]struct{})}
+		stream = &sessionStream{id: uuid.NewString(), seen: make(map[string]struct{}), nudges: make(map[int32]int)}
 		h.streams[sessionID] = stream
 	}
 	if stream.current != nil {

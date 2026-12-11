@@ -75,6 +75,18 @@ export function createScriptedTransport({
       }),
     );
   }
+  function nudge(id: string) {
+    later(() =>
+      emit({
+        type: "interviewer.nudge",
+        reply_to: id,
+        data: {
+          ...turnData("Take your time. Start whenever you're ready."),
+          attempt: 1,
+        },
+      }),
+    );
+  }
   function turn() {
     emit({
       type: "interviewer.turn",
@@ -176,6 +188,7 @@ export function createScriptedTransport({
       else if (message.type === "answer.skip" && state === "listening")
         answer(message.id, "(Scripted preview: question skipped.)");
       else if (message.type === "repeat") repeat(message.id);
+      else if (message.type === "nudge") nudge(message.id);
       return true;
     },
     subscribe(listener) {

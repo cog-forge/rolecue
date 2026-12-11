@@ -580,7 +580,12 @@
       "resend": "Send again",
       "timeLimit": "Time's up. Your recording was sent.",
       "recorderUnsupported": "This browser can't record audio. Type your answer instead.",
-      "recorderFailed": "Recording stopped unexpectedly. Try again, or type your answer."
+      "recorderFailed": "Recording stopped unexpectedly. Try again, or type your answer.",
+      "pause": "Pause timer",
+      "resume": "I'm ready",
+      "paused": "Timer paused. Take your time.",
+      "micOff": "Your microphone is off. The timer is paused.",
+      "micHint": "Check that the right microphone is selected in Audio settings and not muted, or type your answer."
     },
     "draft": {
       "title": "What we heard",

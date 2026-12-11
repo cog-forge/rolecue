@@ -9,9 +9,24 @@ describe("energy voice activity", () => {
     expect(detector.sample(signal(0), 0)).toEqual({
       activity: "silent",
       level: 0,
+      sound: false,
     });
     expect(detector.sample(signal(10), 50).level).toBe(1);
     expect(detector.sample(signal(Number.NaN), 100).level).toBe(0);
+  });
+
+  it("reports each loud sample as sound, without attack or release", () => {
+    const detector = createVoiceActivityDetector({ attackMs: 100 });
+    expect(detector.sample(signal(0.1), 0)).toMatchObject({
+      activity: "silent",
+      sound: true,
+    });
+    detector.sample(signal(0.1), 100);
+    // Still "speaking" until the release has passed, but nothing is heard any more.
+    expect(detector.sample(signal(0), 150)).toMatchObject({
+      activity: "speaking",
+      sound: false,
+    });
   });
 
   it("ignores a short burst and requires sustained input", () => {

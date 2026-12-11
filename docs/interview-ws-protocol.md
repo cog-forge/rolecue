@@ -400,6 +400,14 @@ without the reaction that may have opened the turn (§4.2.1). It is not a new tu
 change, nothing is stored, and the lead-in is never part of the question or the evaluation. When
 `audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
 
+### `interviewer.nudge`
+A short line because the Candidate has not started answering, replying to a `nudge` command (`reply_to`).
+The data has the shape of `interviewer.turn` plus `attempt` (1 to 3). `position`, `question_number` and
+`kind` are the open question's; `text` is the line alone. The first attempt reassures, the second names the
+pause and repeat controls, the third asks the Candidate to check the microphone; lines rotate inside each
+group. It is not a turn: the state does not change, nothing is stored, and it is never part of the question,
+the transcript or the evaluation. When `audio_status` is not `ready` the client only shows the line.
+
 ### `answer.draft`
 `{ "position": 4, "transcript": "…", "take": 1, "duration_ms": 8200 }`
 
@@ -528,9 +536,20 @@ and changes nothing. Any data is a `PROTOCOL_ERROR`.
 ### `repeat`
 `{ "position": 4 }`, with an `id`. Asks for the open core question or follow-up to be said again. Accepted
 in `interviewer_speaking` and `listening`, without a limit; the server answers with `interviewer.repeat`.
+The speech is synthesized without holding up other commands: a repeat asked again while it is pending gets one
+reply, to the newest `id`, and a question answered meanwhile gets none.
 For the greeting, another position or another state it is `INVALID_STATE`. It writes nothing and is not
 activity for the abandonment timeout (§3.1). A client that is recording an answer pauses the recording
-until the repeat ends, so the interviewer's voice is not part of the answer.
+until the repeat ends, so the interviewer's voice is not part of the answer. When the browser refuses to play it,
+the recording goes on and the Candidate may ask again.
+
+### `nudge`
+`{ "position": 4 }`, with an `id`. Sent after 15 seconds in which a recording Candidate has not started
+speaking; the browser times it. Accepted only in `listening`, for the open core question or follow-up,
+without an open draft, at most 3 times per position; otherwise `INVALID_STATE`. The server answers with
+`interviewer.nudge`, without holding up the commands sent meanwhile; if the question is answered or drafted
+before the speech is ready, no reply follows. The count lives with the stream, so a reconnect does not start it over. It writes
+nothing and is not activity for the abandonment timeout (§3.1).
 
 ### `ping`
 `{}`. The server answers `pong` with `reply_to`. Optional: the server also sends WebSocket ping frames,
@@ -556,7 +575,9 @@ stops the recorder at 3:00. The server enforces it from the transcriber's `Trans
 WebM recordings usually carry no duration): a recording longer than 3 minutes plus 5 s of grace is refused
 with `ANSWER_TOO_LONG`. While the transcriber reports no duration (the development fake), only the byte
 limits above apply; at the recommended 32 kbps, 4 MiB is roughly 17 minutes, so they are a technical
-backstop, not the rule. There is no pause; a session without activity for 15 minutes is abandoned (§3.1).
+backstop, not the rule. The interview cannot be paused. The Candidate can hold the countdown of a recording
+in the browser (KAN-411): nothing is recorded meanwhile, the server is not told, and it is not activity, so a
+session without activity for 15 minutes is still abandoned (§3.1).
 
 ## 7. Close codes
 

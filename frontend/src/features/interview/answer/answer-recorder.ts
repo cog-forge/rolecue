@@ -152,14 +152,16 @@ export function createAnswerRecorder({
     },
     /** Holds the recording, for example while the question is said again. */
     pause() {
-      if (!recorder || snapshot.status !== "recording") return;
+      // `state` too: a lost track stops the browser's recorder before its stop event arrives.
+      if (recorder?.state !== "recording" || snapshot.status !== "recording")
+        return;
       recorder.pause();
       before = elapsed();
       clearTimers();
       publish({ status: "paused", elapsedMs: before, error: null });
     },
     resume() {
-      if (!recorder || snapshot.status !== "paused") return;
+      if (recorder?.state !== "paused" || snapshot.status !== "paused") return;
       recorder.resume();
       publish({ status: "recording", elapsedMs: before, error: null });
       startTimers();
