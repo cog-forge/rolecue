@@ -5,6 +5,7 @@ import {
   AudioLines,
   Keyboard,
   Mic,
+  Pause,
   Play,
   RotateCcw,
   Send,
@@ -20,8 +21,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
+import { useSilenceNudge } from "../answer/use-silence-nudge";
+import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type { useMicrophone } from "../audio/use-microphone";
 import {
+  MAX_NUDGES,
   turnKey,
   type InterviewSession,
   type InterviewSessionView,
@@ -228,10 +232,72 @@ function AnswerTurn({
     limitMs,
     skipping,
   ]);
+  // The Candidate holding the countdown to think. It ends with the recording, and when the interview
+  // time is up.
+  const [paused, setPaused] = useState(false);
+  const [expired, setExpired] = useState<number | null>(null);
   useEffect(() => {
-    if (repeating) recorder.pause();
+    const deadline = view.deadlineAt;
+    if (deadline === null) return;
+    const timer = setTimeout(
+      () => setExpired(deadline),
+      Math.max(0, deadline - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [view.deadlineAt]);
+  const timeUp = view.deadlineAt !== null && expired === view.deadlineAt;
+  if (paused && (!recording || timeUp)) setPaused(false);
+  const playbackStatus = useInterviewerPlaybackStatus();
+  // The recording runs only while nothing holds it.
+  const held =
+    paused || skipping || repeating || view.nudge === "playing" || !micReady;
+  useEffect(() => {
+    if (held) recorder.pause();
     else recorder.resume();
-  }, [repeating, recording, recorder]);
+  }, [held, recording, recorder]);
+
+  const speaking = mic.activity === "speaking";
+  // The Candidate is on a recording they could start talking into: only then is a nudge wanted.
+  const silentTurn =
+    listening &&
+    recorded.status === "recording" &&
+    micReady &&
+    !paused &&
+    !skipping &&
+    !repeating &&
+    !typing &&
+    !draft &&
+    !timeUp &&
+    !view.sending &&
+    view.connection === "connected";
+  const counting =
+    silentTurn && mic.activity !== "unavailable" && view.nudge === "idle";
+  // The raw signal, not `speaking`: its release tail would count silence as voice.
+  const { spoken } = useSilenceNudge({
+    counting,
+    voice: counting && mic.sound,
+    onSilence: () => session.nudge(),
+  });
+  useEffect(() => {
+    // A nudge still on its way is dropped once it is no longer wanted.
+    if (view.nudge === "requested" && (!silentTurn || speaking))
+      session.cancelNudge();
+    // Speech the browser will not play must not hold the recording: the text stays, and Repeat asks
+    // again from a tap. Nor may a nudge outlive the interview time.
+    const unheard =
+      playbackStatus === "blocked" &&
+      (view.nudge === "playing" || (view.repeat === "playing" && listening));
+    if (unheard || (view.nudge === "playing" && timeUp)) session.stopSpeaking();
+  }, [
+    view.nudge,
+    view.repeat,
+    listening,
+    silentTurn,
+    speaking,
+    playbackStatus,
+    timeUp,
+    session,
+  ]);
   useEffect(() => {
     if (ended) recorder.cancel();
   }, [ended, recorder]);
@@ -284,11 +350,6 @@ function AnswerTurn({
       recorder.start(mic.stream, { maxMs });
     }
   }
-  function changeSkip(open: boolean) {
-    setSkipping(open);
-    if (open) recorder.pause();
-    else recorder.resume();
-  }
   function confirmSkip() {
     setSkipping(false);
     armed.current = false;
@@ -336,6 +397,14 @@ function AnswerTurn({
                 ? t("answer.recorderFailed")
                 : null;
   const remaining = limitMs - recorded.elapsedMs;
+  const nudgeLine =
+    view.nudgeLine?.position === view.position &&
+    !spoken &&
+    !draft &&
+    !view.sending
+      ? view.nudgeLine
+      : null;
+  const micOff = recording && !micReady && mic.stream !== null;
   const trimmed = text.trim();
   const recovery =
     view.recovery === "unreceived" && drop.hadInput && hasInput
@@ -355,6 +424,25 @@ function AnswerTurn({
           className="sr-only xl:not-sr-only xl:text-xs xl:text-white/75"
         >
           {t("answer.yourTurn")}
+        </p>
+      )}
+      {nudgeLine && (
+        <div
+          role="status"
+          className="max-w-full basis-full px-2 text-center text-sm text-white"
+        >
+          <p>{nudgeLine.text}</p>
+          {nudgeLine.attempt >= MAX_NUDGES && (
+            <p className="text-xs text-white/75">{t("answer.micHint")}</p>
+          )}
+        </div>
+      )}
+      {(micOff || paused) && (
+        <p
+          role="status"
+          className="basis-full px-2 text-center text-xs text-white/85"
+        >
+          {t(micOff ? "answer.micOff" : "answer.paused")}
         </p>
       )}
       {draft && !recording && (
@@ -387,10 +475,26 @@ function AnswerTurn({
             >
               <span
                 aria-hidden
-                className="size-1.5 rounded-full bg-red-400 motion-safe:animate-pulse"
+                className={`size-1.5 rounded-full bg-red-400 ${held ? "" : "motion-safe:animate-pulse"}`}
               />
               {t("answer.timeLeft", { time: formatCountdown(remaining) })}
             </span>
+            {!timeUp && (
+              // Words, not only an icon: the nudge tells the Candidate to pause the timer.
+              <Toolbar.Button asChild>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 min-w-11 rounded-xl"
+                  onClick={() => setPaused(!paused)}
+                >
+                  {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                  <span className={paused ? undefined : "max-lg:sr-only"}>
+                    {t(paused ? "answer.resume" : "answer.pause")}
+                  </span>
+                </Button>
+              </Toolbar.Button>
+            )}
             <Toolbar.Button asChild>
               <Button
                 type="button"
@@ -418,7 +522,7 @@ function AnswerTurn({
           followUp={view.turn?.kind === "follow_up"}
           discards={recording || draft !== null}
           disabled={!answerable || repeating}
-          onOpenChange={changeSkip}
+          onOpenChange={setSkipping}
           onConfirm={confirmSkip}
         />
         <Popover open={typing} onOpenChange={changeEditor}>

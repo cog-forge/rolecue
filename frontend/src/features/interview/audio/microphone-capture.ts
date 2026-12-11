@@ -19,6 +19,8 @@ export interface MicrophoneSnapshot {
   readiness: "not-ready" | "ready" | "muted" | "interrupted" | "error";
   activity: VoiceActivity;
   level: number;
+  /** The latest sample alone is loud: what `activity` smooths, for timing silence. */
+  sound: boolean;
   muted: boolean;
   requestPending: boolean;
   devices: readonly { deviceId: string; label: string }[];
@@ -38,6 +40,7 @@ export const INITIAL_MICROPHONE_SNAPSHOT: MicrophoneSnapshot = {
   readiness: "not-ready",
   activity: "inactive",
   level: 0,
+  sound: false,
   muted: false,
   requestPending: false,
   devices: [],
@@ -141,6 +144,7 @@ export function createMicrophoneCapture(
       actualDeviceId: null,
       actualDeviceLabel: null,
       level: 0,
+      sound: false,
       activity: "inactive",
       analysisWarning: null,
       ...patch,
@@ -168,7 +172,9 @@ export function createMicrophoneCapture(
       muted,
       status: interrupted ? "interrupted" : "active",
       readiness: interrupted ? "interrupted" : muted ? "muted" : "ready",
-      ...(!enabled ? { activity: "inactive" as const, level: 0 } : {}),
+      ...(!enabled
+        ? { activity: "inactive" as const, level: 0, sound: false }
+        : {}),
     });
     monitor?.setEnabled(enabled);
   }
@@ -186,6 +192,7 @@ export function createMicrophoneCapture(
           activity:
             snapshot.readiness === "ready" ? sample.activity : "inactive",
           level: snapshot.readiness === "ready" ? sample.level : 0,
+          sound: snapshot.readiness === "ready" && sample.sound,
         });
       },
       options,

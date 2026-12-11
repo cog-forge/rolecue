@@ -1,5 +1,10 @@
 export type VoiceActivity = "inactive" | "silent" | "speaking" | "unavailable";
-export type ActivitySample = { activity: "silent" | "speaking"; level: number };
+export type ActivitySample = {
+  activity: "silent" | "speaking";
+  level: number;
+  /** This sample alone is loud enough to be a voice: no attack, no release. For timing silence. */
+  sound: boolean;
+};
 
 export interface VoiceActivityOptions {
   onset: number;
@@ -66,6 +71,7 @@ export function createVoiceActivityDetector(
       return {
         activity: speaking ? "speaking" : "silent",
         level: Math.round(Math.min(1, rms * 4) * 100) / 100,
+        sound: rms >= config.onset,
       };
     },
   };

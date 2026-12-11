@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { cors } from "./fixtures/avatar-api";
-import { mockLiveServer, silentWav } from "./fixtures/live-interview";
+import {
+  mockLiveServer,
+  nudgeLine,
+  silentWav,
+} from "./fixtures/live-interview";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
 
 const room = `/interviews/${roomId}/room`;
@@ -349,4 +353,48 @@ test("an open follow-up keeps its recording across a connection drop", async ({
     (frame) => frame.type === "answer.audio",
   );
   expect(uploads.at(-1)?.data).toMatchObject({ position: 2, final: true });
+});
+
+test("the Candidate holds the timer to think and is reassured after a long silence", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await mockRoomPreview(page, { live: false });
+  const server = await mockLiveServer(page, {
+    sessionId: roomId,
+    questions: [{ text: questions[1].text }],
+  });
+  // The fake microphone beeps. The silence this test needs is a stream with no signal.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      await context.resume();
+      return context.createMediaStreamDestination().stream;
+    };
+  });
+  await page.goto(room);
+  await page.getByRole("button", { name: "Enable microphone" }).click();
+  const timer = page.getByRole("timer", { name: "Time left to answer" });
+  await expect(timer).toBeVisible();
+
+  await page.getByRole("button", { name: "Pause timer" }).click();
+  const held = await timer.textContent();
+  await page.waitForTimeout(2_000);
+  await expect(timer).toHaveText(held ?? "");
+  await expect(page.getByText("Timer paused. Take your time.")).toBeVisible();
+  await page.getByRole("button", { name: "I'm ready" }).click();
+  await expect(timer).not.toHaveText(held ?? "");
+
+  await page.getByRole("button", { name: "Mute microphone" }).click();
+  await expect(
+    page.getByText("Your microphone is off. The timer is paused."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Unmute microphone" }).click();
+
+  await expect(page.getByText(nudgeLine)).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByLabel("Live transcript")).not.toContainText(nudgeLine);
+  await expect(timer).toBeVisible();
+  expect(
+    server.frames[0].filter((frame) => frame.type === "nudge"),
+  ).toHaveLength(1);
 });

@@ -580,7 +580,12 @@
       "resend": "Gửi lại",
       "timeLimit": "Đã hết giờ. Bản ghi âm của bạn đã được gửi.",
       "recorderUnsupported": "Trình duyệt này không ghi âm được. Hãy nhập câu trả lời.",
-      "recorderFailed": "Ghi âm bị dừng đột ngột. Hãy thử lại, hoặc nhập câu trả lời."
+      "recorderFailed": "Ghi âm bị dừng đột ngột. Hãy thử lại, hoặc nhập câu trả lời.",
+      "pause": "Tạm dừng giờ",
+      "resume": "Tôi đã sẵn sàng",
+      "paused": "Đã tạm dừng đồng hồ. Cứ từ từ suy nghĩ.",
+      "micOff": "Micro đang tắt. Đồng hồ đã tạm dừng.",
+      "micHint": "Kiểm tra đã chọn đúng micro trong Cài đặt âm thanh và micro không bị tắt tiếng, hoặc nhập câu trả lời."
     },
     "draft": {
       "title": "Hệ thống nghe được",

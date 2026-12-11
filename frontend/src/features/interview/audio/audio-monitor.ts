@@ -7,6 +7,7 @@ import {
 export interface AudioMonitorSample {
   activity: VoiceActivity;
   level: number;
+  sound: boolean;
   warning: string | null;
 }
 
@@ -27,6 +28,7 @@ export function createAudioMonitor(
     onSample({
       activity: "unavailable",
       level: 0,
+      sound: false,
       warning:
         "Input level and voice activity are unavailable. Retry the audio check to enable them.",
     });

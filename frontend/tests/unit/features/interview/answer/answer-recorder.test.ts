@@ -213,3 +213,16 @@ describe("createAnswerRecorder", () => {
     expect(recorded).toEqual([]);
   });
 });
+
+it("leaves a recorder the browser already stopped alone", () => {
+  const { recorder } = setup();
+  recorder.start(stream);
+  const [media] = FakeRecorder.instances;
+  // The track ended: the browser stopped the recorder before its stop event arrived.
+  media.state = "inactive";
+  media.pause = vi.fn(() => {
+    throw new DOMException("inactive", "InvalidStateError");
+  });
+  expect(() => recorder.pause()).not.toThrow();
+  expect(media.pause).not.toHaveBeenCalled();
+});

@@ -44,6 +44,9 @@ export type AnswerDraft = {
 };
 /** The repeat the Candidate asked for: out to the server, or being said now. */
 export type RepeatStatus = "idle" | "requested" | "playing";
+/** The line over silence (KAN-411), the same way. */
+export type NudgeStatus = RepeatStatus;
+export const MAX_NUDGES = 3;
 export interface InterviewSessionView {
   phase: InterviewState;
   connection: ConnectionStatus;
@@ -66,6 +69,9 @@ export interface InterviewSessionView {
   /** The last answer failed on the server side (INTERNAL_ERROR) and can be sent again as is. */
   canResend: boolean;
   repeat: RepeatStatus;
+  nudge: NudgeStatus;
+  /** The last line said over silence, for its caption; it never replaces the question. */
+  nudgeLine: { position: number; attempt: number; text: string } | null;
   evaluationStatus: EvaluationStatus | null;
   /** How the session ended (§3.1), once the server said so; null while it runs. */
   endReason: EndReason | null;
@@ -130,6 +136,8 @@ const INITIAL: InterviewSessionView = {
   sending: false,
   canResend: false,
   repeat: "idle",
+  nudge: "idle",
+  nudgeLine: null,
   evaluationStatus: null,
   endReason: null,
   timeLimitSeconds: null,
@@ -193,6 +201,9 @@ export function createInterviewSession({
   let unsubscribe: (() => void) | null = null;
   // The command id of the repeat in progress; an answer to any other id is stale and never plays.
   let repeatId: string | null = null;
+  // The same for the nudge, and the position the server said has no more of them.
+  let nudgeId: string | null = null;
+  let nudgesSpent: number | null = null;
   // Server clock minus this browser's clock, measured at the last session.sync (§3.2): a deadline is
   // shown in the browser's clock without trusting it.
   let clockOffset = 0;
@@ -219,9 +230,18 @@ export function createInterviewSession({
     repeatId = null;
     if (view.repeat !== "idle") publish({ repeat: "idle" });
   }
+  function cancelNudge() {
+    nudgeId = null;
+    if (view.nudge !== "idle") publish({ nudge: "idle" });
+  }
+  /** A repeat or a nudge: speech that is not a turn. */
+  function cancelAside() {
+    cancelRepeat();
+    cancelNudge();
+  }
   /** The interviewer finished (or was stopped): an open turn not yet reported as played is now. */
   function finishSpeaking() {
-    cancelRepeat();
+    cancelAside();
     if (
       view.phase === "INTERVIEWER_SPEAKING" &&
       view.turn &&
@@ -231,10 +251,10 @@ export function createInterviewSession({
   }
   function sendPending() {
     if (!pending) return;
-    // Answering silences a repeat that is still being said.
-    if (repeatId !== null) {
+    // Answering silences a repeat or a nudge that is still being said.
+    if (repeatId !== null || nudgeId !== null) {
       playback.stop();
-      cancelRepeat();
+      cancelAside();
     }
     const messages = pendingMessages(pending);
     // While reconnecting the answer waits; it goes out when the server listens again.
@@ -268,7 +288,7 @@ export function createInterviewSession({
     if (state !== "interviewer_speaking") playback.stop();
     // A repeat asked as the first play ended is still on its way when the server starts listening.
     if (state !== "interviewer_speaking" && state !== "listening")
-      cancelRepeat();
+      cancelAside();
     if (pending && position !== null && pending.position !== position)
       clearPending();
     publish({ phase, position: position ?? view.position });
@@ -331,7 +351,7 @@ export function createInterviewSession({
           clearPending();
           publish({ recovery: "unreceived" });
         }
-        cancelRepeat();
+        cancelAside();
         addEntry({
           id: `question-${turnKey(turn)}`,
           speaker: "interviewer",
@@ -341,6 +361,7 @@ export function createInterviewSession({
           turn,
           // The server sends the draft of this turn right after it, when there is one.
           draft: null,
+          nudgeLine: null,
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
           position: turn.position,
           questionNumber: turn.question_number,
@@ -361,6 +382,18 @@ export function createInterviewSession({
         // Published first: a turn without audio ends inside play().
         publish({ repeat: "playing" });
         playback.play(spoken, finishSpeaking);
+        return;
+      }
+      case "interviewer.nudge": {
+        if (message.reply_to !== nudgeId) return;
+        const { position, attempt, text, audio_status } = message.data;
+        const spoken = audio_status === "ready";
+        publish({
+          nudge: spoken ? "playing" : "idle",
+          nudgeLine: { position, attempt, text },
+        });
+        if (spoken) playback.play(message.data, finishSpeaking);
+        else nudgeId = null;
         return;
       }
       case "answer.accepted": {
@@ -418,7 +451,7 @@ export function createInterviewSession({
       }
       case "session.completed":
         playback.stop();
-        cancelRepeat();
+        cancelAside();
         if (pending) clearPending();
         publish({
           draft: null,
@@ -448,6 +481,12 @@ export function createInterviewSession({
           finishSpeaking();
           return;
         }
+        // A refused nudge is nothing the Candidate did: say nothing and stop asking for this question.
+        if (nudgeId !== null && message.reply_to === nudgeId) {
+          nudgesSpent = view.position;
+          cancelNudge();
+          return;
+        }
         if (fatal || !pending || message.reply_to !== pending.id) return;
         if (code === "INTERNAL_ERROR") {
           unconfirmed = false;
@@ -468,13 +507,13 @@ export function createInterviewSession({
     publish({ connection });
     if (!lost) return;
     playback.stop();
-    cancelRepeat();
+    cancelAside();
     if (pending) unconfirmed = true;
     publish({ phase: transition(view.phase, "CONNECTION_LOST") });
   }
   function onEnd(end: TransportEnd) {
     playback.stop();
-    cancelRepeat();
+    cancelAside();
     const phase =
       end.reason === "completed"
         ? reconcile(view.phase, "completed")
@@ -603,7 +642,7 @@ export function createInterviewSession({
       pending = null;
       unconfirmed = false;
       playback.stop();
-      cancelRepeat();
+      cancelAside();
       // The draft stays: the server drops it only if the session really ends.
       publish({
         leaving: "submitting",
@@ -674,9 +713,47 @@ export function createInterviewSession({
       )
         return false;
       playback.stop();
+      cancelNudge();
       repeatId = id;
       publish({ repeat: "requested" });
       return true;
+    },
+    /** Asks for a short line because the Candidate has not started answering. */
+    nudge() {
+      const turn = view.turn;
+      if (
+        !turn ||
+        turn.kind === "greeting" ||
+        turn.position !== view.position ||
+        view.phase !== "LISTENING" ||
+        view.connection !== "connected" ||
+        view.draft ||
+        view.sending ||
+        view.canResend ||
+        view.leaving === "submitting" ||
+        view.repeat !== "idle" ||
+        view.nudge !== "idle" ||
+        nudgesSpent === turn.position ||
+        (view.nudgeLine?.position === turn.position &&
+          view.nudgeLine.attempt >= MAX_NUDGES)
+      )
+        return false;
+      const id = newId();
+      if (
+        !transport.send({
+          id,
+          type: "nudge",
+          data: { position: turn.position },
+        })
+      )
+        return false;
+      nudgeId = id;
+      publish({ nudge: "requested" });
+      return true;
+    },
+    /** Drops a nudge that has not arrived: the Candidate started speaking. */
+    cancelNudge() {
+      if (view.nudge === "requested") cancelNudge();
     },
     /** Silences the interviewer: the greeting, a question or its repeat. The text stays shown. */
     stopSpeaking() {
@@ -696,6 +773,8 @@ export function createInterviewSession({
       pending = null;
       unconfirmed = false;
       repeatId = null;
+      nudgeId = null;
+      nudgesSpent = null;
       view = INITIAL;
     },
   };
