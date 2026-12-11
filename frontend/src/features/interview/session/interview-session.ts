@@ -57,7 +57,8 @@ export interface InterviewSessionView {
   turn: InterviewerTurn | null;
   transcript: readonly TranscriptEntry[];
   draft: AnswerDraft | null;
-  recovery: "accepted" | "retrying" | "draft" | "unreceived" | null;
+  recovery:
+    "accepted" | "retrying" | "draft" | "unreceived" | "latestLost" | null;
   /** Server error code of the last answer, for localized retry copy. */
   issue: string | null;
   /** An answer is out and the server has not taken it yet. */
@@ -82,7 +83,13 @@ interface PlaybackPort {
   stop(): void;
 }
 /** The answer and the turn it answers (`turnKey`): a position alone can be reused (see `turnKey`). */
-type PendingAnswer = { id: string; position: number; turn: string | null } & (
+type PendingAnswer = {
+  id: string;
+  position: number;
+  turn: string | null;
+  /** The socket took it at least once. A held answer that was never sent cannot be on the server. */
+  sent?: boolean;
+} & (
   | { kind: "text"; text: string }
   | {
       kind: "audio";
@@ -230,6 +237,7 @@ export function createInterviewSession({
     const messages = pendingMessages(pending);
     // While reconnecting the answer waits; it goes out when the server listens again.
     unconfirmed = view.phase !== "LISTENING" || !sendAll(messages);
+    if (!unconfirmed) pending.sent = true;
     publish({
       sending: true,
       canResend: false,
@@ -275,7 +283,11 @@ export function createInterviewSession({
         if (!message.reply_to) {
           const previous = pending?.position ?? view.position;
           if (previous && data.answered_count >= previous)
-            recovery = "accepted";
+            // The question was answered without an input that never left: the server kept a draft.
+            recovery =
+              pending && pending.kind !== "confirm" && !pending.sent
+                ? "latestLost"
+                : "accepted";
           else if (pending && data.state !== "completed") recovery = "retrying";
           else if (
             (previous || data.restored_question) &&

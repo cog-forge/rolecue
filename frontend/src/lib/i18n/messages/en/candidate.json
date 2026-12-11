@@ -546,7 +546,8 @@
       "draft": "Your draft was recovered. Review and confirm it.",
       "unreceived": "Reconnected. This question is still unanswered. Record or type your answer.",
       "continue": "Reconnected. You can continue your answer.",
-      "timedOut": "Time is up. The answer to the open question was not received."
+      "timedOut": "Time is up. The answer to the open question was not received.",
+      "latestLost": "Your latest input was not received. The answer saved earlier was kept."
     },
     "playback": {
       "blocked": "Your browser paused the interviewer's audio.",

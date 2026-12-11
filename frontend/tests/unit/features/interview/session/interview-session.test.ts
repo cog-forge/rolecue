@@ -900,6 +900,32 @@ describe("answer drafts", () => {
     t.transport.emit("state", { state: "listening", position: 1 });
   }
 
+  it("says the newer input was not received when the saved draft answered the question", () => {
+    reviewing();
+    t.transport.status("reconnecting");
+    expect(t.session.submitText("A corrected answer")).toBe(true);
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({
+        state: "completed",
+        position: null,
+        question_number: null,
+        answered_count: 1,
+      }),
+    );
+    t.transport.emit("session.completed", {
+      evaluation_status: "pending",
+      end_reason: "timed_out",
+    });
+    expect(t.view()).toMatchObject({
+      recovery: "latestLost",
+      sending: false,
+      endReason: "timed_out",
+    });
+    expect(sentOf(t.transport.sent, "answer.text")).toHaveLength(0);
+  });
+
   it("holds the draft for review without adding it to the transcript", () => {
     reviewing();
     expect(t.view().draft).toEqual({

@@ -291,6 +291,16 @@ function AnswerTurn({
     if (session.submitText(text)) setText("");
   }
 
+  // Only input that was here when the connection dropped can be continued: after a reload the recording
+  // and the text are gone, whatever is recorded or typed next.
+  const hasInput = recording || preparing || text.trim() !== "";
+  const reconnecting = view.phase === "RECONNECTING";
+  const [drop, setDrop] = useState({ active: false, hadInput: false });
+  if (drop.active !== reconnecting)
+    setDrop({
+      active: reconnecting,
+      hadInput: reconnecting ? hasInput : drop.hadInput,
+    });
   if (ended || view.phase === "IDLE" || view.phase === "CONNECTING")
     return null;
   const status = view.sending
@@ -315,7 +325,7 @@ function AnswerTurn({
   const remaining = limitMs - recorded.elapsedMs;
   const trimmed = text.trim();
   const recovery =
-    view.recovery === "unreceived" && (recording || trimmed || preparing)
+    view.recovery === "unreceived" && drop.hadInput && hasInput
       ? "continue"
       : view.recovery;
 
