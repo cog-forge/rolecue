@@ -175,7 +175,9 @@ export function AccountDetailsSheet({
       (old) =>
         old && {
           ...old,
-          users: old.users.map((row) => (row.id === updated.id ? updated : row)),
+          users: old.users.map((row) =>
+            row.id === updated.id ? updated : row,
+          ),
         },
     );
     void cache.invalidateQueries({
@@ -605,7 +607,9 @@ function AccountCoinsPanel({
           !validAmount || exceedsBalance || !validReason || mut.isPending
         }
       >
-        {mut.isPending && <LoaderCircle className="mr-1.5 size-4 animate-spin" />}
+        {mut.isPending && (
+          <LoaderCircle className="mr-1.5 size-4 animate-spin" />
+        )}
         {validAmount
           ? `${direction === "credit" ? "Credit" : "Debit"} ${fmt.number(parsedAmount)} coins`
           : "Apply coin adjustment"}

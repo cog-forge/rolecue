@@ -761,10 +761,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="space-y-1">
-          <h2
-            id="review-questions-heading"
-            className="text-base font-semibold"
-          >
+          <h2 id="review-questions-heading" className="text-base font-semibold">
             {t("title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>

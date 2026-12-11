@@ -96,7 +96,9 @@ export function AccountsToolbar({
                 offset: 0,
                 searchValue: search.trim(),
                 filter: "all",
-                status: accountStatusFilters.parse(value) as AccountStatusFilter,
+                status: accountStatusFilters.parse(
+                  value,
+                ) as AccountStatusFilter,
               })
             }
           >

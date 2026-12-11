@@ -32,10 +32,7 @@ export async function generateBank(postingId: string, count?: number) {
   return generatedEnvelopeSchema.parse(response.data).data;
 }
 
-export async function importFromBank(
-  postingId: string,
-  questionIds: string[],
-) {
+export async function importFromBank(postingId: string, questionIds: string[]) {
   const response = await apiClient.post<unknown>(
     `${bankPath(postingId)}/import`,
     { question_ids: questionIds },

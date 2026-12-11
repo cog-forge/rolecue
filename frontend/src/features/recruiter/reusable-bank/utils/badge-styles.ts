@@ -5,7 +5,8 @@ import type {
 
 export const DIFFICULTY_BADGE_CLASS: Record<ReusableBankDifficulty, string> = {
   easy: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  medium: "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300",
+  medium:
+    "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300",
   hard: "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300",
 };
 

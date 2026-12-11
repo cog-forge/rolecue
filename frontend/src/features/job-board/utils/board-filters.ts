@@ -5,7 +5,13 @@ export const FILTER_MAX = 200;
 // Go takes the offset as an int32, so the page stays within it.
 const PAGE_MAX = Math.floor(2_147_483_647 / BOARD_PAGE_SIZE) + 1;
 
-export const BOARD_LEVELS = ["intern", "junior", "mid", "senior", "lead"] as const;
+export const BOARD_LEVELS = [
+  "intern",
+  "junior",
+  "mid",
+  "senior",
+  "lead",
+] as const;
 export type BoardLevel = (typeof BOARD_LEVELS)[number] | "";
 
 export const BOARD_EMPLOYMENT_TYPES = [
@@ -118,7 +124,8 @@ export function boardSearch(filters: BoardFilters, job: string | null = null) {
   if (filters.level) params.set("level", filters.level);
   if (filters.minSalary) params.set("minSalary", filters.minSalary);
   if (filters.posted) params.set("posted", filters.posted);
-  if (filters.sort && filters.sort !== "newest") params.set("sort", filters.sort);
+  if (filters.sort && filters.sort !== "newest")
+    params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
   if (job) params.set("job", job);
   const query = params.toString();

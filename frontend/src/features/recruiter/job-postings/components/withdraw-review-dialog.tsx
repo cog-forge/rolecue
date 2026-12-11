@@ -27,7 +27,10 @@ export function WithdrawReviewDialog({
   const tCommon = useTranslations("common");
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => !next && !pending && onCancel()}
+    >
       <DialogContent className="gap-5 rounded-2xl border-amber-500/30 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
           <div className="flex items-start gap-3.5">

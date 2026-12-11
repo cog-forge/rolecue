@@ -105,10 +105,7 @@ export function PostingApplications({ posting }: { posting: JobPosting }) {
           className="h-9 shrink-0 rounded-full px-4"
         >
           <Link
-            href={postingInboxHref(
-              posting.id,
-              waiting > 0 ? "pending" : "all",
-            )}
+            href={postingInboxHref(posting.id, waiting > 0 ? "pending" : "all")}
           >
             {waiting > 0 ? t("reviewWaiting", { waiting }) : t("open")}
           </Link>

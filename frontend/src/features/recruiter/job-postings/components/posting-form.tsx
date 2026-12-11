@@ -453,7 +453,9 @@ export function PostingForm({
                   ) : (
                     <ScanText aria-hidden />
                   )}
-                  {extract.isPending ? t("suggest.reading") : t("suggest.button")}
+                  {extract.isPending
+                    ? t("suggest.reading")
+                    : t("suggest.button")}
                 </Button>
               </div>
               <p

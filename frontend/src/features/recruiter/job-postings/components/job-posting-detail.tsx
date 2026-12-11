@@ -291,8 +291,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           })
       : null;
 
-  const inReview =
-    posting.status === "pending" && posting.review_submitted;
+  const inReview = posting.status === "pending" && posting.review_submitted;
   const isIntakeClosed = posting.status === "intake_closed";
   const spotlightTone =
     posting.status === "rejected"
@@ -452,9 +451,9 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
             if (saving.current || Object.keys(patch).length === 0) return;
             const touchesBankInputs = Boolean(
               patch.document_id ||
-                patch.seniority_level ||
-                patch.requirements ||
-                patch.refinement_note !== undefined,
+              patch.seniority_level ||
+              patch.requirements ||
+              patch.refinement_note !== undefined,
             );
             if (
               posting.status === "rejected" &&
@@ -470,9 +469,9 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
             }
             const touchesRoleAlignment = Boolean(
               touchesBankInputs ||
-                patch.title !== undefined ||
-                patch.interview_duration !== undefined ||
-                patch.target_question_count !== undefined,
+              patch.title !== undefined ||
+              patch.interview_duration !== undefined ||
+              patch.target_question_count !== undefined,
             );
             if (posting.core_question_count > 0 && touchesRoleAlignment) {
               setPendingInconsistentSave({ patch, current: posting });
@@ -675,9 +674,7 @@ function formatEmploymentType(raw: string | null | undefined, notSet: string) {
   if (normalized === "part_time" || normalized === "part-time")
     return "Part-time";
   if (normalized === "freelance") return "Freelance";
-  return raw
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return raw.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
@@ -801,10 +798,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         <section className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-foreground">
-              <FileText
-                className="size-4 text-muted-foreground"
-                aria-hidden
-              />
+              <FileText className="size-4 text-muted-foreground" aria-hidden />
               {t("jobDescription.title")}
             </h2>
             <div className="flex items-center gap-2">

@@ -204,7 +204,8 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             grading_ready: count === 0 && next.length > 0,
             coverage: meta?.coverage ?? bank.coverage,
             review_submitted:
-              meta?.review_submitted ?? (changed ? false : bank.review_submitted),
+              meta?.review_submitted ??
+              (changed ? false : bank.review_submitted),
             review_withdrawn_at:
               meta?.review_withdrawn_at !== undefined
                 ? meta.review_withdrawn_at
@@ -783,9 +784,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           return;
                         }
                         if (parsed < current) {
-                          setTargetError(
-                            th("targetBelowCurrent", { current }),
-                          );
+                          setTargetError(th("targetBelowCurrent", { current }));
                           return;
                         }
                         setTargetError(null);
@@ -835,11 +834,13 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
                 <Progress value={pct} aria-label={th("targetLabel")} />
 
-                {bank.editable && current === 0 && bank.posting_status === "pending" && (
-                  <p className="text-xs text-muted-foreground">
-                    {th("pendingLockNotice")}
-                  </p>
-                )}
+                {bank.editable &&
+                  current === 0 &&
+                  bank.posting_status === "pending" && (
+                    <p className="text-xs text-muted-foreground">
+                      {th("pendingLockNotice")}
+                    </p>
+                  )}
 
                 <TooltipProvider delayDuration={150}>
                   <div className="flex flex-wrap items-center gap-2">
@@ -890,7 +891,9 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                                     type="button"
                                     variant="outline"
                                     className={pillClass}
-                                    disabled={!canGenerate || generate.isPending}
+                                    disabled={
+                                      !canGenerate || generate.isPending
+                                    }
                                     aria-busy={generate.isPending}
                                     onClick={() => generate.mutate(aiCount)}
                                   >
@@ -1142,18 +1145,19 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         {th("savedInBankBadge")}
                       </Badge>
                     )}
-                    {!question.grading_incomplete && !question.saved_in_bank && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                        onClick={() => setSaveToBankIds([question.id])}
-                      >
-                        <BookmarkPlus className="mr-1 size-3.5" aria-hidden />
-                        {th("saveToBank")}
-                      </Button>
-                    )}
+                    {!question.grading_incomplete &&
+                      !question.saved_in_bank && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                          onClick={() => setSaveToBankIds([question.id])}
+                        >
+                          <BookmarkPlus className="mr-1 size-3.5" aria-hidden />
+                          {th("saveToBank")}
+                        </Button>
+                      )}
                   </>
                 )}
                 renderQuestion={(question, index) => (
@@ -1187,73 +1191,73 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       />
                     ) : (
                       <>
-                      <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5">
-                        <span className="pt-0.5 text-right text-sm font-medium text-muted-foreground tabular-nums">
-                          {index + 1}.
-                        </span>
-                        <p className="text-[15px] leading-snug font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
-                          {question.content}
-                        </p>
-                        {query.data.editable && (
-                          <div className="-my-1 flex shrink-0 items-center gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-8 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
-                              aria-label={t("list.editLabel", {
-                                number: index + 1,
-                              })}
-                              disabled={
-                                editingId !== null ||
-                                gradingDirty ||
-                                gradingPending
-                              }
-                              onClick={() => {
-                                update.reset();
-                                setEditingId(question.id);
-                              }}
-                            >
-                              <Pencil className="size-3.5" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-8 rounded-full text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
-                              disabled={
-                                gradingDirty ||
-                                gradingPending ||
-                                editingId !== null ||
-                                addDirty
-                              }
-                              aria-label={t("list.deleteLabel", {
-                                number: index + 1,
-                              })}
-                              onClick={() => {
-                                remove.reset();
-                                setDeleting(question);
-                              }}
-                            >
-                              <Trash2 className="size-3.5" aria-hidden />
-                            </Button>
+                        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5">
+                          <span className="pt-0.5 text-right text-sm font-medium text-muted-foreground tabular-nums">
+                            {index + 1}.
+                          </span>
+                          <p className="text-[15px] leading-snug font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
+                            {question.content}
+                          </p>
+                          {query.data.editable && (
+                            <div className="-my-1 flex shrink-0 items-center gap-0.5">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
+                                aria-label={t("list.editLabel", {
+                                  number: index + 1,
+                                })}
+                                disabled={
+                                  editingId !== null ||
+                                  gradingDirty ||
+                                  gradingPending
+                                }
+                                onClick={() => {
+                                  update.reset();
+                                  setEditingId(question.id);
+                                }}
+                              >
+                                <Pencil className="size-3.5" aria-hidden />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 rounded-full text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
+                                disabled={
+                                  gradingDirty ||
+                                  gradingPending ||
+                                  editingId !== null ||
+                                  addDirty
+                                }
+                                aria-label={t("list.deleteLabel", {
+                                  number: index + 1,
+                                })}
+                                onClick={() => {
+                                  remove.reset();
+                                  setDeleting(question);
+                                }}
+                              >
+                                <Trash2 className="size-3.5" aria-hidden />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {question.admin_comment?.trim() && (
+                          <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                            <MessageSquareWarning
+                              className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                              aria-hidden
+                            />
+                            <div className="min-w-0">
+                              <span className="font-semibold">
+                                {th("adminCommentLabel")}:{" "}
+                              </span>
+                              <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                {question.admin_comment}
+                              </span>
+                            </div>
                           </div>
                         )}
-                      </div>
-                      {question.admin_comment?.trim() && (
-                        <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
-                          <MessageSquareWarning
-                            className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
-                            aria-hidden
-                          />
-                          <div className="min-w-0">
-                            <span className="font-semibold">
-                              {th("adminCommentLabel")}:{" "}
-                            </span>
-                            <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                              {question.admin_comment}
-                            </span>
-                          </div>
-                        </div>
-                      )}
                       </>
                     )}
                   </div>

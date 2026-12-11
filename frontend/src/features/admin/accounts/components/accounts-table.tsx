@@ -112,8 +112,7 @@ export function AccountsTable({
               100,
           ),
         );
-        const atOrOver =
-          user.questionBankActiveCount >= user.questionBankLimit;
+        const atOrOver = user.questionBankActiveCount >= user.questionBankLimit;
         const nearFull = !atOrOver && pct >= 85;
         return (
           <button

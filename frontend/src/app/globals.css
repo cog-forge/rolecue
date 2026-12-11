@@ -1209,7 +1209,12 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
     scrollbar-color: transparent transparent;
   }
   .sidebar-scroll:hover {
-    scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 22%, transparent) transparent;
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--sidebar-foreground) 22%,
+        transparent
+      )
+      transparent;
   }
 }
 
@@ -1239,5 +1244,9 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
   background-color: transparent;
 }
 .sidebar-scroll:hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklch, var(--sidebar-foreground) 24%, transparent);
+  background-color: color-mix(
+    in oklch,
+    var(--sidebar-foreground) 24%,
+    transparent
+  );
 }

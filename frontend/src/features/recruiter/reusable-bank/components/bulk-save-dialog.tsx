@@ -130,10 +130,7 @@ const CANONICAL_TAG_SUGGESTIONS = [
 ] as const;
 
 function defaultAction(item: BulkSavePreviewItem): DecisionAction {
-  if (
-    item.status === "exact_duplicate" ||
-    item.status === "semantic_duplicate"
-  )
+  if (item.status === "exact_duplicate" || item.status === "semantic_duplicate")
     return "skip";
   return "save_new";
 }
@@ -293,9 +290,7 @@ function BulkSaveToBankDialogInner({
       : (item.tags ?? []);
 
   const isItemClassified = (item: BulkSavePreviewItem) =>
-    Boolean(
-      getItemTopic(item) && getItemType(item) && getItemDifficulty(item),
-    );
+    Boolean(getItemTopic(item) && getItemType(item) && getItemDifficulty(item));
 
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,
@@ -330,7 +325,10 @@ function BulkSaveToBankDialogInner({
       setTagOverrides((prev) => {
         const next = { ...prev };
         for (const it of res.items) {
-          if ((next[it.core_question_id]?.length ?? 0) === 0 && it.tags.length > 0) {
+          if (
+            (next[it.core_question_id]?.length ?? 0) === 0 &&
+            it.tags.length > 0
+          ) {
             next[it.core_question_id] = it.tags;
           }
         }
@@ -341,7 +339,9 @@ function BulkSaveToBankDialogInner({
       );
     },
     onError: (err) => {
-      gooeyToast.error(errorMessage(err, "Could not categorize questions with AI."));
+      gooeyToast.error(
+        errorMessage(err, "Could not categorize questions with AI."),
+      );
     },
   });
 
@@ -664,547 +664,555 @@ function BulkSaveToBankDialogInner({
                   </div>
                 ) : (
                   <TooltipProvider delayDuration={150}>
-                  <div className="space-y-2.5">
-                    {visibleItems.map((item) => {
-                      const chosen =
-                        actionOverrides[item.core_question_id] ??
-                        defaultAction(item);
-                      const canSaveNew = item.status !== "exact_duplicate";
-                      const existingOwner = item.existing
-                        ? replaceTargetOwners.get(item.existing.id)
-                        : undefined;
-                      const targetTakenByOther = Boolean(
-                        existingOwner &&
+                    <div className="space-y-2.5">
+                      {visibleItems.map((item) => {
+                        const chosen =
+                          actionOverrides[item.core_question_id] ??
+                          defaultAction(item);
+                        const canSaveNew = item.status !== "exact_duplicate";
+                        const existingOwner = item.existing
+                          ? replaceTargetOwners.get(item.existing.id)
+                          : undefined;
+                        const targetTakenByOther = Boolean(
+                          existingOwner &&
                           existingOwner !== item.core_question_id,
-                      );
-                      const canReplace =
-                        Boolean(item.existing) && !targetTakenByOther;
-                      const outcome = outcomeByCoreId.get(
-                        item.core_question_id,
-                      );
-                      const batchMatch = item.duplicate_of_core_question_id
-                        ? preview.items.find(
-                            (p) =>
-                              p.core_question_id ===
-                              item.duplicate_of_core_question_id,
-                          )
-                        : undefined;
-                      const matchedQuestionText =
-                        item.existing?.content ?? batchMatch?.content ?? null;
-                      const currentTopic = getItemTopic(item);
-                      const currentType = getItemType(item);
-                      const currentDifficulty = getItemDifficulty(item);
-                      const currentTags = getItemTags(item);
-                      const classified = Boolean(
-                        currentTopic && currentType && currentDifficulty,
-                      );
+                        );
+                        const canReplace =
+                          Boolean(item.existing) && !targetTakenByOther;
+                        const outcome = outcomeByCoreId.get(
+                          item.core_question_id,
+                        );
+                        const batchMatch = item.duplicate_of_core_question_id
+                          ? preview.items.find(
+                              (p) =>
+                                p.core_question_id ===
+                                item.duplicate_of_core_question_id,
+                            )
+                          : undefined;
+                        const matchedQuestionText =
+                          item.existing?.content ?? batchMatch?.content ?? null;
+                        const currentTopic = getItemTopic(item);
+                        const currentType = getItemType(item);
+                        const currentDifficulty = getItemDifficulty(item);
+                        const currentTags = getItemTags(item);
+                        const classified = Boolean(
+                          currentTopic && currentType && currentDifficulty,
+                        );
 
-                      return (
-                        <div
-                          key={item.core_question_id}
-                          className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
-                            classified
-                              ? "border-emerald-500/30 bg-emerald-500/[0.02]"
-                              : "bg-card"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {outcome && (
-                                  <Badge
-                                    variant={
-                                      outcome.status.startsWith("failed_")
-                                        ? "destructive"
-                                        : outcome.status ===
-                                            "skipped_capacity_limit"
-                                          ? "outline"
-                                          : "secondary"
-                                    }
-                                  >
-                                    {t(`outcome.${outcome.status}`)}
-                                  </Badge>
-                                )}
-                                {item.status === "new" && (
-                                  <Badge
-                                    variant="outline"
-                                    className={`gap-1 ${READY_BADGE_CLASS}`}
-                                  >
-                                    <CheckCircle2 className="size-3" />
-                                    {t("statusNew")}
-                                  </Badge>
-                                )}
-                                {item.status === "exact_duplicate" && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Badge
-                                        variant="outline"
-                                        className="cursor-help gap-1 border-rose-500/40 bg-rose-500/15 font-medium text-rose-700 dark:text-rose-200"
-                                      >
-                                        <Copy className="size-3" />
-                                        {t("statusExact")}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent
-                                      side="top"
-                                      className="max-w-xs p-3 text-xs leading-relaxed"
+                        return (
+                          <div
+                            key={item.core_question_id}
+                            className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
+                              classified
+                                ? "border-emerald-500/30 bg-emerald-500/[0.02]"
+                                : "bg-card"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {outcome && (
+                                    <Badge
+                                      variant={
+                                        outcome.status.startsWith("failed_")
+                                          ? "destructive"
+                                          : outcome.status ===
+                                              "skipped_capacity_limit"
+                                            ? "outline"
+                                            : "secondary"
+                                      }
                                     >
-                                      <p>
-                                        <span className="font-semibold">
-                                          {item.existing
-                                            ? "Exact duplicate of an existing question"
-                                            : "Exact duplicate of an earlier question in this batch"}
-                                        </span>
-                                        {matchedQuestionText ? (
-                                          <>
-                                            :{" "}
-                                            <span className="opacity-90">
-                                              &ldquo;{matchedQuestionText}&rdquo;
-                                            </span>
-                                          </>
-                                        ) : (
-                                          "."
-                                        )}
-                                      </p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
-                                {item.status === "semantic_duplicate" && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Badge
-                                        variant="outline"
-                                        className="cursor-help gap-1 border-orange-500/40 bg-orange-500/15 font-medium text-orange-800 dark:text-orange-200"
-                                      >
-                                        <Sparkles className="size-3" />
-                                        {t("statusSemantic", {
-                                          percent: Math.round(
-                                            (item.similarity_score ?? 0.9) *
-                                              100,
-                                          ),
-                                        })}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent
-                                      side="top"
-                                      className="max-w-xs p-3 text-xs leading-relaxed"
+                                      {t(`outcome.${outcome.status}`)}
+                                    </Badge>
+                                  )}
+                                  {item.status === "new" && (
+                                    <Badge
+                                      variant="outline"
+                                      className={`gap-1 ${READY_BADGE_CLASS}`}
                                     >
-                                      <p>
-                                        <span className="font-semibold">
-                                          {(
-                                            item.match_reason ||
-                                            "Tests the same core concept as an existing question"
-                                          ).replace(/\.$/, "")}
-                                        </span>
-                                        {matchedQuestionText ? (
-                                          <>
-                                            :{" "}
-                                            <span className="opacity-90">
-                                              &ldquo;{matchedQuestionText}&rdquo;
-                                            </span>
-                                          </>
-                                        ) : (
-                                          "."
-                                        )}
-                                      </p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
-                                {item.status === "similar" && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Badge
-                                        variant="outline"
-                                        className="cursor-help gap-1 border-amber-500/40 bg-amber-500/15 font-medium text-amber-800 dark:text-amber-200"
+                                      <CheckCircle2 className="size-3" />
+                                      {t("statusNew")}
+                                    </Badge>
+                                  )}
+                                  {item.status === "exact_duplicate" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-rose-500/40 bg-rose-500/15 font-medium text-rose-700 dark:text-rose-200"
+                                        >
+                                          <Copy className="size-3" />
+                                          {t("statusExact")}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
                                       >
-                                        <Sparkles className="size-3" />
-                                        {t("statusSimilar", {
-                                          percent: Math.round(
-                                            (item.similarity_score ?? 0) * 100,
-                                          ),
-                                        })}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent
-                                      side="top"
-                                      className="max-w-xs p-3 text-xs leading-relaxed"
-                                    >
-                                      <p>
-                                        <span className="font-semibold">
-                                          {(
-                                            item.match_reason ||
-                                            `Close overlap (${Math.round((item.similarity_score ?? 0) * 100)}%) with ${item.existing ? "an existing question" : "another question in this batch"}`
-                                          ).replace(/\.$/, "")}
-                                        </span>
-                                        {matchedQuestionText ? (
-                                          <>
-                                            :{" "}
-                                            <span className="opacity-90">
-                                              &ldquo;{matchedQuestionText}&rdquo;
-                                            </span>
-                                          </>
-                                        ) : (
-                                          "."
-                                        )}
-                                      </p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
-                              </div>
+                                        <p>
+                                          <span className="font-semibold">
+                                            {item.existing
+                                              ? "Exact duplicate of an existing question"
+                                              : "Exact duplicate of an earlier question in this batch"}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {item.status === "semantic_duplicate" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-orange-500/40 bg-orange-500/15 font-medium text-orange-800 dark:text-orange-200"
+                                        >
+                                          <Sparkles className="size-3" />
+                                          {t("statusSemantic", {
+                                            percent: Math.round(
+                                              (item.similarity_score ?? 0.9) *
+                                                100,
+                                            ),
+                                          })}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
+                                      >
+                                        <p>
+                                          <span className="font-semibold">
+                                            {(
+                                              item.match_reason ||
+                                              "Tests the same core concept as an existing question"
+                                            ).replace(/\.$/, "")}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {item.status === "similar" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-amber-500/40 bg-amber-500/15 font-medium text-amber-800 dark:text-amber-200"
+                                        >
+                                          <Sparkles className="size-3" />
+                                          {t("statusSimilar", {
+                                            percent: Math.round(
+                                              (item.similarity_score ?? 0) *
+                                                100,
+                                            ),
+                                          })}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
+                                      >
+                                        <p>
+                                          <span className="font-semibold">
+                                            {(
+                                              item.match_reason ||
+                                              `Close overlap (${Math.round((item.similarity_score ?? 0) * 100)}%) with ${item.existing ? "an existing question" : "another question in this batch"}`
+                                            ).replace(/\.$/, "")}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                </div>
 
-                              <p className="text-sm leading-snug font-medium text-foreground">
-                                {item.content}
-                              </p>
+                                <p className="text-sm leading-snug font-medium text-foreground">
+                                  {item.content}
+                                </p>
 
-                              {/* Per-question classification controls: Topic, Type, Difficulty, #Tags */}
-                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                {(preview.topics?.length ?? 0) > 0 && (
-                                  <TopicPicker
-                                    topics={preview.topics ?? []}
-                                    mode="id"
-                                    compact
-                                    value={currentTopic}
-                                    onChange={(next) =>
-                                      setTopicOverrides((prev) => ({
+                                {/* Per-question classification controls: Topic, Type, Difficulty, #Tags */}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                  {(preview.topics?.length ?? 0) > 0 && (
+                                    <TopicPicker
+                                      topics={preview.topics ?? []}
+                                      mode="id"
+                                      compact
+                                      value={currentTopic}
+                                      onChange={(next) =>
+                                        setTopicOverrides((prev) => ({
+                                          ...prev,
+                                          [item.core_question_id]: next,
+                                        }))
+                                      }
+                                      placeholder={t("noTopic")}
+                                      disabled={busy || confirmResult !== null}
+                                    />
+                                  )}
+
+                                  <Select
+                                    value={currentType ?? NONE_VALUE}
+                                    onValueChange={(v) =>
+                                      setTypeOverrides((prev) => ({
                                         ...prev,
-                                        [item.core_question_id]: next,
+                                        [item.core_question_id]:
+                                          v === NONE_VALUE
+                                            ? null
+                                            : (v as ReusableBankQuestionType),
                                       }))
                                     }
-                                    placeholder={t("noTopic")}
                                     disabled={busy || confirmResult !== null}
-                                  />
-                                )}
-
-                                <Select
-                                  value={currentType ?? NONE_VALUE}
-                                  onValueChange={(v) =>
-                                    setTypeOverrides((prev) => ({
-                                      ...prev,
-                                      [item.core_question_id]:
-                                        v === NONE_VALUE
-                                          ? null
-                                          : (v as ReusableBankQuestionType),
-                                    }))
-                                  }
-                                  disabled={busy || confirmResult !== null}
-                                >
-                                  <SelectTrigger
-                                    aria-label="Question type"
-                                    className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
-                                      currentType
-                                        ? QUESTION_TYPE_META[currentType]
-                                            .badgeClass
-                                        : "border-dashed text-muted-foreground"
-                                    }`}
                                   >
-                                    <SelectValue placeholder="Type" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value={NONE_VALUE}>
-                                      No type
-                                    </SelectItem>
-                                    {reusableBankQuestionTypes.map((qt) => (
-                                      <SelectItem key={qt} value={qt}>
-                                        {QUESTION_TYPE_META[qt].label}
+                                    <SelectTrigger
+                                      aria-label="Question type"
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                        currentType
+                                          ? QUESTION_TYPE_META[currentType]
+                                              .badgeClass
+                                          : "border-dashed text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue placeholder="Type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value={NONE_VALUE}>
+                                        No type
                                       </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                      {reusableBankQuestionTypes.map((qt) => (
+                                        <SelectItem key={qt} value={qt}>
+                                          {QUESTION_TYPE_META[qt].label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
 
-                                <Select
-                                  value={currentDifficulty ?? NONE_VALUE}
-                                  onValueChange={(v) =>
-                                    setDifficultyOverrides((prev) => ({
-                                      ...prev,
-                                      [item.core_question_id]:
-                                        v === NONE_VALUE
-                                          ? null
-                                          : (v as ReusableBankDifficulty),
-                                    }))
-                                  }
-                                  disabled={busy || confirmResult !== null}
-                                >
-                                  <SelectTrigger
-                                    aria-label="Difficulty"
-                                    className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
-                                      currentDifficulty
-                                        ? DIFFICULTY_BADGE_CLASS[
-                                            currentDifficulty
-                                          ]
-                                        : "border-dashed text-muted-foreground"
-                                    }`}
+                                  <Select
+                                    value={currentDifficulty ?? NONE_VALUE}
+                                    onValueChange={(v) =>
+                                      setDifficultyOverrides((prev) => ({
+                                        ...prev,
+                                        [item.core_question_id]:
+                                          v === NONE_VALUE
+                                            ? null
+                                            : (v as ReusableBankDifficulty),
+                                      }))
+                                    }
+                                    disabled={busy || confirmResult !== null}
                                   >
-                                    <SelectValue placeholder="Difficulty" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value={NONE_VALUE}>
-                                      No difficulty
-                                    </SelectItem>
-                                    {reusableBankDifficulties.map((d) => (
-                                      <SelectItem key={d} value={d}>
-                                        {t(`difficulty.${d}`)}
+                                    <SelectTrigger
+                                      aria-label="Difficulty"
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                        currentDifficulty
+                                          ? DIFFICULTY_BADGE_CLASS[
+                                              currentDifficulty
+                                            ]
+                                          : "border-dashed text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue placeholder="Difficulty" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value={NONE_VALUE}>
+                                        No difficulty
                                       </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                      {reusableBankDifficulties.map((d) => (
+                                        <SelectItem key={d} value={d}>
+                                          {t(`difficulty.${d}`)}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
 
-                                {currentTags.map((tag) => (
-                                  <Badge
-                                    key={tag}
-                                    variant="outline"
-                                    className={`h-6 gap-1 rounded-full pr-1.5 pl-2 text-[11px] ${TECH_TAG_BADGE_CLASS}`}
-                                  >
-                                    #{tag}
-                                    {confirmResult === null && (
-                                      <button
-                                        type="button"
-                                        aria-label={`Remove tag ${tag}`}
-                                        className="rounded-full p-0.5 hover:bg-sky-500/20"
-                                        onClick={() => removeItemTag(item, tag)}
-                                      >
-                                        <X className="size-2.5" />
-                                      </button>
-                                    )}
-                                  </Badge>
-                                ))}
+                                  {currentTags.map((tag) => (
+                                    <Badge
+                                      key={tag}
+                                      variant="outline"
+                                      className={`h-6 gap-1 rounded-full pr-1.5 pl-2 text-[11px] ${TECH_TAG_BADGE_CLASS}`}
+                                    >
+                                      #{tag}
+                                      {confirmResult === null && (
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove tag ${tag}`}
+                                          className="rounded-full p-0.5 hover:bg-sky-500/20"
+                                          onClick={() =>
+                                            removeItemTag(item, tag)
+                                          }
+                                        >
+                                          <X className="size-2.5" />
+                                        </button>
+                                      )}
+                                    </Badge>
+                                  ))}
 
-                                {confirmResult === null &&
-                                  currentTags.length < MAX_TAGS &&
-                                  (() => {
-                                    const draft =
-                                      tagDrafts[item.core_question_id] ?? "";
-                                    const q = draft
-                                      .trim()
-                                      .replace(/^#+/, "")
-                                      .toLowerCase();
-                                    const isFocused =
-                                      focusedTagInputId ===
-                                      item.core_question_id;
-                                    const suggestions = isFocused
-                                      ? tagPool
-                                          .filter(
-                                            (tg) =>
-                                              !currentTags.includes(tg) &&
-                                              (q === "" || tg.includes(q)),
-                                          )
-                                          .sort((a, b) => {
-                                            const aStarts =
-                                              q !== "" && a.startsWith(q)
-                                                ? 0
-                                                : 1;
-                                            const bStarts =
-                                              q !== "" && b.startsWith(q)
-                                                ? 0
-                                                : 1;
-                                            if (aStarts !== bStarts)
-                                              return aStarts - bStarts;
-                                            const aOwn = ownBankTagSet.has(a)
-                                              ? 0
-                                              : 1;
-                                            const bOwn = ownBankTagSet.has(b)
-                                              ? 0
-                                              : 1;
-                                            return aOwn - bOwn;
-                                          })
-                                          .slice(0, 8)
-                                      : [];
-
-                                    return (
-                                      <div className="relative inline-flex items-center gap-1">
-                                        <Input
-                                          value={draft}
-                                          placeholder="+ tag"
-                                          disabled={busy}
-                                          className="h-6 w-28 rounded-full px-2.5 text-[11px]"
-                                          onFocus={() =>
-                                            setFocusedTagInputId(
-                                              item.core_question_id,
+                                  {confirmResult === null &&
+                                    currentTags.length < MAX_TAGS &&
+                                    (() => {
+                                      const draft =
+                                        tagDrafts[item.core_question_id] ?? "";
+                                      const q = draft
+                                        .trim()
+                                        .replace(/^#+/, "")
+                                        .toLowerCase();
+                                      const isFocused =
+                                        focusedTagInputId ===
+                                        item.core_question_id;
+                                      const suggestions = isFocused
+                                        ? tagPool
+                                            .filter(
+                                              (tg) =>
+                                                !currentTags.includes(tg) &&
+                                                (q === "" || tg.includes(q)),
                                             )
-                                          }
-                                          onBlur={() =>
-                                            setTimeout(() => {
-                                              setFocusedTagInputId((cur) =>
-                                                cur === item.core_question_id
-                                                  ? null
-                                                  : cur,
-                                              );
-                                            }, 150)
-                                          }
-                                          onChange={(e) =>
-                                            setTagDrafts((prev) => ({
-                                              ...prev,
-                                              [item.core_question_id]:
-                                                e.target.value,
-                                            }))
-                                          }
-                                          onKeyDown={(e) => {
-                                            if (
-                                              e.key === "Enter" ||
-                                              e.key === ","
-                                            ) {
-                                              e.preventDefault();
-                                              addItemTag(item);
-                                            } else if (e.key === "Escape") {
-                                              setFocusedTagInputId(null);
+                                            .sort((a, b) => {
+                                              const aStarts =
+                                                q !== "" && a.startsWith(q)
+                                                  ? 0
+                                                  : 1;
+                                              const bStarts =
+                                                q !== "" && b.startsWith(q)
+                                                  ? 0
+                                                  : 1;
+                                              if (aStarts !== bStarts)
+                                                return aStarts - bStarts;
+                                              const aOwn = ownBankTagSet.has(a)
+                                                ? 0
+                                                : 1;
+                                              const bOwn = ownBankTagSet.has(b)
+                                                ? 0
+                                                : 1;
+                                              return aOwn - bOwn;
+                                            })
+                                            .slice(0, 8)
+                                        : [];
+
+                                      return (
+                                        <div className="relative inline-flex items-center gap-1">
+                                          <Input
+                                            value={draft}
+                                            placeholder="+ tag"
+                                            disabled={busy}
+                                            className="h-6 w-28 rounded-full px-2.5 text-[11px]"
+                                            onFocus={() =>
+                                              setFocusedTagInputId(
+                                                item.core_question_id,
+                                              )
                                             }
-                                          }}
-                                        />
-                                        {draft.trim() && (
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="size-6 rounded-full"
-                                            aria-label="Add tag"
-                                            onMouseDown={(e) =>
-                                              e.preventDefault()
+                                            onBlur={() =>
+                                              setTimeout(() => {
+                                                setFocusedTagInputId((cur) =>
+                                                  cur === item.core_question_id
+                                                    ? null
+                                                    : cur,
+                                                );
+                                              }, 150)
                                             }
-                                            onClick={() => addItemTag(item)}
-                                          >
-                                            <Plus className="size-3" />
-                                          </Button>
-                                        )}
-                                        {isFocused &&
-                                          suggestions.length > 0 && (
-                                            <div className="absolute top-full left-0 z-50 mt-1 w-48 overflow-hidden rounded-lg border bg-popover p-1 shadow-md">
-                                              <p className="px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                                                Recommended tags
-                                              </p>
-                                              <div className="max-h-44 overflow-y-auto">
-                                                {suggestions.map((sg) => (
-                                                  <button
-                                                    key={sg}
-                                                    type="button"
-                                                    onMouseDown={(e) => {
-                                                      e.preventDefault();
-                                                      addItemTag(item, sg);
-                                                    }}
-                                                    className="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1 text-left text-xs text-popover-foreground hover:bg-accent"
-                                                  >
-                                                    <span className="truncate font-medium text-sky-600 dark:text-sky-300">
-                                                      #{sg}
-                                                    </span>
-                                                    {ownBankTagSet.has(sg) && (
-                                                      <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">
-                                                        Bank
-                                                      </span>
-                                                    )}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            </div>
+                                            onChange={(e) =>
+                                              setTagDrafts((prev) => ({
+                                                ...prev,
+                                                [item.core_question_id]:
+                                                  e.target.value,
+                                              }))
+                                            }
+                                            onKeyDown={(e) => {
+                                              if (
+                                                e.key === "Enter" ||
+                                                e.key === ","
+                                              ) {
+                                                e.preventDefault();
+                                                addItemTag(item);
+                                              } else if (e.key === "Escape") {
+                                                setFocusedTagInputId(null);
+                                              }
+                                            }}
+                                          />
+                                          {draft.trim() && (
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="icon"
+                                              className="size-6 rounded-full"
+                                              aria-label="Add tag"
+                                              onMouseDown={(e) =>
+                                                e.preventDefault()
+                                              }
+                                              onClick={() => addItemTag(item)}
+                                            >
+                                              <Plus className="size-3" />
+                                            </Button>
                                           )}
-                                      </div>
-                                    );
-                                  })()}
+                                          {isFocused &&
+                                            suggestions.length > 0 && (
+                                              <div className="absolute top-full left-0 z-50 mt-1 w-48 overflow-hidden rounded-lg border bg-popover p-1 shadow-md">
+                                                <p className="px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                                                  Recommended tags
+                                                </p>
+                                                <div className="max-h-44 overflow-y-auto">
+                                                  {suggestions.map((sg) => (
+                                                    <button
+                                                      key={sg}
+                                                      type="button"
+                                                      onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        addItemTag(item, sg);
+                                                      }}
+                                                      className="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1 text-left text-xs text-popover-foreground hover:bg-accent"
+                                                    >
+                                                      <span className="truncate font-medium text-sky-600 dark:text-sky-300">
+                                                        #{sg}
+                                                      </span>
+                                                      {ownBankTagSet.has(
+                                                        sg,
+                                                      ) && (
+                                                        <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">
+                                                          Bank
+                                                        </span>
+                                                      )}
+                                                    </button>
+                                                  ))}
+                                                </div>
+                                              </div>
+                                            )}
+                                        </div>
+                                      );
+                                    })()}
+                                </div>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {item.status !== "new" && (
+                                  <Select
+                                    value={chosen}
+                                    onValueChange={(v) =>
+                                      setActionOverrides((prev) => ({
+                                        ...prev,
+                                        [item.core_question_id]:
+                                          v as DecisionAction,
+                                      }))
+                                    }
+                                    disabled={busy || confirmResult !== null}
+                                  >
+                                    <SelectTrigger
+                                      className={`w-44 rounded-full text-xs font-medium ${
+                                        chosen === "save_new"
+                                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                          : chosen === "replace_old" ||
+                                              chosen === "merge_tags"
+                                            ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                                            : "border-border text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {canSaveNew && (
+                                        <SelectItem value="save_new">
+                                          {t("actionSaveNew")}
+                                        </SelectItem>
+                                      )}
+                                      {canReplace && (
+                                        <SelectItem value="replace_old">
+                                          {t("actionReplaceOld")}
+                                        </SelectItem>
+                                      )}
+                                      {canReplace && (
+                                        <SelectItem value="merge_tags">
+                                          {t("actionMergeTags")}
+                                        </SelectItem>
+                                      )}
+                                      <SelectItem value="skip">
+                                        {t("actionSkip")}
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                {confirmResult === null && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                    aria-label="Remove from save list"
+                                    title="Remove from save list"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      removeItem(item.core_question_id)
+                                    }
+                                  >
+                                    <Trash2 className="size-4" />
+                                  </Button>
+                                )}
                               </div>
                             </div>
 
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              {item.status !== "new" && (
-                                <Select
-                                  value={chosen}
-                                  onValueChange={(v) =>
-                                    setActionOverrides((prev) => ({
-                                      ...prev,
-                                      [item.core_question_id]:
-                                        v as DecisionAction,
-                                    }))
-                                  }
-                                  disabled={busy || confirmResult !== null}
-                                >
-                                  <SelectTrigger
-                                    className={`w-44 rounded-full text-xs font-medium ${
-                                      chosen === "save_new"
-                                        ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                        : chosen === "replace_old" ||
-                                            chosen === "merge_tags"
-                                          ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
-                                          : "border-border text-muted-foreground"
-                                    }`}
-                                  >
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {canSaveNew && (
-                                      <SelectItem value="save_new">
-                                        {t("actionSaveNew")}
-                                      </SelectItem>
-                                    )}
-                                    {canReplace && (
-                                      <SelectItem value="replace_old">
-                                        {t("actionReplaceOld")}
-                                      </SelectItem>
-                                    )}
-                                    {canReplace && (
-                                      <SelectItem value="merge_tags">
-                                        {t("actionMergeTags")}
-                                      </SelectItem>
-                                    )}
-                                    <SelectItem value="skip">
-                                      {t("actionSkip")}
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              )}
-                              {confirmResult === null && (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                  aria-label="Remove from save list"
-                                  title="Remove from save list"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    removeItem(item.core_question_id)
-                                  }
-                                >
-                                  <Trash2 className="size-4" />
-                                </Button>
-                              )}
-                            </div>
+                            {item.match_reason && (
+                              <p className="rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200">
+                                <span className="font-semibold">
+                                  {t("aiMatchReason")}:{" "}
+                                </span>
+                                {item.match_reason}
+                              </p>
+                            )}
+
+                            {targetTakenByOther && (
+                              <p className="text-xs text-muted-foreground">
+                                {t("duplicateTargetHint")}
+                              </p>
+                            )}
+
+                            {item.existing && (
+                              <div className="rounded-md bg-muted/40 p-2.5 text-xs">
+                                <span className="font-medium text-muted-foreground">
+                                  {t("existingInBank")}:{" "}
+                                </span>
+                                <span className="text-foreground">
+                                  {item.existing.content}
+                                </span>
+                              </div>
+                            )}
+                            {!item.existing && batchMatch && (
+                              <div className="rounded-md bg-muted/40 p-2.5 text-xs">
+                                <span className="font-medium text-muted-foreground">
+                                  {t("duplicateInBatch")}:{" "}
+                                </span>
+                                <span className="text-foreground">
+                                  {batchMatch.content}
+                                </span>
+                              </div>
+                            )}
                           </div>
-
-                          {item.match_reason && (
-                            <p className="rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200">
-                              <span className="font-semibold">
-                                {t("aiMatchReason")}:{" "}
-                              </span>
-                              {item.match_reason}
-                            </p>
-                          )}
-
-                          {targetTakenByOther && (
-                            <p className="text-xs text-muted-foreground">
-                              {t("duplicateTargetHint")}
-                            </p>
-                          )}
-
-                          {item.existing && (
-                            <div className="rounded-md bg-muted/40 p-2.5 text-xs">
-                              <span className="font-medium text-muted-foreground">
-                                {t("existingInBank")}:{" "}
-                              </span>
-                              <span className="text-foreground">
-                                {item.existing.content}
-                              </span>
-                            </div>
-                          )}
-                          {!item.existing && batchMatch && (
-                            <div className="rounded-md bg-muted/40 p-2.5 text-xs">
-                              <span className="font-medium text-muted-foreground">
-                                {t("duplicateInBatch")}:{" "}
-                              </span>
-                              <span className="text-foreground">
-                                {batchMatch.content}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
                   </TooltipProvider>
                 )}
               </div>
@@ -1240,9 +1248,7 @@ function BulkSaveToBankDialogInner({
                     {t("cancel")}
                   </Button>
                   <Button
-                    disabled={
-                      busy || !preview || activeSaveItems.length === 0
-                    }
+                    disabled={busy || !preview || activeSaveItems.length === 0}
                     onClick={handleSaveClick}
                   >
                     {confirmMut.isPending
@@ -1292,7 +1298,9 @@ function BulkSaveToBankDialogInner({
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center tabular-nums">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Free slots</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Free slots
+                  </p>
                   <p className="text-lg font-bold text-foreground">
                     {remainingSlots}
                   </p>

@@ -77,7 +77,10 @@ export function ReceivedApplications() {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if ((e.key === "j" || e.key === "ArrowDown") && index < items.length - 1) {
+      if (
+        (e.key === "j" || e.key === "ArrowDown") &&
+        index < items.length - 1
+      ) {
         e.preventDefault();
         setCaughtUp(false);
         pushUrl(inboxHref(filters, items[index + 1].id));

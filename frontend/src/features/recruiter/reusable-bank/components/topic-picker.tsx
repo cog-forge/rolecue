@@ -51,10 +51,7 @@ export function TopicPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const byId = useMemo(
-    () => new Map(topics.map((t) => [t.id, t])),
-    [topics],
-  );
+  const byId = useMemo(() => new Map(topics.map((t) => [t.id, t])), [topics]);
 
   // Build recursive tree filtered by search query (keeping matching nodes + all their ancestors & descendants).
   const roots = useMemo<TreeNode[]>(() => {
@@ -67,7 +64,10 @@ export function TopicPicker({
       childrenMap.set(key, list);
     }
 
-    const build = (parentId: string | null, ancestorMatched: boolean): TreeNode[] => {
+    const build = (
+      parentId: string | null,
+      ancestorMatched: boolean,
+    ): TreeNode[] => {
       const list = childrenMap.get(parentId) ?? [];
       const out: TreeNode[] = [];
       for (const topic of list) {
@@ -218,7 +218,10 @@ export function TopicPicker({
               />
             ) : (
               <FolderTree
-                className={cn("shrink-0 opacity-70", compact ? "size-3" : "size-3.5")}
+                className={cn(
+                  "shrink-0 opacity-70",
+                  compact ? "size-3" : "size-3.5",
+                )}
                 aria-hidden
               />
             )}

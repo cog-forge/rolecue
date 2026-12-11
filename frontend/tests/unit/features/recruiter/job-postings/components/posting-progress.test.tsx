@@ -40,9 +40,7 @@ describe("PostingProgress", () => {
     ];
     const all = steps(posting());
     expect(all).toHaveLength(labels.length);
-    labels.forEach((label, index) =>
-      expect(all[index].text).toContain(label),
-    );
+    labels.forEach((label, index) => expect(all[index].text).toContain(label));
   });
 
   it("marks evaluation as the optional step to do before submitting", () => {

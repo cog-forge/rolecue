@@ -131,7 +131,9 @@ describe("Admin review and metric coverage", () => {
     expect(
       await screen.findByRole("button", { name: "Approve" }),
     ).toBeEnabled();
-    expect(screen.getByText("All evaluation areas covered")).toBeInTheDocument();
+    expect(
+      screen.getByText("All evaluation areas covered"),
+    ).toBeInTheDocument();
   });
 
   it("shows the translated block reason when the server refuses an approval the page thought possible", async () => {

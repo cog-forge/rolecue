@@ -220,18 +220,21 @@ export function ReusableBankLibrary() {
   const items = listQuery.data?.items ?? [];
   const total = listQuery.data?.pagination.total ?? 0;
   const capacityPct = summary
-    ? Math.min(100, Math.round((summary.active_count / summary.max_capacity) * 100))
+    ? Math.min(
+        100,
+        Math.round((summary.active_count / summary.max_capacity) * 100),
+      )
     : 0;
 
   const hasActiveFilters = Boolean(
     debouncedSearch ||
-      selectedTags.length > 0 ||
-      topicPath ||
-      levelId ||
-      difficulty ||
-      questionType ||
-      rubricId ||
-      metricId,
+    selectedTags.length > 0 ||
+    topicPath ||
+    levelId ||
+    difficulty ||
+    questionType ||
+    rubricId ||
+    metricId,
   );
 
   const resetFilters = () => {
@@ -298,7 +301,8 @@ export function ReusableBankLibrary() {
                 </Badge>
               ) : (
                 <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                  {Math.max(0, summary.max_capacity - summary.active_count)} free
+                  {Math.max(0, summary.max_capacity - summary.active_count)}{" "}
+                  free
                 </span>
               )}
             </div>
@@ -328,7 +332,10 @@ export function ReusableBankLibrary() {
               {t("badges.ready")}
             </span>
             <p className="text-2xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300">
-              {Math.max(0, summary.active_count - summary.needs_attention_count)}
+              {Math.max(
+                0,
+                summary.active_count - summary.needs_attention_count,
+              )}
             </p>
             <p className="text-xs text-muted-foreground">
               {t("capacityLabel", {
@@ -581,9 +588,8 @@ export function ReusableBankLibrary() {
             </SelectContent>
           </Select>
 
-          {((showAllTags
-            ? tagsQuery.data
-            : tagsQuery.data?.slice(0, 14)) ?? []
+          {(
+            (showAllTags ? tagsQuery.data : tagsQuery.data?.slice(0, 14)) ?? []
           ).map((tag) => {
             const active = selectedTags.includes(tag);
             return (
@@ -733,7 +739,9 @@ export function ReusableBankLibrary() {
                           .map((seg) =>
                             seg
                               .split("-")
-                              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                              .map(
+                                (w) => w.charAt(0).toUpperCase() + w.slice(1),
+                              )
                               .join(" "),
                           )
                           .join(" › ")}
@@ -947,7 +955,9 @@ export function ReusableBankLibrary() {
 
       <Dialog
         open={deleting != null}
-        onOpenChange={(isOpen) => !isOpen && !deleteMut.isPending && setDeleting(null)}
+        onOpenChange={(isOpen) =>
+          !isOpen && !deleteMut.isPending && setDeleting(null)
+        }
       >
         <DialogContent className="p-6 sm:max-w-lg">
           <DialogHeader>

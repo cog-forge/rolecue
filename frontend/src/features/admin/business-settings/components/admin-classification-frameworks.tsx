@@ -403,7 +403,9 @@ export function AdminClassificationFrameworks() {
         <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
           <DialogHeader className="border-b px-6 py-4">
             <DialogTitle className="text-lg font-bold">
-              {editing ? `Edit ${editing.name}` : "Add Classification Framework"}
+              {editing
+                ? `Edit ${editing.name}`
+                : "Add Classification Framework"}
             </DialogTitle>
             <DialogDescription>
               Use Markdown headings (<code>## Easy — ...</code>,{" "}

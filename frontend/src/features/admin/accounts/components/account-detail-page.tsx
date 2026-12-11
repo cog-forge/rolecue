@@ -171,7 +171,9 @@ export function AccountDetailPage({
       (old) =>
         old && {
           ...old,
-          users: old.users.map((row) => (row.id === updated.id ? updated : row)),
+          users: old.users.map((row) =>
+            row.id === updated.id ? updated : row,
+          ),
         },
     );
     void cache.invalidateQueries({

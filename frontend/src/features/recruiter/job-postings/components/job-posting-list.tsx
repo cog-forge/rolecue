@@ -326,8 +326,7 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
   const details = [posting.location, posting.employment_type]
     .filter(Boolean)
     .join(" · ");
-  const preparing =
-    posting.status === "pending" && !posting.review_submitted;
+  const preparing = posting.status === "pending" && !posting.review_submitted;
   const needsFunding =
     posting.status === "open" && posting.interview_slot === null;
   const count = posting.core_question_count;
@@ -407,11 +406,7 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
       </td>
       <td className="col-span-2 xl:py-2.5 xl:pr-5">
         <div className="flex flex-wrap gap-2 xl:justify-end">
-          <Button
-            asChild
-            variant="outline"
-            className="h-9 rounded-full px-3.5"
-          >
+          <Button asChild variant="outline" className="h-9 rounded-full px-3.5">
             <Link
               href={`${routes.recruiter.jobPosting(posting.id)}${needsFunding ? "#interview-capacity" : ""}`}
               aria-label={actionAria}

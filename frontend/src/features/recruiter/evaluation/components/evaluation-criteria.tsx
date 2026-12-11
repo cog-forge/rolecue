@@ -3,12 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertCircle,
-  CheckCircle2,
-  LoaderCircle,
-  Scale,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, LoaderCircle, Scale } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { gooeyToast } from "goey-toast";
 import { useTranslations } from "next-intl";
@@ -299,9 +294,9 @@ function WeightsForm({
 
   // Back to the equal-split defaults (Decision 13a): the saved set is deleted, not overwritten.
   const [confirmReset, setConfirmReset] = useState(false);
-  const [pendingWithdrawBody, setPendingWithdrawBody] = useState<
-    NonNullable<typeof evaluation.body> | null
-  >(null);
+  const [pendingWithdrawBody, setPendingWithdrawBody] = useState<NonNullable<
+    typeof evaluation.body
+  > | null>(null);
   const reset = useMutation({
     mutationFn: () => resetWeights(postingId),
     retry: false,
@@ -354,7 +349,8 @@ function WeightsForm({
   // How the equal-split defaults are described: split a total, or every metric counting the same.
   const splitMode = saved.total > 0 ? "split" : "same";
   const splitTotal = formatPercent(saved.total, fmt);
-  const totalTarget = saved.total > 0 ? saved.total : Math.max(evaluation.sum, 100);
+  const totalTarget =
+    saved.total > 0 ? saved.total : Math.max(evaluation.sum, 100);
   const splitEqually = () => {
     if (!metrics.length) return;
     const total = saved.total > 0 ? saved.total : 100;
@@ -662,7 +658,10 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
             className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
           >
             {saved.weights.map((weight, index) => {
-              const pct = Math.min(100, (weight.percentage / totalTarget) * 100);
+              const pct = Math.min(
+                100,
+                (weight.percentage / totalTarget) * 100,
+              );
               if (pct <= 0) return null;
               return (
                 <div

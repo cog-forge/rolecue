@@ -104,7 +104,11 @@ export function QuestionEditorDialog(props: QuestionEditorDialogProps) {
   if (!props.open) return null;
   return (
     <QuestionEditorDialogInner
-      key={props.question ? `${props.question.id}:${props.question.updated_at}` : "new"}
+      key={
+        props.question
+          ? `${props.question.id}:${props.question.updated_at}`
+          : "new"
+      }
       userId={props.userId}
       question={props.question}
       rubrics={props.rubrics}
@@ -159,12 +163,15 @@ function QuestionEditorDialogInner({
   });
   const hadArchivedRubric = Boolean(
     question?.rubric_id &&
-      (question.rubric_needs_update ||
-        (activeRubricIds.size > 0 && !activeRubricIds.has(question.rubric_id))),
+    (question.rubric_needs_update ||
+      (activeRubricIds.size > 0 && !activeRubricIds.has(question.rubric_id))),
   );
 
   const contentVal = useWatch({ control: form.control, name: "content" });
-  const answerVal = useWatch({ control: form.control, name: "expected_answer" });
+  const answerVal = useWatch({
+    control: form.control,
+    name: "expected_answer",
+  });
   const tagsVal = useWatch({ control: form.control, name: "tags" });
 
   const invalidate = () => {
@@ -465,7 +472,10 @@ function QuestionEditorDialogInner({
                 {t("scoringGuideHint")}
               </p>
               {hadArchivedRubric && (
-                <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+                <p
+                  role="status"
+                  className="text-xs text-amber-600 dark:text-amber-400"
+                >
                   {t("archivedScoringGuideNotice")}
                 </p>
               )}
@@ -524,7 +534,9 @@ function QuestionEditorDialogInner({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={busy || !tagDraft.trim() || tagsVal.length >= MAX_TAGS}
+                  disabled={
+                    busy || !tagDraft.trim() || tagsVal.length >= MAX_TAGS
+                  }
                   onClick={() => addTag(tagDraft)}
                 >
                   {t("addTag")}

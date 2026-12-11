@@ -185,10 +185,15 @@ export function ReviewPanel({
           href={routes.recruiter.jobPosting(postingId)}
           className="inline-flex items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline"
         >
-          <Briefcase className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <Briefcase
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
           {posting.title}
         </Link>
-        <span aria-hidden className="text-border">·</span>
+        <span aria-hidden className="text-border">
+          ·
+        </span>
         <span className="inline-flex items-center gap-1.5 tabular-nums">
           <Calendar className="size-3.5 shrink-0" aria-hidden />
           <time
@@ -198,7 +203,9 @@ export function ReviewPanel({
             {formatSubmitted(application.submitted_at, fmt)}
           </time>
         </span>
-        <span aria-hidden className="text-border">·</span>
+        <span aria-hidden className="text-border">
+          ·
+        </span>
         <span className="inline-flex items-center gap-1.5 tabular-nums">
           <Users className="size-3.5 shrink-0" aria-hidden />
           {posting.interview_slot === null
@@ -210,7 +217,9 @@ export function ReviewPanel({
         </span>
         {application.interview_deadline && (
           <>
-            <span aria-hidden className="text-border">·</span>
+            <span aria-hidden className="text-border">
+              ·
+            </span>
             <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 tabular-nums dark:text-amber-300">
               <CalendarClock className="size-3.5 shrink-0" aria-hidden />
               {waitingForInterview
@@ -258,10 +267,7 @@ export function ReviewPanel({
 
       <InterviewResultLink application={application} />
 
-      <section
-        aria-label={t("detail.cvHeading")}
-        className="border-t pt-3"
-      >
+      <section aria-label={t("detail.cvHeading")} className="border-t pt-3">
         <CvPreview
           key={applicationId}
           heading={t("detail.cvHeading")}

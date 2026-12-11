@@ -19,7 +19,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Briefcase, CalendarClock, ChevronRight, Inbox, Search, X } from "lucide-react";
+import {
+  Briefcase,
+  CalendarClock,
+  ChevronRight,
+  Inbox,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -645,7 +652,10 @@ function ApplicationRow({
                 <ChevronRight className="size-3.5" aria-hidden />
               </span>
             ) : (
-              <ChevronRight className="size-3.5 shrink-0 opacity-60" aria-hidden />
+              <ChevronRight
+                className="size-3.5 shrink-0 opacity-60"
+                aria-hidden
+              />
             )}
           </span>
           <StatusDetail application={application} />

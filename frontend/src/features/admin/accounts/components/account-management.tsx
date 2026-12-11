@@ -44,10 +44,7 @@ export function AccountManagement() {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const openManage = (
-    userId: string,
-    tab: "overview" | "coins" | "config",
-  ) => {
+  const openManage = (userId: string, tab: "overview" | "coins" | "config") => {
     const suffix = tab === "overview" ? "" : `?tab=${tab}`;
     router.push(`/admin/users/${userId}${suffix}`);
   };

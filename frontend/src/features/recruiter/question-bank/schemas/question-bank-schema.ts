@@ -53,11 +53,22 @@ export const bankSchema = z.object({
   max_question_length: z.number().int().positive(),
   max_bank_size: z.number().int().positive().optional().default(100),
   generation_size: z.number().int().nonnegative(),
-  target_question_count: z.number().int().min(1).max(100).nullable().optional().default(null),
+  target_question_count: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .nullable()
+    .optional()
+    .default(null),
   level_id: z.uuid().nullable().optional().default(null),
   // True once the Recruiter sent the posting to the Admin queue.
   review_submitted: z.boolean(),
-  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional().default(null),
+  review_withdrawn_at: z.iso
+    .datetime({ offset: true })
+    .nullable()
+    .optional()
+    .default(null),
   // Whether the bank measures every metric the posting is scored on (KAN-377); the server recomputes it
   // after every change, and the bank is refetched after each one.
   coverage: coverageSchema.nullable().optional(),
@@ -91,11 +102,17 @@ export const importFromBankResultSchema = z.object({
   skipped_already_in_posting: z.number().int().nonnegative(),
   skipped_not_ready: z.number().int().nonnegative(),
   review_submitted: z.boolean(),
-  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional().default(null),
+  review_withdrawn_at: z.iso
+    .datetime({ offset: true })
+    .nullable()
+    .optional()
+    .default(null),
   coverage: coverageSchema.nullable().optional(),
 });
 export type ImportFromBankResult = z.infer<typeof importFromBankResultSchema>;
-export const importFromBankEnvelopeSchema = envelope(importFromBankResultSchema);
+export const importFromBankEnvelopeSchema = envelope(
+  importFromBankResultSchema,
+);
 
 // Go counts runes, so the limit counts Unicode code points, after trimming like the server does.
 export const questionLength = (value: string) =>

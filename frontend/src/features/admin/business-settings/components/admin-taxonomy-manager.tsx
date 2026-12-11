@@ -32,7 +32,9 @@ const ADMIN_TOPICS_KEY = ["admin-question-topics"] as const;
 const MAX_DEPTH = 6;
 
 async function listAdminTopics(signal?: AbortSignal) {
-  const res = await apiClient.get<unknown>("/admin/question-topics", { signal });
+  const res = await apiClient.get<unknown>("/admin/question-topics", {
+    signal,
+  });
   return reusableBankTopicsEnvelopeSchema.parse(res.data).data.topics;
 }
 
@@ -153,7 +155,8 @@ export function AdminTaxonomyManager() {
     return build(null);
   }, [query.data]);
 
-  const busy = createMut.isPending || updateMut.isPending || deleteMut.isPending;
+  const busy =
+    createMut.isPending || updateMut.isPending || deleteMut.isPending;
 
   return (
     <section className="mx-auto w-full max-w-4xl space-y-6">
@@ -172,90 +175,90 @@ export function AdminTaxonomyManager() {
 
         <TabsContent value="topics" className="space-y-4">
           <form
-        className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const name = newRootName.trim();
-          if (!name || busy) return;
-          createMut.mutate({ name });
-        }}
-      >
-        <FolderTree
-          className="ml-1 size-4 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          value={newRootName}
-          onChange={(e) => setNewRootName(e.target.value)}
-          placeholder="Add a new top-level topic (e.g. Software Engineering)…"
-          className="h-9 min-w-56 flex-1 text-sm"
-          disabled={busy}
-        />
-        <Button
-          type="submit"
-          size="sm"
-          className="h-9 rounded-full px-4"
-          disabled={busy || !newRootName.trim()}
-        >
-          <Plus className="mr-1 size-4" />
-          Add topic
-        </Button>
-      </form>
-
-      {query.isPending ? (
-        <div className="space-y-2.5">
-          <Skeleton className="h-14 rounded-xl" />
-          <Skeleton className="h-14 rounded-xl" />
-          <Skeleton className="h-14 rounded-xl" />
-        </div>
-      ) : roots.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          No topics configured yet. Add your first top-level topic above.
-        </p>
-      ) : (
-        <div className="space-y-2.5">
-          {roots.map((root) => (
-            <div
-              key={root.topic.id}
-              className="overflow-hidden rounded-xl border bg-card"
+            className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = newRootName.trim();
+              if (!name || busy) return;
+              createMut.mutate({ name });
+            }}
+          >
+            <FolderTree
+              className="ml-1 size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              value={newRootName}
+              onChange={(e) => setNewRootName(e.target.value)}
+              placeholder="Add a new top-level topic (e.g. Software Engineering)…"
+              className="h-9 min-w-56 flex-1 text-sm"
+              disabled={busy}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              className="h-9 rounded-full px-4"
+              disabled={busy || !newRootName.trim()}
             >
-              <TopicTreeNode
-                node={root}
-                isRoot
-                busy={busy}
-                expanded={expanded}
-                addingUnder={addingUnder}
-                newChildName={newChildName}
-                editingId={editingId}
-                editingName={editingName}
-                onToggle={toggleExpand}
-                onStartAdd={(id) => {
-                  if (addingUnder === id) {
-                    setAddingUnder(null);
-                  } else {
-                    ensureExpanded(id);
-                    setAddingUnder(id);
-                    setNewChildName("");
-                  }
-                }}
-                onChangeNewChild={setNewChildName}
-                onConfirmAdd={(parentId, name) =>
-                  createMut.mutate({ parent_id: parentId, name })
-                }
-                onCancelAdd={() => setAddingUnder(null)}
-                onStartEdit={(topic) => {
-                  setEditingId(topic.id);
-                  setEditingName(topic.name);
-                }}
-                onChangeEdit={setEditingName}
-                onConfirmEdit={(id, name) => updateMut.mutate({ id, name })}
-                onCancelEdit={() => setEditingId(null)}
-                onDelete={(id) => deleteMut.mutate(id)}
-              />
+              <Plus className="mr-1 size-4" />
+              Add topic
+            </Button>
+          </form>
+
+          {query.isPending ? (
+            <div className="space-y-2.5">
+              <Skeleton className="h-14 rounded-xl" />
+              <Skeleton className="h-14 rounded-xl" />
+              <Skeleton className="h-14 rounded-xl" />
             </div>
-          ))}
-        </div>
-      )}
+          ) : roots.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+              No topics configured yet. Add your first top-level topic above.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {roots.map((root) => (
+                <div
+                  key={root.topic.id}
+                  className="overflow-hidden rounded-xl border bg-card"
+                >
+                  <TopicTreeNode
+                    node={root}
+                    isRoot
+                    busy={busy}
+                    expanded={expanded}
+                    addingUnder={addingUnder}
+                    newChildName={newChildName}
+                    editingId={editingId}
+                    editingName={editingName}
+                    onToggle={toggleExpand}
+                    onStartAdd={(id) => {
+                      if (addingUnder === id) {
+                        setAddingUnder(null);
+                      } else {
+                        ensureExpanded(id);
+                        setAddingUnder(id);
+                        setNewChildName("");
+                      }
+                    }}
+                    onChangeNewChild={setNewChildName}
+                    onConfirmAdd={(parentId, name) =>
+                      createMut.mutate({ parent_id: parentId, name })
+                    }
+                    onCancelAdd={() => setAddingUnder(null)}
+                    onStartEdit={(topic) => {
+                      setEditingId(topic.id);
+                      setEditingName(topic.name);
+                    }}
+                    onChangeEdit={setEditingName}
+                    onConfirmEdit={(id, name) => updateMut.mutate({ id, name })}
+                    onCancelEdit={() => setEditingId(null)}
+                    onDelete={(id) => deleteMut.mutate(id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="frameworks">
