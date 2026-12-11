@@ -5646,7 +5646,7 @@
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. position must be the next unanswered question (1-based). Sending the same position with the same answer again returns the session unchanged, so a retry is safe. Another answer for a position already answered, or a position that is not next, is INTERVIEW_TURN_CONFLICT. The answer is trimmed and must be 1 to 8000 characters. A completed session is INTERVIEW_COMPLETED. Errors: VALIDATION_ERROR, FORBIDDEN, INTERVIEW_NOT_FOUND, INTERVIEW_COMPLETED, INTERVIEW_TURN_CONFLICT.",
+                "description": "Candidate only. position must be the next unanswered question (1-based). Sending the same position with the same answer again returns the session unchanged, so a retry is safe. Another answer for a position already answered, or a position that is not next, is INTERVIEW_TURN_CONFLICT. The answer is trimmed and must be 1 to 8000 characters. A completed session is INTERVIEW_COMPLETED. A follow-up asked by the live interviewer and not answered yet is not part of REST: current_question is the next core question, and answering it drops the follow-up. Errors: VALIDATION_ERROR, FORBIDDEN, INTERVIEW_NOT_FOUND, INTERVIEW_COMPLETED, INTERVIEW_TURN_CONFLICT.",
                 "consumes": [
                     "application/json"
                 ],

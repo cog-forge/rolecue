@@ -204,7 +204,9 @@ func (r *Repository) Get(ctx context.Context, candidateID, id uuid.UUID) (domain
 	return session, nil
 }
 
-// AppendTurn stores the answer to the next core question. A retry of an answer already stored returns the
+// AppendTurn stores the answer to the next core question, and drops a follow-up still open: a client
+// answering over REST is never shown it, and the live socket never answers a core question while one is
+// open (a delivered core question refuses a late follow-up, see SaveFollowUp). A retry of an answer already stored returns the
 // session unchanged. The rules are in domain.AcceptAnswer and run under the session lock. The turn stores
 // the question text as it was asked.
 func (r *Repository) AppendTurn(ctx context.Context, candidateID, id uuid.UUID, position int32, answer string) (domain.Session, error) {
@@ -212,13 +214,6 @@ func (r *Repository) AppendTurn(ctx context.Context, candidateID, id uuid.UUID, 
 		slot, unchanged, err := domain.AcceptAnswer(turns, questionCount, position, answer)
 		if err != nil || unchanged {
 			return err
-		}
-		open, err := openFollowUp(ctx, q, id, turns)
-		if err != nil {
-			return err
-		}
-		if open != nil {
-			return domain.ErrTurnConflict
 		}
 		question, err := q.GetInterviewQuestion(ctx, GetInterviewQuestionParams{InterviewID: id, Position: slot.QuestionNumber})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -306,10 +301,8 @@ func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParam
 	if err := q.DeleteAnswerDraft(ctx, params.InterviewID); err != nil {
 		return internal(err)
 	}
-	if params.Kind == string(domain.TurnFollowUp) {
-		if err := q.ClearOpenFollowUp(ctx, params.InterviewID); err != nil {
-			return internal(err)
-		}
+	if err := q.ClearOpenFollowUp(ctx, params.InterviewID); err != nil {
+		return internal(err)
 	}
 	if err := q.InsertInterviewTurn(ctx, params); err != nil {
 		return internal(err)

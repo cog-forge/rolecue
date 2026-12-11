@@ -151,8 +151,6 @@ func TestLiveFollowUpsEndToEnd(t *testing.T) {
 	core := domain.AskedQuestion{Kind: domain.TurnCore, Position: 2, QuestionNumber: 2, Text: "Wrong question?"}
 	_, err = repo.SaveDraft(ctx, candidate, started.ID, core, domain.Take{Text: "wrong answer"}, 2)
 	assertCode(t, err, apperror.CodeInterviewTurnConflict)
-	_, err = repo.AppendTurn(ctx, candidate, started.ID, 2, "wrong answer")
-	assertCode(t, err, apperror.CodeInterviewTurnConflict)
 
 	c.answer(2, "answer-2", false)
 	c.expectState(runtime.StateInterviewerSpeaking)
@@ -228,6 +226,40 @@ func TestLiveFollowUpsEndToEnd(t *testing.T) {
 	transcript, err := repository.NewRepository(pool).ListTranscript(ctx, started.ID)
 	if err != nil || len(transcript) != 6 || transcript[5].Kind != domain.TurnFollowUp || transcript[5].QuestionNumber != 3 {
 		t.Fatalf("transcript = %+v, err = %v", transcript, err)
+	}
+}
+
+// TestRESTAnswerSkipsTheOpenFollowUp: a REST client is shown the next core question while a live follow-up
+// is open and cannot answer a follow-up, so its answer is stored and the follow-up is dropped.
+func TestRESTAnswerSkipsTheOpenFollowUp(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	repo := repository.NewRepository(pool)
+	svc := newService(t, pool, 3)
+	candidate := s.user("candidate")
+	s.wallet(candidate, 10)
+	started, _ := practiceSession(t, ctx, s, svc, candidate, 3)
+	id := started.ID
+
+	if _, err := repo.AppendTurn(ctx, candidate, id, 1, "first"); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := repo.SaveFollowUp(ctx, candidate, id, "", domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "Why that index?"})
+	if err != nil || saved.Question == nil {
+		t.Fatalf("SaveFollowUp = %+v, %v", saved.Question, err)
+	}
+	shown, err := repo.Get(ctx, candidate, id)
+	if err != nil || shown.CurrentQuestion == nil {
+		t.Fatalf("Get = %+v, %v", shown, err)
+	}
+
+	session, err := repo.AppendTurn(ctx, candidate, id, shown.CurrentQuestion.Position, "second")
+	if err != nil || session.AnsweredCount != 2 || session.AnsweredTurns != 2 {
+		t.Fatalf("answering the shown question = %+v, %v", session, err)
+	}
+	delivery, err := repo.Deliver(ctx, candidate, id, "")
+	if err != nil || delivery.Question == nil || delivery.Question.Kind != domain.TurnCore || delivery.Question.QuestionNumber != 3 {
+		t.Fatalf("Deliver = %+v, %v", delivery.Question, err)
 	}
 }
 

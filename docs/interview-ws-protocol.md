@@ -240,6 +240,10 @@ before it delivers the next core question:
   first delivery time and cues survive a lost socket, takeover or API restart. An answer moves it to
   `conversation_turns` as a `follow_up` turn. Ending the session clears any open follow-up. This
   supersedes the reconnect behavior in the 2026-11-03 version of Decision 14.
+- A socket superseded while its answer was being stored still decides that answer's follow-up before it
+  stops; the new socket waits for it and delivers it.
+- REST never shows or takes a follow-up. `current_question` is the next core question, and answering it
+  with `POST /interviews/{id}/turns` drops the open follow-up.
 - A reconnect does not call the decider, and a replay of an answer already reflected in the sync is
   acknowledged as a duplicate. A reconnect on another API
   instance may deliver the next core question while a follow-up is still being decided. A late decision

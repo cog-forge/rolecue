@@ -825,11 +825,18 @@ func (c *conn) answerFailed(ctx context.Context, id string, err error) bool {
 
 // advance moves past a stored answer: a follow-up when one is decided (only after a new answer), else
 // the next core question, or completion after the last one. A superseded socket stops here and leaves
-// the next turn to the socket that took over.
+// the next turn to the socket that took over. It still decides the follow-up of its new answer, because
+// nothing else will: the follow-up is stored, and the new socket, waiting on the turn lock, delivers it.
 func (c *conn) advance(ctx context.Context, newAnswer bool) bool {
 	select {
 	case <-c.lease.superseded:
 		c.close(CloseSuperseded, "another connection took over this interview")
+		if newAnswer {
+			if _, err := c.engine.sessions.FollowUp(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID); err != nil &&
+				codeOf(err) != apperror.CodeInterviewCompleted {
+				c.log.Warn("follow-up of a superseded socket was not decided", "error", err)
+			}
+		}
 		return true
 	default:
 	}

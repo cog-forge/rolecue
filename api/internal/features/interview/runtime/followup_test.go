@@ -40,6 +40,8 @@ type memoryRepository struct {
 	followUp *domain.AskedQuestion
 	// confirmErr fails the next ConfirmDraft once, as a storage hiccup does.
 	confirmErr error
+	// storing, when set, receives once an answer reaches AppendTurn, which then waits for stored.
+	storing, stored chan struct{}
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -75,6 +77,10 @@ func (r *memoryRepository) Get(context.Context, uuid.UUID, uuid.UUID) (domain.Se
 }
 
 func (r *memoryRepository) AppendTurn(_ context.Context, _, _ uuid.UUID, position int32, answer string) (domain.Session, error) {
+	if r.storing != nil {
+		r.storing <- struct{}{}
+		<-r.stored
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.completed {
@@ -396,6 +402,46 @@ func (c *client) assertNothingHidden() {
 			}
 		}
 	}
+}
+
+// A reconnect while the answer is still being stored must not cost its follow-up: the new socket waits for
+// the old one, which decides it before closing.
+func TestReconnectWhileStoringTheAnswerKeepsItsFollowUp(t *testing.T) {
+	repo := newMemoryRepository("Q1", "Q2")
+	repo.storing, repo.stored = make(chan struct{}), make(chan struct{})
+	h := followUpHarness(t, repo, &followUpDecider{}, 1)
+	old, _, _ := h.connect()
+	old.listen("p1", 1)
+	old.send(TypeAnswerText, "a1", AnswerText{Position: 1, Text: "one"})
+	<-repo.storing
+
+	fresh := h.dial()
+	h.waitAttached(2)
+	close(repo.stored)
+
+	var sync SessionSync
+	fresh.expect(TypeSessionSync, &sync)
+	var turn InterviewerTurn
+	fresh.expect(TypeInterviewerTurn, &turn)
+	if turn.Kind != "follow_up" || turn.Position != 2 || turn.QuestionNumber != 1 {
+		t.Fatalf("turn after reconnect = %d/%d %s (%q)", turn.Position, turn.QuestionNumber, turn.Kind, turn.Text)
+	}
+}
+
+// waitAttached waits until n sockets hold the session's stream: a dial returns before the server attaches.
+func (h *harness) waitAttached(n int) {
+	h.t.Helper()
+	hub := h.engine.hub
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		hub.mu.Lock()
+		stream := hub.streams[testSession]
+		attached := stream != nil && stream.attached == n
+		hub.mu.Unlock()
+		if attached {
+			return
+		}
+	}
+	h.t.Fatalf("no %d sockets attached", n)
 }
 
 func TestFollowUpLimitZeroIsCoreQuestionsOnly(t *testing.T) {
