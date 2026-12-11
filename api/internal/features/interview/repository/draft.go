@@ -52,6 +52,7 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 			InterviewID: id, Position: draft.Position, Kind: string(draft.Kind), Question: draft.Question,
 			AskedAt:    pgtype.Timestamptz{Time: draft.AskedAt, Valid: true},
 			Transcript: draft.Transcript, AudioMs: draft.Audio.Milliseconds(), Take: draft.Take,
+			LowConfidence: draft.LowConfidence,
 		})
 	})
 	if err != nil {
@@ -102,6 +103,7 @@ func openDraft(ctx context.Context, q *Queries, id uuid.UUID, turns []domain.Tur
 	return &domain.AnswerDraft{
 		Position: row.Position, Kind: domain.TurnKind(row.Kind), Question: row.Question, AskedAt: row.AskedAt.Time,
 		Transcript: row.Transcript, Audio: time.Duration(row.AudioMs) * time.Millisecond, Take: row.Take,
+		LowConfidence: row.LowConfidence,
 	}, nil
 }
 

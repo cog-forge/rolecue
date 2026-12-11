@@ -285,11 +285,12 @@ type AnswerConfirm struct {
 // AnswerDraft is a spoken answer as transcribed, not stored as an answer yet. Take numbers its recordings,
 // RetakesLeft is how many more it allows and DurationMs the length of its speech (0 when unknown).
 type AnswerDraft struct {
-	Position    int32  `json:"position"`
-	Transcript  string `json:"transcript"`
-	Take        int32  `json:"take"`
-	RetakesLeft int32  `json:"retakes_left"`
-	DurationMs  int64  `json:"duration_ms"`
+	Position      int32  `json:"position"`
+	Transcript    string `json:"transcript"`
+	Take          int32  `json:"take"`
+	RetakesLeft   int32  `json:"retakes_left"`
+	DurationMs    int64  `json:"duration_ms"`
+	LowConfidence bool   `json:"low_confidence,omitempty"`
 }
 
 // AnswerText is a typed answer.

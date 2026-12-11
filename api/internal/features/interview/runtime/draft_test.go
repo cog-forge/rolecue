@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"context"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -10,6 +11,61 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/gorilla/websocket"
 )
+
+type confidenceTranscriber struct {
+	Transcriber
+	score atomic.Pointer[float64]
+}
+
+func (t *confidenceTranscriber) Transcribe(ctx context.Context, audio Audio) (Transcript, error) {
+	transcript, err := t.Transcriber.Transcribe(ctx, audio)
+	transcript.Confidence = t.score.Load()
+	return transcript, err
+}
+
+func TestDraftConfidenceFollowsTheReviewedTake(t *testing.T) {
+	sessions := newFakeSessions(domain.TypePractice, "Q1", "Q2")
+	transcriber := &confidenceTranscriber{Transcriber: NewFakeTranscriber()}
+	threshold, low := 0.70, 0.69
+	transcriber.score.Store(&low)
+	h := newHarness(t, sessions, withTranscriber(transcriber), withGuards(Settings{STTConfidenceThreshold: threshold}))
+	c, _, _ := h.connect()
+	c.listen("played-1", 1)
+	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
+	if draft := c.draft("a1"); !draft.LowConfidence || draft.Take != 1 {
+		t.Fatalf("first draft = %+v", draft)
+	}
+
+	_ = c.ws.Close()
+	c, _, restored := h.reconnect()
+	if !restored.LowConfidence {
+		t.Fatal("lost confidence hint on reconnect")
+	}
+	c.listen("played-again", 1)
+	transcriber.score.Store(nil)
+	c.send(TypeAnswerAudio, "a2", recorded(1, "append", 1))
+	if draft := c.draft("a2"); !draft.LowConfidence || draft.Take != 2 {
+		t.Fatalf("appended draft = %+v", draft)
+	}
+	transcriber.score.Store(&threshold)
+	c.send(TypeAnswerAudio, "a3", recorded(1, "replace", 2))
+	if draft := c.draft("a3"); draft.LowConfidence || draft.Take != 3 {
+		t.Fatalf("replacement draft = %+v", draft)
+	}
+	if accepted := c.confirm("confirm", 1, 3); accepted.AnsweredCount != 1 {
+		t.Fatalf("accepted = %+v", accepted)
+	}
+}
+
+func TestDisabledConfidenceHidesPersistedHint(t *testing.T) {
+	sessions := newFakeSessions(domain.TypePractice, "Q1")
+	sessions.set(func(f *fakeSessions) {
+		f.draft = &domain.AnswerDraft{Position: 1, Kind: domain.TurnCore, Transcript: "answer", Take: 1, LowConfidence: true}
+	})
+	if _, _, draft := newHarness(t, sessions).reconnect(); draft.LowConfidence {
+		t.Fatalf("disabled hint sent with restored draft: %+v", draft)
+	}
+}
 
 // recorded is one whole spoken answer in one chunk.
 func recorded(position int32, mode string, base int32) AnswerAudio {

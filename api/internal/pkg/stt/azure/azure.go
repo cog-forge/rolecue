@@ -21,6 +21,9 @@ import (
 
 const maxResponseBytes = 2 << 20
 
+const APIVersion = "2024-11-15"
+const Locale = "en-US"
+
 var regionPattern = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
 
 type Config struct {
@@ -52,7 +55,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	if cfg.Timeout <= 0 {
 		return nil, errors.New("azure STT timeout must be positive")
 	}
-	c := &Client{key: cfg.Key, region: cfg.Region, endpoint: "https://" + cfg.Region + ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=2024-11-15", timeout: cfg.Timeout, http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	c := &Client{key: cfg.Key, region: cfg.Region, endpoint: "https://" + cfg.Region + ".api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe?api-version=" + APIVersion, timeout: cfg.Timeout, http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	for _, opt := range opts {
 		opt(c)
 	}
@@ -67,7 +70,9 @@ type classifiedError struct {
 func (e *classifiedError) Error() string     { return e.err.Error() + ": " + e.reason }
 func (e *classifiedError) Unwrap() error     { return e.err }
 func failure(err error, reason string) error { return &classifiedError{err: err, reason: reason} }
-func failureReason(err error) string {
+
+// FailureReason returns a stable classification without provider response contents.
+func FailureReason(err error) string {
 	var classified *classifiedError
 	switch {
 	case err == nil:
@@ -88,7 +93,7 @@ func failureReason(err error) string {
 func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Transcript, err error) {
 	done := logger.Start(ctx, "stt.transcribe", logger.String("provider", "azure"), logger.Int("audio_bytes", len(audio.Data)))
 	defer func() {
-		done(err, logger.Duration("audio_duration", result.Duration), logger.String("reason", failureReason(err)))
+		done(err, logger.Duration("audio_duration", result.Duration), logger.String("reason", FailureReason(err)))
 	}()
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
@@ -115,7 +120,7 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 	if _, err = part.Write(audio.Data); err != nil {
 		return result, failure(stt.ErrUnavailable, "build_request")
 	}
-	if err = form.WriteField("definition", `{"locales":["en-US"]}`); err != nil {
+	if err = form.WriteField("definition", `{"locales":["`+Locale+`"]}`); err != nil {
 		return result, failure(stt.ErrUnavailable, "build_request")
 	}
 	if err = form.Close(); err != nil {
@@ -132,7 +137,7 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 	call := aiusage.Start(ctx, "azure_speech", "fast-transcription", c.region)
 	status, billed := 0, time.Duration(-1)
 	defer func() {
-		usage := aiusage.Result{Err: err, HTTPStatus: status, Reason: failureReason(err)}
+		usage := aiusage.Result{Err: err, HTTPStatus: status, Reason: FailureReason(err)}
 		if billed >= 0 {
 			usage.Quantities = []aiusage.Quantity{aiusage.Duration(aiusage.AudioSeconds, billed)}
 		}
@@ -176,6 +181,7 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 		CombinedPhrases      []struct {
 			Text string `json:"text"`
 		} `json:"combinedPhrases"`
+		Phrases json.RawMessage `json:"phrases"`
 	}
 	if len(data) > maxResponseBytes || json.Unmarshal(data, &decoded) != nil || decoded.DurationMilliseconds == nil || *decoded.DurationMilliseconds < 0 || *decoded.DurationMilliseconds > int64((1<<63-1)/time.Millisecond) {
 		return result, failure(stt.ErrUnavailable, "invalid_response")
@@ -192,5 +198,36 @@ func (c *Client) Transcribe(ctx context.Context, audio stt.Audio) (result stt.Tr
 	if result.Text == "" {
 		return result, failure(stt.ErrNoSpeech, "no_speech")
 	}
+	result.Confidence = phraseConfidence(decoded.Phrases)
 	return result, nil
+}
+
+// phraseConfidence treats the optional score independently of the recognized text.
+func phraseConfidence(raw json.RawMessage) *float64 {
+	var phrases []struct {
+		Text       string          `json:"text"`
+		Confidence json.RawMessage `json:"confidence"`
+		Duration   json.RawMessage `json:"durationMilliseconds"`
+	}
+	if json.Unmarshal(raw, &phrases) != nil {
+		return nil
+	}
+	var mean, total float64
+	for _, phrase := range phrases {
+		if strings.TrimSpace(phrase.Text) == "" {
+			continue
+		}
+		var score *float64
+		var duration int64
+		if json.Unmarshal(phrase.Confidence, &score) != nil || score == nil || *score < 0 || *score > 1 ||
+			json.Unmarshal(phrase.Duration, &duration) != nil || duration <= 0 {
+			return nil
+		}
+		total += float64(duration)
+		mean += (*score - mean) * (float64(duration) / total)
+	}
+	if total == 0 {
+		return nil
+	}
+	return &mean
 }

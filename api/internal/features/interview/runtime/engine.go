@@ -17,6 +17,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/stt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -60,11 +61,12 @@ type Participant struct {
 // is re-verified (zero uses 60s). MessageRate and MessageBurst are the per-socket token bucket for
 // incoming messages, per second and at once (zero uses 20 and 60).
 type Settings struct {
-	STTTimeout         time.Duration
-	CacheEntries       int
-	RevalidateInterval time.Duration
-	MessageRate        float64
-	MessageBurst       int
+	STTTimeout             time.Duration
+	STTConfidenceThreshold float64
+	CacheEntries           int
+	RevalidateInterval     time.Duration
+	MessageRate            float64
+	MessageBurst           int
 	// Greeting opens a session that has no answer yet with the interviewer's greeting, and waits for the
 	// Candidate's ready before the first question.
 	Greeting bool
@@ -75,12 +77,13 @@ type Settings struct {
 
 // Engine runs live interview sockets. One Engine serves every session of the process.
 type Engine struct {
-	sessions    Sessions
-	synthesizer tts.Synthesizer
-	transcriber Transcriber
-	hub         *Hub
-	cache       *synthesisCache
-	sttTimeout  time.Duration
+	sessions               Sessions
+	synthesizer            tts.Synthesizer
+	transcriber            Transcriber
+	hub                    *Hub
+	cache                  *synthesisCache
+	sttTimeout             time.Duration
+	sttConfidenceThreshold float64
 
 	revalidateEvery time.Duration
 	messageRate     float64
@@ -115,7 +118,8 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 	return &Engine{
 		sessions: sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
-		revalidateEvery: revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, intn: rand.IntN, now: time.Now,
+		sttConfidenceThreshold: settings.STTConfidenceThreshold,
+		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, intn: rand.IntN, now: time.Now,
 	}, nil
 }
 
@@ -656,6 +660,7 @@ func (c *conn) sendDraft(replyTo string) {
 	c.send(TypeAnswerDraft, replyTo, AnswerDraft{
 		Position: c.draft.Position, Transcript: c.draft.Transcript, Take: c.draft.Take,
 		RetakesLeft: c.draft.RetakesLeft, DurationMs: c.draft.Audio.Milliseconds(),
+		LowConfidence: c.draft.LowConfidence && c.engine.sttConfidenceThreshold > 0,
 	})
 }
 
@@ -737,6 +742,7 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 	}
 	draft, err := c.engine.sessions.SaveDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current, domain.Take{
 		Text: transcript.Text, Audio: transcript.Duration, Append: spoken.appends, Base: spoken.base,
+		LowConfidence: stt.BelowConfidence(transcript.Confidence, c.engine.sttConfidenceThreshold),
 	})
 	if err != nil {
 		return c.answerFailed(ctx, id, err)

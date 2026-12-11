@@ -412,6 +412,9 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
   (`INTERVIEW_ANSWER_RETAKE_LIMIT`). At 0 the Candidate confirms, or types instead.
 - `duration_ms`: the speech the draft holds, so the room records an `append` for what is left of 3 minutes;
   0 when the transcriber reports none.
+- `low_confidence`: optional boolean. `true` asks the Candidate to check the transcript and suggests a
+  retake when one is available. The Candidate can still confirm. Appending keeps the hint if either
+  recording was marked. Replacing uses the new recording's result. An omitted value means regular review.
 - The transcript cannot be edited. The draft is never returned over REST.
 
 ### `answer.accepted`
@@ -617,6 +620,7 @@ type Transcript struct {
 |---|---|---|
 | `INTERVIEW_STT_PROVIDER` | `fake` | Transcriber. Only `fake` exists until KAN-55. |
 | `INTERVIEW_STT_TIMEOUT` | `30s` | Bound for one transcription (1s to 2m). |
+| `INTERVIEW_STT_CONFIDENCE_THRESHOLD` | `0.70` | Mark a spoken draft below this score; `0` turns off hints. |
 | `INTERVIEW_DEFAULT_PROVIDER_VOICE_ID` | `en-US-JennyNeural` | Provider voice for sessions without a voice ("Default voice" in setup; team decision 2026-10-30). Empty: such sessions get text-only turns. |
 | `INTERVIEW_TTS_CACHE_ENTRIES` | `128` | In-memory cache of synthesized turns per (provider voice, text); `0` disables. |
 | `INTERVIEW_ANSWER_RETAKE_LIMIT` | `2` | Recordings after the first one for a spoken answer (0 to 5). `0`: review and confirm only. |

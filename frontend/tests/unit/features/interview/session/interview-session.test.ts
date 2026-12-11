@@ -934,12 +934,21 @@ describe("answer drafts", () => {
       take: 1,
       retakesLeft: 2,
       durationMs: 4000,
+      lowConfidence: false,
     });
     expect(t.view().sending).toBe(false);
     expect(t.view().phase).toBe("LISTENING");
     expect(
       t.view().transcript.filter((entry) => entry.speaker === "candidate"),
     ).toEqual([]);
+  });
+
+  it("reads the backend hint and clears it when the next take omits it", () => {
+    reviewing();
+    t.transport.emit("answer.draft", draftData({ low_confidence: true }));
+    expect(t.view().draft?.lowConfidence).toBe(true);
+    t.transport.emit("answer.draft", draftData({ take: 2 }));
+    expect(t.view().draft?.lowConfidence).toBe(false);
   });
 
   it("confirms the reviewed take and then shows the answer", () => {

@@ -22,11 +22,12 @@ var (
 // AnswerDraft is a transcribed spoken answer the Candidate has not confirmed yet (KAN-389). It is not an
 // answer: nothing scores it and it never counts towards progress.
 type AnswerDraft struct {
-	Position   int32
-	Kind       TurnKind
-	Question   string
-	AskedAt    time.Time
-	Transcript string
+	Position      int32
+	Kind          TurnKind
+	Question      string
+	AskedAt       time.Time
+	Transcript    string
+	LowConfidence bool
 	// Audio is the length of the speech the draft was transcribed from, 0 when unknown.
 	Audio time.Duration
 	// Take numbers the recordings of this draft: 1 for the first one.
@@ -49,10 +50,11 @@ func (d AnswerDraft) Reviewed(seen AnswerDraft) bool {
 // Take is one transcribed recording. Append adds it to the draft instead of replacing it, and Base is the
 // draft's Take it builds on, 0 without a draft: it makes a resent recording harmless.
 type Take struct {
-	Text   string
-	Audio  time.Duration
-	Append bool
-	Base   int32
+	Text          string
+	Audio         time.Duration
+	LowConfidence bool
+	Append        bool
+	Base          int32
 }
 
 // NextDraft applies one recording to the stored draft of the open question. A stored draft of another
@@ -63,7 +65,7 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLim
 	}
 	next := AnswerDraft{
 		Position: question.Position, Kind: question.Kind, Question: question.Text, AskedAt: question.AskedAt,
-		Transcript: take.Text, Audio: take.Audio, Take: 1,
+		Transcript: take.Text, Audio: take.Audio, LowConfidence: take.LowConfidence, Take: 1,
 	}
 	var base int32
 	if stored != nil {
@@ -82,6 +84,7 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLim
 	if take.Append {
 		next.Transcript = stored.Transcript + " " + take.Text
 		next.Audio = stored.Audio + take.Audio
+		next.LowConfidence = stored.LowConfidence || take.LowConfidence
 	}
 	if utf8.RuneCountInString(next.Transcript) > MaxAnswerLength {
 		return AnswerDraft{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("answer must be at most %d characters", MaxAnswerLength))

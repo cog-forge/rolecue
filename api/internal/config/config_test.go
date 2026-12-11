@@ -350,6 +350,37 @@ func TestEmailConfig(t *testing.T) {
 	})
 }
 
+func TestInterviewSTTConfidenceConfig(t *testing.T) {
+	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
+	t.Setenv("PAYOS_API_KEY", "test-api-key")
+	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
+	const thresholdEnv = "INTERVIEW_STT_CONFIDENCE_THRESHOLD"
+	t.Setenv(thresholdEnv, "")
+	if err := os.Unsetenv(thresholdEnv); err != nil {
+		t.Fatal(err)
+	}
+	defaults, err := Load(writeConfig(t, minimalYAML))
+	if err != nil || defaults.Interview.STTConfidenceThreshold != 0.70 {
+		t.Fatalf("expected STT confidence threshold default of 0.70, got %v", err)
+	}
+	for _, tc := range []struct {
+		value string
+		want  float64
+		valid bool
+	}{
+		{"", 0, false}, {"0", 0, true}, {"0.8", 0.8, true}, {"1", 1, true},
+		{"NaN", 0, false}, {"1.1", 0, false}, {"-0.01", 0, false}, {"word", 0, false},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			t.Setenv(thresholdEnv, tc.value)
+			cfg, err := Load(writeConfig(t, minimalYAML))
+			if (err == nil) != tc.valid || err == nil && cfg.Interview.STTConfidenceThreshold != tc.want {
+				t.Fatalf("unexpected config or error for threshold %q: %v", tc.value, err)
+			}
+		})
+	}
+}
+
 func TestInterviewFollowUpConfig(t *testing.T) {
 	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
 	t.Setenv("PAYOS_API_KEY", "test-api-key")

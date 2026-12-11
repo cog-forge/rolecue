@@ -14,6 +14,7 @@ function mount(patch: Partial<Parameters<typeof RoomDraft>[0]> = {}) {
     <Toolbar.Root aria-label="Controls">
       <RoomDraft
         transcript="I build APIs."
+        lowConfidence={false}
         retakesLeft={2}
         canAddMore
         disabled={false}
@@ -44,6 +45,22 @@ describe("RoomDraft", () => {
     expect(button("Record again")).toBeDisabled();
     expect(button("Add more")).toBeDisabled();
     expect(screen.getByText("No recordings left")).toBeVisible();
+  });
+
+  it("offers a retake for low confidence while leaving confirmation available", () => {
+    const { button } = mount({ lowConfidence: true });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "record again if needed",
+    );
+    expect(button("Confirm answer")).toBeEnabled();
+    expect(button("Record again")).toBeEnabled();
+  });
+
+  it("suggests checking the transcript when low confidence meets an exhausted limit", () => {
+    const { button } = mount({ lowConfidence: true, retakesLeft: 0 });
+    expect(screen.getByRole("status")).toHaveTextContent("before confirming");
+    expect(button("Confirm answer")).toBeEnabled();
+    expect(button("Record again")).toBeDisabled();
   });
 
   it("cannot add to a full-length answer", () => {

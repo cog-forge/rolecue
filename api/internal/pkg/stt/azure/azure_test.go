@@ -25,7 +25,8 @@ func TestTranscribe(t *testing.T) {
 		want   error
 		reason string
 	}{
-		{"success", 200, `{"durationMilliseconds":180001,"combinedPhrases":[{"text":"A synthetic answer."}]}`, nil, ""},
+		{"success", 200, `{"durationMilliseconds":180001,"combinedPhrases":[{"text":"A synthetic answer."}],"phrases":[{"text":"A synthetic answer.","durationMilliseconds":1500,"confidence":0.7}]}`, nil, ""},
+		{"malformed confidence", 200, `{"durationMilliseconds":180001,"combinedPhrases":[{"text":"A synthetic answer."}],"phrases":"invalid"}`, nil, ""},
 		{"silence", 200, `{"durationMilliseconds":10000,"combinedPhrases":[]}`, stt.ErrNoSpeech, "no_speech"},
 		{"whitespace", 200, `{"durationMilliseconds":10,"combinedPhrases":[{"text":"  "}]}`, stt.ErrNoSpeech, "no_speech"},
 		{"unsupported", 400, `private provider body`, stt.ErrUnsupportedAudio, "unsupported_audio"},
@@ -72,7 +73,7 @@ func TestTranscribe(t *testing.T) {
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("unexpected error class: %v", err)
 			}
-			if tc.reason != "" && failureReason(err) != tc.reason {
+			if tc.reason != "" && FailureReason(err) != tc.reason {
 				t.Error("wrong reason")
 			}
 			if err != nil && strings.Contains(err.Error(), "private") {
@@ -81,8 +82,39 @@ func TestTranscribe(t *testing.T) {
 			if tc.want == nil && (result.Text != "A synthetic answer." || result.Duration != 180001*time.Millisecond) {
 				t.Error("incorrect transcript or duration mapping")
 			}
+			if tc.name == "success" {
+				if result.Confidence == nil || *result.Confidence != 0.70 {
+					t.Errorf("confidence = %v, want 0.70", result.Confidence)
+				}
+			} else if result.Confidence != nil {
+				t.Error("unexpected confidence")
+			}
 			if calls.Load() != 1 {
 				t.Error("unexpected retry")
+			}
+		})
+	}
+}
+
+func TestPhraseConfidence(t *testing.T) {
+	for _, tc := range []struct {
+		name, phrases string
+		known         bool
+		want          float64
+	}{
+		{"weighted", `[{"text":"short","confidence":0.25,"durationMilliseconds":100},{"text":"long","confidence":0.75,"durationMilliseconds":300}]`, true, 0.625},
+		{"zero", `[{"text":"word","confidence":0,"durationMilliseconds":100}]`, true, 0},
+		{"empty phrase", `[{"text":" "},{"text":"word","confidence":0.75,"durationMilliseconds":100}]`, true, 0.75},
+		{"missing", `[{"text":"one","confidence":0.75,"durationMilliseconds":100},{"text":"two","durationMilliseconds":100}]`, false, 0},
+		{"bad type", `[{"text":"word","confidence":"bad","durationMilliseconds":100}]`, false, 0},
+		{"out of range", `[{"text":"word","confidence":1.1,"durationMilliseconds":100}]`, false, 0},
+		{"invalid duration", `[{"text":"word","confidence":0.75,"durationMilliseconds":0}]`, false, 0},
+		{"no phrases", `[]`, false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := phraseConfidence(json.RawMessage(tc.phrases))
+			if (got != nil) != tc.known || got != nil && *got != tc.want {
+				t.Fatalf("confidence = %v, want known=%t value=%v", got, tc.known, tc.want)
 			}
 		})
 	}
@@ -96,7 +128,7 @@ func TestTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = c.Transcribe(context.Background(), stt.Audio{Data: []byte("audio"), MimeType: "audio/wav"})
-	if !errors.Is(err, context.DeadlineExceeded) || failureReason(err) != "timeout" {
+	if !errors.Is(err, context.DeadlineExceeded) || FailureReason(err) != "timeout" {
 		t.Fatalf("unexpected timeout: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())

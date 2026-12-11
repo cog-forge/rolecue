@@ -11,6 +11,13 @@ required in the deployment image. Recordings up to the engine's three-minute lim
 are handled in one call. The response's `durationMilliseconds` maps to
 `Transcript.Duration`, preserving the engine's duration enforcement.
 
+KAN-390 reads `phrases[].confidence` and weights each recognized phrase by its duration. Missing or
+invalid phrase metadata leaves the confidence unknown. The transcript remains available for review.
+`INTERVIEW_STT_CONFIDENCE_THRESHOLD` defaults to `0.70`. A score strictly below the threshold adds a
+retake hint in the KAN-389 draft review. Set it to `0` to disable hints. See the [combined benchmark
+report](../../docs/benchmarks/stt/2026-12-11-koreacentral-combined/report.md) and the [L2-ARCTIC evidence
+index](../../docs/benchmarks/stt/README.md).
+
 There is no automatic retry: keep live-turn latency within the timeout budget and
 let the Candidate answer again after `STT_FAILED`. Silence maps to `STT_NO_SPEECH`;
 HTTP 400/415 maps to unsupported audio. Authentication, quota, service and malformed

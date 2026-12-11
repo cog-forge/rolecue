@@ -10,6 +10,7 @@ const secondary =
 /** What speech-to-text heard, for the Candidate to confirm, record again or add to. */
 export function RoomDraft({
   transcript,
+  lowConfidence,
   retakesLeft,
   canAddMore,
   disabled,
@@ -18,6 +19,7 @@ export function RoomDraft({
   onAppend,
 }: {
   transcript: string;
+  lowConfidence: boolean;
   retakesLeft: number;
   canAddMore: boolean;
   disabled: boolean;
@@ -36,6 +38,11 @@ export function RoomDraft({
       <p className="max-h-24 w-full max-w-xl overflow-y-auto text-center text-sm leading-relaxed text-white">
         {transcript}
       </p>
+      {lowConfidence && (
+        <p role="status" className="text-center text-sm text-white/85">
+          {t(retakesLeft > 0 ? "checkOrRetake" : "checkBeforeConfirming")}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-center gap-1">
         <Toolbar.Button asChild>
           <Button
