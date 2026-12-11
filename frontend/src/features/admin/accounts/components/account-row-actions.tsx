@@ -1,11 +1,19 @@
 import { useRef } from "react";
-import { Eye, LockKeyhole, MoreHorizontal, UnlockKeyhole } from "lucide-react";
+import {
+  Coins,
+  Eye,
+  LockKeyhole,
+  MoreHorizontal,
+  SlidersHorizontal,
+  UnlockKeyhole,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AdminAccount } from "../api/accounts";
@@ -22,7 +30,11 @@ export function AccountRowActions({
   checkedAt: number;
   disabled: boolean;
   onAction: (user: AdminAccount, trigger: HTMLButtonElement | null) => void;
-  onView: (user: AdminAccount, trigger: HTMLButtonElement | null) => void;
+  onView: (
+    user: AdminAccount,
+    trigger: HTMLButtonElement | null,
+    tab?: "overview" | "coins" | "config",
+  ) => void;
 }) {
   const t = useTranslations("admin.accounts.actions");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,52 +44,92 @@ export function AccountRowActions({
   const locked = isAccountLocked(user, checkedAt);
   const Icon = locked ? UnlockKeyhole : LockKeyhole;
   return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) openingDialog.current = false;
-      }}
-    >
-      <DropdownMenuTrigger asChild>
+    <div className="inline-flex items-center justify-end gap-1">
+      {managed && (
         <Button
-          ref={trigger}
-          variant="ghost"
-          className="size-11"
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 px-2.5 text-xs"
           disabled={disabled}
-          aria-label={t("menu", { name })}
+          onClick={(e) => onView(user, e.currentTarget, "config")}
         >
-          <MoreHorizontal aria-hidden />
+          <SlidersHorizontal className="size-3.5" aria-hidden />
+          Configure
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="min-w-44"
-        onCloseAutoFocus={(event) => {
-          if (openingDialog.current) event.preventDefault();
+      )}
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) openingDialog.current = false;
         }}
       >
-        <DropdownMenuItem
-          className="min-h-11"
-          onSelect={() => {
-            openingDialog.current = true;
-            onView(user, trigger.current);
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={trigger}
+            variant="ghost"
+            className="size-9"
+            disabled={disabled}
+            aria-label={t("menu", { name })}
+          >
+            <MoreHorizontal aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="min-w-48"
+          onCloseAutoFocus={(event) => {
+            if (openingDialog.current) event.preventDefault();
           }}
         >
-          <Eye aria-hidden />
-          {t("view")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="min-h-11"
-          disabled={!managed || disabled}
-          variant={locked ? "default" : "destructive"}
-          onSelect={() => {
-            openingDialog.current = true;
-            onAction(user, trigger.current);
-          }}
-        >
-          <Icon aria-hidden />
-          {managed ? (locked ? t("unlock") : t("lock")) : t("readOnly")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem
+            className="min-h-10"
+            onSelect={() => {
+              openingDialog.current = true;
+              onView(user, trigger.current, "overview");
+            }}
+          >
+            <Eye aria-hidden />
+            {t("view")}
+          </DropdownMenuItem>
+          {managed && (
+            <>
+              <DropdownMenuItem
+                className="min-h-10"
+                onSelect={() => {
+                  openingDialog.current = true;
+                  onView(user, trigger.current, "coins");
+                }}
+              >
+                <Coins aria-hidden />
+                Adjust coins
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="min-h-10"
+                onSelect={() => {
+                  openingDialog.current = true;
+                  onView(user, trigger.current, "config");
+                }}
+              >
+                <SlidersHorizontal aria-hidden />
+                Configure quotas &amp; overrides
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuItem
+            className="min-h-10"
+            disabled={!managed || disabled}
+            variant={locked ? "default" : "destructive"}
+            onSelect={() => {
+              openingDialog.current = true;
+              onAction(user, trigger.current);
+            }}
+          >
+            <Icon aria-hidden />
+            {managed ? (locked ? t("unlock") : t("lock")) : t("readOnly")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

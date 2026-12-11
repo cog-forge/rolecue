@@ -68,7 +68,17 @@ WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(search)::text IS NULL
        OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%')
-ORDER BY a.created_at DESC, a.id DESC
+ORDER BY
+  CASE a.status::text
+    WHEN 'interview_eligible' THEN 1
+    WHEN 'interviewed' THEN 2
+    WHEN 'pending' THEN 3
+    WHEN 'approved' THEN 4
+    WHEN 'rejected' THEN 5
+    ELSE 6
+  END ASC,
+  a.created_at DESC,
+  a.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- Same joins and filters as the list, so a row the list cannot show is not counted either.

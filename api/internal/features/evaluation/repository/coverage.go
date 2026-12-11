@@ -62,7 +62,11 @@ func BankCoverage(ctx context.Context, db DBTX, postingID, jdID uuid.UUID, limit
 	if err != nil {
 		return domain.CoverageReport{}, persistenceError(err)
 	}
-	verdict, err := domain.CheckCoverage(bank, active, limit)
+	effectiveLimit := len(bank)
+	if effectiveLimit <= 0 {
+		effectiveLimit = limit
+	}
+	verdict, err := domain.CheckCoverage(bank, active, effectiveLimit)
 	if err != nil {
 		return domain.CoverageReport{}, persistenceError(err)
 	}
@@ -70,7 +74,21 @@ func BankCoverage(ctx context.Context, db DBTX, postingID, jdID uuid.UUID, limit
 	if err != nil {
 		return domain.CoverageReport{}, err
 	}
-	return domain.NewCoverageReport(verdict, limit, names, suggestions), nil
+	return domain.NewCoverageReport(verdict, effectiveLimit, names, suggestions), nil
+}
+
+// CoverageBank returns the metric coverage entries of all core questions currently stored for jdID.
+func CoverageBank(ctx context.Context, db DBTX, jdID uuid.UUID) ([]domain.CoverageQuestion, error) {
+	q := New(db)
+	rows, err := q.ListCoverageBank(ctx, jdID)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	bank := make([]domain.CoverageQuestion, 0, len(rows))
+	for _, row := range rows {
+		bank = append(bank, domain.CoverageQuestion{ID: row.ID, Metrics: row.MetricIds})
+	}
+	return bank, nil
 }
 
 // coverageLabels reads the names of the metrics and, for the missing ones, the system rubrics that cover

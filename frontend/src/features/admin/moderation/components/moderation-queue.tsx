@@ -24,6 +24,7 @@ import {
   type QueueFilters,
   type QueueStatus,
 } from "../utils/queue-filters";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -217,7 +218,12 @@ function QueueRow({
     backQuery ? `?back=${encodeURIComponent(backQuery)}` : ""
   }`;
   return (
-    <tr className="border-b align-middle last:border-b-0">
+    <tr
+      className={cn(
+        "border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
+        posting.is_resubmission && "bg-indigo-500/[0.04]",
+      )}
+    >
       <td className="py-3 pr-4 pl-4 font-medium [overflow-wrap:anywhere]">
         {posting.title}
       </td>
@@ -244,7 +250,10 @@ function QueueRow({
         </time>
       </td>
       <td className="py-3 pr-4">
-        <PostingStatus status={posting.status} />
+        <PostingStatus
+          status={posting.status}
+          isResubmission={posting.is_resubmission}
+        />
       </td>
       <td className="py-3 pr-4 text-right">
         <Button

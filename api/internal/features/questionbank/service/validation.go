@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -102,18 +103,18 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 	for _, topic := range in.Topics {
 		topics[topic.ID] = struct{}{}
 	}
-	// Exact duplicates (case-insensitive) and near duplicates (KAN-384) of an existing question or of an
-	// earlier kept one are dropped; the first one wins.
+	// Exact duplicates (canonicalized) and near duplicates (shared questiontext package) of an
+	// existing question or of an earlier kept one are dropped; the first one wins.
 	threshold := duplicateThreshold(in)
 	seen := make(map[string]struct{}, len(c.Questions)+len(in.Existing))
 	kept := make([]map[string]struct{}, 0, len(c.Questions)+len(in.Existing))
 	for _, existing := range in.Existing {
-		seen[strings.ToLower(strings.TrimSpace(existing))] = struct{}{}
-		kept = append(kept, questionTokens(existing))
+		seen[questiontext.NormalizedHash(existing)] = struct{}{}
+		kept = append(kept, questiontext.Tokens(existing))
 	}
 	isNear := func(tokens map[string]struct{}) bool {
 		for _, other := range kept {
-			if nearDuplicate(tokens, other, threshold) {
+			if ok, _ := questiontext.NearDuplicate(tokens, other, threshold); ok {
 				return true
 			}
 		}
@@ -125,11 +126,11 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 		if err != nil {
 			return nil, badOutput("question generation returned an unusable question", fmt.Errorf("question %d: %w", index+1, err))
 		}
-		key := strings.ToLower(q)
+		key := questiontext.NormalizedHash(q)
 		if _, dup := seen[key]; dup {
 			continue
 		}
-		tokens := questionTokens(q)
+		tokens := questiontext.Tokens(q)
 		if isNear(tokens) {
 			continue
 		}

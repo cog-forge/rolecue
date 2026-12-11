@@ -99,8 +99,8 @@ func TestBankCoverageNamesTheMissingMetricsAndClearsAfterTheFix(t *testing.T) {
 		domain.GeneratedQuestion{Content: "Two?", RubricID: &partial, ExpectedAnswer: answer("a")})
 
 	report := f.coverage(t, ctx)
-	if report.Passes || !report.Assessed || report.Covered != 2 || report.Total != len(metrics) || report.QuestionLimit != evaluationdomain.DefaultQuestionLimit {
-		t.Fatalf("coverage = %+v, want a failing 2/%d under the default limit", report, len(metrics))
+	if report.Passes || !report.Assessed || report.Covered != 2 || report.Total != len(metrics) || report.QuestionLimit != len(saved) {
+		t.Fatalf("coverage = %+v, want a failing 2/%d over the %d stored questions", report, len(metrics), len(saved))
 	}
 	if len(report.MissingMetrics) != len(metrics)-2 || report.ExceedsLimit {
 		t.Fatalf("missing = %+v, want every uncovered metric named", report.MissingMetrics)
@@ -228,7 +228,7 @@ func TestWeightsDefineWhichMetricsNeedCoverage(t *testing.T) {
 	}
 }
 
-func TestQuestionLimitDecidesWhetherASmallOverlapCovers(t *testing.T) {
+func TestQuestionLimitDoesNotNarrowTheCoverageOfABank(t *testing.T) {
 	ctx, pool := openPool(t, 90*time.Second)
 	s := newSeed(t, ctx, pool)
 	defer s.cleanup()
@@ -250,9 +250,10 @@ func TestQuestionLimitDecidesWhetherASmallOverlapCovers(t *testing.T) {
 	if report := atLimit(2); !report.Passes {
 		t.Fatalf("limit 2 = %+v, want the two questions to cover four metrics", report)
 	}
+	// A recruitment session asks the whole bank, so a smaller limit changes nothing.
 	report := atLimit(1)
-	if report.Passes || !report.ExceedsLimit || report.MinQuestions != 2 || len(report.MissingMetrics) != 0 || report.Covered != 2 {
-		t.Fatalf("limit 1 = %+v, want a fail that needs two questions with nothing missing from the bank", report)
+	if !report.Passes || report.ExceedsLimit || report.QuestionLimit != 2 || report.Covered != 4 {
+		t.Fatalf("limit 1 = %+v, want a pass over both stored questions", report)
 	}
 }
 

@@ -474,8 +474,8 @@ test("the sidebar opens interview results and candidates can be browsed across p
     page.getByRole("heading", { name: "Interview results" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("combobox", { name: "Status", exact: true }),
-  ).toHaveText("Awaiting decision");
+    page.getByRole("tab", { name: /^Awaiting decision/, selected: true }),
+  ).toBeVisible();
   expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
   await expect(
     page.getByRole("link", { name: "View interview result for Candidate 21" }),

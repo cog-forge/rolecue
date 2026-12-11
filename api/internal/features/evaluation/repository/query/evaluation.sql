@@ -38,4 +38,7 @@ VALUES (@job_posting_id, @metric_id, @percentage);
 -- A weight change that leaves the bank unable to cover the active metrics takes the posting out of the Admin
 -- queue, like a change to a question does (questionbank WithdrawSubmission). Called under the posting lock.
 -- name: WithdrawSubmission :execrows
-UPDATE public.job_postings SET review_submitted = false WHERE id = @id AND review_submitted;
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = statement_timestamp()
+WHERE id = @id AND review_submitted;

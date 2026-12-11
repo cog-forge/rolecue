@@ -90,7 +90,7 @@ export function RecruiterDashboard() {
   });
   const rejected = usePostingCount("rejected");
   const unfunded = usePostingCount("approved");
-  const drafts = usePostingCount("preparing");
+  const drafts = usePostingCount("draft");
   const live = usePostingCount("open");
   const closed = usePostingCount("intake_closed");
 
@@ -148,7 +148,7 @@ export function RecruiterDashboard() {
       description: t("todo.drafts.description"),
       action: t("todo.drafts.action"),
       loading: t("todo.drafts.loading"),
-      href: postingsHref("preparing"),
+      href: postingsHref("draft"),
     },
   ];
 

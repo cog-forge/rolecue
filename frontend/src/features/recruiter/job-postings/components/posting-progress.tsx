@@ -1,4 +1,11 @@
+import { AlertTriangle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { PostingStatus } from "../schemas/job-posting-schema";
 
@@ -15,6 +22,7 @@ export type ProgressPosting = {
   status: PostingStatus;
   review_submitted: boolean;
   core_question_count: number;
+  target_question_count?: number | null;
   grading_ready?: boolean;
   interview_slot?: number | null;
 } | null;
@@ -45,20 +53,25 @@ function steps(
         detail: t("detail.requirementsReview"),
         state: "current",
       };
+  const target = posting?.target_question_count ?? null;
   const bank: Step = generating
     ? { id: "bank", detail: t("detail.generating"), state: "current" }
     : hasBank
       ? {
           id: "bank",
           detail: gradingReady
-            ? t("detail.questionCount", { count })
+            ? target
+              ? `${count} / ${target}`
+              : t("detail.questionCount", { count })
             : t("detail.gradingIncomplete"),
           state: gradingReady ? "done" : "current",
         }
       : {
           id: "bank",
           detail: posting
-            ? t("detail.notGenerated")
+            ? target
+              ? `0 / ${target}`
+              : t("detail.questionCount", { count: 0 })
             : t("detail.generatedAfterConfirm"),
           state: posting ? "current" : "upcoming",
         };
@@ -141,14 +154,29 @@ function steps(
 }
 
 const barClass: Record<StepState, string> = {
-  done: "bg-foreground",
+  done: "bg-emerald-500/80 dark:bg-emerald-400/80",
   current: "bg-rolecue-brand",
   upcoming: "bg-border",
   blocked: "bg-destructive",
 };
 
-// Where the posting is on its way to candidates. Each step says what it holds, so the strip
-// replaces the separate "ready", "waiting" and "rejected" notices.
+const cardClass: Record<StepState, string> = {
+  done: "border-transparent bg-transparent",
+  current:
+    "border-rolecue-brand/40 bg-rolecue-brand/[0.08] ring-1 ring-rolecue-brand/20",
+  upcoming: "border-transparent bg-transparent opacity-65",
+  blocked:
+    "border-destructive/45 bg-destructive/[0.08] ring-1 ring-destructive/20",
+};
+
+const iconBadgeClass: Record<StepState, string> = {
+  done: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
+  current: "bg-rolecue-brand text-white",
+  upcoming: "bg-muted text-muted-foreground",
+  blocked: "bg-destructive text-white",
+};
+
+// Where the posting is on its way to candidates.
 export function PostingProgress({
   posting,
   generating = false,
@@ -160,55 +188,87 @@ export function PostingProgress({
 }) {
   const t = useTranslations("recruiter.postings.progress");
   return (
-    <ol
-      aria-label={t("label")}
-      className={cn(
-        "grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3 xl:grid-cols-6",
-        className,
-      )}
-    >
-      {steps(posting, generating, t).map((step) => (
-        <li
-          key={step.id}
-          aria-current={step.state === "current" ? "step" : undefined}
-          className="min-w-0 space-y-2"
+    <TooltipProvider delayDuration={150}>
+      <div
+        className={cn(
+          "rounded-xl border border-border/80 bg-card/70 p-2",
+          className,
+        )}
+      >
+        <ol
+          aria-label={t("label")}
+          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6"
         >
-          <span
-            aria-hidden
-            className={cn(
-              "block h-1 rounded-full transition-colors duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
-              barClass[step.state],
-            )}
-          />
-          <span
-            className={cn(
-              "block text-sm font-medium",
-              step.state === "upcoming" && "text-muted-foreground",
-            )}
-          >
-            {t(`step.${step.id}`)}
-            <span className="sr-only">
-              {step.state === "upcoming" ? "" : ` ${t(`state.${step.state}`)}`}
-            </span>
-          </span>
-          <span
-            className={cn(
-              "block text-[13px] leading-snug [overflow-wrap:anywhere]",
-              step.state === "blocked"
-                ? "text-foreground"
-                : "text-muted-foreground",
-            )}
-          >
-            {generating && step.id === "bank" ? (
-              <span className="t-shimmer" data-text={step.detail}>
-                {step.detail}
-              </span>
-            ) : (
-              step.detail
-            )}
-          </span>
-        </li>
-      ))}
-    </ol>
+          {steps(posting, generating, t).map((step, index) => {
+            const label = t(`step.${step.id}`);
+            return (
+              <Tooltip key={step.id}>
+                <TooltipTrigger asChild>
+                  <li
+                    aria-current={step.state === "current" ? "step" : undefined}
+                    title={step.detail}
+                    className={cn(
+                      "flex min-w-0 flex-col justify-center gap-2 rounded-lg border px-3 py-2.5 transition-colors duration-[var(--duration-fast)]",
+                      cardClass[step.state],
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "block h-1 w-full rounded-full transition-colors duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
+                        barClass[step.state],
+                      )}
+                    />
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                          iconBadgeClass[step.state],
+                        )}
+                      >
+                        {step.state === "done" ? (
+                          <Check className="size-3 stroke-[2.5]" />
+                        ) : step.state === "blocked" ? (
+                          <AlertTriangle className="size-3" />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      <span
+                        className={cn(
+                          "truncate text-[13px] leading-tight",
+                          step.state === "current"
+                            ? "font-semibold text-foreground"
+                            : step.state === "blocked"
+                              ? "font-semibold text-destructive"
+                              : step.state === "done"
+                                ? "font-medium text-foreground"
+                                : "font-medium text-muted-foreground",
+                        )}
+                      >
+                        {generating && step.id === "bank" ? (
+                          <span className="t-shimmer" data-text={label}>
+                            {label}
+                          </span>
+                        ) : (
+                          label
+                        )}
+                        <span className="sr-only">
+                          {step.state === "upcoming"
+                            ? ""
+                            : ` ${t(`state.${step.state}`)}`}
+                        </span>
+                      </span>
+                    </div>
+                  </li>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{step.detail}</TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </ol>
+      </div>
+    </TooltipProvider>
   );
 }

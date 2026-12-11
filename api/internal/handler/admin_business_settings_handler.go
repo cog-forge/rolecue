@@ -58,6 +58,9 @@ type BusinessSettingsInput struct {
 	MinQuestionsPerTopic       *int32 `json:"min_questions_per_topic"`
 	AbandonedSessionMinutes    *int32 `json:"abandoned_session_minutes"`
 	StaleRecordingGraceMinutes *int32 `json:"stale_recording_grace_minutes"`
+	ReusableQuestionBankLimit  *int32 `json:"reusable_question_bank_limit"`
+	MaxActiveJobPostings       *int32 `json:"max_active_job_postings"`
+	DailyAIActionsLimit        *int32 `json:"daily_ai_actions_limit"`
 }
 
 // inputSlot pairs one request field with the value it fills.
@@ -82,6 +85,9 @@ func (in BusinessSettingsInput) values() (bizsettings.Values, string) {
 		{"min_questions_per_topic", in.MinQuestionsPerTopic, &v.MinQuestionsPerTopic},
 		{"abandoned_session_minutes", in.AbandonedSessionMinutes, &v.AbandonedSessionMinutes},
 		{"stale_recording_grace_minutes", in.StaleRecordingGraceMinutes, &v.StaleRecordingGraceMinutes},
+		{"reusable_question_bank_limit", in.ReusableQuestionBankLimit, &v.ReusableQuestionBankLimit},
+		{"max_active_job_postings", in.MaxActiveJobPostings, &v.MaxActiveJobPostings},
+		{"daily_ai_actions_limit", in.DailyAIActionsLimit, &v.DailyAIActionsLimit},
 	}
 	for _, slot := range slots {
 		if slot.in == nil {

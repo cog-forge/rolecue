@@ -4,10 +4,36 @@ export const BOARD_PAGE_SIZE = 20;
 export const FILTER_MAX = 200;
 // Go takes the offset as an int32, so the page stays within it.
 const PAGE_MAX = Math.floor(2_147_483_647 / BOARD_PAGE_SIZE) + 1;
+
+export const BOARD_LEVELS = [
+  "intern",
+  "junior",
+  "mid",
+  "senior",
+  "lead",
+] as const;
+export type BoardLevel = (typeof BOARD_LEVELS)[number] | "";
+
+export const BOARD_EMPLOYMENT_TYPES = [
+  "Full-time",
+  "Part-time",
+  "Freelance",
+] as const;
+
+export const BOARD_POSTED_WINDOWS = ["today", "7d", "30d"] as const;
+export type BoardPostedWindow = (typeof BOARD_POSTED_WINDOWS)[number] | "";
+
+export const BOARD_SORTS = ["newest", "salary_desc"] as const;
+export type BoardSort = (typeof BOARD_SORTS)[number];
+
 export type BoardFilters = Readonly<{
   search: string;
   location: string;
   type: string;
+  level?: BoardLevel;
+  minSalary?: string;
+  posted?: BoardPostedWindow;
+  sort?: BoardSort;
   page: number;
 }>;
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -16,6 +42,10 @@ export const defaultBoardFilters: BoardFilters = {
   search: "",
   location: "",
   type: "",
+  level: "",
+  minSalary: "",
+  posted: "",
+  sort: "newest",
   page: 1,
 };
 
@@ -35,17 +65,43 @@ function text(value: string | string[] | undefined) {
 // Unknown or malformed values fall back to the default instead of failing the page.
 export function parseBoardFilters(params: SearchParams): BoardFilters {
   const page = Number(single(params.page));
+  const rawLevel = text(params.level).toLowerCase();
+  const level = (BOARD_LEVELS as readonly string[]).includes(rawLevel)
+    ? (rawLevel as BoardLevel)
+    : "";
+  const rawPosted = text(params.posted).toLowerCase();
+  const posted = (BOARD_POSTED_WINDOWS as readonly string[]).includes(rawPosted)
+    ? (rawPosted as BoardPostedWindow)
+    : "";
+  const rawSalary = text(params.minSalary);
+  const salaryNum = Number(rawSalary);
+  const minSalary =
+    rawSalary !== "" && Number.isInteger(salaryNum) && salaryNum > 0
+      ? String(salaryNum)
+      : "";
+  const rawSort = text(params.sort);
+  const sort: BoardSort = rawSort === "salary_desc" ? "salary_desc" : "newest";
   return {
     search: text(params.q),
     location: text(params.location),
     type: text(params.type),
+    level,
+    minSalary,
+    posted,
+    sort,
     page: Number.isInteger(page) && page > 0 && page <= PAGE_MAX ? page : 1,
   };
 }
 
 export function hasTextFilters(filters: BoardFilters) {
   return (
-    filters.search !== "" || filters.location !== "" || filters.type !== ""
+    filters.search !== "" ||
+    filters.location !== "" ||
+    filters.type !== "" ||
+    Boolean(filters.level) ||
+    Boolean(filters.minSalary) ||
+    Boolean(filters.posted) ||
+    (Boolean(filters.sort) && filters.sort !== "newest")
   );
 }
 
@@ -65,10 +121,26 @@ export function boardSearch(filters: BoardFilters, job: string | null = null) {
   if (filters.search) params.set("q", filters.search);
   if (filters.location) params.set("location", filters.location);
   if (filters.type) params.set("type", filters.type);
+  if (filters.level) params.set("level", filters.level);
+  if (filters.minSalary) params.set("minSalary", filters.minSalary);
+  if (filters.posted) params.set("posted", filters.posted);
+  if (filters.sort && filters.sort !== "newest")
+    params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
   if (job) params.set("job", job);
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+function publishedFromForWindow(window?: BoardPostedWindow): string | null {
+  if (!window) return null;
+  const now = new Date();
+  if (window === "today") {
+    now.setHours(0, 0, 0, 0);
+    return now.toISOString();
+  }
+  const days = window === "7d" ? 7 : 30;
+  return new Date(now.getTime() - days * 86_400_000).toISOString();
 }
 
 export function boardApiParams(filters: BoardFilters) {
@@ -79,5 +151,10 @@ export function boardApiParams(filters: BoardFilters) {
   if (filters.search) params.search = filters.search;
   if (filters.location) params.location = filters.location;
   if (filters.type) params.employment_type = filters.type;
+  if (filters.level) params.seniority_level = filters.level;
+  if (filters.minSalary) params.min_salary = Number(filters.minSalary);
+  if (filters.sort && filters.sort !== "newest") params.sort = filters.sort;
+  const publishedFrom = publishedFromForWindow(filters.posted);
+  if (publishedFrom) params.published_from = publishedFrom;
   return params;
 }

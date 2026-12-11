@@ -12,6 +12,7 @@ import {
   MessagesSquare,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Timer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ const groupIcons = {
   prices: Coins,
   interview: MessagesSquare,
   lifecycle: Timer,
+  quotas: SlidersHorizontal,
 };
 
 export function BusinessSettingsForm({
@@ -100,7 +102,7 @@ export function BusinessSettingsForm({
       className="space-y-5"
     >
       <nav aria-label={t("sectionNavigation")} className="border-b">
-        <ul className="grid grid-cols-[minmax(0,0.65fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-x-1 @md:flex @md:flex-wrap @md:gap-x-3">
+        <ul className="grid grid-cols-2 gap-x-1 @md:flex @md:flex-wrap @md:gap-x-3">
           {settingGroups.map(({ id }) => (
             <li key={id}>
               <a

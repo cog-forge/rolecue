@@ -66,10 +66,36 @@ const isPdf = (file: File) =>
 const employmentTypes = [
   ["fullTime", "Full-time"],
   ["partTime", "Part-time"],
-  ["contract", "Contract"],
-  ["internship", "Internship"],
   ["freelance", "Freelance"],
 ] as const;
+
+function scrollToFirstFormError(root: HTMLFormElement | null) {
+  if (!root) return;
+  requestAnimationFrame(() => {
+    const target = root.querySelector<HTMLElement>(
+      '[aria-invalid="true"], [role="alert"]',
+    );
+    if (!target) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView?.({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+    if (target.getAttribute("aria-invalid") === "true") {
+      target.focus?.({ preventScroll: true });
+      return;
+    }
+    const fieldId = target.id.replace(/-error$/, "");
+    if (fieldId && fieldId !== target.id) {
+      const controlEl = root.querySelector<HTMLElement>(
+        `#${CSS.escape(fieldId)}`,
+      );
+      controlEl?.focus?.({ preventScroll: true });
+    }
+  });
+}
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -98,6 +124,7 @@ export function PostingForm({
 }) {
   const t = useTranslations("recruiter.postings.form");
   const tp = useTranslations("recruiter.postings");
+  const th = useTranslations("recruiter.questionBank.hybrid");
   const v = useTranslations("recruiter.postings.validation");
   const tCommon = useTranslations("common");
   const errorMessage = useApiErrorMessage();
@@ -124,6 +151,7 @@ export function PostingForm({
     formState: { errors, isDirty, dirtyFields },
   } = form;
   const rows = useFieldArray({ control, name: "requirements" });
+  const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (!serverIssue) return;
     const names = {
@@ -145,6 +173,7 @@ export function PostingForm({
         { type: "server", message: names[serverIssue.reason] },
         { shouldFocus: true },
       );
+    scrollToFirstFormError(formRef.current);
   }, [serverIssue, setError, v]);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -221,10 +250,9 @@ export function PostingForm({
   const refinement = useWatch({ control, name: "refinement_note" });
   const textLength = runeLength(rawText.trim());
   // A new JD PDF needs its requirements reviewed again, like a seniority or requirement change.
+  // Never infer requirementsChanged from core_question_count === 0 so editing Title/Salary stays $0 AI.
   const requirementsChanged =
     mode === "create" ||
-    // Also covers a generation that failed: the posting still has no questions.
-    !posting?.core_question_count ||
     Boolean(dirtyFields.refinement_note) ||
     Boolean(dirtyFields.requirements) ||
     Boolean(dirtyFields.seniority_level) ||
@@ -293,17 +321,30 @@ export function PostingForm({
     });
   }
 
-  const submit = handleSubmit((values) => {
-    if (submitting) return;
-    if (requirementsChanged && !values.confirmed) {
-      setError("confirmed", {
-        type: "manual",
-        message: v("confirmRequired"),
-      });
-      return;
-    }
-    onSubmit(values, requirementsChanged);
-  });
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const formEl = event.currentTarget;
+    void handleSubmit(
+      (values) => {
+        if (submitting) return;
+        if (requirementsChanged && !values.confirmed) {
+          setError(
+            "confirmed",
+            {
+              type: "manual",
+              message: v("confirmRequired"),
+            },
+            { shouldFocus: true },
+          );
+          scrollToFirstFormError(formEl);
+          return;
+        }
+        onSubmit(values, requirementsChanged);
+      },
+      () => {
+        scrollToFirstFormError(formEl);
+      },
+    )(event);
+  };
 
   const extractMessage = extract.isError
     ? t("suggest.failed", {
@@ -313,13 +354,15 @@ export function PostingForm({
 
   return (
     <form
+      ref={formRef}
       aria-label={mode === "create" ? t("createLabel") : t("editLabel")}
       noValidate
-      onSubmit={(event) => void submit(event)}
+      onSubmit={handleFormSubmit}
     >
       <FormSection
+        step="01"
         title={t("jd.title")}
-        contentClassName="space-y-3"
+        contentClassName="space-y-4"
         description={locks.textEditable ? t("jd.editable") : t("jd.locked")}
       >
         {posting?.has_document && !dirtyFields.document_id && (
@@ -376,35 +419,52 @@ export function PostingForm({
                 title={t("suggest.reading")}
               />
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 rounded-full px-4"
-                disabled={
-                  busy || locks.requirementsLocked || textLength < TEXT_MIN
-                }
-                aria-busy={extract.isPending}
-                aria-describedby="posting-extract-hint"
-                onClick={() => extract.mutate(getValues("raw_text"))}
-              >
-                {extract.isPending ? (
-                  <LoaderCircle
-                    className="size-4 animate-spin motion-reduce:animate-none"
-                    aria-hidden
-                  />
-                ) : (
-                  <ScanText aria-hidden />
-                )}
-                {extract.isPending ? t("suggest.reading") : t("suggest.button")}
-              </Button>
-            </div>
-            <p
-              id="posting-extract-hint"
-              className="text-xs text-muted-foreground"
+            <div
+              className={cn(
+                "space-y-2 rounded-lg border p-3.5 transition-colors",
+                !locks.requirementsLocked && textLength >= TEXT_MIN
+                  ? "border-rolecue-brand/30 bg-rolecue-brand/[0.05]"
+                  : "border-border/70 bg-muted/25",
+              )}
             >
-              {t("suggest.hint")}
-            </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={
+                    !locks.requirementsLocked &&
+                    textLength >= TEXT_MIN &&
+                    rows.fields.length === 0
+                      ? "default"
+                      : "outline"
+                  }
+                  className="h-10 rounded-full px-4"
+                  disabled={
+                    busy || locks.requirementsLocked || textLength < TEXT_MIN
+                  }
+                  aria-busy={extract.isPending}
+                  aria-describedby="posting-extract-hint"
+                  onClick={() => extract.mutate(getValues("raw_text"))}
+                >
+                  {extract.isPending ? (
+                    <LoaderCircle
+                      className="size-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden
+                    />
+                  ) : (
+                    <ScanText aria-hidden />
+                  )}
+                  {extract.isPending
+                    ? t("suggest.reading")
+                    : t("suggest.button")}
+                </Button>
+              </div>
+              <p
+                id="posting-extract-hint"
+                className="text-xs text-muted-foreground"
+              >
+                {t("suggest.hint")}
+              </p>
+            </div>
             {extractMessage && (
               <p role="alert" className="text-sm text-destructive">
                 {extractMessage}
@@ -420,6 +480,7 @@ export function PostingForm({
 
       <FormSection
         id="posting-requirements"
+        step="02"
         title={t("role.title")}
         contentClassName="space-y-5"
         description={t("role.description")}
@@ -619,7 +680,7 @@ export function PostingForm({
             />
 
             {requirementsChanged && (
-              <div className="space-y-1">
+              <div className="space-y-1.5 rounded-lg border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3">
                 <div className="flex min-h-11 items-center gap-3">
                   <Controller
                     control={control}
@@ -644,7 +705,10 @@ export function PostingForm({
                       />
                     )}
                   />
-                  <label htmlFor="posting-confirmed" className="text-sm">
+                  <label
+                    htmlFor="posting-confirmed"
+                    className="text-sm font-medium text-foreground"
+                  >
                     {t("role.confirm")}
                   </label>
                 </div>
@@ -659,6 +723,7 @@ export function PostingForm({
       </FormSection>
 
       <FormSection
+        step="03"
         title={t("details.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
         description={t("details.description")}
@@ -768,9 +833,20 @@ export function PostingForm({
           disabled={busy}
           registration={register("interview_duration")}
         />
+        <TextField
+          id="posting-target-questions"
+          label={th("targetLabel")}
+          hint={th("targetHelper", { coreQuestions: 8 })}
+          placeholder="1–100"
+          inputMode="numeric"
+          error={errors.target_question_count}
+          disabled={busy}
+          registration={register("target_question_count")}
+        />
       </FormSection>
 
       <FormSection
+        step="04"
         title={t("interviewer.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
         description={t("interviewer.description")}
@@ -832,7 +908,7 @@ export function PostingForm({
       )}
 
       {/* The save bar stays in reach on a long form. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-white py-4 dark:bg-background">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <Button
           type="submit"
           className="h-10 rounded-full px-5"
@@ -847,10 +923,10 @@ export function PostingForm({
               aria-hidden
             />
           )}
-          {requirementsChanged
+          {mode === "create"
             ? submitting
-              ? t("submit.generating")
-              : t("submit.generate")
+              ? tCommon("actions.saving")
+              : th("saveAndSetupQuestions")
             : submitting
               ? tCommon("actions.saving")
               : t("submit.save")}
@@ -866,9 +942,7 @@ export function PostingForm({
           className="text-sm text-muted-foreground"
         >
           {submitting
-            ? requirementsChanged
-              ? t("status.generating")
-              : t("status.saving")
+            ? t("status.saving")
             : mode === "edit" && isDirty
               ? t("status.unsaved")
               : ""}
@@ -1177,12 +1251,14 @@ export { FormSection };
 // description sits above the fields.
 function FormSection({
   id,
+  step,
   title,
   description,
   contentClassName,
   children,
 }: {
   id?: string;
+  step?: string;
   title: string;
   description: ReactNode;
   contentClassName?: string;
@@ -1191,15 +1267,31 @@ function FormSection({
   return (
     <section
       id={id}
-      className="grid scroll-mt-6 gap-x-10 gap-y-4 border-t py-8 first:border-t-0 first:pt-0 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+      className="grid scroll-mt-6 gap-x-8 gap-y-4 border-t border-border/70 py-7 first:border-t-0 first:pt-0 lg:grid-cols-[minmax(0,15.5rem)_minmax(0,1fr)]"
     >
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold">{title}</h2>
+      <div className="space-y-1.5 lg:pt-1">
+        <div className="flex items-center gap-2">
+          {step && (
+            <span className="inline-flex h-5 items-center rounded-md bg-rolecue-brand/10 px-1.5 text-[11px] font-semibold tracking-wide text-rolecue-brand tabular-nums dark:bg-sky-400/15 dark:text-sky-300">
+              {step}
+            </span>
+          )}
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+        </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       </div>
-      <div className={cn("min-w-0", contentClassName)}>{children}</div>
+      <div
+        className={cn(
+          "min-w-0 rounded-xl border border-border/80 bg-card p-5 shadow-xs sm:p-6",
+          contentClassName,
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }

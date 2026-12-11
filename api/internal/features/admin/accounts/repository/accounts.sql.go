@@ -21,12 +21,77 @@ func (q *Queries) AcquireAccountRequestLock(ctx context.Context, userID string) 
 	return err
 }
 
+const findAdminAuditByKey = `-- name: FindAdminAuditByKey :one
+SELECT id, target_user_id, delta_amount, transaction_id
+FROM public.admin_audit_logs
+WHERE idempotency_key = $1::text
+`
+
+type FindAdminAuditByKeyRow struct {
+	ID            uuid.UUID
+	TargetUserID  uuid.UUID
+	DeltaAmount   *int32
+	TransactionID pgtype.UUID
+}
+
+func (q *Queries) FindAdminAuditByKey(ctx context.Context, idempotencyKey string) (FindAdminAuditByKeyRow, error) {
+	row := q.db.QueryRow(ctx, findAdminAuditByKey, idempotencyKey)
+	var i FindAdminAuditByKeyRow
+	err := row.Scan(
+		&i.ID,
+		&i.TargetUserID,
+		&i.DeltaAmount,
+		&i.TransactionID,
+	)
+	return i, err
+}
+
 const getManagedAccount = `-- name: GetManagedAccount :one
+WITH sys_defaults AS (
+ SELECT
+   coalesce((SELECT bs.reusable_question_bank_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS reusable_question_bank_limit,
+   coalesce((SELECT bs.max_active_job_postings FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 20)::int AS max_active_job_postings,
+   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 1)::int AS interview_slot_price_coins,
+   coalesce((SELECT bs.practice_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS practice_price_coins,
+   coalesce((SELECT bs.daily_ai_actions_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS daily_ai_actions_limit
+)
 SELECT to_jsonb(account) FROM (
- SELECT id, name, email, image, coalesce(role, 'candidate')::text AS role,
-   email_verified, coalesce(is_locked, false)::boolean AS is_locked,
-   lock_reason, lock_expires_at, created_at, updated_at
- FROM public.users WHERE id = $1
+ SELECT
+   u.id, u.name, u.email, u.image, coalesce(u.role, 'candidate')::text AS role,
+   u.email_verified, coalesce(u.is_locked, false)::boolean AS is_locked,
+   u.lock_reason, u.lock_expires_at, u.created_at, u.updated_at,
+   coalesce(w.balance, 0)::int AS coin_balance,
+   (SELECT count(*)::bigint FROM public.reusable_questions rq WHERE rq.owner_id = u.id AND rq.is_active = true) AS question_bank_active_count,
+   coalesce(uc.question_bank_limit, sd.reusable_question_bank_limit)::int AS question_bank_limit,
+   uc.question_bank_limit AS question_bank_custom_limit,
+   sd.reusable_question_bank_limit AS question_bank_default_limit,
+   (SELECT count(*)::bigint FROM public.job_postings jp WHERE jp.recruiter_id = u.id AND jp.status <> 'closed') AS active_job_postings_count,
+   coalesce(uc.max_active_job_postings, sd.max_active_job_postings)::int AS max_active_job_postings_limit,
+   uc.max_active_job_postings AS max_active_job_postings_custom,
+   sd.max_active_job_postings AS max_active_job_postings_default,
+   coalesce(uc.interview_slot_price_coins, sd.interview_slot_price_coins)::int AS interview_slot_price_coins,
+   uc.interview_slot_price_coins AS interview_slot_price_custom,
+   sd.interview_slot_price_coins AS interview_slot_price_default,
+   coalesce(uc.practice_price_coins, sd.practice_price_coins)::int AS practice_price_coins,
+   uc.practice_price_coins AS practice_price_custom,
+   sd.practice_price_coins AS practice_price_default,
+   coalesce(uc.daily_ai_actions_limit, sd.daily_ai_actions_limit)::int AS daily_ai_actions_limit,
+   uc.daily_ai_actions_limit AS daily_ai_actions_custom,
+   sd.daily_ai_actions_limit AS daily_ai_actions_default,
+   uc.plan_tier,
+   coalesce(uc.feature_flags, '{}'::jsonb) AS feature_flags,
+   (uc.question_bank_limit IS NOT NULL
+    OR uc.max_active_job_postings IS NOT NULL
+    OR uc.interview_slot_price_coins IS NOT NULL
+    OR uc.practice_price_coins IS NOT NULL
+    OR uc.daily_ai_actions_limit IS NOT NULL
+    OR uc.plan_tier IS NOT NULL
+    OR coalesce(uc.feature_flags, '{}'::jsonb) <> '{}'::jsonb)::boolean AS has_custom_config
+ FROM public.users u
+ CROSS JOIN sys_defaults sd
+ LEFT JOIN public.wallets w ON w.user_id = u.id
+ LEFT JOIN public.user_configs uc ON uc.user_id = u.id
+ WHERE u.id = $1
 ) AS account
 `
 
@@ -37,31 +102,173 @@ func (q *Queries) GetManagedAccount(ctx context.Context, id uuid.UUID) ([]byte, 
 	return to_jsonb, err
 }
 
+const insertAdminAuditLog = `-- name: InsertAdminAuditLog :exec
+INSERT INTO public.admin_audit_logs (
+    actor_admin_id, target_user_id, action, delta_amount,
+    before_state, after_state, reason, transaction_id, idempotency_key
+) VALUES (
+    $1::uuid, $2::uuid, $3::text, $4::int,
+    $5::jsonb, $6::jsonb, $7::text, $8::uuid, $9::text
+)
+`
+
+type InsertAdminAuditLogParams struct {
+	ActorAdminID   uuid.UUID
+	TargetUserID   uuid.UUID
+	Action         string
+	DeltaAmount    *int32
+	BeforeState    []byte
+	AfterState     []byte
+	Reason         string
+	TransactionID  pgtype.UUID
+	IdempotencyKey *string
+}
+
+func (q *Queries) InsertAdminAuditLog(ctx context.Context, arg InsertAdminAuditLogParams) error {
+	_, err := q.db.Exec(ctx, insertAdminAuditLog,
+		arg.ActorAdminID,
+		arg.TargetUserID,
+		arg.Action,
+		arg.DeltaAmount,
+		arg.BeforeState,
+		arg.AfterState,
+		arg.Reason,
+		arg.TransactionID,
+		arg.IdempotencyKey,
+	)
+	return err
+}
+
+const listAdminAuditLogsByUser = `-- name: ListAdminAuditLogsByUser :many
+SELECT
+    l.id, l.actor_admin_id,
+    coalesce(u.name, u.email, 'Admin')::text AS actor_admin_name,
+    l.target_user_id, l.action, l.delta_amount,
+    l.before_state, l.after_state, l.reason,
+    l.transaction_id, l.created_at
+FROM public.admin_audit_logs l
+LEFT JOIN public.users u ON u.id = l.actor_admin_id
+WHERE l.target_user_id = $1::uuid
+ORDER BY l.created_at DESC
+LIMIT 50
+`
+
+type ListAdminAuditLogsByUserRow struct {
+	ID             uuid.UUID
+	ActorAdminID   uuid.UUID
+	ActorAdminName string
+	TargetUserID   uuid.UUID
+	Action         string
+	DeltaAmount    *int32
+	BeforeState    []byte
+	AfterState     []byte
+	Reason         string
+	TransactionID  pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
+func (q *Queries) ListAdminAuditLogsByUser(ctx context.Context, targetUserID uuid.UUID) ([]ListAdminAuditLogsByUserRow, error) {
+	rows, err := q.db.Query(ctx, listAdminAuditLogsByUser, targetUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdminAuditLogsByUserRow
+	for rows.Next() {
+		var i ListAdminAuditLogsByUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorAdminID,
+			&i.ActorAdminName,
+			&i.TargetUserID,
+			&i.Action,
+			&i.DeltaAmount,
+			&i.BeforeState,
+			&i.AfterState,
+			&i.Reason,
+			&i.TransactionID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listManagedAccounts = `-- name: ListManagedAccounts :one
-WITH matching AS (
- SELECT id, name, email, image, coalesce(role, 'candidate')::text AS role,
-   email_verified, coalesce(is_locked, false)::boolean AS is_locked,
-   lock_reason, lock_expires_at, created_at, updated_at
- FROM public.users
- WHERE ($1::text = '' OR name ILIKE $2::text OR email ILIKE $2::text)
-   AND ($3::text = '' OR role = $3::text)
-   AND (NOT $4::boolean OR
-     (is_locked = true AND (lock_expires_at IS NULL OR lock_expires_at > $5::timestamptz)))
+WITH sys_defaults AS (
+ SELECT
+   coalesce((SELECT bs.reusable_question_bank_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS reusable_question_bank_limit,
+   coalesce((SELECT bs.max_active_job_postings FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 20)::int AS max_active_job_postings,
+   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 1)::int AS interview_slot_price_coins,
+   coalesce((SELECT bs.practice_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS practice_price_coins,
+   coalesce((SELECT bs.daily_ai_actions_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS daily_ai_actions_limit
+), matching AS (
+ SELECT
+   u.id, u.name, u.email, u.image, coalesce(u.role, 'candidate')::text AS role,
+   u.email_verified, coalesce(u.is_locked, false)::boolean AS is_locked,
+   u.lock_reason, u.lock_expires_at, u.created_at, u.updated_at,
+   coalesce(w.balance, 0)::int AS coin_balance,
+   (SELECT count(*)::bigint FROM public.reusable_questions rq WHERE rq.owner_id = u.id AND rq.is_active = true) AS question_bank_active_count,
+   coalesce(uc.question_bank_limit, sd.reusable_question_bank_limit)::int AS question_bank_limit,
+   uc.question_bank_limit AS question_bank_custom_limit,
+   sd.reusable_question_bank_limit AS question_bank_default_limit,
+   (SELECT count(*)::bigint FROM public.job_postings jp WHERE jp.recruiter_id = u.id AND jp.status <> 'closed') AS active_job_postings_count,
+   coalesce(uc.max_active_job_postings, sd.max_active_job_postings)::int AS max_active_job_postings_limit,
+   uc.max_active_job_postings AS max_active_job_postings_custom,
+   sd.max_active_job_postings AS max_active_job_postings_default,
+   coalesce(uc.interview_slot_price_coins, sd.interview_slot_price_coins)::int AS interview_slot_price_coins,
+   uc.interview_slot_price_coins AS interview_slot_price_custom,
+   sd.interview_slot_price_coins AS interview_slot_price_default,
+   coalesce(uc.practice_price_coins, sd.practice_price_coins)::int AS practice_price_coins,
+   uc.practice_price_coins AS practice_price_custom,
+   sd.practice_price_coins AS practice_price_default,
+   coalesce(uc.daily_ai_actions_limit, sd.daily_ai_actions_limit)::int AS daily_ai_actions_limit,
+   uc.daily_ai_actions_limit AS daily_ai_actions_custom,
+   sd.daily_ai_actions_limit AS daily_ai_actions_default,
+   uc.plan_tier,
+   coalesce(uc.feature_flags, '{}'::jsonb) AS feature_flags,
+   (uc.question_bank_limit IS NOT NULL
+    OR uc.max_active_job_postings IS NOT NULL
+    OR uc.interview_slot_price_coins IS NOT NULL
+    OR uc.practice_price_coins IS NOT NULL
+    OR uc.daily_ai_actions_limit IS NOT NULL
+    OR uc.plan_tier IS NOT NULL
+    OR coalesce(uc.feature_flags, '{}'::jsonb) <> '{}'::jsonb)::boolean AS has_custom_config
+ FROM public.users u
+ CROSS JOIN sys_defaults sd
+ LEFT JOIN public.wallets w ON w.user_id = u.id
+ LEFT JOIN public.user_configs uc ON uc.user_id = u.id
+ WHERE ($1::text = '' OR u.name ILIKE $2::text OR u.email ILIKE $2::text)
+   AND ($3::text = '' OR coalesce(u.role, 'candidate') = $3::text)
+   AND (
+     ($4::text = '' AND (NOT $5::boolean OR
+       (u.is_locked = true AND (u.lock_expires_at IS NULL OR u.lock_expires_at > $6::timestamptz))))
+     OR ($4::text = 'locked' AND
+       (u.is_locked = true AND (u.lock_expires_at IS NULL OR u.lock_expires_at > $6::timestamptz)))
+     OR ($4::text = 'active' AND
+       NOT (u.is_locked = true AND (u.lock_expires_at IS NULL OR u.lock_expires_at > $6::timestamptz)))
+   )
 ), page AS (
- SELECT id, name, email, image, role, email_verified, is_locked, lock_reason, lock_expires_at, created_at, updated_at FROM matching ORDER BY created_at DESC, id DESC LIMIT $7::int OFFSET $6::bigint
+ SELECT id, name, email, image, role, email_verified, is_locked, lock_reason, lock_expires_at, created_at, updated_at, coin_balance, question_bank_active_count, question_bank_limit, question_bank_custom_limit, question_bank_default_limit, active_job_postings_count, max_active_job_postings_limit, max_active_job_postings_custom, max_active_job_postings_default, interview_slot_price_coins, interview_slot_price_custom, interview_slot_price_default, practice_price_coins, practice_price_custom, practice_price_default, daily_ai_actions_limit, daily_ai_actions_custom, daily_ai_actions_default, plan_tier, feature_flags, has_custom_config FROM matching ORDER BY created_at DESC, id DESC LIMIT $8::int OFFSET $7::bigint
 )
 SELECT (SELECT count(*) FROM matching) AS total,
  coalesce((SELECT jsonb_agg(to_jsonb(page) ORDER BY created_at DESC, id DESC) FROM page), '[]'::jsonb)::jsonb AS users
 `
 
 type ListManagedAccountsParams struct {
-	Search     string
-	Pattern    string
-	RoleFilter string
-	LockedOnly bool
-	Now        pgtype.Timestamptz
-	PageOffset int64
-	PageLimit  int32
+	Search       string
+	Pattern      string
+	RoleFilter   string
+	StatusFilter string
+	LockedOnly   bool
+	Now          pgtype.Timestamptz
+	PageOffset   int64
+	PageLimit    int32
 }
 
 type ListManagedAccountsRow struct {
@@ -74,6 +281,7 @@ func (q *Queries) ListManagedAccounts(ctx context.Context, arg ListManagedAccoun
 		arg.Search,
 		arg.Pattern,
 		arg.RoleFilter,
+		arg.StatusFilter,
 		arg.LockedOnly,
 		arg.Now,
 		arg.PageOffset,
@@ -82,4 +290,62 @@ func (q *Queries) ListManagedAccounts(ctx context.Context, arg ListManagedAccoun
 	var i ListManagedAccountsRow
 	err := row.Scan(&i.Total, &i.Users)
 	return i, err
+}
+
+const upsertUserConfig = `-- name: UpsertUserConfig :exec
+INSERT INTO public.user_configs (
+    user_id, question_bank_limit, max_active_job_postings,
+    interview_slot_price_coins, practice_price_coins, daily_ai_actions_limit,
+    plan_tier, feature_flags,
+    updated_by, updated_at
+)
+VALUES (
+    $1::uuid,
+    $2::int,
+    $3::int,
+    $4::int,
+    $5::int,
+    $6::int,
+    $7::text,
+    $8::jsonb,
+    $9::uuid,
+    now()
+)
+ON CONFLICT (user_id) DO UPDATE
+SET question_bank_limit = EXCLUDED.question_bank_limit,
+    max_active_job_postings = EXCLUDED.max_active_job_postings,
+    interview_slot_price_coins = EXCLUDED.interview_slot_price_coins,
+    practice_price_coins = EXCLUDED.practice_price_coins,
+    daily_ai_actions_limit = EXCLUDED.daily_ai_actions_limit,
+    plan_tier = EXCLUDED.plan_tier,
+    feature_flags = EXCLUDED.feature_flags,
+    updated_by = EXCLUDED.updated_by,
+    updated_at = now()
+`
+
+type UpsertUserConfigParams struct {
+	UserID                  uuid.UUID
+	QuestionBankLimit       *int32
+	MaxActiveJobPostings    *int32
+	InterviewSlotPriceCoins *int32
+	PracticePriceCoins      *int32
+	DailyAiActionsLimit     *int32
+	PlanTier                *string
+	FeatureFlags            []byte
+	UpdatedBy               uuid.UUID
+}
+
+func (q *Queries) UpsertUserConfig(ctx context.Context, arg UpsertUserConfigParams) error {
+	_, err := q.db.Exec(ctx, upsertUserConfig,
+		arg.UserID,
+		arg.QuestionBankLimit,
+		arg.MaxActiveJobPostings,
+		arg.InterviewSlotPriceCoins,
+		arg.PracticePriceCoins,
+		arg.DailyAiActionsLimit,
+		arg.PlanTier,
+		arg.FeatureFlags,
+		arg.UpdatedBy,
+	)
+	return err
 }

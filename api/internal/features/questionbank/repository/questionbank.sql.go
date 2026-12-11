@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addCoreQuestion = `-- name: AddCoreQuestion :one
@@ -16,7 +17,6 @@ INSERT INTO public.core_questions (jd_id, content)
 SELECT jp.jd_id, $1::text
 FROM public.job_postings jp
 WHERE jp.id = $2 AND jp.recruiter_id = $3 AND jp.status IN ('pending', 'rejected')
-  AND EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id)
 RETURNING id, content, rubric_id, expected_answer
 `
 
@@ -33,7 +33,7 @@ type AddCoreQuestionRow struct {
 	ExpectedAnswer *string
 }
 
-// A question is added only to a generated bank, so manual questions cannot skip generation.
+// Manual question authoring is allowed even when a posting has 0 questions (hybrid setup flow).
 func (q *Queries) AddCoreQuestion(ctx context.Context, arg AddCoreQuestionParams) (AddCoreQuestionRow, error) {
 	row := q.db.QueryRow(ctx, addCoreQuestion, arg.Content, arg.PostingID, arg.RecruiterID)
 	var i AddCoreQuestionRow
@@ -160,7 +160,7 @@ func (q *Queries) DeleteJDCoreQuestions(ctx context.Context, jdID uuid.UUID) err
 }
 
 const getBankQuestion = `-- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer,
+SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -174,12 +174,14 @@ type GetBankQuestionParams struct {
 }
 
 type GetBankQuestionRow struct {
-	ID              uuid.UUID
-	Content         string
-	RubricID        *uuid.UUID
-	ExpectedAnswer  *string
-	RubricActive    bool
-	RubricPermitted bool
+	ID                   uuid.UUID
+	Content              string
+	RubricID             *uuid.UUID
+	ExpectedAnswer       *string
+	SourceBankQuestionID *uuid.UUID
+	AdminComment         *string
+	RubricActive         bool
+	RubricPermitted      bool
 }
 
 func (q *Queries) GetBankQuestion(ctx context.Context, arg GetBankQuestionParams) (GetBankQuestionRow, error) {
@@ -190,6 +192,8 @@ func (q *Queries) GetBankQuestion(ctx context.Context, arg GetBankQuestionParams
 		&i.Content,
 		&i.RubricID,
 		&i.ExpectedAnswer,
+		&i.SourceBankQuestionID,
+		&i.AdminComment,
 		&i.RubricActive,
 		&i.RubricPermitted,
 	)
@@ -217,9 +221,11 @@ func (q *Queries) GetJDGenerationContext(ctx context.Context, id uuid.UUID) (Get
 }
 
 const getRecruiterPosting = `-- name: GetRecruiterPosting :one
-SELECT jd_id, status::text AS status, review_submitted
-FROM public.job_postings
-WHERE id = $1 AND recruiter_id = $2
+SELECT jp.jd_id, jp.status::text AS status, jp.review_submitted, jp.review_withdrawn_at,
+       jp.target_question_count, jd.level_id
+FROM public.job_postings jp
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE jp.id = $1 AND jp.recruiter_id = $2
 `
 
 type GetRecruiterPostingParams struct {
@@ -228,16 +234,45 @@ type GetRecruiterPostingParams struct {
 }
 
 type GetRecruiterPostingRow struct {
-	JdID            uuid.UUID
-	Status          string
-	ReviewSubmitted bool
+	JdID                uuid.UUID
+	Status              string
+	ReviewSubmitted     bool
+	ReviewWithdrawnAt   pgtype.Timestamptz
+	TargetQuestionCount *int32
+	LevelID             *uuid.UUID
 }
 
 func (q *Queries) GetRecruiterPosting(ctx context.Context, arg GetRecruiterPostingParams) (GetRecruiterPostingRow, error) {
 	row := q.db.QueryRow(ctx, getRecruiterPosting, arg.ID, arg.RecruiterID)
 	var i GetRecruiterPostingRow
-	err := row.Scan(&i.JdID, &i.Status, &i.ReviewSubmitted)
+	err := row.Scan(
+		&i.JdID,
+		&i.Status,
+		&i.ReviewSubmitted,
+		&i.ReviewWithdrawnAt,
+		&i.TargetQuestionCount,
+		&i.LevelID,
+	)
 	return i, err
+}
+
+const incrementBankImportCounts = `-- name: IncrementBankImportCounts :exec
+UPDATE public.reusable_questions
+SET import_count = import_count + 1,
+    last_imported_at = statement_timestamp()
+WHERE owner_id = $1::uuid
+  AND id = ANY($2::uuid[])
+`
+
+type IncrementBankImportCountsParams struct {
+	OwnerID uuid.UUID
+	Ids     []uuid.UUID
+}
+
+// Monotonic usage counter increment: never touches updated_at so optimistic-concurrency tokens stay valid.
+func (q *Queries) IncrementBankImportCounts(ctx context.Context, arg IncrementBankImportCountsParams) error {
+	_, err := q.db.Exec(ctx, incrementBankImportCounts, arg.OwnerID, arg.Ids)
+	return err
 }
 
 const insertCoreQuestions = `-- name: InsertCoreQuestions :many
@@ -341,6 +376,36 @@ func (q *Queries) InsertGradedCoreQuestions(ctx context.Context, arg InsertGrade
 	return items, nil
 }
 
+const insertImportedCoreQuestions = `-- name: InsertImportedCoreQuestions :exec
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id)
+SELECT $1::uuid,
+       ($2::text[])[i],
+       NULLIF(($3::text[])[i], '')::uuid,
+       NULLIF(($4::text[])[i], ''),
+       NULLIF(($5::text[])[i], '')::uuid
+FROM generate_series(1, cardinality($2::text[])) AS i
+ORDER BY i
+`
+
+type InsertImportedCoreQuestionsParams struct {
+	JdID            uuid.UUID
+	Contents        []string
+	RubricIds       []string
+	ExpectedAnswers []string
+	SourceBankIds   []string
+}
+
+func (q *Queries) InsertImportedCoreQuestions(ctx context.Context, arg InsertImportedCoreQuestionsParams) error {
+	_, err := q.db.Exec(ctx, insertImportedCoreQuestions,
+		arg.JdID,
+		arg.Contents,
+		arg.RubricIds,
+		arg.ExpectedAnswers,
+		arg.SourceBankIds,
+	)
+	return err
+}
+
 const jDHasPracticeInterviews = `-- name: JDHasPracticeInterviews :one
 SELECT EXISTS (
     SELECT 1 FROM public.interviews i JOIN public.role_profiles rp ON rp.id = i.role_profile_id WHERE rp.jd_id = $1
@@ -355,8 +420,42 @@ func (q *Queries) JDHasPracticeInterviews(ctx context.Context, jdID uuid.UUID) (
 	return exists, err
 }
 
+const listActiveBankHashesByOwner = `-- name: ListActiveBankHashesByOwner :many
+SELECT normalized_hash
+FROM public.reusable_questions
+WHERE owner_id = $1::uuid
+  AND is_active = true
+  AND normalized_hash = ANY($2::text[])
+`
+
+type ListActiveBankHashesByOwnerParams struct {
+	OwnerID uuid.UUID
+	Hashes  []string
+}
+
+// Batched active-hash check to compute read-only "Saved in Bank" badges without mutating locked postings.
+func (q *Queries) ListActiveBankHashesByOwner(ctx context.Context, arg ListActiveBankHashesByOwnerParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listActiveBankHashesByOwner, arg.OwnerID, arg.Hashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var normalized_hash string
+		if err := rows.Scan(&normalized_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, normalized_hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBankQuestions = `-- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer,
+SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -371,12 +470,14 @@ type ListBankQuestionsParams struct {
 }
 
 type ListBankQuestionsRow struct {
-	ID              uuid.UUID
-	Content         string
-	RubricID        *uuid.UUID
-	ExpectedAnswer  *string
-	RubricActive    bool
-	RubricPermitted bool
+	ID                   uuid.UUID
+	Content              string
+	RubricID             *uuid.UUID
+	ExpectedAnswer       *string
+	SourceBankQuestionID *uuid.UUID
+	AdminComment         *string
+	RubricActive         bool
+	RubricPermitted      bool
 }
 
 // The Recruiter's view of the same bank, with each question's grading setup and whether its rubric can still
@@ -396,12 +497,49 @@ func (q *Queries) ListBankQuestions(ctx context.Context, arg ListBankQuestionsPa
 			&i.Content,
 			&i.RubricID,
 			&i.ExpectedAnswer,
+			&i.SourceBankQuestionID,
+			&i.AdminComment,
 			&i.RubricActive,
 			&i.RubricPermitted,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBankRubricIDsForImport = `-- name: ListBankRubricIDsForImport :many
+SELECT DISTINCT rubric_id
+FROM public.reusable_questions
+WHERE owner_id = $1::uuid
+  AND id = ANY($2::uuid[])
+  AND rubric_id IS NOT NULL
+ORDER BY rubric_id
+`
+
+type ListBankRubricIDsForImportParams struct {
+	OwnerID uuid.UUID
+	Ids     []uuid.UUID
+}
+
+// Unlocked rubric-id discovery before Global Lock Hierarchy step 3 (LockUsableRubrics -> LockImportBankQuestions).
+func (q *Queries) ListBankRubricIDsForImport(ctx context.Context, arg ListBankRubricIDsForImportParams) ([]*uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listBankRubricIDsForImport, arg.OwnerID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*uuid.UUID
+	for rows.Next() {
+		var rubric_id *uuid.UUID
+		if err := rows.Scan(&rubric_id); err != nil {
+			return nil, err
+		}
+		items = append(items, rubric_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -433,6 +571,39 @@ func (q *Queries) ListCoreQuestions(ctx context.Context, jdID uuid.UUID) ([]List
 	for rows.Next() {
 		var i ListCoreQuestionsRow
 		if err := rows.Scan(&i.ID, &i.Content); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listExistingCoreQuestionsForImport = `-- name: ListExistingCoreQuestionsForImport :many
+SELECT id, content, source_bank_question_id
+FROM public.core_questions
+WHERE jd_id = $1::uuid
+ORDER BY id
+`
+
+type ListExistingCoreQuestionsForImportRow struct {
+	ID                   uuid.UUID
+	Content              string
+	SourceBankQuestionID *uuid.UUID
+}
+
+func (q *Queries) ListExistingCoreQuestionsForImport(ctx context.Context, jdID uuid.UUID) ([]ListExistingCoreQuestionsForImportRow, error) {
+	rows, err := q.db.Query(ctx, listExistingCoreQuestionsForImport, jdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListExistingCoreQuestionsForImportRow
+	for rows.Next() {
+		var i ListExistingCoreQuestionsForImportRow
+		if err := rows.Scan(&i.ID, &i.Content, &i.SourceBankQuestionID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -610,6 +781,59 @@ func (q *Queries) LockEditablePosting(ctx context.Context, arg LockEditablePosti
 	return jd_id, err
 }
 
+const lockImportBankQuestions = `-- name: LockImportBankQuestions :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.is_active,
+       (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_usable
+FROM public.reusable_questions rq
+LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
+WHERE rq.owner_id = $1::uuid
+  AND rq.id = ANY($2::uuid[])
+ORDER BY rq.id
+FOR NO KEY UPDATE OF rq
+`
+
+type LockImportBankQuestionsParams struct {
+	OwnerID uuid.UUID
+	Ids     []uuid.UUID
+}
+
+type LockImportBankQuestionsRow struct {
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	IsActive       bool
+	RubricUsable   bool
+}
+
+// Step 4 of Global Lock Hierarchy: FOR NO KEY UPDATE does not block FK FOR KEY SHARE on reusable_questions.
+func (q *Queries) LockImportBankQuestions(ctx context.Context, arg LockImportBankQuestionsParams) ([]LockImportBankQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, lockImportBankQuestions, arg.OwnerID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockImportBankQuestionsRow
+	for rows.Next() {
+		var i LockImportBankQuestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.IsActive,
+			&i.RubricUsable,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockQuestionContent = `-- name: LockQuestionContent :one
 SELECT cq.content
 FROM public.core_questions cq
@@ -740,7 +964,10 @@ func (q *Queries) UpdateCoreQuestion(ctx context.Context, arg UpdateCoreQuestion
 }
 
 const withdrawSubmission = `-- name: WithdrawSubmission :exec
-UPDATE public.job_postings SET review_submitted = false WHERE id = $1 AND review_submitted
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = statement_timestamp()
+WHERE id = $1 AND review_submitted
 `
 
 // A change to any question after the posting went to the Admin queue withdraws the submission, so the Admin
@@ -753,15 +980,19 @@ func (q *Queries) WithdrawSubmission(ctx context.Context, id uuid.UUID) error {
 
 const writeQuestionGrading = `-- name: WriteQuestionGrading :exec
 UPDATE public.core_questions
-SET content = $1::text, rubric_id = $2::uuid, expected_answer = $3::text
-WHERE id = $4
+SET content = $1::text,
+    rubric_id = $2::uuid,
+    expected_answer = $3::text,
+    source_bank_question_id = CASE WHEN $4::boolean THEN NULL ELSE source_bank_question_id END
+WHERE id = $5
 `
 
 type WriteQuestionGradingParams struct {
-	Content        string
-	RubricID       *uuid.UUID
-	ExpectedAnswer *string
-	ID             uuid.UUID
+	Content             string
+	RubricID            *uuid.UUID
+	ExpectedAnswer      *string
+	ClearSourceBankLink bool
+	ID                  uuid.UUID
 }
 
 func (q *Queries) WriteQuestionGrading(ctx context.Context, arg WriteQuestionGradingParams) error {
@@ -769,6 +1000,7 @@ func (q *Queries) WriteQuestionGrading(ctx context.Context, arg WriteQuestionGra
 		arg.Content,
 		arg.RubricID,
 		arg.ExpectedAnswer,
+		arg.ClearSourceBankLink,
 		arg.ID,
 	)
 	return err

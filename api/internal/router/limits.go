@@ -21,6 +21,9 @@ func (r *Router) WithLLMBudget(guard llmbudget.Guard) *Router {
 type requestLimits struct {
 	// llm is for routes that start an LLM call: per-IP and per-user rate limits, then the daily budget.
 	llm []gin.HandlerFunc
+	// llmRateOnly carries per-IP and per-user LLM rate limits without pre-charging the daily budget.
+	// Routes using this chain charge/release llmbudget in their service so pre-LLM 409 refusals never burn quota.
+	llmRateOnly []gin.HandlerFunc
 	// llmOwnLimiter is for the LLM route that carries its own per-user limiter and pays for its LLM work
 	// elsewhere: per-IP only. Completing an interview is paid by the budget reserved when the session
 	// started (and by the service for a retried evaluation), so the live socket and the abandoned-session
@@ -46,11 +49,13 @@ func buildRequestLimits(cfg config.RateLimitConfig, ipFor, userFor func(perMinut
 	// One IP limiter per chain family, so the LLM and expensive routes do not drain each other's bucket.
 	if cfg.Enabled && cfg.IPPerMinute > 0 {
 		limits.llm = append(limits.llm, ipFor(cfg.IPPerMinute, cfg.IPBurst))
+		limits.llmRateOnly = append(limits.llmRateOnly, ipFor(cfg.IPPerMinute, cfg.IPBurst))
 		limits.llmOwnLimiter = append(limits.llmOwnLimiter, ipFor(cfg.IPPerMinute, cfg.IPBurst))
 		limits.expensive = append(limits.expensive, ipFor(cfg.IPPerMinute, cfg.IPBurst))
 	}
 	if cfg.Enabled && cfg.LLMPerMinute > 0 {
 		limits.llm = append(limits.llm, userFor(cfg.LLMPerMinute, cfg.LLMBurst))
+		limits.llmRateOnly = append(limits.llmRateOnly, userFor(cfg.LLMPerMinute, cfg.LLMBurst))
 	}
 	if cfg.Enabled && cfg.ExpensivePerMinute > 0 {
 		limits.expensive = append(limits.expensive, userFor(cfg.ExpensivePerMinute, cfg.ExpensiveBurst))

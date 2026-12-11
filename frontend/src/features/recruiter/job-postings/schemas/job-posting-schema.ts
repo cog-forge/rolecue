@@ -65,9 +65,12 @@ export const postingSchema = z.object({
   required_avatar: refSchema.nullable(),
   required_voice: refSchema.nullable(),
   core_question_count: z.number().int().nonnegative(),
+  target_question_count: z.number().int().min(1).max(100).nullable().optional(),
   // False while a pending posting is still being prepared and not yet in the Admin queue.
   review_submitted: z.boolean(),
+  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional(),
   created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).optional(),
   // Only in the response of a create or an edit, and only when the plausibility check found something:
   // requirement names that do not look like a real skill. The save succeeded; nothing is stored.
   input_warnings: z
@@ -109,8 +112,11 @@ export const summarySchema = z.object({
   employment_type: z.string().nullable(),
   interview_slot: z.number().int().nullable(),
   core_question_count: z.number().int().nonnegative(),
+  target_question_count: z.number().int().min(1).max(100).nullable().optional(),
   review_submitted: z.boolean(),
+  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional(),
   created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).optional(),
 });
 export type PostingSummary = z.infer<typeof summarySchema>;
 
@@ -179,6 +185,8 @@ export const REQUIREMENTS_MAX = 100;
 export const REFINEMENT_NOTE_MAX = 2_000;
 const INT32_MAX = 2_147_483_647;
 export const MAX_INTERVIEW_DURATION_MINUTES = 120;
+export const MAX_TARGET_QUESTION_COUNT = 100;
+export const DEFAULT_TARGET_QUESTION_COUNT = 20;
 
 export const runeLength = (value: string) => Array.from(value).length;
 
@@ -297,6 +305,12 @@ export const createPostingFormSchema = (
         t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
         existingInterviewDuration,
       ),
+      target_question_count: optionalWhole(
+        t("targetQuestionCount", { max: MAX_TARGET_QUESTION_COUNT }),
+        1,
+        MAX_TARGET_QUESTION_COUNT,
+        t("targetQuestionCountLimit", { max: MAX_TARGET_QUESTION_COUNT }),
+      ),
       required_avatar_id: z.string().min(1, t("avatarRequired")),
       required_voice_id: z.string().min(1, t("voiceRequired")),
     })
@@ -350,6 +364,7 @@ export const emptyPostingValues: PostingValues = {
   salary_min: "",
   salary_max: "",
   interview_duration: "",
+  target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
   required_avatar_id: "",
   required_voice_id: "",
 };
@@ -373,6 +388,7 @@ export function postingValues(posting: JobPosting): PostingValues {
     salary_min: numberText(posting.salary_min),
     salary_max: numberText(posting.salary_max),
     interview_duration: numberText(posting.interview_duration),
+    target_question_count: numberText(posting.target_question_count ?? null),
     required_avatar_id: posting.required_avatar?.id ?? "",
     required_voice_id: posting.required_voice?.id ?? "",
   };
@@ -402,6 +418,7 @@ export function createBody(values: PostingValues) {
     salary_min: whole(values.salary_min),
     salary_max: whole(values.salary_max),
     interview_duration: whole(values.interview_duration),
+    target_question_count: whole(values.target_question_count),
     required_avatar_id: values.required_avatar_id,
     required_voice_id: values.required_voice_id,
   };
@@ -444,6 +461,8 @@ export function postingPatch(
     patch.salary_max = next.salary_max;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
+  if (next.target_question_count !== (posting.target_question_count ?? null))
+    patch.target_question_count = next.target_question_count;
   if (next.required_avatar_id !== (posting.required_avatar?.id ?? ""))
     patch.required_avatar_id = next.required_avatar_id;
   if (next.required_voice_id !== (posting.required_voice?.id ?? ""))

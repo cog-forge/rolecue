@@ -191,7 +191,7 @@ test("an open unfunded posting is funded for the typed slots and then shows the 
   await form.getByRole("button", { name: "Fund interview slots" }).click();
 
   await expect(page.getByText("Funded slots", { exact: true })).toBeVisible();
-  await expect(page.getByText("Still open for approval")).toBeVisible();
+  await expect(page.getByText("Open slots")).toBeVisible();
   await expect(page.getByLabel("Interview slots to fund")).toHaveCount(0);
   expect(api.funds).toEqual([{ slots: 5 }]);
 });

@@ -5,22 +5,39 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  CircleAlert,
+  History,
+  LoaderCircle,
+  MessageSquare,
+  Sparkles,
+} from "lucide-react";
 import { gooeyToast } from "goey-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
+import { cn } from "@/lib/utils";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   approvePosting,
+  commentQuestion,
   getPosting,
   moderationKeys,
   rejectPosting,
+  reviewPostingWithAI,
 } from "../api/moderation";
-import type { ReviewPosting } from "../schemas/moderation-schema";
+import type {
+  AIReviewSummary,
+  ReviewPosting,
+} from "../schemas/moderation-schema";
 import { apiError, isAccessDenied } from "../utils/api-error";
 import { DecisionDialog, type Decision } from "./decision-dialog";
 import { JdViewer } from "./jd-viewer";
@@ -175,7 +192,10 @@ export function PostingReview({
               !query.data.review_submitted ? (
                 <span>{t("preparing")}</span>
               ) : (
-                <PostingStatus status={query.data.status} />
+                <PostingStatus
+                  status={query.data.status}
+                  isResubmission={query.data.is_resubmission}
+                />
               )}
             </div>
           </header>
@@ -195,8 +215,45 @@ export function PostingReview({
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="space-y-6">
+              {query.data.is_resubmission && query.data.last_reject_reason && (
+                <div
+                  role="note"
+                  className="rounded-xl border border-indigo-500/30 bg-indigo-500/[0.05] p-4 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                      <History className="size-4 shrink-0" aria-hidden />
+                      <span>{t("resubmission.title")}</span>
+                    </div>
+                    {query.data.submission_count &&
+                      query.data.submission_count > 1 && (
+                        <Badge
+                          variant="secondary"
+                          className="rounded-full bg-indigo-500/15 text-xs text-indigo-800 dark:text-indigo-200"
+                        >
+                          {t("resubmission.attempt", {
+                            count: query.data.submission_count,
+                          })}
+                        </Badge>
+                      )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("resubmission.hint")}
+                  </p>
+                  <div className="mt-3 space-y-1">
+                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                      {t("resubmission.previousReason")}
+                    </p>
+                    <blockquote className="rounded-lg border border-indigo-500/20 bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                      {query.data.last_reject_reason}
+                    </blockquote>
+                  </div>
+                </div>
+              )}
+              <AIReviewPanel postingId={query.data.id} />
               <PostingDossier posting={query.data} />
               <MetricCoverage coverage={query.data.coverage} audience="admin" />
+              <ReviewQuestionsCard posting={query.data} />
               <Card>
                 <CardContent className="pt-6">
                   <JdViewer
@@ -480,5 +537,440 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
         )}
       </section>
     </>
+  );
+}
+
+const recommendationStyles: Record<AIReviewSummary["recommendation"], string> =
+  {
+    approve_recommended:
+      "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+    needs_review:
+      "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+    reject_recommended:
+      "border-destructive/35 bg-destructive/12 text-destructive",
+  };
+
+const dimensionStyles: Record<"pass" | "warn" | "fail", string> = {
+  pass: "border-emerald-500/30 bg-emerald-500/[0.05]",
+  warn: "border-amber-500/35 bg-amber-500/[0.06]",
+  fail: "border-destructive/35 bg-destructive/[0.06]",
+};
+
+const dimensionBadgeStyles: Record<"pass" | "warn" | "fail", string> = {
+  pass: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  warn: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+  fail: "border-destructive/35 bg-destructive/12 text-destructive",
+};
+
+function AIReviewPanel({ postingId }: { postingId: string }) {
+  const t = useTranslations("admin.moderation.review.aiReview");
+  const errorMessage = useApiErrorMessage();
+  const review = useMutation({
+    mutationFn: () => reviewPostingWithAI(postingId),
+    retry: false,
+  });
+
+  const data = review.data;
+
+  return (
+    <section
+      aria-labelledby="ai-review-heading"
+      className="space-y-4 rounded-xl border border-rolecue-brand/30 bg-rolecue-brand/[0.04] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2
+            id="ai-review-heading"
+            className="flex items-center gap-2 text-base font-semibold text-foreground"
+          >
+            <Sparkles className="size-4 text-rolecue-brand" aria-hidden />
+            {t("title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant={data ? "outline" : "default"}
+          className="h-9 rounded-full px-4"
+          disabled={review.isPending}
+          aria-busy={review.isPending}
+          onClick={() => review.mutate()}
+        >
+          {review.isPending ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <Sparkles className="size-4" aria-hidden />
+          )}
+          {review.isPending ? t("running") : data ? t("rerun") : t("run")}
+        </Button>
+      </div>
+
+      {review.isError && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {errorMessage(review.error, t("failed"))}
+        </p>
+      )}
+
+      {data && (
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-lg border bg-card p-4">
+            <Badge
+              variant="outline"
+              className={cn(
+                "text-xs font-semibold",
+                recommendationStyles[data.recommendation],
+              )}
+            >
+              {t(`recommendations.${data.recommendation}`)}
+            </Badge>
+            <p className="text-sm leading-relaxed text-foreground">
+              {data.summary}
+            </p>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            {(
+              [
+                ["consistency", data.consistency],
+                ["correctness", data.correctness],
+                ["level_alignment", data.level_alignment],
+              ] as const
+            ).map(([key, dim]) => (
+              <div
+                key={key}
+                className={cn(
+                  "space-y-2 rounded-lg border p-3.5",
+                  dimensionStyles[dim.status],
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-foreground">
+                    {t(`dimensions.${key}`)}
+                  </h3>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[11px] font-semibold",
+                      dimensionBadgeStyles[dim.status],
+                    )}
+                  >
+                    {t(`statuses.${dim.status}`)}
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {dim.summary}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {(data.strengths.length > 0 || data.concerns.length > 0) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {data.strengths.length > 0 && (
+                <div className="space-y-1.5 rounded-lg border bg-card p-3.5">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="size-3.5" aria-hidden />
+                    {t("strengths")}
+                  </h3>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                    {data.strengths.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {data.concerns.length > 0 && (
+                <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-card p-3.5">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle className="size-3.5" aria-hidden />
+                    {t("concerns")}
+                  </h3>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                    {data.concerns.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const QUESTIONS_PAGE_SIZE = 10;
+
+function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
+  const t = useTranslations("admin.moderation.review.questions");
+  const tCommon = useTranslations("common");
+  const user = useSessionUser();
+  const cache = useQueryClient();
+  const questions = posting.questions ?? [];
+  const [page, setPage] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const commentMut = useMutation({
+    mutationFn: (input: { questionId: string; comment: string }) =>
+      commentQuestion(posting.id, input.questionId, input.comment),
+    onSuccess: (result) => {
+      const detailKey = moderationKeys.detail(user.id, posting.id);
+      cache.setQueryData<ReviewPosting>(detailKey, (prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          questions: (prev.questions ?? []).map((q) =>
+            q.id === result.question_id
+              ? { ...q, admin_comment: result.admin_comment }
+              : q,
+          ),
+        };
+      });
+      setEditingId(null);
+      setDraft("");
+      gooeyToast.success(
+        result.admin_comment ? t("commentSaved") : t("commentRemoved"),
+      );
+    },
+    onError: () => {
+      gooeyToast.error(t("commentFailed"));
+    },
+  });
+
+  const commentedCount = questions.filter((q) =>
+    Boolean(q.admin_comment?.trim()),
+  ).length;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(questions.length / QUESTIONS_PAGE_SIZE),
+  );
+  const safePage = page >= totalPages ? 0 : page;
+  const start = safePage * QUESTIONS_PAGE_SIZE;
+  const pageItems = questions.slice(start, start + QUESTIONS_PAGE_SIZE);
+
+  return (
+    <section
+      aria-labelledby="review-questions-heading"
+      className="space-y-4 rounded-xl border bg-card p-5"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="space-y-1">
+          <h2 id="review-questions-heading" className="text-base font-semibold">
+            {t("title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {commentedCount > 0 && (
+            <Badge
+              variant="outline"
+              className="gap-1 border-amber-500/35 bg-amber-500/10 text-xs font-medium text-amber-800 dark:text-amber-300"
+            >
+              <MessageSquare className="size-3" aria-hidden />
+              {t("commentedCount", { count: commentedCount })}
+            </Badge>
+          )}
+          <Badge variant="outline" className="font-semibold tabular-nums">
+            {posting.core_question_count}
+          </Badge>
+        </div>
+      </div>
+
+      {questions.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          {t("empty")}
+        </p>
+      ) : (
+        <>
+          <ol className="divide-y rounded-lg border">
+            {pageItems.map((q, idx) => {
+              const isEditing = editingId === q.id;
+              const hasComment = Boolean(q.admin_comment?.trim());
+              return (
+                <li
+                  key={q.id}
+                  className={cn(
+                    "space-y-2.5 px-4 py-3.5",
+                    hasComment && "bg-amber-500/[0.03]",
+                  )}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                      <span className="pt-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+                        {start + idx + 1}.
+                      </span>
+                      <p className="text-sm leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">
+                        {q.content}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "text-[11px] font-medium",
+                          q.grading_incomplete
+                            ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                        )}
+                      >
+                        {q.grading_incomplete ? t("incomplete") : t("ready")}
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                        disabled={commentMut.isPending}
+                        onClick={() => {
+                          if (isEditing) {
+                            setEditingId(null);
+                            setDraft("");
+                          } else {
+                            setEditingId(q.id);
+                            setDraft(q.admin_comment ?? "");
+                          }
+                        }}
+                      >
+                        <MessageSquare className="size-3.5" aria-hidden />
+                        {hasComment ? t("editComment") : t("addComment")}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 pl-6">
+                    {q.expected_answer ? (
+                      <p className="border-l-2 border-rolecue-brand/35 pl-2.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                        <span className="font-semibold text-foreground">
+                          {t("referenceAnswer")}:{" "}
+                        </span>
+                        {q.expected_answer}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                        {t("noAnswer")}
+                      </p>
+                    )}
+
+                    {hasComment && !isEditing && (
+                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                        <span className="font-semibold">
+                          {t("commentLabel")}:{" "}
+                        </span>
+                        <span className="whitespace-pre-wrap">
+                          {q.admin_comment}
+                        </span>
+                      </div>
+                    )}
+
+                    {isEditing && (
+                      <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
+                        <Textarea
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                          placeholder={t("commentPlaceholder")}
+                          rows={2}
+                          maxLength={1000}
+                          className="min-h-16 bg-background text-xs"
+                          disabled={commentMut.isPending}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            {hasComment && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 rounded-full px-3 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                disabled={commentMut.isPending}
+                                onClick={() =>
+                                  commentMut.mutate({
+                                    questionId: q.id,
+                                    comment: "",
+                                  })
+                                }
+                              >
+                                {t("clearComment")}
+                              </Button>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 rounded-full px-3 text-xs"
+                              disabled={commentMut.isPending}
+                              onClick={() => {
+                                setEditingId(null);
+                                setDraft("");
+                              }}
+                            >
+                              {tCommon("actions.cancel")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-8 rounded-full px-3.5 text-xs"
+                              disabled={commentMut.isPending}
+                              onClick={() =>
+                                commentMut.mutate({
+                                  questionId: q.id,
+                                  comment: draft,
+                                })
+                              }
+                            >
+                              {t("saveComment")}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t("pagination", {
+                  from: start + 1,
+                  to: Math.min(start + QUESTIONS_PAGE_SIZE, questions.length),
+                  total: questions.length,
+                })}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
+                  disabled={safePage === 0}
+                  onClick={() => setPage(Math.max(0, safePage - 1))}
+                >
+                  {t("previous")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
+                  disabled={safePage + 1 >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
+                >
+                  {t("next")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

@@ -48,7 +48,12 @@ func jobBoardFilter(c *gin.Context) (domain.BoardFilter, bool) {
 	for _, param := range []struct {
 		name  string
 		value **string
-	}{{"search", &filter.Search}, {"location", &filter.Location}, {"employment_type", &filter.EmploymentType}} {
+	}{
+		{"search", &filter.Search},
+		{"location", &filter.Location},
+		{"employment_type", &filter.EmploymentType},
+		{"seniority_level", &filter.SeniorityLevel},
+	} {
 		raw, exists := c.GetQueryArray(param.name)
 		if !exists {
 			continue
@@ -57,6 +62,20 @@ func jobBoardFilter(c *gin.Context) (domain.BoardFilter, bool) {
 			return fail("invalid " + param.name)
 		}
 		*param.value = &raw[0]
+	}
+	if raw, exists := c.GetQueryArray("min_salary"); exists {
+		value, err := strconv.ParseInt(raw[0], 10, 32)
+		if len(raw) != 1 || err != nil || value < 0 {
+			return fail("invalid min_salary")
+		}
+		v := int32(value)
+		filter.MinSalary = &v
+	}
+	if raw, exists := c.GetQueryArray("sort"); exists {
+		if len(raw) != 1 || (raw[0] != "" && raw[0] != "newest" && raw[0] != "salary_desc") {
+			return fail("invalid sort")
+		}
+		filter.Sort = raw[0]
 	}
 	for _, param := range []struct {
 		name  string

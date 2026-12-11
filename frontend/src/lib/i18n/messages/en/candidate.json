@@ -247,21 +247,49 @@
     "filters": {
       "form": "Search open job postings",
       "search": {
-        "label": "Job title",
-        "placeholder": "e.g. Backend Engineer"
+        "label": "Job title, company, or skill",
+        "placeholder": "Search by job title, company, or skill…"
       },
       "location": {
         "label": "Location",
-        "placeholder": "e.g. Ho Chi Minh City"
+        "placeholder": "All locations"
       },
       "type": {
         "label": "Employment type",
-        "hint": "Exact match, e.g. Full-time",
-        "placeholder": "e.g. Full-time"
+        "all": "All job types"
+      },
+      "level": {
+        "label": "Seniority level",
+        "all": "All levels",
+        "intern": "Intern",
+        "junior": "Junior",
+        "mid": "Mid-level",
+        "senior": "Senior",
+        "lead": "Lead"
+      },
+      "salary": {
+        "label": "Salary",
+        "all": "Any salary",
+        "disclosed": "Salary disclosed",
+        "from1000": "From $1,000",
+        "from2000": "From $2,000",
+        "from3000": "From $3,000"
+      },
+      "posted": {
+        "label": "Posted date",
+        "all": "Any time",
+        "today": "Posted today",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days"
+      },
+      "sort": {
+        "label": "Sort by",
+        "newest": "Newest first",
+        "salary_desc": "Highest salary"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "submit": "Search",
-      "clear": "Clear"
+      "clear": "Clear filters"
     },
     "detail": {
       "invalidTitle": "This link isn't valid",

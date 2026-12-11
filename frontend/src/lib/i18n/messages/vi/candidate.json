@@ -247,21 +247,49 @@
     "filters": {
       "form": "Tìm tin tuyển dụng đang mở",
       "search": {
-        "label": "Chức danh",
-        "placeholder": "VD: Backend Engineer"
+        "label": "Việc làm, công ty, kỹ năng",
+        "placeholder": "Tìm kiếm việc làm, công ty, kỹ năng…"
       },
       "location": {
         "label": "Địa điểm",
-        "placeholder": "VD: Ho Chi Minh City"
+        "placeholder": "Tất cả địa điểm"
       },
       "type": {
         "label": "Loại hình công việc",
-        "hint": "Khớp chính xác, VD: Full-time",
-        "placeholder": "VD: Full-time"
+        "all": "Tất cả loại hình"
+      },
+      "level": {
+        "label": "Cấp bậc",
+        "all": "Tất cả cấp bậc",
+        "intern": "Thực tập sinh",
+        "junior": "Junior",
+        "mid": "Mid-level",
+        "senior": "Senior",
+        "lead": "Lead"
+      },
+      "salary": {
+        "label": "Mức lương",
+        "all": "Mọi mức lương",
+        "disclosed": "Có công khai lương",
+        "from1000": "Từ $1,000",
+        "from2000": "Từ $2,000",
+        "from3000": "Từ $3,000"
+      },
+      "posted": {
+        "label": "Thời gian đăng",
+        "all": "Mọi thời điểm",
+        "today": "Mới đăng hôm nay",
+        "7d": "7 ngày qua",
+        "30d": "30 ngày qua"
+      },
+      "sort": {
+        "label": "Sắp xếp",
+        "newest": "Mới đăng nhất",
+        "salary_desc": "Lương cao nhất"
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
       "submit": "Tìm kiếm",
-      "clear": "Xóa"
+      "clear": "Xóa bộ lọc"
     },
     "detail": {
       "invalidTitle": "Liên kết này không hợp lệ",

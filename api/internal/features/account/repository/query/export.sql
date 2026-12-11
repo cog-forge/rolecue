@@ -68,6 +68,13 @@ FROM public.job_postings
 WHERE recruiter_id = @id
 ORDER BY created_at, id;
 
+-- name: ExportReusableQuestions :many
+SELECT id, source_type, content, tags, level_id, difficulty, rubric_id, expected_answer,
+       is_active, import_count, last_imported_at, created_at, updated_at
+FROM public.reusable_questions
+WHERE owner_id = @id
+ORDER BY created_at, id;
+
 -- The Learning Roadmap of each of the Candidate's own Role Profiles (KAN-356): status and topics.
 -- name: ExportRoadmaps :many
 SELECT r.id, r.role_profile_id, r.generation_status

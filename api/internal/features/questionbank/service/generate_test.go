@@ -82,9 +82,11 @@ func TestGeneratePreconditions(t *testing.T) {
 			r.postingErr = apperror.New(apperror.CodeJobPostingNotFound, "no")
 		}, apperror.CodeJobPostingNotFound},
 		{"posting locked", "recruiter", 3, func(r *fakeRepository) { r.posting.Status = "open" }, apperror.CodeQuestionBankLocked},
-		{"bank exists", "recruiter", 3, func(r *fakeRepository) {
-			r.existing = []domain.CoreQuestion{{ID: uuid.New(), Content: "q"}}
-		}, apperror.CodeQuestionBankExists},
+		{"bank at 100 limit", "recruiter", 3, func(r *fakeRepository) {
+			for i := 0; i < domain.MaxQuestionBankSize; i++ {
+				r.existing = append(r.existing, domain.CoreQuestion{ID: uuid.New(), Content: "q"})
+			}
+		}, apperror.CodeQuestionBankLimitReached},
 		{"no requirements", "recruiter", 3, func(r *fakeRepository) { r.input.Requirements = nil }, apperror.CodeRequirementsNotConfirmed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

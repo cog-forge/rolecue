@@ -4,7 +4,16 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useId } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import {
+  AlertCircle,
+  Briefcase,
+  Calendar,
+  CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -22,7 +31,7 @@ import { InterviewResultLink } from "./interview-result-link";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
-const iconButton = "size-11";
+const iconButton = "size-8 rounded-lg";
 
 // The review side of the inbox shows the candidate, CV and screening actions.
 export function ReviewPanel({
@@ -146,98 +155,97 @@ export function ReviewPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-5 rounded-xl border bg-card p-5"
+      className="space-y-4 rounded-xl border bg-card p-5 shadow-xs"
     >
-      <div className="flex items-start gap-3">
-        <Initials name={candidate.name} />
-        <div className="min-w-0 flex-1">
-          <h2
-            id={headingId}
-            className="text-lg leading-tight font-semibold [overflow-wrap:anywhere]"
-          >
-            {candidate.name}
-          </h2>
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {candidate.email}
-          </p>
+      {/* ATS Sticky-style Candidate Header + Status + Quick Nav */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Initials name={candidate.name} />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id={headingId}
+                className="text-lg leading-tight font-bold tracking-tight [overflow-wrap:anywhere]"
+              >
+                {candidate.name}
+              </h2>
+              <ApplicationStatus status={shownStatus} />
+            </div>
+            <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              {candidate.email}
+            </p>
+          </div>
         </div>
         {navigation}
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg bg-muted/40 p-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
-        <div>
-          <dt className="text-xs text-muted-foreground">{t("facts.status")}</dt>
-          <dd className="mt-1">
-            <ApplicationStatus status={shownStatus} />
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">
-            {t("facts.appliedFor")}
-          </dt>
-          <dd className="mt-1 font-medium [overflow-wrap:anywhere]">
-            <Link
-              href={routes.recruiter.jobPosting(postingId)}
-              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {posting.title}
-            </Link>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">
-            {t("facts.submitted")}
-          </dt>
-          <dd className="mt-1 font-medium tabular-nums">
-            <time
-              dateTime={application.submitted_at}
-              title={application.submitted_at}
-            >
-              {formatSubmitted(application.submitted_at, fmt)}
-            </time>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">
-            {t("facts.interviewSlots")}
-          </dt>
-          <dd className="mt-1 font-medium tabular-nums">
-            {posting.interview_slot === null
-              ? t("panel.slotsNotFunded")
-              : t("panel.slotsApproved", {
-                  approvals: posting.cv_approvals,
-                  slots: posting.interview_slot,
-                })}
-          </dd>
-        </div>
+      {/* Compact 1-Row Metadata Strip (Ashby / Lever style — keeps CV & actions above the fold) */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-muted/35 px-3.5 py-2.5 text-xs text-muted-foreground">
+        <Link
+          href={routes.recruiter.jobPosting(postingId)}
+          className="inline-flex items-center gap-1.5 font-semibold text-foreground underline-offset-4 hover:underline"
+        >
+          <Briefcase
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+          {posting.title}
+        </Link>
+        <span aria-hidden className="text-border">
+          ·
+        </span>
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Calendar className="size-3.5 shrink-0" aria-hidden />
+          <time
+            dateTime={application.submitted_at}
+            title={application.submitted_at}
+          >
+            {formatSubmitted(application.submitted_at, fmt)}
+          </time>
+        </span>
+        <span aria-hidden className="text-border">
+          ·
+        </span>
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Users className="size-3.5 shrink-0" aria-hidden />
+          {posting.interview_slot === null
+            ? t("panel.slotsNotFunded")
+            : t("panel.slotsApproved", {
+                approvals: posting.cv_approvals,
+                slots: posting.interview_slot,
+              })}
+        </span>
         {application.interview_deadline && (
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">
+          <>
+            <span aria-hidden className="text-border">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 tabular-nums dark:text-amber-300">
+              <CalendarClock className="size-3.5 shrink-0" aria-hidden />
               {waitingForInterview
                 ? t("facts.completeBy")
                 : t("facts.interviewDeadline")}
-            </dt>
-            <dd className="mt-1 font-medium tabular-nums">
+              :{" "}
               <time
                 dateTime={application.interview_deadline}
                 title={application.interview_deadline}
               >
                 {formatDeadline(application.interview_deadline, fmt)}
               </time>
-            </dd>
-          </div>
+            </span>
+          </>
         )}
-        {reasonText && (
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">
-              {t("facts.rejectReason")}
-            </dt>
-            <dd className="mt-1 font-medium [overflow-wrap:anywhere]">
-              {reasonText}
-            </dd>
-          </div>
-        )}
-      </dl>
+      </div>
+
+      {reasonText && (
+        <div className="flex items-start gap-2 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200">
+          <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <p className="[overflow-wrap:anywhere]">
+            <span className="font-semibold">{t("facts.rejectReason")}: </span>
+            {reasonText}
+          </p>
+        </div>
+      )}
 
       {caughtUp && (
         <Notice tone="info" title={t("panel.caughtUpTitle")}>
@@ -259,13 +267,10 @@ export function ReviewPanel({
 
       <InterviewResultLink application={application} />
 
-      <section
-        aria-label={t("detail.cvHeading")}
-        className="space-y-3 border-t pt-5"
-      >
-        <h3 className="text-sm font-semibold">{t("detail.cvHeading")}</h3>
+      <section aria-label={t("detail.cvHeading")} className="border-t pt-3">
         <CvPreview
           key={applicationId}
+          heading={t("detail.cvHeading")}
           postingId={postingId}
           applicationId={applicationId}
           cv={application.cv}

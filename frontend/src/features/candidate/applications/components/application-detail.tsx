@@ -250,10 +250,16 @@ function StatusMessage({
   else text = t("message.rejected");
 
   return (
-    <div className="space-y-2 border-t pt-4 text-sm">
-      <p role="status">{text}</p>
+    <div className="space-y-3 border-t pt-4 text-sm">
+      <p role="status" className="font-medium text-foreground">
+        {text}
+      </p>
       {status === "rejected" && reason && (
-        <Note>{t("reason", { reason })}</Note>
+        <div className="rounded-xl border border-destructive/35 bg-destructive/[0.06] p-3.5">
+          <p className="border-l-2 border-destructive pl-3 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+            {t("reason", { reason })}
+          </p>
+        </div>
       )}
     </div>
   );
@@ -276,11 +282,5 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-medium [overflow-wrap:anywhere]">{children}</dd>
     </div>
-  );
-}
-
-function Note({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-muted-foreground [overflow-wrap:anywhere]">{children}</p>
   );
 }

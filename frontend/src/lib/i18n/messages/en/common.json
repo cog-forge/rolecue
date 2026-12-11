@@ -172,11 +172,13 @@
         "revenueReports": "Revenue Reports",
         "aiCosts": "AI Costs",
         "interviewGuidelines": "Interview Guidelines",
-        "scoringRubrics": "Scoring rubrics",
+        "questionBank": "Question Bank",
+        "scoringRubrics": "Scoring Guides",
         "roadmaps": "Learning roadmaps",
         "marketplace": "Avatar Marketplace",
         "marketplaceReview": "Marketplace Review",
-        "businessSettings": "Business settings"
+        "businessSettings": "Business settings",
+        "questionTaxonomy": "Question taxonomy"
       }
     },
     "badges": {
@@ -293,30 +295,30 @@
     "loadingLabel": "Loading your profile"
   },
   "rubricReview": {
-    "search": "Search rubrics",
-    "rubric": "Rubric",
-    "choose": "Choose a rubric",
-    "unavailable": "Rubric unavailable",
-    "none": "No rubric",
-    "noMatches": "No matching rubrics.",
-    "viewCriteria": "View rubric criteria",
+    "search": "Search scoring guides",
+    "rubric": "Scoring guide",
+    "choose": "Choose a scoring guide",
+    "unavailable": "Scoring guide unavailable",
+    "none": "No scoring guide",
+    "noMatches": "No matching scoring guides.",
+    "viewCriteria": "View scoring guide criteria",
     "loading": "Loading criteria…",
-    "failed": "Could not load rubric criteria.",
+    "failed": "Could not load scoring guide criteria.",
     "retry": "Retry",
-    "metricUnavailable": "Metric unavailable",
+    "metricUnavailable": "Evaluation area unavailable",
     "points": "{count, plural, one {# point} other {# points}}"
   },
   "coverage": {
-    "title": "Metric coverage",
-    "summary": "{covered} of {total} metrics covered",
+    "title": "Evaluation Areas Covered",
+    "summary": "{covered} of {total} evaluation areas covered",
     "count": "{covered}/{total}",
-    "ok": "All metrics covered",
+    "ok": "All evaluation areas covered",
     "missing": "Not measured:",
-    "hintRecruiter": "Assign a rubric that covers {count, plural, one {it} other {them}}, for example {rubrics}.",
-    "hintRecruiterNoRubric": "Add a question whose rubric covers them.",
-    "hintAdmin": "The Recruiter must fix the question bank before approval.",
-    "exceeds": "An interview asks {limit, plural, one {# question} other {# questions}}; this bank needs {min} to cover every metric.",
-    "blockedRecruiter": "Cover every metric to submit.",
-    "blockedAdmin": "The question bank doesn't cover every metric yet."
+    "hintRecruiter": "Assign a scoring guide that covers {count, plural, one {it} other {them}}, for example {rubrics}.",
+    "hintRecruiterNoRubric": "Add a question whose scoring guide covers them.",
+    "hintAdmin": "The Recruiter must fix the interview questions before approval.",
+    "exceeds": "An interview asks {limit, plural, one {# question} other {# questions}}; this pool needs {min} to cover every evaluation area.",
+    "blockedRecruiter": "Cover every evaluation area to submit.",
+    "blockedAdmin": "The interview questions don't cover every evaluation area yet."
   }
 }

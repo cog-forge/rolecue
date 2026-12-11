@@ -247,7 +247,7 @@ test("recruiter distinguishes approved, live and intake-closed postings and filt
   const approved = page.getByRole("row").filter({
     has: page.getByRole("link", { name: postings[0].title, exact: true }),
   });
-  await expect(approved).toContainText("Approved · Funding required");
+  await expect(approved).toContainText("Needs funding");
   await expect(
     approved.getByRole("link", { name: `Fund & publish ${postings[0].title}` }),
   ).toHaveAttribute(
@@ -259,7 +259,7 @@ test("recruiter distinguishes approved, live and intake-closed postings and filt
   ).toContainText("Live");
   await expect(
     page.getByRole("row").filter({ hasText: postings[2].title }),
-  ).toContainText("Intake closed");
+  ).toContainText("Applications closed");
 
   const chooseStatus = async (name: string) => {
     await page.getByRole("combobox", { name: "Status" }).click();
@@ -276,7 +276,7 @@ test("recruiter distinguishes approved, live and intake-closed postings and filt
   await expect(
     page.getByRole("link", { name: postings[1].title, exact: true }),
   ).toBeVisible();
-  await chooseStatus("Preparing");
+  await chooseStatus("Draft");
   await expect
     .poll(() => api.queries.at(-1)?.get("review_submitted"))
     .toBe("false");
@@ -297,7 +297,8 @@ test("Created header and dates share an alignment and two-line rows stay vertica
   const row = page.getByRole("row").filter({
     has: page.getByRole("link", { name: postings[0].title, exact: true }),
   });
-  const date = row.locator("time");
+  // Rows show Updated then Created.
+  const date = row.locator("time").last();
   await expect(header).toBeVisible();
   await expect(date).toBeVisible();
   const headerBox = await header.boundingBox();
@@ -319,14 +320,12 @@ test("recruiter statuses remain readable at 390px without horizontal overflow", 
   await mockWorkspace(page);
   await page.goto("/recruiter/job-postings");
 
-  await expect(
-    page.getByText("Approved · Funding required", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Needs funding", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: postings[1].title }),
   ).toContainText("Live");
   await expect(
-    page.getByText("Intake closed", { exact: true }).last(),
+    page.getByText("Applications closed", { exact: true }).last(),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -423,9 +422,9 @@ test("candidate sidebar badge uses a global dated count rather than visible rows
   await expect(page.getByRole("tooltip")).toHaveText(
     "3 new job postings today",
   );
-  await expect(page.getByLabel("Job title")).toHaveAttribute(
+  await expect(page.getByLabel("Job title, company, or skill")).toHaveAttribute(
     "placeholder",
-    "e.g. Backend Engineer",
+    "Search by job title, company, or skill…",
   );
   await expect(
     page.getByRole("link", { name: "Live backend role", exact: true }),
@@ -473,7 +472,7 @@ test("a posting's header offers one next action, its sections as tabs and where 
   );
   const progress = page.getByRole("list", { name: "Posting progress" });
   await expect(progress.getByRole("listitem").last()).toContainText(
-    "Taking applications",
+    "Screening (current step)",
   );
 
   // Approved but not funded: funding is the next action.
@@ -488,8 +487,8 @@ test("a posting's header offers one next action, its sections as tabs and where 
   // A draft without questions: nothing to review yet, and Applications stays off with its reason.
   await page.goto(`/recruiter/job-postings/${id(4)}`);
   await expect(
-    page.getByRole("link", { name: "Review requirements" }),
-  ).toHaveAttribute("href", "#posting-requirements");
+    page.getByRole("link", { name: "Set up questions" }),
+  ).toHaveAttribute("href", `/recruiter/job-postings/${id(4)}/questions`);
   const draftTabs = page.getByRole("navigation", { name: "Posting sections" });
   const disabled = draftTabs.getByRole("link", { name: /Applications/ });
   await expect(disabled).toHaveAttribute("aria-disabled", "true");

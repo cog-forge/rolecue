@@ -28,6 +28,10 @@ const postingSummarySchema = z.object({
   status: postingStatusSchema,
   recruiter: recruiterSchema,
   created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).optional(),
+  submission_count: z.number().int().nonnegative().optional(),
+  last_reject_reason: z.string().nullable().optional(),
+  is_resubmission: z.boolean().optional(),
 });
 
 export const postingPageEnvelopeSchema = z.object({
@@ -44,6 +48,50 @@ export const postingPageEnvelopeSchema = z.object({
 export type PostingPage = z.infer<typeof postingPageEnvelopeSchema>["data"];
 export type PostingSummary = PostingPage["items"][number];
 
+export const reviewQuestionSchema = z.object({
+  id: z.uuid(),
+  content: z.string(),
+  expected_answer: z.string().nullable().optional(),
+  rubric_id: z.uuid().nullable().optional(),
+  rubric_name: z.string().nullable().optional(),
+  grading_incomplete: z.boolean().optional(),
+  admin_comment: z.string().nullable().optional(),
+});
+export type ReviewQuestion = z.infer<typeof reviewQuestionSchema>;
+
+export const questionCommentEnvelopeSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    question_id: z.uuid(),
+    admin_comment: z.string().nullable(),
+  }),
+});
+
+export const aiReviewDimensionSchema = z.object({
+  status: z.enum(["pass", "warn", "fail"]),
+  summary: z.string(),
+});
+
+export const aiReviewSummaryEnvelopeSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    recommendation: z.enum([
+      "approve_recommended",
+      "needs_review",
+      "reject_recommended",
+    ]),
+    summary: z.string(),
+    consistency: aiReviewDimensionSchema,
+    correctness: aiReviewDimensionSchema,
+    level_alignment: aiReviewDimensionSchema,
+    strengths: z.array(z.string()),
+    concerns: z.array(z.string()),
+  }),
+});
+export type AIReviewSummary = z.infer<
+  typeof aiReviewSummaryEnvelopeSchema
+>["data"];
+
 export const reviewPostingEnvelopeSchema = z.object({
   success: z.literal(true),
   data: z.object({
@@ -51,6 +99,9 @@ export const reviewPostingEnvelopeSchema = z.object({
     title: z.string(),
     status: postingStatusSchema,
     reject_reason: z.string().nullable(),
+    last_reject_reason: z.string().nullable().optional(),
+    submission_count: z.number().int().nonnegative().optional(),
+    is_resubmission: z.boolean().optional(),
     company_name: z.string().nullable().optional(),
     company_website: z.string().nullable().optional(),
     seniority_level: z.string().optional(),
@@ -99,6 +150,7 @@ export const reviewPostingEnvelopeSchema = z.object({
     raw_text: z.string().nullable(),
     review_submitted: z.boolean(),
     core_question_count: z.number().int().nonnegative(),
+    questions: z.array(reviewQuestionSchema).optional(),
     // Whether the bank measures every metric the posting is scored on (KAN-377). Approval is refused while it
     // does not, so the Admin sees the reason before deciding.
     coverage: coverageSchema.nullable().optional(),

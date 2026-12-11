@@ -288,7 +288,7 @@ test("in Vietnamese the board and posting speak Vietnamese while posting data st
   const search = page.getByRole("search", {
     name: "Tìm tin tuyển dụng đang mở",
   });
-  await expect(search.getByLabel("Chức danh")).toBeVisible();
+  await expect(search.getByLabel("Việc làm, công ty, kỹ năng")).toBeVisible();
   await expect(search.getByRole("button", { name: "Tìm kiếm" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "React Developer" }),

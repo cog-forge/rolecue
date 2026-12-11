@@ -34,6 +34,9 @@ export const bankQuestionSchema = coreQuestionSchema.extend({
     )
     .default(["missing_rubric", "missing_expected_answer"]),
   revision: z.string().default(""),
+  source_bank_question_id: z.uuid().nullable().optional().default(null),
+  saved_in_bank: z.boolean().optional().default(false),
+  admin_comment: z.string().nullable().optional().default(null),
 });
 export type BankQuestion = z.infer<typeof bankQuestionSchema>;
 
@@ -48,9 +51,24 @@ export const bankSchema = z.object({
   posting_status: postingStatusSchema,
   editable: z.boolean(),
   max_question_length: z.number().int().positive(),
+  max_bank_size: z.number().int().positive().optional().default(100),
   generation_size: z.number().int().nonnegative(),
+  target_question_count: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .nullable()
+    .optional()
+    .default(null),
+  level_id: z.uuid().nullable().optional().default(null),
   // True once the Recruiter sent the posting to the Admin queue.
   review_submitted: z.boolean(),
+  review_withdrawn_at: z.iso
+    .datetime({ offset: true })
+    .nullable()
+    .optional()
+    .default(null),
   // Whether the bank measures every metric the posting is scored on (KAN-377); the server recomputes it
   // after every change, and the bank is refetched after each one.
   coverage: coverageSchema.nullable().optional(),
@@ -61,10 +79,40 @@ const envelope = <T extends z.ZodType>(data: T) =>
   z.object({ success: z.literal(true), data });
 
 export const bankEnvelopeSchema = envelope(bankSchema);
-export const generatedEnvelopeSchema = envelope(
-  z.object({ questions: z.array(bankQuestionSchema) }),
+export const bankMutationSchema = z.object({
+  questions: z.array(bankQuestionSchema),
+  coverage: coverageSchema.nullable().optional(),
+  review_submitted: z.boolean().optional(),
+  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional(),
+});
+export type BankMutation = z.infer<typeof bankMutationSchema>;
+export const generatedEnvelopeSchema = envelope(bankMutationSchema);
+
+export const questionMutationSchema = bankQuestionSchema.extend({
+  coverage: coverageSchema.nullable().optional(),
+  review_submitted: z.boolean().optional(),
+  review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional(),
+});
+export type QuestionMutation = z.infer<typeof questionMutationSchema>;
+export const questionEnvelopeSchema = envelope(questionMutationSchema);
+
+export const importFromBankResultSchema = z.object({
+  questions: z.array(bankQuestionSchema),
+  imported: z.number().int().nonnegative(),
+  skipped_already_in_posting: z.number().int().nonnegative(),
+  skipped_not_ready: z.number().int().nonnegative(),
+  review_submitted: z.boolean(),
+  review_withdrawn_at: z.iso
+    .datetime({ offset: true })
+    .nullable()
+    .optional()
+    .default(null),
+  coverage: coverageSchema.nullable().optional(),
+});
+export type ImportFromBankResult = z.infer<typeof importFromBankResultSchema>;
+export const importFromBankEnvelopeSchema = envelope(
+  importFromBankResultSchema,
 );
-export const questionEnvelopeSchema = envelope(bankQuestionSchema);
 
 // Go counts runes, so the limit counts Unicode code points, after trimming like the server does.
 export const questionLength = (value: string) =>

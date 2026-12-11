@@ -1,0 +1,1394 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { gooeyToast } from "goey-toast";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  LoaderCircle,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  DIFFICULTY_BADGE_CLASS,
+  QUESTION_TYPE_META,
+  READY_BADGE_CLASS,
+  TECH_TAG_BADGE_CLASS,
+} from "../utils/badge-styles";
+import { TopicPicker } from "./topic-picker";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
+import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import {
+  classifyBulkSave,
+  confirmBulkSave,
+  listReusableBankTags,
+  previewBulkSave,
+  reusableBankKeys,
+  type BulkSaveConfirmItemBody,
+} from "../api/reusable-bank";
+import {
+  MAX_TAG_RUNES,
+  MAX_TAGS,
+  reusableBankDifficulties,
+  reusableBankQuestionTypes,
+  runeLength,
+  type BulkSaveConfirmResult,
+  type BulkSavePreviewItem,
+  type ReusableBankDifficulty,
+  type ReusableBankQuestionType,
+} from "../schemas/reusable-bank-schema";
+
+type DecisionAction = "save_new" | "skip" | "replace_old" | "merge_tags";
+type ReviewFilter = "all" | "needs_decision" | "new";
+
+const NONE_VALUE = "__none__";
+
+const CANONICAL_TAG_SUGGESTIONS = [
+  "accessibility",
+  "algorithms",
+  "api",
+  "architecture",
+  "auth",
+  "aws",
+  "backend",
+  "behavioral",
+  "caching",
+  "ci-cd",
+  "cloud",
+  "concurrency",
+  "css",
+  "database",
+  "debugging",
+  "deployment",
+  "devops",
+  "distributed-systems",
+  "docker",
+  "frontend",
+  "gin",
+  "go",
+  "graphql",
+  "grpc",
+  "indexing",
+  "java",
+  "javascript",
+  "jwt",
+  "kafka",
+  "kubernetes",
+  "leadership",
+  "llm",
+  "microservices",
+  "mongodb",
+  "nextjs",
+  "nodejs",
+  "oauth",
+  "observability",
+  "performance",
+  "postgresql",
+  "python",
+  "qa",
+  "react",
+  "redis",
+  "reliability",
+  "rest",
+  "security",
+  "spring-boot",
+  "sql",
+  "system-design",
+  "testing",
+  "transactions",
+  "typescript",
+  "ui",
+] as const;
+
+function defaultAction(item: BulkSavePreviewItem): DecisionAction {
+  if (item.status === "exact_duplicate" || item.status === "semantic_duplicate")
+    return "skip";
+  return "save_new";
+}
+
+type BulkSaveDialogProps = {
+  open: boolean;
+  userId: string;
+  postingId: string;
+  coreQuestionIds: string[];
+  onClose: () => void;
+};
+
+export function BulkSaveToBankDialog(props: BulkSaveDialogProps) {
+  if (!props.open || props.coreQuestionIds.length === 0) return null;
+  return (
+    <BulkSaveToBankDialogInner
+      key={`${props.postingId}:${props.coreQuestionIds.join(",")}`}
+      userId={props.userId}
+      postingId={props.postingId}
+      coreQuestionIds={props.coreQuestionIds}
+      onClose={props.onClose}
+    />
+  );
+}
+
+function BulkSaveToBankDialogInner({
+  userId,
+  postingId,
+  coreQuestionIds,
+  onClose,
+}: Omit<BulkSaveDialogProps, "open">) {
+  const t = useTranslations("recruiter.reusableBank.bulkSave");
+  const errorMessage = useApiErrorMessage();
+  const cache = useQueryClient();
+
+  const [actionOverrides, setActionOverrides] = useState<
+    Record<string, DecisionAction>
+  >({});
+  const [removedIds, setRemovedIds] = useState<Record<string, boolean>>({});
+  const [topicOverrides, setTopicOverrides] = useState<
+    Record<string, string | null>
+  >({});
+  const [typeOverrides, setTypeOverrides] = useState<
+    Record<string, ReusableBankQuestionType | null>
+  >({});
+  const [difficultyOverrides, setDifficultyOverrides] = useState<
+    Record<string, ReusableBankDifficulty | null>
+  >({});
+  const [tagOverrides, setTagOverrides] = useState<Record<string, string[]>>(
+    {},
+  );
+  const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
+  const [focusedTagInputId, setFocusedTagInputId] = useState<string | null>(
+    null,
+  );
+  const [filterTab, setFilterTab] = useState<ReviewFilter>("all");
+  const [confirmPromptMode, setConfirmPromptMode] = useState<
+    null | "partial" | "none_classified" | "capacity_exceeded"
+  >(null);
+  const [confirmResult, setConfirmResult] =
+    useState<BulkSaveConfirmResult | null>(null);
+
+  const previewQuery = useQuery({
+    queryKey: [
+      "reusable-question-bank-bulk-preview",
+      userId,
+      postingId,
+      coreQuestionIds,
+    ],
+    queryFn: ({ signal }) =>
+      previewBulkSave(
+        {
+          posting_id: postingId,
+          core_question_ids: coreQuestionIds,
+        },
+        signal,
+      ),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const preview = previewQuery.data ?? null;
+
+  const bankTagsQuery = useQuery({
+    queryKey: reusableBankKeys.tags(userId),
+    queryFn: ({ signal }) => listReusableBankTags(signal),
+    staleTime: 60_000,
+  });
+  const ownBankTags = bankTagsQuery.data ?? [];
+  const ownBankTagSet = new Set(ownBankTags);
+  const tagPool = Array.from(
+    new Set([
+      ...ownBankTags,
+      ...Object.values(tagOverrides).flat(),
+      ...CANONICAL_TAG_SUGGESTIONS,
+    ]),
+  );
+
+  const confirmMut = useMutation({
+    mutationFn: confirmBulkSave,
+    onSuccess: async (res) => {
+      setConfirmPromptMode(null);
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) }),
+        cache.invalidateQueries({
+          queryKey: questionBankKeys.detail(userId, postingId),
+        }),
+      ]);
+      const hasCapacitySkip = res.outcomes.some(
+        (o) => o.status === "skipped_capacity_limit",
+      );
+      if (res.failed_count > 0 || hasCapacitySkip) {
+        setConfirmResult(res);
+        gooeyToast.warning(
+          t("outcomeSummaryWarning", {
+            saved: res.saved_count,
+            replaced: res.replaced_count,
+            skipped: res.skipped_count,
+            failed: res.failed_count,
+          }),
+        );
+        return;
+      }
+      gooeyToast.success(
+        t("savedToast", {
+          saved: res.saved_count,
+          replaced: res.replaced_count,
+          skipped: res.skipped_count,
+        }),
+      );
+      onClose();
+    },
+    onError: (err) => {
+      setConfirmPromptMode(null);
+      gooeyToast.error(errorMessage(err, t("confirmError")));
+    },
+  });
+
+  const getItemTopic = (item: BulkSavePreviewItem) =>
+    item.core_question_id in topicOverrides
+      ? topicOverrides[item.core_question_id]
+      : (item.topic_id ?? null);
+
+  const getItemType = (item: BulkSavePreviewItem) =>
+    item.core_question_id in typeOverrides
+      ? typeOverrides[item.core_question_id]
+      : (item.question_type ?? null);
+
+  const getItemDifficulty = (item: BulkSavePreviewItem) =>
+    item.core_question_id in difficultyOverrides
+      ? difficultyOverrides[item.core_question_id]
+      : (item.difficulty ?? null);
+
+  const getItemTags = (item: BulkSavePreviewItem) =>
+    item.core_question_id in tagOverrides
+      ? tagOverrides[item.core_question_id]
+      : (item.tags ?? []);
+
+  const isItemClassified = (item: BulkSavePreviewItem) =>
+    Boolean(getItemTopic(item) && getItemType(item) && getItemDifficulty(item));
+
+  const classifyMut = useMutation({
+    mutationFn: classifyBulkSave,
+    onSuccess: (res) => {
+      setTopicOverrides((prev) => {
+        const next = { ...prev };
+        for (const it of res.items) {
+          if (next[it.core_question_id] == null && it.topic_id) {
+            next[it.core_question_id] = it.topic_id;
+          }
+        }
+        return next;
+      });
+      setTypeOverrides((prev) => {
+        const next = { ...prev };
+        for (const it of res.items) {
+          if (next[it.core_question_id] == null && it.question_type) {
+            next[it.core_question_id] = it.question_type;
+          }
+        }
+        return next;
+      });
+      setDifficultyOverrides((prev) => {
+        const next = { ...prev };
+        for (const it of res.items) {
+          if (next[it.core_question_id] == null && it.difficulty) {
+            next[it.core_question_id] = it.difficulty;
+          }
+        }
+        return next;
+      });
+      setTagOverrides((prev) => {
+        const next = { ...prev };
+        for (const it of res.items) {
+          if (
+            (next[it.core_question_id]?.length ?? 0) === 0 &&
+            it.tags.length > 0
+          ) {
+            next[it.core_question_id] = it.tags;
+          }
+        }
+        return next;
+      });
+      gooeyToast.success(
+        `AI categorized ${res.items.length} ${res.items.length === 1 ? "question" : "questions"}. Please review before saving.`,
+      );
+    },
+    onError: (err) => {
+      gooeyToast.error(
+        errorMessage(err, "Could not categorize questions with AI."),
+      );
+    },
+  });
+
+  const addItemTag = (item: BulkSavePreviewItem, explicitTag?: string) => {
+    const raw = (explicitTag ?? tagDrafts[item.core_question_id] ?? "")
+      .trim()
+      .replace(/^#+/, "")
+      .replace(/\s+/g, "-")
+      .toLowerCase();
+    if (!raw || runeLength(raw) > MAX_TAG_RUNES) return;
+    const current = getItemTags(item);
+    if (current.includes(raw) || current.length >= MAX_TAGS) {
+      setTagDrafts((prev) => ({ ...prev, [item.core_question_id]: "" }));
+      return;
+    }
+    setTagOverrides((prev) => ({
+      ...prev,
+      [item.core_question_id]: [...current, raw],
+    }));
+    setTagDrafts((prev) => ({ ...prev, [item.core_question_id]: "" }));
+  };
+
+  const removeItemTag = (item: BulkSavePreviewItem, tag: string) => {
+    const current = getItemTags(item);
+    setTagOverrides((prev) => ({
+      ...prev,
+      [item.core_question_id]: current.filter((x) => x !== tag),
+    }));
+  };
+
+  const remainingItems = (preview?.items ?? []).filter(
+    (item) => !removedIds[item.core_question_id],
+  );
+  const activeSaveItems = remainingItems.filter((item) => {
+    const action =
+      actionOverrides[item.core_question_id] ?? defaultAction(item);
+    return action !== "skip";
+  });
+  const classifiedActiveItems = activeSaveItems.filter(isItemClassified);
+  const unclassifiedActiveItems = activeSaveItems.filter(
+    (item) => !isItemClassified(item),
+  );
+
+  const newItems = remainingItems.filter((i) => i.status === "new");
+  const exactItems = remainingItems.filter(
+    (i) => i.status === "exact_duplicate",
+  );
+  const semanticItems = remainingItems.filter(
+    (i) => i.status === "semantic_duplicate",
+  );
+  const similarItems = remainingItems.filter((i) => i.status === "similar");
+  const flaggedCount =
+    exactItems.length + semanticItems.length + similarItems.length;
+  const visibleItems = remainingItems.filter((item) => {
+    if (flaggedCount === 0) return true;
+    if (filterTab === "new") return item.status === "new";
+    if (filterTab === "needs_decision") return item.status !== "new";
+    return true;
+  });
+
+  const submitSave = (onlyClassified: boolean) => {
+    if (!preview) return;
+    const items: BulkSaveConfirmItemBody[] = preview.items.map((item) => {
+      const removed = Boolean(removedIds[item.core_question_id]);
+      const chosenAction =
+        actionOverrides[item.core_question_id] ?? defaultAction(item);
+      const shouldSkip =
+        removed ||
+        chosenAction === "skip" ||
+        (onlyClassified && !isItemClassified(item));
+      const action: DecisionAction = shouldSkip ? "skip" : chosenAction;
+
+      const base: BulkSaveConfirmItemBody = {
+        core_question_id: item.core_question_id,
+        action,
+      };
+      if (action === "skip") return base;
+
+      const itemTags = getItemTags(item).slice(0, MAX_TAGS);
+      if (itemTags.length > 0) base.tags = itemTags;
+      const chosenTopic = getItemTopic(item);
+      if (chosenTopic !== null) base.topic_id = chosenTopic;
+      const chosenDifficulty = getItemDifficulty(item);
+      if (chosenDifficulty !== null) base.difficulty = chosenDifficulty;
+      const chosenType = getItemType(item);
+      if (chosenType !== null) base.question_type = chosenType;
+
+      if (
+        (action === "replace_old" || action === "merge_tags") &&
+        item.existing
+      ) {
+        base.target_id = item.existing.id;
+        base.expected_updated_at = item.existing.updated_at;
+      }
+      return base;
+    });
+    confirmMut.mutate({ posting_id: postingId, items });
+  };
+
+  const activeCount = preview?.summary.active_count ?? 0;
+  const maxCapacity = preview?.summary.max_capacity ?? 0;
+  const remainingSlots = Math.max(0, maxCapacity - activeCount);
+  const isPartialClassifiedBatch =
+    classifiedActiveItems.length > 0 && unclassifiedActiveItems.length > 0;
+  const effectiveSaveItems = isPartialClassifiedBatch
+    ? classifiedActiveItems
+    : activeSaveItems;
+  const effectiveNewItems = effectiveSaveItems.filter(
+    (item) =>
+      (actionOverrides[item.core_question_id] ?? defaultAction(item)) ===
+      "save_new",
+  );
+  const effectiveUpdateCount = effectiveSaveItems.filter((item) => {
+    const a = actionOverrides[item.core_question_id] ?? defaultAction(item);
+    return a === "replace_old" || a === "merge_tags";
+  }).length;
+  const newToSave = effectiveNewItems.length;
+  const overBy = Math.max(0, newToSave - remainingSlots);
+  const isCapacityExceeded = preview !== null && newToSave > remainingSlots;
+
+  const keepFirstFittingNew = () => {
+    if (remainingSlots <= 0) return;
+    const excess = effectiveNewItems.slice(remainingSlots);
+    setRemovedIds((prev) => {
+      const next = { ...prev };
+      for (const item of excess) {
+        next[item.core_question_id] = true;
+      }
+      return next;
+    });
+    setConfirmPromptMode(null);
+  };
+
+  const handleSaveClick = () => {
+    if (!preview || activeSaveItems.length === 0) return;
+    if (isCapacityExceeded) {
+      setConfirmPromptMode("capacity_exceeded");
+      return;
+    }
+    if (isPartialClassifiedBatch) {
+      setConfirmPromptMode("partial");
+      return;
+    }
+    if (classifiedActiveItems.length === 0) {
+      setConfirmPromptMode("none_classified");
+      return;
+    }
+    submitSave(false);
+  };
+
+  const removeItem = (coreQuestionId: string) => {
+    setRemovedIds((prev) => ({ ...prev, [coreQuestionId]: true }));
+  };
+
+  const replaceTargetOwners = new Map<string, string>();
+  if (preview) {
+    for (const item of remainingItems) {
+      const action =
+        actionOverrides[item.core_question_id] ?? defaultAction(item);
+      if (
+        (action === "replace_old" || action === "merge_tags") &&
+        item.existing
+      ) {
+        replaceTargetOwners.set(item.existing.id, item.core_question_id);
+      }
+    }
+  }
+  const outcomeByCoreId = new Map(
+    (confirmResult?.outcomes ?? []).map((o) => [o.core_question_id, o]),
+  );
+
+  const busy =
+    previewQuery.isPending || confirmMut.isPending || classifyMut.isPending;
+
+  return (
+    <>
+      <Dialog open onOpenChange={(isOpen) => !isOpen && !busy && onClose()}>
+        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+          <DialogHeader className="border-b px-6 py-4">
+            <DialogTitle className="text-xl font-bold tracking-tight">
+              Save Questions to Bank
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Save selected questions to your private Question Bank.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            {previewQuery.isPending && (
+              <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+                <LoaderCircle className="size-4 animate-spin" />
+                {t("loadingPreview")}
+              </div>
+            )}
+
+            {previewQuery.isError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+              >
+                {errorMessage(previewQuery.error, t("previewError"))}
+              </div>
+            )}
+
+            {confirmResult && (
+              <div
+                role="alert"
+                className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-foreground"
+              >
+                {t("outcomeSummaryWarning", {
+                  saved: confirmResult.saved_count,
+                  replaced: confirmResult.replaced_count,
+                  skipped: confirmResult.skipped_count,
+                  failed: confirmResult.failed_count,
+                })}
+              </div>
+            )}
+
+            {preview && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {confirmResult === null && remainingItems.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 gap-1.5 rounded-full border-rolecue-brand/40 bg-rolecue-brand/8 px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/15 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300 dark:hover:bg-sky-400/20"
+                        disabled={busy}
+                        onClick={() =>
+                          classifyMut.mutate({
+                            posting_id: postingId,
+                            core_question_ids: remainingItems.map(
+                              (i) => i.core_question_id,
+                            ),
+                          })
+                        }
+                      >
+                        {classifyMut.isPending ? (
+                          <LoaderCircle className="size-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="size-3.5" />
+                        )}
+                        {classifyMut.isPending
+                          ? "Categorizing..."
+                          : "Categorize with AI"}
+                      </Button>
+                    )}
+
+                    {flaggedCount > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={filterTab === "all" ? "secondary" : "ghost"}
+                          className="h-7 rounded-full px-3 text-xs"
+                          onClick={() => setFilterTab("all")}
+                        >
+                          All ({remainingItems.length})
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={
+                            filterTab === "needs_decision"
+                              ? "secondary"
+                              : "ghost"
+                          }
+                          className="h-7 rounded-full px-3 text-xs text-amber-800 dark:text-amber-200"
+                          onClick={() => setFilterTab("needs_decision")}
+                        >
+                          Needs decision ({flaggedCount})
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={filterTab === "new" ? "secondary" : "ghost"}
+                          className="h-7 rounded-full px-3 text-xs"
+                          onClick={() => setFilterTab("new")}
+                        >
+                          {t("groupNew", { count: newItems.length })}
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-medium text-foreground tabular-nums">
+                        {classifiedActiveItems.length} of{" "}
+                        {remainingItems.length} classified
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {isCapacityExceeded ? (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-rose-500/40 bg-rose-500/12 font-medium text-rose-700 tabular-nums dark:text-rose-300"
+                      >
+                        <AlertTriangle className="size-3" />
+                        {remainingSlots} free · {overBy} over limit
+                      </Badge>
+                    ) : (
+                      <span className="tabular-nums">
+                        {t("capacityStatus", {
+                          active: preview.summary.active_count,
+                          max: preview.summary.max_capacity,
+                        })}{" "}
+                        ·{" "}
+                        <span className="font-medium text-foreground">
+                          {remainingSlots} free
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {visibleItems.length === 0 ? (
+                  <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    No questions left in this save batch. Close and reopen Save
+                    to Bank to reload unsaved questions.
+                  </div>
+                ) : (
+                  <TooltipProvider delayDuration={150}>
+                    <div className="space-y-2.5">
+                      {visibleItems.map((item) => {
+                        const chosen =
+                          actionOverrides[item.core_question_id] ??
+                          defaultAction(item);
+                        const canSaveNew = item.status !== "exact_duplicate";
+                        const existingOwner = item.existing
+                          ? replaceTargetOwners.get(item.existing.id)
+                          : undefined;
+                        const targetTakenByOther = Boolean(
+                          existingOwner &&
+                          existingOwner !== item.core_question_id,
+                        );
+                        const canReplace =
+                          Boolean(item.existing) && !targetTakenByOther;
+                        const outcome = outcomeByCoreId.get(
+                          item.core_question_id,
+                        );
+                        const batchMatch = item.duplicate_of_core_question_id
+                          ? preview.items.find(
+                              (p) =>
+                                p.core_question_id ===
+                                item.duplicate_of_core_question_id,
+                            )
+                          : undefined;
+                        const matchedQuestionText =
+                          item.existing?.content ?? batchMatch?.content ?? null;
+                        const currentTopic = getItemTopic(item);
+                        const currentType = getItemType(item);
+                        const currentDifficulty = getItemDifficulty(item);
+                        const currentTags = getItemTags(item);
+                        const classified = Boolean(
+                          currentTopic && currentType && currentDifficulty,
+                        );
+
+                        return (
+                          <div
+                            key={item.core_question_id}
+                            className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
+                              classified
+                                ? "border-emerald-500/30 bg-emerald-500/[0.02]"
+                                : "bg-card"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {outcome && (
+                                    <Badge
+                                      variant={
+                                        outcome.status.startsWith("failed_")
+                                          ? "destructive"
+                                          : outcome.status ===
+                                              "skipped_capacity_limit"
+                                            ? "outline"
+                                            : "secondary"
+                                      }
+                                    >
+                                      {t(`outcome.${outcome.status}`)}
+                                    </Badge>
+                                  )}
+                                  {item.status === "new" && (
+                                    <Badge
+                                      variant="outline"
+                                      className={`gap-1 ${READY_BADGE_CLASS}`}
+                                    >
+                                      <CheckCircle2 className="size-3" />
+                                      {t("statusNew")}
+                                    </Badge>
+                                  )}
+                                  {item.status === "exact_duplicate" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-rose-500/40 bg-rose-500/15 font-medium text-rose-700 dark:text-rose-200"
+                                        >
+                                          <Copy className="size-3" />
+                                          {t("statusExact")}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
+                                      >
+                                        <p>
+                                          <span className="font-semibold">
+                                            {item.existing
+                                              ? "Exact duplicate of an existing question"
+                                              : "Exact duplicate of an earlier question in this batch"}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {item.status === "semantic_duplicate" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-orange-500/40 bg-orange-500/15 font-medium text-orange-800 dark:text-orange-200"
+                                        >
+                                          <Sparkles className="size-3" />
+                                          {t("statusSemantic", {
+                                            percent: Math.round(
+                                              (item.similarity_score ?? 0.9) *
+                                                100,
+                                            ),
+                                          })}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
+                                      >
+                                        <p>
+                                          <span className="font-semibold">
+                                            {(
+                                              item.match_reason ||
+                                              "Tests the same core concept as an existing question"
+                                            ).replace(/\.$/, "")}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {item.status === "similar" && (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Badge
+                                          variant="outline"
+                                          className="cursor-help gap-1 border-amber-500/40 bg-amber-500/15 font-medium text-amber-800 dark:text-amber-200"
+                                        >
+                                          <Sparkles className="size-3" />
+                                          {t("statusSimilar", {
+                                            percent: Math.round(
+                                              (item.similarity_score ?? 0) *
+                                                100,
+                                            ),
+                                          })}
+                                        </Badge>
+                                      </TooltipTrigger>
+                                      <TooltipContent
+                                        side="top"
+                                        className="max-w-xs p-3 text-xs leading-relaxed"
+                                      >
+                                        <p>
+                                          <span className="font-semibold">
+                                            {(
+                                              item.match_reason ||
+                                              `Close overlap (${Math.round((item.similarity_score ?? 0) * 100)}%) with ${item.existing ? "an existing question" : "another question in this batch"}`
+                                            ).replace(/\.$/, "")}
+                                          </span>
+                                          {matchedQuestionText ? (
+                                            <>
+                                              :{" "}
+                                              <span className="opacity-90">
+                                                &ldquo;{matchedQuestionText}
+                                                &rdquo;
+                                              </span>
+                                            </>
+                                          ) : (
+                                            "."
+                                          )}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                </div>
+
+                                <p className="text-sm leading-snug font-medium text-foreground">
+                                  {item.content}
+                                </p>
+
+                                {/* Per-question classification controls: Topic, Type, Difficulty, #Tags */}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                  {(preview.topics?.length ?? 0) > 0 && (
+                                    <TopicPicker
+                                      topics={preview.topics ?? []}
+                                      mode="id"
+                                      compact
+                                      value={currentTopic}
+                                      onChange={(next) =>
+                                        setTopicOverrides((prev) => ({
+                                          ...prev,
+                                          [item.core_question_id]: next,
+                                        }))
+                                      }
+                                      placeholder={t("noTopic")}
+                                      disabled={busy || confirmResult !== null}
+                                    />
+                                  )}
+
+                                  <Select
+                                    value={currentType ?? NONE_VALUE}
+                                    onValueChange={(v) =>
+                                      setTypeOverrides((prev) => ({
+                                        ...prev,
+                                        [item.core_question_id]:
+                                          v === NONE_VALUE
+                                            ? null
+                                            : (v as ReusableBankQuestionType),
+                                      }))
+                                    }
+                                    disabled={busy || confirmResult !== null}
+                                  >
+                                    <SelectTrigger
+                                      aria-label="Question type"
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                        currentType
+                                          ? QUESTION_TYPE_META[currentType]
+                                              .badgeClass
+                                          : "border-dashed text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue placeholder="Type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value={NONE_VALUE}>
+                                        No type
+                                      </SelectItem>
+                                      {reusableBankQuestionTypes.map((qt) => (
+                                        <SelectItem key={qt} value={qt}>
+                                          {QUESTION_TYPE_META[qt].label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+
+                                  <Select
+                                    value={currentDifficulty ?? NONE_VALUE}
+                                    onValueChange={(v) =>
+                                      setDifficultyOverrides((prev) => ({
+                                        ...prev,
+                                        [item.core_question_id]:
+                                          v === NONE_VALUE
+                                            ? null
+                                            : (v as ReusableBankDifficulty),
+                                      }))
+                                    }
+                                    disabled={busy || confirmResult !== null}
+                                  >
+                                    <SelectTrigger
+                                      aria-label="Difficulty"
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                        currentDifficulty
+                                          ? DIFFICULTY_BADGE_CLASS[
+                                              currentDifficulty
+                                            ]
+                                          : "border-dashed text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue placeholder="Difficulty" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value={NONE_VALUE}>
+                                        No difficulty
+                                      </SelectItem>
+                                      {reusableBankDifficulties.map((d) => (
+                                        <SelectItem key={d} value={d}>
+                                          {t(`difficulty.${d}`)}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+
+                                  {currentTags.map((tag) => (
+                                    <Badge
+                                      key={tag}
+                                      variant="outline"
+                                      className={`h-6 gap-1 rounded-full pr-1.5 pl-2 text-[11px] ${TECH_TAG_BADGE_CLASS}`}
+                                    >
+                                      #{tag}
+                                      {confirmResult === null && (
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove tag ${tag}`}
+                                          className="rounded-full p-0.5 hover:bg-sky-500/20"
+                                          onClick={() =>
+                                            removeItemTag(item, tag)
+                                          }
+                                        >
+                                          <X className="size-2.5" />
+                                        </button>
+                                      )}
+                                    </Badge>
+                                  ))}
+
+                                  {confirmResult === null &&
+                                    currentTags.length < MAX_TAGS &&
+                                    (() => {
+                                      const draft =
+                                        tagDrafts[item.core_question_id] ?? "";
+                                      const q = draft
+                                        .trim()
+                                        .replace(/^#+/, "")
+                                        .toLowerCase();
+                                      const isFocused =
+                                        focusedTagInputId ===
+                                        item.core_question_id;
+                                      const suggestions = isFocused
+                                        ? tagPool
+                                            .filter(
+                                              (tg) =>
+                                                !currentTags.includes(tg) &&
+                                                (q === "" || tg.includes(q)),
+                                            )
+                                            .sort((a, b) => {
+                                              const aStarts =
+                                                q !== "" && a.startsWith(q)
+                                                  ? 0
+                                                  : 1;
+                                              const bStarts =
+                                                q !== "" && b.startsWith(q)
+                                                  ? 0
+                                                  : 1;
+                                              if (aStarts !== bStarts)
+                                                return aStarts - bStarts;
+                                              const aOwn = ownBankTagSet.has(a)
+                                                ? 0
+                                                : 1;
+                                              const bOwn = ownBankTagSet.has(b)
+                                                ? 0
+                                                : 1;
+                                              return aOwn - bOwn;
+                                            })
+                                            .slice(0, 8)
+                                        : [];
+
+                                      return (
+                                        <div className="relative inline-flex items-center gap-1">
+                                          <Input
+                                            value={draft}
+                                            placeholder="+ tag"
+                                            disabled={busy}
+                                            className="h-6 w-28 rounded-full px-2.5 text-[11px]"
+                                            onFocus={() =>
+                                              setFocusedTagInputId(
+                                                item.core_question_id,
+                                              )
+                                            }
+                                            onBlur={() =>
+                                              setTimeout(() => {
+                                                setFocusedTagInputId((cur) =>
+                                                  cur === item.core_question_id
+                                                    ? null
+                                                    : cur,
+                                                );
+                                              }, 150)
+                                            }
+                                            onChange={(e) =>
+                                              setTagDrafts((prev) => ({
+                                                ...prev,
+                                                [item.core_question_id]:
+                                                  e.target.value,
+                                              }))
+                                            }
+                                            onKeyDown={(e) => {
+                                              if (
+                                                e.key === "Enter" ||
+                                                e.key === ","
+                                              ) {
+                                                e.preventDefault();
+                                                addItemTag(item);
+                                              } else if (e.key === "Escape") {
+                                                setFocusedTagInputId(null);
+                                              }
+                                            }}
+                                          />
+                                          {draft.trim() && (
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="icon"
+                                              className="size-6 rounded-full"
+                                              aria-label="Add tag"
+                                              onMouseDown={(e) =>
+                                                e.preventDefault()
+                                              }
+                                              onClick={() => addItemTag(item)}
+                                            >
+                                              <Plus className="size-3" />
+                                            </Button>
+                                          )}
+                                          {isFocused &&
+                                            suggestions.length > 0 && (
+                                              <div className="absolute top-full left-0 z-50 mt-1 w-48 overflow-hidden rounded-lg border bg-popover p-1 shadow-md">
+                                                <p className="px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                                                  Recommended tags
+                                                </p>
+                                                <div className="max-h-44 overflow-y-auto">
+                                                  {suggestions.map((sg) => (
+                                                    <button
+                                                      key={sg}
+                                                      type="button"
+                                                      onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        addItemTag(item, sg);
+                                                      }}
+                                                      className="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1 text-left text-xs text-popover-foreground hover:bg-accent"
+                                                    >
+                                                      <span className="truncate font-medium text-sky-600 dark:text-sky-300">
+                                                        #{sg}
+                                                      </span>
+                                                      {ownBankTagSet.has(
+                                                        sg,
+                                                      ) && (
+                                                        <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">
+                                                          Bank
+                                                        </span>
+                                                      )}
+                                                    </button>
+                                                  ))}
+                                                </div>
+                                              </div>
+                                            )}
+                                        </div>
+                                      );
+                                    })()}
+                                </div>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {item.status !== "new" && (
+                                  <Select
+                                    value={chosen}
+                                    onValueChange={(v) =>
+                                      setActionOverrides((prev) => ({
+                                        ...prev,
+                                        [item.core_question_id]:
+                                          v as DecisionAction,
+                                      }))
+                                    }
+                                    disabled={busy || confirmResult !== null}
+                                  >
+                                    <SelectTrigger
+                                      className={`w-44 rounded-full text-xs font-medium ${
+                                        chosen === "save_new"
+                                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                          : chosen === "replace_old" ||
+                                              chosen === "merge_tags"
+                                            ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                                            : "border-border text-muted-foreground"
+                                      }`}
+                                    >
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {canSaveNew && (
+                                        <SelectItem value="save_new">
+                                          {t("actionSaveNew")}
+                                        </SelectItem>
+                                      )}
+                                      {canReplace && (
+                                        <SelectItem value="replace_old">
+                                          {t("actionReplaceOld")}
+                                        </SelectItem>
+                                      )}
+                                      {canReplace && (
+                                        <SelectItem value="merge_tags">
+                                          {t("actionMergeTags")}
+                                        </SelectItem>
+                                      )}
+                                      <SelectItem value="skip">
+                                        {t("actionSkip")}
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                {confirmResult === null && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                    aria-label="Remove from save list"
+                                    title="Remove from save list"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      removeItem(item.core_question_id)
+                                    }
+                                  >
+                                    <Trash2 className="size-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+
+                            {item.match_reason && (
+                              <p className="rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200">
+                                <span className="font-semibold">
+                                  {t("aiMatchReason")}:{" "}
+                                </span>
+                                {item.match_reason}
+                              </p>
+                            )}
+
+                            {targetTakenByOther && (
+                              <p className="text-xs text-muted-foreground">
+                                {t("duplicateTargetHint")}
+                              </p>
+                            )}
+
+                            {item.existing && (
+                              <div className="rounded-md bg-muted/40 p-2.5 text-xs">
+                                <span className="font-medium text-muted-foreground">
+                                  {t("existingInBank")}:{" "}
+                                </span>
+                                <span className="text-foreground">
+                                  {item.existing.content}
+                                </span>
+                              </div>
+                            )}
+                            {!item.existing && batchMatch && (
+                              <div className="rounded-md bg-muted/40 p-2.5 text-xs">
+                                <span className="font-medium text-muted-foreground">
+                                  {t("duplicateInBatch")}:{" "}
+                                </span>
+                                <span className="text-foreground">
+                                  {batchMatch.content}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </TooltipProvider>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="mx-0 mb-0 shrink-0 flex-wrap items-center gap-2.5 border-t bg-muted/30 px-6 py-4 sm:justify-between">
+            {preview && confirmResult === null ? (
+              <p
+                className={`text-xs tabular-nums ${
+                  isCapacityExceeded
+                    ? "font-semibold text-rose-600 dark:text-rose-400"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {isCapacityExceeded
+                  ? `Saving ${newToSave} new · ${remainingSlots} free slots remaining — remove ${overBy} to save`
+                  : `Saving ${newToSave} new · ${remainingSlots} free slots remaining${
+                      effectiveUpdateCount > 0
+                        ? ` · ${effectiveUpdateCount} replace/merge (0 slots)`
+                        : ""
+                    }`}
+              </p>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2.5">
+              {confirmResult ? (
+                <Button onClick={onClose}>{t("close")}</Button>
+              ) : (
+                <>
+                  <Button variant="outline" disabled={busy} onClick={onClose}>
+                    {t("cancel")}
+                  </Button>
+                  <Button
+                    disabled={busy || !preview || activeSaveItems.length === 0}
+                    onClick={handleSaveClick}
+                  >
+                    {confirmMut.isPending
+                      ? t("saving")
+                      : isPartialClassifiedBatch
+                        ? `Save ${classifiedActiveItems.length} classified`
+                        : t("confirmAction")}
+                  </Button>
+                </>
+              )}
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmation / Capacity Overflow popup */}
+      <Dialog
+        open={confirmPromptMode !== null}
+        onOpenChange={(isOpen) =>
+          !isOpen && !confirmMut.isPending && setConfirmPromptMode(null)
+        }
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {confirmPromptMode === "capacity_exceeded" && (
+                <AlertTriangle className="size-5 shrink-0 text-rose-500" />
+              )}
+              {confirmPromptMode === "capacity_exceeded"
+                ? "Question Bank capacity limit exceeded"
+                : confirmPromptMode === "partial"
+                  ? `Save ${classifiedActiveItems.length} classified ${classifiedActiveItems.length === 1 ? "question" : "questions"}?`
+                  : "No questions classified yet"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmPromptMode === "capacity_exceeded"
+                ? remainingSlots > 0
+                  ? `You have ${remainingSlots} free ${remainingSlots === 1 ? "slot" : "slots"} remaining (${activeCount} / ${maxCapacity}), but you are trying to add ${newToSave} new questions. Please remove or skip at least ${overBy} ${overBy === 1 ? "question" : "questions"} before saving.`
+                  : `Your Question Bank has 0 free slots remaining (${activeCount} / ${maxCapacity}). Archive or delete existing questions in your Question Bank before adding new ones.`
+                : confirmPromptMode === "partial"
+                  ? `You have classified ${classifiedActiveItems.length} of ${activeSaveItems.length} questions (with Category, Type, and Difficulty). The remaining ${unclassifiedActiveItems.length} unclassified ${unclassifiedActiveItems.length === 1 ? "question" : "questions"} will not be saved now and will remain available next time you open Save to Bank.`
+                  : `None of the ${activeSaveItems.length} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {confirmPromptMode === "capacity_exceeded" && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center tabular-nums">
+                <div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Free slots
+                  </p>
+                  <p className="text-lg font-bold text-foreground">
+                    {remainingSlots}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {activeCount} / {maxCapacity}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground">
+                    New to save
+                  </p>
+                  <p className="text-lg font-bold text-foreground">
+                    {newToSave}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Must remove
+                  </p>
+                  <p className="text-lg font-bold text-rose-600 dark:text-rose-400">
+                    {overBy}
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Tip: Questions set to <strong>Replace existing</strong> or{" "}
+                <strong>Merge tags</strong> update existing items and do not use
+                new slots.
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            {confirmPromptMode === "capacity_exceeded" ? (
+              <>
+                {remainingSlots > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={keepFirstFittingNew}
+                  >
+                    Keep first {remainingSlots} new
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={() => setConfirmPromptMode(null)}
+                >
+                  Review &amp; adjust batch
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={confirmMut.isPending}
+                  onClick={() => setConfirmPromptMode(null)}
+                >
+                  Cancel
+                </Button>
+                {confirmPromptMode === "partial" ? (
+                  <Button
+                    type="button"
+                    disabled={confirmMut.isPending}
+                    onClick={() => submitSave(true)}
+                  >
+                    {confirmMut.isPending
+                      ? t("saving")
+                      : `Save ${classifiedActiveItems.length} classified`}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={confirmMut.isPending}
+                    onClick={() => submitSave(false)}
+                  >
+                    {confirmMut.isPending
+                      ? t("saving")
+                      : `Save all ${activeSaveItems.length} anyway`}
+                  </Button>
+                )}
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

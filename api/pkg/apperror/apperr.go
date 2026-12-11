@@ -56,6 +56,16 @@ const (
 	CodeInvalidQuestionGenerationOutput Code = "INVALID_QUESTION_GENERATION_OUTPUT"
 	CodeQuestionBankUnavailable         Code = "QUESTION_BANK_UNAVAILABLE"
 
+	// Private reusable Question Bank codes (WS-1A).
+	CodeReusableQuestionNotFound    Code = "QUESTION_BANK_NOT_FOUND"
+	CodeQuestionBankStale           Code = "QUESTION_BANK_STALE"
+	CodeQuestionBankArchived        Code = "QUESTION_BANK_ARCHIVED"
+	CodeQuestionBankNotArchived     Code = "QUESTION_BANK_NOT_ARCHIVED"
+	CodeQuestionBankDuplicateActive Code = "QUESTION_BANK_DUPLICATE_ACTIVE"
+	CodeQuestionBankSimilarFound    Code = "QUESTION_BANK_SIMILAR_FOUND"
+	CodeQuestionBankCapacityReached Code = "QUESTION_BANK_CAPACITY_REACHED"
+	CodeQuestionBankLimitReached    Code = "QUESTION_BANK_LIMIT_REACHED"
+
 	// Wallet / payment domain codes.
 	CodeWalletNotFound          Code = "WALLET_NOT_FOUND"
 	CodeInsufficientBalance     Code = "INSUFFICIENT_BALANCE"

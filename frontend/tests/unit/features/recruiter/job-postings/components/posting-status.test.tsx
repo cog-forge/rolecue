@@ -13,7 +13,7 @@ describe("PostingStatus", () => {
     };
     renderWithIntl(<PostingStatus {...props} />);
 
-    expect(screen.getByText("Approved · Funding required")).toBeInTheDocument();
+    expect(screen.getByText("Needs funding")).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
 
@@ -27,9 +27,7 @@ describe("PostingStatus", () => {
     renderWithIntl(<PostingStatus {...props} />);
 
     expect(screen.getByText("Live")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Approved · Funding required"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Needs funding")).not.toBeInTheDocument();
   });
 
   it("keeps closed intake distinct from a live posting even when slots are funded", () => {
@@ -41,7 +39,7 @@ describe("PostingStatus", () => {
     };
     renderWithIntl(<PostingStatus {...props} />);
 
-    expect(screen.getByText("Intake closed")).toBeInTheDocument();
+    expect(screen.getByText("Applications closed")).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
 });
@@ -59,18 +57,15 @@ describe("PostingStatus in Vietnamese", () => {
 
   it("labels each stage in Vietnamese", () => {
     const cases = [
-      [
-        { status: "open" as const, interviewSlot: null },
-        "Đã duyệt · Cần nạp lượt phỏng vấn",
-      ],
+      [{ status: "open" as const, interviewSlot: null }, "Chờ nạp lượt"],
       [{ status: "open" as const, interviewSlot: 2 }, "Đang tuyển"],
-      [{ status: "pending" as const }, "Đang chờ duyệt"],
+      [{ status: "pending" as const }, "Chờ duyệt"],
       [
         { status: "intake_closed" as const, interviewSlot: 2 },
-        "Đã ngừng nhận đơn",
+        "Ngừng nhận hồ sơ",
       ],
       [{ status: "closed" as const }, "Đã đóng"],
-      [{ status: "rejected" as const }, "Bị từ chối"],
+      [{ status: "rejected" as const }, "Cần chỉnh sửa"],
     ] as const;
     for (const [extra, label] of cases) {
       const { unmount } = renderWithIntl(
@@ -82,7 +77,7 @@ describe("PostingStatus in Vietnamese", () => {
     }
   });
 
-  it("tells a posting still being prepared from one waiting for review", () => {
+  it("calls a posting that was not submitted a draft, with or without questions", () => {
     const { rerender } = renderWithIntl(
       <PostingStatus
         status="pending"
@@ -91,7 +86,7 @@ describe("PostingStatus in Vietnamese", () => {
       />,
       { locale: "vi" },
     );
-    expect(screen.getByText("Đang chuẩn bị")).toBeInTheDocument();
+    expect(screen.getByText("Bản nháp")).toBeInTheDocument();
     rerender(
       <PostingStatus
         status="pending"
@@ -99,6 +94,6 @@ describe("PostingStatus in Vietnamese", () => {
         reviewSubmitted={false}
       />,
     );
-    expect(screen.getByText("Sẵn sàng gửi duyệt")).toBeInTheDocument();
+    expect(screen.getByText("Bản nháp")).toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -21,6 +22,14 @@ const (
 
 // MaxQuestionRunes is a technical guard on one question, not a product rule.
 const MaxQuestionRunes = 1000
+
+// Posting bank bounds (WS-1A Phase 2).
+const (
+	MaxQuestionBankSize = 100
+	MaxGeneratePerCall  = 50
+	MaxImportPerCall    = 50
+	DefaultTopUpCount   = 5
+)
 
 // Bounds on a generated expected answer. The prompt asks for at most ExpectedAnswerPromptWords words; the
 // server accepts up to MaxExpectedAnswerWords because models drift about a fifth over a word budget and every
@@ -71,13 +80,16 @@ type RubricState struct {
 // question is not ready (empty when it is); GradingIncomplete is true while there is any. The server never
 // treats an incomplete question as confirmed. Recruiter-only: never place it in a Candidate response.
 type BankQuestion struct {
-	Revision          string     `json:"revision"`
-	ID                uuid.UUID  `json:"id" format:"uuid"`
-	Content           string     `json:"content"`
-	RubricID          *uuid.UUID `json:"rubric_id" format:"uuid"`
-	ExpectedAnswer    *string    `json:"expected_answer"`
-	GradingIncomplete bool       `json:"grading_incomplete"`
-	GradingIssues     []string   `json:"grading_issues"`
+	Revision             string     `json:"revision"`
+	ID                   uuid.UUID  `json:"id" format:"uuid"`
+	Content              string     `json:"content"`
+	RubricID             *uuid.UUID `json:"rubric_id" format:"uuid"`
+	ExpectedAnswer       *string    `json:"expected_answer"`
+	GradingIncomplete    bool       `json:"grading_incomplete"`
+	GradingIssues        []string   `json:"grading_issues"`
+	SourceBankQuestionID *uuid.UUID `json:"source_bank_question_id" format:"uuid"`
+	AdminComment         *string    `json:"admin_comment"`
+	SavedInBank          bool       `json:"saved_in_bank"`
 }
 
 // ExpectedAnswerValid reports whether a stored expected answer is within the bounds a bank must meet.
@@ -108,11 +120,23 @@ func GradingIssuesOf(rubricID *uuid.UUID, state RubricState, expectedAnswer *str
 }
 
 // NewBankQuestion builds the Recruiter's view of a question, deriving its grading issues.
+// Revision hashes only the core editable fields so saving to the reusable Bank never invalidates open drafts.
 func NewBankQuestion(id uuid.UUID, content string, rubricID *uuid.UUID, state RubricState, expectedAnswer *string) BankQuestion {
 	issues := GradingIssuesOf(rubricID, state, expectedAnswer)
 	q := BankQuestion{ID: id, Content: content, RubricID: rubricID, ExpectedAnswer: expectedAnswer,
 		GradingIncomplete: len(issues) > 0, GradingIssues: issues}
-	data, _ := json.Marshal(q)
+	revInput := struct {
+		ID                uuid.UUID  `json:"id"`
+		Content           string     `json:"content"`
+		RubricID          *uuid.UUID `json:"rubric_id"`
+		ExpectedAnswer    *string    `json:"expected_answer"`
+		GradingIncomplete bool       `json:"grading_incomplete"`
+		GradingIssues     []string   `json:"grading_issues"`
+	}{
+		ID: q.ID, Content: q.Content, RubricID: q.RubricID, ExpectedAnswer: q.ExpectedAnswer,
+		GradingIncomplete: q.GradingIncomplete, GradingIssues: q.GradingIssues,
+	}
+	data, _ := json.Marshal(revInput)
 	q.Revision = fmt.Sprintf("%x", sha256.Sum256(data))
 	return q
 }
@@ -128,11 +152,15 @@ type Bank struct {
 	PostingStatus               string         `json:"posting_status"`
 	Editable                    bool           `json:"editable"`
 	MaxQuestionLength           int            `json:"max_question_length"`
+	MaxBankSize                 int            `json:"max_bank_size"`
 	// GenerationSize is how many questions Generate writes; 0 means generation is not configured.
-	GenerationSize int `json:"generation_size"`
+	GenerationSize      int        `json:"generation_size"`
+	TargetQuestionCount *int32     `json:"target_question_count"`
+	LevelID             *uuid.UUID `json:"level_id" format:"uuid"`
 	// ReviewSubmitted is true once the Recruiter sent the posting to the Admin queue. Changing a question after
 	// that withdraws the submission, so the Recruiter submits again (KAN-331).
-	ReviewSubmitted bool `json:"review_submitted"`
+	ReviewSubmitted   bool       `json:"review_submitted"`
+	ReviewWithdrawnAt *time.Time `json:"review_withdrawn_at"`
 	// GradingReady is true when the bank is not empty and every question is complete; only then can the posting
 	// be submitted. GradingIncompleteCount is how many questions are not.
 	GradingReady           bool `json:"grading_ready"`
@@ -146,22 +174,45 @@ type Bank struct {
 // coverage of the bank afterwards. Coverage is null only when it could not be read after the write; the
 // write itself succeeded, and the bank view carries the coverage.
 type BankMutation struct {
-	Questions []BankQuestion                   `json:"questions"`
-	Coverage  *evaluationdomain.CoverageReport `json:"coverage"`
+	Questions         []BankQuestion                   `json:"questions"`
+	Coverage          *evaluationdomain.CoverageReport `json:"coverage"`
+	ReviewSubmitted   bool                             `json:"review_submitted"`
+	ReviewWithdrawnAt *time.Time                       `json:"review_withdrawn_at"`
 }
 
 // QuestionMutation is what a single-question write returns: the question, flattened as before, plus the
 // coverage of the bank after the write (null when it could not be read).
 type QuestionMutation struct {
 	BankQuestion
-	Coverage *evaluationdomain.CoverageReport `json:"coverage"`
+	Coverage          *evaluationdomain.CoverageReport `json:"coverage"`
+	ReviewSubmitted   bool                             `json:"review_submitted"`
+	ReviewWithdrawnAt *time.Time                       `json:"review_withdrawn_at"`
+}
+
+// ImportFromBankRequest carries 1 to 50 private Question Bank IDs to snapshot into a posting.
+type ImportFromBankRequest struct {
+	QuestionIDs []uuid.UUID `json:"question_ids"`
+}
+
+// ImportFromBankResult summarizes an atomic import from the Recruiter's private Question Bank into a posting.
+type ImportFromBankResult struct {
+	Questions               []BankQuestion                   `json:"questions"`
+	Imported                int                              `json:"imported"`
+	SkippedAlreadyInPosting int                              `json:"skipped_already_in_posting"`
+	SkippedNotReady         int                              `json:"skipped_not_ready"`
+	ReviewSubmitted         bool                             `json:"review_submitted"`
+	ReviewWithdrawnAt       *time.Time                       `json:"review_withdrawn_at"`
+	Coverage                *evaluationdomain.CoverageReport `json:"coverage"`
 }
 
 // Posting is the part of a Job Posting the bank needs: its JD and its lifecycle status.
 type Posting struct {
-	JDID            uuid.UUID
-	Status          string
-	ReviewSubmitted bool
+	JDID                uuid.UUID
+	LevelID             *uuid.UUID
+	Status              string
+	ReviewSubmitted     bool
+	ReviewWithdrawnAt   *time.Time
+	TargetQuestionCount *int32
 }
 
 // Editable reports whether the posting's bank may still change.
@@ -238,6 +289,11 @@ type GenerationInput struct {
 	// proposed question equal to one of them is dropped by validation.
 	Size     int
 	Existing []string
+	// ExistingCoverage holds the metric IDs already covered by existing posting questions so top-up
+	// coverage checks evaluate existing + new together.
+	ExistingCoverage []evaluationdomain.CoverageQuestion
+	// UncoveredMetricNames hints which Evaluation Areas are still uncovered on a posting top-up.
+	UncoveredMetricNames []string
 	// DuplicateThreshold is the token similarity from which a question counts as a near duplicate of an
 	// earlier one and is dropped (KAN-384). Zero means DefaultDuplicateThreshold; above 1 only exact
 	// duplicates are dropped. The service stamps it from config once, so every pass uses the same value.

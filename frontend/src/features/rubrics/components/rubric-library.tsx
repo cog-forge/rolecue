@@ -447,13 +447,13 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   {rows.map((r) => (
                     <li
                       key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
+                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
                     >
                       <div className="min-w-0 flex-1 basis-64 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="link"
-                            className="h-auto max-w-full justify-start p-0 text-left text-base font-semibold whitespace-normal text-foreground hover:text-foreground"
+                            className="h-auto max-w-full justify-start p-0 text-left text-[15px] font-semibold whitespace-normal text-foreground hover:text-rolecue-brand"
                             onClick={() => open(r.id)}
                             disabled={action.isPending}
                           >
@@ -484,23 +484,25 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             <Badge variant="outline">{t("archived")}</Badge>
                           )}
                         </div>
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
+                        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                           {r.description}
                         </p>
-                        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span className="max-w-full rounded bg-muted px-1.5 py-0.5 text-muted-foreground break-all">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="inline-flex max-w-full items-center rounded-full border border-rolecue-brand/25 bg-rolecue-brand/10 px-2.5 py-0.5 font-medium text-rolecue-brand break-all dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
                             {isStarterQuestionType(r.question_type)
                               ? t(`types.${r.question_type}.label`)
                               : humanizeQuestionType(r.question_type)}
                           </span>
-                          <span>
+                          <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 font-medium text-foreground/90 tabular-nums">
                             {t("criterionCount", { count: r.criteria_count })}
                           </span>
-                          <span>
+                          <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 font-semibold text-foreground/90 tabular-nums">
                             {t("pointCount", { count: r.max_points })}
                           </span>
-                          <span>{fmt.date(r.updated_at, "calendarDay")}</span>
-                        </p>
+                          <span className="text-muted-foreground tabular-nums">
+                            {fmt.date(r.updated_at, "calendarDay")}
+                          </span>
+                        </div>
                         {r.locked && (
                           <p className="text-xs text-muted-foreground">
                             {t("lockedReason", {

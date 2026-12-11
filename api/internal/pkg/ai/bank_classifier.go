@@ -1,0 +1,278 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/schema"
+	"github.com/cog-forge/rolecue/api/internal/config"
+	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
+	"github.com/google/uuid"
+)
+
+// BankClassifier performs batched AI auto-classification (4-tier taxonomy topic, difficulty, normalized tags)
+// AND Layer 4 scoped semantic duplicate detection against existing active Question Bank items.
+type BankClassifier struct {
+	adapter *TaskAdapter
+}
+
+func NewBankClassifier(ctx context.Context, cfg *config.Config) (*BankClassifier, error) {
+	adapter, err := NewTaskAdapter(ctx, cfg, config.TaskEvaluation)
+	if err != nil {
+		return nil, err
+	}
+	return &BankClassifier{adapter: adapter}, nil
+}
+
+type BankClassifyCandidate struct {
+	CoreQuestionID uuid.UUID
+	Content        string
+}
+
+type BankClassifyResult struct {
+	CoreQuestionID   uuid.UUID
+	TopicID          *uuid.UUID
+	Difficulty       *string
+	DifficultyReason string
+	QuestionType     *string
+	Tags             []string
+	SemanticMatchID  *uuid.UUID
+	SemanticScore    float64
+	SemanticReason   string
+}
+
+const bankClassifierSystemPrompt = `You are a technical interview taxonomy and deduplication specialist.
+
+For each candidate interview question:
+1. Classify it into the single best Topic from the provided Taxonomy tree (prefer the most specific matching node). Return its exact UUID as "topic_id" (or null if none fits).
+2. Assign "question_type" — MUST be one of these 6 controlled values:
+   - "conceptual": Theory, definitions, fundamentals, internal mechanics (e.g., ACID, GC, event loop).
+   - "practical": Hands-on implementation, configuration, best practices, real-world usage.
+   - "debugging": Incident triage, troubleshooting slow queries, memory leaks, rollbacks, root-cause analysis.
+   - "problem_solving": Algorithms, logic, data structures, complexity, edge-case reasoning.
+   - "system_design": Architecture, scalability, distributed trade-offs, high-level design.
+   - "behavioral": Teamwork, leadership, conflict resolution, communication, STAR situational stories.
+3. Assign "difficulty" ("easy", "medium", or "hard") STRICTLY grounded in the RETRIEVED CLASSIFICATION FRAMEWORK knowledge chunks supplied in the user prompt.
+   - Also return a concise 1-sentence "difficulty_reason" citing the exact level/criterion from the retrieved framework (e.g., "Bloom's Analyze — requires diagnosing root cause of a latency spike").
+4. Suggest 2 to 5 concise lowercase kebab-case multi-facet tags:
+   - Include cross-cutting scope tags when applicable (e.g., an Auth/JWT/CORS question should carry BOTH "backend" and "frontend").
+   - Include specific technology tags (e.g., "go", "gin", "java", "spring-security", "postgresql", "react").
+   - Include key concept tags (e.g., "indexing", "concurrency", "rate-limiting").
+5. Compare the candidate question conceptually against the provided Existing Bank Questions (prioritizing those in the same Topic or sharing technologies).
+   - IMPORTANT: Two questions on the same topic that test DIFFERENT question_type angles (e.g., a "conceptual" theory question vs a "debugging" troubleshooting question) are NOT semantic duplicates.
+   - If it tests the SAME core concept AND same angle even with different wording, set "semantic_match_id" to that existing question's UUID, "semantic_score" between 0.90 and 0.99, and a concise 1-sentence "semantic_reason".
+   - If it closely overlaps (similar angle), set "semantic_score" between 0.78 and 0.89 and explain briefly.
+   - Otherwise set "semantic_match_id": null, "semantic_score": 0, "semantic_reason": "".
+
+Return ONLY valid JSON (no markdown fences, no extra prose):
+{
+  "items": [
+    {
+      "core_question_id": "uuid",
+      "topic_id": "uuid-or-null",
+      "question_type": "conceptual|practical|debugging|problem_solving|system_design|behavioral",
+      "difficulty": "easy|medium|hard",
+      "difficulty_reason": "short citation from retrieved framework",
+      "tags": ["backend", "frontend", "jwt"],
+      "semantic_match_id": "uuid-or-null",
+      "semantic_score": 0.0,
+      "semantic_reason": ""
+    }
+  ]
+}`
+
+func (c *BankClassifier) ClassifyAndCheck(
+	ctx context.Context,
+	candidates []BankClassifyCandidate,
+	topics []domain.Topic,
+	existing []domain.ExistingSummary,
+	framework *domain.ClassificationFramework,
+	retrievedChunks []domain.FrameworkChunk,
+) (map[uuid.UUID]BankClassifyResult, error) {
+	out := make(map[uuid.UUID]BankClassifyResult, len(candidates))
+	if len(candidates) == 0 {
+		return out, nil
+	}
+
+	// Process in manageable chunks of 15 so large 40-50 question batches never truncate or time out.
+	const chunkSize = 15
+	for start := 0; start < len(candidates); start += chunkSize {
+		end := start + chunkSize
+		if end > len(candidates) {
+			end = len(candidates)
+		}
+		chunk := candidates[start:end]
+		res, err := c.classifyChunk(ctx, chunk, topics, existing, framework, retrievedChunks)
+		if err == nil {
+			for k, v := range res {
+				out[k] = v
+			}
+		}
+	}
+	return out, nil
+}
+
+func (c *BankClassifier) classifyChunk(
+	ctx context.Context,
+	candidates []BankClassifyCandidate,
+	topics []domain.Topic,
+	existing []domain.ExistingSummary,
+	framework *domain.ClassificationFramework,
+	retrievedChunks []domain.FrameworkChunk,
+) (map[uuid.UUID]BankClassifyResult, error) {
+	callCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+
+	var b strings.Builder
+	if framework != nil && len(retrievedChunks) > 0 {
+		fmt.Fprintf(&b, "=== RETRIEVED CLASSIFICATION FRAMEWORK: %s ===\n", framework.Name)
+		if framework.Description != "" {
+			fmt.Fprintf(&b, "Overview: %s\n", framework.Description)
+		}
+		for i, ch := range retrievedChunks {
+			fmt.Fprintf(&b, "[Chunk %d — %s]: %s\n", i+1, ch.SectionTitle, strings.TrimSpace(ch.Content))
+		}
+		b.WriteString("=== END FRAMEWORK ===\n\n")
+	}
+	b.WriteString("Available Taxonomy Tree Nodes (id | path | name):\n")
+	for _, t := range topics {
+		fmt.Fprintf(&b, "- %s | %s | %s\n", t.ID.String(), t.Path, t.Name)
+	}
+	if len(existing) > 0 {
+		b.WriteString("\nExisting Active Question Bank Items (id | topic_path | content):\n")
+		limit := len(existing)
+		if limit > 30 {
+			limit = 30
+		}
+		for i := 0; i < limit; i++ {
+			e := existing[i]
+			tp := "uncategorized"
+			if e.TopicPath != nil && *e.TopicPath != "" {
+				tp = *e.TopicPath
+			}
+			qt := "unknown"
+			if e.QuestionType != nil && *e.QuestionType != "" {
+				qt = *e.QuestionType
+			}
+			fmt.Fprintf(&b, "- %s | %s | %s | %s\n", e.ID.String(), tp, qt, strings.TrimSpace(e.Content))
+		}
+	}
+	b.WriteString("\nCandidate Questions to Classify & Check:\n")
+	for i, cand := range candidates {
+		fmt.Fprintf(&b, "%d. [%s] %s\n", i+1, cand.CoreQuestionID.String(), strings.TrimSpace(cand.Content))
+	}
+
+	return Run(callCtx, c.adapter.route, func(ctx context.Context, m model.BaseChatModel) (map[uuid.UUID]BankClassifyResult, error) {
+		reply, err := m.Generate(ctx, []*schema.Message{
+			schema.SystemMessage(bankClassifierSystemPrompt),
+			schema.UserMessage(b.String()),
+		})
+		if err != nil {
+			return nil, err
+		}
+		if reply == nil || strings.TrimSpace(reply.Content) == "" {
+			return nil, fmt.Errorf("empty bank classifier response")
+		}
+		return parseBankClassifierJSON(reply.Content, topics, existing)
+	})
+}
+
+func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domain.ExistingSummary) (map[uuid.UUID]BankClassifyResult, error) {
+	cleaned := strings.TrimSpace(raw)
+	if strings.HasPrefix(cleaned, "```") {
+		if idx := strings.Index(cleaned, "\n"); idx >= 0 {
+			cleaned = cleaned[idx+1:]
+		}
+		cleaned = strings.TrimSuffix(strings.TrimSpace(cleaned), "```")
+		cleaned = strings.TrimSpace(cleaned)
+	}
+	if start := strings.Index(cleaned, "{"); start >= 0 {
+		if end := strings.LastIndex(cleaned, "}"); end > start {
+			cleaned = cleaned[start : end+1]
+		}
+	}
+	var parsed struct {
+		Items []struct {
+			CoreQuestionID   string   `json:"core_question_id"`
+			TopicID          *string  `json:"topic_id"`
+			QuestionType     *string  `json:"question_type"`
+			Difficulty       *string  `json:"difficulty"`
+			DifficultyReason string   `json:"difficulty_reason"`
+			Tags             []string `json:"tags"`
+			SemanticMatchID  *string  `json:"semantic_match_id"`
+			SemanticScore    float64  `json:"semantic_score"`
+			SemanticReason   string   `json:"semantic_reason"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(cleaned), &parsed); err != nil {
+		return nil, fmt.Errorf("invalid bank classifier JSON: %w", err)
+	}
+
+	validTopics := make(map[uuid.UUID]struct{}, len(topics))
+	for _, t := range topics {
+		validTopics[t.ID] = struct{}{}
+	}
+	validExisting := make(map[uuid.UUID]struct{}, len(existing))
+	for _, e := range existing {
+		validExisting[e.ID] = struct{}{}
+	}
+
+	out := make(map[uuid.UUID]BankClassifyResult, len(parsed.Items))
+	for _, item := range parsed.Items {
+		cid, err := uuid.Parse(strings.TrimSpace(item.CoreQuestionID))
+		if err != nil {
+			continue
+		}
+		res := BankClassifyResult{
+			CoreQuestionID:   cid,
+			DifficultyReason: strings.TrimSpace(item.DifficultyReason),
+			SemanticScore:    item.SemanticScore,
+			SemanticReason:   strings.TrimSpace(item.SemanticReason),
+		}
+		if item.TopicID != nil && strings.TrimSpace(*item.TopicID) != "" {
+			if tid, err := uuid.Parse(strings.TrimSpace(*item.TopicID)); err == nil {
+				if _, ok := validTopics[tid]; ok {
+					res.TopicID = &tid
+				}
+			}
+		}
+		if item.Difficulty != nil {
+			d := strings.ToLower(strings.TrimSpace(*item.Difficulty))
+			if d == domain.DifficultyEasy || d == domain.DifficultyMedium || d == domain.DifficultyHard {
+				res.Difficulty = &d
+			}
+		}
+		if item.QuestionType != nil {
+			qt := strings.ToLower(strings.TrimSpace(*item.QuestionType))
+			switch qt {
+			case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
+				domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
+				res.QuestionType = &qt
+			}
+		}
+		for _, tag := range item.Tags {
+			t := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(tag, "#")))
+			t = strings.ReplaceAll(t, " ", "-")
+			t = strings.ReplaceAll(t, "_", "-")
+			if t != "" && len(t) <= 40 {
+				res.Tags = append(res.Tags, t)
+			}
+			if len(res.Tags) >= 5 {
+				break
+			}
+		}
+		if item.SemanticMatchID != nil && strings.TrimSpace(*item.SemanticMatchID) != "" {
+			if mid, err := uuid.Parse(strings.TrimSpace(*item.SemanticMatchID)); err == nil {
+				if _, ok := validExisting[mid]; ok {
+					res.SemanticMatchID = &mid
+				}
+			}
+		}
+		out[cid] = res
+	}
+	return out, nil
+}

@@ -25,6 +25,9 @@ const values: SettingValues = {
   min_questions_per_topic: 5,
   abandoned_session_minutes: 15,
   stale_recording_grace_minutes: 5,
+  reusable_question_bank_limit: 100,
+  max_active_job_postings: 20,
+  daily_ai_actions_limit: 100,
 };
 const bounds: Record<string, SettingBound> = {
   practice_price_coins: { min: 0, max: 1000 },
@@ -38,6 +41,9 @@ const bounds: Record<string, SettingBound> = {
   min_questions_per_topic: { min: 5, max: 20 },
   abandoned_session_minutes: { min: 1, max: 1440 },
   stale_recording_grace_minutes: { min: 1, max: 60 },
+  reusable_question_bank_limit: { min: 1, max: 50000 },
+  max_active_job_postings: { min: 1, max: 1000 },
+  daily_ai_actions_limit: { min: 1, max: 10000 },
 };
 
 describe("catalog of settings", () => {

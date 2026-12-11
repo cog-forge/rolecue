@@ -16,9 +16,9 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
-  ListChecks,
   LoaderCircle,
   Plus,
+  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -37,7 +38,6 @@ import {
   listActiveRubrics,
   rubricKeys,
 } from "@/features/rubrics/api/rubrics";
-import { RubricCriteria } from "@/features/rubrics/components/rubric-criteria";
 import { RubricPicker } from "@/features/rubrics/components/rubric-picker";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
@@ -62,22 +62,37 @@ export function GradingBank({
   disabled,
   onAddQuestion,
   adding = false,
+  addDisabled = false,
   addError = null,
   newQuestionDirty = false,
   onNewQuestionDirtyChange = ignoreDirty,
+  onBulkDelete,
+  bulkDeleting = false,
+  renderFooterMeta,
 }: {
   bank: Bank;
   postingId: string;
   renderQuestion: (question: BankQuestion, index: number) => ReactNode;
-  onSaved: (questions: BankQuestion[]) => void;
+  renderFooterMeta?: (question: BankQuestion) => ReactNode;
+  onSaved: (
+    questions: BankQuestion[],
+    meta?: {
+      coverage?: Bank["coverage"];
+      review_submitted?: boolean;
+      review_withdrawn_at?: string | null;
+    },
+  ) => void;
   onDirtyChange: (dirty: boolean) => void;
   onPendingChange: (pending: boolean) => void;
   disabled: boolean;
   onAddQuestion?: (content: string) => Promise<BankQuestion | null>;
   adding?: boolean;
+  addDisabled?: boolean;
   addError?: string | null;
   newQuestionDirty?: boolean;
   onNewQuestionDirtyChange?: (dirty: boolean) => void;
+  onBulkDelete?: (ids: string[]) => Promise<boolean>;
+  bulkDeleting?: boolean;
 }) {
   const t = useTranslations("recruiter.questionBank.grading");
   const bankT = useTranslations("recruiter.questionBank");
@@ -90,6 +105,7 @@ export function GradingBank({
     retry: false,
   });
   const [selected, setSelected] = useState<string[]>([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [rubricId, setRubricId] = useState("");
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [applied, setApplied] = useState<BankQuestion[] | null>(null);
@@ -124,10 +140,14 @@ export function GradingBank({
             .map((q) => [q.id, q.revision]),
         ),
       }),
-    onSuccess: (questions) => {
+    onSuccess: (result) => {
       setSelected([]);
-      setApplied(questions);
-      onSaved(questions);
+      setApplied(result.questions);
+      onSaved(result.questions, {
+        coverage: result.coverage,
+        review_submitted: result.review_submitted,
+        review_withdrawn_at: result.review_withdrawn_at,
+      });
     },
   });
   useEffect(() => onDirtyChange(hasDirty), [hasDirty, onDirtyChange]);
@@ -172,68 +192,31 @@ export function GradingBank({
 
   return (
     <div className="space-y-5">
-      <div
-        className={cn(
-          "overflow-hidden rounded-xl border bg-card",
-          incomplete.length
-            ? "border-amber-500/25"
-            : "border-(--rolecue-cue-green)/25",
-        )}
-        aria-labelledby="grading-readiness"
-      >
-        <div className="flex items-start gap-3 p-5 sm:p-6">
-          <span
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-full",
-              incomplete.length
-                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-                : "bg-(--rolecue-cue-green) text-white",
-            )}
-          >
-            {incomplete.length ? (
-              <ListChecks className="size-5" aria-hidden />
-            ) : (
-              <Check className="size-6" strokeWidth={2.5} aria-hidden />
-            )}
-          </span>
-          <div className="min-w-0 space-y-1.5">
+      {incomplete.length > 0 && (
+        <div
+          className="overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/[0.04]"
+          aria-labelledby="grading-readiness"
+        >
+          <div className="flex items-center gap-2.5 px-4 py-3">
+            <CircleAlert
+              className="size-4 shrink-0 text-amber-600 dark:text-amber-300"
+              aria-hidden
+            />
             <h3
               id="grading-readiness"
-              className="text-base font-semibold tracking-tight"
+              className="text-sm font-semibold text-amber-900 dark:text-amber-200"
             >
-              {incomplete.length
-                ? t("incomplete", { count: incomplete.length })
-                : t("ready")}
+              {t("incomplete", { count: incomplete.length })}
             </h3>
-            <p className="max-w-[78ch] text-sm leading-relaxed text-muted-foreground">
-              {incomplete.length ? t("incompleteHint") : t("readyHint")}
-            </p>
           </div>
-        </div>
-        <ol
-          aria-label={t("reviewSteps")}
-          className="grid gap-3 border-t px-5 py-4 text-sm sm:grid-cols-3 sm:px-6"
-        >
-          {["rubricStep", "answerStep", "submitStep"].map((step, index) => (
-            <li key={step} className="flex items-center gap-2.5">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-rolecue-brand/10 text-xs font-semibold text-rolecue-brand">
-                {index + 1}
-              </span>
-              <span className="font-medium">
-                {t(step as "rubricStep" | "answerStep" | "submitStep")}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {incomplete.length > 0 && (
-          <ul className="grid gap-1 border-t px-4 py-3 sm:grid-cols-2">
+          <ul className="grid gap-1 border-t border-amber-500/20 px-4 py-2.5 sm:grid-cols-2">
             {incomplete.map((q) => (
               <li key={q.id}>
                 <a
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-amber-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-300"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs text-amber-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-300"
                   href={`#question-${q.id}`}
                 >
-                  <CircleAlert className="size-4 shrink-0" aria-hidden />
+                  <CircleAlert className="size-3.5 shrink-0" aria-hidden />
                   <span>
                     {t("questionIssue", {
                       number: bank.questions.indexOf(q) + 1,
@@ -247,8 +230,8 @@ export function GradingBank({
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
@@ -258,7 +241,7 @@ export function GradingBank({
           <Button
             variant="outline"
             className="min-h-11 rounded-full px-5"
-            disabled={disabled || hasPending}
+            disabled={disabled || hasPending || addDisabled}
             onClick={() => {
               setApplied(null);
               setWorkspace({ kind: "new" });
@@ -271,41 +254,52 @@ export function GradingBank({
       </div>
       {bank.editable && selected.length > 0 && (
         <div
-          className="sticky top-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rolecue-brand/25 bg-card p-4 shadow-md"
+          className="sticky top-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-card px-4 py-3 shadow-md"
           aria-label={t("selectionActions")}
         >
-          <div>
-            <p
-              role="status"
-              className="text-sm font-semibold text-rolecue-brand"
-            >
-              {t("selected", {
-                count: selected.length,
-                max: bank.max_bulk_questions,
-              })}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("selectionHint")}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+          <p
+            role="status"
+            className="text-sm font-semibold text-rolecue-brand tabular-nums"
+          >
+            {t("selected", { count: selected.length })}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="ghost"
-              className="min-h-11 rounded-full"
+              className="h-9 rounded-full px-3"
               aria-label={t("clearSelection")}
-              disabled={bulk.isPending}
+              disabled={bulk.isPending || bulkDeleting}
               onClick={() => setSelected([])}
             >
               <X className="size-4" aria-hidden />
               {t("clearSelection")}
             </Button>
+            {onBulkDelete && (
+              <Button
+                variant="destructive"
+                className="h-9 rounded-full px-3.5"
+                disabled={
+                  disabled ||
+                  hasPending ||
+                  hasDirty ||
+                  bulk.isPending ||
+                  bulkDeleting
+                }
+                onClick={() => setConfirmBulkDelete(true)}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                {t("deleteSelected")}
+              </Button>
+            )}
             <Button
-              className="min-h-11 rounded-full"
+              className="h-9 rounded-full px-3.5"
               disabled={
                 selected.length > bank.max_bulk_questions ||
                 disabled ||
                 hasPending ||
-                hasDirty
+                hasDirty ||
+                bulk.isPending ||
+                bulkDeleting
               }
               onClick={() => {
                 setApplied(null);
@@ -319,6 +313,59 @@ export function GradingBank({
           </div>
         </div>
       )}
+      <Dialog
+        open={confirmBulkDelete}
+        onOpenChange={(open) => {
+          if (!bulkDeleting) setConfirmBulkDelete(open);
+        }}
+      >
+        <DialogContent className="gap-5 rounded-2xl border-destructive/20 p-6 sm:max-w-md">
+          <DialogHeader className="gap-3">
+            <div className="flex items-start gap-3.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/12 text-destructive ring-1 ring-destructive/20">
+                <Trash2 className="size-5" aria-hidden />
+              </div>
+              <div className="space-y-1.5 text-left">
+                <DialogTitle className="text-base leading-snug font-semibold">
+                  {t("bulkDeleteTitle", { count: selected.length })}
+                </DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed">
+                  {t("bulkDeleteDescription")}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-1 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={bulkDeleting}
+              className="h-10 rounded-full px-5"
+              onClick={() => setConfirmBulkDelete(false)}
+            >
+              {common("actions.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={bulkDeleting}
+              className="h-10 rounded-full px-5"
+              onClick={async () => {
+                if (!onBulkDelete) return;
+                const ok = await onBulkDelete(selected);
+                if (ok) {
+                  setSelected([]);
+                  setConfirmBulkDelete(false);
+                }
+              }}
+            >
+              {bulkDeleting
+                ? t("bulkDeleting")
+                : t("bulkDeleteConfirm", { count: selected.length })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {catalog.isError && (
         <ErrorState
           description={errorMessage(catalog.error, t("rubricsFailed"))}
@@ -377,9 +424,8 @@ export function GradingBank({
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:pl-12">
-                {id ? <RubricCriteria rubricId={id} /> : <span />}
-                {bank.editable && (
+              {bank.editable && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:pl-12">
                   <label className="flex min-h-11 items-center gap-2.5 text-xs font-medium text-muted-foreground">
                     <Checkbox
                       checked={
@@ -408,8 +454,8 @@ export function GradingBank({
                     />
                     {t("selectGroupCount", { count: questions.length })}
                   </label>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             <ol className="divide-y">
               {questions.map((question) => {
@@ -419,7 +465,7 @@ export function GradingBank({
                     key={question.id}
                     id={`question-${question.id}`}
                     tabIndex={-1}
-                    className="scroll-mt-28 px-4 py-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rolecue-brand sm:px-6"
+                    className="scroll-mt-28 px-4 py-3 transition-colors outline-none hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rolecue-brand sm:px-5"
                   >
                     <div
                       className={
@@ -443,33 +489,42 @@ export function GradingBank({
                       )}
                       {renderQuestion(question, index)}
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-7 sm:pl-16">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 text-xs font-medium",
-                          question.grading_incomplete
-                            ? "text-amber-800 dark:text-amber-300"
-                            : "text-(--rolecue-status-on-ink)",
-                        )}
-                      >
-                        {question.grading_incomplete ? (
-                          <CircleAlert className="size-3.5" aria-hidden />
-                        ) : (
-                          <Check
-                            className="size-3.5"
-                            strokeWidth={2.5}
-                            aria-hidden
-                          />
-                        )}
-                        {t(
-                          question.grading_incomplete
-                            ? "needsConfiguration"
-                            : "configured",
-                        )}
-                      </span>
+                    <div
+                      className={cn(
+                        "mt-2 flex flex-wrap items-center justify-between gap-2",
+                        bank.editable ? "pl-7 sm:pl-[3.25rem]" : "pl-7",
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                            question.grading_incomplete
+                              ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                          )}
+                        >
+                          {question.grading_incomplete ? (
+                            <CircleAlert className="size-3" aria-hidden />
+                          ) : (
+                            <Check
+                              className="size-3"
+                              strokeWidth={2.5}
+                              aria-hidden
+                            />
+                          )}
+                          {t(
+                            question.grading_incomplete
+                              ? "needsConfiguration"
+                              : "configured",
+                          )}
+                        </span>
+                        {renderFooterMeta?.(question)}
+                      </div>
                       <Button
                         variant="ghost"
-                        className="min-h-11 rounded-full text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/8 hover:text-rolecue-brand"
+                        size="sm"
+                        className="h-8 rounded-full px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
                         disabled={hasPending || bulk.isPending || disabled}
                         onClick={() => {
                           setApplied(null);

@@ -31,6 +31,8 @@ const initialQuery: AccountQuery = {
   offset: 0,
   searchValue: "",
   filter: "all",
+  role: "all",
+  status: "all",
 };
 
 // Owns remote state, transition reconciliation and access recovery for the Accounts screen.
@@ -71,13 +73,13 @@ export function useAccountManagement() {
   const { refetch } = list;
   useEffect(() => {
     if (
-      params.filter === "locked" &&
+      (params.filter === "locked" || params.status === "locked") &&
       list.data?.users.some(
         (user) => user.banned && !isAccountLocked(user, now),
       )
     )
       void refetch();
-  }, [now, params.filter, list.data, refetch]);
+  }, [now, params.filter, params.status, list.data, refetch]);
   const reconcile = async () => {
     const fresh = await refetch();
     if (!fresh.isSuccess) {
@@ -198,7 +200,11 @@ export function useAccountManagement() {
         ACCOUNTS_PAGE_SIZE,
     });
   }
-  const filtered = !!params.searchValue || params.filter !== "all";
+  const filtered =
+    !!params.searchValue ||
+    params.filter !== "all" ||
+    params.role !== "all" ||
+    params.status !== "all";
   const actionsBlocked =
     searchPending ||
     list.isFetching ||

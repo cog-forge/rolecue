@@ -21,14 +21,18 @@ func NewRepository(db DBTX) *Repository {
 
 func (r *Repository) ListOpen(ctx context.Context, filter domain.BoardFilter) ([]domain.BoardPosting, int64, error) {
 	rows, err := r.queries.ListOpenPostings(ctx, ListOpenPostingsParams{
-		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo), Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
+		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo),
+		Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
+		SeniorityLevel: filter.SeniorityLevel, MinSalary: filter.MinSalary, Sort: filter.Sort,
 		PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}
 	total, err := r.queries.CountOpenPostings(ctx, CountOpenPostingsParams{
-		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo), Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
+		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo),
+		Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
+		SeniorityLevel: filter.SeniorityLevel, MinSalary: filter.MinSalary,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)

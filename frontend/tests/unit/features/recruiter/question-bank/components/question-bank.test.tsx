@@ -177,7 +177,7 @@ describe("QuestionBank", () => {
       mocks.get.mockResolvedValue(envelope(bank()));
       mount();
       const title = await screen.findByRole("heading", {
-        name: "Question bank",
+        name: "Interview Questions",
       });
       expect(
         screen.queryByRole("button", { name: "Back to top" }),
@@ -211,7 +211,10 @@ describe("QuestionBank", () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mount();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Question bank" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Interview Questions",
+      }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Explain Go channels.")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith(path, expect.anything());
@@ -234,7 +237,7 @@ describe("QuestionBank", () => {
     );
     mount();
     expect(
-      await screen.findByText(/so the question bank is read-only/i),
+      await screen.findByText(/so its interview questions are read-only/i),
     ).toHaveTextContent("This posting is approved");
     expect(
       screen.queryByRole("button", { name: /edit question/i }),
@@ -244,33 +247,60 @@ describe("QuestionBank", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("generates an empty bank once and shows the progress", async () => {
-    // An empty bank is generated, not edited by hand.
+  it("generates questions for an empty bank and allows appending more", async () => {
     mocks.get.mockResolvedValue(
-      envelope(bank({ questions: [], editable: false })),
+      envelope(bank({ questions: [], editable: true })),
     );
     let resolve: (value: unknown) => void = () => {};
     mocks.post.mockReturnValue(new Promise((r) => (resolve = r)));
     mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Generate questions" }),
-    );
-    expect(
-      await screen.findByRole("button", { name: "Generating questions…" }),
-    ).toBeDisabled();
+    const generateBtn = await screen.findByRole("button", {
+      name: "Generate 10 with AI",
+    });
+    fireEvent.click(generateBtn);
+    await waitFor(() => expect(generateBtn).toBeDisabled());
     expect(mocks.post).toHaveBeenCalledWith(
       `/job-postings/${postingId}/questions/generate`,
+      { count: 10 },
     );
     resolve(envelope({ questions: [q1] }));
     expect(await screen.findByText("Explain Go channels.")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /generate/i }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Generate 5 more with AI" }),
+    ).toBeEnabled();
+  });
+
+  it("disables add, import, and AI generation once the question pool target is reached", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        bank({
+          questions: [q1],
+          target_question_count: 1,
+          editable: true,
+        }),
+      ),
+    );
+    mount();
+    expect(
+      await screen.findByText("1 / 1 interview questions ready"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add from Question Bank" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "All questions added" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Add a question" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/All 1\/1 interview questions are ready/),
+    ).toBeInTheDocument();
   });
 
   it("explains a failed generation from its error code", async () => {
     mocks.get.mockResolvedValue(
-      envelope(bank({ questions: [], editable: false })),
+      envelope(bank({ questions: [], editable: true })),
     );
     mocks.post.mockRejectedValue(
       failure(
@@ -281,14 +311,16 @@ describe("QuestionBank", () => {
     );
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Generate questions" }),
+      await screen.findByRole("button", {
+        name: "Generate 10 with AI",
+      }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Confirm the requirements first.",
     );
     expect(screen.queryByText(/before generating questions/)).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Retry generating questions" }),
+      screen.getByRole("button", { name: "Generate 10 with AI" }),
     ).toBeEnabled();
   });
 
@@ -301,8 +333,14 @@ describe("QuestionBank", () => {
       await screen.findByText(/automatic generation isn.t available/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Retry generating questions" }),
+      screen.queryByRole("button", { name: /generate/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add from Question Bank" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Write a question" }),
+    ).toBeEnabled();
   });
 
   it("adds a question with exactly the body Go accepts", async () => {
@@ -331,7 +369,7 @@ describe("QuestionBank", () => {
       }),
     ).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "View in rubric group" }),
+      screen.getByRole("button", { name: "View in scoring guide group" }),
     );
     expect(
       await screen.findByText("What is a goroutine leak?"),
@@ -461,7 +499,7 @@ describe("QuestionBank", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(/so the question bank is read-only/i),
+      await screen.findByText(/so its interview questions are read-only/i),
     ).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledTimes(2);
   });
@@ -477,7 +515,7 @@ describe("QuestionBank", () => {
     mount();
     expect(
       await screen.findByRole("heading", {
-        name: /don't have access to this question bank/i,
+        name: /don't have access to these interview questions/i,
       }),
     ).toBeInTheDocument();
   });
@@ -710,9 +748,19 @@ describe("submission follows question review", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
   it("withdraws the submission when the last question is deleted", async () => {
-    mocks.get.mockResolvedValue(
-      envelope(bank({ questions: [q1], review_submitted: true })),
-    );
+    mocks.get
+      .mockResolvedValueOnce(
+        envelope(bank({ questions: [q1], review_submitted: true })),
+      )
+      .mockResolvedValue(
+        envelope(
+          bank({
+            questions: [],
+            review_submitted: false,
+            review_withdrawn_at: "2026-12-08T10:00:00Z",
+          }),
+        ),
+      );
     mocks.delete.mockResolvedValue({ status: 204 });
     mount();
     fireEvent.click(
@@ -744,13 +792,13 @@ describe("submission follows question review", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Ngân hàng câu hỏi",
+        name: "Câu hỏi phỏng vấn",
       }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("Ứng viên không bao giờ thấy các câu hỏi này."),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Sẵn sàng gửi duyệt")).toHaveLength(1);
+    expect(screen.getAllByText("Bản nháp")).toHaveLength(1);
     expect(screen.getAllByText("2 câu hỏi")).toHaveLength(1);
     // The questions themselves are content and stay as stored.
     expect(screen.getByText("How do you index a table?")).toBeInTheDocument();
@@ -779,11 +827,8 @@ describe("submission follows question review", () => {
 
     expect(
       await screen.findByText(
-        "Tin tuyển dụng này đã ngừng nhận đơn nên ngân hàng câu hỏi chỉ để xem.",
+        "Tin tuyển dụng này đã ngừng nhận đơn nên các câu hỏi phỏng vấn chỉ để xem.",
       ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Tiêu chí đánh giá bị khóa sau khi tin được duyệt."),
     ).toBeInTheDocument();
   });
 });
@@ -831,20 +876,20 @@ describe("metric coverage of the bank", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Metric coverage",
+        name: "Evaluation Areas Covered",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "4");
     expect(screen.getByText("Not measured:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Assign a rubric that covers it, for example Explain a mechanism.",
+        "Assign a scoring guide that covers it, for example Explain a mechanism.",
       ),
     ).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Submit for approval" });
     expect(submit).toBeDisabled();
     expect(
-      screen.getByText("Cover every metric to submit."),
+      screen.getByText("Cover every evaluation area to submit."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit question 1" }));
@@ -930,7 +975,7 @@ describe("metric coverage of the bank", () => {
 
     expect(
       await screen.findByText(
-        "This posting's questions don't cover every evaluation metric yet. Fix the coverage and try again.",
+        "This posting's interview questions don't cover every evaluation area yet. Fix the coverage and try again.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("backend english")).not.toBeInTheDocument();
@@ -943,12 +988,12 @@ describe("metric coverage of the bank", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Độ phủ tiêu chí",
+        name: "Mảng đánh giá đã phủ",
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Chưa có câu đo:")).toBeInTheDocument();
     expect(
-      screen.getByText("Hãy phủ đủ tiêu chí để gửi duyệt."),
+      screen.getByText("Hãy phủ đủ mảng đánh giá để gửi duyệt."),
     ).toBeInTheDocument();
   });
 });

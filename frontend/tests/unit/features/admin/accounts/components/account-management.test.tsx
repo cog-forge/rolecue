@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   lock: vi.fn(),
   unlock: vi.fn(),
   detail: vi.fn(),
+  push: vi.fn(),
   user: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", role: "admin" },
 }));
 vi.mock("@/lib/api/client", () => ({
@@ -105,6 +106,9 @@ function backendResponse(value: unknown, transition = false) {
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mocks.push }),
+}));
 vi.mock("goey-toast", () => ({
   gooeyToast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -148,9 +152,9 @@ const result = (
   > = [candidate, recruiter, admin],
   total = users.length,
 ) => ({ data: { users, total }, error: null });
-// The role filter is a row of chips above the table.
-async function chooseAccountOption(name: string) {
-  fireEvent.click(await screen.findByRole("radio", { name }));
+// The role filter is a row of tabs above the table; Radix activates a tab on mouse down.
+async function chooseAccountRole(name: string) {
+  fireEvent.mouseDown(await screen.findByRole("tab", { name }), { button: 0 });
 }
 
 async function openAccountAction(name: string, locked = false) {
@@ -346,14 +350,15 @@ describe("administrator account list", () => {
     fireEvent.change(screen.getByLabelText("Search accounts"), {
       target: { value: "  Alex  " },
     });
-    await chooseAccountOption("Recruiter");
+    await chooseAccountRole("Recruiter");
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith(
         expect.objectContaining({
           params: expect.objectContaining({
             offset: 0,
             search: "Alex",
-            filter: "recruiter",
+            filter: "all",
+            role: "recruiter",
           }),
         }),
       ),
@@ -636,7 +641,7 @@ describe("administrator account list in Vietnamese", () => {
     expect(alert).not.toHaveTextContent("Invalid lock");
   });
 
-  it("opens the details sheet in Vietnamese", async () => {
+  it("opens the account page from the Vietnamese menu", async () => {
     mount("vi");
     const button = await screen.findByRole("button", {
       name: "Thao tác cho Alex Candidate",
@@ -646,9 +651,6 @@ describe("administrator account list in Vietnamese", () => {
     fireEvent.click(
       await screen.findByRole("menuitem", { name: "Xem chi tiết" }),
     );
-    const sheet = await screen.findByRole("dialog");
-    expect(await within(sheet).findByText("Mã tài khoản")).toBeVisible();
-    expect(within(sheet).getByText("Đã xác minh")).toBeVisible();
-    expect(within(sheet).getByText("Hiện không bị khóa")).toBeVisible();
+    expect(mocks.push).toHaveBeenCalledWith(`/admin/users/${candidate.id}`);
   });
 });

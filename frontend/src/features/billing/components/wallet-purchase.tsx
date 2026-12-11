@@ -70,16 +70,23 @@ export function WalletPurchase({
               aria-label={t("buyCoins")}
               className={
                 collapsed
-                  ? "h-auto min-h-11 w-full flex-col gap-1 rounded-xl px-1 py-2"
-                  : "h-12 w-full justify-start gap-2.5 rounded-xl px-3"
+                  ? "mx-auto flex h-auto min-h-9 w-full flex-col gap-0.5 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-1 py-1.5 hover:bg-amber-500/12"
+                  : "h-9 w-full justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1 hover:bg-amber-500/12"
               }
             >
-              <CoinIcon className="size-6 shrink-0" />
-              {wallet.isLoading ? (
-                <Skeleton className="h-5 w-10" />
-              ) : (
-                <span className="max-w-full truncate text-base font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-                  {balance ?? "—"}
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <CoinIcon className="size-4 shrink-0" />
+                {wallet.isLoading ? (
+                  <Skeleton className="h-4 w-8" />
+                ) : (
+                  <span className="max-w-full truncate text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                    {balance ?? "—"}
+                  </span>
+                )}
+              </span>
+              {!collapsed && (
+                <span className="shrink-0 text-[11px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                  +
                 </span>
               )}
             </Button>

@@ -128,7 +128,7 @@ test("approval is blocked with the missing metric named, and Reject stays availa
 
   await expect(
     page.getByRole("heading", {
-      name: "Metric coverage",
+      name: "Evaluation Areas Covered",
     }),
   ).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow", "4");
@@ -140,7 +140,9 @@ test("approval is blocked with the missing metric named, and Reject stays availa
     decision.getByRole("button", { name: "Approve" }),
   ).toBeDisabled();
   await expect(
-    decision.getByText("The question bank doesn't cover every metric yet."),
+    decision.getByText(
+      "The interview questions don't cover every evaluation area yet.",
+    ),
   ).toBeVisible();
   await expect(decision.getByRole("button", { name: "Reject" })).toBeEnabled();
   expect(api.approvals).toEqual([]);
@@ -166,7 +168,7 @@ test("a refusal from the server for coverage is explained in the active language
     .click();
   await expect(
     page.getByText(
-      "This posting's questions don't cover every evaluation metric yet. Fix the coverage and try again.",
+      "This posting's interview questions don't cover every evaluation area yet. Fix the coverage and try again.",
     ),
   ).toBeVisible();
   await expect(page.getByText("backend english")).toHaveCount(0);
@@ -185,11 +187,11 @@ test("the Admin's block reason reads in Vietnamese and fits a phone", async ({
 
   await expect(
     page.getByRole("heading", {
-      name: "Độ phủ tiêu chí",
+      name: "Mảng đánh giá đã phủ",
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("Bộ câu hỏi chưa phủ hết các tiêu chí."),
+    page.getByText("Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."),
   ).toBeVisible();
   expect(
     await page.evaluate(

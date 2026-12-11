@@ -2,7 +2,8 @@
 -- A pending posting the Recruiter is still preparing is not in the review queue; submission
 -- needs a non-empty bank, and removing the last question withdraws it.
 -- name: ListPostings :many
-SELECT jp.id, jp.title, jp.status::text AS status, jp.created_at,
+SELECT jp.id, jp.title, jp.status::text AS status, jp.created_at, jp.updated_at,
+       jp.submission_count, jp.last_reject_reason,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -11,7 +12,7 @@ WHERE (jp.status <> 'pending' OR jp.review_submitted)
   AND (sqlc.narg(recruiter_id)::uuid IS NULL OR jp.recruiter_id = sqlc.narg(recruiter_id)::uuid)
   AND (sqlc.narg(created_from)::timestamptz IS NULL OR jp.created_at >= sqlc.narg(created_from)::timestamptz)
   AND (sqlc.narg(created_to)::timestamptz IS NULL OR jp.created_at < sqlc.narg(created_to)::timestamptz)
-ORDER BY jp.created_at DESC, jp.id DESC
+ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountPostings :one
@@ -24,8 +25,9 @@ WHERE (jp.status <> 'pending' OR jp.review_submitted)
   AND (sqlc.narg(created_to)::timestamptz IS NULL OR jp.created_at < sqlc.narg(created_to)::timestamptz);
 
 -- name: GetPosting :one
-SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at,
+SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.last_reject_reason, jp.submission_count,
+       jp.location, jp.employment_type,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,
@@ -74,13 +76,39 @@ WHERE cq.jd_id = @jd_id
 UPDATE public.job_postings
 SET status = sqlc.arg(new_status)::text::public.job_posting_status,
     reject_reason = sqlc.narg(reject_reason)::text,
-    review_submitted = (sqlc.arg(new_status)::text <> 'rejected')
+    last_reject_reason = CASE
+        WHEN sqlc.arg(new_status)::text = 'rejected' THEN sqlc.narg(reject_reason)::text
+        ELSE last_reject_reason
+    END,
+    review_submitted = (sqlc.arg(new_status)::text <> 'rejected'),
+    review_withdrawn_at = NULL
 WHERE job_postings.id = @id AND job_postings.status = 'pending' AND review_submitted
   AND (sqlc.arg(new_status)::text <> 'open'
-       OR EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id));
+       OR (EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id)
+           AND (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id) <= 100));
 
 -- name: ListReviewRequirements :many
 SELECT name, target, type::text AS type FROM public.requirements WHERE jd_id = @jd_id ORDER BY name, id;
+
+-- name: ListReviewQuestions :many
+SELECT cq.id, cq.content, cq.expected_answer, cq.rubric_id, r.name AS rubric_name, cq.admin_comment,
+       NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)
+            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
+            AND char_length(cq.expected_answer) <= @max_runes::int
+            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int) AS grading_incomplete
+FROM public.core_questions cq
+LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
+WHERE cq.jd_id = @jd_id
+ORDER BY cq.id ASC;
+
+-- name: SetQuestionAdminComment :execrows
+UPDATE public.core_questions cq
+SET admin_comment = sqlc.narg(admin_comment)::text,
+    admin_commented_at = CASE WHEN sqlc.narg(admin_comment)::text IS NULL THEN NULL ELSE NOW() END
+FROM public.job_postings jp
+WHERE cq.id = @question_id
+  AND cq.jd_id = jp.jd_id
+  AND jp.id = @posting_id;
 
 -- name: CountCoreQuestions :one
 SELECT count(*) FROM public.core_questions WHERE jd_id = @jd_id;

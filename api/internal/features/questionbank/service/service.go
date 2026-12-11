@@ -7,6 +7,7 @@ import (
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -30,6 +31,9 @@ type Repository interface {
 	Update(ctx context.Context, recruiterID, postingID, questionID uuid.UUID, content string) (domain.BankQuestion, error)
 	Delete(ctx context.Context, recruiterID, postingID, questionID uuid.UUID) error
 	SaveForPosting(ctx context.Context, recruiterID, postingID uuid.UUID, questions []domain.GeneratedQuestion) ([]domain.BankQuestion, error)
+	AppendForPosting(ctx context.Context, recruiterID, postingID uuid.UUID, questions []domain.GeneratedQuestion, duplicateThreshold float64, missingMetrics map[uuid.UUID]struct{}, rubricMetrics map[uuid.UUID][]uuid.UUID) ([]domain.BankQuestion, error)
+	ImportFromBank(ctx context.Context, recruiterID, postingID uuid.UUID, questionIDs []uuid.UUID) (domain.ImportFromBankResult, error)
+	ExistingCoverageBank(ctx context.Context, jdID uuid.UUID) ([]evaluationdomain.CoverageQuestion, error)
 	SaveForPractice(ctx context.Context, candidateID, jdID uuid.UUID, questions []domain.GeneratedQuestion) ([]domain.CoreQuestion, error)
 	// Coverage is the shared metric-coverage verdict of a posting's bank under its weights (KAN-377).
 	Coverage(ctx context.Context, postingID uuid.UUID) (evaluationdomain.CoverageReport, error)
@@ -53,6 +57,14 @@ type Service struct {
 	live bizsettings.Source
 	// duplicateThreshold is stamped on every generation input (KAN-384); zero keeps the domain default.
 	duplicateThreshold float64
+	// budget, when set, charges and releases the Recruiter's daily LLM quota on posting generation so
+	// pre-LLM 409 refusals never burn quota.
+	budget llmbudget.Guard
+}
+
+// SetLLMBudget configures service-level daily LLM quota enforcement for posting generation.
+func (s *Service) SetLLMBudget(guard llmbudget.Guard) {
+	s.budget = guard
 }
 
 // New builds the service. size is the number of questions to generate; 0 disables generation
@@ -152,29 +164,39 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 	return domain.Bank{
 		Coverage:                &coverage,
 		MaxExpectedAnswerLength: domain.MaxExpectedAnswerRunes, MaxExpectedAnswerWords: domain.MaxExpectedAnswerWords, ExpectedAnswerGuidanceWords: domain.ExpectedAnswerPromptWords, MaxBulkQuestions: domain.MaxBulkQuestions,
-		Questions:     questions,
-		PostingStatus: posting.Status,
-		// An empty bank is generated, not filled by hand.
-		Editable:          posting.Editable() && len(questions) > 0,
-		MaxQuestionLength: domain.MaxQuestionRunes,
-		GenerationSize:    s.bankSize(ctx),
-		ReviewSubmitted:   posting.ReviewSubmitted,
+		Questions:           questions,
+		PostingStatus:       posting.Status,
+		Editable:            posting.Editable(),
+		MaxQuestionLength:   domain.MaxQuestionRunes,
+		MaxBankSize:         domain.MaxQuestionBankSize,
+		GenerationSize:      s.bankSize(ctx),
+		TargetQuestionCount: posting.TargetQuestionCount,
+		LevelID:             posting.LevelID,
+		ReviewSubmitted:     posting.ReviewSubmitted,
+		ReviewWithdrawnAt:   posting.ReviewWithdrawnAt,
 		// An empty bank is never ready: there is nothing to interview from.
 		GradingReady:           len(questions) > 0 && incomplete == 0,
 		GradingIncompleteCount: incomplete,
 	}, nil
 }
 
-// Generate writes the bank of an owned posting being prepared (pending or rejected) once.
-//
-// The model is asked again (within the retry budget) when its bank cannot cover every active metric; if the
-// attempts run out the best bank is still saved, and the coverage in the result is the warning (KAN-377).
+// Generate writes or tops up the bank of an owned editable posting using default target-aware sizing.
 func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.BankMutation, error) {
+	return s.GenerateWithCount(ctx, recruiterID, role, postingID, nil)
+}
+
+// GenerateWithCount generates or fills remaining questions for an owned editable posting (capped at 1..min(50, 100-current)).
+// It enforces service-level llmbudget.Consume/Release so pre-LLM refusals (locked, cap reached, unconfirmed requirements)
+// never burn daily quota.
+func (s *Service) GenerateWithCount(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, requestedCount *int) (domain.BankMutation, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.BankMutation{}, err
 	}
 	if err := s.requireEnabled(ctx); err != nil {
 		return domain.BankMutation{}, err
+	}
+	if requestedCount != nil && (*requestedCount < 1 || *requestedCount > domain.MaxGeneratePerCall) {
+		return domain.BankMutation{}, invalid("count must be between 1 and 50")
 	}
 	posting, err := s.repository.Posting(ctx, recruiterID, postingID)
 	if err != nil {
@@ -183,15 +205,143 @@ func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role stri
 	if !posting.Editable() {
 		return domain.BankMutation{}, apperror.New(apperror.CodeQuestionBankLocked, "the question bank can only be changed while the job posting is pending or rejected")
 	}
-	questions, err := s.draft(ctx, posting.JDID, &recruiterID, &postingID, nil, true)
+
+	existing, err := s.repository.List(ctx, posting.JDID)
 	if err != nil {
 		return domain.BankMutation{}, err
 	}
-	saved, err := s.repository.SaveForPosting(ctx, recruiterID, postingID, questions)
+	if len(existing) >= domain.MaxQuestionBankSize {
+		return domain.BankMutation{}, apperror.New(apperror.CodeQuestionBankLimitReached, "a job posting can have at most 100 interview questions")
+	}
+	remaining := domain.MaxQuestionBankSize - len(existing)
+
+	count := s.resolvePostingGenerateCount(ctx, posting, len(existing), requestedCount, remaining)
+	if count < 1 {
+		return domain.BankMutation{}, apperror.New(apperror.CodeQuestionBankLimitReached, "a job posting can have at most 100 interview questions")
+	}
+
+	// Pre-check confirmed requirements before consuming LLM quota.
+	preInput, err := s.repository.GenerationInput(ctx, posting.JDID)
 	if err != nil {
 		return domain.BankMutation{}, err
 	}
-	return domain.BankMutation{Questions: saved, Coverage: s.coverageAfterWrite(ctx, postingID)}, nil
+	if len(preInput.Requirements) == 0 {
+		return domain.BankMutation{}, apperror.New(apperror.CodeRequirementsNotConfirmed, "confirm the job description requirements before generating questions")
+	}
+
+	existingContents := make([]string, 0, len(existing))
+	for _, q := range existing {
+		existingContents = append(existingContents, q.Content)
+	}
+	existingCoverage, err := s.repository.ExistingCoverageBank(ctx, posting.JDID)
+	if err != nil {
+		return domain.BankMutation{}, err
+	}
+	missingMetricSet := make(map[uuid.UUID]struct{})
+	var uncoveredMetricNames []string
+	if covReport, covErr := s.repository.Coverage(ctx, postingID); covErr == nil && covReport.Assessed {
+		for _, m := range covReport.MissingMetrics {
+			missingMetricSet[m.ID] = struct{}{}
+			if m.Name != "" {
+				uncoveredMetricNames = append(uncoveredMetricNames, m.Name)
+			}
+		}
+	}
+
+	// Reserve daily LLM budget right before calling the provider; release on pre-LLM errors.
+	if s.budget != nil {
+		if err := s.budget.Consume(ctx, recruiterID); err != nil {
+			return domain.BankMutation{}, err
+		}
+	}
+
+	var rubrics []domain.RubricOption
+	questions, err := s.draft(ctx, posting.JDID, &recruiterID, &postingID, nil, false, func(in *domain.GenerationInput) {
+		in.Size = count
+		in.Existing = existingContents
+		in.ExistingCoverage = existingCoverage
+		in.UncoveredMetricNames = uncoveredMetricNames
+	})
+	if err != nil {
+		// Release budget only when the failure happened before any provider call (e.g. validation/catalog read).
+		if s.budget != nil && !isProviderAttemptError(err) {
+			_ = s.budget.Release(ctx, recruiterID)
+		}
+		return domain.BankMutation{}, err
+	}
+	if len(missingMetricSet) > 0 {
+		rubrics, _ = s.repository.RubricCatalog(ctx, recruiterID)
+	}
+	rubricMetrics := make(map[uuid.UUID][]uuid.UUID, len(rubrics))
+	for _, r := range rubrics {
+		rubricMetrics[r.ID] = r.MetricIDs()
+	}
+
+	saved, err := s.repository.AppendForPosting(ctx, recruiterID, postingID, questions, s.duplicateThreshold, missingMetricSet, rubricMetrics)
+	if err != nil {
+		return domain.BankMutation{}, err
+	}
+	return s.bankMutationResponse(ctx, recruiterID, postingID, saved), nil
+}
+
+func (s *Service) resolvePostingGenerateCount(ctx context.Context, posting domain.Posting, current int, requested *int, remaining int) int {
+	var count int
+	switch {
+	case requested != nil:
+		count = *requested
+	case posting.TargetQuestionCount != nil && int(*posting.TargetQuestionCount) > current:
+		count = int(*posting.TargetQuestionCount) - current
+	case current == 0:
+		count = s.bankSize(ctx)
+	default:
+		count = domain.DefaultTopUpCount
+	}
+	if count > domain.MaxGeneratePerCall {
+		count = domain.MaxGeneratePerCall
+	}
+	if count > remaining {
+		count = remaining
+	}
+	return count
+}
+
+func isProviderAttemptError(err error) bool {
+	return apperror.IsCode(err, apperror.CodeQuestionGenerationFailed) ||
+		apperror.IsCode(err, apperror.CodeInvalidQuestionGenerationOutput) ||
+		apperror.IsCode(err, apperror.CodeAIServiceBusy)
+}
+
+// ImportFromBank snapshots 1..50 ready items from the Recruiter's private Question Bank into an editable posting.
+func (s *Service) ImportFromBank(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, questionIDs []uuid.UUID) (domain.ImportFromBankResult, error) {
+	if err := requireRecruiter(role); err != nil {
+		return domain.ImportFromBankResult{}, err
+	}
+	if len(questionIDs) == 0 || len(questionIDs) > domain.MaxImportPerCall {
+		return domain.ImportFromBankResult{}, invalid("select 1 to 50 questions to import")
+	}
+	for _, id := range questionIDs {
+		if id == uuid.Nil {
+			return domain.ImportFromBankResult{}, invalid("invalid question_id")
+		}
+	}
+	res, err := s.repository.ImportFromBank(ctx, recruiterID, postingID, questionIDs)
+	if err != nil {
+		return domain.ImportFromBankResult{}, err
+	}
+	res.Coverage = s.coverageAfterWrite(ctx, postingID)
+	return res, nil
+}
+
+func (s *Service) bankMutationResponse(ctx context.Context, recruiterID, postingID uuid.UUID, questions []domain.BankQuestion) domain.BankMutation {
+	mut := domain.BankMutation{
+		Questions: questions,
+		Coverage:  s.coverageAfterWrite(ctx, postingID),
+	}
+	if posting, err := s.repository.Posting(ctx, recruiterID, postingID); err == nil {
+		mut.ReviewSubmitted = posting.ReviewSubmitted
+		mut.ReviewWithdrawnAt = posting.ReviewWithdrawnAt
+	}
+	return mut
 }
 
 // GenerateForPractice writes the bank of a Candidate's own practice JD. There is deliberately no
@@ -279,7 +429,12 @@ func (s *Service) WriteQuestion(ctx context.Context, recruiterID uuid.UUID, role
 	if err != nil {
 		return domain.QuestionMutation{}, err
 	}
-	return domain.QuestionMutation{BankQuestion: question, Coverage: s.coverageAfterWrite(ctx, postingID)}, nil
+	mut := domain.QuestionMutation{BankQuestion: question, Coverage: s.coverageAfterWrite(ctx, postingID)}
+	if posting, pErr := s.repository.Posting(ctx, recruiterID, postingID); pErr == nil {
+		mut.ReviewSubmitted = posting.ReviewSubmitted
+		mut.ReviewWithdrawnAt = posting.ReviewWithdrawnAt
+	}
+	return mut, nil
 }
 
 func (s *Service) ApplyRubric(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, request domain.BulkRubricRequest) (domain.BankMutation, error) {
@@ -300,7 +455,7 @@ func (s *Service) ApplyRubric(ctx context.Context, recruiterID uuid.UUID, role s
 	if err != nil {
 		return domain.BankMutation{}, err
 	}
-	return domain.BankMutation{Questions: questions, Coverage: s.coverageAfterWrite(ctx, postingID)}, nil
+	return s.bankMutationResponse(ctx, recruiterID, postingID, questions), nil
 }
 
 // coverageAfterWrite is the coverage of the bank right after a write that already committed. A failed read
@@ -387,8 +542,12 @@ func (s *Service) draft(ctx context.Context, jdID uuid.UUID, recruiterID, postin
 	if input.ActiveMetrics, err = s.repository.ActiveMetrics(ctx, postingID); err != nil {
 		return nil, err
 	}
+	requested := input.Size
+	if requested <= 0 {
+		requested = s.bankSize(ctx)
+	}
 	done := logger.Start(ctx, "questionbank.generate", logger.String("jd_id", jdID.String()),
-		logger.Int("requested", s.bankSize(ctx)), logger.Int("topics", len(topics)), logger.Int("requirements", len(input.Requirements)), logger.Int("rubrics", len(input.Rubrics)))
+		logger.Int("requested", requested), logger.Int("topics", len(topics)), logger.Int("requirements", len(input.Requirements)), logger.Int("rubrics", len(input.Rubrics)))
 	questions, err := s.generateWithRetry(ctx, input, recruiterID != nil)
 	done(err, logger.Int("count", len(questions)))
 	return questions, err

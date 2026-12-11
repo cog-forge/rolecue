@@ -5,7 +5,9 @@ import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useRef } from "react";
-import { UsersRound, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { UsersRound, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
@@ -14,7 +16,6 @@ import { useAccountManagement } from "../hooks/use-account-management";
 import { AccountsTable } from "./accounts-table";
 import { AccountsToolbar } from "./accounts-toolbar";
 import { AccountLockDialog } from "./account-lock-dialog";
-import { AccountDetailsSheet } from "./account-details-sheet";
 
 export function AccountManagement() {
   const tCommon = useTranslations("common");
@@ -38,11 +39,15 @@ export function AccountManagement() {
     changeQuery,
     changePage,
     clearFilters,
-    details,
     lockDialog,
   } = useAccountManagement();
+  const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const openManage = (userId: string, tab: "overview" | "coins" | "config") => {
+    const suffix = tab === "overview" ? "" : `?tab=${tab}`;
+    router.push(`/admin/users/${userId}${suffix}`);
+  };
   const restoreFocus = () => {
     if (trigger.current?.isConnected && !trigger.current.disabled)
       trigger.current.focus();
@@ -50,20 +55,28 @@ export function AccountManagement() {
   };
   return (
     <section className="min-w-0 space-y-7" aria-label={t("label")}>
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-          {groups("governance")}
-        </p>
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
-        >
-          {t("title")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("description")}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
+            {groups("governance")}
+          </p>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+          >
+            {t("title")}
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            {t("description")}
+          </p>
+        </div>
+        <Button asChild variant="outline" className="h-10 gap-2">
+          <Link href="/admin/business-settings">
+            <SlidersHorizontal className="size-4" aria-hidden />
+            System defaults
+          </Link>
+        </Button>
       </header>
       {accessDenied ? (
         <div className="space-y-3 rounded-xl border p-5">
@@ -155,9 +168,8 @@ export function AccountManagement() {
                 trigger.current = button;
                 lockDialog.open(user);
               }}
-              onView={(user, button) => {
-                trigger.current = button;
-                details.open(user.id);
+              onView={(user, _button, tab = "overview") => {
+                openManage(user.id, tab);
               }}
             />
           ) : (
@@ -182,15 +194,6 @@ export function AccountManagement() {
             )
           )}
         </DataPanel>
-      )}
-      {details.id && !accessDenied && (
-        <AccountDetailsSheet
-          key={details.id}
-          id={details.id}
-          onClose={details.close}
-          onRestoreFocus={restoreFocus}
-          onAccessError={recoverAccess}
-        />
       )}
       {lockDialog.account && !accessDenied && (
         <AccountLockDialog

@@ -66,6 +66,9 @@ type BoardFilter struct {
 	Search         *string
 	Location       *string
 	EmploymentType *string
+	SeniorityLevel *string
+	MinSalary      *int32
+	Sort           string
 	Limit          int32
 	Offset         int32
 }

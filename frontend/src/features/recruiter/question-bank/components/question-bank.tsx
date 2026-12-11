@@ -9,10 +9,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, ListPlus, LoaderCircle, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowUp,
+  BookOpen,
+  BookmarkCheck,
+  BookmarkPlus,
+  LoaderCircle,
+  MessageSquareWarning,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { gooeyToast } from "goey-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { AiLoader } from "@/components/ui/ai-loader";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
@@ -22,14 +42,19 @@ import {
   jobPostingKeys,
   resubmitPosting,
   submitPosting,
+  updatePosting,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/components/bulk-save-dialog";
+import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
 import { PostingTabs } from "@/features/recruiter/job-postings/components/posting-tabs";
 import { PostingStatus } from "@/features/recruiter/job-postings/components/posting-status";
+import { WithdrawReviewDialog } from "@/features/recruiter/job-postings/components/withdraw-review-dialog";
 import {
   addQuestion,
   deleteQuestion,
@@ -50,6 +75,7 @@ const staleCodes = new Set([
   "QUESTION_BANK_NOT_READY",
   "QUESTION_BANK_LOCKED",
   "QUESTION_BANK_EXISTS",
+  "QUESTION_BANK_LIMIT_REACHED",
   "GRADING_CONFIG_INCOMPLETE",
   "METRIC_COVERAGE_INCOMPLETE",
   "JOB_POSTING_NOT_FOUND",
@@ -67,6 +93,7 @@ type BankTranslator = ReturnType<
 
 export function QuestionBank({ postingId }: { postingId: string }) {
   const t = useTranslations("recruiter.questionBank");
+  const th = useTranslations("recruiter.questionBank.hybrid");
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
   const tCoverage = useTranslations("common.coverage");
@@ -80,6 +107,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const [editDirty, setEditDirty] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [addDirty, setAddDirty] = useState(false);
+  const [showWriteFirst, setShowWriteFirst] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [saveToBankIds, setSaveToBankIds] = useState<string[]>([]);
+  const [targetDraft, setTargetDraft] = useState<string | null>(null);
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CoreQuestion | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -103,6 +135,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     refetchOnMount: "always",
     retry: false,
   });
+  const serverTargetText =
+    query.data?.target_question_count != null
+      ? String(query.data.target_question_count)
+      : "";
+  const displayedTarget = targetDraft ?? serverTargetText;
   // Only names the posting in the way back; the bank works without it.
   const posting = useQuery({
     queryKey: jobPostingKeys.detail(user.id, postingId),
@@ -120,21 +157,33 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         grading_ready: next.questions.length > 0 && count === 0,
       };
     });
-  // The server recomputes the bank's metric coverage after every change (KAN-377), so the screen reads it
-  // again instead of guessing it from the local edit. Only the coverage is taken from the answer: the rest
-  // of the cached bank is what the change just wrote locally.
+  // Refresh server-computed coverage and submission/withdrawal state after any bank mutation.
   const refreshCoverage = useCallback(() => {
     const detail = questionBankKeys.detail(user.id, postingId);
     getBank(postingId).then(
       (fresh) =>
         cache.setQueryData<Bank>(detail, (bank) =>
-          bank ? { ...bank, coverage: fresh.coverage } : bank,
+          bank
+            ? {
+                ...bank,
+                coverage: fresh.coverage,
+                review_submitted: fresh.review_submitted,
+                review_withdrawn_at: fresh.review_withdrawn_at ?? null,
+              }
+            : bank,
         ),
       () => undefined,
     );
   }, [cache, user.id, postingId]);
   const savedGrading = useCallback(
-    (questions: Bank["questions"]) => {
+    (
+      questions: Bank["questions"],
+      meta?: {
+        coverage?: Bank["coverage"];
+        review_submitted?: boolean;
+        review_withdrawn_at?: string | null;
+      },
+    ) => {
       cache.setQueryData<Bank>(
         questionBankKeys.detail(user.id, postingId),
         (bank) => {
@@ -153,14 +202,23 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             questions: next,
             grading_incomplete_count: count,
             grading_ready: count === 0 && next.length > 0,
-            review_submitted: changed ? false : bank.review_submitted,
+            coverage: meta?.coverage ?? bank.coverage,
+            review_submitted:
+              meta?.review_submitted ??
+              (changed ? false : bank.review_submitted),
+            review_withdrawn_at:
+              meta?.review_withdrawn_at !== undefined
+                ? meta.review_withdrawn_at
+                : changed && bank.review_submitted
+                  ? new Date().toISOString()
+                  : bank.review_withdrawn_at,
           };
         },
       );
       void cache.invalidateQueries({
         queryKey: jobPostingKeys.detail(user.id, postingId),
       });
-      refreshCoverage();
+      if (!meta?.coverage) refreshCoverage();
     },
     [cache, user.id, postingId, refreshCoverage],
   );
@@ -192,6 +250,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         ...bank,
         posting_status: posting.status,
         review_submitted: posting.review_submitted,
+        review_withdrawn_at: posting.review_withdrawn_at ?? null,
       }));
       cache.setQueryData(jobPostingKeys.detail(user.id, postingId), posting);
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
@@ -202,16 +261,45 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     onError: onStale,
   });
 
-  const generate = useMutation({
-    mutationFn: () => generateBank(postingId),
+  const saveTarget = useMutation({
+    mutationFn: (targetCount: number | null) =>
+      updatePosting(postingId, { target_question_count: targetCount }),
     retry: false,
-    onSuccess: (questions) => {
-      patch((bank) => ({ ...bank, questions, editable: true }));
+    onSuccess: (updated) => {
+      patch((bank) => ({
+        ...bank,
+        target_question_count: updated.target_question_count ?? null,
+      }));
+      setTargetDraft(null);
+      setTargetError(null);
+      cache.setQueryData(jobPostingKeys.detail(user.id, postingId), updated);
+      void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      gooeyToast.success(th("targetSaved"));
+    },
+    onError: (err) => {
+      gooeyToast.error(errorMessage(err, tCommon("messages.tryAgainLater")));
+    },
+  });
+
+  const generate = useMutation({
+    mutationFn: (count?: number) => generateBank(postingId, count),
+    retry: false,
+    onSuccess: (result) => {
+      patch((bank) => ({
+        ...bank,
+        questions: result.questions,
+        coverage: result.coverage ?? bank.coverage,
+        review_submitted: result.review_submitted ?? bank.review_submitted,
+        review_withdrawn_at:
+          result.review_withdrawn_at !== undefined
+            ? result.review_withdrawn_at
+            : bank.review_withdrawn_at,
+        editable: true,
+      }));
       refreshPosting();
-      refreshCoverage();
       setNotice(null);
       gooeyToast.success(tp("toast.bankGenerated"), {
-        description: t("generate.toast", { count: questions.length }),
+        description: t("generate.toast", { count: result.questions.length }),
       });
     },
     onError: onStale,
@@ -223,11 +311,19 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       patch((bank) => ({
         ...bank,
         questions: [...bank.questions, question],
-        review_submitted: false,
+        coverage: question.coverage ?? bank.coverage,
+        review_submitted: question.review_submitted ?? false,
+        review_withdrawn_at:
+          question.review_withdrawn_at !== undefined
+            ? question.review_withdrawn_at
+            : bank.review_submitted
+              ? new Date().toISOString()
+              : bank.review_withdrawn_at,
       }));
       setAddDirty(false);
+      setShowWriteFirst(false);
       refreshPosting();
-      refreshCoverage();
+      if (!question.coverage) refreshCoverage();
     },
     onError: onStale,
   });
@@ -243,18 +339,25 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     onSuccess: (question) => {
       patch((bank) => ({
         ...bank,
+        coverage: question.coverage ?? bank.coverage,
         review_submitted:
-          bank.questions.find((q) => q.id === question.id)?.content ===
+          question.review_submitted ??
+          (bank.questions.find((q) => q.id === question.id)?.content ===
           question.content
             ? bank.review_submitted
-            : false,
+            : false),
+        review_withdrawn_at:
+          question.review_withdrawn_at !== undefined
+            ? question.review_withdrawn_at
+            : bank.review_withdrawn_at,
         questions: bank.questions.map((q) =>
           q.id === question.id ? question : q,
         ),
       }));
       setEditingId(null);
       setEditDirty(false);
-      refreshCoverage();
+      refreshPosting();
+      if (!question.coverage) refreshCoverage();
     },
     onError: onStale,
   });
@@ -262,26 +365,84 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     mutationFn: (id: string) => deleteQuestion(postingId, id),
     retry: false,
     onSuccess: (_, id) => {
-      const withdrawn =
-        query.data?.review_submitted && query.data.questions.length === 1;
-      // The server withdraws the submission with the last question; an empty bank is generated
-      // again rather than edited.
+      const wasSubmitted = Boolean(query.data?.review_submitted);
+      // Keep editable true on pending/rejected postings even when the last question is deleted.
       patch((bank) => {
         const questions = bank.questions.filter((q) => q.id !== id);
-        return questions.length > 0
-          ? { ...bank, questions, review_submitted: false }
-          : { ...bank, questions, editable: false, review_submitted: false };
+        return {
+          ...bank,
+          questions,
+          review_submitted: false,
+          review_withdrawn_at: wasSubmitted
+            ? new Date().toISOString()
+            : bank.review_withdrawn_at,
+        };
       });
       setDeleting(null);
       refreshPosting();
       refreshCoverage();
       gooeyToast.success(
         t("delete.toast"),
-        withdrawn ? { description: t("delete.withdrawn") } : undefined,
+        wasSubmitted ? { description: t("delete.withdrawn") } : undefined,
       );
     },
     onError: onStale,
   });
+
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [pendingWithdrawAction, setPendingWithdrawAction] = useState<
+    (() => void) | null
+  >(null);
+  const guardInReview = (action: () => void) => {
+    if (
+      query.data?.posting_status === "pending" &&
+      query.data?.review_submitted
+    ) {
+      setPendingWithdrawAction(() => action);
+      return;
+    }
+    action();
+  };
+  const handleBulkDelete = async (ids: string[]) => {
+    if (ids.length === 0) return true;
+    setBulkDeleting(true);
+    const wasSubmitted = Boolean(query.data?.review_submitted);
+    const deletedIds = new Set<string>();
+    let failed = false;
+    try {
+      for (const id of ids) {
+        try {
+          await deleteQuestion(postingId, id);
+          deletedIds.add(id);
+        } catch {
+          failed = true;
+        }
+      }
+      if (deletedIds.size > 0) {
+        patch((bank) => ({
+          ...bank,
+          questions: bank.questions.filter((q) => !deletedIds.has(q.id)),
+          review_submitted: false,
+          review_withdrawn_at: wasSubmitted
+            ? new Date().toISOString()
+            : bank.review_withdrawn_at,
+        }));
+        refreshPosting();
+        refreshCoverage();
+      }
+      if (failed) {
+        gooeyToast.error(t("grading.bulkDeleteFailed"));
+        return false;
+      }
+      gooeyToast.success(
+        t("grading.bulkDeletedToast", { count: deletedIds.size }),
+        wasSubmitted ? { description: t("delete.withdrawn") } : undefined,
+      );
+      return true;
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const denied = [query, generate, add, update, remove, sendForReview].some(
     (state) => isAccessDenied(state.error),
@@ -488,17 +649,392 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             </p>
           )}
 
+          <PostingProgress
+            posting={{
+              status: query.data.posting_status,
+              review_submitted: query.data.review_submitted,
+              core_question_count: query.data.questions.length,
+              target_question_count:
+                query.data.target_question_count ??
+                posting.data?.target_question_count ??
+                null,
+              grading_ready: query.data.grading_ready,
+              interview_slot: posting.data?.interview_slot,
+            }}
+          />
           <PostingTabs
             postingId={postingId}
             active="questions"
             status={query.data.posting_status}
           />
-          <p className="text-sm text-muted-foreground">
-            {preparing(query.data)
-              ? t("evaluation.preparing")
-              : t("evaluation.locked")}
-          </p>
           <MetricCoverage coverage={query.data.coverage} audience="recruiter" />
+
+          {query.data.review_withdrawn_at &&
+            !query.data.review_submitted &&
+            query.data.posting_status === "pending" && (
+              <Notice
+                role="status"
+                tone="info"
+                title={th("withdrawnBannerTitle")}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <p>{th("withdrawnBannerBody")}</p>
+                    {submitBlock && (
+                      <p className="text-xs text-muted-foreground">
+                        {submitBlock}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    size="sm"
+                    className={pillClass}
+                    disabled={submitBlock !== null || sendForReview.isPending}
+                    onClick={() => setReviewOpen(true)}
+                  >
+                    {th("withdrawnSubmitAgain")}
+                  </Button>
+                </div>
+              </Notice>
+            )}
+
+          {(() => {
+            const bank = query.data;
+            const current = bank.questions.length;
+            const maxSize = bank.max_bank_size ?? 100;
+            const target = bank.target_question_count ?? null;
+            const effectiveLimit =
+              target != null ? Math.min(target, maxSize) : maxSize;
+            const effectiveRemaining = Math.max(0, effectiveLimit - current);
+            const displayTarget =
+              target != null ? Math.max(target, current) : null;
+            const targetReached = target != null && current >= target;
+            const poolFull = effectiveRemaining === 0;
+            const neededForTarget =
+              target != null && current < target
+                ? Math.min(target - current, 50, effectiveRemaining)
+                : 0;
+            const moreCount = Math.min(5, effectiveRemaining);
+            const aiCount =
+              neededForTarget > 0
+                ? neededForTarget
+                : current === 0
+                  ? Math.min(bank.generation_size, 50, effectiveRemaining)
+                  : moreCount;
+            const canGenerate =
+              bank.editable && bank.generation_size > 0 && !poolFull;
+            const generateLabel = targetReached
+              ? th("targetReached")
+              : poolFull
+                ? th("limitReached")
+                : current === 0
+                  ? th("generateInitial", { count: aiCount })
+                  : target != null
+                    ? th("generateRemaining", { count: aiCount })
+                    : th("generateMore", { count: aiCount });
+            const pct =
+              displayTarget && displayTarget > 0
+                ? Math.min(100, Math.round((current / displayTarget) * 100))
+                : Math.min(100, Math.round((current / maxSize) * 100));
+            const unsavedReadyIds = bank.questions
+              .filter((q) => !q.grading_incomplete && !q.saved_in_bank)
+              .map((q) => q.id);
+
+            return (
+              <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
+                      {displayTarget != null
+                        ? th("poolProgress", { current, target: displayTarget })
+                        : th("poolProgressNoTarget", {
+                            current,
+                            max: maxSize,
+                          })}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {th("targetHelper", {
+                        coreQuestions: bank.coverage?.question_limit ?? 8,
+                      })}
+                    </p>
+                  </div>
+
+                  {bank.editable && (
+                    <form
+                      className="flex flex-col items-end gap-1"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const trimmed = displayedTarget.trim();
+                        if (!trimmed) {
+                          setTargetError(null);
+                          guardInReview(() => saveTarget.mutate(null));
+                          return;
+                        }
+                        if (!/^\d+$/.test(trimmed)) {
+                          setTargetError(th("targetInvalid"));
+                          return;
+                        }
+                        const parsed = Number(trimmed);
+                        if (
+                          !Number.isInteger(parsed) ||
+                          parsed < 1 ||
+                          parsed > 100
+                        ) {
+                          setTargetError(th("targetInvalid"));
+                          return;
+                        }
+                        if (parsed < current) {
+                          setTargetError(th("targetBelowCurrent", { current }));
+                          return;
+                        }
+                        setTargetError(null);
+                        guardInReview(() => saveTarget.mutate(parsed));
+                      }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor="pool-target-inline"
+                          className="text-xs font-medium text-muted-foreground"
+                        >
+                          {th("targetLabel")}
+                        </label>
+                        <Input
+                          id="pool-target-inline"
+                          inputMode="numeric"
+                          value={displayedTarget}
+                          placeholder="1–100"
+                          aria-invalid={targetError ? true : undefined}
+                          className="h-8 w-20 text-xs tabular-nums"
+                          disabled={saveTarget.isPending}
+                          onChange={(e) => {
+                            setTargetDraft(e.target.value);
+                            if (targetError) setTargetError(null);
+                          }}
+                        />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            saveTarget.isPending ||
+                            displayedTarget.trim() === serverTargetText
+                          }
+                        >
+                          {th("saveTarget")}
+                        </Button>
+                      </div>
+                      {targetError && (
+                        <p role="alert" className="text-xs text-destructive">
+                          {targetError}
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </div>
+
+                <Progress value={pct} aria-label={th("targetLabel")} />
+
+                {bank.editable &&
+                  current === 0 &&
+                  bank.posting_status === "pending" && (
+                    <p className="text-xs text-muted-foreground">
+                      {th("pendingLockNotice")}
+                    </p>
+                  )}
+
+                <TooltipProvider delayDuration={150}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {bank.editable && (
+                      <>
+                        {poolFull && target != null ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex">
+                                <Button
+                                  type="button"
+                                  className={pillClass}
+                                  disabled={poolFull || generate.isPending}
+                                  onClick={() => setImportOpen(true)}
+                                >
+                                  <BookOpen
+                                    className="mr-1.5 size-4"
+                                    aria-hidden
+                                  />
+                                  {th("addFromBank")}
+                                </Button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {th("targetReachedHint", { current, target })}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Button
+                            type="button"
+                            className={pillClass}
+                            disabled={poolFull || generate.isPending}
+                            onClick={() =>
+                              guardInReview(() => setImportOpen(true))
+                            }
+                          >
+                            <BookOpen className="mr-1.5 size-4" aria-hidden />
+                            {th("addFromBank")}
+                          </Button>
+                        )}
+
+                        {bank.generation_size > 0 &&
+                          (poolFull && target != null ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className={pillClass}
+                                    disabled={
+                                      !canGenerate || generate.isPending
+                                    }
+                                    aria-busy={generate.isPending}
+                                    onClick={() => generate.mutate(aiCount)}
+                                  >
+                                    <Sparkles
+                                      className="mr-1.5 size-4"
+                                      aria-hidden
+                                    />
+                                    {generateLabel}
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {th("targetReachedHint", { current, target })}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant={
+                                !poolFull &&
+                                (neededForTarget > 0 || current === 0)
+                                  ? "default"
+                                  : "outline"
+                              }
+                              className={pillClass}
+                              disabled={!canGenerate || generate.isPending}
+                              aria-busy={generate.isPending}
+                              onClick={() =>
+                                guardInReview(() => generate.mutate(aiCount))
+                              }
+                            >
+                              {generate.isPending ? (
+                                <LoaderCircle
+                                  className="mr-1.5 size-4 animate-spin"
+                                  aria-hidden
+                                />
+                              ) : (
+                                <Sparkles
+                                  className="mr-1.5 size-4"
+                                  aria-hidden
+                                />
+                              )}
+                              {generateLabel}
+                            </Button>
+                          ))}
+
+                        {current === 0 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className={pillClass}
+                            disabled={poolFull || generate.isPending}
+                            onClick={() => setShowWriteFirst((v) => !v)}
+                          >
+                            <Plus className="mr-1.5 size-4" aria-hidden />
+                            {th("writeQuestion")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+
+                    {unsavedReadyIds.length > 0 &&
+                      (current > unsavedReadyIds.length ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="ml-auto"
+                              onClick={() =>
+                                setSaveToBankIds(unsavedReadyIds.slice(0, 50))
+                              }
+                            >
+                              <BookmarkPlus
+                                className="mr-1.5 size-4"
+                                aria-hidden
+                              />
+                              {th("saveUnsavedToBank", {
+                                count: Math.min(unsavedReadyIds.length, 50),
+                              })}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {th("saveUnsavedToBankTitle", {
+                              already: current - unsavedReadyIds.length,
+                              total: current,
+                            })}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto"
+                          onClick={() =>
+                            setSaveToBankIds(unsavedReadyIds.slice(0, 50))
+                          }
+                        >
+                          <BookmarkPlus className="mr-1.5 size-4" aria-hidden />
+                          {th("saveUnsavedToBank", {
+                            count: Math.min(unsavedReadyIds.length, 50),
+                          })}
+                        </Button>
+                      ))}
+                    {current > 0 &&
+                      unsavedReadyIds.length === 0 &&
+                      bank.questions.every((q) => q.saved_in_bank) && (
+                        <Badge
+                          variant="outline"
+                          className="ml-auto gap-1.5 border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                        >
+                          <BookmarkCheck className="size-3.5" aria-hidden />
+                          All {current} questions saved in Question Bank
+                        </Badge>
+                      )}
+                  </div>
+                </TooltipProvider>
+
+                {bank.editable && targetReached && target != null && (
+                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    {th("targetReachedHint", { current, target })}
+                  </p>
+                )}
+                {bank.editable && bank.generation_size === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("empty.unavailable")}
+                  </p>
+                )}
+                {generate.isPending && (
+                  <AiLoader stage="generating" size="sm" className="py-1" />
+                )}
+                {formError(generate, t("generate.failed")) && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {formError(generate, t("generate.failed"))}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           {reviewOpen && (
             <ReviewSubmissionDialog
               postingId={postingId}
@@ -530,16 +1066,48 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               </span>
             </div>
             {query.data.questions.length === 0 ? (
-              <EmptyBank
-                bank={query.data}
-                generating={generate.isPending}
-                error={formError(generate, t("generate.failed"))}
-                onGenerate={() => generate.mutate()}
-              />
+              <div className="space-y-4">
+                {showWriteFirst && query.data.editable ? (
+                  <div className="rounded-xl border bg-card p-5">
+                    <QuestionEditor
+                      onDirtyChange={setAddDirty}
+                      id="add-first-question"
+                      label={th("writeQuestion")}
+                      initial=""
+                      maxLength={query.data.max_question_length}
+                      pending={add.isPending}
+                      error={formError(add, t("add.failed"))}
+                      submitLabel={t("edit.save")}
+                      pendingLabel={tCommon("actions.saving")}
+                      onCancel={() => {
+                        setShowWriteFirst(false);
+                        setAddDirty(false);
+                      }}
+                      onSubmit={(content) =>
+                        submit(() => add.mutateAsync(content))
+                      }
+                    />
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    {t("empty.none")}
+                  </p>
+                )}
+              </div>
             ) : (
               <GradingBank
                 bank={query.data}
                 adding={add.isPending}
+                addDisabled={
+                  query.data.target_question_count != null
+                    ? query.data.questions.length >=
+                      Math.min(
+                        query.data.target_question_count,
+                        query.data.max_bank_size ?? 100,
+                      )
+                    : query.data.questions.length >=
+                      (query.data.max_bank_size ?? 100)
+                }
                 addError={
                   add.isError ? errorMessage(add.error, t("add.failed")) : null
                 }
@@ -556,13 +1124,42 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 onSaved={savedGrading}
                 onDirtyChange={setGradingDirty}
                 onPendingChange={setGradingPending}
+                onBulkDelete={handleBulkDelete}
+                bulkDeleting={bulkDeleting}
                 disabled={
                   add.isPending ||
                   update.isPending ||
                   remove.isPending ||
+                  bulkDeleting ||
                   editDirty ||
                   addDirty
                 }
+                renderFooterMeta={(question) => (
+                  <>
+                    {question.saved_in_bank && (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                      >
+                        <BookmarkCheck className="size-3" aria-hidden />
+                        {th("savedInBankBadge")}
+                      </Badge>
+                    )}
+                    {!question.grading_incomplete &&
+                      !question.saved_in_bank && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                          onClick={() => setSaveToBankIds([question.id])}
+                        >
+                          <BookmarkPlus className="mr-1 size-3.5" aria-hidden />
+                          {th("saveToBank")}
+                        </Button>
+                      )}
+                  </>
+                )}
                 renderQuestion={(question, index) => (
                   <div
                     className={cn(
@@ -593,57 +1190,75 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         }
                       />
                     ) : (
-                      <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 sm:grid-cols-[1.75rem_minmax(0,1fr)_auto] sm:gap-x-4">
-                        <span className="pt-px text-right text-sm text-muted-foreground tabular-nums">
-                          {index + 1}.
-                        </span>
-                        <p className="text-[15px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
-                          {question.content}
-                        </p>
-                        {query.data.editable && (
-                          <div className="col-start-2 -ml-2.5 flex gap-0.5 sm:col-start-3 sm:-my-2 sm:ml-0">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-11 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
-                              aria-label={t("list.editLabel", {
-                                number: index + 1,
-                              })}
-                              disabled={
-                                editingId !== null ||
-                                gradingDirty ||
-                                gradingPending
-                              }
-                              onClick={() => {
-                                update.reset();
-                                setEditingId(question.id);
-                              }}
-                            >
-                              <Pencil className="size-4" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-11 rounded-full text-destructive/80 hover:bg-destructive/8 hover:text-destructive"
-                              disabled={
-                                gradingDirty ||
-                                gradingPending ||
-                                editingId !== null ||
-                                addDirty
-                              }
-                              aria-label={t("list.deleteLabel", {
-                                number: index + 1,
-                              })}
-                              onClick={() => {
-                                remove.reset();
-                                setDeleting(question);
-                              }}
-                            >
-                              <Trash2 className="size-4" aria-hidden />
-                            </Button>
+                      <>
+                        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5">
+                          <span className="pt-0.5 text-right text-sm font-medium text-muted-foreground tabular-nums">
+                            {index + 1}.
+                          </span>
+                          <p className="text-[15px] leading-snug font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
+                            {question.content}
+                          </p>
+                          {query.data.editable && (
+                            <div className="-my-1 flex shrink-0 items-center gap-0.5">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
+                                aria-label={t("list.editLabel", {
+                                  number: index + 1,
+                                })}
+                                disabled={
+                                  editingId !== null ||
+                                  gradingDirty ||
+                                  gradingPending
+                                }
+                                onClick={() => {
+                                  update.reset();
+                                  setEditingId(question.id);
+                                }}
+                              >
+                                <Pencil className="size-3.5" aria-hidden />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 rounded-full text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
+                                disabled={
+                                  gradingDirty ||
+                                  gradingPending ||
+                                  editingId !== null ||
+                                  addDirty
+                                }
+                                aria-label={t("list.deleteLabel", {
+                                  number: index + 1,
+                                })}
+                                onClick={() => {
+                                  remove.reset();
+                                  setDeleting(question);
+                                }}
+                              >
+                                <Trash2 className="size-3.5" aria-hidden />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {question.admin_comment?.trim() && (
+                          <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                            <MessageSquareWarning
+                              className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                              aria-hidden
+                            />
+                            <div className="min-w-0">
+                              <span className="font-semibold">
+                                {th("adminCommentLabel")}:{" "}
+                              </span>
+                              <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                {question.admin_comment}
+                              </span>
+                            </div>
                           </div>
                         )}
-                      </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -679,8 +1294,54 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             onCancel={() => setDeleting(null)}
             onConfirm={() => deleting && remove.mutate(deleting.id)}
           />
+
+          <ImportFromBankDialog
+            open={importOpen}
+            userId={user.id}
+            postingId={postingId}
+            postingLevelId={query.data.level_id ?? null}
+            existingQuestions={query.data.questions}
+            missingMetricIds={(query.data.coverage?.missing_metrics ?? []).map(
+              (m) => m.id,
+            )}
+            maxBankSize={
+              query.data.target_question_count != null
+                ? Math.min(
+                    query.data.target_question_count,
+                    query.data.max_bank_size ?? 100,
+                  )
+                : (query.data.max_bank_size ?? 100)
+            }
+            onImported={(res) => {
+              patch((bank) => ({
+                ...bank,
+                questions: res.questions,
+                coverage: res.coverage ?? bank.coverage,
+                review_submitted: res.review_submitted,
+                review_withdrawn_at: res.review_withdrawn_at ?? null,
+              }));
+            }}
+            onClose={() => setImportOpen(false)}
+          />
+
+          <BulkSaveToBankDialog
+            open={saveToBankIds.length > 0}
+            userId={user.id}
+            postingId={postingId}
+            coreQuestionIds={saveToBankIds}
+            onClose={() => setSaveToBankIds([])}
+          />
         </>
       )}
+      <WithdrawReviewDialog
+        open={pendingWithdrawAction !== null}
+        onCancel={() => setPendingWithdrawAction(null)}
+        onConfirm={() => {
+          const action = pendingWithdrawAction;
+          setPendingWithdrawAction(null);
+          action?.();
+        }}
+      />
       <ConfirmDialog
         open={guard.leaving}
         title={t("grading.leaveTitle")}
@@ -717,73 +1378,5 @@ function bankState(bank: Bank, t: BankTranslator) {
 function preparing(bank: Bank) {
   return (
     bank.posting_status === "pending" || bank.posting_status === "rejected"
-  );
-}
-
-function EmptyBank({
-  bank,
-  generating,
-  error,
-  onGenerate,
-}: {
-  bank: Bank;
-  generating: boolean;
-  error: string | null;
-  onGenerate: () => void;
-}) {
-  const t = useTranslations("recruiter.questionBank.empty");
-  if (!preparing(bank))
-    return (
-      <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-        {t("none")}
-      </p>
-    );
-  if (bank.generation_size === 0)
-    return (
-      <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-        {t("unavailable")}
-      </p>
-    );
-  return (
-    <div className="space-y-4 rounded-xl border border-dashed px-6 py-10 text-center">
-      <div className="space-y-1">
-        <h3 className="font-semibold">{t("title")}</h3>
-        <p className="mx-auto max-w-[52ch] text-sm text-muted-foreground">
-          {t("description", { count: bank.generation_size })}
-        </p>
-      </div>
-
-      <Button
-        className={pillClass}
-        disabled={generating}
-        aria-busy={generating}
-        onClick={onGenerate}
-      >
-        {generating ? (
-          <LoaderCircle
-            className="size-4 animate-spin motion-reduce:animate-none"
-            aria-hidden
-          />
-        ) : (
-          <ListPlus className="size-4" aria-hidden />
-        )}
-        {generating ? t("generating") : error ? t("retry") : t("generate")}
-      </Button>
-
-      {generating && (
-        <AiLoader
-          stage="generating"
-          description={t("wait")}
-          size="sm"
-          className="py-1"
-        />
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

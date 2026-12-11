@@ -42,6 +42,8 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 			size = max(in.Size, in.MinPerTopicOrDefault()*len(in.Topics))
 		}
 		in.Topics = domain.BalancedQuotas(in.Topics, size)
+	} else if in.Size > 0 {
+		size = min(in.Size, domain.MaxGeneratePerCall)
 	}
 	var best []domain.GeneratedQuestion
 	bestCovered := -1
@@ -110,9 +112,10 @@ func (s *Service) candidateCoverage(ctx context.Context, in domain.GenerationInp
 	for _, rubric := range in.Rubrics {
 		metricsOf[rubric.ID] = rubric.MetricIDs()
 	}
-	bank := make([]evaluationdomain.CoverageQuestion, 0, len(questions))
+	bank := make([]evaluationdomain.CoverageQuestion, 0, len(in.ExistingCoverage)+len(questions))
+	bank = append(bank, in.ExistingCoverage...)
 	for i, question := range questions {
-		item := evaluationdomain.CoverageQuestion{ID: uuid.UUID{byte(i >> 8), byte(i)}}
+		item := evaluationdomain.CoverageQuestion{ID: uuid.UUID{0xfe, byte(i >> 8), byte(i)}}
 		if question.RubricID != nil {
 			item.Metrics = metricsOf[*question.RubricID]
 		}

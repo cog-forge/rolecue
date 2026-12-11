@@ -77,29 +77,40 @@ export function RubricCriteria({ rubricId }: { rubricId: string }) {
                 ></ErrorState>
               )}
               {!error &&
-                rubric.data?.criteria?.map((criterion, index) => (
-                  <div
-                    key={criterion.id ?? index}
-                    className="grid gap-2 border-l-2 border-rolecue-brand/40 pl-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-medium wrap-anywhere">
-                        {criterion.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {metrics.data?.find(
-                          (metric) => metric.id === criterion.metric_id,
-                        )?.name ?? t("metricUnavailable")}
-                      </p>
-                      <p className="text-sm whitespace-pre-line wrap-anywhere">
+                rubric.data?.criteria?.map((criterion, index) => {
+                  const metricName =
+                    metrics.data?.find(
+                      (metric) => metric.id === criterion.metric_id,
+                    )?.name ?? t("metricUnavailable");
+                  const showMetricTag =
+                    metricName.trim().toLowerCase() !==
+                    criterion.name.trim().toLowerCase();
+                  return (
+                    <div
+                      key={criterion.id ?? index}
+                      className="space-y-2 rounded-lg border border-border/80 bg-card/80 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-foreground wrap-anywhere">
+                            {criterion.name}
+                          </p>
+                          {showMetricTag && (
+                            <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                              {metricName}
+                            </span>
+                          )}
+                        </div>
+                        <span className="shrink-0 rounded-full border border-rolecue-brand/25 bg-rolecue-brand/10 px-2.5 py-0.5 text-xs font-semibold text-rolecue-brand tabular-nums dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
+                          {t("points", { count: criterion.max_points })}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed whitespace-pre-line text-muted-foreground wrap-anywhere">
                         {criterion.scoring_guide}
                       </p>
                     </div>
-                    <span className="h-fit rounded-full bg-rolecue-brand/10 px-2.5 py-1 text-xs font-semibold text-rolecue-brand tabular-nums">
-                      {t("points", { count: criterion.max_points })}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           </div>
         </AccordionPrimitive.Content>

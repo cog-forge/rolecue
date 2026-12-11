@@ -144,7 +144,7 @@ The figure below is the service view of the self-hosted (VPS) setup. It predates
 
 For the container-based stack, install Git, Docker with Docker Compose v2, and Make in a POSIX shell. On Windows, use WSL for the Make and Compose workflow. You also need credentials for the external services you enable; this is not a zero-configuration demo.
 
-For host-side development and checks, use the versions pinned by CI and the package manifests: Go 1.27.4, Bun 1.4.2, Node.js 24.20.0, and Python 3.11 or newer with `venv`.
+For host-side development and checks, use the versions pinned by CI and the package manifests: Go 1.27.5, Bun 1.4.2, Node.js 24.20.0, and Python 3.11 or newer with `venv`.
 
 ### 1. Clone and configure
 

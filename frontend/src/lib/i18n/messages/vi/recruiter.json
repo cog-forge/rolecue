@@ -1,21 +1,28 @@
 {
   "postings": {
     "status": {
-      "preparing": "Đang chuẩn bị",
-      "ready": "Sẵn sàng gửi duyệt",
-      "pending": "Đang chờ duyệt",
-      "approved": "Đã duyệt · Cần nạp lượt phỏng vấn",
+      "draft": "Bản nháp",
+      "preparing": "Bản nháp",
+      "ready": "Bản nháp",
+      "pending": "Chờ duyệt",
+      "approved": "Chờ nạp lượt",
       "approved_unknown": "Đã duyệt",
       "open": "Đang tuyển",
-      "intake_closed": "Đã ngừng nhận đơn",
+      "intake_closed": "Ngừng nhận hồ sơ",
       "closed": "Đã đóng",
-      "rejected": "Bị từ chối"
+      "rejected": "Cần chỉnh sửa"
+    },
+    "withdrawReviewDialog": {
+      "title": "Rút tin khỏi hàng chờ duyệt?",
+      "description": "Tin tuyển dụng này đang chờ quản trị viên xét duyệt. Nếu bạn tiếp tục chỉnh sửa lúc này, tin sẽ bị rút khỏi hàng chờ kiểm duyệt.",
+      "statusNote": "Trạng thái sẽ chuyển từ Chờ duyệt về Bản nháp. Sau khi chỉnh sửa xong, bạn cần gửi duyệt lại để quản trị viên xem xét.",
+      "confirm": "Tiếp tục & rút khỏi hàng chờ",
+      "confirming": "Đang cập nhật…"
     },
     "backToList": "Tin tuyển dụng của tôi",
     "requirementMeta": "{kind} · {priority}",
     "toast": {
       "bankGenerated": "Đã tạo ngân hàng câu hỏi",
-      "bankGeneratedHint": "Hãy xem lại các câu hỏi trước khi gửi duyệt.",
       "inputWarning": "Đã lưu, nhưng hãy kiểm tra các kỹ năng này",
       "inputWarningHint": "{count} yêu cầu có vẻ không phải là kỹ năng thật. Câu hỏi tạo từ chúng có thể kém chất lượng."
     },
@@ -65,6 +72,8 @@
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
       "interviewDuration": "Hãy nhập giới hạn thời gian phỏng vấn là số phút nguyên từ 1 trở lên.",
       "interviewDurationLimit": "Hãy nhập giới hạn thời gian phỏng vấn tối đa {max} phút.",
+      "targetQuestionCount": "Hãy nhập mục tiêu số câu hỏi là số nguyên từ 1 đến {max}.",
+      "targetQuestionCountLimit": "Hãy nhập mục tiêu số câu hỏi tối đa {max}.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
@@ -75,8 +84,8 @@
     },
     "guidance": {
       "action": {
+        "setUpQuestions": "Thiết lập câu hỏi",
         "reviewAndSubmit": "Xem lại & gửi duyệt",
-        "reviewRequirements": "Xem lại yêu cầu",
         "editAndResubmit": "Chỉnh sửa và gửi lại",
         "fundAndPublish": "Nạp lượt & đăng tuyển",
         "reviewApplications": "Xem đơn ứng tuyển"
@@ -96,7 +105,7 @@
       "next": {
         "waitingForReview": "Đang chờ quản trị viên xem xét. Bạn vẫn có thể chỉnh sửa tin tuyển dụng cho đến lúc đó.",
         "bankReady": "Ngân hàng câu hỏi đã sẵn sàng. Hãy xem lại, rồi gửi tin tuyển dụng để được duyệt.",
-        "confirmRequirements": "Hãy xác nhận các yêu cầu bên dưới để tạo ngân hàng câu hỏi. Tin tuyển dụng chỉ được gửi duyệt khi bạn chủ động gửi.",
+        "confirmRequirements": "Lưu các yêu cầu của bạn, sau đó thiết lập câu hỏi phỏng vấn từ Ngân hàng câu hỏi, tự viết hoặc tạo bằng AI. Tin tuyển dụng chỉ được gửi duyệt khi bạn chủ động gửi.",
         "rejected": "Hãy chỉnh sửa theo yêu cầu, rồi gửi lại tin tuyển dụng để được duyệt.",
         "approvedUnfunded": "Tin tuyển dụng đã được duyệt nên không thể chỉnh sửa nữa. Hãy nạp lượt phỏng vấn để mở nhận đơn cho ứng viên.",
         "approved": "Tin tuyển dụng đã được duyệt nên không thể chỉnh sửa nữa."
@@ -132,8 +141,7 @@
         "requirementsReview": "Xem lại những gì RoleCue đã trích xuất",
         "generating": "Đang tạo câu hỏi…",
         "questionCount": "{count} câu hỏi",
-        "notGenerated": "Chưa tạo",
-        "generatedAfterConfirm": "Được tạo sau khi bạn xác nhận",
+        "generatedAfterConfirm": "Thiết lập sau khi lưu",
         "approved": "Đã duyệt",
         "changesRequested": "Cần chỉnh sửa",
         "waitingForAdmin": "Đang chờ quản trị viên",
@@ -166,7 +174,7 @@
       "loadFailed": "Không thể tải đơn ứng tuyển. Hãy mở <inbox>hộp thư duyệt hồ sơ</inbox> để xem.",
       "summary": "<count>{total}</count> đơn ứng tuyển, <count>{waiting}</count> đang chờ xét duyệt",
       "reviewWaiting": "Xét duyệt {waiting} CV đang chờ",
-      "open": "Mở đơn ứng tuyển"
+      "open": "Xem danh sách ứng tuyển"
     },
     "preview": {
       "loading": "Đang tải bản xem trước 3D…",
@@ -183,9 +191,6 @@
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "create": "Tạo tin tuyển dụng",
       "statusLabel": "Trạng thái",
-      "filter": {
-        "needsFunding": "Cần nạp lượt phỏng vấn"
-      },
       "loading": "Đang tải tin tuyển dụng của bạn…",
       "switching": "Đang tải tin tuyển dụng…",
       "denied": {
@@ -200,13 +205,14 @@
       },
       "empty": {
         "all": "Bạn chưa tạo tin tuyển dụng nào.",
-        "preparing": "Không có tin tuyển dụng nào đang chuẩn bị.",
-        "approved": "Không có tin đã duyệt nào đang chờ nạp lượt phỏng vấn.",
-        "pending": "Không có tin tuyển dụng nào đang chờ duyệt.",
-        "open": "Không có tin tuyển dụng nào đang nhận đơn.",
-        "intake_closed": "Không có tin tuyển dụng nào đã ngừng nhận đơn.",
-        "closed": "Không có tin tuyển dụng nào đã đóng.",
-        "rejected": "Không có tin tuyển dụng nào bị từ chối.",
+        "draft": "Không có bản nháp nào.",
+        "preparing": "Không có bản nháp nào.",
+        "approved": "Không có tin nào đang chờ nạp lượt.",
+        "pending": "Không có tin nào đang chờ duyệt.",
+        "open": "Không có tin nào đang tuyển.",
+        "intake_closed": "Không có tin nào đã ngừng nhận hồ sơ.",
+        "closed": "Không có tin nào đã đóng.",
+        "rejected": "Không có tin nào cần chỉnh sửa.",
         "noMatch": "Không có tin tuyển dụng nào khớp với “{query}”.",
         "showAll": "Hiện tất cả tin tuyển dụng",
         "hint": "Tải lên mô tả công việc, RoleCue sẽ gợi ý các yêu cầu để phỏng vấn."
@@ -216,17 +222,16 @@
         "posting": "Tin tuyển dụng",
         "status": "Trạng thái",
         "questions": "Câu hỏi",
+        "updated": "Cập nhật",
         "created": "Ngày tạo",
         "actions": "Thao tác"
       },
       "row": {
         "noDetails": "Chưa có địa điểm hoặc hình thức",
         "summary": "{count} câu hỏi · Tạo ngày {date}",
-        "reason": "Lý do: {reason}",
-        "questions": "Câu hỏi",
-        "questionBankFor": "Ngân hàng câu hỏi của {title}",
         "fund": "Nạp lượt & đăng tuyển",
-        "edit": "Chỉnh sửa",
+        "continue": "Tiếp tục",
+        "fixAndResubmit": "Sửa & gửi lại",
         "view": "Xem",
         "fundFor": "Nạp lượt & đăng tuyển {title}",
         "editFor": "Chỉnh sửa {title}",
@@ -243,19 +248,10 @@
     },
     "new": {
       "title": "Tin tuyển dụng mới",
-      "description": "Tải lên mô tả công việc và xem lại các yêu cầu mà RoleCue gợi ý. Khi bạn xác nhận, ngân hàng câu hỏi sẽ được tạo. Hãy xem lại câu hỏi và tiêu chí đánh giá trước khi gửi duyệt.",
+      "description": "Tải lên mô tả công việc và xem lại các yêu cầu mà RoleCue gợi ý. Tiếp theo, thiết lập câu hỏi phỏng vấn từ Ngân hàng câu hỏi, tự viết hoặc tạo bằng AI trước khi gửi duyệt.",
       "noAccess": "Bạn không có quyền tạo tin tuyển dụng. Đang kiểm tra quyền truy cập tài khoản của bạn…",
       "saveFailed": "{reason} Bản nháp của bạn vẫn còn đây.",
-      "saveFailedReason": "Không thể lưu tin tuyển dụng.",
-      "generateFailedReason": "Không thể tạo câu hỏi.",
-      "generation": {
-        "failedTitle": "Chưa tạo được câu hỏi",
-        "failedBody": "{reason} Tin tuyển dụng đã được lưu nên khi thử lại, hệ thống chỉ tạo lại câu hỏi.",
-        "pendingTitle": "Đang tạo câu hỏi…",
-        "pendingBody": "Tin tuyển dụng đã được lưu. Việc này có thể mất khoảng một phút và tin chưa được gửi duyệt.",
-        "retry": "Thử tạo lại câu hỏi",
-        "open": "Mở tin tuyển dụng đã lưu"
-      }
+      "saveFailedReason": "Không thể lưu tin tuyển dụng."
     },
     "detail": {
       "loading": "Đang tải tin tuyển dụng…",
@@ -278,7 +274,7 @@
       "notFunded": "chưa nạp",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
-        "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>ngân hàng câu hỏi</bank>."
+        "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
       },
       "readOnly": {
         "seniority": "Cấp bậc",
@@ -290,19 +286,12 @@
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
-        "none": "Không có",
         "minutes": "{count} phút",
-        "details": {
-          "title": "Chi tiết",
-          "description": "Những gì ứng viên thấy trên tin tuyển dụng và cách họ được phỏng vấn."
-        },
         "requirements": {
-          "title": "Yêu cầu",
-          "description": "Ứng viên được phỏng vấn dựa trên các yêu cầu này."
+          "title": "Yêu cầu"
         },
         "jobDescription": {
-          "title": "Mô tả công việc",
-          "description": "Nội dung được đọc từ tệp PDF dùng để tạo tin tuyển dụng."
+          "title": "Mô tả công việc"
         }
       }
     },
@@ -363,7 +352,7 @@
       },
       "locked": {
         "notice": "Cấp bậc, yêu cầu và ghi chú tinh chỉnh bị khóa vì ngân hàng câu hỏi của tin này được tạo từ chúng. Hãy xóa các câu hỏi để thay đổi.",
-        "open": "Mở ngân hàng câu hỏi",
+        "open": "Mở danh sách câu hỏi phỏng vấn",
         "seniority": "Cấp bậc",
         "refinementNote": "Ghi chú tinh chỉnh"
       },
@@ -444,8 +433,6 @@
       "jobPosting": "Tin tuyển dụng",
       "status": "Trạng thái",
       "submitted": "Ngày nộp",
-      "appliedFor": "Ứng tuyển vị trí",
-      "interviewSlots": "Lượt phỏng vấn",
       "interviewDeadline": "Hạn phỏng vấn",
       "completeBy": "Hoàn tất phỏng vấn trước",
       "rejectReason": "Lý do từ chối",
@@ -462,7 +449,8 @@
       "searchLabel": "Tìm đơn ứng tuyển",
       "searchInputLabel": "Tìm theo tên hoặc email",
       "searchPlaceholder": "Tìm theo tên hoặc email",
-      "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự."
+      "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự.",
+      "clearSearch": "Xóa tìm kiếm"
     },
     "list": {
       "loading": "Đang tải đơn ứng tuyển…",
@@ -491,11 +479,9 @@
       "reviewAria": "Xét duyệt CV của {name}",
       "openAria": "Mở đơn ứng tuyển của {name}",
       "applied": "Nộp <time>{date}</time>",
-      "appliedToPosting": "{posting} · Nộp <time>{date}</time>",
       "review": "Xét duyệt",
       "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
-      "deadlinePassed": "Đã quá hạn <time>{date}</time>",
-      "reason": "Lý do: {reason}"
+      "deadlinePassed": "Đã quá hạn <time>{date}</time>"
     },
     "detail": {
       "notFoundTitle": "Không tìm thấy đơn ứng tuyển này",
@@ -537,7 +523,6 @@
     "cv": {
       "open": "Mở CV",
       "none": "Chưa có CV nào được lưu.",
-      "previewHint": "Nếu bản xem trước bị trống, hãy mở CV trong tab mới.",
       "frameTitle": "CV của {name}"
     },
     "screening": {
@@ -812,7 +797,7 @@
       "title": "Lượt phỏng vấn",
       "funded": "Lượt đã nạp",
       "approved": "CV đã duyệt",
-      "openForApproval": "Còn có thể duyệt",
+      "openForApproval": "Lượt còn trống",
       "started": "Phỏng vấn đã bắt đầu",
       "approvedUnfunded": "Quản trị viên đã duyệt tin này. Hãy nạp lượt phỏng vấn để mở nhận đơn: ứng viên sẽ không thấy hoặc ứng tuyển tin này cho đến khi bạn nạp.",
       "notFunded": "Chưa nạp lượt phỏng vấn. Chưa thể duyệt CV nào cho đến khi bạn nạp."
@@ -887,7 +872,7 @@
   },
   "evaluation": {
     "title": "Tiêu chí đánh giá",
-    "description": "Quyết định mỗi kỹ năng chiếm bao nhiêu trọng số khi chấm điểm buổi phỏng vấn của ứng viên. Phần này tách biệt với ngân hàng câu hỏi.",
+    "description": "Quyết định mỗi kỹ năng chiếm bao nhiêu trọng số khi chấm điểm buổi phỏng vấn của ứng viên. Phần này tách biệt với danh sách câu hỏi phỏng vấn.",
     "loading": "Đang tải tiêu chí đánh giá…",
     "loadError": {
       "denied": {
@@ -916,7 +901,9 @@
     },
     "weights": {
       "title": "Trọng số",
-      "total": "Tổng"
+      "total": "Tổng",
+      "splitEqually": "Chia đều",
+      "distribution": "Phân bổ trọng số điểm"
     },
     "sumOf": "{sum} trên {total}",
     "drafts": {
@@ -952,30 +939,26 @@
   },
   "questionBank": {
     "backToTop": "Về đầu trang",
-    "title": "Ngân hàng câu hỏi",
-    "loading": "Đang tải ngân hàng câu hỏi…",
+    "title": "Câu hỏi phỏng vấn",
+    "loading": "Đang tải câu hỏi phỏng vấn…",
     "hiddenFromCandidates": "Ứng viên không bao giờ thấy các câu hỏi này.",
-    "changed": "Ngân hàng câu hỏi này đã thay đổi. Chúng tôi đã làm mới dữ liệu cho bạn.",
+    "changed": "Danh sách câu hỏi phỏng vấn đã thay đổi. Chúng tôi đã làm mới dữ liệu cho bạn.",
     "denied": {
-      "title": "Bạn không có quyền truy cập ngân hàng câu hỏi này",
+      "title": "Bạn không có quyền truy cập câu hỏi phỏng vấn này",
       "body": "Đang kiểm tra quyền truy cập tài khoản của bạn… Chỉ nhà tuyển dụng sở hữu tin tuyển dụng này mới quản lý được câu hỏi của tin."
     },
     "error": {
       "notFoundTitle": "Tin tuyển dụng này không tồn tại",
       "notFoundBody": "Tin có thể đã bị xóa hoặc thuộc về nhà tuyển dụng khác.",
-      "failedTitle": "Không thể tải ngân hàng câu hỏi"
+      "failedTitle": "Không thể tải câu hỏi phỏng vấn"
     },
     "state": {
-      "readOnlyApproved": "Tin tuyển dụng này đã được duyệt nên ngân hàng câu hỏi chỉ để xem.",
-      "readOnlyIntakeClosed": "Tin tuyển dụng này đã ngừng nhận đơn nên ngân hàng câu hỏi chỉ để xem.",
-      "readOnlyClosed": "Tin tuyển dụng này đã đóng nên ngân hàng câu hỏi chỉ để xem.",
+      "readOnlyApproved": "Tin tuyển dụng này đã được duyệt nên các câu hỏi phỏng vấn chỉ để xem.",
+      "readOnlyIntakeClosed": "Tin tuyển dụng này đã ngừng nhận đơn nên các câu hỏi phỏng vấn chỉ để xem.",
+      "readOnlyClosed": "Tin tuyển dụng này đã đóng nên các câu hỏi phỏng vấn chỉ để xem.",
       "submitted": "Đã gửi duyệt. Bạn vẫn có thể chỉnh sửa câu hỏi cho đến khi quản trị viên xem xét tin tuyển dụng.",
-      "review": "Kiểm tra barem và đáp án kỳ vọng của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
+      "review": "Kiểm tra hướng dẫn chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
       "needsQuestion": "Tin tuyển dụng cần có ít nhất một câu hỏi trước khi bạn có thể gửi duyệt."
-    },
-    "evaluation": {
-      "preparing": "Dùng tiêu chí đánh giá mặc định hoặc tùy chỉnh trước khi gửi duyệt.",
-      "locked": "Tiêu chí đánh giá bị khóa sau khi tin được duyệt."
     },
     "submit": {
       "submit": "Gửi duyệt",
@@ -1014,16 +997,10 @@
     },
     "empty": {
       "none": "Tin tuyển dụng này không có câu hỏi cốt lõi nào.",
-      "unavailable": "Chưa có câu hỏi nào. Tính năng tạo tự động hiện không khả dụng; vui lòng thử lại sau.",
-      "title": "Chưa có câu hỏi nào",
-      "description": "Tạo {count} câu hỏi từ các yêu cầu bạn đã xác nhận. Bạn có thể chỉnh sửa, thêm và xóa câu hỏi trước khi gửi duyệt.",
-      "generate": "Tạo câu hỏi",
-      "generating": "Đang tạo câu hỏi…",
-      "retry": "Thử tạo lại câu hỏi",
-      "wait": "Việc này có thể mất tối đa một phút. Bạn có thể ở lại trang này."
+      "unavailable": "Chưa có câu hỏi nào. Tính năng tạo tự động hiện không khả dụng; hãy thêm từ Ngân hàng câu hỏi hoặc tự viết."
     },
     "editor": {
-      "hint": "Do người phỏng vấn AI đặt ra. Ứng viên không bao giờ thấy ngân hàng câu hỏi."
+      "hint": "Do người phỏng vấn AI đặt ra. Ứng viên không bao giờ thấy các câu hỏi này."
     },
     "validation": {
       "required": "Hãy viết câu hỏi trước.",
@@ -1031,7 +1008,7 @@
     },
     "delete": {
       "title": "Xóa câu hỏi này?",
-      "description": "“{content}” sẽ bị xóa khỏi ngân hàng câu hỏi. Câu hỏi đã được dùng trong một buổi phỏng vấn thì không thể xóa.",
+      "description": "“{content}” sẽ bị xóa khỏi danh sách câu hỏi phỏng vấn. Câu hỏi đã được dùng trong một buổi phỏng vấn thì không thể xóa.",
       "confirm": "Xóa câu hỏi",
       "pending": "Đang xóa…",
       "toast": "Đã xóa câu hỏi",
@@ -1043,7 +1020,7 @@
       "description": "Kiểm tra tin tuyển dụng và tiêu chí đánh giá trước khi gửi cho quản trị viên. Việc nạp lượt phỏng vấn diễn ra sau khi được duyệt.",
       "posting": "Tin tuyển dụng",
       "seniority": "Cấp bậc",
-      "bank": "Ngân hàng câu hỏi",
+      "bank": "Câu hỏi phỏng vấn",
       "questionCount": "{count} câu hỏi",
       "interviewer": "Người phỏng vấn",
       "voice": "Giọng nói",
@@ -1071,9 +1048,9 @@
       "configured": "Đã đủ cấu hình chấm",
       "review": "Xem lại cấu hình chấm câu {number}",
       "view": "Xem cấu hình chấm câu {number}",
-      "answer": "Đáp án kỳ vọng",
-      "noAnswer": "Chưa có đáp án kỳ vọng.",
-      "noRubric": "Chưa có barem · cần cấu hình",
+      "answer": "Đáp án tham khảo",
+      "noAnswer": "Chưa có đáp án tham khảo.",
+      "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
       "guidance": "Nên viết khoảng {words} từ: ý chính, phương án đúng khác và lỗi hiểu nhầm thường gặp. Tối đa {maxWords} từ và {maxCharacters} ký tự.",
       "counter": "{words}/{maxWords} từ · {characters}/{maxCharacters} ký tự",
       "tooLong": "Rút gọn đáp án để đáp ứng cả hai giới hạn.",
@@ -1090,22 +1067,26 @@
       "reapply": "Giữ bản nháp trên phiên bản này",
       "reloadFailed": "Không tải được câu hỏi hiện tại. Câu hỏi có thể đã bị xóa.",
       "incomplete": "{count} câu hỏi cần bổ sung cấu hình chấm",
-      "ready": "Đã đủ cấu hình chấm điểm",
-      "readinessHint": "Mỗi câu hỏi cần barem đang hoạt động và đáp án kỳ vọng hợp lệ trước khi gửi duyệt. Trọng số đánh giá được thiết lập riêng.",
       "questionIssue": "Câu {number}",
       "bulkTitle": "Áp barem cho các câu đã chọn",
-      "selected": "Đã chọn {count} · tối đa {max}",
+      "selected": "Đã chọn {count} câu",
+      "deleteSelected": "Xóa đã chọn",
+      "bulkDeleteTitle": "Xóa {count} câu hỏi đã chọn?",
+      "bulkDeleteDescription": "Thao tác này sẽ xóa vĩnh viễn các câu hỏi đã chọn khỏi tin tuyển dụng này. Các bản sao đã lưu trong Ngân hàng câu hỏi sẽ không bị ảnh hưởng.",
+      "bulkDeleteConfirm": "Xóa {count} câu hỏi",
+      "bulkDeleting": "Đang xóa…",
+      "bulkDeletedToast": "Đã xóa {count} câu hỏi.",
+      "bulkDeleteFailed": "Không thể xóa hết các câu hỏi đã chọn. Vui lòng thử lại.",
       "apply": "Áp dụng barem",
       "saveFirst": "Lưu hoặc bỏ các chỉnh sửa hiện tại trước khi tiếp tục.",
       "bulkHint": "Áp dụng sẽ lưu ngay. Chỉ xóa đáp án ở các câu có barem thay đổi; sau đó cần xem lại và lưu từng đáp án.",
       "loadingRubrics": "Đang tải các barem có thể dùng…",
       "rubricsFailed": "Không tải được các barem có thể dùng.",
       "bulkFailed": "Chưa có câu hỏi nào được thay đổi. Hãy thử lại.",
-      "bulkRetryHint": "Tải lại ngân hàng câu hỏi trước khi thử lại nếu tab khác đã chỉnh sửa.",
+      "bulkRetryHint": "Tải lại danh sách câu hỏi phỏng vấn trước khi thử lại nếu tab khác đã chỉnh sửa.",
       "bulkSaved": "Đã áp barem. Hãy xem lại những đáp án kỳ vọng vừa bị xóa.",
       "unavailableRubric": "Barem không còn khả dụng",
       "groupCount": "{count} câu trong nhóm",
-      "selectGroup": "Chọn nhóm này",
       "selectQuestion": "Chọn câu {number}",
       "leaveTitle": "Rời trang khi chưa lưu?",
       "leaveHint": "Các chỉnh sửa câu hỏi và cấu hình chấm chưa lưu sẽ bị mất.",
@@ -1118,15 +1099,9 @@
         "missing_expected_answer": "Viết đáp án kỳ vọng",
         "expected_answer_invalid": "Đáp án vượt giới hạn"
       },
-      "incompleteHint": "Bổ sung các mục còn thiếu bên dưới. Mỗi câu cần barem đang hoạt động và đáp án kỳ vọng trước khi gửi duyệt.",
-      "readyHint": "Mỗi câu đã có barem và đáp án kỳ vọng. Hãy kiểm tra nội dung trước khi gửi tin tuyển dụng đi duyệt.",
-      "reviewSteps": "Các bước rà soát câu hỏi",
       "rubricStep": "Kiểm tra barem chấm",
-      "answerStep": "Xem lại đáp án kỳ vọng",
-      "submitStep": "Gửi duyệt",
       "bankHint": "Mỗi nhóm dùng chung tiêu chí chấm. Xem lại đáp án từng câu, hoặc chọn các câu cần đổi barem cùng lúc.",
       "selectionActions": "Thao tác với các câu đã chọn",
-      "selectionHint": "Đổi barem chấm cho các câu này cùng lúc.",
       "clearSelection": "Bỏ chọn",
       "changeSelectedRubric": "Đổi barem",
       "groupHint": "Các câu trong nhóm dùng chung tiêu chí chấm. Mỗi câu có đáp án kỳ vọng riêng.",
@@ -1140,7 +1115,242 @@
       "discardDraft": "Bỏ chỉnh sửa chưa lưu",
       "changeRubric": "Đổi barem",
       "rubricHint": "Tiêu chí áp dụng cho mọi câu dùng barem này. Bạn có thể đổi barem của riêng câu hỏi mà không sửa bộ tiêu chí dùng chung.",
-      "viewInGroup": "Xem trong nhóm barem"
+      "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm"
+    },
+    "hybrid": {
+      "poolProgress": "{current} / {target} câu hỏi phỏng vấn sẵn sàng",
+      "poolProgressNoTarget": "{current} câu hỏi phỏng vấn sẵn sàng (tối đa {max})",
+      "targetLabel": "Tổng số câu hỏi phỏng vấn",
+      "targetHelper": "Mỗi ứng viên sẽ được hỏi toàn bộ các Câu hỏi chính đã cấu hình trong buổi phỏng vấn.",
+      "targetSaved": "Đã cập nhật tổng số câu hỏi phỏng vấn.",
+      "targetInvalid": "Hãy nhập số nguyên từ 1 đến 100.",
+      "targetBelowCurrent": "Số câu hỏi không thể nhỏ hơn {current} câu hiện có. Hãy xóa bớt câu hỏi trước.",
+      "saveTarget": "Lưu số câu",
+      "addFromBank": "Thêm từ Ngân hàng câu hỏi",
+      "generateInitial": "Tạo {count} câu bằng AI",
+      "generateRemaining": "Tạo {count} câu còn thiếu bằng AI",
+      "generateMore": "Tạo thêm {count} câu bằng AI",
+      "targetReached": "Đã đủ số câu hỏi",
+      "limitReached": "Đã đạt giới hạn câu hỏi",
+      "targetReachedHint": "Đã đủ {current}/{target} câu hỏi phỏng vấn. Hãy tăng Tổng số câu hỏi phỏng vấn ở trên nếu muốn thêm hoặc tạo thêm.",
+      "writeQuestion": "Viết câu hỏi",
+      "saveToBank": "Lưu vào Ngân hàng câu hỏi",
+      "saveUnsavedToBank": "Lưu {count} câu mới vào Ngân hàng",
+      "saveUnsavedToBankTitle": "{already}/{total} câu đã có sẵn trong Ngân hàng câu hỏi",
+      "savedInBankBadge": "Đã lưu trong Ngân hàng",
+      "adminCommentLabel": "Nhận xét từ quản trị viên",
+      "pendingLockNotice": "Thêm hoặc nhập câu hỏi đầu tiên sẽ khóa yêu cầu JD và cấp bậc của tin tuyển dụng này.",
+      "withdrawnBannerTitle": "Đã rút khỏi hàng chờ duyệt sau khi chỉnh sửa",
+      "withdrawnBannerBody": "Tin tuyển dụng đã rời hàng chờ duyệt của quản trị viên sau khi thay đổi câu hỏi hoặc trọng số. Hãy rà soát và gửi duyệt lại khi sẵn sàng.",
+      "withdrawnSubmitAgain": "Gửi duyệt lại",
+      "rejectedClearModalTitle": "Lưu câu hỏi trước khi xóa bộ câu hỏi của tin?",
+      "rejectedClearModalBody": "Thay đổi JD, cấp bậc, yêu cầu hoặc ghi chú tinh chỉnh trên tin bị từ chối sẽ xóa {count} câu hỏi phỏng vấn hiện tại. Bạn có thể lưu chúng vào Ngân hàng câu hỏi trước.",
+      "rejectedSaveFirst": "Lưu câu hỏi vào Ngân hàng trước",
+      "rejectedContinueClear": "Tiếp tục & xóa câu hỏi",
+      "inconsistentModalTitle": "Các câu hỏi hiện có có thể không còn nhất quán",
+      "inconsistentModalBody": "Tin tuyển dụng này đã có {count} câu hỏi phỏng vấn. Thay đổi tiêu đề, yêu cầu hoặc cấu hình phỏng vấn có thể khiến một số câu hỏi đã tạo không còn khớp với tin tuyển dụng.",
+      "inconsistentSaveStay": "Lưu & ở lại trang này",
+      "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
+      "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi"
+    }
+  },
+  "reusableBank": {
+    "title": "Ngân hàng câu hỏi",
+    "description": "Thư viện riêng các câu hỏi phỏng vấn tái sử dụng của bạn. Khi nhập vào tin tuyển dụng, hệ thống tạo một bản sao độc lập.",
+    "addQuestion": "Thêm câu hỏi",
+    "capacityLabel": "{active} / {max} câu hỏi đang hoạt động",
+    "capacityHint": "Lưu trữ câu hỏi chưa dùng để giải phóng dung lượng mà không ảnh hưởng các tin tuyển dụng hiện có.",
+    "capacityAria": "Dung lượng Ngân hàng câu hỏi đang hoạt động",
+    "sortLabel": "Sắp xếp câu hỏi",
+    "referenceAnswerPrefix": "Đáp án tham khảo",
+    "usedCount": "{count, plural, =0 {Chưa nhập vào tin nào} other {Đã nhập vào # tin tuyển dụng}}",
+    "pagination": "Hiển thị {from}–{to} trên {total}",
+    "pageOf": "Trang {page} / {pages}",
+    "previous": "Trước",
+    "next": "Sau",
+    "tabs": {
+      "active": "Đang hoạt động",
+      "needsAttention": "Cần hoàn thiện",
+      "archived": "Đã lưu trữ"
+    },
+    "sort": {
+      "updated_desc": "Cập nhật gần đây",
+      "created_desc": "Mới nhất",
+      "most_used": "Dùng nhiều nhất"
+    },
+    "filters": {
+      "allTopics": "Tất cả chủ đề",
+      "searchPlaceholder": "Tìm theo nội dung câu hỏi…",
+      "seniority": "Cấp bậc",
+      "allSeniority": "Mọi cấp bậc",
+      "difficulty": "Độ khó",
+      "allDifficulty": "Mọi độ khó",
+      "evaluationArea": "Mảng đánh giá",
+      "allEvaluationAreas": "Mọi mảng đánh giá",
+      "scoringGuide": "Hướng dẫn chấm điểm",
+      "allScoringGuides": "Mọi hướng dẫn chấm điểm",
+      "clear": "Xóa bộ lọc",
+      "showAllTags": "Hiện tất cả {count} thẻ",
+      "showLessTags": "Thu gọn thẻ"
+    },
+    "badges": {
+      "ready": "Sẵn sàng nhập",
+      "updateScoringGuide": "Cập nhật hướng dẫn chấm",
+      "addReferenceAnswer": "Thêm đáp án tham khảo"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "archive": "Lưu trữ",
+      "restore": "Khôi phục",
+      "delete": "Xóa vĩnh viễn"
+    },
+    "toast": {
+      "archived": "Đã lưu trữ câu hỏi.",
+      "restored": "Đã khôi phục câu hỏi.",
+      "deleted": "Đã xóa vĩnh viễn câu hỏi.",
+      "actionFailed": "Không thể cập nhật câu hỏi này."
+    },
+    "empty": {
+      "title": "Ngân hàng câu hỏi của bạn đang trống",
+      "description": "Tạo câu hỏi mẫu tại đây hoặc lưu các câu hỏi hay từ bất kỳ tin tuyển dụng nào.",
+      "needsAttentionTitle": "Mọi câu hỏi đang hoạt động đều sẵn sàng",
+      "needsAttentionDescription": "Tất cả câu hỏi đang hoạt động trong Ngân hàng đều đã có hướng dẫn chấm điểm và đáp án tham khảo hợp lệ.",
+      "archivedTitle": "Không có câu hỏi đã lưu trữ",
+      "archivedDescription": "Các câu hỏi bạn lưu trữ sẽ hiện ở đây và có thể khôi phục hoặc xóa vĩnh viễn bất cứ lúc nào.",
+      "filteredTitle": "Không có câu hỏi phù hợp",
+      "filteredDescription": "Hãy thay đổi hoặc xóa bộ lọc để xem các câu hỏi khác."
+    },
+    "error": {
+      "title": "Không thể tải Ngân hàng câu hỏi"
+    },
+    "deleteDialog": {
+      "title": "Xóa vĩnh viễn câu hỏi đã lưu trữ?",
+      "description": "Thao tác này xóa vĩnh viễn mẫu câu hỏi khỏi Ngân hàng của bạn. Các tin tuyển dụng và buổi phỏng vấn cũ không bị ảnh hưởng.",
+      "confirm": "Xóa vĩnh viễn"
+    },
+    "editor": {
+      "createTitle": "Thêm vào Ngân hàng câu hỏi",
+      "editTitle": "Sửa mẫu Ngân hàng câu hỏi",
+      "description": "Sửa mẫu câu hỏi không làm thay đổi các câu đã nhập vào tin tuyển dụng.",
+      "contentLabel": "Câu hỏi",
+      "contentPlaceholder": "Viết một câu hỏi phỏng vấn kỹ thuật rõ ràng…",
+      "seniorityLabel": "Cấp bậc",
+      "seniorityAny": "Chọn cấp bậc",
+      "difficultyLabel": "Độ khó",
+      "notSet": "Chưa chọn",
+      "difficulty": {
+        "easy": "Dễ",
+        "medium": "Trung bình",
+        "hard": "Khó"
+      },
+      "scoringGuideLabel": "Hướng dẫn chấm điểm",
+      "scoringGuidePlaceholder": "Chọn hướng dẫn chấm điểm",
+      "scoringGuideHint": "Cần có trước khi nhập vào tin tuyển dụng.",
+      "archivedScoringGuideNotice": "Hướng dẫn chấm điểm trước đây đã bị lưu trữ hoặc xóa. Hãy chọn một hướng dẫn đang hoạt động hoặc để trống.",
+      "referenceAnswerLabel": "Đáp án tham khảo",
+      "referenceAnswerPlaceholder": "Ý chính, phương án thay thế hợp lệ và lỗi thường gặp…",
+      "wordCounter": "{words}/{maxWords} từ · {chars}/{maxChars} ký tự",
+      "tagsLabel": "Kỹ năng & thẻ",
+      "tagsPlaceholder": "Nhập thẻ rồi nhấn Enter (vd: go, sql)",
+      "addTag": "Thêm",
+      "removeTag": "Xóa thẻ {tag}",
+      "suggestedTags": "Gợi ý:",
+      "cancel": "Hủy",
+      "createAction": "Lưu vào Ngân hàng câu hỏi",
+      "saveChanges": "Lưu thay đổi",
+      "createdToast": "Đã thêm câu hỏi vào Ngân hàng câu hỏi.",
+      "updatedToast": "Đã cập nhật mẫu trong Ngân hàng câu hỏi.",
+      "saveError": "Không thể lưu câu hỏi này.",
+      "validation": {
+        "contentRequired": "Vui lòng nhập nội dung câu hỏi.",
+        "contentMax": "Câu hỏi tối đa {max} ký tự.",
+        "tagLength": "Mỗi thẻ cần từ 1 đến {max} ký tự.",
+        "tagsMax": "Tối đa {max} thẻ.",
+        "answerMaxChars": "Đáp án tham khảo tối đa {max} ký tự.",
+        "answerMaxWords": "Đáp án tham khảo tối đa {max} từ."
+      }
+    },
+    "conflict": {
+      "exactTitle": "Phát hiện câu hỏi trùng khớp",
+      "similarTitle": "Phát hiện câu hỏi tương tự (giống {percent}%)",
+      "exactDescription": "Một câu hỏi giống hệt đang hoạt động trong Ngân hàng của bạn. Hãy thay thế mẫu cũ hoặc hủy.",
+      "similarDescription": "So sánh bản nháp của bạn với câu hỏi có sẵn trong Ngân hàng rồi chọn cách xử lý.",
+      "existingLabel": "Có sẵn trong Ngân hàng",
+      "newLabel": "Bản nháp mới",
+      "referenceAnswer": "Đáp án tham khảo",
+      "cancel": "Hủy",
+      "replaceExisting": "Thay thế bản cũ",
+      "saveAnyway": "Vẫn lưu mới"
+    },
+    "bulkSave": {
+      "loadingPreview": "Đang kiểm tra trùng lặp trong Ngân hàng câu hỏi…",
+      "previewError": "Không thể xem trước các câu hỏi đã chọn.",
+      "confirmError": "Không thể lưu các câu hỏi đã chọn.",
+      "groupNew": "{count} mới",
+      "noTopic": "Chưa phân loại",
+      "statusSemantic": "Trùng ngữ nghĩa ({percent}%)",
+      "aiMatchReason": "Lý do AI phát hiện trùng",
+      "actionMergeTags": "Gộp thẻ & chủ đề",
+      "capacityStatus": "Dung lượng Ngân hàng: {active} / {max}",
+      "difficulty": {
+        "easy": "Dễ",
+        "medium": "Trung bình",
+        "hard": "Khó"
+      },
+      "statusNew": "Mới",
+      "statusExact": "Trùng hệt",
+      "statusSimilar": "Tương tự ({percent}%)",
+      "actionSaveNew": "Lưu mới",
+      "actionReplaceOld": "Thay thế bản cũ",
+      "actionSkip": "Bỏ qua",
+      "existingInBank": "Đã có trong Ngân hàng",
+      "duplicateInBatch": "Trùng với một câu hỏi trước đó trong đợt lưu này.",
+      "duplicateTargetHint": "Một mục khác trong đợt lưu này đã chọn thay thế mẫu Ngân hàng này.",
+      "outcomeSummaryWarning": "Đã lưu {saved}, thay thế {replaced}, bỏ qua {skipped}, lỗi {failed}. Hãy xem chi tiết bên dưới.",
+      "outcome": {
+        "saved": "Đã lưu",
+        "replaced": "Đã thay thế",
+        "merged": "Đã gộp thẻ & chủ đề",
+        "skipped_duplicate": "Đã bỏ qua (trùng lặp)",
+        "skipped_capacity_limit": "Đã bỏ qua (đạt giới hạn 1.000 câu)",
+        "failed_stale": "Thất bại (mẫu đã thay đổi ở nơi khác)",
+        "failed_duplicate_conflict": "Thất bại (xung đột trùng lặp)",
+        "failed_invalid_rubric": "Thất bại (thiếu hướng dẫn chấm hoặc đáp án tham khảo)"
+      },
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "saving": "Đang lưu…",
+      "confirmAction": "Xác nhận lưu",
+      "savedToast": "Đã lưu {saved}, thay thế {replaced}, bỏ qua {skipped}."
+    },
+    "importModal": {
+      "title": "Thêm từ Ngân hàng câu hỏi",
+      "description": "Chỉ hiển thị các câu đang hoạt động đã có hướng dẫn chấm điểm và đáp án tham khảo. Bạn có thể thêm tối đa {remaining} câu nữa vào tin này.",
+      "searchPlaceholder": "Tìm trong Ngân hàng câu hỏi…",
+      "seniorityFilter": "Cấp bậc",
+      "allSeniority": "Mọi cấp bậc",
+      "difficultyFilter": "Độ khó",
+      "allDifficulty": "Mọi độ khó",
+      "missingCoverageHint": "Còn {count} mảng đánh giá chưa được phủ.",
+      "filterMissingAreas": "Lọc Ngân hàng theo mảng còn thiếu",
+      "loading": "Đang tải các câu hỏi sẵn sàng…",
+      "loadError": "Không thể tải Ngân hàng câu hỏi.",
+      "retry": "Thử lại",
+      "empty": "Không có câu hỏi sẵn sàng nào khớp bộ lọc.",
+      "pagination": "Hiển thị {from}–{to} trên {total}",
+      "pageOf": "Trang {page} / {pages}",
+      "previous": "Trước",
+      "next": "Tiếp",
+      "alreadyInPosting": "Đã có trong tin này",
+      "selectAllPage": "Chọn tất cả trang này",
+      "deselectPage": "Bỏ chọn trang này",
+      "selectedCount": "Đã chọn {selected} / {max}",
+      "cancel": "Hủy",
+      "importing": "Đang nhập…",
+      "importAction": "Nhập {count} câu hỏi",
+      "importedToast": "Đã nhập {count} câu hỏi vào tin tuyển dụng.",
+      "importedWithSkippedToast": "Đã nhập {count} câu hỏi (bỏ qua {skipped} câu).",
+      "importError": "Không thể nhập câu hỏi."
     }
   }
 }

@@ -94,7 +94,7 @@ describe("grading review", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Review grading for question 1" }),
     );
-    fireEvent.change(screen.getByLabelText("Expected answer"), {
+    fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "Draft key points." },
     });
     expect(
@@ -128,7 +128,7 @@ describe("grading review", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Review grading for question 1" }),
     );
-    fireEvent.change(screen.getByLabelText("Expected answer"), {
+    fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "Key points" },
     });
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
@@ -179,7 +179,7 @@ describe("grading review", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Review grading for question 1" }),
     );
-    fireEvent.change(screen.getByLabelText("Expected answer"), {
+    fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "My draft" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: /I reviewed/ }));
@@ -188,7 +188,7 @@ describe("grading review", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await screen.findByText("This question changed in another tab.");
-    expect(screen.getByLabelText("Expected answer")).toHaveValue("My draft");
+    expect(screen.getByLabelText("Reference answer")).toHaveValue("My draft");
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
     fireEvent.click(
       screen.getByRole("button", { name: "Reload current question" }),
@@ -199,7 +199,7 @@ describe("grading review", () => {
         name: "Keep my draft against this version",
       }),
     );
-    expect(screen.getByLabelText("Expected answer")).toHaveValue("My draft");
+    expect(screen.getByLabelText("Reference answer")).toHaveValue("My draft");
     api.patch.mockResolvedValue(
       envelope({
         ...question,

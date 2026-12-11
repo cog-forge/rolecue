@@ -19,7 +19,37 @@ describe("board filters", () => {
         type: "Full-time ",
         page: "3",
       }),
-    ).toEqual({ search: "Go", location: "Hanoi", type: "Full-time", page: 3 });
+    ).toEqual({
+      ...defaultBoardFilters,
+      search: "Go",
+      location: "Hanoi",
+      type: "Full-time",
+      page: 3,
+    });
+  });
+
+  it("reads the level, salary, date and sort filters and drops unknown ones", () => {
+    expect(
+      parseBoardFilters({
+        level: "Senior",
+        minSalary: "1000",
+        posted: "7d",
+        sort: "salary_desc",
+      }),
+    ).toMatchObject({
+      level: "senior",
+      minSalary: "1000",
+      posted: "7d",
+      sort: "salary_desc",
+    });
+    expect(
+      parseBoardFilters({
+        level: "boss",
+        minSalary: "-5",
+        posted: "1y",
+        sort: "oldest",
+      }),
+    ).toEqual(defaultBoardFilters);
   });
 
   it.each([
@@ -49,6 +79,7 @@ describe("board filters", () => {
 
   it("builds a short URL query that round-trips", () => {
     const filters = {
+      ...defaultBoardFilters,
       search: "Go dev",
       location: "Hà Nội",
       type: "Full-time",

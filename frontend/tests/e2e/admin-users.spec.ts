@@ -94,7 +94,7 @@ async function mockAccounts(
       const filter = url.searchParams.get("filter");
       if (filter && filter !== "all" && filter !== "locked")
         filtered = filtered.filter((user) => user.role === filter);
-      if (filter === "locked")
+      if (filter === "locked" || url.searchParams.get("status") === "locked")
         filtered = filtered.filter((user) => user.banned);
       const offset = Number(url.searchParams.get("offset"));
       return route.fulfill({
@@ -203,8 +203,9 @@ test("admin searches, filters, confirms a preset lock and unlocks an account", a
   expect(api.mutations).toEqual([
     { userId: candidateId, banReason: "Repeated abuse", banExpiresIn: 86400 },
   ]);
+  await page.getByRole("combobox", { name: "Account status filter" }).click();
   await page
-    .getByRole("radio", { name: "Locked accounts", exact: true })
+    .getByRole("option", { name: "Locked accounts", exact: true })
     .click();
   await expect(table.getByText("Repeated abuse")).toBeVisible();
   await page

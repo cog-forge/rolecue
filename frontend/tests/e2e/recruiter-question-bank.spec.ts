@@ -54,8 +54,7 @@ async function mockBank(
     grading_ready: true,
     grading_incomplete_count: 0,
     posting_status: editable ? "pending" : "open",
-    // Like the server: an empty bank is generated, not edited.
-    editable: editable && questions.length > 0,
+    editable,
     max_question_length: 1000,
     generation_size: 2,
     review_submitted: submitted,
@@ -216,7 +215,7 @@ test("recruiter reviews generated questions, edits and explicitly submits", asyn
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Question bank" }),
+    page.getByRole("heading", { level: 1, name: "Interview Questions" }),
   ).toBeVisible();
   await expect(
     page.getByText("Explain Go channels.", { exact: true }),
@@ -237,7 +236,9 @@ test("recruiter reviews generated questions, edits and explicitly submits", asyn
   await form.getByLabel("Add a question").fill("What is a goroutine leak?");
   await expect(submit).toBeDisabled();
   await form.getByRole("button", { name: "Add question" }).click();
-  await page.getByRole("button", { name: "View in rubric group" }).click();
+  await page
+    .getByRole("button", { name: "View in scoring guide group" })
+    .click();
   await expect(
     page
       .getByRole("region", { name: "Questions" })
@@ -290,7 +291,7 @@ test("a posting that left review shows a read-only bank", async ({ page }) => {
   await mockBank(page, { editable: false });
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
   await expect(
-    page.getByText(/so the question bank is read-only/),
+    page.getByText(/so its interview questions are read-only/),
   ).toBeVisible();
   await expect(page.getByRole("form", { name: "Add a question" })).toHaveCount(
     0,
@@ -306,15 +307,14 @@ test("empty bank blocks submission and generation can be retried on mobile", asy
   await expect(
     page.getByRole("button", { name: "Submit for approval" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Generate questions" }).click();
+  await page.getByRole("button", { name: "Generate 2 with AI" }).click();
   await expect(
     page
       .getByRole("alert")
       .filter({ hasText: "We couldn't generate questions. Try again." }),
   ).toContainText("We couldn't generate questions. Try again.");
-  await page
-    .getByRole("button", { name: "Retry generating questions" })
-    .click();
+  // The same button tries again.
+  await page.getByRole("button", { name: "Generate 2 with AI" }).click();
   await expect(
     page.getByText("Explain Go channels.", { exact: true }),
   ).toBeVisible();

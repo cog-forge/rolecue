@@ -22,9 +22,14 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
   AND ($1::timestamptz IS NULL OR jp.published_at >= $1::timestamptz)
   AND ($2::timestamptz IS NULL OR jp.published_at < $2::timestamptz)
-  AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
+  AND ($3::text IS NULL
+       OR jp.title ILIKE '%' || $3::text || '%'
+       OR COALESCE(u.company_name, '') ILIKE '%' || $3::text || '%'
+       OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || $3::text || '%'))
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
   AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
+  AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
+  AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
 `
 
 type CountOpenPostingsParams struct {
@@ -33,6 +38,8 @@ type CountOpenPostingsParams struct {
 	Search         *string
 	Location       *string
 	EmploymentType *string
+	SeniorityLevel *string
+	MinSalary      *int32
 }
 
 // Joins the same tables as the list, so a posting the list cannot show is not counted either.
@@ -43,6 +50,8 @@ func (q *Queries) CountOpenPostings(ctx context.Context, arg CountOpenPostingsPa
 		arg.Search,
 		arg.Location,
 		arg.EmploymentType,
+		arg.SeniorityLevel,
+		arg.MinSalary,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -130,11 +139,18 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
   AND ($1::timestamptz IS NULL OR jp.published_at >= $1::timestamptz)
   AND ($2::timestamptz IS NULL OR jp.published_at < $2::timestamptz)
-  AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
+  AND ($3::text IS NULL
+       OR jp.title ILIKE '%' || $3::text || '%'
+       OR COALESCE(u.company_name, '') ILIKE '%' || $3::text || '%'
+       OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || $3::text || '%'))
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
   AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
-ORDER BY jp.published_at DESC NULLS LAST, jp.created_at DESC, jp.id DESC
-LIMIT $7 OFFSET $6
+  AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
+  AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
+ORDER BY
+  CASE WHEN $8::text = 'salary_desc' THEN COALESCE(jp.salary_max, jp.salary_min) END DESC NULLS LAST,
+  jp.published_at DESC NULLS LAST, jp.created_at DESC, jp.id DESC
+LIMIT $10 OFFSET $9
 `
 
 type ListOpenPostingsParams struct {
@@ -143,6 +159,9 @@ type ListOpenPostingsParams struct {
 	Search         *string
 	Location       *string
 	EmploymentType *string
+	SeniorityLevel *string
+	MinSalary      *int32
+	Sort           string
 	PageOffset     int32
 	PageLimit      int32
 }
@@ -182,6 +201,9 @@ func (q *Queries) ListOpenPostings(ctx context.Context, arg ListOpenPostingsPara
 		arg.Search,
 		arg.Location,
 		arg.EmploymentType,
+		arg.SeniorityLevel,
+		arg.MinSalary,
+		arg.Sort,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

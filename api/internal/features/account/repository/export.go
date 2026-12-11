@@ -232,3 +232,46 @@ func (r *Repository) ExportPostings(ctx context.Context, id uuid.UUID) ([]domain
 	}
 	return out, nil
 }
+
+// ExportRecruiterQuestionBank lists a Recruiter's private reusable Question Bank items, oldest first.
+func (r *Repository) ExportRecruiterQuestionBank(ctx context.Context, id uuid.UUID) ([]domain.ExportRecruiterQuestion, error) {
+	rows, err := r.queries.ExportReusableQuestions(ctx, id)
+	if err != nil {
+		return nil, readFailed(err)
+	}
+	var out []domain.ExportRecruiterQuestion
+	for _, row := range rows {
+		tags := row.Tags
+		if tags == nil {
+			tags = []string{}
+		}
+		out = append(out, domain.ExportRecruiterQuestion{
+			ID: row.ID, SourceType: row.SourceType, Content: row.Content, Tags: tags,
+			LevelID: row.LevelID, Difficulty: row.Difficulty, RubricID: row.RubricID,
+			ExpectedAnswer: row.ExpectedAnswer, IsActive: row.IsActive, ImportCount: row.ImportCount,
+			LastImportedAt: timePtr(row.LastImportedAt), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+		})
+	}
+	return out, nil
+}
+
+// ExportCandidateQuestionBank lists a Candidate's private practice questions without rubric_id or expected_answer.
+func (r *Repository) ExportCandidateQuestionBank(ctx context.Context, id uuid.UUID) ([]domain.ExportCandidateQuestion, error) {
+	rows, err := r.queries.ExportReusableQuestions(ctx, id)
+	if err != nil {
+		return nil, readFailed(err)
+	}
+	var out []domain.ExportCandidateQuestion
+	for _, row := range rows {
+		tags := row.Tags
+		if tags == nil {
+			tags = []string{}
+		}
+		out = append(out, domain.ExportCandidateQuestion{
+			ID: row.ID, SourceType: row.SourceType, Content: row.Content, Tags: tags,
+			LevelID: row.LevelID, Difficulty: row.Difficulty, IsActive: row.IsActive,
+			CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+		})
+	}
+	return out, nil
+}

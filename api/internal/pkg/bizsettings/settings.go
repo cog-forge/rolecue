@@ -24,6 +24,9 @@ const (
 	DefaultMinQuestionsPerTopic       int32 = 5
 	DefaultAbandonedSessionMinutes    int32 = 15
 	DefaultStaleRecordingGraceMinutes int32 = 5
+	DefaultReusableQuestionBankLimit  int32 = 100
+	DefaultMaxActiveJobPostings       int32 = 20
+	DefaultDailyAIActionsLimit        int32 = 100
 )
 
 // Bound is the inclusive range one setting accepts.
@@ -31,16 +34,19 @@ type Bound struct{ Min, Max int32 }
 
 // The inclusive bounds. The marketplace maximum is also bounded below by the minimum (see Validate).
 var (
-	PracticePriceBound    = Bound{Min: 0, Max: 1000}      // 0 is a free practice session
-	SlotPriceBound        = Bound{Min: 1, Max: 1000}      // the ledger refuses a zero amount
-	MarketplaceMinBound   = Bound{Min: 1, Max: 1_000_000} // avatar_listings_price_chk caps a price at 1000000
-	MarketplaceMaxBound   = Bound{Min: 1, Max: 1_000_000}
-	CoreQuestionsBound    = Bound{Min: 1, Max: int32(config.MaxInterviewQuestionLimit)}
-	FollowUpsBound        = Bound{Min: 0, Max: int32(config.MaxInterviewFollowUpLimit)}
-	QuestionBankSizeBound = Bound{Min: 5, Max: int32(config.MaxQuestionBankSize)}
-	MinPerTopicBound      = Bound{Min: 5, Max: 20} // 5 is the Roadmap scoring window
-	AbandonMinutesBound   = Bound{Min: 1, Max: 24 * 60}
-	StaleGraceBound       = Bound{Min: 1, Max: 60}
+	PracticePriceBound             = Bound{Min: 0, Max: 1000}      // 0 is a free practice session
+	SlotPriceBound                 = Bound{Min: 1, Max: 1000}      // the ledger refuses a zero amount
+	MarketplaceMinBound            = Bound{Min: 1, Max: 1_000_000} // avatar_listings_price_chk caps a price at 1000000
+	MarketplaceMaxBound            = Bound{Min: 1, Max: 1_000_000}
+	CoreQuestionsBound             = Bound{Min: 1, Max: int32(config.MaxInterviewQuestionLimit)}
+	FollowUpsBound                 = Bound{Min: 0, Max: int32(config.MaxInterviewFollowUpLimit)}
+	QuestionBankSizeBound          = Bound{Min: 5, Max: int32(config.MaxQuestionBankSize)}
+	MinPerTopicBound               = Bound{Min: 5, Max: 20} // 5 is the Roadmap scoring window
+	AbandonMinutesBound            = Bound{Min: 1, Max: 24 * 60}
+	StaleGraceBound                = Bound{Min: 1, Max: 60}
+	ReusableQuestionBankLimitBound = Bound{Min: 1, Max: 50_000}
+	MaxActiveJobPostingsBound      = Bound{Min: 1, Max: 1_000}
+	DailyAIActionsLimitBound       = Bound{Min: 1, Max: 10_000}
 )
 
 // Values is the complete set of business settings. Every field is a whole number; the timeouts are in minutes.
@@ -56,6 +62,9 @@ type Values struct {
 	MinQuestionsPerTopic       int32 `json:"min_questions_per_topic"`
 	AbandonedSessionMinutes    int32 `json:"abandoned_session_minutes"`
 	StaleRecordingGraceMinutes int32 `json:"stale_recording_grace_minutes"`
+	ReusableQuestionBankLimit  int32 `json:"reusable_question_bank_limit"`
+	MaxActiveJobPostings       int32 `json:"max_active_job_postings"`
+	DailyAIActionsLimit        int32 `json:"daily_ai_actions_limit"`
 }
 
 // AbandonTimeout is how long an unfinished interview may sit idle before it is ended.
@@ -85,6 +94,9 @@ func Defaults(cfg *config.Config) Values {
 		MinQuestionsPerTopic:       DefaultMinQuestionsPerTopic,
 		AbandonedSessionMinutes:    DefaultAbandonedSessionMinutes,
 		StaleRecordingGraceMinutes: DefaultStaleRecordingGraceMinutes,
+		ReusableQuestionBankLimit:  DefaultReusableQuestionBankLimit,
+		MaxActiveJobPostings:       DefaultMaxActiveJobPostings,
+		DailyAIActionsLimit:        DefaultDailyAIActionsLimit,
 	}
 	if cfg == nil {
 		return v
@@ -133,6 +145,9 @@ func Fields() []Field {
 		{"min_questions_per_topic", MinPerTopicBound, func(v Values) int32 { return v.MinQuestionsPerTopic }},
 		{"abandoned_session_minutes", AbandonMinutesBound, func(v Values) int32 { return v.AbandonedSessionMinutes }},
 		{"stale_recording_grace_minutes", StaleGraceBound, func(v Values) int32 { return v.StaleRecordingGraceMinutes }},
+		{"reusable_question_bank_limit", ReusableQuestionBankLimitBound, func(v Values) int32 { return v.ReusableQuestionBankLimit }},
+		{"max_active_job_postings", MaxActiveJobPostingsBound, func(v Values) int32 { return v.MaxActiveJobPostings }},
+		{"daily_ai_actions_limit", DailyAIActionsLimitBound, func(v Values) int32 { return v.DailyAIActionsLimit }},
 	}
 }
 

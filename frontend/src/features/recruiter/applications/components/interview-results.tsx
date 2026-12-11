@@ -27,10 +27,21 @@ import { InterviewEvidence } from "./interview-evidence";
 
 export function InterviewResults() {
   const t = useTranslations("recruiter.applications.results");
+  const { filters } = useApplicationPage(undefined, true);
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
-      <PageHeader title={t("title")} />
+      <PageHeader
+        back={
+          filters.posting
+            ? {
+                href: routes.recruiter.jobPosting(filters.posting),
+                label: "Back to job posting",
+              }
+            : undefined
+        }
+        title={t("title")}
+      />
       <div className="rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4">
         <ApplicationToolbar interviewResults />
       </div>

@@ -145,18 +145,13 @@ test("recruiter searches and filters the received applications", async ({
 
   // Search by name: the URL carries it and only the match stays.
   await page.getByLabel("Search by name or email").fill("linh");
-  // Scoped to the form: the sidebar also has a "Search pages" button.
-  await page
-    .getByRole("search", { name: "Search applications" })
-    .getByRole("button", { name: "Search", exact: true })
-    .click();
+  // The search applies by itself after a pause in typing.
   await expect(page).toHaveURL(/[?&]q=linh/);
   await expect(table.getByText("Linh Tran")).toBeVisible();
   await expect(table.getByText("Mai Pham")).toHaveCount(0);
 
   // The status filter narrows it, and nothing matches the pair.
-  await page.getByRole("combobox", { name: "Status" }).click();
-  await page.getByRole("option", { name: "Rejected", exact: true }).click();
+  await page.getByRole("tab", { name: "Rejected", exact: true }).click();
   await expect(page).toHaveURL(/status=rejected/);
   await expect(page.getByText("No applications match “linh”.")).toBeVisible();
 
@@ -172,9 +167,9 @@ test("a filtered URL reloads into the same list", async ({ page }) => {
   const table = page.getByRole("list", { name: /^Applications,/ });
   await expect(table.getByText("Mai Pham")).toBeVisible();
   await expect(table.getByText("Linh Tran")).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Status" })).toHaveText(
-    "Rejected",
-  );
+  await expect(
+    page.getByRole("tab", { name: /^Rejected/, selected: true }),
+  ).toBeVisible();
 });
 
 test("an approved posting summarises its applications and links to the review inbox", async ({

@@ -91,17 +91,20 @@ describe("JobBoard in Vietnamese", () => {
     const search = screen.getByRole("search", {
       name: "Tìm tin tuyển dụng đang mở",
     });
-    expect(within(search).getByLabelText("Chức danh")).toHaveAttribute(
-      "placeholder",
-      "VD: Backend Engineer",
-    );
+    expect(
+      within(search).getByLabelText("Việc làm, công ty, kỹ năng"),
+    ).toHaveAttribute("placeholder", "Tìm kiếm việc làm, công ty, kỹ năng…");
     expect(within(search).getByLabelText("Địa điểm")).toBeInTheDocument();
-    expect(
-      within(search).getByLabelText("Loại hình công việc"),
-    ).toBeInTheDocument();
-    expect(
-      within(search).getByText("Khớp chính xác, VD: Full-time"),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Cấp bậc",
+      "Loại hình công việc",
+      "Mức lương",
+      "Thời gian đăng",
+      "Sắp xếp",
+    ])
+      expect(
+        within(search).getByRole("combobox", { name }),
+      ).toBeInTheDocument();
     expect(
       within(search).getByRole("button", { name: "Tìm kiếm" }),
     ).toBeInTheDocument();
@@ -182,7 +185,9 @@ describe("JobBoard in Vietnamese", () => {
       "href",
       "/jobs",
     );
-    expect(screen.getByRole("link", { name: "Xóa" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Xóa bộ lọc" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the past-the-end and error states in Vietnamese", async () => {

@@ -217,9 +217,6 @@ describe("ApplicationList in Vietnamese", () => {
       name: "Đơn ứng tuyển, 1–4 trên 4",
     });
     expect(within(list).getByText("Candidate 1")).toBeInTheDocument();
-    expect(
-      within(list).getByText("candidate1@example.com"),
-    ).toBeInTheDocument();
     expect(within(list).getByText("Chờ xét duyệt CV")).toBeInTheDocument();
     expect(within(list).getByText("Đã từ chối")).toBeInTheDocument();
     expect(
@@ -237,7 +234,6 @@ describe("ApplicationList in Vietnamese", () => {
       within(list).getByText(/Hoàn tất phỏng vấn trước/),
     ).toHaveTextContent("Hoàn tất phỏng vấn trước 15:30 GMT+7 21 thg 10, 2026");
     expect(within(list).getByText(/Đã quá hạn/)).toBeInTheDocument();
-    expect(within(list).getByText("Lý do: Not a fit")).toBeInTheDocument();
     expect(screen.getByLabelText("Trạng thái")).toBeInTheDocument();
     expect(
       screen.getByRole("search", { name: "Tìm đơn ứng tuyển" }),
@@ -281,7 +277,7 @@ describe("ApplicationList in Vietnamese", () => {
       await screen.findByText("Không có đơn ứng tuyển nào khớp với “Nguyen”."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Xóa tìm kiếm" }),
+      screen.getByRole("link", { name: "Hiện tất cả đơn ứng tuyển" }),
     ).toBeInTheDocument();
   });
 
@@ -573,9 +569,8 @@ describe("ReviewPanel in Vietnamese", () => {
     expect(
       screen.getByRole("link", { name: "Mở đơn ứng tuyển ở trang riêng" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Lượt phỏng vấn")).toBeInTheDocument();
     expect(screen.getByText("Đã duyệt 1 trên 5")).toBeInTheDocument();
-    expect(screen.getByText("Hoàn tất phỏng vấn trước")).toBeInTheDocument();
+    expect(screen.getByText(/^Hoàn tất phỏng vấn trước/)).toBeInTheDocument();
     expect(screen.getByText("Bạn đã xem hết")).toBeInTheDocument();
     expect(screen.getByText(/^Đã được mời phỏng vấn\./)).toBeInTheDocument();
     await waitFor(() =>

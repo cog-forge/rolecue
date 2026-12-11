@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 )
 
 func TestNearDuplicatePairs(t *testing.T) {
@@ -32,27 +33,30 @@ func TestNearDuplicatePairs(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := nearDuplicate(questionTokens(tc.a), questionTokens(tc.b), domain.DefaultDuplicateThreshold); got != tc.want {
-				t.Fatalf("near duplicate = %v, want %v (similarity %.2f)", got, tc.want, similarity(questionTokens(tc.a), questionTokens(tc.b)))
+			a, b := questiontext.Tokens(tc.a), questiontext.Tokens(tc.b)
+			if got, score := questiontext.NearDuplicate(a, b, domain.DefaultDuplicateThreshold); got != tc.want {
+				t.Fatalf("near duplicate = %v, want %v (similarity %.2f)", got, tc.want, score)
 			}
 		})
 	}
 }
 
 func TestNearDuplicateIsSymmetricAndThresholded(t *testing.T) {
-	a := questionTokens("When would you use a buffered channel instead of a worker pool in Go?")
-	b := questionTokens("How do you choose between a buffered channel and a worker pool in Go?")
-	if nearDuplicate(a, b, 0.7) != nearDuplicate(b, a, 0.7) {
+	a := questiontext.Tokens("When would you use a buffered channel instead of a worker pool in Go?")
+	b := questiontext.Tokens("How do you choose between a buffered channel and a worker pool in Go?")
+	ab, _ := questiontext.NearDuplicate(a, b, 0.7)
+	ba, _ := questiontext.NearDuplicate(b, a, 0.7)
+	if ab != ba {
 		t.Fatal("not symmetric")
 	}
 	// A threshold of 1 keeps only identical token sets out; above 1 turns the check off.
-	if nearDuplicate(a, b, 1.01) {
+	if ok, _ := questiontext.NearDuplicate(a, b, 1.01); ok {
 		t.Fatal("threshold above 1 must turn the check off")
 	}
 }
 
 func TestQuestionTokensDropFunctionWords(t *testing.T) {
-	got := questionTokens("How would you explain the difference between a Mutex and a Channel?")
+	got := questiontext.Tokens("How would you explain the difference between a Mutex and a Channel?")
 	for _, want := range []string{"mutex", "channe"} {
 		if _, ok := got[want]; !ok {
 			t.Fatalf("%q missing from %v", want, got)

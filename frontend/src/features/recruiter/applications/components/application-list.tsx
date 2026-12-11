@@ -19,7 +19,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, Inbox, Search, X } from "lucide-react";
+import {
+  Briefcase,
+  CalendarClock,
+  ChevronRight,
+  Inbox,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -208,6 +215,15 @@ export function ApplicationList({ postingId }: { postingId: string }) {
   );
 }
 
+const stageDotClass: Record<ApplicationStatusFilter, string> = {
+  all: "bg-foreground/50",
+  pending: "bg-sky-500 dark:bg-sky-400",
+  interview_eligible: "bg-amber-500 dark:bg-amber-400",
+  interviewed: "bg-indigo-500 dark:bg-indigo-400",
+  approved: "bg-emerald-500 dark:bg-emerald-400",
+  rejected: "bg-rose-500 dark:bg-rose-400",
+};
+
 export function ApplicationToolbar({
   postingId,
   interviewResults = false,
@@ -217,42 +233,66 @@ export function ApplicationToolbar({
 }) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
-  const { filters, href } = useApplicationPage(postingId, interviewResults);
+  const { filters, query, href } = useApplicationPage(
+    postingId,
+    interviewResults,
+  );
   const statuses = interviewResults ? interviewResultStatuses : statusFilters;
+  const total = query.data?.pagination.total;
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="flex items-center gap-2">
-        <label htmlFor="application-status" className="text-sm font-medium">
-          {t("toolbar.statusFilter")}
-        </label>
-        <Select
-          value={filters.status}
-          onValueChange={(value) => {
-            const status = statuses.find((option) => option === value);
-            if (status) pushUrl(href({ ...filters, status, page: 1 }));
-          }}
-        >
-          <SelectTrigger
-            id="application-status"
-            className="max-w-full min-w-44 rounded-full bg-background shadow-none data-[size=default]:h-9"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            {statuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status === "all"
-                  ? tCommon("labels.all")
-                  : interviewResults && status === "interviewed"
-                    ? t("results.awaitingDecision")
-                    : t(`status.${status}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="space-y-3">
+      {/* ATS Pipeline Stage Tabs (Greenhouse / Lever / Ashby style) */}
+      <div
+        role="tablist"
+        aria-label={t("toolbar.statusFilter")}
+        className="flex flex-wrap items-center gap-1.5 border-b pb-3"
+      >
+        {statuses.map((status) => {
+          const active = filters.status === status;
+          const label =
+            status === "all"
+              ? tCommon("labels.all")
+              : interviewResults && status === "interviewed"
+                ? t("results.awaitingDecision")
+                : t(`status.${status}`);
+          return (
+            <button
+              key={status}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => pushUrl(href({ ...filters, status, page: 1 }))}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                active
+                  ? "border-foreground/20 bg-foreground text-background shadow-xs"
+                  : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  active ? "bg-background" : stageDotClass[status],
+                )}
+              />
+              <span>{label}</span>
+              {active && total !== undefined && (
+                <span className="ml-0.5 rounded-full bg-background/20 px-1.5 py-0.25 text-[11px] tabular-nums">
+                  {total}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
-      {!postingId && <PostingFilter filters={filters} href={href} />}
-      <SearchForm key={filters.search} filters={filters} href={href} />
+
+      {/* Compact Filter Row: Live Search + Job Posting Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchForm key={filters.search} filters={filters} href={href} />
+        {!postingId && <PostingFilter filters={filters} href={href} />}
+      </div>
     </div>
   );
 }
@@ -281,9 +321,6 @@ function PostingFilter({
     value === ALL_POSTINGS || postings.some((posting) => posting.id === value);
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor="application-posting" className="text-sm font-medium">
-        {t("facts.jobPosting")}
-      </label>
       <Select
         value={value}
         onValueChange={(posting) =>
@@ -298,11 +335,16 @@ function PostingFilter({
       >
         <SelectTrigger
           id="application-posting"
-          className="w-56 rounded-full bg-background shadow-none data-[size=default]:h-9"
+          aria-label={t("facts.jobPosting")}
+          className="w-60 rounded-lg bg-background text-xs shadow-none data-[size=default]:h-9"
         >
+          <Briefcase
+            className="mr-1.5 size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
           <SelectValue />
         </SelectTrigger>
-        <SelectContent position="popper" align="start">
+        <SelectContent position="popper" align="end">
           <SelectItem value={ALL_POSTINGS}>
             {t("toolbar.allPostings")}
           </SelectItem>
@@ -502,6 +544,23 @@ export function ApplicationResults({
   );
 }
 
+const AVATAR_TONES = [
+  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+  "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+] as const;
+
+function avatarTone(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+}
+
 export function Initials({ name }: { name: string }) {
   const letters = name
     .split(/\s+/)
@@ -512,7 +571,10 @@ export function Initials({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground/80"
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+        avatarTone(name),
+      )}
     >
       {letters || "?"}
     </span>
@@ -559,41 +621,41 @@ function ApplicationRow({
         )}
         onClick={onActivate}
         className={cn(
-          "flex items-start gap-3 px-4 py-3.5 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-          selected && "bg-muted hover:bg-muted",
+          "flex items-start gap-3 border-l-2 border-l-transparent px-3.5 py-3 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          selected &&
+            "border-l-rolecue-brand bg-rolecue-brand/[0.06] hover:bg-rolecue-brand/[0.09] dark:border-l-sky-400 dark:bg-sky-400/[0.08]",
         )}
       >
         <Initials name={candidate.name} />
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="flex items-start justify-between gap-3">
-            <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-foreground">
               {candidate.name}
             </span>
             <ApplicationStatus status={application.status} />
           </span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {candidate.email}
-          </span>
-          <span className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          {showPosting && (
+            <span className="block truncate text-xs font-medium text-foreground/80">
+              {application.job_posting_title}
+            </span>
+          )}
+          <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span className="min-w-0 truncate">
-              {showPosting
-                ? t.rich("row.appliedToPosting", {
-                    posting: application.job_posting_title,
-                    date: formatSubmitted(application.submitted_at, fmt),
-                    time: submittedTime(application.submitted_at),
-                  })
-                : t.rich("row.applied", {
-                    date: formatSubmitted(application.submitted_at, fmt),
-                    time: submittedTime(application.submitted_at),
-                  })}
+              {t.rich("row.applied", {
+                date: formatSubmitted(application.submitted_at, fmt),
+                time: submittedTime(application.submitted_at),
+              })}
             </span>
             {pending ? (
-              <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-rolecue-brand dark:text-sky-400">
                 {t("row.review")}
                 <ChevronRight className="size-3.5" aria-hidden />
               </span>
             ) : (
-              <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+              <ChevronRight
+                className="size-3.5 shrink-0 opacity-60"
+                aria-hidden
+              />
             )}
           </span>
           <StatusDetail application={application} />
@@ -603,19 +665,15 @@ function ApplicationRow({
   );
 }
 
-// What the status alone does not say: the interview deadline, or why the CV was rejected.
+// Concise inline deadline signal on interview_eligible rows (rejection reasons live in the detail panel).
 function StatusDetail({ application }: { application: Application }) {
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
-  const {
-    status,
-    interview_deadline: deadline,
-    reject_reason: reason,
-  } = application;
+  const { status, interview_deadline: deadline } = application;
   if (status === "interview_eligible" && deadline) {
     return (
-      <span className="block text-xs text-muted-foreground">
-        {/* Decision 4: the interview must be completed, not just started, before the deadline. */}
+      <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+        <CalendarClock className="size-3 shrink-0" aria-hidden />
         {t.rich(
           application.interview_eligible
             ? "row.completeBy"
@@ -629,13 +687,6 @@ function StatusDetail({ application }: { application: Application }) {
             ),
           },
         )}
-      </span>
-    );
-  }
-  if (status === "rejected" && reason) {
-    return (
-      <span className="block text-xs text-destructive/90 [overflow-wrap:anywhere]">
-        {t("row.reason", { reason })}
       </span>
     );
   }
@@ -672,9 +723,18 @@ function SearchForm({
   href: (filters: ApplicationFilters) => string;
 }) {
   const t = useTranslations("recruiter.applications.toolbar");
-  const tCommon = useTranslations("common");
   const [value, setValue] = useState(filters.search);
   const tooLong = Array.from(value.trim()).length > SEARCH_MAX;
+
+  useEffect(() => {
+    const trimmed = value.trim();
+    if (trimmed === filters.search || tooLong) return;
+    const timer = setTimeout(() => {
+      pushUrl(href({ ...filters, search: trimmed, page: 1 }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [value, filters, href, tooLong]);
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tooLong) return;
@@ -686,12 +746,12 @@ function SearchForm({
       noValidate
       aria-label={t("searchLabel")}
       onSubmit={submit}
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-1 flex-wrap items-center gap-2"
     >
       <label htmlFor="application-search" className="sr-only">
         {t("searchInputLabel")}
       </label>
-      <div className="relative">
+      <div className="relative min-w-56 flex-1 sm:max-w-sm">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
@@ -702,27 +762,24 @@ function SearchForm({
           placeholder={t("searchPlaceholder")}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-9 w-60 max-w-full rounded-full pl-9"
+          className="h-9 w-full rounded-lg bg-background pr-8 pl-9 text-sm"
           aria-invalid={tooLong}
           aria-describedby={tooLong ? "application-search-error" : undefined}
         />
+        {value && (
+          <button
+            type="button"
+            aria-label={t("clearSearch")}
+            onClick={() => {
+              setValue("");
+              pushUrl(href({ ...filters, search: "", page: 1 }));
+            }}
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        )}
       </div>
-      <Button
-        type="submit"
-        variant="outline"
-        className="h-9 rounded-full px-4"
-        disabled={tooLong}
-      >
-        {tCommon("actions.search")}
-      </Button>
-      {filters.search && (
-        <Button asChild variant="ghost" className="h-9 rounded-full px-3">
-          <FilterLink href={href({ ...filters, search: "", page: 1 })}>
-            <X aria-hidden />
-            {tCommon("actions.clearSearch")}
-          </FilterLink>
-        </Button>
-      )}
       {tooLong && (
         <p
           id="application-search-error"

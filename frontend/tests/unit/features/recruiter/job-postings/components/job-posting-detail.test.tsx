@@ -196,11 +196,16 @@ beforeEach(() => {
   mocks.patch.mockReset();
 });
 
+// Answers the confirmation that a save with consequences asks for.
+async function confirm(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name }));
+}
+
 describe("JobPostingDetail", () => {
   it("keeps a legacy employment type selectable until the recruiter changes it", async () => {
     serve({ ...base, employment_type: "Weekend shifts" });
     mocks.patch.mockResolvedValue(
-      envelope({ ...base, employment_type: "Contract" }),
+      envelope({ ...base, employment_type: "Part-time" }),
     );
     mount();
     const type = await screen.findByRole("combobox", {
@@ -211,15 +216,16 @@ describe("JobPostingDetail", () => {
     expect(
       await screen.findByRole("option", { name: "Weekend shifts" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("option", { name: "Contract" }));
+    fireEvent.click(screen.getByRole("option", { name: "Part-time" }));
     fireEvent.click(
       screen.getByRole("button", {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
+    await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
-        employment_type: "Contract",
+        employment_type: "Part-time",
       }),
     );
   });
@@ -234,7 +240,7 @@ describe("JobPostingDetail", () => {
         name: "Backend Engineer",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Pending review")).toBeInTheDocument();
+    expect(screen.getByText("In review")).toBeInTheDocument();
     // The PDF is locked while pending: it can be opened, not replaced.
     expect(
       await screen.findByRole("link", { name: /open the pdf/i }),
@@ -252,6 +258,14 @@ describe("JobPostingDetail", () => {
     });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
+    // The posting is in review: saving withdraws it, so the Recruiter confirms first.
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Withdraw from admin review?",
+      }),
+    ).toBeInTheDocument();
+    expect(mocks.patch).not.toHaveBeenCalled();
+    await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         location: "Da Nang",
@@ -272,7 +286,7 @@ describe("JobPostingDetail", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open the question bank" }),
+      screen.getByRole("link", { name: "Open interview questions" }),
     ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
     expect(
       screen.queryByRole("button", { name: "Add requirement" }),
@@ -298,10 +312,9 @@ describe("JobPostingDetail", () => {
       screen.getByRole("button", { name: /replace the pdf/i }),
     ).toBeEnabled();
     // Submission happens next to the questions, so there is one place to send it from.
-    expect(screen.getByRole("link", { name: "question bank" })).toHaveAttribute(
-      "href",
-      `/recruiter/job-postings/${postingId}/questions`,
-    );
+    expect(
+      screen.getByRole("link", { name: "interview questions" }),
+    ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
     expect(
       screen.queryByRole("button", { name: /review again/i }),
     ).not.toBeInTheDocument();
@@ -318,9 +331,6 @@ describe("JobPostingDetail", () => {
       core_question_count: 0,
     };
     mocks.patch.mockResolvedValue(envelope(saved));
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
     mount();
     fireEvent.change(await screen.findByLabelText("Requirement 1"), {
       target: { value: "Golang" },
@@ -328,23 +338,19 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
-    );
-    await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(
-        `/job-postings/${postingId}/questions/generate`,
-      ),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
         `/recruiter/job-postings/${postingId}/questions`,
       ),
     );
-    expect(mocks.toast).toHaveBeenCalledWith(
-      "Question bank generated",
-      expect.anything(),
+    expect(mocks.post).not.toHaveBeenCalledWith(
+      `/job-postings/${postingId}/questions/generate`,
     );
+    expect(mocks.toast).toHaveBeenCalledWith("Changes saved");
   });
 
   it("warns about an unrecognised skill after a save, keeps the notice and never blocks", async () => {
@@ -360,9 +366,6 @@ describe("JobPostingDetail", () => {
       input_warnings: { unrecognized_requirements: ["ChiBao"] },
     };
     mocks.patch.mockResolvedValue(envelope(saved));
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
     const client = mount();
     expect(
       screen.queryByText("Some requirements may not be real skills"),
@@ -376,8 +379,9 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.warn).toHaveBeenCalledWith(
@@ -418,8 +422,9 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirm & generate questions" }),
+      await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     expect(
       await screen.findByText(
@@ -433,35 +438,22 @@ describe("JobPostingDetail", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("offers to generate again after a reload when an earlier generation failed", async () => {
-    // The posting was saved but its generation failed, so it still has no questions.
-    const failed = {
+  it("links a pending posting with no questions directly to Interview Questions without auto-generating", async () => {
+    const empty = {
       ...base,
       review_submitted: false,
       core_question_count: 0,
     };
-    serve(failed);
-    mocks.post.mockResolvedValue(
-      envelope({ questions: [{ id: avatarId, content: "Explain Go." }] }),
-    );
+    serve(empty);
     mount();
-    expect(
-      await screen.findByText(/Confirm the requirements below to generate/),
-    ).toBeInTheDocument();
-    const confirm = screen.getByRole("button", {
-      name: "Confirm & generate questions",
-    });
-    expect(confirm).toBeEnabled();
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    const link = await screen.findByRole("link", { name: "Set up questions" });
+    expect(link).toHaveAttribute(
+      "href",
+      `/recruiter/job-postings/${postingId}/questions`,
     );
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(
-        `/job-postings/${postingId}/questions/generate`,
-      ),
+    expect(mocks.post).not.toHaveBeenCalledWith(
+      `/job-postings/${postingId}/questions/generate`,
     );
-    expect(mocks.patch).not.toHaveBeenCalled();
   });
 
   it("replaces the PDF of a rejected posting and sends only the new document", async () => {
@@ -510,6 +502,7 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
+    await confirm("Continue & clear questions");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         document_id: newDocumentId,
@@ -582,6 +575,7 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
+    await confirm("Continue & withdraw");
     expect(
       await screen.findByText(
         "This posting can't be edited right now. We refreshed it for you.",
@@ -735,8 +729,8 @@ describe("JobPostingDetail", () => {
     [
       "a posting without a bank",
       { ...base, review_submitted: false, core_question_count: 0 },
-      "Review requirements",
-      "#posting-requirements",
+      "Set up questions",
+      `/recruiter/job-postings/${postingId}/questions`,
     ],
     [
       "a rejected posting",
@@ -771,6 +765,7 @@ describe("JobPostingDetail", () => {
     mount();
     await screen.findByRole("heading", { level: 1, name: "Backend Engineer" });
     for (const label of [
+      "Set up questions",
       "Review & submit",
       "Edit and resubmit",
       "Fund & publish",
@@ -881,6 +876,7 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
+    await confirm("Continue & clear questions");
     expect(
       await screen.findByText(
         /seniority, requirements and refinement note are locked/i,
@@ -922,6 +918,7 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
+    await confirm("Continue & withdraw");
 
     expect(
       await screen.findByText(
@@ -943,9 +940,7 @@ describe("JobPostingDetail", () => {
         name: "Backend Engineer",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Đã duyệt · Cần nạp lượt phỏng vấn"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Chờ nạp lượt")).toBeInTheDocument();
     expect(screen.getByText(/Tạo ngày/)).toBeInTheDocument();
     expect(screen.getByText("chưa nạp")).toBeInTheDocument();
     expect(

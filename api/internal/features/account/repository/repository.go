@@ -211,6 +211,7 @@ func erase(ctx context.Context, q *Queries, id uuid.UUID, email string) (modelKe
 		func() error {
 			return q.DeleteOwnedVerifications(ctx, DeleteOwnedVerificationsParams{ID: &id, Email: email})
 		},
+		func() error { return q.DeleteOwnedReusableQuestions(ctx, id) },
 		func() error { return q.DeleteAccount(ctx, id) },
 	}
 	for _, step := range steps {

@@ -460,7 +460,17 @@ WHERE jp.recruiter_id = $1
   AND ($5::text IS NULL
        OR u.name ILIKE '%' || $5::text || '%'
        OR u.email ILIKE '%' || $5::text || '%')
-ORDER BY a.created_at DESC, a.id DESC
+ORDER BY
+  CASE a.status::text
+    WHEN 'interview_eligible' THEN 1
+    WHEN 'interviewed' THEN 2
+    WHEN 'pending' THEN 3
+    WHEN 'approved' THEN 4
+    WHEN 'rejected' THEN 5
+    ELSE 6
+  END ASC,
+  a.created_at DESC,
+  a.id DESC
 LIMIT $7 OFFSET $6
 `
 

@@ -9,6 +9,8 @@ var ErrNotSubmitted = apperror.New(apperror.CodeJobPostingNotPending, "this job 
 
 var ErrQuestionBankNotReady = apperror.New(apperror.CodeQuestionBankNotReady, "a job posting needs at least one core question before it can be approved")
 
+var ErrQuestionBankLimitReached = apperror.New(apperror.CodeQuestionBankLimitReached, "a job posting can have at most 100 interview questions")
+
 // ErrGradingIncomplete: approval needs every question to have an active rubric and an expected answer (KAN-331).
 var ErrGradingIncomplete = apperror.New(apperror.CodeGradingConfigIncomplete, "every question needs an active rubric and an expected answer before the posting can be approved")
 

@@ -25,7 +25,7 @@ func (r *Repository) GetCapacity(ctx context.Context, recruiterID, postingID uui
 		if err != nil {
 			return postingError(err)
 		}
-		state, err = capacityState(ctx, q, postingID, posting.Status, posting.InterviewSlot, r.postingSlotPrice(ctx, posting.InterviewSlot, posting.InterviewSlotPrice))
+		state, err = capacityState(ctx, q, postingID, posting.Status, posting.InterviewSlot, r.postingSlotPrice(ctx, tx, recruiterID, posting.InterviewSlot, posting.InterviewSlotPrice))
 		return err
 	})
 	if err != nil {
@@ -50,7 +50,7 @@ func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uu
 			return postingError(err)
 		}
 		status, slot := posting.Status, posting.InterviewSlot
-		price := r.postingSlotPrice(ctx, slot, posting.InterviewSlotPrice)
+		price := r.postingSlotPrice(ctx, tx, recruiterID, slot, posting.InterviewSlotPrice)
 		if slot != nil {
 			if *slot != slots {
 				return domain.ErrCapacityAlreadyFunded

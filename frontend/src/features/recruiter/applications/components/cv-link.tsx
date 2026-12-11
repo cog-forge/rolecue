@@ -51,9 +51,14 @@ function OpenCv({ url }: { url: string }) {
   const t = useTranslations("recruiter.applications.cv");
   const tCommon = useTranslations("common");
   return (
-    <Button asChild variant="outline" className="h-11">
+    <Button
+      asChild
+      size="sm"
+      variant="outline"
+      className="h-8 shrink-0 rounded-full px-3 text-xs"
+    >
       <a href={url} target="_blank" rel="noopener noreferrer">
-        <ExternalLink aria-hidden />
+        <ExternalLink className="size-3.5" aria-hidden />
         {t("open")}
         <span className="sr-only"> {tCommon("labels.opensInNewTab")}</span>
       </a>
@@ -76,17 +81,22 @@ export function CvLink(props: CvProps) {
 // Render it with key={applicationId} so another Application starts a new frame.
 export function CvPreview({
   candidateName,
+  heading,
   ...props
-}: CvProps & { candidateName: string }) {
+}: CvProps & { candidateName: string; heading?: string }) {
   const t = useTranslations("recruiter.applications.cv");
   useCvRefresh(props);
   const [frameUrl] = useState(props.cv?.url ?? null);
   if (!props.cv)
     return <p className="text-sm text-muted-foreground">{t("none")}</p>;
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">{t("previewHint")}</p>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {heading ? (
+          <h3 className="text-sm font-semibold">{heading}</h3>
+        ) : (
+          <span />
+        )}
         <OpenCv url={props.cv.url} />
       </div>
       <iframe

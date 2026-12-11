@@ -190,6 +190,9 @@ DELETE FROM public.wallets WHERE user_id = @id;
 -- name: DeleteOwnedVerifications :exec
 DELETE FROM public.verifications WHERE user_id = @id OR lower(identifier) = lower(@email::text);
 
+-- name: DeleteOwnedReusableQuestions :exec
+DELETE FROM public.reusable_questions WHERE owner_id = @id;
+
 -- sessions, accounts, two_factors and upload_grants go with the user row (ON DELETE CASCADE).
 -- name: DeleteAccount :exec
 DELETE FROM public.users WHERE id = @id;

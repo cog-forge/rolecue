@@ -16,7 +16,6 @@ import {
 } from "@/features/recruiter/applications/utils/application-filters";
 import type { JobPosting } from "../schemas/job-posting-schema";
 import { postingInboxHref, takesApplications } from "../utils/posting-guidance";
-import { pillClass } from "@/components/layout/page-header";
 
 const awaitingFilters: ApplicationFilters = {
   ...defaultApplicationFilters,
@@ -54,57 +53,63 @@ export function PostingApplications({ posting }: { posting: JobPosting }) {
   return (
     <section
       aria-labelledby="applications-heading"
-      className="space-y-3 border-t pt-8"
+      className={
+        waiting && waiting > 0
+          ? "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/[0.05] px-4 py-3"
+          : "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"
+      }
     >
-      <h2 id="applications-heading" className="text-base font-semibold">
-        {t("title")}
-      </h2>
-      {!enabled ? (
-        <p className="text-sm text-muted-foreground">{t("notOpen")}</p>
-      ) : all.isPending || awaiting.isPending ? (
-        <div role="status">
-          <Skeleton className="h-10 w-72 rounded-md" />
-          <span className="sr-only">{t("loading")}</span>
-        </div>
-      ) : total === undefined || waiting === undefined ? (
-        <p role="alert" className="text-sm text-muted-foreground">
-          {t.rich("loadFailed", {
-            inbox: (chunks) => (
-              <Link
-                href={postingInboxHref(posting.id)}
-                className="font-medium underline underline-offset-4"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">
+      <div className="min-w-0 space-y-0.5">
+        <h2 id="applications-heading" className="text-sm font-semibold">
+          {t("title")}
+        </h2>
+        {!enabled ? (
+          <p className="text-xs text-muted-foreground">{t("notOpen")}</p>
+        ) : all.isPending || awaiting.isPending ? (
+          <div role="status">
+            <Skeleton className="h-5 w-48 rounded-md" />
+            <span className="sr-only">{t("loading")}</span>
+          </div>
+        ) : total === undefined || waiting === undefined ? (
+          <p role="alert" className="text-xs text-muted-foreground">
+            {t.rich("loadFailed", {
+              inbox: (chunks) => (
+                <Link
+                  href={postingInboxHref(posting.id)}
+                  className="font-medium underline underline-offset-4"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
             {t.rich("summary", {
               total,
               waiting,
               count: (chunks) => (
-                <span className="font-medium tabular-nums">{chunks}</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {chunks}
+                </span>
               ),
             })}
           </p>
-          <Button
-            asChild
-            variant={waiting > 0 ? "default" : "outline"}
-            className={pillClass}
+        )}
+      </div>
+      {enabled && total !== undefined && waiting !== undefined && (
+        <Button
+          asChild
+          size="sm"
+          variant={waiting > 0 ? "default" : "outline"}
+          className="h-9 shrink-0 rounded-full px-4"
+        >
+          <Link
+            href={postingInboxHref(posting.id, waiting > 0 ? "pending" : "all")}
           >
-            <Link
-              href={postingInboxHref(
-                posting.id,
-                waiting > 0 ? "pending" : "all",
-              )}
-            >
-              {waiting > 0 ? t("reviewWaiting", { waiting }) : t("open")}
-            </Link>
-          </Button>
-        </div>
+            {waiting > 0 ? t("reviewWaiting", { waiting }) : t("open")}
+          </Link>
+        </Button>
       )}
     </section>
   );

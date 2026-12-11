@@ -174,10 +174,34 @@ export function GradingEditor({
           <form
             className="space-y-5"
             aria-label={t("review", { number })}
-            onSubmit={form.handleSubmit((draft) => {
-              if (!conflicted && (!mustReview || draft.reviewed))
-                save.mutate(draft);
-            })}
+            onSubmit={(event) =>
+              void form.handleSubmit(
+                (draft) => {
+                  if (!conflicted && (!mustReview || draft.reviewed))
+                    save.mutate(draft);
+                },
+                () => {
+                  const formEl = event.currentTarget;
+                  requestAnimationFrame(() => {
+                    const target = formEl.querySelector<HTMLElement>(
+                      '[aria-invalid="true"], [role="alert"]',
+                    );
+                    if (!target) return;
+                    const reducedMotion =
+                      typeof window !== "undefined" &&
+                      window.matchMedia?.("(prefers-reduced-motion: reduce)")
+                        .matches;
+                    target.scrollIntoView?.({
+                      behavior: reducedMotion ? "auto" : "smooth",
+                      block: "center",
+                    });
+                    if (target.getAttribute("aria-invalid") === "true") {
+                      target.focus?.({ preventScroll: true });
+                    }
+                  });
+                },
+              )(event)
+            }
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
