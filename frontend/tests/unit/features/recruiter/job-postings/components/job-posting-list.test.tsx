@@ -92,7 +92,7 @@ beforeEach(() => {
 });
 
 describe("JobPostingList", () => {
-  it("loads, then lists own postings with status, reject reason and links", async () => {
+  it("loads, then lists own postings with status and links", async () => {
     mocks.get.mockResolvedValue(
       page([summary(0), summary(1, "rejected", "Salary is missing")]),
     );
@@ -101,22 +101,19 @@ describe("JobPostingList", () => {
       /loading your job postings/i,
     );
     const table = await screen.findByRole("table");
-    expect(within(table).getByText("Pending review")).toBeInTheDocument();
-    expect(within(table).getByText("Rejected")).toBeInTheDocument();
+    expect(within(table).getByText("In review")).toBeInTheDocument();
+    expect(within(table).getByText("Needs revision")).toBeInTheDocument();
     expect(
-      within(table).getByText("Reason: Salary is missing"),
-    ).toBeInTheDocument();
-    expect(
-      within(table).getByRole("link", { name: "Edit Posting 1" }),
+      within(table).getByRole("link", { name: "View Posting 1" }),
     ).toHaveAttribute(
       "href",
       "/recruiter/job-postings/33333333-3333-4333-8333-000000000000",
     );
     expect(
-      within(table).getByRole("link", { name: "Question bank for Posting 2" }),
+      within(table).getByRole("link", { name: "Edit Posting 2" }),
     ).toHaveAttribute(
       "href",
-      "/recruiter/job-postings/33333333-3333-4333-8333-000000000001/questions",
+      "/recruiter/job-postings/33333333-3333-4333-8333-000000000001",
     );
     expect(mocks.get).toHaveBeenCalledWith("/job-postings", {
       params: { limit: 20, offset: 0 },
@@ -152,7 +149,7 @@ describe("JobPostingList", () => {
       "/recruiter/job-postings?status=pending&q=Go&page=3",
     );
     expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(
-      "Pending review",
+      "In review",
     );
   });
 
@@ -274,15 +271,11 @@ describe("JobPostingList", () => {
     expect(
       within(table).getByRole("columnheader", { name: "Tin tuyển dụng" }),
     ).toBeInTheDocument();
-    expect(within(table).getByText("Đang chờ duyệt")).toBeInTheDocument();
-    expect(within(table).getByText("Bị từ chối")).toBeInTheDocument();
-    // The Admin's reason is content and stays as typed.
-    expect(
-      within(table).getByText("Lý do: Thiếu mức lương"),
-    ).toBeInTheDocument();
+    expect(within(table).getByText("Chờ duyệt")).toBeInTheDocument();
+    expect(within(table).getByText("Cần chỉnh sửa")).toBeInTheDocument();
     expect(within(table).getAllByText("12 thg 10, 2026")).not.toHaveLength(0);
     expect(
-      within(table).getByRole("link", { name: "Chỉnh sửa Posting 1" }),
+      within(table).getByRole("link", { name: "Xem Posting 1" }),
     ).toBeInTheDocument();
     expect(
       within(table).getByRole("link", { name: "Chỉnh sửa Posting 2" }),
@@ -300,9 +293,7 @@ describe("JobPostingList", () => {
     mount({ status: "approved", search: "", page: 1 }, "vi");
 
     expect(
-      await screen.findByText(
-        "Không có tin đã duyệt nào đang chờ nạp lượt phỏng vấn.",
-      ),
+      await screen.findByText("Không có tin nào đang chờ nạp lượt."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Hiện tất cả tin tuyển dụng" }),

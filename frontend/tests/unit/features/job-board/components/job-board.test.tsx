@@ -114,6 +114,13 @@ beforeEach(() => {
   mocks.count.mockResolvedValue(page([], 0));
 });
 
+// Radix Select calls scrollIntoView when it opens; jsdom does not implement it.
+if (!HTMLElement.prototype.scrollIntoView)
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: () => {},
+  });
+
 describe("JobBoard", () => {
   it("loads, then lists open postings with their public details", async () => {
     mocks.get.mockResolvedValue(
@@ -296,9 +303,13 @@ describe("JobBoard", () => {
     expect(url.searchParams.get("back")).toBe(
       "q=Go&location=Hanoi&type=Full-time&page=2",
     );
-    expect(screen.getByLabelText("Job title")).toHaveValue("Go");
+    expect(screen.getByLabelText("Job title, company, or skill")).toHaveValue(
+      "Go",
+    );
     expect(screen.getByLabelText("Location")).toHaveValue("Hanoi");
-    expect(screen.getByLabelText("Employment type")).toHaveValue("Full-time");
+    expect(
+      screen.getByRole("combobox", { name: "Employment type" }),
+    ).toHaveTextContent("Full-time");
   });
 
   it("keeps the counts true to the results on screen while the next page loads", async () => {
@@ -339,12 +350,16 @@ describe("JobBoard", () => {
       .mockResolvedValueOnce(page([posting(0)]))
       .mockResolvedValueOnce(page([posting(1)]));
     const board = mount({ ...defaultBoardFilters, search: "Go" });
-    expect(await screen.findByLabelText("Job title")).toHaveValue("Go");
+    expect(
+      await screen.findByLabelText("Job title, company, or skill"),
+    ).toHaveValue("Go");
     board.navigate(defaultBoardFilters);
     expect(
       await screen.findByRole("link", { name: "Posting 2" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Job title")).toHaveValue("");
+    expect(screen.getByLabelText("Job title, company, or skill")).toHaveValue(
+      "",
+    );
     expect(mocks.get).toHaveBeenLastCalledWith("/job-board", {
       params: { limit: 20, offset: 0 },
       signal: expect.any(AbortSignal),
@@ -354,21 +369,45 @@ describe("JobBoard", () => {
   it("submits trimmed filters to the URL and resets the page", async () => {
     mocks.get.mockResolvedValue(page([posting(0)], 45));
     mount({ ...defaultBoardFilters, page: 3 });
-    fireEvent.change(await screen.findByLabelText("Job title"), {
-      target: { value: "  Go dev " },
-    });
+    fireEvent.change(
+      await screen.findByLabelText("Job title, company, or skill"),
+      {
+        target: { value: "  Go dev " },
+      },
+    );
     fireEvent.change(screen.getByLabelText("Location"), {
       target: { value: " Hanoi" },
-    });
-    fireEvent.change(screen.getByLabelText("Employment type"), {
-      target: { value: "Full-time " },
     });
     const push = vi.spyOn(window.history, "pushState");
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(push).toHaveBeenCalledWith(
       null,
       "",
-      "/jobs?q=Go+dev&location=Hanoi&type=Full-time",
+      "/jobs?q=Go+dev&location=Hanoi",
+    );
+    push.mockRestore();
+  });
+
+  it("applies a picked filter at once, keeping what is typed", async () => {
+    mocks.get.mockResolvedValue(page([posting(0)], 45));
+    mount({ ...defaultBoardFilters, page: 3 });
+    fireEvent.change(
+      await screen.findByLabelText("Job title, company, or skill"),
+      { target: { value: "  Go dev " } },
+    );
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.keyDown(
+      screen.getByRole("combobox", { name: "Employment type" }),
+      { key: "ArrowDown" },
+    );
+    fireEvent.keyDown(
+      await screen.findByRole("option", { name: "Full-time" }),
+      { key: "Enter" },
+    );
+    expect(push).toHaveBeenCalledWith(
+      null,
+      "",
+      "/jobs?q=Go+dev&type=Full-time",
     );
     push.mockRestore();
   });
@@ -410,7 +449,7 @@ describe("JobBoard", () => {
       "href",
       "/jobs",
     );
-    expect(screen.getByRole("link", { name: "Clear" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/jobs",
     );

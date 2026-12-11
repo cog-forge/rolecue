@@ -67,15 +67,17 @@ describe("workspace sidebar", () => {
     expect(
       within(nav).getByRole("button", { name: "Interview practice" }),
     ).toHaveAttribute("aria-expanded", "true");
+    // Every group starts open; a click closes it.
     const avatars = within(nav).getByRole("button", { name: "Avatars" });
+    expect(avatars).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(nav).getByRole("link", { name: "Personal Avatar Studio" }),
+    ).toHaveAttribute("href", "/avatar-studio");
+    fireEvent.click(avatars);
     expect(avatars).toHaveAttribute("aria-expanded", "false");
     expect(
       within(nav).queryByRole("link", { name: "Personal Avatar Studio" }),
     ).toBeNull();
-    fireEvent.click(avatars);
-    expect(
-      within(nav).getByRole("link", { name: "Personal Avatar Studio" }),
-    ).toHaveAttribute("href", "/avatar-studio");
     expect(screen.getByText("Candidate workspace")).toBeInTheDocument();
   });
 
@@ -86,8 +88,6 @@ describe("workspace sidebar", () => {
       within(nav).getByRole("button", { name: "Luyện phỏng vấn" }),
     ).toBeInTheDocument();
     const jobs = within(nav).getByRole("button", { name: "Việc làm" });
-    expect(jobs).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
-    fireEvent.click(jobs);
     expect(
       within(nav).getByRole("link", { name: "Tổng quan" }),
     ).toHaveAttribute("href", "/dashboard");
@@ -101,6 +101,9 @@ describe("workspace sidebar", () => {
       within(nav).getByRole("link", { name: "Đơn ứng tuyển của tôi" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Không gian ứng viên")).toBeInTheDocument();
+    // A closed group carries the count of its hidden links.
+    fireEvent.click(jobs);
+    expect(jobs).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
     expect(
       screen.getByText("3 tin tuyển dụng mới hôm nay"),
     ).toBeInTheDocument();
@@ -138,7 +141,7 @@ describe("workspace sidebar", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Quản trị & kiểm duyệt" }),
-    ).toHaveAttribute("aria-expanded", "false");
+    ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Tài chính" })).toHaveAttribute(
       "aria-expanded",
       "true",

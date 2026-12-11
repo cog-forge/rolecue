@@ -287,7 +287,7 @@ describe("CapacityPanel funding", () => {
       name: "Interview slots",
     });
     expect(
-      within(slots).getByText("Still open for approval").nextElementSibling,
+      within(slots).getByText("Open slots").nextElementSibling,
     ).toHaveTextContent("3");
     expect(
       within(slots).getByText("Interviews started").nextElementSibling,

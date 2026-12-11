@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -140,7 +140,7 @@ beforeEach(() => {
 });
 
 describe("ApplicationList", () => {
-  it("lists one posting's applications with status, deadline and reject reason", async () => {
+  it("lists one posting's applications with status and deadline", async () => {
     mocks.pathname = `/recruiter/job-postings/${postingId}`;
     serve(
       page([
@@ -164,9 +164,6 @@ describe("ApplicationList", () => {
     );
     const list = await rows();
     expect(within(list).getByText("Candidate 1")).toBeInTheDocument();
-    expect(
-      within(list).getByText("candidate1@example.com"),
-    ).toBeInTheDocument();
     expect(within(list).getByText("Awaiting CV review")).toBeInTheDocument();
     const due = within(list).getByText(/Complete interview by/);
     expect(due).toHaveTextContent(
@@ -180,9 +177,8 @@ describe("ApplicationList", () => {
       "Deadline passed Oct 19, 2026, 3:30 PM GMT+7",
     );
     expect(within(list).getByText("Rejected")).toBeInTheDocument();
-    expect(within(list).getByText("Reason: Not a fit")).toBeInTheDocument();
     // The posting is already known, so its title is left out of the rows.
-    expect(within(list).queryByText(/Backend Engineer ·/)).toBeNull();
+    expect(within(list).queryByText("Backend Engineer")).toBeNull();
     // A pending row says what to do next; others open the Application.
     expect(
       within(list).getByRole("link", { name: "Review CV of Candidate 1" }),
@@ -230,7 +226,7 @@ describe("ApplicationList", () => {
     serve(page([application(1)]));
     mount();
     const list = await rows();
-    expect(within(list).getByText(/Backend Engineer ·/)).toBeInTheDocument();
+    expect(within(list).getByText("Backend Engineer")).toBeInTheDocument();
     // On narrow screens each row opens its Application's own page.
     expect(
       within(list).getByRole("link", { name: "Review CV of Candidate 1" }),
@@ -297,34 +293,43 @@ describe("ApplicationList", () => {
     );
   });
 
-  it("exposes the search form by role and name, with one Search button inside it", async () => {
+  it("searches as the Recruiter types, and clears the search with one button", async () => {
     serve(page([application(1)]));
     mount();
     await rows();
-    // The E2E specs reach the button through this form: the workspace also has a "Search pages"
-    // button, so a bare name match is ambiguous there.
     const form = screen.getByRole("search", { name: "Search applications" });
-    expect(
-      within(form).getByRole("button", { name: "Search" }),
-    ).toHaveAttribute("type", "submit");
-    expect(
-      within(form).getByLabelText("Search by name or email"),
-    ).toHaveAttribute("placeholder", "Search name or email");
+    const input = within(form).getByLabelText("Search by name or email");
+    expect(input).toHaveAttribute("placeholder", "Search name or email");
+    const push = vi
+      .spyOn(window.history, "pushState")
+      .mockImplementation(() => {});
+    fireEvent.change(input, { target: { value: "  linh " } });
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        null,
+        "",
+        "/recruiter/applications?q=linh",
+      ),
+    );
+    fireEvent.click(within(form).getByRole("button", { name: "Clear search" }));
+    expect(input).toHaveValue("");
+    expect(push).toHaveBeenLastCalledWith(null, "", "/recruiter/applications");
+    push.mockRestore();
   });
 
   it("shows the active status and changes it through the History API", async () => {
     serve(page([application(1)]));
     mount({}, { ...defaultApplicationFilters, status: "approved" });
     await rows();
-    const status = screen.getByRole("combobox", { name: "Status" });
-    expect(status).toHaveTextContent("Approved");
+    const tabs = screen.getByRole("tablist", { name: "Status" });
+    expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent(
+      "Approved",
+    );
     const push = vi
       .spyOn(window.history, "pushState")
       .mockImplementation(() => {});
-    fireEvent.keyDown(status, { key: "ArrowDown" });
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: "Interview eligible" }),
-      { key: "Enter" },
+    fireEvent.click(
+      within(tabs).getByRole("tab", { name: "Interview eligible" }),
     );
     expect(push).toHaveBeenCalledWith(
       null,
@@ -364,8 +369,8 @@ describe("ApplicationList", () => {
       await screen.findByText("No applications match “zzz”."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Clear search" }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: "Show all applications" }),
+    ).toHaveAttribute("href", "/recruiter/applications");
   });
 
   it("offers the first page when the page is past the end", async () => {

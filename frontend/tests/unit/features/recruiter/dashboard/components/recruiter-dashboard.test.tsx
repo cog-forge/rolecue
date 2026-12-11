@@ -209,7 +209,7 @@ describe("RecruiterDashboard", () => {
     );
     expect(list.getByRole("link", { name: "Continue drafts" })).toHaveAttribute(
       "href",
-      "/recruiter/job-postings?status=preparing",
+      "/recruiter/job-postings?status=draft",
     );
     expect(list.getByRole("link", { name: "Fix postings" })).toHaveAttribute(
       "href",

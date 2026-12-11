@@ -237,7 +237,7 @@ describe("QuestionBank", () => {
     );
     mount();
     expect(
-      await screen.findByText(/so the question bank is read-only/i),
+      await screen.findByText(/so its interview questions are read-only/i),
     ).toHaveTextContent("This posting is approved");
     expect(
       screen.queryByRole("button", { name: /edit question/i }),
@@ -499,7 +499,7 @@ describe("QuestionBank", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(/so the question bank is read-only/i),
+      await screen.findByText(/so its interview questions are read-only/i),
     ).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledTimes(2);
   });
@@ -515,7 +515,7 @@ describe("QuestionBank", () => {
     mount();
     expect(
       await screen.findByRole("heading", {
-        name: /don't have access to this question bank/i,
+        name: /don't have access to these interview questions/i,
       }),
     ).toBeInTheDocument();
   });
@@ -827,11 +827,8 @@ describe("submission follows question review", () => {
 
     expect(
       await screen.findByText(
-        "Tin tuyển dụng này đã ngừng nhận đơn nên ngân hàng câu hỏi chỉ để xem.",
+        "Tin tuyển dụng này đã ngừng nhận đơn nên các câu hỏi phỏng vấn chỉ để xem.",
       ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Tiêu chí đánh giá bị khóa sau khi tin được duyệt."),
     ).toBeInTheDocument();
   });
 });

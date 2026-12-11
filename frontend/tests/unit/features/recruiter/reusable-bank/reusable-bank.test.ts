@@ -27,6 +27,7 @@ describe("reusable-bank schemas & API helpers", () => {
       tags: ["c++", "memory"],
       level_id: "00000000-0000-4000-8000-000000000003",
       difficulty: "medium",
+      question_type: "",
       rubric_id: "",
       expected_answer: "RAII binds resource cleanup to object lifetime.",
     });
@@ -37,6 +38,7 @@ describe("reusable-bank schemas & API helpers", () => {
       tags: [],
       level_id: "",
       difficulty: "",
+      question_type: "",
       rubric_id: "",
       expected_answer: Array.from({ length: 101 }, () => "word").join(" "),
     });

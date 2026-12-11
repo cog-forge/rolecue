@@ -62,7 +62,7 @@ describe("primaryAction", () => {
       href: `/recruiter/job-postings/${postingId}/questions`,
     });
     expect(primaryAction(posting(), t)).toEqual({
-      label: "Review & submit",
+      label: "Set up questions",
       href: `/recruiter/job-postings/${postingId}/questions`,
     });
     expect(

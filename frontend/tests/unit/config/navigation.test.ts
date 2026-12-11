@@ -62,6 +62,7 @@ describe("workspace navigation", () => {
       "Interview Guidelines -> /admin/interview-guidelines",
       "Business Settings -> /admin/business-settings",
       "Scoring rubrics -> /admin/rubrics",
+      "Question Taxonomy -> /admin/question-taxonomy",
       "Payment Transactions -> /admin/billing",
       "Revenue Reports -> /admin/revenue",
       "AI Costs -> /admin/ai-costs",
