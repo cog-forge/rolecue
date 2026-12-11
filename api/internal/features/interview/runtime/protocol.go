@@ -66,6 +66,8 @@ const (
 	TypePong             = "pong"
 	// TypeInterviewerRepeat is the open question said again, as asked with repeat.
 	TypeInterviewerRepeat = "interviewer.repeat"
+	// TypeInterviewerNudge is a short line over silence, as asked with nudge (KAN-411).
+	TypeInterviewerNudge = "interviewer.nudge"
 	// TypeAnswerDraft is the transcribed answer the Candidate reviews before it is stored (KAN-389).
 	TypeAnswerDraft = "answer.draft"
 )
@@ -80,6 +82,8 @@ const (
 	TypeReady = "ready"
 	// TypeRepeat asks for the open question to be said again.
 	TypeRepeat = "repeat"
+	// TypeNudge asks for a line because the Candidate has not started speaking.
+	TypeNudge = "nudge"
 	// TypeAnswerConfirm stores the reviewed draft as the answer.
 	TypeAnswerConfirm = "answer.confirm"
 	// TypeAnswerSkip passes the open question on purpose (KAN-410).
@@ -259,6 +263,18 @@ type ErrorData struct {
 // Repeat asks for the open question at the position to be said again.
 type Repeat struct {
 	Position int32 `json:"position"`
+}
+
+// Nudge asks for a line over silence on the open question at the position.
+type Nudge struct {
+	Position int32 `json:"position"`
+}
+
+// InterviewerNudge is that line, spoken like a turn. Position, QuestionNumber and Kind are the open
+// question's, Text is the line alone. Attempt counts from 1 per question.
+type InterviewerNudge struct {
+	InterviewerTurn
+	Attempt int `json:"attempt"`
 }
 
 // TurnPlayed reports that the interviewer turn finished playing.
