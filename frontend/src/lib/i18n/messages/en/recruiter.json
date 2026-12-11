@@ -191,9 +191,6 @@
       "description": "Prepare your posting, questions and evaluation criteria. After approval, fund interview slots to publish it.",
       "create": "Create job posting",
       "statusLabel": "Status",
-      "filter": {
-        "needsFunding": "Needs funding"
-      },
       "loading": "Loading your job postings…",
       "switching": "Loading job postings…",
       "denied": {
@@ -232,13 +229,9 @@
       "row": {
         "noDetails": "No location or type",
         "summary": "{count, plural, one {# question} other {# questions}} · Created {date}",
-        "reason": "Reason: {reason}",
-        "questions": "Questions",
-        "questionBankFor": "Interview questions for {title}",
         "fund": "Fund & publish",
         "continue": "Continue",
         "fixAndResubmit": "Fix & resubmit",
-        "edit": "Edit",
         "view": "View",
         "fundFor": "Fund & publish {title}",
         "editFor": "Edit {title}",
@@ -293,19 +286,12 @@
         "interviewerModel": "Interviewer model",
         "interviewerVoice": "Interviewer voice",
         "candidatesAllowed": "Candidates allowed into interview",
-        "none": "None",
         "minutes": "{count, plural, one {# minute} other {# minutes}}",
-        "details": {
-          "title": "Details",
-          "description": "What candidates see on the posting and how they are interviewed."
-        },
         "requirements": {
-          "title": "Requirements",
-          "description": "Candidates are interviewed on these requirements."
+          "title": "Requirements"
         },
         "jobDescription": {
-          "title": "Job description",
-          "description": "The text read from the PDF the posting was created with."
+          "title": "Job description"
         }
       }
     },
@@ -447,8 +433,6 @@
       "jobPosting": "Job posting",
       "status": "Status",
       "submitted": "Submitted",
-      "appliedFor": "Applied for",
-      "interviewSlots": "Interview slots",
       "interviewDeadline": "Interview deadline",
       "completeBy": "Complete interview by",
       "rejectReason": "Reject reason",
@@ -465,7 +449,8 @@
       "searchLabel": "Search applications",
       "searchInputLabel": "Search by name or email",
       "searchPlaceholder": "Search name or email",
-      "searchTooLong": "Keep the search to {max} characters or fewer."
+      "searchTooLong": "Keep the search to {max} characters or fewer.",
+      "clearSearch": "Clear search"
     },
     "list": {
       "loading": "Loading applications…",
@@ -494,11 +479,9 @@
       "reviewAria": "Review CV of {name}",
       "openAria": "Open application of {name}",
       "applied": "Applied <time>{date}</time>",
-      "appliedToPosting": "{posting} · Applied <time>{date}</time>",
       "review": "Review",
       "completeBy": "Complete interview by <time>{date}</time>",
-      "deadlinePassed": "Deadline passed <time>{date}</time>",
-      "reason": "Reason: {reason}"
+      "deadlinePassed": "Deadline passed <time>{date}</time>"
     },
     "detail": {
       "notFoundTitle": "We couldn't find this application",
@@ -540,7 +523,6 @@
     "cv": {
       "open": "Open the CV",
       "none": "No CV stored.",
-      "previewHint": "If the preview stays blank, open the CV in a new tab.",
       "frameTitle": "CV of {name}"
     },
     "screening": {
@@ -978,10 +960,6 @@
       "review": "Check the scoring guide and reference answer for each question, then submit the posting for approval.",
       "needsQuestion": "The posting needs at least one question before you can submit it for approval."
     },
-    "evaluation": {
-      "preparing": "Use the default evaluation criteria or customize them before submitting.",
-      "locked": "Evaluation criteria are locked after approval."
-    },
     "submit": {
       "submit": "Submit for approval",
       "resubmit": "Resubmit for approval",
@@ -1089,8 +1067,6 @@
       "reapply": "Keep my draft against this version",
       "reloadFailed": "Could not load the current question. It may have been removed.",
       "incomplete": "{count, plural, one {# question needs} other {# questions need}} grading configuration",
-      "ready": "Ready to score",
-      "readinessHint": "Every question needs an active scoring guide and a valid reference answer before submission. Evaluation weights remain separate.",
       "questionIssue": "Question {number}",
       "bulkTitle": "Apply a rubric to selected questions",
       "selected": "{count, plural, one {# selected} other {# selected}}",
@@ -1111,7 +1087,6 @@
       "bulkSaved": "Rubric applied. Review the expected answers that were cleared.",
       "unavailableRubric": "Rubric unavailable",
       "groupCount": "{count} in group",
-      "selectGroup": "Select this group",
       "selectQuestion": "Select question {number}",
       "leaveTitle": "Leave unsaved changes?",
       "leaveHint": "Your unsaved question and grading edits will be lost.",
@@ -1124,15 +1099,9 @@
         "missing_expected_answer": "Write an expected answer",
         "expected_answer_invalid": "Expected answer exceeds the limits"
       },
-      "incompleteHint": "Complete the missing items below. Every question needs an active rubric and an expected answer before submission.",
-      "readyHint": "Every question has a rubric and an expected answer. Review their content before sending this posting for approval.",
-      "reviewSteps": "Question review steps",
       "rubricStep": "Check the scoring rubric",
-      "answerStep": "Review the expected answer",
-      "submitStep": "Submit for approval",
       "bankHint": "Each group shares scoring criteria. Review answers one question at a time, or select questions to change their rubric together.",
       "selectionActions": "Selected question actions",
-      "selectionHint": "Change the scoring rubric for these questions together.",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change rubric",
       "groupHint": "These questions share scoring criteria. Each has its own expected answer.",
@@ -1211,7 +1180,6 @@
     },
     "filters": {
       "allTopics": "All topics",
-      "topicsHeading": "Topics",
       "searchPlaceholder": "Search question text…",
       "seniority": "Seniority",
       "allSeniority": "All seniority levels",
@@ -1315,25 +1283,15 @@
       "saveAnyway": "Save anyway"
     },
     "bulkSave": {
-      "title": "Save to Question Bank",
-      "description": "Review {count, plural, one {# question} other {# questions}} for duplicates before saving to your private Bank.",
       "loadingPreview": "Checking your Question Bank for duplicates…",
       "previewError": "Could not preview selected questions.",
       "confirmError": "Could not save selected questions.",
       "groupNew": "{count} new",
-      "groupSimilar": "{count} similar",
-      "groupSemantic": "{count} semantic duplicate",
-      "groupExact": "{count} exact duplicate",
-      "topicLabel": "Topic",
       "noTopic": "Uncategorized",
       "statusSemantic": "Semantic duplicate ({percent}%)",
       "aiMatchReason": "AI overlap note",
       "actionMergeTags": "Merge tags & topic",
       "capacityStatus": "Bank capacity: {active} / {max}",
-      "sharedTagsLabel": "Optional tags for all saved items",
-      "sharedTagsPlaceholder": "Comma-separated (e.g. backend, go, sql)",
-      "sharedDifficultyLabel": "Optional difficulty",
-      "difficultyOptional": "Not set",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",

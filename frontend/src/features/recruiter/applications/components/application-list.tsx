@@ -769,7 +769,7 @@ function SearchForm({
         {value && (
           <button
             type="button"
-            aria-label={t("searchInputLabel")}
+            aria-label={t("clearSearch")}
             onClick={() => {
               setValue("");
               pushUrl(href({ ...filters, search: "", page: 1 }));

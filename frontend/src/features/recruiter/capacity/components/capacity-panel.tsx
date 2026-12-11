@@ -239,7 +239,8 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               id="capacity-cvs-heading"
               className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
             >
-              {t("cvs.title")}:
+              {t("cvs.title")}
+              <span aria-hidden>:</span>
             </h3>
             <SubmittedCount
               takesApplications={takesApplications}

@@ -444,7 +444,6 @@
       "label": "Tìm và lọc tài khoản",
       "searchLabel": "Tìm tài khoản",
       "searchPlaceholder": "Tìm theo tên hoặc email…",
-      "filterLabel": "Lọc tài khoản",
       "filterAll": "Tất cả tài khoản",
       "filterLocked": "Tài khoản bị khóa",
       "lockedHint": "Hiển thị các tài khoản đang bị hạn chế truy cập."

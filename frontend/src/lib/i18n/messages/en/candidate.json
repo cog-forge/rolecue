@@ -252,14 +252,11 @@
       },
       "location": {
         "label": "Location",
-        "placeholder": "All locations",
-        "all": "All locations"
+        "placeholder": "All locations"
       },
       "type": {
         "label": "Employment type",
-        "all": "All job types",
-        "hint": "Exact match, e.g. Full-time",
-        "placeholder": "e.g. Full-time"
+        "all": "All job types"
       },
       "level": {
         "label": "Seniority level",

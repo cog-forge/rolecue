@@ -252,14 +252,11 @@
       },
       "location": {
         "label": "Địa điểm",
-        "placeholder": "Tất cả địa điểm",
-        "all": "Tất cả địa điểm"
+        "placeholder": "Tất cả địa điểm"
       },
       "type": {
         "label": "Loại hình công việc",
-        "all": "Tất cả loại hình",
-        "hint": "Khớp chính xác, VD: Full-time",
-        "placeholder": "VD: Full-time"
+        "all": "Tất cả loại hình"
       },
       "level": {
         "label": "Cấp bậc",

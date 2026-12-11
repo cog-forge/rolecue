@@ -444,7 +444,6 @@
       "label": "Find accounts",
       "searchLabel": "Search accounts",
       "searchPlaceholder": "Search by name or email…",
-      "filterLabel": "Filter accounts",
       "filterAll": "All accounts",
       "filterLocked": "Locked accounts",
       "lockedHint": "Shows accounts with a restriction that is currently active."

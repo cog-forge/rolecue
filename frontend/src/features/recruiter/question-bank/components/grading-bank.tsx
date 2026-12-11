@@ -291,6 +291,25 @@ export function GradingBank({
                 {t("deleteSelected")}
               </Button>
             )}
+            <Button
+              className="h-9 rounded-full px-3.5"
+              disabled={
+                selected.length > bank.max_bulk_questions ||
+                disabled ||
+                hasPending ||
+                hasDirty ||
+                bulk.isPending ||
+                bulkDeleting
+              }
+              onClick={() => {
+                setApplied(null);
+                bulk.reset();
+                setWorkspace({ kind: "bulk" });
+              }}
+            >
+              {t("changeSelectedRubric")}
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
           </div>
         </div>
       )}

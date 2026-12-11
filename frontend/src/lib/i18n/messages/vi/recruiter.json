@@ -191,9 +191,6 @@
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "create": "Tạo tin tuyển dụng",
       "statusLabel": "Trạng thái",
-      "filter": {
-        "needsFunding": "Cần nạp lượt phỏng vấn"
-      },
       "loading": "Đang tải tin tuyển dụng của bạn…",
       "switching": "Đang tải tin tuyển dụng…",
       "denied": {
@@ -232,13 +229,9 @@
       "row": {
         "noDetails": "Chưa có địa điểm hoặc hình thức",
         "summary": "{count} câu hỏi · Tạo ngày {date}",
-        "reason": "Lý do: {reason}",
-        "questions": "Câu hỏi",
-        "questionBankFor": "Ngân hàng câu hỏi của {title}",
         "fund": "Nạp lượt & đăng tuyển",
         "continue": "Tiếp tục",
         "fixAndResubmit": "Sửa & gửi lại",
-        "edit": "Chỉnh sửa",
         "view": "Xem",
         "fundFor": "Nạp lượt & đăng tuyển {title}",
         "editFor": "Chỉnh sửa {title}",
@@ -281,7 +274,7 @@
       "notFunded": "chưa nạp",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
-        "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>ngân hàng câu hỏi</bank>."
+        "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
       },
       "readOnly": {
         "seniority": "Cấp bậc",
@@ -293,19 +286,12 @@
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
-        "none": "Không có",
         "minutes": "{count} phút",
-        "details": {
-          "title": "Chi tiết",
-          "description": "Những gì ứng viên thấy trên tin tuyển dụng và cách họ được phỏng vấn."
-        },
         "requirements": {
-          "title": "Yêu cầu",
-          "description": "Ứng viên được phỏng vấn dựa trên các yêu cầu này."
+          "title": "Yêu cầu"
         },
         "jobDescription": {
-          "title": "Mô tả công việc",
-          "description": "Nội dung được đọc từ tệp PDF dùng để tạo tin tuyển dụng."
+          "title": "Mô tả công việc"
         }
       }
     },
@@ -447,8 +433,6 @@
       "jobPosting": "Tin tuyển dụng",
       "status": "Trạng thái",
       "submitted": "Ngày nộp",
-      "appliedFor": "Ứng tuyển vị trí",
-      "interviewSlots": "Lượt phỏng vấn",
       "interviewDeadline": "Hạn phỏng vấn",
       "completeBy": "Hoàn tất phỏng vấn trước",
       "rejectReason": "Lý do từ chối",
@@ -465,7 +449,8 @@
       "searchLabel": "Tìm đơn ứng tuyển",
       "searchInputLabel": "Tìm theo tên hoặc email",
       "searchPlaceholder": "Tìm theo tên hoặc email",
-      "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự."
+      "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự.",
+      "clearSearch": "Xóa tìm kiếm"
     },
     "list": {
       "loading": "Đang tải đơn ứng tuyển…",
@@ -494,11 +479,9 @@
       "reviewAria": "Xét duyệt CV của {name}",
       "openAria": "Mở đơn ứng tuyển của {name}",
       "applied": "Nộp <time>{date}</time>",
-      "appliedToPosting": "{posting} · Nộp <time>{date}</time>",
       "review": "Xét duyệt",
       "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
-      "deadlinePassed": "Đã quá hạn <time>{date}</time>",
-      "reason": "Lý do: {reason}"
+      "deadlinePassed": "Đã quá hạn <time>{date}</time>"
     },
     "detail": {
       "notFoundTitle": "Không tìm thấy đơn ứng tuyển này",
@@ -540,7 +523,6 @@
     "cv": {
       "open": "Mở CV",
       "none": "Chưa có CV nào được lưu.",
-      "previewHint": "Nếu bản xem trước bị trống, hãy mở CV trong tab mới.",
       "frameTitle": "CV của {name}"
     },
     "screening": {
@@ -978,10 +960,6 @@
       "review": "Kiểm tra hướng dẫn chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
       "needsQuestion": "Tin tuyển dụng cần có ít nhất một câu hỏi trước khi bạn có thể gửi duyệt."
     },
-    "evaluation": {
-      "preparing": "Dùng tiêu chí đánh giá mặc định hoặc tùy chỉnh trước khi gửi duyệt.",
-      "locked": "Tiêu chí đánh giá bị khóa sau khi tin được duyệt."
-    },
     "submit": {
       "submit": "Gửi duyệt",
       "resubmit": "Gửi duyệt lại",
@@ -1089,8 +1067,6 @@
       "reapply": "Giữ bản nháp trên phiên bản này",
       "reloadFailed": "Không tải được câu hỏi hiện tại. Câu hỏi có thể đã bị xóa.",
       "incomplete": "{count} câu hỏi cần bổ sung cấu hình chấm",
-      "ready": "Sẵn sàng chấm điểm",
-      "readinessHint": "Mỗi câu hỏi cần hướng dẫn chấm điểm đang hoạt động và đáp án tham khảo hợp lệ trước khi gửi duyệt. Trọng số đánh giá được thiết lập riêng.",
       "questionIssue": "Câu {number}",
       "bulkTitle": "Áp barem cho các câu đã chọn",
       "selected": "Đã chọn {count} câu",
@@ -1111,7 +1087,6 @@
       "bulkSaved": "Đã áp barem. Hãy xem lại những đáp án kỳ vọng vừa bị xóa.",
       "unavailableRubric": "Barem không còn khả dụng",
       "groupCount": "{count} câu trong nhóm",
-      "selectGroup": "Chọn nhóm này",
       "selectQuestion": "Chọn câu {number}",
       "leaveTitle": "Rời trang khi chưa lưu?",
       "leaveHint": "Các chỉnh sửa câu hỏi và cấu hình chấm chưa lưu sẽ bị mất.",
@@ -1124,15 +1099,9 @@
         "missing_expected_answer": "Viết đáp án kỳ vọng",
         "expected_answer_invalid": "Đáp án vượt giới hạn"
       },
-      "incompleteHint": "Bổ sung các mục còn thiếu bên dưới. Mỗi câu cần barem đang hoạt động và đáp án kỳ vọng trước khi gửi duyệt.",
-      "readyHint": "Mỗi câu đã có barem và đáp án kỳ vọng. Hãy kiểm tra nội dung trước khi gửi tin tuyển dụng đi duyệt.",
-      "reviewSteps": "Các bước rà soát câu hỏi",
       "rubricStep": "Kiểm tra barem chấm",
-      "answerStep": "Xem lại đáp án kỳ vọng",
-      "submitStep": "Gửi duyệt",
       "bankHint": "Mỗi nhóm dùng chung tiêu chí chấm. Xem lại đáp án từng câu, hoặc chọn các câu cần đổi barem cùng lúc.",
       "selectionActions": "Thao tác với các câu đã chọn",
-      "selectionHint": "Đổi barem chấm cho các câu này cùng lúc.",
       "clearSelection": "Bỏ chọn",
       "changeSelectedRubric": "Đổi barem",
       "groupHint": "Các câu trong nhóm dùng chung tiêu chí chấm. Mỗi câu có đáp án kỳ vọng riêng.",
@@ -1211,7 +1180,6 @@
     },
     "filters": {
       "allTopics": "Tất cả chủ đề",
-      "topicsHeading": "Cây chủ đề",
       "searchPlaceholder": "Tìm theo nội dung câu hỏi…",
       "seniority": "Cấp bậc",
       "allSeniority": "Mọi cấp bậc",
@@ -1315,25 +1283,15 @@
       "saveAnyway": "Vẫn lưu mới"
     },
     "bulkSave": {
-      "title": "Lưu vào Ngân hàng câu hỏi",
-      "description": "Rà soát trùng lặp cho {count} câu hỏi trước khi lưu vào Ngân hàng riêng của bạn.",
       "loadingPreview": "Đang kiểm tra trùng lặp trong Ngân hàng câu hỏi…",
       "previewError": "Không thể xem trước các câu hỏi đã chọn.",
       "confirmError": "Không thể lưu các câu hỏi đã chọn.",
       "groupNew": "{count} mới",
-      "groupSimilar": "{count} tương tự",
-      "groupSemantic": "{count} trùng ngữ nghĩa",
-      "groupExact": "{count} trùng hệt",
-      "topicLabel": "Chủ đề",
       "noTopic": "Chưa phân loại",
       "statusSemantic": "Trùng ngữ nghĩa ({percent}%)",
       "aiMatchReason": "Lý do AI phát hiện trùng",
       "actionMergeTags": "Gộp thẻ & chủ đề",
       "capacityStatus": "Dung lượng Ngân hàng: {active} / {max}",
-      "sharedTagsLabel": "Thẻ tùy chọn cho các câu được lưu",
-      "sharedTagsPlaceholder": "Phân tách bằng dấu phẩy (vd: backend, go, sql)",
-      "sharedDifficultyLabel": "Độ khó tùy chọn",
-      "difficultyOptional": "Chưa chọn",
       "difficulty": {
         "easy": "Dễ",
         "medium": "Trung bình",
