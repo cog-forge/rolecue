@@ -301,14 +301,16 @@ for (const locale of ["en", "vi"] as const)
       .click();
     await page
       .getByRole("button", {
-        name: vi ? "Xem tiêu chí của barem" : "View rubric criteria",
+        name: vi
+          ? "Xem tiêu chí hướng dẫn chấm điểm"
+          : "View scoring guide criteria",
       })
       .click();
     await expect(
       page.getByRole("dialog").getByText("Technical Accuracy", { exact: true }),
     ).toBeVisible();
     await page
-      .getByLabel(vi ? "Đáp án kỳ vọng" : "Expected answer", { exact: true })
+      .getByLabel(vi ? "Đáp án tham khảo" : "Reference answer", { exact: true })
       .last()
       .fill("Explain cancellation propagation and safe resource cleanup.");
     const save = page
@@ -328,7 +330,7 @@ for (const locale of ["en", "vi"] as const)
     await save.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(
-      page.getByLabel(vi ? "Đáp án kỳ vọng" : "Expected answer", {
+      page.getByLabel(vi ? "Đáp án tham khảo" : "Reference answer", {
         exact: true,
       }),
     ).toHaveValue(
@@ -336,7 +338,9 @@ for (const locale of ["en", "vi"] as const)
     );
     await page
       .getByRole("button", {
-        name: vi ? "Xem trong nhóm barem" : "View in rubric group",
+        name: vi
+          ? "Xem trong nhóm hướng dẫn chấm điểm"
+          : "View in scoring guide group",
       })
       .click();
     await expect(
@@ -346,11 +350,11 @@ for (const locale of ["en", "vi"] as const)
     ).toHaveCount(0);
     await expect(page.locator(`#question-${qid}`)).toBeFocused();
     await expect(
-      page.getByText(
-        vi ? "Đã đủ cấu hình chấm điểm" : "Grading configuration is complete",
-        { exact: true },
-      ),
-    ).toBeVisible();
+      page.getByRole("button", {
+        name: vi ? "Gửi duyệt" : "Submit for approval",
+        exact: true,
+      }),
+    ).toBeEnabled();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -381,7 +385,7 @@ for (const locale of ["en", "vi"] as const)
     await expect(page).toHaveURL(/\/recruiter\/job-postings$/);
     await page.goBack();
     await expect(
-      page.getByText(vi ? "Đang chờ duyệt" : "In the review queue", {
+      page.getByText(vi ? "Chờ duyệt" : "In the review queue", {
         exact: true,
       }),
     ).toBeVisible();
@@ -433,7 +437,10 @@ test("criteria remain keyboard accessible with reduced motion on a small phone",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mock(page);
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
-  const trigger = page.getByRole("button", { name: "View rubric criteria" });
+  await page.getByRole("button", { name: /grading for question 1$/ }).click();
+  const trigger = page.getByRole("button", {
+    name: "View scoring guide criteria",
+  });
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(
@@ -479,7 +486,7 @@ for (const width of [1440, 390])
     await picker.click();
     await picker.fill("no matching rubric");
     await expect(
-      page.getByText("No matching rubrics.", { exact: true }),
+      page.getByText("No matching scoring guides.", { exact: true }),
     ).toBeVisible();
     await picker.press("Escape");
     await expect(editor).toBeVisible();
@@ -487,7 +494,7 @@ for (const width of [1440, 390])
     await picker.fill("Mechanism");
     await picker.press("Enter");
     await editor
-      .getByLabel("Expected answer", { exact: true })
+      .getByLabel("Reference answer", { exact: true })
       .fill("Discuss bounded concurrency and cancellation.");
     await editor
       .getByRole("checkbox", {
@@ -502,9 +509,11 @@ for (const width of [1440, 390])
     ).toBeVisible();
     expect(await originalDialog?.evaluate((el) => el.isConnected)).toBe(true);
     await expect(
-      editor.getByLabel("Expected answer", { exact: true }),
+      editor.getByLabel("Reference answer", { exact: true }),
     ).toHaveValue("Discuss bounded concurrency and cancellation.");
-    await editor.getByRole("button", { name: "View in rubric group" }).click();
+    await editor
+      .getByRole("button", { name: "View in scoring guide group" })
+      .click();
     const row = page.locator(`#question-${newId}`);
     await expect(row).toBeFocused();
     await expect(
@@ -552,7 +561,7 @@ for (const reduced of [false, true])
     });
     await page.goto(`/recruiter/job-postings/${postingId}/questions`);
     await expect(
-      page.getByRole("heading", { name: "Question bank", exact: true }),
+      page.getByRole("heading", { name: "Interview Questions", exact: true }),
     ).toBeVisible();
     await expect.poll(() => prefetched).toBe(true);
     expect(
@@ -620,7 +629,7 @@ for (const reduced of [false, true])
     ).toBeVisible();
     await nav.getByRole("link", { name: "Questions", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Question bank", exact: true }),
+      page.getByRole("heading", { name: "Interview Questions", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(

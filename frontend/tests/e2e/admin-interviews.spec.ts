@@ -189,8 +189,7 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
 
   for (const name of ["Governance & moderation", "Finance"]) {
     const group = nav.getByRole("button", { name, exact: true });
-    await expect(group).toHaveAttribute("aria-expanded", "false");
-    await group.click();
+    await expect(group).toHaveAttribute("aria-expanded", "true");
   }
 
   await expect(nav.getByRole("link")).toHaveText([
@@ -203,7 +202,8 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     "Voice Profiles",
     "Interview Guidelines",
     "Business settings",
-    "Scoring rubrics",
+    "Scoring Guides",
+    "Question taxonomy",
     "Payment Transactions",
     "Revenue Reports",
     "AI Costs",

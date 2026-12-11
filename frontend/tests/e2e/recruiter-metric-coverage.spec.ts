@@ -211,7 +211,7 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
 
   await expect(
     page.getByRole("heading", {
-      name: "Metric coverage",
+      name: "Evaluation Areas Covered",
     }),
   ).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow", "4");
@@ -220,12 +220,14 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
   );
   await expect(
     page.getByText(
-      "Assign a rubric that covers it, for example Explain a mechanism.",
+      "Assign a scoring guide that covers it, for example Explain a mechanism.",
     ),
   ).toBeVisible();
   const submit = page.getByRole("button", { name: "Submit for approval" });
   await expect(submit).toBeDisabled();
-  await expect(page.getByText("Cover every metric to submit.")).toBeVisible();
+  await expect(
+    page.getByText("Cover every evaluation area to submit."),
+  ).toBeVisible();
   await page.screenshot({
     path: "test-results/recruiter-metric-coverage-warning.png",
     fullPage: true,
@@ -242,7 +244,7 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
   await expect(submit).toBeEnabled();
   await submit.click();
   const review = page.getByRole("dialog", { name: "Review & submit" });
-  await expect(review.getByText("All metrics covered")).toBeVisible();
+  await expect(review.getByText("All evaluation areas covered")).toBeVisible();
   await review.getByRole("button", { name: "Submit for approval" }).click();
   await expect(
     page
@@ -260,14 +262,14 @@ test("a weight change on the evaluation page shows the coverage it leaves", asyn
   await mockCoverage(page, { covered: true });
   await page.goto(`/recruiter/job-postings/${postingId}/evaluation`);
 
-  await expect(page.getByText("All metrics covered")).toBeVisible();
+  await expect(page.getByText("All evaluation areas covered")).toBeVisible();
   await page.getByLabel("Depth of Understanding").fill("60");
   await page.getByLabel("Technical correctness").fill("40");
   await page.getByRole("button", { name: "Save criteria" }).click();
 
   await expect(
     page.getByRole("heading", {
-      name: "Metric coverage",
+      name: "Evaluation Areas Covered",
     }),
   ).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow", "4");
@@ -276,7 +278,7 @@ test("a weight change on the evaluation page shows the coverage it leaves", asyn
   );
   await expect(
     page.getByText(
-      "Your change left the question bank unable to cover every evaluation metric, so the posting left the review queue. Fix the questions or the weights, then submit it again.",
+      "Your change left the interview questions unable to cover every evaluation metric, so the posting left the review queue. Fix the questions or the weights, then submit it again.",
     ),
   ).toBeVisible();
 });
@@ -294,7 +296,7 @@ test("a submission the server refuses for coverage shows the translated reason",
     .click();
   await expect(
     page.getByText(
-      "This posting's questions don't cover every evaluation metric yet. Fix the coverage and try again.",
+      "This posting's interview questions don't cover every evaluation area yet. Fix the coverage and try again.",
     ),
   ).toBeVisible();
   await expect(
@@ -311,12 +313,12 @@ test("the warning reads in Vietnamese", async ({ page, context }) => {
 
   await expect(
     page.getByRole("heading", {
-      name: "Độ phủ tiêu chí",
+      name: "Mảng đánh giá đã phủ",
     }),
   ).toBeVisible();
   await expect(page.getByText("Chưa có câu đo:")).toBeVisible();
   await expect(
-    page.getByText("Hãy phủ đủ tiêu chí để gửi duyệt."),
+    page.getByText("Hãy phủ đủ mảng đánh giá để gửi duyệt."),
   ).toBeVisible();
 });
 
@@ -326,7 +328,7 @@ test("the warning fits a 320px screen", async ({ page }) => {
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
 
   await expect(
-    page.getByRole("heading", { name: /Metric coverage/ }),
+    page.getByRole("heading", { name: /Evaluation Areas Covered/ }),
   ).toBeVisible();
   expect(
     await page.evaluate(

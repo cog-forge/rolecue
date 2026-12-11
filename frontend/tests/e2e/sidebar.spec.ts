@@ -122,12 +122,15 @@ test("sidebar groups open independently and reveal the page after route search",
   const practice = nav.getByRole("button", { name: "Interview practice" });
   const jobs = nav.getByRole("button", { name: "Jobs" });
   const avatars = nav.getByRole("button", { name: "Avatars" });
+  // Every group starts open and closes on its own.
   await expect(practice).toHaveAttribute("aria-expanded", "true");
-  await expect(jobs).toHaveAttribute("aria-expanded", "false");
+  await expect(jobs).toHaveAttribute("aria-expanded", "true");
+  await expect(avatars).toHaveAttribute("aria-expanded", "true");
   await jobs.focus();
   await page.keyboard.press("Space");
-  await expect(jobs).toHaveAttribute("aria-expanded", "true");
+  await expect(jobs).toHaveAttribute("aria-expanded", "false");
   await expect(practice).toHaveAttribute("aria-expanded", "true");
+  await avatars.click();
   await expect(avatars).toHaveAttribute("aria-expanded", "false");
   await expect(
     nav.getByRole("link", { name: "Personal Avatar Studio" }),
@@ -141,7 +144,7 @@ test("sidebar groups open independently and reveal the page after route search",
   await expect(
     nav.getByRole("link", { name: "Avatar Marketplace" }),
   ).toHaveAttribute("aria-current", "page");
-  await expect(jobs).toHaveAttribute("aria-expanded", "true");
+  await expect(jobs).toHaveAttribute("aria-expanded", "false");
 
   await avatars.click();
   await expect(avatars).toHaveAttribute("aria-current", "true");
@@ -265,16 +268,13 @@ for (const width of [320, 390, 768, 1024, 1440]) {
         page.getByRole("menuitem", { name: "Membership & Billing" }),
       ).toHaveCount(0);
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Finance" }).click();
       await page.getByRole("link", { name: "Revenue Reports" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Open workspace navigation" }),
       ).toBeFocused();
     } else {
-      if (width >= 1024) {
-        await page.getByRole("button", { name: "Finance" }).click();
-      } else {
+      if (width < 1024) {
         await expect(
           page.getByRole("button", { name: "Expand sidebar" }),
         ).toBeVisible();
@@ -460,7 +460,6 @@ test("the candidate sidebar and account menu follow the Vietnamese language", as
   await expect(
     nav.getByRole("link", { name: "Tổng quan", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await nav.getByRole("button", { name: "Việc làm" }).click();
   await expect(
     nav.getByRole("link", { name: "Bảng tin tuyển dụng" }),
   ).toBeVisible();
