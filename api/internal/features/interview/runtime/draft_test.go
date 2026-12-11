@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -98,7 +99,7 @@ func TestSpokenAnswerIsStoredOnlyOnConfirm(t *testing.T) {
 	transcriber.SetText("I build payment APIs.")
 	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
 	draft := c.draft("a1")
-	if draft.Position != 1 || draft.Take != 1 || draft.RetakesLeft != 2 || draft.Transcript != "I build payment APIs." {
+	if draft.Position != 1 || draft.Take != 1 || draft.Transcript != "I build payment APIs." {
 		t.Fatalf("draft = %+v", draft)
 	}
 	if answers, appends, _ := sessions.counts(); answers+appends != 0 {
@@ -120,23 +121,25 @@ func TestRecordAgainAndAddMore(t *testing.T) {
 	c.draft("a1")
 	transcriber.SetText("second")
 	c.send(TypeAnswerAudio, "a2", recorded(1, "replace", 1))
-	if draft := c.draft("a2"); draft.Take != 2 || draft.Transcript != "second" || draft.RetakesLeft != 1 {
+	if draft := c.draft("a2"); draft.Take != 2 || draft.Transcript != "second" {
 		t.Fatalf("after record again = %+v", draft)
 	}
 	transcriber.SetText("third")
 	c.send(TypeAnswerAudio, "a3", recorded(1, "append", 2))
-	if draft := c.draft("a3"); draft.Take != 3 || draft.Transcript != "second third" || draft.RetakesLeft != 0 {
+	if draft := c.draft("a3"); draft.Take != 3 || draft.Transcript != "second third" {
 		t.Fatalf("after add more = %+v", draft)
 	}
-	calls := len(transcriber.Calls())
-	c.send(TypeAnswerAudio, "a4", recorded(1, "replace", 3))
-	c.expectError(CodeRetakeLimit)
-	if len(transcriber.Calls()) != calls {
-		t.Fatal("a refused recording was transcribed")
+	transcriber.SetText("again")
+	for base := int32(3); base < 6; base++ {
+		id := fmt.Sprintf("r%d", base)
+		c.send(TypeAnswerAudio, id, recorded(1, "replace", base))
+		if draft := c.draft(id); draft.Take != base+1 {
+			t.Fatalf("take %d = %+v", base+1, draft)
+		}
 	}
-	c.confirm("c1", 1, 3)
+	c.confirm("c1", 1, 6)
 	sessions.set(func(f *fakeSessions) {
-		if len(f.answers) != 1 || f.answers[0] != "second third" {
+		if len(f.answers) != 1 || f.answers[0] != "again" {
 			t.Errorf("stored = %q", f.answers)
 		}
 	})

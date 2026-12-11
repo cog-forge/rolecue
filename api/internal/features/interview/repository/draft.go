@@ -13,7 +13,7 @@ import (
 
 // SaveDraft applies one transcribed recording to the draft of the open question (domain.NextDraft) under the
 // session lock, with the same guards as an answer.
-func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error) {
+func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error) {
 	var draft domain.AnswerDraft
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
@@ -45,7 +45,7 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 		if followUp != nil && (question.Kind != domain.TurnFollowUp || question.Text != followUp.Text) {
 			return domain.ErrTurnConflict
 		}
-		if draft, err = domain.NextDraft(stored, question, take, retakeLimit); err != nil {
+		if draft, err = domain.NextDraft(stored, question, take); err != nil {
 			return err
 		}
 		return q.UpsertAnswerDraft(ctx, UpsertAnswerDraftParams{

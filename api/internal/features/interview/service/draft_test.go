@@ -11,15 +11,15 @@ import (
 
 var draftQuestion = domain.AskedQuestion{Position: 1, QuestionNumber: 1, Kind: domain.TurnCore, Text: "Q1"}
 
-func TestSaveDraftNormalisesAndReportsRetakesLeft(t *testing.T) {
+func TestSaveDraftNormalises(t *testing.T) {
 	repo := &fakeRepository{}
-	svc := newTestService(t, repo, Settings{RetakeLimit: 2})
+	svc := newTestService(t, repo, Settings{})
 	draft, err := svc.SaveDraft(context.Background(), candidateID, candidateRole, sessionID, draftQuestion, domain.Take{Text: "  hi\u200b  "})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if repo.savedTake.Text != "hi" || repo.savedLimit != 2 || draft.RetakesLeft != 2 {
-		t.Fatalf("take=%+v limit=%d draft=%+v", repo.savedTake, repo.savedLimit, draft)
+	if repo.savedTake.Text != "hi" || draft.Position != 1 {
+		t.Fatalf("take=%+v draft=%+v", repo.savedTake, draft)
 	}
 	_, err = svc.SaveDraft(context.Background(), candidateID, candidateRole, sessionID, draftQuestion, domain.Take{Text: "  "})
 	assertCode(t, err, apperror.CodeValidation)
@@ -44,24 +44,6 @@ func TestConfirmDraftEndsATimedOutSession(t *testing.T) {
 	}
 	if len(repo.endParams) != 1 || repo.endParams[0].Cause != domain.EndTimeLimit {
 		t.Fatalf("end params = %+v; want one EndTimeLimit end after the answer", repo.endParams)
-	}
-}
-
-func TestDeliverSetsRetakesLeft(t *testing.T) {
-	repo := &fakeRepository{getSession: practiceSession(), deliverDelivery: domain.Delivery{Draft: &domain.AnswerDraft{Position: 1, Take: 2}}}
-	svc := newTestService(t, repo, Settings{RetakeLimit: 2})
-	for name, read := range map[string]func() (domain.Delivery, error){
-		"deliver": func() (domain.Delivery, error) {
-			return svc.Deliver(context.Background(), candidateID, candidateRole, sessionID)
-		},
-		"peek": func() (domain.Delivery, error) {
-			return svc.Peek(context.Background(), candidateID, candidateRole, sessionID)
-		},
-	} {
-		delivery, err := read()
-		if err != nil || delivery.Draft == nil || delivery.Draft.RetakesLeft != 1 {
-			t.Fatalf("%s: draft=%+v err=%v", name, delivery.Draft, err)
-		}
 	}
 }
 

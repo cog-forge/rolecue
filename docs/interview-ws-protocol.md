@@ -400,7 +400,7 @@ change, nothing is stored, and the lead-in is never part of the question or the 
 `audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
 
 ### `answer.draft`
-`{ "position": 4, "transcript": "…", "take": 1, "retakes_left": 2, "duration_ms": 8200 }`
+`{ "position": 4, "transcript": "…", "take": 1, "duration_ms": 8200 }`
 
 What speech-to-text heard, not stored as an answer yet. It answers the final chunk of a recording
 (`reply_to`) and is followed by `state(listening)`. On a connect with an open draft it follows
@@ -408,12 +408,11 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
 
 - `take` numbers the recordings of the draft, from 1. A failed recording leaves the draft and `take` as they
   were.
-- `retakes_left`: how many more recordings it takes, `replace` and `append` together
-  (`INTERVIEW_ANSWER_RETAKE_LIMIT`). At 0 the Candidate confirms, or types instead.
+- A draft takes any number of recordings, `replace` and `append` alike.
 - `duration_ms`: the speech the draft holds, so the room records an `append` for what is left of 3 minutes;
   0 when the transcriber reports none.
 - `low_confidence`: optional boolean. `true` asks the Candidate to check the transcript and suggests a
-  retake when one is available. The Candidate can still confirm. Appending keeps the hint if either
+  retake. The Candidate can still confirm. Appending keeps the hint if either
   recording was marked. Replacing uses the new recording's result. An omitted value means regular review.
 - The transcript cannot be edited. The draft is never returned over REST.
 
@@ -447,7 +446,6 @@ socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `
 | `PROTOCOL_ERROR` | no | after 8 | Malformed JSON, unknown type or field, bad `v` or `id`, binary frame. The 8th closes with `4000`. |
 | `INVALID_STATE` | no | no | A command not allowed now, such as an answer while `interviewer_speaking`, an answer to the greeting or a confirm without a draft. |
 | `DRAFT_OUT_OF_DATE` | no | no | A recording or a confirm that names another take than the stored one. Followed by `answer.draft` when there is one. |
-| `RETAKE_LIMIT_REACHED` | no | no | A recording beyond the question's extra recordings. Nothing is transcribed; confirm or type. |
 | `INTERVIEW_TURN_CONFLICT` | no | no | An answer for a later position than the current one. Followed by a fresh `session.sync`. |
 | `AUDIO_FORMAT_UNSUPPORTED` | yes | no | Unknown `mime_type`, or bytes that do not match it. |
 | `AUDIO_TOO_LARGE` | yes | no | The answer exceeds the audio limits (§6). |
@@ -623,7 +621,6 @@ type Transcript struct {
 | `INTERVIEW_STT_CONFIDENCE_THRESHOLD` | `0.70` | Mark a spoken draft below this score; `0` turns off hints. |
 | `INTERVIEW_DEFAULT_PROVIDER_VOICE_ID` | `en-US-JennyNeural` | Provider voice for sessions without a voice ("Default voice" in setup; team decision 2026-10-30). Empty: such sessions get text-only turns. |
 | `INTERVIEW_TTS_CACHE_ENTRIES` | `128` | In-memory cache of synthesized turns per (provider voice, text); `0` disables. |
-| `INTERVIEW_ANSWER_RETAKE_LIMIT` | `2` | Recordings after the first one for a spoken answer (0 to 5). `0`: review and confirm only. |
 | `INTERVIEW_FOLLOW_UP_LIMIT` | `1` | Most follow-ups after one core question (0 to 3). `0` turns follow-ups off: core questions only. Follow-ups also stay off when no LLM is configured. |
 | `INTERVIEW_FOLLOW_UP_TIMEOUT` | `5s` | Bound for one follow-up decision (1s to 15s); after it the next core question follows. |
 | `JOBS_ABANDONED_SESSIONS_TIMEOUT` | `15m` | Inactivity after which the System Handler ends a session as `abandoned` (30s to 24h; §3.1). `JOBS_ABANDONED_SESSIONS_ENABLED` and `_INTERVAL` (`1m`) switch and pace the job. |

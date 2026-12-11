@@ -119,13 +119,13 @@ func (r *memoryRepository) AppendFollowUp(_ context.Context, _, _ uuid.UUID, fol
 	return r.session(), nil
 }
 
-func (r *memoryRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take, limit int32) (domain.AnswerDraft, error) {
+func (r *memoryRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.completed {
 		return domain.AnswerDraft{}, domain.ErrInterviewCompleted
 	}
-	draft, err := domain.NextDraft(r.draft, question, take, limit)
+	draft, err := domain.NextDraft(r.draft, question, take)
 	if err != nil {
 		return domain.AnswerDraft{}, err
 	}
@@ -352,7 +352,7 @@ func followUpText(call int) string {
 
 func followUpHarness(t *testing.T, repo *memoryRepository, decider *followUpDecider, limit int32, opts ...harnessOption) *harness {
 	t.Helper()
-	svc, err := service.New(repo, service.Settings{FollowUpLimit: limit, FollowUpTimeout: 300 * time.Millisecond, RetakeLimit: 2})
+	svc, err := service.New(repo, service.Settings{FollowUpLimit: limit, FollowUpTimeout: 300 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}

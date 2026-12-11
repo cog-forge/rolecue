@@ -33,13 +33,13 @@ func TestNextDraft(t *testing.T) {
 		{name: "record again", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Base: 1}, wantTake: 2, wantText: "b", wantSpeech: 3 * time.Second},
 		{name: "add more", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Append: true, Base: 1}, wantTake: 2, wantText: "a b", wantSpeech: 5 * time.Second},
 		{name: "older base", stored: stored(1), take: Take{Text: "b"}, wantErr: ErrDraftOutOfDate},
-		{name: "no recordings left", stored: stored(3), take: Take{Text: "b", Base: 3}, wantErr: ErrRetakeLimit},
+		{name: "a late take is still accepted", stored: stored(40), take: Take{Text: "b", Base: 40}, wantTake: 41, wantText: "b"},
 		{name: "draft of another position", stored: stored(1, func(d *AnswerDraft) { d.Position = 2 }), take: Take{Text: "new"}, wantTake: 1, wantText: "new"},
 		{name: "draft of another kind", stored: stored(1, func(d *AnswerDraft) { d.Kind = TurnFollowUp }), take: Take{Text: "new"}, wantTake: 1, wantText: "new"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := NextDraft(tc.stored, question, tc.take, 2)
+			got, err := NextDraft(tc.stored, question, tc.take)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -57,18 +57,10 @@ func TestNextDraft(t *testing.T) {
 func TestNextDraftRefusesATooLongAppendedAnswer(t *testing.T) {
 	question := AskedQuestion{Position: 1, Kind: TurnCore, Text: "Q1"}
 	stored := &AnswerDraft{Position: 1, Kind: TurnCore, Question: "Q1", Transcript: strings.Repeat("a", MaxAnswerLength-1), Take: 1}
-	_, err := NextDraft(stored, question, Take{Text: "bb", Append: true, Base: 1}, 2)
+	_, err := NextDraft(stored, question, Take{Text: "bb", Append: true, Base: 1})
 	var appErr *apperror.AppError
 	if !errors.As(err, &appErr) || appErr.Code != apperror.CodeValidation {
 		t.Fatalf("err = %v, want a validation error", err)
-	}
-}
-
-func TestRetakesLeft(t *testing.T) {
-	for _, tc := range []struct{ take, limit, want int32 }{{1, 2, 2}, {3, 2, 0}, {4, 2, 0}, {1, 0, 0}} {
-		if got := RetakesLeft(tc.take, tc.limit); got != tc.want {
-			t.Errorf("RetakesLeft(%d, %d) = %d, want %d", tc.take, tc.limit, got, tc.want)
-		}
 	}
 }
 

@@ -142,4 +142,3 @@ interview:
   stt_provider: fake
   stt_timeout: 30s  # one fast-transcription attempt; no automatic retries
   stt_confidence_threshold: 0.70  # suggest review below this value; 0 disables the hint
-  answer_retake_limit: 2  # recordings after the first one for a spoken answer; 0 = review and confirm only
