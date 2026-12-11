@@ -51,6 +51,7 @@ const sessionSyncSchema = z.object({
   position: turnPosition.nullable(),
   question_number: turnPosition.nullable(),
   resumed: z.boolean(),
+  restored_question: z.boolean().optional(),
   evaluation_status: evaluationStatusSchema.nullable(),
   server_time: z.string(),
   // §3.2 time limit (recruitment only). Optional so an older server still parses.

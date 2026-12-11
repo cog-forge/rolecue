@@ -63,6 +63,7 @@ export function createWebSocketTransport(
   let socket: WebSocket | null = null;
   let running = false;
   let connectedOnce = false;
+  let checkedCompletion = false;
   let attempt = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
@@ -139,6 +140,17 @@ export function createWebSocketTransport(
     }
     if (controller.signal.aborted || check !== controller) return;
     check = null;
+    // A room returning after the deadline still needs the final answered position from session.sync.
+    if (
+      result === "completed" &&
+      connectedOnce &&
+      !checkedCompletion &&
+      attempt < maxAttempts
+    ) {
+      checkedCompletion = true;
+      schedule();
+      return;
+    }
     apply(sessionCheckDecision(result));
   }
   function schedule() {

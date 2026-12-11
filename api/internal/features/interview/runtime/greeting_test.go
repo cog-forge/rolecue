@@ -126,6 +126,30 @@ func TestGreetingRepeatsUntilReady(t *testing.T) {
 	}
 }
 
+func TestFreshStreamRestoresFirstQuestionAfterGreeting(t *testing.T) {
+	repo := newMemoryRepository("Tell me about yourself.", "Why this role?")
+	first := followUpHarness(t, repo, nil, 0, withGreeting()).dial()
+	first.expect(TypeSessionSync, nil)
+	var greeting InterviewerTurn
+	first.expect(TypeInterviewerTurn, &greeting)
+	if greeting.Kind != "greeting" {
+		t.Fatalf("first turn = %s, want greeting", greeting.Kind)
+	}
+	first.send(TypeReady, "ready-1", empty{})
+	asked := expectFirstQuestion(t, first, "ready-1")
+	_ = first.ws.NetConn().Close()
+
+	_, sync, restored := followUpHarness(t, repo, nil, 0, withGreeting()).connect()
+	if sync.Resumed || !sync.RestoredQuestion || restored.Kind != "core" || restored.Text != asked.Text {
+		t.Fatalf("sync = %+v, restored %s %q", sync, restored.Kind, restored.Text)
+	}
+	for _, cue := range restored.Cues {
+		if cue.Name == domain.GestureGreet {
+			t.Fatal("restoring the first question replayed the greeting gesture")
+		}
+	}
+}
+
 func TestReadyDuringGreetingSkipsIt(t *testing.T) {
 	h := newHarness(t, newFakeSessions(domain.TypePractice, "Tell me about yourself.", "Why this role?"), withGreeting())
 	c := h.dial()

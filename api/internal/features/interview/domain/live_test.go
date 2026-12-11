@@ -112,7 +112,7 @@ func TestAcceptAnswerAndFollowUp(t *testing.T) {
 		wantCode  apperror.Code
 	}{
 		{name: "core answer", position: 1},
-		{name: "core answer after an unanswered follow-up was dropped", turns: answeredCore, position: 2},
+		{name: "next core answer with one core already answered", turns: answeredCore, position: 2},
 		{name: "retry of a stored core answer", turns: answeredCore, position: 1, unchanged: true},
 		{name: "core answer beyond the last question", turns: []Turn{core(1, 1), core(2, 2)}, position: 3, wantCode: apperror.CodeInterviewTurnConflict},
 		{name: "follow-up answer", followUp: true, turns: answeredCore, position: 2},

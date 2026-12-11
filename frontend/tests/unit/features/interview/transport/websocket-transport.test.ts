@@ -142,6 +142,21 @@ describe("close codes", () => {
     },
   );
 
+  it("reconnects once to read the final sync when a live session ended while disconnected", async () => {
+    const { transport, ends } = setup("completed");
+    void transport.connect();
+    FakeSocket.latest().open();
+    FakeSocket.latest().drop(1006);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(ends).toEqual([]);
+
+    FakeSocket.latest().drop(1006);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(ends).toEqual([{ reason: "completed" }]);
+  });
+
   it.each([
     [4000, "protocol"],
     [4001, "superseded"],

@@ -83,7 +83,7 @@ func TestFollowUpIsOffWithLimitZeroOrWithoutADecider(t *testing.T) {
 	}
 }
 
-func TestFollowUpAsksTheValidatedQuestionWithoutStoringIt(t *testing.T) {
+func TestFollowUpFreezesTheValidatedQuestionWithoutStoringAnAnswer(t *testing.T) {
 	decider := &scriptedDecider{proposal: domain.FollowUpProposal{
 		FollowUp: true, Question: "  Which algorithm would you pick for bursts?  ", Reason: "The answer skipped burst handling.",
 	}}

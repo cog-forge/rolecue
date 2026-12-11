@@ -540,6 +540,15 @@
       "retry": "Thử lại",
       "history": "Về lịch sử phỏng vấn"
     },
+    "recovery": {
+      "accepted": "Câu trả lời trước đã được ghi nhận.",
+      "retrying": "Đã kết nối lại. Đang gửi lại câu trả lời…",
+      "draft": "Đã khôi phục bản nháp. Hãy xem lại và xác nhận.",
+      "unreceived": "Đã kết nối lại. Câu này chưa có câu trả lời. Hãy thu âm hoặc nhập câu trả lời.",
+      "continue": "Đã kết nối lại. Bạn có thể tiếp tục trả lời.",
+      "timedOut": "Đã hết giờ. Câu trả lời cho câu đang mở chưa được ghi nhận.",
+      "latestLost": "Nội dung mới nhất chưa được ghi nhận. Câu trả lời đã lưu trước đó được giữ lại."
+    },
     "playback": {
       "blocked": "Trình duyệt đã chặn âm thanh của người phỏng vấn.",
       "play": "Phát câu hỏi"

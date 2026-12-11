@@ -18,8 +18,7 @@ const (
 // conversation (core questions and follow-ups alike), the number an answer names. QuestionNumber is the
 // core question it belongs to, 1..QuestionCount: the core question itself, or the one a follow-up
 // probes. Text is what the interviewer speaks. A core question's text is frozen on its first delivery,
-// so a reconnect repeats exactly the same words and the stored turn keeps them. A follow-up's text lives
-// only in the socket that asked it and is stored with its answer. It never carries the core question id
+// and a follow-up's text is frozen before sending it. A reconnect repeats the frozen words. It never carries the core question id
 // or any other bank data. Cues are the performance cues a follow-up decider attached to the line (KAN-250),
 // already validated; nil for a core question, whose cues come from rules in the live engine.
 type AskedQuestion struct {
@@ -54,6 +53,8 @@ type Delivery struct {
 	Deadline         *time.Time
 	// Draft is the unconfirmed answer to Question, nil without one (KAN-389).
 	Draft *AnswerDraft
+	// RestoredQuestion means the open question was already delivered or prepared before this read.
+	RestoredQuestion bool
 }
 
 // FollowUpContext is what a follow-up decider sees for one slot: the core question, what was said about
@@ -106,9 +107,8 @@ type Slot struct {
 }
 
 // NextCore is the core question a session asks next: the one after the core questions already answered,
-// at the next position. It reports false when every core question is answered. A follow-up that was asked
-// but not answered is never stored, so it never blocks the next core question: when the socket drops
-// during a follow-up, the reconnect goes on with the next core question (team decision 2026-11-03).
+// at the next position. It reports false when every core question is answered. Delivery checks for an
+// open follow-up before selecting this slot.
 func NextCore(turns []Turn, questionCount int32) (Slot, bool) {
 	answered := int32(0)
 	for _, turn := range turns {

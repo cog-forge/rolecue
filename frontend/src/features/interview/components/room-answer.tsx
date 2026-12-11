@@ -21,9 +21,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
 import type { useMicrophone } from "../audio/use-microphone";
-import type {
-  InterviewSession,
-  InterviewSessionView,
+import {
+  turnKey,
+  type InterviewSession,
+  type InterviewSessionView,
 } from "../session/interview-session";
 import {
   MAX_ANSWER_AUDIO_BYTES,
@@ -87,7 +88,7 @@ export function RoomAnswer({
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
-      key={view.position ?? "none"}
+      key={view.turn ? turnKey(view.turn) : "none"}
       view={view}
       session={session}
       microphone={microphone}
@@ -148,19 +149,29 @@ function AnswerTurn({
   // A finished recording is being read: it is not sent yet, but the draft on screen is already old.
   const [preparing, setPreparing] = useState(false);
   const { snapshot: recorded, recorder } = useAnswerRecorder((recording) => {
+    const question = view.turn && turnKey(view.turn);
+    const currentQuestion = () => {
+      const { turn, position } = session.getSnapshot();
+      return turn && turn.position === position && turnKey(turn) === question;
+    };
     setPreparing(true);
     void encodeAnswerAudio(recording.blob, recording.mimeType)
       .then(
         (answer) => {
+          if (!currentQuestion()) return;
           if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
           else if (session.submitAudio(answer, mode.current))
             setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
           // The question moved on or an earlier answer is still pending: say so, never drop it silently.
           else setNotice("rejected");
         },
-        () => setNotice("audio"),
+        () => {
+          if (currentQuestion()) setNotice("audio");
+        },
       )
-      .finally(() => setPreparing(false));
+      .finally(() => {
+        if (currentQuestion()) setPreparing(false);
+      });
   });
   const mic = microphone.snapshot;
   const listening = view.phase === "LISTENING";
@@ -280,6 +291,16 @@ function AnswerTurn({
     if (session.submitText(text)) setText("");
   }
 
+  // Only input that was here when the connection dropped can be continued: after a reload the recording
+  // and the text are gone, whatever is recorded or typed next.
+  const hasInput = recording || preparing || text.trim() !== "";
+  const reconnecting = view.phase === "RECONNECTING";
+  const [drop, setDrop] = useState({ active: false, hadInput: false });
+  if (drop.active !== reconnecting)
+    setDrop({
+      active: reconnecting,
+      hadInput: reconnecting ? hasInput : drop.hadInput,
+    });
   if (ended || view.phase === "IDLE" || view.phase === "CONNECTING")
     return null;
   const status = view.sending
@@ -303,9 +324,18 @@ function AnswerTurn({
                 : null;
   const remaining = limitMs - recorded.elapsedMs;
   const trimmed = text.trim();
+  const recovery =
+    view.recovery === "unreceived" && drop.hadInput && hasInput
+      ? "continue"
+      : view.recovery;
 
   return (
     <>
+      {recovery && view.phase !== "RECONNECTING" && !view.canResend && (
+        <p role="status" className="text-center text-xs text-white/85">
+          {t(`recovery.${recovery}`)}
+        </p>
+      )}
       {listening && !view.sending && (
         <p
           role="status"

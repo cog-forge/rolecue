@@ -35,6 +35,11 @@ type AnswerDraft struct {
 	RetakesLeft int32
 }
 
+// For reports whether the draft belongs to this open question.
+func (d AnswerDraft) For(question AskedQuestion) bool {
+	return d.Position == question.Position && d.Kind == question.Kind && d.Question == question.Text
+}
+
 // Reviewed reports whether d is the draft the Candidate looked at. Position and Take alone do not say: a
 // follow-up and a core question can hold the same position, each with its own first recording.
 func (d AnswerDraft) Reviewed(seen AnswerDraft) bool {
@@ -53,7 +58,7 @@ type Take struct {
 // NextDraft applies one recording to the stored draft of the open question. A stored draft of another
 // question counts as none. retakeLimit bounds the recordings after the first one.
 func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLimit int32) (AnswerDraft, error) {
-	if stored != nil && (stored.Position != question.Position || stored.Kind != question.Kind) {
+	if stored != nil && !stored.For(question) {
 		stored = nil
 	}
 	next := AnswerDraft{

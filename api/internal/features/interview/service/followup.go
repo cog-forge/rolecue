@@ -67,8 +67,7 @@ func (s *Service) followUpLimit(ctx context.Context) int32 {
 // FollowUp decides, right after a new answer was stored, whether the interviewer asks a follow-up next
 // (Decision 14). It returns the follow-up as the Delivery's Question, or a Delivery without a question when
 // none is asked: follow-ups are off, the limit for this core question is reached, or the decider declined
-// or failed. The follow-up is not stored: it is stored with its answer (AppendFollowUp), and one that is
-// never answered is dropped, so a reconnect goes on with the next core question.
+// or failed. A validated follow-up is stored before the engine can send it.
 func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Delivery, error) {
 	if role != candidateRole {
 		return domain.Delivery{}, apperror.New(apperror.CodeForbidden, "only candidates can take interviews")
@@ -104,11 +103,17 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	if reaction != domain.ReactionProbe {
 		return delivery, nil
 	}
-	delivery.Question = &domain.AskedQuestion{
-		Position: pending.Position, QuestionNumber: pending.QuestionNumber, Kind: domain.TurnFollowUp,
-		Text: text, AskedAt: time.Now().UTC(), Cues: cues,
+	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
+		return domain.Delivery{}, err
 	}
-	return delivery, nil
+	delivery, err = s.repository.SaveFollowUp(ctx, candidateID, id, s.settings.DefaultProviderVoiceID, domain.AskedQuestion{
+		Position: pending.Position, QuestionNumber: pending.QuestionNumber, Kind: domain.TurnFollowUp,
+		Text: text, Cues: cues,
+	})
+	if delivery.Question != nil {
+		delivery.Reaction = reaction
+	}
+	return s.withRetakesLeft(delivery, err)
 }
 
 // followUpSkipReason names why the budget check let no follow-up through: a spent budget, or a failed check.

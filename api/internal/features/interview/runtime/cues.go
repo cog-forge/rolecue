@@ -12,9 +12,8 @@ import (
 // its decider proposed (validated by the service). Every cue is anchored to a word of the line and
 // converted to a millisecond offset with the TTS word boundaries, so it lands on the word as spoken.
 //
-// The cues are a pure function of what is persisted (the turn's kind, position and frozen text) and of
-// the synthesized word timings, which the synthesis cache keeps per voice and text. A reconnect
-// therefore replays exactly the same cues without a database column.
+// The engine combines the frozen question and any saved follow-up cues with the word timings of the
+// current delivery. A reaction may add a lead-in on the original delivery.
 
 const (
 	// longQuestionWords is the length from which a question is "explained" with a hand gesture.

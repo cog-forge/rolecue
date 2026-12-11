@@ -36,9 +36,12 @@ type memoryRepository struct {
 	// firstAsked is when the first question was delivered (not peeked).
 	firstAsked *time.Time
 	// draft is the unconfirmed spoken answer.
-	draft *domain.AnswerDraft
+	draft    *domain.AnswerDraft
+	followUp *domain.AskedQuestion
 	// confirmErr fails the next ConfirmDraft once, as a storage hiccup does.
 	confirmErr error
+	// storing, when set, receives once an answer reaches AppendTurn, which then waits for stored.
+	storing, stored chan struct{}
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {
@@ -74,6 +77,10 @@ func (r *memoryRepository) Get(context.Context, uuid.UUID, uuid.UUID) (domain.Se
 }
 
 func (r *memoryRepository) AppendTurn(_ context.Context, _, _ uuid.UUID, position int32, answer string) (domain.Session, error) {
+	if r.storing != nil {
+		r.storing <- struct{}{}
+		<-r.stored
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.completed {
@@ -104,7 +111,7 @@ func (r *memoryRepository) AppendFollowUp(_ context.Context, _, _ uuid.UUID, fol
 		return domain.Session{}, err
 	}
 	if !unchanged {
-		r.draft = nil
+		r.draft, r.followUp = nil, nil
 		r.turns = append(r.turns, domain.Turn{
 			Position: followUp.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnFollowUp, Question: followUp.Text, Answer: answer,
 		})
@@ -164,7 +171,7 @@ func (r *memoryRepository) commitDraft() {
 	r.turns = append(r.turns, domain.Turn{
 		Position: r.draft.Position, QuestionNumber: number, Kind: r.draft.Kind, Question: r.draft.Question, Answer: r.draft.Transcript,
 	})
-	r.draft = nil
+	r.draft, r.followUp = nil, nil
 }
 
 func (r *memoryRepository) sessionType() domain.Type {
@@ -182,7 +189,7 @@ func (r *memoryRepository) End(_ context.Context, params domain.EndParams) (doma
 		if params.Cause == domain.EndTimeLimit && r.draft != nil && r.draft.Position == int32(len(r.turns))+1 {
 			r.commitDraft()
 		}
-		r.draft = nil
+		r.draft, r.followUp = nil, nil
 		reason := domain.ReasonFor(params.Cause, domain.AnsweredCore(r.turns), int32(len(r.questions)))
 		r.endReason = &reason
 	}
@@ -242,8 +249,13 @@ func (r *memoryRepository) deliver(mark bool) (domain.Delivery, error) {
 			return d, nil
 		}
 	}
+	if r.followUp != nil {
+		d.Question, d.RestoredQuestion = r.followUp, true
+		return d, nil
+	}
 	if slot, ok := domain.NextCore(r.turns, int32(len(r.questions))); ok {
 		d.Question = &domain.AskedQuestion{Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: r.questions[slot.QuestionNumber-1]}
+		d.RestoredQuestion = slot.Position == 1 && r.firstAsked != nil
 		if mark && r.firstAsked == nil {
 			now := time.Now()
 			r.firstAsked = &now
@@ -276,6 +288,19 @@ func (r *memoryRepository) FollowUpContext(_ context.Context, _, _ uuid.UUID, _ 
 		}
 	}
 	return d, pending, nil
+}
+
+func (r *memoryRepository) SaveFollowUp(_ context.Context, _, _ uuid.UUID, _ string, question domain.AskedQuestion) (domain.Delivery, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	d, err := r.boundary()
+	if err != nil {
+		return d, err
+	}
+	question.AskedAt = time.Now()
+	r.followUp = &question
+	d.Question = r.followUp
+	return d, nil
 }
 
 func (r *memoryRepository) storedTurns() []domain.Turn {
@@ -379,6 +404,46 @@ func (c *client) assertNothingHidden() {
 	}
 }
 
+// A reconnect while the answer is still being stored must not cost its follow-up: the new socket waits for
+// the old one, which decides it before closing.
+func TestReconnectWhileStoringTheAnswerKeepsItsFollowUp(t *testing.T) {
+	repo := newMemoryRepository("Q1", "Q2")
+	repo.storing, repo.stored = make(chan struct{}), make(chan struct{})
+	h := followUpHarness(t, repo, &followUpDecider{}, 1)
+	old, _, _ := h.connect()
+	old.listen("p1", 1)
+	old.send(TypeAnswerText, "a1", AnswerText{Position: 1, Text: "one"})
+	<-repo.storing
+
+	fresh := h.dial()
+	h.waitAttached(2)
+	close(repo.stored)
+
+	var sync SessionSync
+	fresh.expect(TypeSessionSync, &sync)
+	var turn InterviewerTurn
+	fresh.expect(TypeInterviewerTurn, &turn)
+	if turn.Kind != "follow_up" || turn.Position != 2 || turn.QuestionNumber != 1 {
+		t.Fatalf("turn after reconnect = %d/%d %s (%q)", turn.Position, turn.QuestionNumber, turn.Kind, turn.Text)
+	}
+}
+
+// waitAttached waits until n sockets hold the session's stream: a dial returns before the server attaches.
+func (h *harness) waitAttached(n int) {
+	h.t.Helper()
+	hub := h.engine.hub
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		hub.mu.Lock()
+		stream := hub.streams[testSession]
+		attached := stream != nil && stream.attached == n
+		hub.mu.Unlock()
+		if attached {
+			return
+		}
+	}
+	h.t.Fatalf("no %d sockets attached", n)
+}
+
 func TestFollowUpLimitZeroIsCoreQuestionsOnly(t *testing.T) {
 	repo := newMemoryRepository("Q1", "Q2")
 	decider := &followUpDecider{}
@@ -478,9 +543,8 @@ func TestADeclinedOrFailedDecisionMovesToTheNextCoreQuestion(t *testing.T) {
 	}
 }
 
-// A follow-up lives only in the socket that asked it: when the socket drops during it, the reconnect asks
-// the next core question at the same position, and nothing is decided again (team decision 2026-11-03).
-func TestReconnectDuringAFollowUpMovesToTheNextCoreQuestion(t *testing.T) {
+// A reconnect resumes the open follow-up without another decision.
+func TestReconnectDuringAFollowUpRestoresTheQuestion(t *testing.T) {
 	repo := newMemoryRepository("Q1", "Q2")
 	decider := &followUpDecider{}
 	h := followUpHarness(t, repo, decider, 1)
@@ -495,29 +559,29 @@ func TestReconnectDuringAFollowUpMovesToTheNextCoreQuestion(t *testing.T) {
 	second := h.dial()
 	var sync SessionSync
 	second.expect(TypeSessionSync, &sync)
-	if sync.Position == nil || *sync.Position != 2 || sync.QuestionNumber == nil || *sync.QuestionNumber != 2 || sync.AnsweredCount != 1 {
+	if sync.Position == nil || *sync.Position != 2 || sync.QuestionNumber == nil || *sync.QuestionNumber != 1 || sync.AnsweredCount != 1 || !sync.RestoredQuestion {
 		t.Fatalf("sync = %+v", sync)
 	}
 	var turn InterviewerTurn
 	second.expect(TypeInterviewerTurn, &turn)
-	if turn.Kind != "core" || turn.Position != 2 || turn.QuestionNumber != 2 || turn.Text != "Q2" {
-		t.Fatalf("turn after reconnect = %+v, want core question 2", turn)
+	if turn.Kind != "follow_up" || turn.Position != 2 || turn.QuestionNumber != 1 || turn.Text != followUp.Text {
+		t.Fatalf("reconnected to %s %d (%q), want the original follow-up", turn.Kind, turn.Position, turn.Text)
 	}
-	if _, open := second.answer(2, "two"); !open {
-		// Q2 gets its own follow-up, so the session is still open.
-		t.Fatal("the session completed before question 2's follow-up")
+	next, open := second.answer(2, "two")
+	if !open || next.Kind != "core" || next.Position != 3 || next.QuestionNumber != 2 {
+		t.Fatalf("after answering the follow-up: %s %d (%q)", next.Kind, next.Position, next.Text)
 	}
-	if decider.count() != 2 {
-		t.Fatalf("decider calls = %d, want one per new core answer", decider.count())
+	if decider.count() != 1 {
+		t.Fatalf("decider calls = %d, want one", decider.count())
 	}
-	if turns := repo.storedTurns(); len(turns) != 2 || turns[1].Kind != domain.TurnCore {
-		t.Fatalf("stored turns = %+v; the dropped follow-up must leave no trace", turns)
+	if turns := repo.storedTurns(); len(turns) != 2 || turns[1].Kind != domain.TurnFollowUp {
+		t.Fatalf("stored turns = %+v", turns)
 	}
 }
 
 // A socket that drops while the follow-up is being decided: the reconnect waits for the turn lock, then
-// goes on with the next core question; nothing is decided twice.
-func TestReconnectWhileDecidingGoesToTheNextCoreQuestion(t *testing.T) {
+// picks up the saved follow-up; nothing is decided twice.
+func TestReconnectWhileDecidingRestoresTheFollowUp(t *testing.T) {
 	repo := newMemoryRepository("Q1", "Q2")
 	decider := &followUpDecider{started: make(chan struct{}, 2), gate: make(chan struct{})}
 	h := followUpHarness(t, repo, decider, 1)
@@ -536,8 +600,8 @@ func TestReconnectWhileDecidingGoesToTheNextCoreQuestion(t *testing.T) {
 	second.expect(TypeSessionSync, nil)
 	var turn InterviewerTurn
 	second.expect(TypeInterviewerTurn, &turn)
-	if turn.Kind != "core" || turn.Position != 2 || turn.QuestionNumber != 2 {
-		t.Fatalf("turn after reconnect = %+v", turn)
+	if turn.Kind != "follow_up" || turn.Position != 2 || turn.QuestionNumber != 1 {
+		t.Fatalf("reconnected to %s %d (%q), want the follow-up", turn.Kind, turn.Position, turn.Text)
 	}
 	if decider.count() != 1 {
 		t.Fatalf("decider calls = %d", decider.count())

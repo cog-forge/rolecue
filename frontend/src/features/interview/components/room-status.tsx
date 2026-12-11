@@ -63,7 +63,15 @@ export function RoomStatus({
     return (
       <>
         <Banner role="status" title={t("status.timedOutTitle")}>
-          <p>{t("status.timedOutText")}</p>
+          <p>
+            {t(
+              view.recovery === "unreceived"
+                ? "recovery.timedOut"
+                : view.recovery === "latestLost"
+                  ? "recovery.latestLost"
+                  : "status.timedOutText",
+            )}
+          </p>
           {!completion && (
             <Button asChild variant="secondary">
               <Link href={reportHref}>{t("status.viewReport")}</Link>
@@ -73,10 +81,26 @@ export function RoomStatus({
         {completion}
       </>
     );
-  if (view.phase === "COMPLETED" && completion) return completion;
+  // What happened to the last answer, when a reconnect found the question answered.
+  const stored =
+    view.recovery === "accepted" || view.recovery === "latestLost"
+      ? view.recovery
+      : null;
+  if (view.phase === "COMPLETED" && completion)
+    return stored ? (
+      <>
+        <Banner role="status">
+          <p>{t(`recovery.${stored}`)}</p>
+        </Banner>
+        {completion}
+      </>
+    ) : (
+      completion
+    );
   if (view.phase === "COMPLETED")
     return (
       <Banner role="status" title={t("status.completedTitle")}>
+        {stored && <p>{t(`recovery.${stored}`)}</p>}
         <p>{t("status.completedText")}</p>
         <Button asChild variant="secondary">
           <Link href={reportHref}>{t("status.viewReport")}</Link>

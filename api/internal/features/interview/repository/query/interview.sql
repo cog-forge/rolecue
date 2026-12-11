@@ -103,9 +103,10 @@ WHERE iq.interview_id = @interview_id AND iq.position = @position;
 UPDATE public.interview_questions iq
 SET spoken_text = COALESCE(iq.spoken_text, cq.content),
     asked_at = COALESCE(iq.asked_at, statement_timestamp())
-FROM public.core_questions cq
+FROM public.core_questions cq, public.interview_questions prior
 WHERE cq.id = iq.core_question_id AND iq.interview_id = @interview_id AND iq.position = @position
-RETURNING iq.spoken_text::text AS spoken_text, iq.asked_at;
+  AND prior.interview_id = iq.interview_id AND prior.position = iq.position
+RETURNING iq.spoken_text::text AS spoken_text, iq.asked_at, (prior.asked_at IS NOT NULL)::boolean AS previously_delivered;
 
 -- Freezes the provider voice of a session on its first live delivery: the session voice's provider id,
 -- or the configured default when the session has none. Once set it never changes, so a later catalog
@@ -252,13 +253,14 @@ SET completed_at = statement_timestamp(), end_reason = @end_reason
 WHERE id = @id AND completed_at IS NULL;
 
 -- The last activity of a session, derived from what is stored (no activity column): the start, the latest
--- question the interviewer delivered, the latest stored answer and the latest recording of a draft. GREATEST skips the NULLs of a session
+-- question the interviewer delivered (core or follow-up), the latest stored answer and the latest
+-- recording of a draft. GREATEST skips the NULLs of a session
 -- that has no delivery or answer yet. The socket being open is not activity: an answer lasts at most 3
 -- minutes, so a session with nothing delivered or stored for the inactivity timeout is abandoned.
 -- name: InterviewLastActivity :one
 SELECT GREATEST(
            i.started_at,
-           (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
+           (SELECT max(GREATEST(iq.asked_at, iq.follow_up_asked_at)) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
            (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
            (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
        )::timestamptz AS last_activity
@@ -279,7 +281,7 @@ WHERE i.completed_at IS NULL
        OR (a.status = 'interview_eligible' AND a.interview_deadline > @now::timestamptz))
   AND GREATEST(
           i.started_at,
-          (SELECT max(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
+          (SELECT max(GREATEST(iq.asked_at, iq.follow_up_asked_at)) FROM public.interview_questions iq WHERE iq.interview_id = i.id),
           (SELECT max(ct.answered_at) FROM public.conversation_turns ct WHERE ct.interview_id = i.id),
           (SELECT d.updated_at FROM public.answer_drafts d WHERE d.interview_id = i.id)
       ) < @idle_before::timestamptz

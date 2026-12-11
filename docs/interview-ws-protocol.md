@@ -178,7 +178,7 @@ have no limit. The server alone decides, with its own clock.
   returns the ended session (no `current_question`), resume refuses with `INTERVIEW_COMPLETED`, and a
   leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
-- Every other ending (Leave, abandonment) drops an open draft.
+- Every other ending (Leave, abandonment) drops an open draft. All endings clear the open follow-up.
 - A `repeat` (§5) of the question that is still open is allowed after the deadline: it is not a new
   question, and the clock does not stop for it.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
@@ -207,7 +207,7 @@ and at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups after each of them.
 
 | Field | Meaning |
 |---|---|
-| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3). Answers and `turn.played` name it. It is the number of stored answers plus one, so a follow-up that was dropped (§4.2) gives its position to the next core question: identify a turn by `position`, `kind` and `question_number` together. |
+| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
 | `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting has 0. |
 | `kind` | `greeting`, `core` or `follow_up`. |
 | `question_count` | The number of core questions. Follow-ups never change it. |
@@ -236,12 +236,18 @@ before it delivers the next core question:
 - The loop is bounded whatever the provider returns: at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups per
   core question, counted from the stored follow-up answers. The session completes after the last core
   question and its follow-ups.
-- **A follow-up exists only in the socket that asked it**, until it has a draft (§8). It is stored with its
-  answer (as a `follow_up` turn). If the socket drops, is superseded or the API restarts before the answer is stored,
-  the follow-up is dropped: the reconnect continues with the next core question, at the same `position`
-  (team decision 2026-11-03). A reconnect, a replayed answer or a duplicate never triggers a decision.
-- Clients must not send an answer held for the dropped follow-up to the core question that replaced it;
-  compare `kind` and `question_number`, not only `position`.
+- The server freezes a follow-up on its core question before sending it (KAN-409). The stored text,
+  first delivery time and cues survive a lost socket, takeover or API restart. An answer moves it to
+  `conversation_turns` as a `follow_up` turn. Ending the session clears any open follow-up. This
+  supersedes the reconnect behavior in the 2026-11-03 version of Decision 14.
+- A socket superseded while its answer was being stored still decides that answer's follow-up before it
+  stops; the new socket waits for it and delivers it.
+- REST never shows or takes a follow-up. `current_question` is the next core question, and answering it
+  with `POST /interviews/{id}/turns` drops the open follow-up.
+- A reconnect does not call the decider, and a replay of an answer already reflected in the sync is
+  acknowledged as a duplicate. A reconnect on another API
+  instance may deliver the next core question while a follow-up is still being decided. A late decision
+  cannot replace a core question that was already frozen at that position.
 - The decider's reason is internal. Never sent: the reason, the bank, other questions.
 - The decider may attach up to 4 performance cues to its question (word index plus an emotion or a
   gesture from the bounded vocabulary, KAN-250). Anything outside the vocabulary, past the question's
@@ -277,10 +283,8 @@ question the moment the room opens (UX feedback 2026-12-01):
 - `turn.played` for position 0 moves to `listening` as usual. The first core question follows only after
   the client sends `ready` (§5), which is also accepted while the greeting still plays, to skip it.
 - The server remembers the `ready` for the session's stream (§6, 30 minutes after the last socket). A
-  reconnect before `ready` greets again; after `ready` it goes straight to the question. A stream that
-  expired, or an API restart, before the first answer greets again.
-- The first core question is delivered (and its `asked_at` set) when the greeting is, so the abandonment
-  timeout (§3.1) runs while the Candidate has not said they are ready.
+  reconnect before `ready` greets again. Once the first core question is delivered, a reconnect restores
+  it even after an API restart. The interview time limit starts with that first core question.
 
 ### `session.sync`
 First message of every connection.
@@ -290,7 +294,7 @@ First message of every connection.
   "session_id": "uuid", "session_type": "practice",
   "state": "interviewer_speaking",
   "question_count": 8, "answered_count": 3, "position": 4, "question_number": 3,
-  "resumed": true, "evaluation_status": null,
+  "resumed": true, "restored_question": true, "evaluation_status": null,
   "server_time": "2026-10-30T10:00:00Z",
   "time_limit_seconds": 1800, "deadline": "2026-10-30T10:25:00Z"
 }
@@ -299,6 +303,8 @@ First message of every connection.
 - `position`: the current turn, or `null` when none is open (`transitioning`, `completed`).
 - `question_number`: the current turn's core question (§4.1), `null` exactly when `position` is.
 - `resumed`: an earlier connection of this session existed on the same stream.
+- `restored_question`: optional, true when the open question was already frozen before this delivery.
+  It also works when a reconnect uses a new stream after an API restart.
 - `evaluation_status`: only set when `state` is `completed`.
 - `time_limit_seconds`: the recruitment time limit (§3.2); `null` for practice and for a posting without
   one. Additive: older clients ignore it.
@@ -544,7 +550,7 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 |---|---|---|
 | 1000 | Interview ended (after `session.completed`): completed, left, abandoned or timed out. | Go to the result. |
 | 1001 | API shutting down. | Reconnect with backoff. |
-| 1006 | (Browser-side) connection lost, or refused before the upgrade. | `GET /interviews/{id}`: 2xx with `completed_at: null` means reconnect with backoff; 401, 403 or 404 means stop. |
+| 1006 | (Browser-side) connection lost, or refused before the upgrade. | `GET /interviews/{id}`: reconnect with backoff while active. If a room that was connected finds the session completed, try once to read the final `session.sync`. Stop on 401, 403 or 404. |
 | 1009 | Message too big. | Fix the client; do not resend the same frame. |
 | 1011 | Internal error. | Reconnect with backoff. |
 | 4000 | Protocol violation (wrong subprotocol or too many protocol errors). | Do not reconnect automatically. |
@@ -555,29 +561,23 @@ backstop, not the rule. There is no pause; a session without activity for 15 min
 
 ## 8. Reconnect and recovery
 
-- Persisted at every step, so an abnormal disconnect loses at most the recording in flight:
-  - the asked question's text and time (`interview_questions.spoken_text`, `asked_at`);
-  - the session's provider voice (`interviews.provider_voice_id`);
-  - each answer (`conversation_turns`, with `kind`, `asked_at`, `answered_at`); a follow-up's text is
-    stored with its answer. `question_number` is derived from the order of the turns.
-- An answer whose last chunk reached the server is stored even if the socket drops during `processing`;
-  the reconnect then starts at the next question.
-- A partial recording (no `final` chunk) is discarded; the reconnect asks the same question again.
-- A draft is stored (`answer_drafts`), so it survives a dropped socket, an API restart and a deploy: the
-  reconnect asks the question again, then sends `answer.draft`. A session with a draft is not greeted again.
-- Before `ready`, a reconnect re-sends the greeting (§4.3); a client that already played it sends
-  `turn.played` right away and keeps offering `ready`.
-- After reconnecting, the server re-sends the current core `interviewer.turn` in `interviewer_speaking`,
-  without the reaction that may have opened it (§4.2.1).
-  A client that already played that turn (same `position`, `kind` and `question_number`) may send
-  `turn.played` right away.
-- A follow-up that was not answered is never re-sent unless it has a draft: the reconnect asks the next core question
-  (§4.2). A reconnect while a follow-up is being decided waits for the old socket's turn (at most
-  `INTERVIEW_FOLLOW_UP_TIMEOUT`) and then also goes on with the next core question.
-- A session whose answers are all stored but which was not completed (the socket dropped in between)
-  completes on the next connection.
-- Reconnecting is free and possible until the session ends: the Candidate leaves (§3.1), or it is
-  abandoned after `JOBS_ABANDONED_SESSIONS_TIMEOUT` without a delivered question or a stored answer.
+- Postgres keeps the current core question's text and time, the open follow-up's text, time and cues,
+  the provider voice, each stored answer and any draft. An open follow-up does not count as a stored answer.
+- After reconnect the server sends `session.sync`, the open `interviewer.turn` without its reaction,
+  then `answer.draft` if one exists. A client that finished playing that same turn can report
+  `turn.played` immediately. An interrupted turn plays again from the start.
+- Discard local recording and typed input if the restored question's `position`, `kind` or
+  `question_number` differs. On the same question, the browser can keep an in-progress recording or
+  text while reconnecting. A page reload loses input held only in the browser.
+- If `answered_count` has reached the submitted answer's position, the answer was stored. A final
+  audio chunk that reached the server can produce a draft while the socket is away. The client shows
+  that draft for review. If the answer is still pending locally and the same question opens for answers,
+  resend the complete command with its original ID. Partial audio uploads are discarded server-side.
+- On recruitment timeout, the server stores any open draft, clears the open follow-up, and sends the
+  final stored answer count without another question. A recording that stayed only in the browser
+  cannot be submitted after that end. Confirmations of an already stored position are idempotent.
+- A session whose answers are all stored but which was not completed completes on the next connection.
+  Reconnecting is free while the session remains open (§3.1).
 
 ## 9. STT boundary (for KAN-55)
 

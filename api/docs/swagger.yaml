@@ -47,6 +47,14 @@ definitions:
     - QUESTION_GENERATION_FAILED
     - INVALID_QUESTION_GENERATION_OUTPUT
     - QUESTION_BANK_UNAVAILABLE
+    - QUESTION_BANK_NOT_FOUND
+    - QUESTION_BANK_STALE
+    - QUESTION_BANK_ARCHIVED
+    - QUESTION_BANK_NOT_ARCHIVED
+    - QUESTION_BANK_DUPLICATE_ACTIVE
+    - QUESTION_BANK_SIMILAR_FOUND
+    - QUESTION_BANK_CAPACITY_REACHED
+    - QUESTION_BANK_LIMIT_REACHED
     - WALLET_NOT_FOUND
     - INSUFFICIENT_BALANCE
     - PACKAGE_NOT_FOUND
@@ -183,6 +191,14 @@ definitions:
     - CodeQuestionGenerationFailed
     - CodeInvalidQuestionGenerationOutput
     - CodeQuestionBankUnavailable
+    - CodeReusableQuestionNotFound
+    - CodeQuestionBankStale
+    - CodeQuestionBankArchived
+    - CodeQuestionBankNotArchived
+    - CodeQuestionBankDuplicateActive
+    - CodeQuestionBankSimilarFound
+    - CodeQuestionBankCapacityReached
+    - CodeQuestionBankLimitReached
     - CodeWalletNotFound
     - CodeInsufficientBalance
     - CodePackageNotFound
@@ -291,6 +307,8 @@ definitions:
         type: integer
       core_questions:
         type: integer
+      daily_ai_actions_limit:
+        type: integer
       follow_ups_per_question:
         type: integer
       interview_slot_price_coins:
@@ -301,11 +319,15 @@ definitions:
         type: integer
       marketplace_min_price_coins:
         type: integer
+      max_active_job_postings:
+        type: integer
       min_questions_per_topic:
         type: integer
       practice_price_coins:
         type: integer
       question_bank_size:
+        type: integer
+      reusable_question_bank_limit:
         type: integer
       stale_recording_grace_minutes:
         type: integer
@@ -355,24 +377,68 @@ definitions:
     type: object
   domain.Account:
     properties:
+      active_job_postings_count:
+        type: integer
+      coin_balance:
+        type: integer
       created_at:
         type: string
+      daily_ai_actions_custom:
+        type: integer
+      daily_ai_actions_default:
+        type: integer
+      daily_ai_actions_limit:
+        type: integer
       email:
         type: string
       email_verified:
+        type: boolean
+      feature_flags:
+        additionalProperties:
+          type: boolean
+        type: object
+      has_custom_config:
         type: boolean
       id:
         type: string
       image:
         type: string
+      interview_slot_price_coins:
+        type: integer
+      interview_slot_price_custom:
+        type: integer
+      interview_slot_price_default:
+        type: integer
       is_locked:
         type: boolean
       lock_expires_at:
         type: string
       lock_reason:
         type: string
+      max_active_job_postings_custom:
+        type: integer
+      max_active_job_postings_default:
+        type: integer
+      max_active_job_postings_limit:
+        type: integer
       name:
         type: string
+      plan_tier:
+        type: string
+      practice_price_coins:
+        type: integer
+      practice_price_custom:
+        type: integer
+      practice_price_default:
+        type: integer
+      question_bank_active_count:
+        type: integer
+      question_bank_custom_limit:
+        type: integer
+      question_bank_default_limit:
+        type: integer
+      question_bank_limit:
+        type: integer
       role:
         type: string
       updated_at:
@@ -667,6 +733,11 @@ definitions:
           GradingReady is true when the bank is not empty and every question is complete; only then can the posting
           be submitted. GradingIncompleteCount is how many questions are not.
         type: boolean
+      level_id:
+        format: uuid
+        type: string
+      max_bank_size:
+        type: integer
       max_bulk_questions:
         type: integer
       max_expected_answer_length:
@@ -686,6 +757,10 @@ definitions:
           ReviewSubmitted is true once the Recruiter sent the posting to the Admin queue. Changing a question after
           that withdraws the submission, so the Recruiter submits again (KAN-331).
         type: boolean
+      review_withdrawn_at:
+        type: string
+      target_question_count:
+        type: integer
     type: object
   domain.BankMutation:
     properties:
@@ -695,9 +770,15 @@ definitions:
         items:
           $ref: '#/definitions/domain.BankQuestion'
         type: array
+      review_submitted:
+        type: boolean
+      review_withdrawn_at:
+        type: string
     type: object
   domain.BankQuestion:
     properties:
+      admin_comment:
+        type: string
       content:
         type: string
       expected_answer:
@@ -714,6 +795,11 @@ definitions:
       revision:
         type: string
       rubric_id:
+        format: uuid
+        type: string
+      saved_in_bank:
+        type: boolean
+      source_bank_question_id:
         format: uuid
         type: string
     type: object
@@ -908,6 +994,120 @@ definitions:
         type: array
       rubric_id:
         type: string
+    type: object
+  domain.BulkSaveConfirmResult:
+    properties:
+      failed_count:
+        type: integer
+      merged_count:
+        type: integer
+      outcomes:
+        items:
+          $ref: '#/definitions/domain.BulkSaveOutcome'
+        type: array
+      replaced_count:
+        type: integer
+      saved_count:
+        type: integer
+      skipped_count:
+        type: integer
+      summary:
+        $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary'
+    type: object
+  domain.BulkSaveOutcome:
+    properties:
+      core_question_id:
+        format: uuid
+        type: string
+      question_id:
+        format: uuid
+        type: string
+      status:
+        enum:
+        - saved
+        - replaced
+        - merged
+        - skipped_duplicate
+        - skipped_capacity_limit
+        - failed_stale
+        - failed_duplicate_conflict
+        - failed_invalid_rubric
+        type: string
+    type: object
+  domain.BulkSavePreviewItem:
+    properties:
+      content:
+        type: string
+      core_question_id:
+        format: uuid
+        type: string
+      difficulty:
+        type: string
+      duplicate_of_core_question_id:
+        format: uuid
+        type: string
+      existing:
+        $ref: '#/definitions/domain.ExistingSummary'
+      expected_answer:
+        type: string
+      level_id:
+        format: uuid
+        type: string
+      match_layer:
+        enum:
+        - exact
+        - lexical
+        - semantic
+        type: string
+      match_reason:
+        type: string
+      question_type:
+        enum:
+        - conceptual
+        - practical
+        - debugging
+        - problem_solving
+        - system_design
+        - behavioral
+        type: string
+      rubric_id:
+        format: uuid
+        type: string
+      rubric_name:
+        type: string
+      similarity_score:
+        type: number
+      status:
+        enum:
+        - new
+        - exact_duplicate
+        - similar
+        - semantic_duplicate
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      topic_id:
+        format: uuid
+        type: string
+      topic_name:
+        type: string
+      topic_path:
+        type: string
+    type: object
+  domain.BulkSavePreviewResult:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.BulkSavePreviewItem'
+        type: array
+      summary:
+        $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary'
+      topics:
+        items:
+          $ref: '#/definitions/domain.Topic'
+        type: array
     type: object
   domain.CallDetail:
     properties:
@@ -1288,8 +1488,20 @@ definitions:
         description: LinkTTLSeconds is the lifetime of every download link in the
           package.
         type: integer
+      practice_question_bank:
+        description: PracticeQuestionBank holds a Candidate's private practice questions
+          (Phase 5), strictly omitting rubric_id and expected_answer.
+        items:
+          $ref: '#/definitions/domain.ExportCandidateQuestion'
+        type: array
       profile:
         $ref: '#/definitions/domain.ExportProfile'
+      question_bank:
+        description: QuestionBank holds a Recruiter's private reusable Question Bank
+          items (WS-1A).
+        items:
+          $ref: '#/definitions/domain.ExportRecruiterQuestion'
+        type: array
       role_profiles:
         items:
           $ref: '#/definitions/domain.ExportRoleProfile'
@@ -1434,6 +1646,9 @@ definitions:
         - senior
         - lead
         type: string
+      target_question_count:
+        type: integer
+        x-nullable: true
       title:
         type: string
     type: object
@@ -1465,6 +1680,39 @@ definitions:
     - EvaluationPending
     - EvaluationCompleted
     - EvaluationFailed
+  domain.ExistingSummary:
+    properties:
+      content:
+        type: string
+      difficulty:
+        type: string
+      expected_answer:
+        type: string
+      id:
+        format: uuid
+        type: string
+      level_id:
+        format: uuid
+        type: string
+      question_type:
+        type: string
+      rubric_id:
+        format: uuid
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      topic_id:
+        format: uuid
+        type: string
+      topic_name:
+        type: string
+      topic_path:
+        type: string
+      updated_at:
+        type: string
+    type: object
   domain.ExplanationSource:
     enum:
     - model
@@ -1489,6 +1737,29 @@ definitions:
         type: string
       status:
         type: string
+      updated_at:
+        type: string
+    type: object
+  domain.ExportCandidateQuestion:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      difficulty:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      level_id:
+        type: string
+      source_type:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
       updated_at:
         type: string
     type: object
@@ -1616,6 +1887,37 @@ definitions:
         enum:
         - candidate
         - recruiter
+        type: string
+    type: object
+  domain.ExportRecruiterQuestion:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      difficulty:
+        type: string
+      expected_answer:
+        type: string
+      id:
+        type: string
+      import_count:
+        type: integer
+      is_active:
+        type: boolean
+      last_imported_at:
+        type: string
+      level_id:
+        type: string
+      rubric_id:
+        type: string
+      source_type:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      updated_at:
         type: string
     type: object
   domain.ExportRoadmap:
@@ -1921,6 +2223,32 @@ definitions:
       total:
         type: integer
     type: object
+  domain.ImportFromBankRequest:
+    properties:
+      question_ids:
+        items:
+          type: string
+        type: array
+    type: object
+  domain.ImportFromBankResult:
+    properties:
+      coverage:
+        $ref: '#/definitions/domain.CoverageReport'
+      imported:
+        type: integer
+      questions:
+        items:
+          $ref: '#/definitions/domain.BankQuestion'
+        type: array
+      review_submitted:
+        type: boolean
+      review_withdrawn_at:
+        type: string
+      skipped_already_in_posting:
+        type: integer
+      skipped_not_ready:
+        type: integer
+    type: object
   domain.InputWarnings:
     properties:
       unrecognized_requirements:
@@ -2071,7 +2399,7 @@ definitions:
       core_question_count:
         description: |-
           CoreQuestionCount shows whether the question bank exists; requirements lock once it does, and
-          the posting can be submitted only with at least one question.
+          the posting can be submitted only with 1 to 100 questions.
         type: integer
       created_at:
         type: string
@@ -2113,6 +2441,8 @@ definitions:
         description: ReviewSubmitted separates a pending posting in the Admin queue
           from one still being prepared.
         type: boolean
+      review_withdrawn_at:
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -2121,7 +2451,11 @@ definitions:
         $ref: '#/definitions/domain.Level'
       status:
         $ref: '#/definitions/domain.Status'
+      target_question_count:
+        type: integer
       title:
+        type: string
+      updated_at:
         type: string
     type: object
   domain.JobPostingRef:
@@ -2199,6 +2533,17 @@ definitions:
         type: string
       updated_at:
         type: string
+    type: object
+  domain.ListResult:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.Question'
+        type: array
+      pagination:
+        $ref: '#/definitions/response.Pagination'
+      summary:
+        $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary'
     type: object
   domain.LockRequest:
     properties:
@@ -2461,11 +2806,19 @@ definitions:
         type: string
       id:
         type: string
+      is_resubmission:
+        type: boolean
+      last_reject_reason:
+        type: string
       recruiter:
         $ref: '#/definitions/domain.Recruiter'
       status:
         $ref: '#/definitions/domain.PostingStatus'
+      submission_count:
+        type: integer
       title:
+        type: string
+      updated_at:
         type: string
     type: object
   domain.PostingWeights:
@@ -2569,8 +2922,78 @@ definitions:
     - Analyzing
     - Review
     - Confirmed
+  domain.Question:
+    properties:
+      answer_missing:
+        type: boolean
+      content:
+        type: string
+      created_at:
+        type: string
+      difficulty:
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
+      expected_answer:
+        type: string
+      id:
+        format: uuid
+        type: string
+      import_count:
+        type: integer
+      is_active:
+        type: boolean
+      last_imported_at:
+        type: string
+      level_id:
+        format: uuid
+        type: string
+      level_name:
+        type: string
+      question_type:
+        enum:
+        - conceptual
+        - practical
+        - debugging
+        - problem_solving
+        - system_design
+        - behavioral
+        type: string
+      ready_for_import:
+        type: boolean
+      rubric_id:
+        format: uuid
+        type: string
+      rubric_name:
+        type: string
+      rubric_needs_update:
+        type: boolean
+      source_type:
+        enum:
+        - manual
+        - job_posting
+        - practice_interview
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      topic_id:
+        format: uuid
+        type: string
+      topic_name:
+        type: string
+      topic_path:
+        type: string
+      updated_at:
+        type: string
+    type: object
   domain.QuestionMutation:
     properties:
+      admin_comment:
+        type: string
       content:
         type: string
       coverage:
@@ -2586,9 +3009,18 @@ definitions:
       id:
         format: uuid
         type: string
+      review_submitted:
+        type: boolean
+      review_withdrawn_at:
+        type: string
       revision:
         type: string
       rubric_id:
+        format: uuid
+        type: string
+      saved_in_bank:
+        type: boolean
+      source_bank_question_id:
         format: uuid
         type: string
     type: object
@@ -3233,8 +3665,18 @@ definitions:
         type: integer
       interview_slot:
         type: integer
+      is_resubmission:
+        type: boolean
+      last_reject_reason:
+        type: string
       location:
         type: string
+      questions:
+        description: Questions holds the posting's interview questions so the Admin
+          can inspect them before approving.
+        items:
+          $ref: '#/definitions/domain.ReviewQuestion'
+        type: array
       raw_text:
         description: |-
           RawText is the JD text: read from the PDF, or for postings created before PDF upload, the
@@ -3267,6 +3709,8 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/domain.PostingStatus'
+      submission_count:
+        type: integer
       title:
         type: string
       weights_configured:
@@ -3274,6 +3718,23 @@ definitions:
           WeightsConfigured is false when the Recruiter set no evaluation weights, so the posting will
           be scored with the default weights. It is informational and does not block approval.
         type: boolean
+    type: object
+  domain.ReviewQuestion:
+    properties:
+      admin_comment:
+        type: string
+      content:
+        type: string
+      expected_answer:
+        type: string
+      grading_incomplete:
+        type: boolean
+      id:
+        type: string
+      rubric_id:
+        type: string
+      rubric_name:
+        type: string
     type: object
   domain.RoadmapItemView:
     properties:
@@ -3694,29 +4155,6 @@ definitions:
       title:
         type: string
     type: object
-  domain.Summary:
-    properties:
-      core_question_count:
-        type: integer
-      created_at:
-        type: string
-      employment_type:
-        type: string
-      id:
-        type: string
-      interview_slot:
-        type: integer
-      location:
-        type: string
-      reject_reason:
-        type: string
-      review_submitted:
-        type: boolean
-      status:
-        $ref: '#/definitions/domain.Status'
-      title:
-        type: string
-    type: object
   domain.Threshold:
     properties:
       history:
@@ -3741,6 +4179,27 @@ definitions:
       from_usd:
         type: string
       to_usd:
+        type: string
+    type: object
+  domain.Topic:
+    properties:
+      depth:
+        type: integer
+      id:
+        format: uuid
+        type: string
+      is_custom:
+        type: boolean
+      name:
+        type: string
+      parent_id:
+        format: uuid
+        type: string
+      path:
+        type: string
+      question_count:
+        type: integer
+      slug:
         type: string
     type: object
   domain.TopicStatus:
@@ -3986,6 +4445,46 @@ definitions:
       type:
         type: string
     type: object
+  github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Summary:
+    properties:
+      core_question_count:
+        type: integer
+      created_at:
+        type: string
+      employment_type:
+        type: string
+      id:
+        type: string
+      interview_slot:
+        type: integer
+      location:
+        type: string
+      reject_reason:
+        type: string
+      review_submitted:
+        type: boolean
+      review_withdrawn_at:
+        type: string
+      status:
+        $ref: '#/definitions/domain.Status'
+      target_question_count:
+        type: integer
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary:
+    properties:
+      active_count:
+        type: integer
+      archived_count:
+        type: integer
+      max_capacity:
+        type: integer
+      needs_attention_count:
+        type: integer
+    type: object
   github_com_cog-forge_rolecue_api_internal_features_roleprofile_domain.Requirement:
     enum:
     - required
@@ -4047,11 +4546,76 @@ definitions:
         example: 1
         type: integer
     type: object
+  handler.BulkSaveConfirmItemRequest:
+    properties:
+      action:
+        enum:
+        - save_new
+        - skip
+        - replace_old
+        - merge_tags
+        type: string
+      core_question_id:
+        format: uuid
+        type: string
+      difficulty:
+        type: string
+      expected_updated_at:
+        format: date-time
+        type: string
+      level_id:
+        format: uuid
+        type: string
+      question_type:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      target_id:
+        format: uuid
+        type: string
+      topic_id:
+        format: uuid
+        type: string
+    type: object
+  handler.BulkSaveConfirmRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/handler.BulkSaveConfirmItemRequest'
+        type: array
+      posting_id:
+        format: uuid
+        type: string
+    type: object
+  handler.BulkSavePreviewRequest:
+    properties:
+      core_question_ids:
+        items:
+          type: string
+        type: array
+      difficulty:
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
+      posting_id:
+        format: uuid
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+    type: object
   handler.BusinessSettingsInput:
     properties:
       abandoned_session_minutes:
         type: integer
       core_questions:
+        type: integer
+      daily_ai_actions_limit:
         type: integer
       follow_ups_per_question:
         type: integer
@@ -4063,11 +4627,15 @@ definitions:
         type: integer
       marketplace_min_price_coins:
         type: integer
+      max_active_job_postings:
+        type: integer
       min_questions_per_topic:
         type: integer
       practice_price_coins:
         type: integer
       question_bank_size:
+        type: integer
+      reusable_question_bank_limit:
         type: integer
       stale_recording_grace_minutes:
         type: integer
@@ -4172,6 +4740,8 @@ definitions:
         - senior
         - lead
         type: string
+      target_question_count:
+        type: integer
       title:
         type: string
     required:
@@ -4331,6 +4901,11 @@ definitions:
       slots:
         description: Slots is the number of interview slots to buy at 1 coin each.
         example: 5
+        type: integer
+    type: object
+  handler.GenerateQuestionsRequest:
+    properties:
+      count:
         type: integer
     type: object
   handler.GuidelinesAllowedView:
@@ -4548,6 +5123,79 @@ definitions:
         type: string
     required:
     - reject_reason
+    type: object
+  handler.ReusableBankTagsResponse:
+    properties:
+      tags:
+        items:
+          type: string
+        type: array
+    type: object
+  handler.ReusableQuestionCreateRequest:
+    properties:
+      allow_similar:
+        type: boolean
+      content:
+        type: string
+      difficulty:
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
+      expected_answer:
+        type: string
+      level_id:
+        format: uuid
+        type: string
+      question_type:
+        enum:
+        - conceptual
+        - practical
+        - debugging
+        - problem_solving
+        - system_design
+        - behavioral
+        type: string
+      rubric_id:
+        format: uuid
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      topic_id:
+        format: uuid
+        type: string
+    type: object
+  handler.ReusableQuestionUpdateRequest:
+    properties:
+      content:
+        type: string
+      difficulty:
+        type: string
+      expected_answer:
+        type: string
+      expected_updated_at:
+        format: date-time
+        type: string
+      is_active:
+        type: boolean
+      level_id:
+        format: uuid
+        type: string
+      question_type:
+        type: string
+      rubric_id:
+        format: uuid
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      topic_id:
+        format: uuid
+        type: string
     type: object
   handler.RoadmapGenerationResult:
     properties:
@@ -4807,15 +5455,6 @@ definitions:
       pagination:
         $ref: '#/definitions/response.Pagination'
     type: object
-  response.Page-domain_Summary:
-    properties:
-      items:
-        items:
-          $ref: '#/definitions/domain.Summary'
-        type: array
-      pagination:
-        $ref: '#/definitions/response.Pagination'
-    type: object
   response.Page-domain_Voice:
     properties:
       items:
@@ -4830,6 +5469,15 @@ definitions:
       items:
         items:
           $ref: '#/definitions/domain.VoiceProfile'
+        type: array
+      pagination:
+        $ref: '#/definitions/response.Pagination'
+    type: object
+  response.Page-github_com_cog-forge_rolecue_api_internal_features_jobposting_domain_Summary:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Summary'
         type: array
       pagination:
         $ref: '#/definitions/response.Pagination'
@@ -8576,7 +9224,9 @@ paths:
         session unchanged, so a retry is safe. Another answer for a position already
         answered, or a position that is not next, is INTERVIEW_TURN_CONFLICT. The
         answer is trimmed and must be 1 to 8000 characters. A completed session is
-        INTERVIEW_COMPLETED. Errors: VALIDATION_ERROR, FORBIDDEN, INTERVIEW_NOT_FOUND,
+        INTERVIEW_COMPLETED. A follow-up asked by the live interviewer and not answered
+        yet is not part of REST: current_question is the next core question, and answering
+        it drops the follow-up. Errors: VALIDATION_ERROR, FORBIDDEN, INTERVIEW_NOT_FOUND,
         INTERVIEW_COMPLETED, INTERVIEW_TURN_CONFLICT.'
       parameters:
       - description: Trusted frontend origin
@@ -9277,7 +9927,7 @@ paths:
             - $ref: '#/definitions/response.Envelope'
             - properties:
                 data:
-                  $ref: '#/definitions/response.Page-domain_Summary'
+                  $ref: '#/definitions/response.Page-github_com_cog-forge_rolecue_api_internal_features_jobposting_domain_Summary'
               type: object
         "400":
           description: Bad Request
@@ -10711,9 +11361,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Recruiter only, while the posting is pending or rejected and its
-        current bank has been delivered. Trusted Origin required. Unknown fields reject
-        the whole request.
+      description: Recruiter only, while the posting is pending or rejected (works
+        even when the posting has 0 questions, up to the 100-question pool cap). Trusted
+        Origin required. Unknown fields reject the whole request.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -10775,14 +11425,13 @@ paths:
             $ref: '#/definitions/response.Envelope'
       security:
       - SessionCookie: []
-      summary: Add a question to the bank of your own job posting
+      summary: Add a question to your own job posting
       tags:
       - job-posting-questions
   /job-postings/{id}/questions/{questionId}:
     delete:
-      description: Recruiter only, while the posting is pending or rejected and its
-        current bank has been delivered. A question already used by an interview cannot
-        be deleted. Trusted Origin required.
+      description: Recruiter only, while the posting is pending or rejected. A question
+        already used by an interview cannot be deleted. Trusted Origin required.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -10838,9 +11487,8 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Recruiter only, while the posting is pending or rejected and its
-        current bank has been delivered. Trusted Origin required. Unknown fields reject
-        the whole request.
+      description: Recruiter only, while the posting is pending or rejected. Trusted
+        Origin required. Unknown fields reject the whole request.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -10978,18 +11626,13 @@ paths:
       - job-posting-questions
   /job-postings/{id}/questions/generate:
     post:
-      description: 'Recruiter only. Runs only while the bank is empty: a posting that
-        already has questions returns 409 (a bank emptied by deleting every question
-        can be generated again). Only while the posting is pending or rejected. Requires
-        confirmed requirements. One generation call also picks, for each question,
-        an allowed rubric (an active system template or one of your own active rubrics)
-        and writes its expected answer; a question without a suitable rubric is saved
-        with rubric_id null and grading_incomplete true. If the generated bank cannot
-        cover every active metric within the interview question limit the model is
-        asked again within its retry budget, and the best bank is saved anyway: the
-        response carries a coverage report (passes, covered of total, missing metrics)
-        that the Recruiter must fix before submitting. Generating never submits the
-        posting for review. Trusted Origin required.'
+      consumes:
+      - application/json
+      description: Recruiter only. Appends AI-generated questions (defaulting to the
+        configured batch size, or the optional body `count` clamped to remaining room
+        up to 100) while avoiding duplicates against existing posting questions. Only
+        while the posting is pending or rejected. Requires confirmed requirements.
+        Generating never submits the posting for review. Trusted Origin required.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -11001,6 +11644,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Optional count of questions to append (1..50)
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/handler.GenerateQuestionsRequest'
       produces:
       - application/json
       responses:
@@ -11033,6 +11681,10 @@ paths:
           description: Conflict
           schema:
             $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
         "500":
           description: Internal Server Error
           schema:
@@ -11047,7 +11699,77 @@ paths:
             $ref: '#/definitions/response.Envelope'
       security:
       - SessionCookie: []
-      summary: Generate the core-question bank of your own job posting
+      summary: Generate or append core questions for your own job posting
+      tags:
+      - job-posting-questions
+  /job-postings/{id}/questions/import:
+    post:
+      consumes:
+      - application/json
+      description: Recruiter only, while the posting is pending or rejected. Snapshots
+        up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id
+        provenance, skipping items already in the posting or not ready. Trusted Origin
+        required; body limit 64 KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job posting ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 1 to 50 Question Bank IDs to import
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.ImportFromBankRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ImportFromBankResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Import ready questions from your private Question Bank into a job posting
       tags:
       - job-posting-questions
   /job-postings/{id}/resubmit:
@@ -12462,6 +13184,441 @@ paths:
       summary: Get the Recruiter overview
       tags:
       - recruiter-overview
+  /recruiter/question-bank:
+    get:
+      description: Paginated list with search, tag (AND), metric (OR), level, difficulty,
+        rubric, status, and ready_only filters, plus single-request summary counts.
+      parameters:
+      - description: active (default), archived, or needs_attention
+        enum:
+        - active
+        - archived
+        - needs_attention
+        in: query
+        name: status
+        type: string
+      - description: Filter strictly to questions ready to import into a posting
+        in: query
+        name: ready_only
+        type: boolean
+      - description: Substring search on question content
+        in: query
+        name: search
+        type: string
+      - collectionFormat: csv
+        description: Tags filter (AND semantics)
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      - description: Seniority level ID
+        format: uuid
+        in: query
+        name: level_id
+        type: string
+      - description: easy, medium, or hard
+        enum:
+        - easy
+        - medium
+        - hard
+        in: query
+        name: difficulty
+        type: string
+      - description: Scoring guide ID
+        format: uuid
+        in: query
+        name: rubric_id
+        type: string
+      - collectionFormat: csv
+        description: Evaluation area metric IDs (OR semantics)
+        in: query
+        items:
+          type: string
+        name: metric_ids
+        type: array
+      - description: updated_desc (default), created_desc, or most_used
+        enum:
+        - updated_desc
+        - created_desc
+        - most_used
+        in: query
+        name: sort
+        type: string
+      - default: 20
+        description: Page size (1-100)
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Items to skip
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ListResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List questions in the Recruiter's private Question Bank
+      tags:
+      - recruiter-question-bank
+    post:
+      consumes:
+      - application/json
+      description: Validates content and reference answer, checks exact and near-duplicate
+        active items (returning 409 with error.details.existing), and enforces the
+        1,000 active question capacity cap. Trusted Origin required; body limit 16
+        KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Question to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ReusableQuestionCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Question'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Create a question in the Recruiter's private Question Bank
+      tags:
+      - recruiter-question-bank
+  /recruiter/question-bank/{id}:
+    delete:
+      description: Refuses active questions with 409 QUESTION_BANK_NOT_ARCHIVED. Trusted
+        Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Reusable question ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Permanently delete an archived question from the Recruiter's private
+        Question Bank
+      tags:
+      - recruiter-question-bank
+    patch:
+      consumes:
+      - application/json
+      description: Requires expected_updated_at for optimistic concurrency. Editing
+        content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring
+        enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived
+        item with matching expected_updated_at is an idempotent 200 no-op. Trusted
+        Origin required; body limit 16 KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Reusable question ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ReusableQuestionUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Question'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Edit, archive, or restore a question in the Recruiter's private Question
+        Bank
+      tags:
+      - recruiter-question-bank
+  /recruiter/question-bank/bulk-save/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Applies per-item decisions (save_new, skip, replace_old with target_id
+        and expected_updated_at), enforces the 1,000 active cap and Global Lock Hierarchy,
+        and returns per-item outcomes. Body limit 256 KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Per-item save decisions
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.BulkSaveConfirmRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.BulkSaveConfirmResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Atomically confirm saving 1-50 posting questions into the Recruiter's
+        Question Bank
+      tags:
+      - recruiter-question-bank
+  /recruiter/question-bank/bulk-save/preview:
+    post:
+      consumes:
+      - application/json
+      description: Reads questions authoritatively from the posting (any posting status
+        allowed), auto-populates level_id from the posting JD, and classifies each
+        question into new, exact_duplicate, or similar against both the active Bank
+        and earlier items in the batch. Body limit 64 KiB.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Posting and question IDs to preview
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.BulkSavePreviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.BulkSavePreviewResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Preview saving 1-50 questions from an owned Job Posting into the Recruiter's
+        Question Bank
+      tags:
+      - recruiter-question-bank
+  /recruiter/question-bank/tags:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.ReusableBankTagsResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List distinct tags in the Recruiter's active Question Bank
+      tags:
+      - recruiter-question-bank
   /role-profiles:
     get:
       parameters:

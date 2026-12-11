@@ -261,6 +261,40 @@ it("shows the question once in the transcript and sends an answer from the toolb
   expect(screen.getByText("Preparing the next question…")).toBeVisible();
   expect(mocks.post).not.toHaveBeenCalled();
 });
+const stillUnanswered =
+  "Reconnected. This question is still unanswered. Record or type your answer.";
+const canContinue = "Reconnected. You can continue your answer.";
+function type(text: string) {
+  fireEvent.change(screen.getByLabelText("Your answer"), {
+    target: { value: text },
+  });
+}
+
+it("does not tell the Candidate to continue an answer that was lost with the page", async () => {
+  mount();
+  const socket = await connected();
+  await listening(socket, { restored_question: true });
+  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  type("Only the second half.");
+  expect(screen.getByText(stillUnanswered)).toBeVisible();
+  expect(screen.queryByText(canContinue)).not.toBeInTheDocument();
+});
+it("says to continue only when what was typed survived the dropped socket", async () => {
+  mount();
+  const first = await connected();
+  await listening(first);
+  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  type("The first half");
+  act(() => first.drop(1011));
+  await waitFor(() => expect(FakeSocket.instances).toHaveLength(2));
+  const second = FakeSocket.latest();
+  act(() => second.open());
+  serve(second, "session.sync", syncData({ resumed: true }));
+  serve(second, "interviewer.turn", textTurn(1));
+  serve(second, "state", { state: "listening", position: 1 });
+  expect(screen.getByText(canContinue)).toBeVisible();
+});
+
 it("shows localized retry copy for a failed spoken answer", async () => {
   mount();
   const socket = await connected();

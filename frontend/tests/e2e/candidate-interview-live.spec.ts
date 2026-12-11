@@ -246,7 +246,7 @@ test("a follow-up keeps the core question's progress and is labelled", async ({
   expect(answers.map((frame) => frame.data.position)).toEqual([1, 2, 3]);
 });
 
-test("a follow-up lost in a reconnect is dropped and the next core question takes its place", async ({
+test("a reconnect restores the open follow-up before the next core question", async ({
   page,
 }) => {
   await mockRoomPreview(page, { live: false });
@@ -267,15 +267,21 @@ test("a follow-up lost in a reconnect is dropped and the next core question take
   await page.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByTestId("follow-up-label")).toHaveText("Follow-up");
 
-  // The socket drops while the Candidate is asked the follow-up.
+  await expect.poll(() => server.connections).toBe(2);
+  await expect(page.getByText("Question 1 of 2")).toBeVisible();
+  await expect(page.getByTestId("follow-up-label")).toHaveText("Follow-up");
+  await expect(
+    page.getByText(/This question is still unanswered/),
+  ).toBeVisible();
+  const typeInstead = page.getByRole("button", { name: "Type instead" });
+  if (await typeInstead.isVisible()) await typeInstead.click();
+  await page
+    .getByLabel("Your answer")
+    .fill("Use a token bucket for short bursts.");
+  await page.getByRole("button", { name: "Send answer" }).click();
+
   await expect(page.getByText("Question 2 of 2")).toBeVisible();
   await expect(page.getByTestId("follow-up-label")).toHaveCount(0);
-  await expect(
-    page.getByLabel("Live transcript").getByText("How do you test it?"),
-  ).toBeVisible();
-  await expect(page.getByText("Your turn to answer")).toBeVisible();
-  expect(server.connections).toBe(2);
-  const typeInstead = page.getByRole("button", { name: "Type instead" });
   if (await typeInstead.isVisible()) await typeInstead.click();
   await page.getByLabel("Your answer").fill("Table-driven tests.");
   await page.getByRole("button", { name: "Send answer" }).click();
@@ -285,6 +291,51 @@ test("a follow-up lost in a reconnect is dropped and the next core question take
     .filter((frame) => frame.type === "answer.text");
   expect(answers.map((frame) => frame.data)).toEqual([
     { position: 1, text: "A token bucket per client." },
-    { position: 2, text: "Table-driven tests." },
+    { position: 2, text: "Use a token bucket for short bursts." },
+    { position: 3, text: "Table-driven tests." },
   ]);
+});
+
+test("an open follow-up keeps its recording across a connection drop", async ({
+  page,
+}) => {
+  await mockRoomPreview(page, { live: false });
+  const server = await mockLiveServer(page, {
+    sessionId: roomId,
+    questions: [
+      {
+        text: "How would you design a rate limiter?",
+        followUp: "How would it handle bursts?",
+      },
+    ],
+  });
+  await page.goto(room);
+  await page.getByRole("button", { name: "Type instead" }).click();
+  await page.getByLabel("Your answer").fill("A token bucket per client.");
+  await page.getByRole("button", { name: "Send answer" }).click();
+  await expect(page.getByTestId("follow-up-label")).toHaveText("Follow-up");
+
+  const typeInstead = page.getByRole("button", { name: "Close answer editor" });
+  if (await typeInstead.isVisible()) await typeInstead.click();
+  await page.getByRole("button", { name: "Answer by voice" }).first().click();
+  const done = page.getByRole("button", { name: "Done answering" });
+  await expect(done).toBeVisible();
+  await server.dropConnection();
+  await expect(
+    page.getByText("Reconnected. You can continue your answer."),
+  ).toBeVisible();
+  await expect(done).toBeEnabled();
+  await done.click();
+
+  await expect(
+    page.getByRole("region", { name: "What we heard" }),
+  ).toBeVisible();
+  expect(server.connections).toBe(2);
+  expect(
+    server.frames[0].filter((frame) => frame.type === "answer.audio"),
+  ).toHaveLength(0);
+  const uploads = server.frames[1].filter(
+    (frame) => frame.type === "answer.audio",
+  );
+  expect(uploads.at(-1)?.data).toMatchObject({ position: 2, final: true });
 });
