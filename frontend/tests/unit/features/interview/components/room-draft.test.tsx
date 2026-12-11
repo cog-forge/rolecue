@@ -15,7 +15,6 @@ function mount(patch: Partial<Parameters<typeof RoomDraft>[0]> = {}) {
       <RoomDraft
         transcript="I build APIs."
         lowConfidence={false}
-        retakesLeft={2}
         canAddMore
         disabled={false}
         {...actions}
@@ -39,12 +38,11 @@ describe("RoomDraft", () => {
     expect(actions.onAppend).toHaveBeenCalledOnce();
   });
 
-  it("leaves only Confirm once the recordings are used up", () => {
-    const { button } = mount({ retakesLeft: 0, canAddMore: false });
-    expect(button("Confirm answer")).toBeEnabled();
-    expect(button("Record again")).toBeDisabled();
-    expect(button("Add more")).toBeDisabled();
-    expect(screen.getByText("No recordings left")).toBeVisible();
+  it("never counts or blocks recordings", () => {
+    const { button } = mount();
+    expect(button("Record again")).toBeEnabled();
+    expect(button("Add more")).toBeEnabled();
+    expect(screen.queryByText(/recordings? left/i)).not.toBeInTheDocument();
   });
 
   it("offers a retake for low confidence while leaving confirmation available", () => {
@@ -54,13 +52,6 @@ describe("RoomDraft", () => {
     );
     expect(button("Confirm answer")).toBeEnabled();
     expect(button("Record again")).toBeEnabled();
-  });
-
-  it("suggests checking the transcript when low confidence meets an exhausted limit", () => {
-    const { button } = mount({ lowConfidence: true, retakesLeft: 0 });
-    expect(screen.getByRole("status")).toHaveTextContent("before confirming");
-    expect(button("Confirm answer")).toBeEnabled();
-    expect(button("Record again")).toBeDisabled();
   });
 
   it("cannot add to a full-length answer", () => {

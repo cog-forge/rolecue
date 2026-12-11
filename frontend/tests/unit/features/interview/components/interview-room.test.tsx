@@ -797,7 +797,6 @@ const draftData = (patch: Record<string, unknown> = {}) => ({
   position: 1,
   transcript: "I build APIs.",
   take: 1,
-  retakes_left: 2,
   duration_ms: 60_000,
   ...patch,
 });
@@ -830,7 +829,7 @@ async function recordAndReview(socket: FakeSocket, draft: object) {
 it("reviews a spoken answer: record again, add more and confirm", async () => {
   const { socket, calls } = await reviewing();
   expect(screen.getByText("I build APIs.")).toBeVisible();
-  expect(screen.getByText("2 recordings left")).toBeVisible();
+  expect(screen.queryByText(/recordings? left/i)).not.toBeInTheDocument();
   // The microphone never starts over the draft by itself.
   expect(calls).toEqual(["start", "stop"]);
 
@@ -856,7 +855,7 @@ it("reviews a spoken answer: record again, add more and confirm", async () => {
   expect(screen.getByRole("timer")).toHaveTextContent("2:00 left");
   await recordAndReview(
     socket,
-    draftData({ take: 2, retakes_left: 1, transcript: "I build APIs. In Go." }),
+    draftData({ take: 2, transcript: "I build APIs. In Go." }),
   );
   expect(sent(socket, "answer.audio")[2].data).toMatchObject({
     mode: "append",
@@ -866,6 +865,15 @@ it("reviews a spoken answer: record again, add more and confirm", async () => {
   expect(sent(socket, "answer.confirm")).toEqual([
     expect.objectContaining({ data: { position: 1, take: 2 } }),
   ]);
+});
+
+it("offers record again and add more however late the take", async () => {
+  const { socket } = await reviewing();
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  // An API that still has the limit may say 0 are left: the room ignores it.
+  await recordAndReview(socket, draftData({ take: 12, retakes_left: 0 }));
+  expect(screen.getByRole("button", { name: "Record again" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Add more" })).toBeEnabled();
 });
 
 it("keeps what was heard in view while the Candidate types instead", async () => {

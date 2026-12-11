@@ -44,7 +44,6 @@ type IssueKey =
   | "AUDIO"
   | "VALIDATION_ERROR"
   | "INTERNAL_ERROR"
-  | "RETAKE_LIMIT_REACHED"
   | "DRAFT_OUT_OF_DATE"
   | "generic";
 const issueKeys: Partial<Record<string, IssueKey>> = {
@@ -56,7 +55,6 @@ const issueKeys: Partial<Record<string, IssueKey>> = {
   AUDIO_CHUNK_ORDER: "AUDIO",
   VALIDATION_ERROR: "VALIDATION_ERROR",
   INTERNAL_ERROR: "INTERNAL_ERROR",
-  RETAKE_LIMIT_REACHED: "RETAKE_LIMIT_REACHED",
   DRAFT_OUT_OF_DATE: "DRAFT_OUT_OF_DATE",
 };
 /** Localized copy is chosen by the server's error code, never its message. */
@@ -263,7 +261,6 @@ function AnswerTurn({
   ]);
 
   function answerByVoice(next: AnswerMode = "replace") {
-    if (draft && draft.retakesLeft === 0) return;
     const maxMs =
       draft && next === "append"
         ? MAX_ANSWER_DURATION_MS - draft.durationMs
@@ -348,7 +345,6 @@ function AnswerTurn({
         <RoomDraft
           transcript={draft.transcript}
           lowConfidence={draft.lowConfidence}
-          retakesLeft={draft.retakesLeft}
           canAddMore={draft.durationMs < MAX_ANSWER_DURATION_MS}
           disabled={!answerable || repeating || mic.requestPending}
           onConfirm={() => session.confirmDraft()}
@@ -446,7 +442,6 @@ function AnswerTurn({
                     type="button"
                     variant="ghost"
                     onClick={() => answerByVoice()}
-                    disabled={draft?.retakesLeft === 0}
                     className="text-white hover:bg-white/10 hover:text-white"
                   >
                     <Mic aria-hidden />

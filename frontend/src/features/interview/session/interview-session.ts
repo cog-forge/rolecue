@@ -38,7 +38,6 @@ export type AnswerDraft = {
   transcript: string;
   /** Numbers the recordings of this draft, from 1. */
   take: number;
-  retakesLeft: number;
   /** Speech the draft holds; 0 when the server does not know. */
   durationMs: number;
   lowConfidence: boolean;
@@ -112,7 +111,6 @@ const answerAgainCodes = new Set([
   "INVALID_STATE",
   "INTERVIEW_TURN_CONFLICT",
   "DRAFT_OUT_OF_DATE",
-  "RETAKE_LIMIT_REACHED",
 ]);
 const INITIAL: InterviewSessionView = {
   phase: "IDLE",
@@ -391,7 +389,6 @@ export function createInterviewSession({
             position: data.position,
             transcript: data.transcript,
             take: data.take,
-            retakesLeft: data.retakes_left,
             durationMs: data.duration_ms,
             lowConfidence: data.low_confidence === true,
           },

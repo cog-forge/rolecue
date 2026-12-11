@@ -102,7 +102,6 @@ const answerDraftSchema = z.object({
   position,
   transcript: z.string(),
   take: z.number().int().positive(),
-  retakes_left: count,
   duration_ms: count,
   low_confidence: z.boolean().optional(),
 });

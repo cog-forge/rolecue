@@ -577,11 +577,9 @@
     "draft": {
       "title": "What we heard",
       "checkOrRetake": "We may have missed some words. Check the transcript and record again if needed.",
-      "checkBeforeConfirming": "We may have missed some words. Check the transcript before confirming.",
       "confirm": "Confirm answer",
       "replace": "Record again",
-      "append": "Add more",
-      "left": "{count, plural, =0 {No recordings left} one {# recording left} other {# recordings left}}"
+      "append": "Add more"
     },
     "issue": {
       "STT_NO_SPEECH": "We didn't catch any speech. Please answer again.",
@@ -590,7 +588,6 @@
       "AUDIO": "We couldn't use that recording. Please record your answer again.",
       "VALIDATION_ERROR": "Your answer was empty or too long. Please try again.",
       "INTERNAL_ERROR": "We couldn't save your answer. Send it again.",
-      "RETAKE_LIMIT_REACHED": "No recordings left. Confirm your answer or type it.",
       "DRAFT_OUT_OF_DATE": "Your answer changed. Check it and confirm again.",
       "generic": "Your answer wasn't accepted. Please answer again."
     },

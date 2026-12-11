@@ -887,7 +887,6 @@ describe("answer drafts", () => {
     position: 1,
     transcript: "I build APIs.",
     take: 1,
-    retakes_left: 2,
     duration_ms: 4000,
     ...patch,
   });
@@ -932,7 +931,6 @@ describe("answer drafts", () => {
       position: 1,
       transcript: "I build APIs.",
       take: 1,
-      retakesLeft: 2,
       durationMs: 4000,
       lowConfidence: false,
     });
@@ -996,7 +994,7 @@ describe("answer drafts", () => {
     t.transport.emit("session.sync", syncData({ position: 1 }));
     t.transport.emit("interviewer.turn", textTurn(1));
     expect(t.view().draft).toBeNull();
-    t.transport.emit("answer.draft", draftData({ take: 2, retakes_left: 1 }));
+    t.transport.emit("answer.draft", draftData({ take: 2 }));
     expect(t.view().draft?.take).toBe(2);
   });
 
@@ -1037,21 +1035,23 @@ describe("answer drafts", () => {
     expect(sentOf(t.transport.sent, "answer.confirm")).toHaveLength(1);
   });
 
-  it.each(["DRAFT_OUT_OF_DATE", "RETAKE_LIMIT_REACHED"])(
-    "reports %s and lets the Candidate act again",
-    (code) => {
-      reviewing();
-      t.session.submitAudio(recording);
-      t.transport.emit(
-        "error",
-        { code, message: "x", retryable: false, fatal: false },
-        "id-3",
-      );
-      expect(t.view().sending).toBe(false);
-      expect(t.view().issue).toBe(code);
-      expect(t.view().draft?.take).toBe(1);
-    },
-  );
+  it("reports DRAFT_OUT_OF_DATE and lets the Candidate act again", () => {
+    reviewing();
+    t.session.submitAudio(recording);
+    t.transport.emit(
+      "error",
+      {
+        code: "DRAFT_OUT_OF_DATE",
+        message: "x",
+        retryable: false,
+        fatal: false,
+      },
+      "id-3",
+    );
+    expect(t.view().sending).toBe(false);
+    expect(t.view().issue).toBe("DRAFT_OUT_OF_DATE");
+    expect(t.view().draft?.take).toBe(1);
+  });
 
   it("can send a failed confirm again", () => {
     reviewing();
