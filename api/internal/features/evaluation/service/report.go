@@ -51,6 +51,11 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 		return domain.Report{}, err
 	}
 	report.Questions = reportQuestions(turns)
+	if record.CompletedAt != nil {
+		if report.UnansweredQuestion, err = s.unanswered(ctx, record); err != nil {
+			return domain.Report{}, err
+		}
+	}
 	if record.EvaluationStatus != domain.EvaluationCompleted {
 		return report, nil
 	}
@@ -66,6 +71,22 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 	showPrivateRubrics := role == recruiterRole
 	report.Scoring, report.Breakdown, report.GradedQuestions = s.explain(record, results, turns, showPrivateRubrics)
 	return report, nil
+}
+
+// unanswered says which delivered question the session ended without an answer to, and why.
+func (s *Scoring) unanswered(ctx context.Context, record domain.InterviewRecord) (*domain.ReportUnanswered, error) {
+	open, err := s.repository.UnansweredQuestion(ctx, record.ID)
+	if err != nil || open == nil {
+		return nil, err
+	}
+	reason := domain.UnansweredNotAnswered
+	switch {
+	case open.STTFailed:
+		reason = domain.UnansweredRecordingFailed
+	case record.EndReason != nil && *record.EndReason == domain.EndReasonTimedOut:
+		reason = domain.UnansweredTimedOut
+	}
+	return &domain.ReportUnanswered{QuestionNumber: open.QuestionNumber, Question: open.Question, Reason: reason}, nil
 }
 
 // explain turns the stored results into the report's explanation. A completed evaluation without an outcome
@@ -90,8 +111,11 @@ func (s *Scoring) explain(record domain.InterviewRecord, results domain.StoredRe
 	if scoring.Method == domain.ScoringMethodLegacy {
 		return scoring, breakdown, []domain.ReportGradedQuestion{}
 	}
-	answered := map[int32]bool{}
+	answered, skipped := map[int32]bool{}, map[int32]bool{}
 	for _, turn := range turns {
+		if turn.Skipped && turn.Kind == domain.TurnCore {
+			skipped[turn.QuestionNumber] = true
+		}
 		if turn.Answer != nil && strings.TrimSpace(*turn.Answer) != "" {
 			answered[turn.QuestionNumber] = true
 		}
@@ -110,10 +134,14 @@ func (s *Scoring) explain(record domain.InterviewRecord, results domain.StoredRe
 		if visible {
 			item.RubricName = q.RubricName
 		}
+		if len(criteria[q.Position]) > 0 {
+			scoring.GradedQuestions++
+		}
 		switch {
+		case skipped[q.Position]:
+			item.Status = domain.QuestionSkipped
 		case len(criteria[q.Position]) > 0:
 			item.Status = domain.QuestionGraded
-			scoring.GradedQuestions++
 		case answered[q.Position]:
 			item.Status = domain.QuestionNotGradable
 		default:

@@ -36,6 +36,7 @@ export const transcriptSchema = z.object({
       kind: z.enum(["core", "follow_up"]),
       question: z.string(),
       answer: z.string().nullable(),
+      skipped: z.boolean().optional(),
     }),
   ),
 });

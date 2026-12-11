@@ -68,7 +68,7 @@ WHERE i.application_id = @application_id;
 -- name: ListRecruitmentTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, answer
+       kind, question, answer, skipped
 FROM public.conversation_turns
 WHERE interview_id = @interview_id
 ORDER BY position;

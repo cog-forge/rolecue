@@ -1082,3 +1082,43 @@ describe("answer drafts", () => {
     expect(t.session.confirmDraft()).toBe(false);
   });
 });
+
+describe("skipping a question", () => {
+  it("sends one answer.skip and settles on its acknowledgement", () => {
+    t.toListening();
+    expect(t.session.skipQuestion()).toBe(true);
+    expect(t.session.skipQuestion()).toBe(false);
+    expect(sentOf(t.transport.sent, "answer.skip")).toEqual([
+      { id: "id-2", type: "answer.skip", data: { position: 1 } },
+    ]);
+    expect(t.view().sending).toBe(true);
+    t.transport.emit(
+      "answer.accepted",
+      { position: 1, answered_count: 1, duplicate: false, skipped: true },
+      "id-2",
+    );
+    expect(t.view()).toMatchObject({ sending: false, answeredCount: 1 });
+    expect(t.view().transcript.map((entry) => entry.id)).toEqual([
+      "question-1:core:1",
+    ]);
+  });
+
+  it("holds a skip through a dropped connection and sends it when listening again", () => {
+    t.toListening();
+    t.transport.status("connecting");
+    expect(t.session.skipQuestion()).toBe(true);
+    expect(sentOf(t.transport.sent, "answer.skip")).toEqual([]);
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData({ answered_count: 0 }));
+    t.transport.emit("interviewer.turn", textTurn(1));
+    t.transport.emit("state", { state: "listening", position: 1 });
+    expect(sentOf(t.transport.sent, "answer.skip")).toHaveLength(1);
+  });
+
+  it("is refused while the interviewer speaks", () => {
+    t.transport.status("connected");
+    t.transport.emit("session.sync", syncData());
+    t.transport.emit("interviewer.turn", textTurn(1));
+    expect(t.session.skipQuestion()).toBe(false);
+  });
+});

@@ -118,7 +118,7 @@ export function ReportBody({
         </Card>
       ) : null}
 
-      {finished && report.questions?.length ? (
+      {finished && (report.questions?.length || report.unanswered_question) ? (
         <Card className="gap-0 rounded-3xl border py-0 shadow-xs ring-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
             <h2 className="text-lg font-semibold tracking-tight">
@@ -127,41 +127,48 @@ export function ReportBody({
           </CardHeader>
           <CardContent className="px-0">
             <ol role="list" className="divide-y">
-              {groupByQuestion(report.questions).map(({ core, followUps }) => (
-                <li
-                  key={core.position}
-                  className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
-                >
-                  <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
-                      {fmt.number(core.question_number)}
-                    </span>
-                    <span className="min-w-0 self-center">{core.question}</span>
-                  </h3>
-                  <div className="space-y-3 sm:ms-10.5">
-                    <TurnDetails item={core} />
-                    {followUps.length > 0 && (
-                      <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
-                        {followUps.map((item) => (
-                          <li key={item.position} className="space-y-2">
-                            <h4 className="text-sm font-medium wrap-anywhere">
-                              <Badge variant="secondary" className="me-2">
-                                {t("followUp")}
-                              </Badge>
-                              {item.question}
-                            </h4>
-                            <TurnDetails item={item} />
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                    <GradingOf
-                      graded={report.graded_questions}
-                      questionNumber={core.question_number}
-                    />
-                  </div>
-                </li>
-              ))}
+              {groupByQuestion(report.questions ?? []).map(
+                ({ core, followUps }) => (
+                  <li
+                    key={core.position}
+                    className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
+                  >
+                    <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+                        {fmt.number(core.question_number)}
+                      </span>
+                      <span className="min-w-0 self-center">
+                        {core.question}
+                      </span>
+                    </h3>
+                    <div className="space-y-3 sm:ms-10.5">
+                      <TurnDetails item={core} />
+                      {followUps.length > 0 && (
+                        <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
+                          {followUps.map((item) => (
+                            <li key={item.position} className="space-y-2">
+                              <h4 className="text-sm font-medium wrap-anywhere">
+                                <Badge variant="secondary" className="me-2">
+                                  {t("followUp")}
+                                </Badge>
+                                {item.question}
+                              </h4>
+                              <TurnDetails item={item} />
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                      <GradingOf
+                        graded={report.graded_questions}
+                        questionNumber={core.question_number}
+                      />
+                    </div>
+                  </li>
+                ),
+              )}
+              {report.unanswered_question && (
+                <UnansweredItem question={report.unanswered_question} />
+              )}
             </ol>
           </CardContent>
         </Card>
@@ -171,6 +178,32 @@ export function ReportBody({
         <p className="text-sm text-muted-foreground">{t("recruitmentNote")}</p>
       ) : null}
     </div>
+  );
+}
+
+// The question that was open when the session ended: it has no answer, and says why.
+function UnansweredItem({
+  question,
+}: {
+  question: NonNullable<Report["unanswered_question"]>;
+}) {
+  const t = useTranslations("candidate.report.scoring.unanswered");
+  const fmt = useFormatters();
+  return (
+    <li
+      className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
+      data-testid="report-unanswered"
+    >
+      <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+          {fmt.number(question.question_number)}
+        </span>
+        <span className="min-w-0 self-center">{question.question}</span>
+      </h3>
+      <p className="text-sm text-muted-foreground sm:ms-10.5">
+        {t(question.reason)}
+      </p>
+    </li>
   );
 }
 
@@ -196,7 +229,7 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
       <div className="space-y-1">
         <dt className="font-semibold">{t("answer")}</dt>
         <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-          {item.answer ?? t("noAnswer")}
+          {item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))}
         </dd>
       </div>
       {item.feedback && (

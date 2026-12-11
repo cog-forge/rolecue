@@ -25,8 +25,12 @@ type CoreOutcome string
 const (
 	// CoreScored: answered and graded; the Barem question score counts.
 	CoreScored CoreOutcome = "scored"
-	// CoreSkipped: delivered to the Candidate and not answered when the session ended. Counts as 0.
+	// CoreSkipped: skipped on purpose, or delivered to the Candidate and not answered when the session ended.
+	// Counts as 0.
 	CoreSkipped CoreOutcome = "skipped"
+	// CoreRecordingFailed: not answered after a recording of it could not be turned into text (KAN-410). Not
+	// counted, not 0.
+	CoreRecordingFailed CoreOutcome = "recording_failed"
 	// CoreNotAsked: never delivered. Not counted, not 0.
 	CoreNotAsked CoreOutcome = "not_asked"
 	// CoreUngraded: answered but no question score exists (a question without rubric, or a grading outcome
@@ -36,10 +40,15 @@ const (
 
 // CoreFacts are the stored facts about one assigned core question of a finished session.
 type CoreFacts struct {
-	Position      int32
-	Delivered     bool
-	Answered      bool
-	QuestionScore *float64
+	Position  int32
+	Delivered bool
+	// Answered means an answer was stored; a skip is not one.
+	Answered bool
+	// Skipped means the Candidate passed the question on purpose.
+	Skipped bool
+	// RecordingFailed means a recording of the question could not be turned into text.
+	RecordingFailed bool
+	QuestionScore   *float64
 }
 
 // CoreResult is the Roadmap's reading of CoreFacts. Score is set exactly when the core counts.
@@ -51,22 +60,22 @@ type CoreResult struct {
 // Counted reports whether the core is evidence for its topic.
 func (r CoreResult) Counted() bool { return r.Score != nil }
 
-// ClassifyCore applies the Roadmap rule of the 13/11 decision (spec 2, rule 11): a shown-but-unanswered core is
-// 0, an unasked core and a core without a trustworthy grade are not counted.
-//
-// It cannot tell a deliberate skip from a technical problem that kept the Candidate from answering the last
-// delivered question (speech recognition that never succeeded, audio that did not play) before the Candidate
-// left; neither is stored today. At most one core per session can be in that state, because the cores are
-// delivered and answered in order.
+// ClassifyCore applies the Roadmap rule of the 13/11 decision (spec 2, rule 11) with the KAN-410 marks: a skip
+// is 0 whatever else is stored, a shown-but-unanswered core is 0 unless a recording of it failed, and an unasked
+// core and a core without a trustworthy grade are not counted.
 func ClassifyCore(f CoreFacts) CoreResult {
+	zero := 0.0
 	switch {
+	case f.Skipped:
+		return CoreResult{Outcome: CoreSkipped, Score: &zero}
 	case f.QuestionScore != nil:
 		score := *f.QuestionScore
 		return CoreResult{Outcome: CoreScored, Score: &score}
 	case f.Answered:
 		return CoreResult{Outcome: CoreUngraded}
+	case f.RecordingFailed:
+		return CoreResult{Outcome: CoreRecordingFailed}
 	case f.Delivered:
-		zero := 0.0
 		return CoreResult{Outcome: CoreSkipped, Score: &zero}
 	default:
 		return CoreResult{Outcome: CoreNotAsked}

@@ -195,6 +195,7 @@ function EvaluationBreakdown({ interviewId }: { interviewId: string }) {
           <GradedQuestionList
             graded={report.graded_questions ?? []}
             questions={report.questions}
+            unanswered={report.unanswered_question}
           />
         </>
       ) : (

@@ -81,7 +81,7 @@ export const reportQuestionMetricSchema = z.object({
 // One assigned core question. total is for reading only: the overall never averages question totals.
 export const gradedQuestionSchema = z.object({
   question_number: z.number().int().min(1),
-  status: z.enum(["graded", "not_answered", "not_gradable"]),
+  status: z.enum(["graded", "not_answered", "not_gradable", "skipped"]),
   rubric_name: z.string().nullable(),
   total: scoreSchema.nullable(),
   earned: z.number().int().nonnegative(),
@@ -99,7 +99,16 @@ export const reportQuestionSchema = z.object({
   question: z.string(),
   answer: z.string().nullable(),
   feedback: z.string().nullable(),
+  skipped: z.boolean().optional(),
 });
+
+// The question that was open when the session ended, and why it has no answer. It is not scored.
+export const unansweredQuestionSchema = z.object({
+  question_number: z.number().int().min(1),
+  question: z.string(),
+  reason: z.enum(["recording_failed", "timed_out", "not_answered"]),
+});
+export type UnansweredQuestion = z.infer<typeof unansweredQuestionSchema>;
 
 // How the interview ended (KAN-215): null while it runs and for interviews ended before it was
 // recorded. `question_count` is the number of core questions; `questions` lists only answered ones.
@@ -127,6 +136,7 @@ export const reportSchema = z.object({
   scoring: reportScoringSchema.nullish().transform((value) => value ?? null),
   breakdown: z.array(reportMetricSchema).nullable(),
   questions: z.array(reportQuestionSchema).nullable(),
+  unanswered_question: unansweredQuestionSchema.nullish(),
   graded_questions: z
     .array(gradedQuestionSchema)
     .nullish()

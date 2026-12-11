@@ -215,18 +215,23 @@ func (r *Repository) AppendTurn(ctx context.Context, candidateID, id uuid.UUID, 
 		if err != nil || unchanged {
 			return err
 		}
-		question, err := q.GetInterviewQuestion(ctx, GetInterviewQuestionParams{InterviewID: id, Position: slot.QuestionNumber})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return domain.ErrTurnConflict
-		}
-		if err != nil {
-			return internal(err)
-		}
-		// The question text is the one the interviewer spoke when it was delivered live.
-		return insertTurn(ctx, q, InsertInterviewTurnParams{
-			InterviewID: id, Position: position, Kind: string(domain.TurnCore), Question: question.Content, Answer: &answer,
-			AskedAt: question.AskedAt,
-		})
+		return insertCoreTurn(ctx, q, id, slot, &answer)
+	})
+}
+
+// insertCoreTurn stores the turn of the core question at slot; a nil answer is a skip. The question text is
+// the one the interviewer spoke when it was delivered live.
+func insertCoreTurn(ctx context.Context, q *Queries, id uuid.UUID, slot domain.Slot, answer *string) error {
+	question, err := q.GetInterviewQuestion(ctx, GetInterviewQuestionParams{InterviewID: id, Position: slot.QuestionNumber})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrTurnConflict
+	}
+	if err != nil {
+		return internal(err)
+	}
+	return insertTurn(ctx, q, InsertInterviewTurnParams{
+		InterviewID: id, Position: slot.Position, Kind: string(domain.TurnCore), Question: question.Content, Answer: answer,
+		Skipped: answer == nil, AskedAt: question.AskedAt,
 	})
 }
 
@@ -238,30 +243,74 @@ func (r *Repository) AppendFollowUp(ctx context.Context, candidateID, id uuid.UU
 		if err != nil || unchanged {
 			return err
 		}
-		open, err := openFollowUp(ctx, q, id, turns)
+		return insertFollowUpTurn(ctx, q, id, turns, followUp, &answer, followUpLimit)
+	})
+}
+
+// insertFollowUpTurn stores the turn of the follow-up the live interviewer asked; a nil answer is a skip.
+func insertFollowUpTurn(ctx context.Context, q *Queries, id uuid.UUID, turns []domain.Turn, followUp domain.AskedQuestion, answer *string, followUpLimit int32) error {
+	open, err := openFollowUp(ctx, q, id, turns)
+	if err != nil {
+		return err
+	}
+	if open != nil {
+		if open.Position != followUp.Position || open.QuestionNumber != followUp.QuestionNumber || open.Text != followUp.Text {
+			return domain.ErrTurnConflict
+		}
+		followUp = *open
+	} else {
+		// Accept an in-flight follow-up from before KAN-409 with the previous slot rules.
+		guideline, err := sessionGuideline(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		if open != nil {
-			if open.Position != followUp.Position || open.QuestionNumber != followUp.QuestionNumber || open.Text != followUp.Text {
-				return domain.ErrTurnConflict
-			}
-			followUp = *open
-		} else {
-			// Accept an in-flight follow-up from before KAN-409 with the previous slot rules.
-			guideline, err := sessionGuideline(ctx, q, id)
-			if err != nil {
-				return err
-			}
-			if _, _, err := domain.AcceptFollowUp(turns, guideline.EffectiveFollowUpLimit(followUpLimit), followUp.Position, answer); err != nil {
-				return err
-			}
+		text := ""
+		if answer != nil {
+			text = *answer
 		}
-		return insertTurn(ctx, q, InsertInterviewTurnParams{
-			InterviewID: id, Position: followUp.Position, Kind: string(domain.TurnFollowUp), Question: followUp.Text, Answer: &answer,
-			AskedAt: pgtype.Timestamptz{Time: followUp.AskedAt, Valid: true},
-		})
+		if _, _, err := domain.AcceptFollowUp(turns, guideline.EffectiveFollowUpLimit(followUpLimit), followUp.Position, text); err != nil {
+			return err
+		}
+	}
+	return insertTurn(ctx, q, InsertInterviewTurnParams{
+		InterviewID: id, Position: followUp.Position, Kind: string(domain.TurnFollowUp), Question: followUp.Text, Answer: answer,
+		Skipped: answer == nil, AskedAt: pgtype.Timestamptz{Time: followUp.AskedAt, Valid: true},
 	})
+}
+
+// SkipTurn stores a deliberate skip of the open question, core or follow-up (KAN-410): a turn without an
+// answer, under the same rules and lock as an answer. A repeated skip changes nothing. The draft of the
+// question is dropped with it.
+func (r *Repository) SkipTurn(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, followUpLimit int32) (domain.Session, error) {
+	return r.appendAnswer(ctx, candidateID, id, func(q *Queries, turns []domain.Turn, questionCount int32) error {
+		unchanged, err := domain.ClassifySkip(turns, question.Kind, question.Position)
+		if err != nil || unchanged {
+			return err
+		}
+		if question.Kind == domain.TurnFollowUp {
+			return insertFollowUpTurn(ctx, q, id, turns, question, nil, followUpLimit)
+		}
+		slot, ok := domain.NextCore(turns, questionCount)
+		if !ok || slot.Position != question.Position {
+			return domain.ErrTurnConflict
+		}
+		return insertCoreTurn(ctx, q, id, slot, nil)
+	})
+}
+
+// MarkSTTFailed records that a recording of the core question could not be turned into text (KAN-410).
+func (r *Repository) MarkSTTFailed(ctx context.Context, candidateID, id uuid.UUID, questionNumber int32) error {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		if _, err := lockSession(ctx, q, candidateID, id); err != nil {
+			return err
+		}
+		return q.MarkQuestionSTTFailed(ctx, MarkQuestionSTTFailedParams{InterviewID: id, Position: questionNumber})
+	})
+	if err != nil {
+		return internal(err)
+	}
+	return nil
 }
 
 // appendAnswer runs one answer write under the session lock: it refuses a completed session and a
@@ -1002,7 +1051,7 @@ func listTurns(ctx context.Context, q *Queries, id uuid.UUID) ([]domain.Turn, er
 	for _, row := range rows {
 		turns = append(turns, domain.Turn{
 			Position: row.Position, QuestionNumber: row.QuestionNumber, Kind: domain.TurnKind(row.Kind),
-			Question: row.Question, Answer: row.Answer,
+			Question: row.Question, Answer: row.Answer, Skipped: row.Skipped,
 		})
 	}
 	return turns, nil

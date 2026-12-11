@@ -679,7 +679,8 @@
       "noQuestions": "Chưa có câu hỏi nào được ghi lại.",
       "question": "Câu hỏi {position}",
       "followUp": "Câu hỏi thêm",
-      "noAnswer": "Chưa có câu trả lời nào được ghi lại."
+      "noAnswer": "Chưa có câu trả lời nào được ghi lại.",
+      "skipped": "Ứng viên đã bỏ qua."
     }
   },
   "dashboard": {

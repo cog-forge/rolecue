@@ -96,6 +96,8 @@ const answerAcceptedSchema = z.object({
   answered_count: count,
   duplicate: z.boolean(),
   transcript: z.string().optional(),
+  /** The acknowledged command was `answer.skip`. */
+  skipped: z.boolean().optional(),
 });
 /** What speech-to-text heard, before the Candidate confirms it (KAN-389). */
 const answerDraftSchema = z.object({
@@ -192,6 +194,7 @@ export type ClientMessage =
         audio: string;
       };
     }
+  | { id: string; type: "answer.skip"; data: { position: number } }
   | {
       id: string;
       type: "answer.confirm";

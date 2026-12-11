@@ -246,7 +246,7 @@ func (q *Queries) ListExpiredRecordings(ctx context.Context, arg ListExpiredReco
 const listRecruitmentTurns = `-- name: ListRecruitmentTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, answer
+       kind, question, answer, skipped
 FROM public.conversation_turns
 WHERE interview_id = $1
 ORDER BY position
@@ -258,6 +258,7 @@ type ListRecruitmentTurnsRow struct {
 	Kind           string
 	Question       string
 	Answer         *string
+	Skipped        bool
 }
 
 func (q *Queries) ListRecruitmentTurns(ctx context.Context, interviewID uuid.UUID) ([]ListRecruitmentTurnsRow, error) {
@@ -275,6 +276,7 @@ func (q *Queries) ListRecruitmentTurns(ctx context.Context, interviewID uuid.UUI
 			&i.Kind,
 			&i.Question,
 			&i.Answer,
+			&i.Skipped,
 		); err != nil {
 			return nil, err
 		}

@@ -68,7 +68,7 @@ Client to server:
 ```
 
 - `v` must be `1`. Unknown fields, unknown types and malformed JSON are protocol errors.
-- `id`: client message id, required on `turn.played`, `answer.text` and `answer.audio`; optional on
+- `id`: client message id, required on `turn.played`, `answer.text`, `answer.audio` and `answer.skip`; optional on
   `ping`. 1 to 64 characters of `A-Z a-z 0-9 _ -`. Use a fresh id per command (a UUID is fine).
 
 ### Idempotency
@@ -117,7 +117,7 @@ connect ─► session.sync(interviewer_speaking, position 0) ─► interviewer
 
 A session with a stored answer skips the greeting lines (§4.3). The next position is a core question or
 a follow-up (`kind`); the flow is the same for both. A typed answer has no draft: `answer.text` goes
-straight to `answer.accepted`. While
+straight to `answer.accepted`, and so does a skipped question (`answer.skip`, §5). While
 `transitioning`, the server may decide a follow-up (§4.2), which is bounded by
 `INTERVIEW_FOLLOW_UP_TIMEOUT`.
 
@@ -225,7 +225,8 @@ number.
 ### 4.2 Follow-ups
 
 Right after a **new** answer is stored on a live socket, the server decides whether to ask a follow-up
-before it delivers the next core question:
+before it delivers the next core question. A skipped question is never probed (§5), and the decider is told
+not to probe an answer that only says the Candidate does not know:
 
 - The decision is made by a decision provider behind `FollowUpDecider` (default: one call to the
   configured LLM; no vendor is selected, Decision 14). The Candidate's answers are untrusted data; the
@@ -426,6 +427,7 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
   room the transcript stays Recruiter-only evidence for every later read; the Candidate sees it only live,
   in their own room.
 - `duplicate: true` means the position was already stored; nothing changed.
+- `skipped: true` (omitted otherwise) answers an `answer.skip`; it carries no transcript.
 
 ### `session.completed`
 `{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. It
@@ -504,6 +506,17 @@ version without changing turn semantics.
 `{ "position": 4, "take": 2 }`, with an `id`. Stores the reviewed draft as the answer; accepted only in
 `listening`. The server answers `state(processing)`, `answer.accepted` and goes on as for any answer. A
 position already stored is `answer.accepted` with `duplicate: true`.
+
+### `answer.skip`
+`{ "position": 4 }`, with an `id`. The Candidate passes the open question on purpose (KAN-410); accepted only
+in `listening`, so also with a draft open or a recording half sent, which are dropped. The server answers
+`state(processing)`, `answer.accepted` with `skipped: true`, and moves to the next **core** question: no
+follow-up is asked, and skipping a follow-up ends the follow-ups of that question. The stored turn has no
+answer and is marked skipped. A position already stored is `answer.accepted` with `duplicate: true`.
+
+A skipped core question scores 0. A core question left unanswered after a recording of it failed
+(`STT_FAILED`, `STT_NO_SPEECH`, `AUDIO_FORMAT_UNSUPPORTED` from transcription) is marked as such and is not
+held against the Candidate.
 
 ### `ready`
 `{}`, with an `id`. The Candidate is ready for the first question: it ends the opening greeting (§4.3),

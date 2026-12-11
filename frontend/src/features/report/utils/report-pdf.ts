@@ -57,8 +57,11 @@ export function reportPrintDocument(
   const paragraph = (text: string) => `<p>${escape(text)}</p>`;
   const score = (value: number) => formatScore(value, number);
   const turn = (item: NonNullable<Report["questions"]>[number]) =>
-    paragraph(t("answer") + " " + (item.answer ?? t("noAnswer"))) +
-    (item.feedback ? paragraph(t("feedback") + " " + item.feedback) : "");
+    paragraph(
+      t("answer") +
+        " " +
+        (item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))),
+    ) + (item.feedback ? paragraph(t("feedback") + " " + item.feedback) : "");
   const scoring = report.scoring;
   const breakdown = report.breakdown ?? [];
   const formula = overallFormula(report, number);
@@ -98,6 +101,8 @@ export function reportPrintDocument(
     const item = report.graded_questions?.find(
       (entry) => entry.question_number === questionNumber,
     );
+    if (item?.status === "skipped")
+      return paragraph(ts(item.max > 0 ? "skipped" : "skippedUnscored"));
     if (!item || item.status !== "graded") return "";
     return (
       `<div class="grading"><h4>${escape(ts("grading"))}: ${escape(ts("points", { points: number(item.earned), max: number(item.max) }))}` +
@@ -138,6 +143,10 @@ export function reportPrintDocument(
       "</ul></div>"
     );
   };
+  const open = report.unanswered_question;
+  const unanswered = open
+    ? `<li><h3>${escape(open.question)}</h3>${paragraph(ts(`unanswered.${open.reason}`))}</li>`
+    : "";
   return `<!doctype html><html lang="${escape(locale)}"><head><meta charset="utf-8"><title>${escape(filename)}</title>
 <style>
 @font-face{font-family:Report;src:url("${font}") format("truetype");font-weight:100 900}
@@ -154,15 +163,16 @@ ${scoring?.method === "rubric" ? paragraph(ts("questionTotalNote")) : ""}
 ${report.summary ? heading("summary") + paragraph(report.summary) : ""}
 ${breakdown.length ? heading("breakdown") + "<ul>" + breakdown.map(metric).join("") + "</ul>" : ""}
 ${
-  report.questions?.length
+  report.questions?.length || open
     ? heading("questions") +
       "<ol>" +
-      groupByQuestion(report.questions)
+      groupByQuestion(report.questions ?? [])
         .map(
           ({ core, followUps }) =>
             `<li><h3>${escape(core.question)}</h3>${turn(core)}${followUps.map((item) => `<div class="follow-up"><h4>${escape(t("followUp"))}: ${escape(item.question)}</h4>${turn(item)}</div>`).join("")}${grading(core.question_number)}</li>`,
         )
         .join("") +
+      unanswered +
       "</ol>"
     : ""
 }

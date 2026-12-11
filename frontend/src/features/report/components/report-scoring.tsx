@@ -12,6 +12,7 @@ import type {
   ReportCriterion,
   ReportMetric,
   ReportQuestion,
+  UnansweredQuestion,
 } from "../schemas/report-schema";
 import {
   formatScore,
@@ -328,7 +329,14 @@ function MetricRow({
  * How one core question was graded, as a disclosure: closed it says the points and the reference total;
  * open it lists the question metrics and each criterion with its points, quote and feedback.
  */
-export function QuestionGrading({ question }: { question: GradedQuestion }) {
+export function QuestionGrading({
+  question,
+  unanswered,
+}: {
+  question: GradedQuestion;
+  /** Set when this question is the one the session ended without an answer to. */
+  unanswered?: UnansweredQuestion | null;
+}) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
   if (question.status === "not_gradable")
@@ -340,8 +348,23 @@ export function QuestionGrading({ question }: { question: GradedQuestion }) {
         {t("notGradable")}
       </p>
     );
+  if (question.status === "skipped")
+    return (
+      <p
+        className="text-sm text-muted-foreground"
+        data-testid="question-skipped"
+      >
+        {t(question.max > 0 ? "skipped" : "skippedUnscored")}
+      </p>
+    );
   if (question.status === "not_answered")
-    return <p className="text-sm text-muted-foreground">{t("notAnswered")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {unanswered?.question_number === question.question_number
+          ? t(`unanswered.${unanswered.reason}`)
+          : t("notAnswered")}
+      </p>
+    );
   return (
     <details
       className="group rounded-lg border bg-background"
@@ -444,9 +467,11 @@ function CriterionItem({ criterion }: { criterion: ReportCriterion }) {
 export function GradedQuestionList({
   graded,
   questions,
+  unanswered,
 }: {
   graded: readonly GradedQuestion[];
   questions: readonly ReportQuestion[] | null;
+  unanswered?: UnansweredQuestion | null;
 }) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
@@ -471,9 +496,13 @@ export function GradedQuestionList({
                     number: fmt.number(item.question_number),
                   })}
                 </span>
-                {core ? ` ${core.question}` : null}
+                {core
+                  ? ` ${core.question}`
+                  : unanswered?.question_number === item.question_number
+                    ? ` ${unanswered.question}`
+                    : null}
               </p>
-              <QuestionGrading question={item} />
+              <QuestionGrading question={item} unanswered={unanswered} />
             </li>
           );
         })}

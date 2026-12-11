@@ -555,8 +555,8 @@ func (q *Queries) InsertInterviewQuestion(ctx context.Context, arg InsertIntervi
 }
 
 const insertInterviewTurn = `-- name: InsertInterviewTurn :exec
-INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, asked_at, answered_at)
-VALUES ($1, $2, $3, $4, $5, $6, statement_timestamp())
+INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, skipped, asked_at, answered_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, statement_timestamp())
 `
 
 type InsertInterviewTurnParams struct {
@@ -565,10 +565,11 @@ type InsertInterviewTurnParams struct {
 	Kind        string
 	Question    string
 	Answer      *string
+	Skipped     bool
 	AskedAt     pgtype.Timestamptz
 }
 
-// A core turn, or a follow-up the live interviewer asked. asked_at is the live delivery time of its
+// A core turn, or a follow-up the live interviewer asked. A skipped one stores no answer (KAN-410). asked_at is the live delivery time of its
 // question (NULL for an answer to a core question that was never delivered live); answered_at is the
 // statement time.
 func (q *Queries) InsertInterviewTurn(ctx context.Context, arg InsertInterviewTurnParams) error {
@@ -578,6 +579,7 @@ func (q *Queries) InsertInterviewTurn(ctx context.Context, arg InsertInterviewTu
 		arg.Kind,
 		arg.Question,
 		arg.Answer,
+		arg.Skipped,
 		arg.AskedAt,
 	)
 	return err
@@ -768,7 +770,7 @@ func (q *Queries) ListInterviewRequirements(ctx context.Context, interviewID uui
 const listInterviewTurns = `-- name: ListInterviewTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, COALESCE(answer, '')::text AS answer
+       kind, question, COALESCE(answer, '')::text AS answer, skipped
 FROM public.conversation_turns
 WHERE interview_id = $1
 ORDER BY position
@@ -780,6 +782,7 @@ type ListInterviewTurnsRow struct {
 	Kind           string
 	Question       string
 	Answer         string
+	Skipped        bool
 }
 
 // The stored turns in conversation order. question_number is the core question a turn belongs to: a
@@ -800,6 +803,7 @@ func (q *Queries) ListInterviewTurns(ctx context.Context, interviewID uuid.UUID)
 			&i.Kind,
 			&i.Question,
 			&i.Answer,
+			&i.Skipped,
 		); err != nil {
 			return nil, err
 		}
@@ -1152,6 +1156,23 @@ func (q *Queries) MarkInterviewQuestionAsked(ctx context.Context, arg MarkInterv
 	var i MarkInterviewQuestionAskedRow
 	err := row.Scan(&i.SpokenText, &i.AskedAt, &i.PreviouslyDelivered)
 	return i, err
+}
+
+const markQuestionSTTFailed = `-- name: MarkQuestionSTTFailed :exec
+UPDATE public.interview_questions
+SET stt_failed_at = COALESCE(stt_failed_at, statement_timestamp())
+WHERE interview_id = $1 AND position = $2
+`
+
+type MarkQuestionSTTFailedParams struct {
+	InterviewID uuid.UUID
+	Position    int32
+}
+
+// A recording of this core question could not be turned into text (KAN-410). The first failure is kept.
+func (q *Queries) MarkQuestionSTTFailed(ctx context.Context, arg MarkQuestionSTTFailedParams) error {
+	_, err := q.db.Exec(ctx, markQuestionSTTFailed, arg.InterviewID, arg.Position)
+	return err
 }
 
 const releaseInterviewEvaluationClaim = `-- name: ReleaseInterviewEvaluationClaim :exec

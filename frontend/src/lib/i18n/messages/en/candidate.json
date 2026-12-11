@@ -443,7 +443,7 @@
         "no_gradable_questions": "The answered questions have no grading rubric, so they could not be graded.",
         "partial_session": "Not every question was graded, so no overall score is given."
       },
-      "partial": "Based on {graded} of {assigned} questions. Questions that were not answered or could not be graded are left out, never counted as zero.",
+      "partial": "Based on {graded} of {assigned} questions. Skipped questions count as 0. Questions that were not answered or could not be graded are left out.",
       "legacy": "This interview was scored before rubric grading, so there is no per-criterion detail.",
       "formulaTitle": "How the overall is calculated",
       "aboutScores": "About these scores",
@@ -470,8 +470,16 @@
       "notAnswered": "Not answered: not graded and not counted as zero.",
       "notGradable": "This question has no grading rubric, so it was not graded.",
       "byQuestion": "Grading by question",
-      "questionLabel": "Question {number}."
-    }
+      "questionLabel": "Question {number}.",
+      "skipped": "Skipped: counted as 0 points.",
+      "skippedUnscored": "Skipped. This question has no grading rubric, so it was not scored.",
+      "unanswered": {
+        "recording_failed": "Recording failed: the answer could not be turned into text. Not counted.",
+        "timed_out": "Time ran out before an answer. Not counted in the overall score.",
+        "not_answered": "Not answered. Not counted in the overall score."
+      }
+    },
+    "skipped": "Skipped."
   },
   "interviewRoom": {
     "label": "Interview room",
@@ -739,6 +747,15 @@
       "warning": "The interview time is almost up. Finish your current thoughts calmly.",
       "timeUp": "Time is up",
       "finishingAnswer": "Time is up · finishing after this answer"
+    },
+    "skip": {
+      "action": "I don't know",
+      "title": "Skip this question?",
+      "description": "It is recorded as skipped and counts as 0. You can't come back to it.",
+      "followUp": "It is recorded as skipped. Your answer to the main question is kept. You can't come back to it.",
+      "discards": "What you recorded for this question is discarded.",
+      "stay": "Keep answering",
+      "confirm": "Skip question"
     }
   },
   "avatars": {

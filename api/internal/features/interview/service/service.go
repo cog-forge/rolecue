@@ -48,6 +48,9 @@ type Repository interface {
 	FollowUpContext(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, followUpLimit int32) (domain.Delivery, *domain.FollowUpContext, error)
 	SaveFollowUp(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, question domain.AskedQuestion) (domain.Delivery, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
+	// SkipTurn and MarkSTTFailed keep a deliberate skip apart from a recording failure (KAN-410).
+	SkipTurn(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, followUpLimit int32) (domain.Session, error)
+	MarkSTTFailed(ctx context.Context, candidateID, id uuid.UUID, questionNumber int32) error
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
 	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)

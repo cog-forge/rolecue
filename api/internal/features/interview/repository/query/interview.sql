@@ -203,7 +203,7 @@ WHERE i.id = @id AND COALESCE(rp.candidate_id, a.candidate_id) = @candidate_id;
 -- name: ListInterviewTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, COALESCE(answer, '')::text AS answer
+       kind, question, COALESCE(answer, '')::text AS answer, skipped
 FROM public.conversation_turns
 WHERE interview_id = @interview_id
 ORDER BY position;
@@ -226,12 +226,12 @@ FROM (
 JOIN public.interview_questions iq ON iq.interview_id = @interview_id AND iq.position = t.question_number
 ORDER BY t.position;
 
--- A core turn, or a follow-up the live interviewer asked. asked_at is the live delivery time of its
+-- A core turn, or a follow-up the live interviewer asked. A skipped one stores no answer (KAN-410). asked_at is the live delivery time of its
 -- question (NULL for an answer to a core question that was never delivered live); answered_at is the
 -- statement time.
 -- name: InsertInterviewTurn :exec
-INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, asked_at, answered_at)
-VALUES (@interview_id, @position, @kind, @question, @answer, sqlc.narg(asked_at), statement_timestamp());
+INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, skipped, asked_at, answered_at)
+VALUES (@interview_id, @position, @kind, @question, @answer, @skipped, sqlc.narg(asked_at), statement_timestamp());
 
 -- The requirements of the Job Description a session was started from: the role profile's JD for practice,
 -- the posting's JD for recruitment. A follow-up decider reads them; the Candidate never does.
@@ -422,3 +422,9 @@ WHERE i.role_profile_id = @role_profile_id
   AND i.completed_at IS NOT NULL
   AND i.evaluation_status = 'completed'
   AND NOT i.injection_flagged;
+
+-- A recording of this core question could not be turned into text (KAN-410). The first failure is kept.
+-- name: MarkQuestionSTTFailed :exec
+UPDATE public.interview_questions
+SET stt_failed_at = COALESCE(stt_failed_at, statement_timestamp())
+WHERE interview_id = @interview_id AND position = @position;

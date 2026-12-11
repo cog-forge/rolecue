@@ -42,6 +42,39 @@ type memoryRepository struct {
 	confirmErr error
 	// storing, when set, receives once an answer reaches AppendTurn, which then waits for stored.
 	storing, stored chan struct{}
+	marked          []int32
+}
+
+func (r *memoryRepository) SkipTurn(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, _ int32) (domain.Session, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.completed {
+		return domain.Session{}, domain.ErrInterviewCompleted
+	}
+	unchanged, err := domain.ClassifySkip(r.turns, question.Kind, question.Position)
+	if err != nil {
+		return domain.Session{}, err
+	}
+	if !unchanged {
+		r.draft, r.followUp = nil, nil
+		r.turns = append(r.turns, domain.Turn{
+			Position: question.Position, QuestionNumber: question.QuestionNumber, Kind: question.Kind, Question: question.Text, Skipped: true,
+		})
+	}
+	return r.session(), nil
+}
+
+func (r *memoryRepository) MarkSTTFailed(_ context.Context, _, _ uuid.UUID, questionNumber int32) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.marked = append(r.marked, questionNumber)
+	return nil
+}
+
+func (r *memoryRepository) sttFailures() []int32 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]int32(nil), r.marked...)
 }
 
 func newMemoryRepository(questions ...string) *memoryRepository {

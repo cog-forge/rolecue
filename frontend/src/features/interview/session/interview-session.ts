@@ -98,6 +98,7 @@ type PendingAnswer = {
       baseTake: number;
     }
   | { kind: "confirm"; take: number; transcript: string }
+  | { kind: "skip" }
 );
 /** Errors after which the Candidate answers again; the server is back in listening. */
 const answerAgainCodes = new Set([
@@ -148,6 +149,8 @@ function pendingMessages(pending: PendingAnswer): ClientMessage[] {
       return [
         { id, type: "answer.text", data: { position, text: pending.text } },
       ];
+    case "skip":
+      return [{ id, type: "answer.skip", data: { position } }];
     case "confirm":
       return [
         { id, type: "answer.confirm", data: { position, take: pending.take } },
@@ -575,6 +578,18 @@ export function createInterviewSession({
         kind: "confirm",
         take: draft.take,
         transcript: draft.transcript,
+      };
+      sendPending();
+      return true;
+    },
+    /** Passes the open question on purpose: no answer is stored and any draft is dropped. */
+    skipQuestion() {
+      if (!answerable() || view.position === null) return false;
+      pending = {
+        id: newId(),
+        position: view.position,
+        turn: view.turn && turnKey(view.turn),
+        kind: "skip",
       };
       sendPending();
       return true;
