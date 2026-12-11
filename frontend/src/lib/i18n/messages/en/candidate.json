@@ -576,6 +576,8 @@
     },
     "draft": {
       "title": "What we heard",
+      "checkOrRetake": "We may have missed some words. Check the transcript and record again if needed.",
+      "checkBeforeConfirming": "We may have missed some words. Check the transcript before confirming.",
       "confirm": "Confirm answer",
       "replace": "Record again",
       "append": "Add more",

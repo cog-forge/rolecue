@@ -28,8 +28,9 @@ type Audio struct {
 // of the recording as decoded by the transcriber; zero means unknown. The engine uses it to enforce
 // MaxAnswerDuration, because a browser WebM recording usually carries no duration of its own.
 type Transcript struct {
-	Text     string
-	Duration time.Duration
+	Text       string
+	Duration   time.Duration
+	Confidence *float64
 }
 
 var (

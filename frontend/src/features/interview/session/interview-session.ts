@@ -41,6 +41,7 @@ export type AnswerDraft = {
   retakesLeft: number;
   /** Speech the draft holds; 0 when the server does not know. */
   durationMs: number;
+  lowConfidence: boolean;
 };
 /** The repeat the Candidate asked for: out to the server, or being said now. */
 export type RepeatStatus = "idle" | "requested" | "playing";
@@ -392,6 +393,7 @@ export function createInterviewSession({
             take: data.take,
             retakesLeft: data.retakes_left,
             durationMs: data.duration_ms,
+            lowConfidence: data.low_confidence === true,
           },
         });
         // A restored take can settle an interrupted recording or invalidate an old confirmation.

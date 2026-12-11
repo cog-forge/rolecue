@@ -16,7 +16,8 @@ import (
 type stubSTT struct{ err error }
 
 func (s stubSTT) Transcribe(_ context.Context, a stt.Audio) (stt.Transcript, error) {
-	return stt.Transcript{Text: a.MimeType, Duration: 181 * time.Second}, s.err
+	score := 0.6
+	return stt.Transcript{Text: a.MimeType, Duration: 181 * time.Second, Confidence: &score}, s.err
 }
 func TestSTTAdapter(t *testing.T) {
 	for _, tc := range []struct{ source, target error }{{nil, nil}, {stt.ErrNoSpeech, runtime.ErrNoSpeech}, {stt.ErrUnsupportedAudio, runtime.ErrUnsupportedAudio}, {stt.ErrUnavailable, stt.ErrUnavailable}, {context.DeadlineExceeded, context.DeadlineExceeded}} {
@@ -24,7 +25,7 @@ func TestSTTAdapter(t *testing.T) {
 		if !errors.Is(err, tc.target) {
 			t.Error("wrong runtime error")
 		}
-		if tr.Duration != 181*time.Second || tr.Text != "audio/webm" {
+		if tr.Duration != 181*time.Second || tr.Text != "audio/webm" || tr.Confidence == nil || *tr.Confidence != 0.6 {
 			t.Error("adapter lost transcript fields")
 		}
 	}

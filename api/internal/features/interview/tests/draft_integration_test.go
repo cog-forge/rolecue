@@ -88,6 +88,26 @@ func TestDraftIsSavedReplacedAndConfirmed(t *testing.T) {
 	}
 }
 
+func TestDraftConfidencePersistsThroughRepository(t *testing.T) {
+	ctx, f := newDraftFixture(t)
+	f.save(t, ctx, "first", 0)
+	for _, tt := range []struct {
+		take domain.Take
+		want bool
+	}{
+		{domain.Take{Text: "low confidence", Base: 1, LowConfidence: true}, true},
+		{domain.Take{Text: "more", Base: 2, Append: true}, true},
+	} {
+		if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, tt.take, 2); err != nil {
+			t.Fatal(err)
+		}
+		delivery, err := f.repo.Deliver(ctx, f.candidate, f.interview, "")
+		if err != nil || delivery.Draft == nil || delivery.Draft.LowConfidence != tt.want {
+			t.Fatalf("delivery = %+v, err = %v", delivery.Draft, err)
+		}
+	}
+}
+
 func TestConfirmRefusesAStaleDraft(t *testing.T) {
 	ctx, f := newDraftFixture(t)
 	f.save(t, ctx, "first", 0)

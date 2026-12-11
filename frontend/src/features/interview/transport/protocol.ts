@@ -104,6 +104,7 @@ const answerDraftSchema = z.object({
   take: z.number().int().positive(),
   retakes_left: count,
   duration_ms: count,
+  low_confidence: z.boolean().optional(),
 });
 const sessionCompletedSchema = z.object({
   evaluation_status: evaluationStatusSchema,

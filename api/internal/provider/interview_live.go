@@ -64,11 +64,12 @@ func ProvideSpeechCheckHandler(checker *runtime.SpeechChecker) *handler.SpeechCh
 func ProvideInterviewLiveEngine(svc *service.Service, synthesizer tts.Synthesizer, transcriber runtime.Transcriber, cfg *config.Config) (*runtime.Engine, error) {
 	hub := runtime.NewHub()
 	engine, err := runtime.NewEngine(svc, synthesizer, transcriber, hub, runtime.Settings{
-		STTTimeout:         cfg.Interview.STTTimeout,
-		CacheEntries:       cfg.Interview.TTSCacheEntries,
-		RevalidateInterval: cfg.Interview.LiveRecheckInterval,
-		MessageRate:        cfg.Interview.LiveMessageRate,
-		MessageBurst:       cfg.Interview.LiveMessageBurst,
+		STTTimeout:             cfg.Interview.STTTimeout,
+		STTConfidenceThreshold: cfg.Interview.STTConfidenceThreshold,
+		CacheEntries:           cfg.Interview.TTSCacheEntries,
+		RevalidateInterval:     cfg.Interview.LiveRecheckInterval,
+		MessageRate:            cfg.Interview.LiveMessageRate,
+		MessageBurst:           cfg.Interview.LiveMessageBurst,
 		// Candidates are greeted before the first question and start it themselves (UX feedback 2026-12-01).
 		Greeting: true,
 		// The interviewer acknowledges each answer in a short fixed line before the next turn (domain/reaction.go).
@@ -98,5 +99,5 @@ func (a sttAdapter) Transcribe(ctx context.Context, audio runtime.Audio) (runtim
 	case errors.Is(err, stt.ErrUnsupportedAudio):
 		err = runtime.ErrUnsupportedAudio
 	}
-	return runtime.Transcript{Text: result.Text, Duration: result.Duration}, err
+	return runtime.Transcript{Text: result.Text, Duration: result.Duration, Confidence: result.Confidence}, err
 }

@@ -38,12 +38,14 @@ export async function mockLiveServer(
     questions,
     sessionType = "practice",
     dropWhenListeningAt,
+    lowConfidenceOnFirstTake = false,
   }: {
     sessionId: string;
     questions: readonly Question[];
     sessionType?: "practice" | "recruitment";
     /** Close the first socket with 1011 once the server listens at this position. */
     dropWhenListeningAt?: number;
+    lowConfidenceOnFirstTake?: boolean;
   },
 ) {
   // The conversation: each core question, then its follow-up when it has one.
@@ -140,6 +142,8 @@ export async function mockLiveServer(
           take,
           retakes_left: 3 - take,
           duration_ms: 1_000,
+          ...(lowConfidenceOnFirstTake &&
+            take === 1 && { low_confidence: true }),
         },
         id,
       );

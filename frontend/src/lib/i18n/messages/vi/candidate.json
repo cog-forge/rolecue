@@ -576,6 +576,8 @@
     },
     "draft": {
       "title": "Hệ thống nghe được",
+      "checkOrRetake": "Hệ thống có thể đã nghe sót vài từ. Hãy kiểm tra bản chép và thu lại nếu cần.",
+      "checkBeforeConfirming": "Hệ thống có thể đã nghe sót vài từ. Hãy kiểm tra bản chép trước khi xác nhận.",
       "confirm": "Xác nhận câu trả lời",
       "replace": "Thu lại",
       "append": "Bổ sung",

@@ -35,19 +35,20 @@ func (q *Queries) DeleteStaleAnswerDrafts(ctx context.Context, updatedBefore pgt
 }
 
 const getAnswerDraft = `-- name: GetAnswerDraft :one
-SELECT position, kind, question, asked_at, transcript, audio_ms, take
+SELECT position, kind, question, asked_at, transcript, audio_ms, take, low_confidence
 FROM public.answer_drafts
 WHERE interview_id = $1
 `
 
 type GetAnswerDraftRow struct {
-	Position   int32
-	Kind       string
-	Question   string
-	AskedAt    pgtype.Timestamptz
-	Transcript string
-	AudioMs    int64
-	Take       int32
+	Position      int32
+	Kind          string
+	Question      string
+	AskedAt       pgtype.Timestamptz
+	Transcript    string
+	AudioMs       int64
+	Take          int32
+	LowConfidence bool
 }
 
 // The answer draft of an interview (KAN-389): the transcribed answer to the open question that the
@@ -63,28 +64,31 @@ func (q *Queries) GetAnswerDraft(ctx context.Context, interviewID uuid.UUID) (Ge
 		&i.Transcript,
 		&i.AudioMs,
 		&i.Take,
+		&i.LowConfidence,
 	)
 	return i, err
 }
 
 const upsertAnswerDraft = `-- name: UpsertAnswerDraft :exec
-INSERT INTO public.answer_drafts (interview_id, position, kind, question, asked_at, transcript, audio_ms, take)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO public.answer_drafts (interview_id, position, kind, question, asked_at, transcript, audio_ms, take, low_confidence)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (interview_id) DO UPDATE
 SET position = EXCLUDED.position, kind = EXCLUDED.kind, question = EXCLUDED.question, asked_at = EXCLUDED.asked_at,
     transcript = EXCLUDED.transcript, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
+    low_confidence = EXCLUDED.low_confidence,
     updated_at = statement_timestamp()
 `
 
 type UpsertAnswerDraftParams struct {
-	InterviewID uuid.UUID
-	Position    int32
-	Kind        string
-	Question    string
-	AskedAt     pgtype.Timestamptz
-	Transcript  string
-	AudioMs     int64
-	Take        int32
+	InterviewID   uuid.UUID
+	Position      int32
+	Kind          string
+	Question      string
+	AskedAt       pgtype.Timestamptz
+	Transcript    string
+	AudioMs       int64
+	Take          int32
+	LowConfidence bool
 }
 
 func (q *Queries) UpsertAnswerDraft(ctx context.Context, arg UpsertAnswerDraftParams) error {
@@ -97,6 +101,7 @@ func (q *Queries) UpsertAnswerDraft(ctx context.Context, arg UpsertAnswerDraftPa
 		arg.Transcript,
 		arg.AudioMs,
 		arg.Take,
+		arg.LowConfidence,
 	)
 	return err
 }

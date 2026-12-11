@@ -279,6 +279,7 @@ type InterviewConfig struct {
 	QuestionLimit          int           `mapstructure:"question_limit"`
 	STTProvider            string        `mapstructure:"stt_provider"`
 	STTTimeout             time.Duration `mapstructure:"stt_timeout"`
+	STTConfidenceThreshold float64       `mapstructure:"stt_confidence_threshold"`
 	DefaultProviderVoiceID string        `mapstructure:"default_provider_voice_id"`
 	TTSCacheEntries        int           `mapstructure:"tts_cache_entries"`
 	FollowUpLimit          int           `mapstructure:"follow_up_limit"`
@@ -329,6 +330,9 @@ func (c InterviewConfig) Validate() error {
 	}
 	if c.STTTimeout != 0 && (c.STTTimeout < MinInterviewSTTTimeout || c.STTTimeout > MaxInterviewSTTTimeout) {
 		return fmt.Errorf("interview.stt_timeout must be between %s and %s", MinInterviewSTTTimeout, MaxInterviewSTTTimeout)
+	}
+	if !(c.STTConfidenceThreshold >= 0 && c.STTConfidenceThreshold <= 1) {
+		return errors.New("interview.stt_confidence_threshold must be between 0 and 1")
 	}
 	if v := c.DefaultProviderVoiceID; len(v) > maxProviderVoiceIDLength || strings.ContainsAny(v, " \t\r\n") {
 		return errors.New("interview.default_provider_voice_id must be one provider voice name")
@@ -474,6 +478,7 @@ func Load(configPath string) (*Config, error) {
 		"interview.question_limit":            "INTERVIEW_QUESTION_LIMIT",
 		"interview.stt_provider":              "INTERVIEW_STT_PROVIDER",
 		"interview.stt_timeout":               "INTERVIEW_STT_TIMEOUT",
+		"interview.stt_confidence_threshold":  "INTERVIEW_STT_CONFIDENCE_THRESHOLD",
 		"interview.default_provider_voice_id": "INTERVIEW_DEFAULT_PROVIDER_VOICE_ID",
 		"interview.tts_cache_entries":         "INTERVIEW_TTS_CACHE_ENTRIES",
 		"interview.follow_up_limit":           "INTERVIEW_FOLLOW_UP_LIMIT",
@@ -514,6 +519,9 @@ func Load(configPath string) (*Config, error) {
 
 	if err := bindAI(v); err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(v.GetString("interview.stt_confidence_threshold")) == "" {
+		return nil, errors.New("interview.stt_confidence_threshold must be between 0 and 1")
 	}
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
@@ -624,6 +632,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("interview.question_limit", 8)
 	v.SetDefault("interview.stt_provider", STTProviderFake)
 	v.SetDefault("interview.stt_timeout", "30s")
+	v.SetDefault("interview.stt_confidence_threshold", 0.70)
 	v.SetDefault("interview.default_provider_voice_id", "en-US-JennyNeural")
 	v.SetDefault("interview.tts_cache_entries", 128)
 	v.SetDefault("interview.follow_up_limit", 1)

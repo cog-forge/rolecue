@@ -347,6 +347,7 @@ function AnswerTurn({
       {draft && !recording && (
         <RoomDraft
           transcript={draft.transcript}
+          lowConfidence={draft.lowConfidence}
           retakesLeft={draft.retakesLeft}
           canAddMore={draft.durationMs < MAX_ANSWER_DURATION_MS}
           disabled={!answerable || repeating || mic.requestPending}

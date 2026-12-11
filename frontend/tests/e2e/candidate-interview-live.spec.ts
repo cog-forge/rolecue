@@ -54,6 +54,7 @@ test("a practice interview runs over the live socket, survives a reconnect and o
     sessionId: roomId,
     questions,
     dropWhenListeningAt: 3,
+    lowConfidenceOnFirstTake: true,
   });
   let reportReads = 0;
   await page.route(
@@ -120,10 +121,18 @@ test("a practice interview runs over the live socket, survives a reconnect and o
   const heard = page.getByRole("region", { name: "What we heard" });
   await expect(heard).toContainText("Spoken answer from the e2e server.");
   await expect(heard).toContainText("2 recordings left");
+  const hint = heard.getByText("We may have missed some words.", {
+    exact: false,
+  });
+  await expect(hint).toBeVisible();
+  await expect(
+    heard.getByRole("button", { name: "Confirm answer" }),
+  ).toBeEnabled();
   await heard.getByRole("button", { name: "Record again" }).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: "Done answering" }).click();
   await expect(heard).toContainText("1 recording left");
+  await expect(hint).toBeHidden();
   await heard.getByRole("button", { name: "Confirm answer" }).click();
   await expect(heard).toBeHidden();
   await expect(
