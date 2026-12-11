@@ -40,8 +40,8 @@ func (s *seed) interviewsOfPosting(postingID uuid.UUID) int {
 }
 
 // TestRecruitmentCreateForEligibleApplication starts the recruitment session of an interview_eligible
-// Application within its deadline. It proves the Candidate is not charged, the session asks the bank in
-// order from the posting's bank, and the recruitment session carries no turns.
+// Application within its deadline. It proves the Candidate is not charged, the session asks the whole bank
+// of the posting whatever the question limit, and the recruitment session carries no turns.
 func TestRecruitmentCreateForEligibleApplication(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
@@ -65,15 +65,15 @@ func TestRecruitmentCreateForEligibleApplication(t *testing.T) {
 	if got.RoleProfileID != nil {
 		t.Fatalf("role profile = %s, want none for a recruitment session", got.RoleProfileID)
 	}
-	if got.QuestionCount != 3 || got.CurrentQuestion == nil || got.CurrentQuestion.Position != 1 {
-		t.Fatalf("Create() = %+v, want 3 questions with position 1 current", got)
+	if int(got.QuestionCount) != len(bank) || got.CurrentQuestion == nil || got.CurrentQuestion.Position != 1 {
+		t.Fatalf("Create() = %+v, want the %d bank questions with position 1 current", got, len(bank))
 	}
 	if got.Turns != nil {
 		t.Fatalf("recruitment session Turns = %v, want nil", *got.Turns)
 	}
 	snap := s.snapshot(got.ID)
-	if len(snap) != 3 {
-		t.Fatalf("snapshot = %v, want 3 bank questions of the posting", snap)
+	if len(snap) != len(bank) {
+		t.Fatalf("snapshot = %v, want every bank question of the posting", snap)
 	}
 	assertSampleOf(t, snap, bank)
 	if got.CurrentQuestion.Content != s.contentOf(snap[0]) {

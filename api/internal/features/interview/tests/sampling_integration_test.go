@@ -173,9 +173,10 @@ func sampleKey(ids []uuid.UUID) string {
 	return fmt.Sprint(sorted)
 }
 
-// TestRecruitmentStartCoversEveryWeightedMetric starts many sessions on one posting. Three metrics carry a
-// weight and one has weight zero; every sampled set covers the three and is not the same for everyone.
-func TestRecruitmentStartCoversEveryWeightedMetric(t *testing.T) {
+// TestRecruitmentStartAsksTheWholeBank starts many sessions on one posting with a question limit smaller
+// than the bank. Every Candidate is asked every question, in the same order, so every weighted metric is
+// covered.
+func TestRecruitmentStartAsksTheWholeBank(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	m := s.catalogMetrics()
@@ -191,7 +192,7 @@ func TestRecruitmentStartCoversEveryWeightedMetric(t *testing.T) {
 	active := m[:3]
 	svc := newService(t, pool, 3)
 
-	sets := map[string]bool{}
+	var first []uuid.UUID
 	for range candidates {
 		candidate := s.user("candidate")
 		session, created, err := svc.Create(ctx, candidate, "candidate", recruitmentInput(s.eligibleApplication(posting, candidate)))
@@ -199,15 +200,16 @@ func TestRecruitmentStartCoversEveryWeightedMetric(t *testing.T) {
 			t.Fatalf("Create() = %v, created %v", err, created)
 		}
 		snap := s.snapshot(session.ID)
-		if len(snap) != 3 || session.QuestionCount != 3 {
-			t.Fatalf("snapshot %v / count %d, want 3 questions", snap, session.QuestionCount)
+		if len(snap) != len(bank) || int(session.QuestionCount) != len(bank) {
+			t.Fatalf("snapshot %v / count %d, want the %d bank questions", snap, session.QuestionCount, len(bank))
 		}
 		assertSampleOf(t, snap, bank)
 		s.assertCovered(session.ID, active)
-		sets[sampleKey(snap)] = true
-	}
-	if len(sets) < 2 {
-		t.Fatalf("%d starts gave %d different sets, want the sampling to stay random", candidates, len(sets))
+		if first == nil {
+			first = snap
+		} else if !slices.Equal(snap, first) {
+			t.Fatalf("snapshot %v, want the order every Candidate gets %v", snap, first)
+		}
 	}
 }
 
@@ -236,7 +238,7 @@ func TestRecruitmentStartRetryAndResumeKeepTheAssignedSet(t *testing.T) {
 		}
 	}
 	resumed, err := svc.Resume(ctx, candidate, "candidate", first.ID)
-	if err != nil || resumed.ID != first.ID || resumed.QuestionCount != 4 {
+	if err != nil || resumed.ID != first.ID || resumed.QuestionCount != 6 {
 		t.Fatalf("Resume() = %v, %v", resumed, err)
 	}
 	if got := s.snapshot(first.ID); !slices.Equal(got, want) {
@@ -245,8 +247,8 @@ func TestRecruitmentStartRetryAndResumeKeepTheAssignedSet(t *testing.T) {
 	if got := s.interviewsOfPosting(posting); got != 1 {
 		t.Fatalf("%d interviews of the posting, want 1", got)
 	}
-	if got := s.questionRowsOfPosting(posting); got != 4 {
-		t.Fatalf("%d stored questions, want 4: a retry never adds questions", got)
+	if got := s.questionRowsOfPosting(posting); got != 6 {
+		t.Fatalf("%d stored questions, want 6: a retry never adds questions", got)
 	}
 }
 
@@ -326,7 +328,6 @@ func TestRecruitmentStartRefusedWhenTheBankCannotCover(t *testing.T) {
 		weights map[int]float64
 	}{
 		{name: "metric nobody assesses", limit: 8, bank: [][]int{{0}, {1}, {0, 1}, {0}}, weights: map[int]float64{0: 40, 1: 40, 2: 20}},
-		{name: "limit smaller than the cover", limit: 2, bank: [][]int{{0}, {1}, {2}, {0}}, weights: map[int]float64{0: 40, 1: 40, 2: 20}},
 		{name: "default weights make the whole catalog active", limit: 8, bank: [][]int{{0}, {1}, {0, 1}}},
 		{name: "rubrics that only assess a weightless metric", limit: 8, bank: [][]int{{1}, {1}}, weights: map[int]float64{0: 100, 1: 0}},
 	}
@@ -437,10 +438,9 @@ func TestPracticeStartsOnABankThatCannotCoverAndChargesOnce(t *testing.T) {
 	}
 }
 
-// TestRubricLessBanksKeepTheirPlainRandomSample proves a bank without rubric data starts as it did before
-// Barem, even when the posting weights metrics, and that a posting whose saved weights are all zero has no
+// TestRubricLessBanksStartWithTheWholeBank proves a bank without rubric data starts, even when the posting weights metrics, and that a posting whose saved weights are all zero has no
 // active metric and never fails coverage.
-func TestRubricLessBanksKeepTheirPlainRandomSample(t *testing.T) {
+func TestRubricLessBanksStartWithTheWholeBank(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	m := s.catalogMetrics()
@@ -453,8 +453,8 @@ func TestRubricLessBanksKeepTheirPlainRandomSample(t *testing.T) {
 	if err != nil || !created {
 		t.Fatalf("rubric-less start = %v, created %v", err, created)
 	}
-	if snap := s.snapshot(session.ID); len(snap) != 3 {
-		t.Fatalf("snapshot %v, want 3 questions", snap)
+	if snap := s.snapshot(session.ID); len(snap) != len(bank) {
+		t.Fatalf("snapshot %v, want every bank question", snap)
 	} else {
 		assertSampleOf(t, snap, bank)
 	}
@@ -537,48 +537,62 @@ func TestConcurrentRecruitmentStartsStayCoveredAndQueueOnThePostingLock(t *testi
 	if got := s.interviewsOfPosting(posting); got != 3 {
 		t.Fatalf("%d slots consumed, want 3", got)
 	}
-	if got := s.questionRowsOfPosting(posting); got != 12 {
-		t.Fatalf("%d stored questions, want 3 sessions of 4", got)
+	if got := s.questionRowsOfPosting(posting); got != 27 {
+		t.Fatalf("%d stored questions, want 3 sessions of the 9 bank questions", got)
 	}
 }
 
-// TestSamplingUsesTheInjectedRandomSource proves the result depends only on the injected source: the same
-// seed gives the same questions for two Candidates, and the default source does not.
+// TestSamplingUsesTheInjectedRandomSource proves a practice sample depends only on the injected source: the
+// same seed picks the same bank positions for two Candidates, and the default source does not. Recruitment
+// asks the whole bank, so practice is the path that samples.
 func TestSamplingUsesTheInjectedRandomSource(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	m := s.catalogMetrics()
 	rA, rB := s.rubric(m[0]), s.rubric(m[1])
-	var rubrics []*uuid.UUID
-	for i := range 20 {
-		r := rA
-		if i%2 == 1 {
-			r = rB
-		}
-		rubrics = append(rubrics, &r)
-	}
-	posting, _ := s.postingWithBank(40, rubrics)
-	s.weigh(posting, map[uuid.UUID]float64{m[0]: 50, m[1]: 50})
 
-	pick := func(svc *service.Service) []uuid.UUID {
+	// pick starts a practice session on a fresh 20-question bank and returns the bank positions it asks.
+	// A Job Description has one Role Profile, so every Candidate needs a bank of their own. The ids differ
+	// only in the last byte, which keeps the id order of the bank equal to the positions.
+	pick := func(svc *service.Service) []int {
+		jdID, base := s.jobDescription(), uuid.New()
+		for i := range 20 {
+			id, rubric := base, rA
+			id[15] = byte(i)
+			if i%2 == 1 {
+				rubric = rB
+			}
+			s.exec(`INSERT INTO public.core_questions (id, jd_id, content, rubric_id) VALUES ($1, $2, $3, $4)`,
+				id, jdID, fmt.Sprintf("bank question %s", id), rubric)
+		}
 		candidate := s.user("candidate")
-		session, _, err := svc.Create(ctx, candidate, "candidate", recruitmentInput(s.eligibleApplication(posting, candidate)))
+		s.wallet(candidate, 20)
+		profile := uuid.New()
+		s.exec(`INSERT INTO public.role_profiles (id, jd_id, candidate_id, title, status)
+			VALUES ($1, $2, $3, 'sampling', 'confirmed')`, profile, jdID, candidate)
+		session, _, err := svc.Create(ctx, candidate, "candidate", practiceInput(profile))
 		if err != nil {
 			t.Fatal(err)
 		}
-		return s.snapshot(session.ID)
+		var positions []int
+		for _, id := range s.snapshot(session.ID) {
+			positions = append(positions, int(id[15]))
+		}
+		return positions
 	}
 	seeded := newSeededService(t, pool, 8, 11)
 	if a, b := pick(seeded), pick(seeded); !slices.Equal(a, b) {
-		t.Fatalf("the same seed gave %v then %v", a, b)
+		t.Fatalf("the same seed picked %v then %v", a, b)
 	}
 	plain := newService(t, pool, 8)
 	sets := map[string]bool{}
 	for range 12 {
-		sets[sampleKey(pick(plain))] = true
+		positions := pick(plain)
+		slices.Sort(positions)
+		sets[fmt.Sprint(positions)] = true
 	}
 	if len(sets) < 2 {
-		t.Fatal("the default random source gave the same set 12 times")
+		t.Fatal("the default random source picked the same positions 12 times")
 	}
 }
 
