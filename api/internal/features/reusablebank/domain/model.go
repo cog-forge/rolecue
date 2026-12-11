@@ -172,19 +172,19 @@ type ListResult struct {
 
 // ListQuery holds the normalized filters, sort, and pagination of GET /recruiter/question-bank.
 type ListQuery struct {
-	Status     string
-	ReadyOnly  bool
-	Search     string
-	Tags       []string
-	TopicPath  string
+	Status       string
+	ReadyOnly    bool
+	Search       string
+	Tags         []string
+	TopicPath    string
 	LevelID      *uuid.UUID
 	Difficulty   string
 	QuestionType string
 	RubricID     *uuid.UUID
-	MetricIDs  []uuid.UUID
-	Sort       string
-	Limit      int32
-	Offset     int32
+	MetricIDs    []uuid.UUID
+	Sort         string
+	Limit        int32
+	Offset       int32
 }
 
 // CreateInput holds the normalized inputs of POST /recruiter/question-bank.

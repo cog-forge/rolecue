@@ -202,10 +202,10 @@ func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domai
 			QuestionType     *string  `json:"question_type"`
 			Difficulty       *string  `json:"difficulty"`
 			DifficultyReason string   `json:"difficulty_reason"`
-			Tags            []string `json:"tags"`
-			SemanticMatchID *string  `json:"semantic_match_id"`
-			SemanticScore   float64  `json:"semantic_score"`
-			SemanticReason  string   `json:"semantic_reason"`
+			Tags             []string `json:"tags"`
+			SemanticMatchID  *string  `json:"semantic_match_id"`
+			SemanticScore    float64  `json:"semantic_score"`
+			SemanticReason   string   `json:"semantic_reason"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal([]byte(cleaned), &parsed); err != nil {

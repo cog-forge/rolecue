@@ -34,14 +34,14 @@ type Bound struct{ Min, Max int32 }
 
 // The inclusive bounds. The marketplace maximum is also bounded below by the minimum (see Validate).
 var (
-	PracticePriceBound    = Bound{Min: 0, Max: 1000}      // 0 is a free practice session
-	SlotPriceBound        = Bound{Min: 1, Max: 1000}      // the ledger refuses a zero amount
-	MarketplaceMinBound   = Bound{Min: 1, Max: 1_000_000} // avatar_listings_price_chk caps a price at 1000000
-	MarketplaceMaxBound   = Bound{Min: 1, Max: 1_000_000}
-	CoreQuestionsBound    = Bound{Min: 1, Max: int32(config.MaxInterviewQuestionLimit)}
-	FollowUpsBound        = Bound{Min: 0, Max: int32(config.MaxInterviewFollowUpLimit)}
-	QuestionBankSizeBound = Bound{Min: 5, Max: int32(config.MaxQuestionBankSize)}
-	MinPerTopicBound      = Bound{Min: 5, Max: 20} // 5 is the Roadmap scoring window
+	PracticePriceBound             = Bound{Min: 0, Max: 1000}      // 0 is a free practice session
+	SlotPriceBound                 = Bound{Min: 1, Max: 1000}      // the ledger refuses a zero amount
+	MarketplaceMinBound            = Bound{Min: 1, Max: 1_000_000} // avatar_listings_price_chk caps a price at 1000000
+	MarketplaceMaxBound            = Bound{Min: 1, Max: 1_000_000}
+	CoreQuestionsBound             = Bound{Min: 1, Max: int32(config.MaxInterviewQuestionLimit)}
+	FollowUpsBound                 = Bound{Min: 0, Max: int32(config.MaxInterviewFollowUpLimit)}
+	QuestionBankSizeBound          = Bound{Min: 5, Max: int32(config.MaxQuestionBankSize)}
+	MinPerTopicBound               = Bound{Min: 5, Max: 20} // 5 is the Roadmap scoring window
 	AbandonMinutesBound            = Bound{Min: 1, Max: 24 * 60}
 	StaleGraceBound                = Bound{Min: 1, Max: 60}
 	ReusableQuestionBankLimitBound = Bound{Min: 1, Max: 50_000}
