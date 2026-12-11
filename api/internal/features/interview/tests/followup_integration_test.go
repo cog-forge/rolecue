@@ -149,7 +149,7 @@ func TestLiveFollowUpsEndToEnd(t *testing.T) {
 		t.Fatalf("stored follow-up cues = %+v", delivery.Question.Cues)
 	}
 	core := domain.AskedQuestion{Kind: domain.TurnCore, Position: 2, QuestionNumber: 2, Text: "Wrong question?"}
-	_, err = repo.SaveDraft(ctx, candidate, started.ID, core, domain.Take{Text: "wrong answer"}, 2)
+	_, err = repo.SaveDraft(ctx, candidate, started.ID, core, domain.Take{Text: "wrong answer"})
 	assertCode(t, err, apperror.CodeInterviewTurnConflict)
 
 	c.answer(2, "answer-2", false)

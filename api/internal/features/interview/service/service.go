@@ -49,7 +49,7 @@ type Repository interface {
 	SaveFollowUp(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string, question domain.AskedQuestion) (domain.Delivery, error)
 	AppendFollowUp(ctx context.Context, candidateID, id uuid.UUID, followUp domain.AskedQuestion, answer string, followUpLimit int32) (domain.Session, error)
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
-	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error)
+	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
 	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
 	DeleteStaleDrafts(ctx context.Context, before time.Time) (int64, error)
 }
@@ -80,15 +80,13 @@ type ApplicationNotifier interface {
 // session is shown as text only. FollowUpLimit is the most follow-ups the live interviewer asks after one
 // core question; zero turns follow-ups off. FollowUpTimeout bounds one follow-up decision; zero uses the
 // default. AbandonTimeout is how long an unfinished session may go without activity before the System
-// Handler ends it (KAN-180); zero leaves idle sessions alone. RetakeLimit is the most recordings after the
-// first one for a spoken answer (KAN-389); zero leaves review and confirm only.
+// Handler ends it (KAN-180); zero leaves idle sessions alone.
 type Settings struct {
 	QuestionLimit          int32
 	DefaultProviderVoiceID string
 	FollowUpLimit          int32
 	FollowUpTimeout        time.Duration
 	AbandonTimeout         time.Duration
-	RetakeLimit            int32
 }
 
 // FocusReader reads what a focused practice start needs before it generates or charges anything.
@@ -549,7 +547,7 @@ func (s *Service) Deliver(ctx context.Context, candidateID uuid.UUID, role strin
 	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
 		return domain.Delivery{}, err
 	}
-	return s.withRetakesLeft(s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID))
+	return s.repository.Deliver(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
 }
 
 // Peek reads the session at its turn boundary like Deliver, without delivering anything: no question is
@@ -562,7 +560,7 @@ func (s *Service) Peek(ctx context.Context, candidateID uuid.UUID, role string, 
 	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
 		return domain.Delivery{}, err
 	}
-	return s.withRetakesLeft(s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID))
+	return s.repository.Peek(ctx, candidateID, id, s.settings.DefaultProviderVoiceID)
 }
 
 // EndIfTimeUp ends the session when its time limit ran out and reports whether it is ended now (by this

@@ -140,7 +140,6 @@ export async function mockLiveServer(
           position: server.position,
           transcript: spoken,
           take,
-          retakes_left: 3 - take,
           duration_ms: 1_000,
           ...(lowConfidenceOnFirstTake &&
             take === 1 && { low_confidence: true }),
@@ -194,7 +193,6 @@ export async function mockLiveServer(
         position: server.position,
         transcript: spoken,
         take,
-        retakes_left: 3 - take,
         duration_ms: 1_000,
       });
     ws.onMessage((raw) => {

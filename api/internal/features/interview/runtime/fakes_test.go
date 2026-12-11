@@ -41,13 +41,12 @@ type fakeSessions struct {
 	completeCalls int
 	// appended receives the answered count after each stored answer.
 	appended chan int32
-	// draft is the unconfirmed spoken answer; retakes the recordings allowed after the first.
-	draft   *domain.AnswerDraft
-	retakes int32
+	// draft is the unconfirmed spoken answer.
+	draft *domain.AnswerDraft
 }
 
 func newFakeSessions(kind domain.Type, questions ...string) *fakeSessions {
-	return &fakeSessions{kind: kind, questions: questions, spoken: map[int32]string{}, voice: "en-US-AvaNeural", appended: make(chan int32, 16), retakes: 2}
+	return &fakeSessions{kind: kind, questions: questions, spoken: map[int32]string{}, voice: "en-US-AvaNeural", appended: make(chan int32, 16)}
 }
 
 func (f *fakeSessions) session() domain.Session {
@@ -164,7 +163,6 @@ func (f *fakeSessions) openDraft(position int32) *domain.AnswerDraft {
 		return nil
 	}
 	draft := *f.draft
-	draft.RetakesLeft = domain.RetakesLeft(draft.Take, f.retakes)
 	return &draft
 }
 
@@ -174,7 +172,7 @@ func (f *fakeSessions) SaveDraft(_ context.Context, _ uuid.UUID, _ string, _ uui
 	if f.completed {
 		return domain.AnswerDraft{}, domain.ErrInterviewCompleted
 	}
-	draft, err := domain.NextDraft(f.draft, question, take, f.retakes)
+	draft, err := domain.NextDraft(f.draft, question, take)
 	if err != nil {
 		return domain.AnswerDraft{}, err
 	}

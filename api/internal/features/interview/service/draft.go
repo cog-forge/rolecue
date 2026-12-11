@@ -25,11 +25,10 @@ func (s *Service) SaveDraft(ctx context.Context, candidateID uuid.UUID, role str
 		return domain.AnswerDraft{}, err
 	}
 	take.Text = text
-	draft, err := s.repository.SaveDraft(ctx, candidateID, id, question, take, s.settings.RetakeLimit)
+	draft, err := s.repository.SaveDraft(ctx, candidateID, id, question, take)
 	if err != nil {
 		return domain.AnswerDraft{}, err
 	}
-	draft.RetakesLeft = domain.RetakesLeft(draft.Take, s.settings.RetakeLimit)
 	logger.FromContext(ctx).Info("interview answer draft saved",
 		logger.Op("interview.draft"),
 		logger.String("interview_id", id.String()),
@@ -64,17 +63,4 @@ func (s *Service) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role 
 		return domain.Session{}, err
 	}
 	return presentSession(session), nil
-}
-
-// withRetakesLeft fills in what a delivered draft still allows.
-func (s *Service) withRetakesLeft(delivery domain.Delivery, err error) (domain.Delivery, error) {
-	if err != nil {
-		return domain.Delivery{}, err
-	}
-	if delivery.Draft != nil {
-		draft := *delivery.Draft
-		draft.RetakesLeft = domain.RetakesLeft(draft.Take, s.settings.RetakeLimit)
-		delivery.Draft = &draft
-	}
-	return delivery, nil
 }

@@ -577,11 +577,9 @@
     "draft": {
       "title": "Hệ thống nghe được",
       "checkOrRetake": "Hệ thống có thể đã nghe sót vài từ. Hãy kiểm tra bản chép và thu lại nếu cần.",
-      "checkBeforeConfirming": "Hệ thống có thể đã nghe sót vài từ. Hãy kiểm tra bản chép trước khi xác nhận.",
       "confirm": "Xác nhận câu trả lời",
       "replace": "Thu lại",
-      "append": "Bổ sung",
-      "left": "{count, plural, =0 {Đã hết lượt thu} other {Còn # lượt thu}}"
+      "append": "Bổ sung"
     },
     "issue": {
       "STT_NO_SPEECH": "Chưa nghe được giọng nói của bạn. Hãy trả lời lại.",
@@ -590,7 +588,6 @@
       "AUDIO": "Không dùng được bản ghi âm này. Hãy ghi âm lại câu trả lời.",
       "VALIDATION_ERROR": "Câu trả lời đang trống hoặc quá dài. Hãy thử lại.",
       "INTERNAL_ERROR": "Chưa lưu được câu trả lời. Hãy gửi lại.",
-      "RETAKE_LIMIT_REACHED": "Đã hết lượt thu. Hãy xác nhận hoặc gõ câu trả lời.",
       "DRAFT_OUT_OF_DATE": "Câu trả lời đã thay đổi. Hãy xem lại rồi xác nhận.",
       "generic": "Câu trả lời chưa được nhận. Hãy trả lời lại."
     },

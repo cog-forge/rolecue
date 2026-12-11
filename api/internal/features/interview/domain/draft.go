@@ -12,12 +12,8 @@ import (
 // MaxAnswerLength bounds one answer, as text, in characters.
 const MaxAnswerLength = 8000
 
-var (
-	// ErrDraftOutOfDate refuses a recording or a confirmation that builds on another draft than the stored one.
-	ErrDraftOutOfDate = errors.New("the answer draft changed")
-	// ErrRetakeLimit refuses another recording once the question's extra recordings are used up.
-	ErrRetakeLimit = errors.New("no more recordings for this question")
-)
+// ErrDraftOutOfDate refuses a recording or a confirmation that builds on another draft than the stored one.
+var ErrDraftOutOfDate = errors.New("the answer draft changed")
 
 // AnswerDraft is a transcribed spoken answer the Candidate has not confirmed yet (KAN-389). It is not an
 // answer: nothing scores it and it never counts towards progress.
@@ -32,8 +28,6 @@ type AnswerDraft struct {
 	Audio time.Duration
 	// Take numbers the recordings of this draft: 1 for the first one.
 	Take int32
-	// RetakesLeft is set by the service from its limit; it is not stored.
-	RetakesLeft int32
 }
 
 // For reports whether the draft belongs to this open question.
@@ -58,8 +52,8 @@ type Take struct {
 }
 
 // NextDraft applies one recording to the stored draft of the open question. A stored draft of another
-// question counts as none. retakeLimit bounds the recordings after the first one.
-func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLimit int32) (AnswerDraft, error) {
+// question counts as none. A draft takes any number of recordings.
+func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take) (AnswerDraft, error) {
 	if stored != nil && !stored.For(question) {
 		stored = nil
 	}
@@ -77,9 +71,6 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLim
 	if stored == nil {
 		return next, nil
 	}
-	if stored.Take > retakeLimit {
-		return AnswerDraft{}, ErrRetakeLimit
-	}
 	next.Take = stored.Take + 1
 	if take.Append {
 		next.Transcript = stored.Transcript + " " + take.Text
@@ -90,9 +81,4 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take, retakeLim
 		return AnswerDraft{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("answer must be at most %d characters", MaxAnswerLength))
 	}
 	return next, nil
-}
-
-// RetakesLeft is how many more recordings a draft at this take allows.
-func RetakesLeft(take, retakeLimit int32) int32 {
-	return max(0, retakeLimit-(take-1))
 }

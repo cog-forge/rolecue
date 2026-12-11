@@ -113,7 +113,7 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	if delivery.Question != nil {
 		delivery.Reaction = reaction
 	}
-	return s.withRetakesLeft(delivery, err)
+	return delivery, err
 }
 
 // followUpSkipReason names why the budget check let no follow-up through: a spent budget, or a failed check.

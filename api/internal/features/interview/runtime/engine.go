@@ -644,8 +644,6 @@ func (c *conn) recordingAllowed(id string, base int32) bool {
 	case base > take:
 		c.sendError(id, CodeDraftOutOfDate, "the recording builds on a draft that changed", false, false)
 		c.sendDraft("")
-	case c.draft != nil && c.draft.RetakesLeft == 0:
-		c.sendError(id, CodeRetakeLimit, "no more recordings for this question; confirm or type the answer", false, false)
 	default:
 		return true
 	}
@@ -659,7 +657,7 @@ func (c *conn) sendDraft(replyTo string) {
 	}
 	c.send(TypeAnswerDraft, replyTo, AnswerDraft{
 		Position: c.draft.Position, Transcript: c.draft.Transcript, Take: c.draft.Take,
-		RetakesLeft: c.draft.RetakesLeft, DurationMs: c.draft.Audio.Milliseconds(),
+		DurationMs:    c.draft.Audio.Milliseconds(),
 		LowConfidence: c.draft.LowConfidence && c.engine.sttConfidenceThreshold > 0,
 	})
 }
@@ -803,9 +801,6 @@ func (c *conn) retryAnswer(id, code, message string) {
 // answerFailed maps a storage failure of an answer. It reports whether the socket was closed.
 func (c *conn) answerFailed(ctx context.Context, id string, err error) bool {
 	switch {
-	case errors.Is(err, domain.ErrRetakeLimit):
-		c.retryAnswer(id, CodeRetakeLimit, "no more recordings for this question; confirm or type the answer")
-		return false
 	case errors.Is(err, domain.ErrDraftOutOfDate):
 		// Another socket changed the draft: resend the truth.
 		c.sendError(id, CodeDraftOutOfDate, "the draft changed; review it again", false, false)

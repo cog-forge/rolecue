@@ -11,7 +11,6 @@ const secondary =
 export function RoomDraft({
   transcript,
   lowConfidence,
-  retakesLeft,
   canAddMore,
   disabled,
   onConfirm,
@@ -20,7 +19,6 @@ export function RoomDraft({
 }: {
   transcript: string;
   lowConfidence: boolean;
-  retakesLeft: number;
   canAddMore: boolean;
   disabled: boolean;
   onConfirm: () => void;
@@ -40,7 +38,7 @@ export function RoomDraft({
       </p>
       {lowConfidence && (
         <p role="status" className="text-center text-sm text-white/85">
-          {t(retakesLeft > 0 ? "checkOrRetake" : "checkBeforeConfirming")}
+          {t("checkOrRetake")}
         </p>
       )}
       <div className="flex flex-wrap items-center justify-center gap-1">
@@ -60,7 +58,7 @@ export function RoomDraft({
             type="button"
             variant="ghost"
             className={secondary}
-            disabled={disabled || retakesLeft === 0}
+            disabled={disabled}
             onClick={onReplace}
           >
             <RotateCcw aria-hidden />
@@ -72,7 +70,7 @@ export function RoomDraft({
             type="button"
             variant="ghost"
             className={secondary}
-            disabled={disabled || retakesLeft === 0 || !canAddMore}
+            disabled={disabled || !canAddMore}
             onClick={onAppend}
           >
             <Plus aria-hidden />
@@ -80,9 +78,6 @@ export function RoomDraft({
           </Button>
         </Toolbar.Button>
       </div>
-      <p className="text-[11px] text-white/60">
-        {t("left", { count: retakesLeft })}
-      </p>
     </section>
   );
 }

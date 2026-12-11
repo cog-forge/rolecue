@@ -432,32 +432,6 @@ func TestInterviewFollowUpConfig(t *testing.T) {
 	}
 }
 
-func TestAnswerRetakeLimit(t *testing.T) {
-	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
-	t.Setenv("PAYOS_API_KEY", "test-api-key")
-	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
-	t.Setenv("INTERVIEW_ANSWER_RETAKE_LIMIT", "")
-	if err := os.Unsetenv("INTERVIEW_ANSWER_RETAKE_LIMIT"); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := Load(writeConfig(t, minimalYAML))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.Interview.AnswerRetakeLimit != 2 {
-		t.Fatalf("default = %d, want 2", cfg.Interview.AnswerRetakeLimit)
-	}
-	t.Setenv("INTERVIEW_ANSWER_RETAKE_LIMIT", "0")
-	if cfg, err = Load(writeConfig(t, minimalYAML)); err != nil || cfg.Interview.AnswerRetakeLimit != 0 {
-		t.Fatalf("from the environment = %d, %v; want 0", cfg.Interview.AnswerRetakeLimit, err)
-	}
-	for limit, ok := range map[int]bool{-1: false, 0: true, MaxInterviewAnswerRetakeLimit: true, MaxInterviewAnswerRetakeLimit + 1: false} {
-		if err := (InterviewConfig{AnswerRetakeLimit: limit}).Validate(); (err == nil) != ok {
-			t.Errorf("Validate(%d) = %v, want ok=%t", limit, err, ok)
-		}
-	}
-}
-
 func TestAzureSTTProvider(t *testing.T) {
 	if err := (InterviewConfig{STTProvider: "azure"}).Validate(); err != nil {
 		t.Fatal(err)

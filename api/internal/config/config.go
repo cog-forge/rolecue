@@ -283,10 +283,7 @@ type InterviewConfig struct {
 	DefaultProviderVoiceID string        `mapstructure:"default_provider_voice_id"`
 	TTSCacheEntries        int           `mapstructure:"tts_cache_entries"`
 	FollowUpLimit          int           `mapstructure:"follow_up_limit"`
-	// AnswerRetakeLimit is the most recordings after the first one for a spoken answer (KAN-389, default 2;
-	// 0 leaves review and confirm only).
-	AnswerRetakeLimit int           `mapstructure:"answer_retake_limit"`
-	FollowUpTimeout   time.Duration `mapstructure:"follow_up_timeout"`
+	FollowUpTimeout        time.Duration `mapstructure:"follow_up_timeout"`
 	// LiveRecheckInterval is how often an open live socket's login is re-verified (0 uses 60s);
 	// LiveMessageRate and LiveMessageBurst size the per-socket incoming-message token bucket (0 uses 20/s
 	// and 60). A socket whose login is gone is closed; a socket that keeps flooding is closed too.
@@ -306,18 +303,17 @@ const STTProviderAzure = "azure"
 
 // Bounds of the live interview settings.
 const (
-	MinInterviewSTTTimeout        = time.Second
-	MaxInterviewSTTTimeout        = 2 * time.Minute
-	MaxInterviewTTSCacheEntries   = 4096
-	maxProviderVoiceIDLength      = 128
-	MaxInterviewFollowUpLimit     = 3
-	MaxInterviewAnswerRetakeLimit = 5
-	MinInterviewFollowUpTimeout   = time.Second
-	MaxInterviewFollowUpTimeout   = 15 * time.Second
-	MinLiveRecheckInterval        = 5 * time.Second
-	MaxLiveRecheckInterval        = 10 * time.Minute
-	MaxLiveMessageRate            = 1000
-	MaxLiveMessageBurst           = 10000
+	MinInterviewSTTTimeout      = time.Second
+	MaxInterviewSTTTimeout      = 2 * time.Minute
+	MaxInterviewTTSCacheEntries = 4096
+	maxProviderVoiceIDLength    = 128
+	MaxInterviewFollowUpLimit   = 3
+	MinInterviewFollowUpTimeout = time.Second
+	MaxInterviewFollowUpTimeout = 15 * time.Second
+	MinLiveRecheckInterval      = 5 * time.Second
+	MaxLiveRecheckInterval      = 10 * time.Minute
+	MaxLiveMessageRate          = 1000
+	MaxLiveMessageBurst         = 10000
 )
 
 // Validate checks the live interview settings.
@@ -342,9 +338,6 @@ func (c InterviewConfig) Validate() error {
 	}
 	if c.FollowUpLimit < 0 || c.FollowUpLimit > MaxInterviewFollowUpLimit {
 		return fmt.Errorf("interview.follow_up_limit must be between 0 and %d", MaxInterviewFollowUpLimit)
-	}
-	if c.AnswerRetakeLimit < 0 || c.AnswerRetakeLimit > MaxInterviewAnswerRetakeLimit {
-		return fmt.Errorf("interview.answer_retake_limit must be between 0 and %d", MaxInterviewAnswerRetakeLimit)
 	}
 	if c.LiveRecheckInterval != 0 && (c.LiveRecheckInterval < MinLiveRecheckInterval || c.LiveRecheckInterval > MaxLiveRecheckInterval) {
 		return fmt.Errorf("interview.live_recheck_interval must be between %s and %s", MinLiveRecheckInterval, MaxLiveRecheckInterval)
@@ -482,7 +475,6 @@ func Load(configPath string) (*Config, error) {
 		"interview.default_provider_voice_id": "INTERVIEW_DEFAULT_PROVIDER_VOICE_ID",
 		"interview.tts_cache_entries":         "INTERVIEW_TTS_CACHE_ENTRIES",
 		"interview.follow_up_limit":           "INTERVIEW_FOLLOW_UP_LIMIT",
-		"interview.answer_retake_limit":       "INTERVIEW_ANSWER_RETAKE_LIMIT",
 		"interview.follow_up_timeout":         "INTERVIEW_FOLLOW_UP_TIMEOUT",
 		"interview.live_recheck_interval":     "INTERVIEW_LIVE_RECHECK_INTERVAL",
 		"interview.live_message_rate":         "INTERVIEW_LIVE_MESSAGE_RATE",
@@ -636,7 +628,6 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("interview.default_provider_voice_id", "en-US-JennyNeural")
 	v.SetDefault("interview.tts_cache_entries", 128)
 	v.SetDefault("interview.follow_up_limit", 1)
-	v.SetDefault("interview.answer_retake_limit", 2)
 	v.SetDefault("interview.follow_up_timeout", "5s")
 	v.SetDefault("interview.live_recheck_interval", "60s")
 	v.SetDefault("interview.live_message_rate", 20)

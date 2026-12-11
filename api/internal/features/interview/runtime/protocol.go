@@ -111,7 +111,6 @@ const (
 	CodeAnswerTooLong          = "ANSWER_TOO_LONG"
 	CodeRateLimited            = "RATE_LIMITED"
 	CodeDraftOutOfDate         = "DRAFT_OUT_OF_DATE"
-	CodeRetakeLimit            = "RETAKE_LIMIT_REACHED"
 )
 
 // Audio status of an interviewer turn.
@@ -282,13 +281,12 @@ type AnswerConfirm struct {
 	Take     int32 `json:"take"`
 }
 
-// AnswerDraft is a spoken answer as transcribed, not stored as an answer yet. Take numbers its recordings,
-// RetakesLeft is how many more it allows and DurationMs the length of its speech (0 when unknown).
+// AnswerDraft is a spoken answer as transcribed, not stored as an answer yet. Take numbers its recordings
+// and DurationMs the length of its speech (0 when unknown).
 type AnswerDraft struct {
 	Position      int32  `json:"position"`
 	Transcript    string `json:"transcript"`
 	Take          int32  `json:"take"`
-	RetakesLeft   int32  `json:"retakes_left"`
 	DurationMs    int64  `json:"duration_ms"`
 	LowConfidence bool   `json:"low_confidence,omitempty"`
 }

@@ -81,7 +81,6 @@ type fakeRepository struct {
 	appendLimit      int32
 
 	savedTake      domain.Take
-	savedLimit     int32
 	confirmSession domain.Session
 	confirmed      [2]int32 // position and take of the last confirmation
 	staleBefore    time.Time
@@ -188,8 +187,8 @@ func (r *fakeRepository) MarkEvaluationFailed(_ context.Context, id uuid.UUID) e
 	return nil
 }
 
-func (r *fakeRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take, retakeLimit int32) (domain.AnswerDraft, error) {
-	r.savedTake, r.savedLimit = take, retakeLimit
+func (r *fakeRepository) SaveDraft(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error) {
+	r.savedTake = take
 	return domain.AnswerDraft{Position: question.Position, Transcript: take.Text, Take: 1}, nil
 }
 

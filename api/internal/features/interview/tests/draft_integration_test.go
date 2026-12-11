@@ -41,7 +41,7 @@ func newDraftFixture(t *testing.T) (context.Context, draftFixture) {
 
 func (f draftFixture) save(t *testing.T, ctx context.Context, text string, base int32) domain.AnswerDraft {
 	t.Helper()
-	draft, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, domain.Take{Text: text, Audio: time.Second, Base: base}, 2)
+	draft, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, domain.Take{Text: text, Audio: time.Second, Base: base})
 	if err != nil {
 		t.Fatalf("SaveDraft: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestDraftConfidencePersistsThroughRepository(t *testing.T) {
 		{domain.Take{Text: "low confidence", Base: 1, LowConfidence: true}, true},
 		{domain.Take{Text: "more", Base: 2, Append: true}, true},
 	} {
-		if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, tt.take, 2); err != nil {
+		if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, tt.take); err != nil {
 			t.Fatal(err)
 		}
 		delivery, err := f.repo.Deliver(ctx, f.candidate, f.interview, "")
@@ -129,12 +129,12 @@ func TestConfirmRefusesTheDraftOfAnotherQuestion(t *testing.T) {
 		t.Fatal(err)
 	}
 	followUp := domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "Why?", AskedAt: time.Now().UTC()}
-	seen, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, followUp, domain.Take{Text: "about the follow-up"}, 2)
+	seen, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, followUp, domain.Take{Text: "about the follow-up"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	core := domain.AskedQuestion{Position: 2, QuestionNumber: 2, Kind: domain.TurnCore, Text: "Q2", AskedAt: time.Now().UTC()}
-	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, core, domain.Take{Text: "about question two"}, 2); err != nil {
+	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, core, domain.Take{Text: "about question two"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, seen); !errors.Is(err, domain.ErrDraftOutOfDate) {
@@ -181,7 +181,7 @@ func TestFollowUpDraftIsDeliveredAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	followUp := domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "Why that choice?", AskedAt: time.Now().UTC()}
-	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, followUp, domain.Take{Text: "because"}, 2); err != nil {
+	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, followUp, domain.Take{Text: "because"}); err != nil {
 		t.Fatal(err)
 	}
 	delivery, err := f.repo.Deliver(ctx, f.candidate, f.interview, "")
@@ -205,7 +205,7 @@ func TestFollowUpDraftIsDeliveredAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	last := domain.AskedQuestion{Position: 4, QuestionNumber: 2, Kind: domain.TurnFollowUp, Text: "And then?", AskedAt: time.Now().UTC()}
-	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, last, domain.Take{Text: "then"}, 2); err != nil {
+	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, last, domain.Take{Text: "then"}); err != nil {
 		t.Fatal(err)
 	}
 	delivery, err = f.repo.Deliver(ctx, f.candidate, f.interview, "")
@@ -247,7 +247,7 @@ func TestTypedAnswerAndStaleCleanup(t *testing.T) {
 	}
 
 	next := domain.AskedQuestion{Position: 2, QuestionNumber: 2, Kind: domain.TurnCore, Text: "Q2", AskedAt: time.Now().UTC()}
-	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, next, domain.Take{Text: "left behind"}, 2); err != nil {
+	if _, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, next, domain.Take{Text: "left behind"}); err != nil {
 		t.Fatal(err)
 	}
 	f.s.exec(`UPDATE public.answer_drafts SET updated_at = now() - interval '25 hours' WHERE interview_id = $1`, f.interview)
