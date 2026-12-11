@@ -63,7 +63,8 @@ func callBusinessSettings(svc AdminBusinessSettingsService, method, path, conten
 
 const validBusinessBody = `{"expected_version":2,"values":{"practice_price_coins":6,"inventory_slot_price_coins":1,"interview_slot_price_coins":2,` +
 	`"marketplace_min_price_coins":1,"marketplace_max_price_coins":500000,"core_questions":4,"follow_ups_per_question":1,` +
-	`"question_bank_size":30,"min_questions_per_topic":5,"abandoned_session_minutes":20,"stale_recording_grace_minutes":5}}`
+	`"question_bank_size":30,"min_questions_per_topic":5,"abandoned_session_minutes":20,"stale_recording_grace_minutes":5,` +
+	`"reusable_question_bank_limit":100,"max_active_job_postings":20,"daily_ai_actions_limit":100}}`
 
 func TestBusinessSettingsSavePassesTheAdminVersionAndValues(t *testing.T) {
 	admin := uuid.New()
@@ -88,6 +89,7 @@ func TestBusinessSettingsSaveRefusesAnOmittedField(t *testing.T) {
 		"practice_price_coins", "inventory_slot_price_coins", "interview_slot_price_coins", "marketplace_min_price_coins",
 		"marketplace_max_price_coins", "core_questions", "follow_ups_per_question", "question_bank_size",
 		"min_questions_per_topic", "abandoned_session_minutes", "stale_recording_grace_minutes",
+		"reusable_question_bank_limit", "max_active_job_postings", "daily_ai_actions_limit",
 	} {
 		t.Run(key, func(t *testing.T) {
 			var body map[string]any

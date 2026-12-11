@@ -39,6 +39,7 @@ func defaults() bizsettings.Values {
 		MarketplaceMinPriceCoins: 1, MarketplaceMaxPriceCoins: 1_000_000,
 		CoreQuestions: 8, FollowUpsPerQuestion: 1, QuestionBankSize: 50, MinQuestionsPerTopic: 5,
 		AbandonedSessionMinutes: 15, StaleRecordingGraceMinutes: 5,
+		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
 	}
 }
 
@@ -120,6 +121,7 @@ func TestSaveRoundTripsEveryValueAndRecordsTheAuthor(t *testing.T) {
 		MarketplaceMinPriceCoins: 10, MarketplaceMaxPriceCoins: 900,
 		CoreQuestions: 4, FollowUpsPerQuestion: 0, QuestionBankSize: 30, MinQuestionsPerTopic: 6,
 		AbandonedSessionMinutes: 20, StaleRecordingGraceMinutes: 7,
+		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
 	}
 	saved, err := e.svc.Save(e.ctx, e.admin, "admin", base, v)
 	if err != nil {

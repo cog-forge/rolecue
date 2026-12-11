@@ -54,6 +54,46 @@ func (f *fakeReusableBankService) BulkSaveConfirm(context.Context, uuid.UUID, st
 	return domain.BulkSaveConfirmResult{Outcomes: []domain.BulkSaveOutcome{}}, nil
 }
 
+func (f *fakeReusableBankService) ListTopics(context.Context, uuid.UUID, string) ([]domain.Topic, error) {
+	return nil, nil
+}
+func (f *fakeReusableBankService) CreateCustomSubtopic(context.Context, uuid.UUID, string, uuid.UUID, string) (domain.Topic, error) {
+	return domain.Topic{}, nil
+}
+func (f *fakeReusableBankService) AdminListTopics(context.Context, string) ([]domain.Topic, error) {
+	return nil, nil
+}
+func (f *fakeReusableBankService) AdminCreateTopic(context.Context, string, *uuid.UUID, string) (domain.Topic, error) {
+	return domain.Topic{}, nil
+}
+func (f *fakeReusableBankService) AdminUpdateTopic(context.Context, string, uuid.UUID, string) (domain.Topic, error) {
+	return domain.Topic{}, nil
+}
+func (f *fakeReusableBankService) AdminDeleteTopic(context.Context, string, uuid.UUID) error {
+	return nil
+}
+func (f *fakeReusableBankService) ListFrameworks(context.Context, uuid.UUID, string) ([]domain.ClassificationFramework, error) {
+	return nil, nil
+}
+func (f *fakeReusableBankService) AdminListFrameworks(context.Context, string) ([]domain.ClassificationFramework, error) {
+	return nil, nil
+}
+func (f *fakeReusableBankService) AdminCreateFramework(context.Context, string, domain.UpsertFrameworkInput) (domain.ClassificationFramework, error) {
+	return domain.ClassificationFramework{}, nil
+}
+func (f *fakeReusableBankService) AdminUpdateFramework(context.Context, string, uuid.UUID, domain.UpsertFrameworkInput) (domain.ClassificationFramework, error) {
+	return domain.ClassificationFramework{}, nil
+}
+func (f *fakeReusableBankService) AdminSetDefaultFramework(context.Context, string, uuid.UUID) error {
+	return nil
+}
+func (f *fakeReusableBankService) AdminDeleteFramework(context.Context, string, uuid.UUID) error {
+	return nil
+}
+func (f *fakeReusableBankService) BulkClassify(context.Context, uuid.UUID, string, domain.BulkClassifyInput) (domain.BulkClassifyResult, error) {
+	return domain.BulkClassifyResult{}, nil
+}
+
 func newReusableBankRouter(svc ReusableBankService) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()

@@ -17,6 +17,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -250,14 +251,15 @@ func TestReusableBankConcurrentCapacityLimit(t *testing.T) {
 	ctx, pool := openPool(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
 
-	// Seed 999 active questions directly so only 1 slot remains.
+	// Seed active questions directly so only 1 slot of the default capacity remains.
+	seeded := bizsettings.DefaultReusableQuestionBankLimit - 1
 	_, err := pool.Exec(ctx, `
 		INSERT INTO public.reusable_questions (owner_id, content, normalized_hash, search_tokens)
 		SELECT $1::uuid, 'Seed question #' || i, md5($1::uuid::text || ':' || i) || md5('pad:' || i), ARRAY['seed']
-		FROM generate_series(1, 999) AS i
-	`, owner)
+		FROM generate_series(1, $2::int) AS i
+	`, owner, seeded)
 	if err != nil {
-		t.Fatalf("seed 999 questions: %v", err)
+		t.Fatalf("seed %d questions: %v", seeded, err)
 	}
 
 	svc := service.NewService(repository.NewRepository(pool))

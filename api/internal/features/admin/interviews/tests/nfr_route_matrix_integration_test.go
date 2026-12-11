@@ -243,6 +243,8 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 		body = `{"title":"Matrix edit"}`
 	case "POST /job-postings/:id/questions", "PATCH /job-postings/:id/questions/:questionId":
 		body = `{"content":"How do you review a database change?"}`
+	case "POST /job-postings/:id/questions/import":
+		body = fmt.Sprintf(`{"question_ids":[%q]}`, f.postingQuestion.String())
 	case "POST /job-postings/:id/questions/apply-rubric":
 		question := f.postingQuestion.String()
 		body = fmt.Sprintf(`{"rubric_id":%q,"question_ids":[%q],"previous_revisions":{%q:%q}}`, f.rubric.String(), question, question, strings.Repeat("0", 64))
