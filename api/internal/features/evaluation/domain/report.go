@@ -41,6 +41,9 @@ type Report struct {
 	Breakdown []ReportBreakdown `json:"breakdown"`
 	// Questions are the stored conversation turns with the Candidate's answers and the feedback.
 	Questions []ReportQuestion `json:"questions"`
+	// UnansweredQuestion is the question that was open when the session ended, null when there is none, while
+	// the session runs and in the limited view.
+	UnansweredQuestion *ReportUnanswered `json:"unanswered_question"`
 	// GradedQuestions are the assigned core questions with their criterion results. Null in the limited view
 	// and until completed.
 	GradedQuestions []ReportGradedQuestion `json:"graded_questions"`
@@ -97,12 +100,13 @@ const (
 	QuestionGraded      = "graded"
 	QuestionNotAnswered = "not_answered"
 	QuestionNotGradable = "not_gradable"
+	QuestionSkipped     = "skipped"
 )
 
 // ReportGradedQuestion is one assigned core question. QuestionNumber matches ReportQuestion.QuestionNumber.
 type ReportGradedQuestion struct {
 	QuestionNumber int32  `json:"question_number"`
-	Status         string `json:"status" enums:"graded,not_answered,not_gradable"`
+	Status         string `json:"status" enums:"graded,not_answered,not_gradable,skipped"`
 	// RubricName is the rubric the question was graded with. Null when it has none, and for a Candidate when
 	// the rubric is not a system template.
 	RubricName *string `json:"rubric_name"`
@@ -152,6 +156,23 @@ type ReportQuestion struct {
 	Question       string  `json:"question"`
 	Answer         *string `json:"answer"`
 	Feedback       *string `json:"feedback"`
+	// Skipped is true when the Candidate passed the question on purpose; Answer is then null.
+	Skipped bool `json:"skipped"`
+}
+
+// Why a delivered core question ended without an answer.
+const (
+	UnansweredRecordingFailed = "recording_failed"
+	UnansweredTimedOut        = "timed_out"
+	UnansweredNotAnswered     = "not_answered"
+)
+
+// ReportUnanswered is the core question that was open when the session ended. It is not scored. Questions that
+// were never asked are not listed.
+type ReportUnanswered struct {
+	QuestionNumber int32  `json:"question_number"`
+	Question       string `json:"question"`
+	Reason         string `json:"reason" enums:"recording_failed,timed_out,not_answered"`
 }
 
 // StoredResults is what a completed evaluation stored, as the report reads it.

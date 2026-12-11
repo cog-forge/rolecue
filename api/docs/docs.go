@@ -16105,12 +16105,14 @@ const docTemplate = `{
             "enum": [
                 "scored",
                 "skipped",
+                "recording_failed",
                 "not_asked",
                 "ungraded"
             ],
             "x-enum-varnames": [
                 "CoreScored",
                 "CoreSkipped",
+                "CoreRecordingFailed",
                 "CoreNotAsked",
                 "CoreUngraded"
             ]
@@ -18958,6 +18960,14 @@ const docTemplate = `{
                         "practice",
                         "recruitment"
                     ]
+                },
+                "unanswered_question": {
+                    "description": "UnansweredQuestion is the question that was open when the session ended, null when there is none, while\nthe session runs and in the limited view.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.ReportUnanswered"
+                        }
+                    ]
                 }
             }
         },
@@ -19056,7 +19066,8 @@ const docTemplate = `{
                     "enum": [
                         "graded",
                         "not_answered",
-                        "not_gradable"
+                        "not_gradable",
+                        "skipped"
                     ]
                 },
                 "total": {
@@ -19089,6 +19100,10 @@ const docTemplate = `{
                 },
                 "question_number": {
                     "type": "integer"
+                },
+                "skipped": {
+                    "description": "Skipped is true when the Candidate passed the question on purpose; Answer is then null.",
+                    "type": "boolean"
                 }
             }
         },
@@ -19154,6 +19169,25 @@ const docTemplate = `{
                         "partial_session",
                         "no_answers",
                         "no_gradable_questions"
+                    ]
+                }
+            }
+        },
+        "domain.ReportUnanswered": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string"
+                },
+                "question_number": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "recording_failed",
+                        "timed_out",
+                        "not_answered"
                     ]
                 }
             }
@@ -20228,6 +20262,10 @@ const docTemplate = `{
                 },
                 "question_number": {
                     "type": "integer"
+                },
+                "skipped": {
+                    "description": "Skipped is true when the Candidate passed the question on purpose; Answer is then null (KAN-410).",
+                    "type": "boolean"
                 }
             }
         },
@@ -20270,6 +20308,10 @@ const docTemplate = `{
                 },
                 "question_number": {
                     "type": "integer"
+                },
+                "skipped": {
+                    "description": "Skipped is true when the Candidate skipped the question on purpose; Answer is then empty (KAN-410).",
+                    "type": "boolean"
                 }
             }
         },

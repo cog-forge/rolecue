@@ -39,6 +39,10 @@ type Sessions interface {
 	// reviewed draft as the answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
 	ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
+	// Skip stores that the Candidate passed the open question; MarkSTTFailed that a recording of a core
+	// question could not be turned into text (KAN-410).
+	Skip(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion) (domain.Session, error)
+	MarkSTTFailed(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, questionNumber int32) error
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	// FollowUp decides after a new answer whether a follow-up is asked next; the Delivery has no
 	// Question when none is. AppendFollowUp stores the answer to a follow-up this engine asked.
@@ -491,7 +495,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeReady, TypeRepeat:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -537,6 +541,12 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 			return c.protocolError(msg.ID, "invalid answer.confirm data")
 		}
 		return c.confirm(ctx, msg.ID, asked)
+	case TypeAnswerSkip:
+		var asked AnswerSkip
+		if decodeStrict(msg.Data, &asked) != nil {
+			return c.protocolError(msg.ID, "invalid answer.skip data")
+		}
+		return c.skip(ctx, msg.ID, asked)
 	default:
 		var chunk AnswerAudio
 		if decodeStrict(msg.Data, &chunk) != nil {
@@ -716,6 +726,41 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 	return c.answerStored(work, id, position, session, text)
 }
 
+// skip passes the open question on purpose (KAN-410): no answer is stored, no follow-up is decided, and a
+// recording still being received is dropped.
+func (c *conn) skip(ctx context.Context, id string, asked AnswerSkip) bool {
+	if !c.answerAllowed(id, asked.Position) {
+		return false
+	}
+	c.buffer = nil
+	c.stream.turn.Lock()
+	defer c.stream.turn.Unlock()
+	c.setState(StateProcessing, id)
+
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
+	defer cancel()
+	session, err := c.engine.sessions.Skip(work, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current)
+	if err != nil {
+		return c.answerFailed(work, id, err)
+	}
+	c.stream.accept(id)
+	c.answered = session.AnsweredTurns
+	c.draft = nil
+	c.send(TypeAnswerAccepted, id, AnswerAccepted{Position: asked.Position, AnsweredCount: session.AnsweredTurns, Skipped: true})
+	return c.advance(work, false)
+}
+
+// markSTTFailed keeps a recording failure of a core question, so a question left unanswered by it is not
+// taken for the Candidate's doing (KAN-410). A failed write never blocks the retry.
+func (c *conn) markSTTFailed(ctx context.Context) {
+	if c.current.Kind != domain.TurnCore {
+		return
+	}
+	if err := c.engine.sessions.MarkSTTFailed(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, c.current.QuestionNumber); err != nil {
+		c.log.Warn("recording failure was not marked", "error", err)
+	}
+}
+
 // draftAnswer transcribes a recording into the open draft and listens again. A recording that ends after the
 // time limit is stored at once: there is no time left to review it, and time up never cuts an answer.
 func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) bool {
@@ -734,6 +779,10 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 			code, message = CodeAnswerTooLong, "the answer is longer than 3 minutes; answer again more briefly"
 		default:
 			c.log.Warn("live interview transcription failed", "error", err)
+		}
+		// A recording that is too long is the Candidate's to shorten, not a failure to hear it.
+		if code != CodeAnswerTooLong {
+			c.markSTTFailed(ctx)
 		}
 		c.retryAnswer(id, code, message)
 		return false

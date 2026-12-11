@@ -31,6 +31,9 @@ const (
 
 // InterviewRecord is one interview with the owners the report visibility rules need. PostingID and
 // RecruiterID are set for recruitment sessions only.
+// EndReasonTimedOut is the end reason of a session the time limit ended; it mirrors the interview feature.
+const EndReasonTimedOut = "timed_out"
+
 type InterviewRecord struct {
 	ID          uuid.UUID
 	Type        string
@@ -72,6 +75,16 @@ type TurnRecord struct {
 	Question       string
 	Answer         *string
 	Feedback       *string
+	// Skipped is true when the Candidate passed the question on purpose (KAN-410); Answer is then nil.
+	Skipped bool
+}
+
+// UnansweredQuestion is the core question a session delivered and ended without an answer to. STTFailed is
+// true when a recording of it could not be turned into text.
+type UnansweredQuestion struct {
+	QuestionNumber int32
+	Question       string
+	STTFailed      bool
 }
 
 // GradingQuestion is one core question assigned to a session with its grading configuration. RubricID is
@@ -149,8 +162,12 @@ type CoreResultFacts struct {
 	CoreQuestionID uuid.UUID
 	// Delivered is true when the live engine delivered the question (interview_questions.asked_at is set).
 	Delivered bool
-	// Answered is true when the question has a non-empty stored answer; follow-ups belong to their core.
+	// Answered is true when the question has a stored answer; follow-ups belong to their core.
 	Answered bool
+	// Skipped is true when the Candidate passed the question on purpose; RecordingFailed when a recording of it
+	// could not be turned into text (KAN-410).
+	Skipped         bool
+	RecordingFailed bool
 	// Score is interview_questions.score, nil for a question that was not graded.
 	Score *float64
 }

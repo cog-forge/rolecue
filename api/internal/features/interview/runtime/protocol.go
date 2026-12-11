@@ -82,6 +82,8 @@ const (
 	TypeRepeat = "repeat"
 	// TypeAnswerConfirm stores the reviewed draft as the answer.
 	TypeAnswerConfirm = "answer.confirm"
+	// TypeAnswerSkip passes the open question on purpose (KAN-410).
+	TypeAnswerSkip = "answer.skip"
 )
 
 // How a recording applies to an open draft (AnswerAudio.Mode); empty means ModeReplace.
@@ -229,6 +231,8 @@ type AnswerAccepted struct {
 	AnsweredCount int32   `json:"answered_count"`
 	Duplicate     bool    `json:"duplicate"`
 	Transcript    *string `json:"transcript,omitempty"`
+	// Skipped is true when the acknowledged command was a skip.
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 // SessionCompleted ends the interview; the server closes with 1000 after it. EndReason is how it ended:
@@ -289,6 +293,11 @@ type AnswerDraft struct {
 	Take          int32  `json:"take"`
 	DurationMs    int64  `json:"duration_ms"`
 	LowConfidence bool   `json:"low_confidence,omitempty"`
+}
+
+// AnswerSkip passes the open question at the position: no answer is stored and no follow-up is asked.
+type AnswerSkip struct {
+	Position int32 `json:"position"`
 }
 
 // AnswerText is a typed answer.

@@ -31,10 +31,23 @@ FOR UPDATE;
 -- name: ListEvaluationTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, answer, feedback
+       kind, question, answer, feedback, skipped
 FROM public.conversation_turns
 WHERE interview_id = @interview_id
 ORDER BY position;
+
+-- The core question that was delivered and has no turn (KAN-410): core turns answer positions 1..n in order,
+-- so it is the first delivered question past their count.
+-- name: GetUnansweredQuestion :one
+SELECT iq.position, COALESCE(iq.spoken_text, cq.content)::text AS question,
+       (iq.stt_failed_at IS NOT NULL)::bool AS stt_failed
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+WHERE iq.interview_id = @interview_id AND iq.asked_at IS NOT NULL
+  AND iq.position > (SELECT count(*) FROM public.conversation_turns ct
+                     WHERE ct.interview_id = @interview_id AND ct.kind = 'core')
+ORDER BY iq.position
+LIMIT 1;
 
 -- The core questions assigned to a session with their grading configuration. An archived rubric still
 -- grades the questions that already use it (archiving only stops new assignments). The expected answer is

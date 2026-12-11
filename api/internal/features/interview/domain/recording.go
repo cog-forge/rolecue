@@ -177,6 +177,8 @@ type TranscriptTurn struct {
 	Kind           TurnKind `json:"kind" enums:"core,follow_up"`
 	Question       string   `json:"question"`
 	Answer         *string  `json:"answer"`
+	// Skipped is true when the Candidate passed the question on purpose; Answer is then null (KAN-410).
+	Skipped bool `json:"skipped"`
 }
 
 // Transcript is the list of turns of a completed recruitment interview.

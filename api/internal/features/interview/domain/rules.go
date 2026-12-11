@@ -15,7 +15,24 @@ const applicationInterviewEligible = "interview_eligible"
 func ClassifyTurn(turns []Turn, kind TurnKind, position int32, answer string) (unchanged bool, err error) {
 	for _, turn := range turns {
 		if turn.Position == position {
-			if turn.Kind == kind && turn.Answer == answer {
+			if turn.Kind == kind && !turn.Skipped && turn.Answer == answer {
+				return true, nil
+			}
+			return false, ErrTurnConflict
+		}
+	}
+	if int(position) != len(turns)+1 {
+		return false, ErrTurnConflict
+	}
+	return false, nil
+}
+
+// ClassifySkip is ClassifyTurn for a skip (KAN-410): a position already skipped, as a turn of the same kind,
+// is a retry; an answered position is a conflict; otherwise it must be the next position.
+func ClassifySkip(turns []Turn, kind TurnKind, position int32) (unchanged bool, err error) {
+	for _, turn := range turns {
+		if turn.Position == position {
+			if turn.Kind == kind && turn.Skipped {
 				return true, nil
 			}
 			return false, ErrTurnConflict

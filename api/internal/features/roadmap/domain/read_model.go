@@ -71,6 +71,8 @@ type ResultRow struct {
 	InjectionFlagged bool
 	Delivered        bool
 	Answered         bool
+	Skipped          bool
+	RecordingFailed  bool
 	QuestionScore    *float64
 	// QuestionText is the core turn as it was asked and shown in the practice report. Set only for an
 	// answered core, so a skipped question's text is never exposed.
@@ -85,7 +87,8 @@ func (r ResultRow) classify() (result CoreResult, counted bool) {
 	if !session.Eligible() {
 		return CoreResult{}, false
 	}
-	result = ClassifyCore(CoreFacts{Position: r.Position, Delivered: r.Delivered, Answered: r.Answered, QuestionScore: r.QuestionScore})
+	result = ClassifyCore(CoreFacts{Position: r.Position, Delivered: r.Delivered, Answered: r.Answered,
+		Skipped: r.Skipped, RecordingFailed: r.RecordingFailed, QuestionScore: r.QuestionScore})
 	return result, result.Counted()
 }
 

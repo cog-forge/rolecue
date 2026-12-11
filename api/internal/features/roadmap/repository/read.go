@@ -54,7 +54,8 @@ func toResultRow(row ListRoadmapResultRowsRow) domain.ResultRow {
 	out := domain.ResultRow{
 		ItemID: row.ItemID, CoreQuestionID: row.CoreQuestionID, InterviewID: row.InterviewID, Position: row.Position,
 		InterviewType: row.InterviewType, EvaluationStatus: row.EvaluationStatus, InjectionFlagged: row.InjectionFlagged,
-		Delivered: row.Delivered, Answered: row.Answered, QuestionScore: dbnum.Float(row.Score), Linked: row.Linked,
+		Delivered: row.Delivered, Answered: row.Answered,
+		Skipped: row.Skipped, RecordingFailed: row.RecordingFailed, QuestionScore: dbnum.Float(row.Score), Linked: row.Linked,
 	}
 	if row.CompletedAt.Valid {
 		completed := row.CompletedAt.Time.UTC()

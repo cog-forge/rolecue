@@ -43,6 +43,40 @@ type fakeSessions struct {
 	appended chan int32
 	// draft is the unconfirmed spoken answer.
 	draft *domain.AnswerDraft
+	// skipped are the positions passed on purpose; marked the core questions with a recording failure.
+	skipped []int32
+	marked  []int32
+}
+
+func (f *fakeSessions) Skip(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, question domain.AskedQuestion) (domain.Session, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.completed {
+		return domain.Session{}, domain.ErrInterviewCompleted
+	}
+	f.draft = nil
+	f.skipped = append(f.skipped, question.Position)
+	f.answers = append(f.answers, "")
+	return f.session(), nil
+}
+
+func (f *fakeSessions) MarkSTTFailed(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, questionNumber int32) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.marked = append(f.marked, questionNumber)
+	return nil
+}
+
+func (f *fakeSessions) skippedPositions() []int32 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]int32(nil), f.skipped...)
+}
+
+func (f *fakeSessions) sttFailures() []int32 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]int32(nil), f.marked...)
 }
 
 func newFakeSessions(kind domain.Type, questions ...string) *fakeSessions {

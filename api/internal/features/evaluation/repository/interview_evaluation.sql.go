@@ -123,6 +123,33 @@ func (q *Queries) GetInterviewRecord(ctx context.Context, id uuid.UUID) (GetInte
 	return i, err
 }
 
+const getUnansweredQuestion = `-- name: GetUnansweredQuestion :one
+SELECT iq.position, COALESCE(iq.spoken_text, cq.content)::text AS question,
+       (iq.stt_failed_at IS NOT NULL)::bool AS stt_failed
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+WHERE iq.interview_id = $1 AND iq.asked_at IS NOT NULL
+  AND iq.position > (SELECT count(*) FROM public.conversation_turns ct
+                     WHERE ct.interview_id = $1 AND ct.kind = 'core')
+ORDER BY iq.position
+LIMIT 1
+`
+
+type GetUnansweredQuestionRow struct {
+	Position  int32
+	Question  string
+	SttFailed bool
+}
+
+// The core question that was delivered and has no turn (KAN-410): core turns answer positions 1..n in order,
+// so it is the first delivered question past their count.
+func (q *Queries) GetUnansweredQuestion(ctx context.Context, interviewID uuid.UUID) (GetUnansweredQuestionRow, error) {
+	row := q.db.QueryRow(ctx, getUnansweredQuestion, interviewID)
+	var i GetUnansweredQuestionRow
+	err := row.Scan(&i.Position, &i.Question, &i.SttFailed)
+	return i, err
+}
+
 const insertCriterionScore = `-- name: InsertCriterionScore :exec
 INSERT INTO public.interview_criterion_scores
     (interview_id, question_position, rubric_criterion_id, points, evidence, evidence_turn_position, feedback)
@@ -235,7 +262,7 @@ func (q *Queries) ListCriterionScores(ctx context.Context, interviewID uuid.UUID
 const listEvaluationTurns = `-- name: ListEvaluationTurns :many
 SELECT position,
        (count(*) FILTER (WHERE kind = 'core') OVER (ORDER BY position))::int AS question_number,
-       kind, question, answer, feedback
+       kind, question, answer, feedback, skipped
 FROM public.conversation_turns
 WHERE interview_id = $1
 ORDER BY position
@@ -248,6 +275,7 @@ type ListEvaluationTurnsRow struct {
 	Question       string
 	Answer         *string
 	Feedback       *string
+	Skipped        bool
 }
 
 // question_number is the core question a turn belongs to (a follow-up follows its core question), derived
@@ -269,6 +297,7 @@ func (q *Queries) ListEvaluationTurns(ctx context.Context, interviewID uuid.UUID
 			&i.Question,
 			&i.Answer,
 			&i.Feedback,
+			&i.Skipped,
 		); err != nil {
 			return nil, err
 		}

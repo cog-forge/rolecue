@@ -156,6 +156,8 @@ type Turn struct {
 	Kind           TurnKind `json:"kind" enums:"core,follow_up"`
 	Question       string   `json:"question"`
 	Answer         string   `json:"answer"`
+	// Skipped is true when the Candidate skipped the question on purpose; Answer is then empty (KAN-410).
+	Skipped bool `json:"skipped"`
 }
 
 // Session is one interview session as the Candidate sees it. Turns is set only for practice sessions:

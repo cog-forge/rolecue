@@ -203,3 +203,43 @@ func TestInterviewRecordDecidesRoadmapEligibility(t *testing.T) {
 		t.Error("a recruitment session must never be eligible")
 	}
 }
+
+// KAN-410: a deliberate skip counts 0, a question lost to a recording failure does not count, and cleared
+// answer text never turns an answer into either.
+func TestCoreResultFactsKeepASkipApartFromARecordingFailure(t *testing.T) {
+	ctx, pool := scOpenPool(t)
+	sc := newScSeed(t, ctx, pool)
+	repo := repository.NewRepository(pool)
+	candidate := sc.user("candidate")
+	jd := sc.jd()
+	iv := sc.interview(sc.roleProfile(candidate, jd), "practice", nil,
+		sc.question(jd, "q1", nil), sc.question(jd, "q2", nil), sc.question(jd, "q3", nil))
+	sc.turn(iv, 1, "core", "q1", scStr("answer"))
+	sc.turn(iv, 2, "core", "q2", nil)
+	sc.exec(`UPDATE public.conversation_turns SET skipped = true WHERE interview_id = $1 AND position = 2`, iv)
+	for position := int32(1); position <= 3; position++ {
+		sc.deliver(iv, position)
+	}
+	sc.exec(`UPDATE public.interview_questions SET stt_failed_at = now() WHERE interview_id = $1`, iv)
+	sc.setQuestionScore(iv, 2, 0)
+	// Transcript retention clears the answered question's text.
+	sc.exec(`UPDATE public.conversation_turns SET answer = NULL WHERE interview_id = $1`, iv)
+
+	facts, err := repo.CoreResultFacts(ctx, iv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byPos := factsByPosition(t, facts)
+	for position, want := range map[int32]roadmap.CoreOutcome{
+		1: roadmap.CoreUngraded, 2: roadmap.CoreSkipped, 3: roadmap.CoreRecordingFailed,
+	} {
+		f := byPos[position]
+		got := roadmap.ClassifyCore(roadmap.CoreFacts{
+			Position: position, Delivered: f.Delivered, Answered: f.Answered, Skipped: f.Skipped,
+			RecordingFailed: f.RecordingFailed, QuestionScore: f.Score,
+		})
+		if got.Outcome != want || got.Counted() != (want == roadmap.CoreSkipped) {
+			t.Errorf("position %d = %+v from %+v, want %s", position, got, f, want)
+		}
+	}
+}

@@ -37,6 +37,8 @@ type InterviewRepository interface {
 	InterviewRecord(ctx context.Context, interviewID uuid.UUID) (domain.InterviewRecord, error)
 	InterviewTurns(ctx context.Context, interviewID uuid.UUID) ([]domain.TurnRecord, error)
 	GradingQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.GradingQuestion, error)
+	// UnansweredQuestion is the delivered core question without an answer, nil when there is none.
+	UnansweredQuestion(ctx context.Context, interviewID uuid.UUID) (*domain.UnansweredQuestion, error)
 	InterviewResults(ctx context.Context, interviewID uuid.UUID) (domain.StoredResults, error)
 	SaveInterviewEvaluation(ctx context.Context, interviewID uuid.UUID, evaluation domain.Evaluation) error
 	MarkInterviewEvaluationFailed(ctx context.Context, interviewID uuid.UUID) error
@@ -107,9 +109,9 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 	}
 	var evaluation domain.Evaluation
 	switch {
-	case plan.answered == 0:
+	case plan.answered == 0 && len(plan.zeros) == 0:
 		evaluation = withheldEvaluation(domain.WithheldNoAnswers, metrics)
-	case len(plan.inputs) == 0:
+	case len(plan.inputs) == 0 && len(plan.zeros) == 0:
 		evaluation = withheldEvaluation(domain.WithheldNoGradableQuestions, metrics)
 	default:
 		done := logger.Start(ctx, "evaluation.grade",
@@ -124,7 +126,7 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 		if gradeErr != nil {
 			return s.fail(ctx, interviewID, gradeErr)
 		}
-		evaluation, err = s.buildEvaluation(record, plan, grades, metrics)
+		evaluation, err = s.buildEvaluation(record, plan, append(grades, plan.zeros...), metrics)
 		if err != nil {
 			return s.fail(ctx, interviewID, err)
 		}
@@ -217,6 +219,8 @@ type gradingPlan struct {
 	coreTurn map[int32]int32
 	// answered counts the assigned questions with at least one non-empty answer (graded or not).
 	answered int
+	// zeros are the grades of the skipped questions that have a rubric: 0 on every criterion, no grading call.
+	zeros []domain.QuestionGrade
 }
 
 // planGrading groups the turns by the core question they belong to and builds one grading input per answered
@@ -231,6 +235,7 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) 
 	}
 	plan := gradingPlan{coreTurn: map[int32]int32{}}
 	answers := make(map[int32][]domain.GradeTurn)
+	skipped := map[int32]bool{}
 	for _, turn := range turns {
 		if _, ok := byPosition[turn.QuestionNumber]; !ok {
 			return gradingPlan{}, fmt.Errorf("turn %d belongs to core question %d, which was not assigned", turn.Position, turn.QuestionNumber)
@@ -239,6 +244,7 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) 
 			if _, seen := plan.coreTurn[turn.QuestionNumber]; !seen {
 				plan.coreTurn[turn.QuestionNumber] = turn.Position
 			}
+			skipped[turn.QuestionNumber] = skipped[turn.QuestionNumber] || turn.Skipped
 		}
 		if turn.Answer == nil || strings.TrimSpace(*turn.Answer) == "" {
 			continue
@@ -248,6 +254,12 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) 
 		})
 	}
 	for _, q := range questions {
+		if skipped[q.Position] {
+			if q.RubricID != nil && len(q.Criteria) > 0 {
+				plan.zeros = append(plan.zeros, skippedGrade(q))
+			}
+			continue
+		}
 		answered := answers[q.Position]
 		if len(answered) == 0 {
 			continue
@@ -269,6 +281,16 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) 
 		})
 	}
 	return plan, nil
+}
+
+// skippedGrade is the result of a question the Candidate passed on purpose (KAN-410): 0 points on every
+// criterion, with nothing to quote.
+func skippedGrade(q domain.GradingQuestion) domain.QuestionGrade {
+	grade := domain.QuestionGrade{QuestionPosition: q.Position}
+	for _, c := range q.Criteria {
+		grade.Criteria = append(grade.Criteria, domain.CriterionGrade{CriterionID: c.ID, MetricID: c.MetricID, MaxPoints: c.MaxPoints})
+	}
+	return grade
 }
 
 // gradeAll grades every question with at most gradingConcurrency calls in flight. Each call sees one question

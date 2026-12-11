@@ -57,6 +57,8 @@ SELECT ri.id AS item_id, cq.id AS core_question_id, iq.interview_id, iq.position
        i.type::text AS interview_type, i.completed_at, i.evaluation_status, i.injection_flagged,
        (iq.asked_at IS NOT NULL)::bool AS delivered,
        turns.answered::bool AS answered,
+       turns.skipped::bool AS skipped,
+       (iq.stt_failed_at IS NOT NULL)::bool AS recording_failed,
        iq.score,
        COALESCE(turns.question_text, '')::text AS question_text,
        (ra.id IS NOT NULL)::bool AS linked
@@ -67,10 +69,11 @@ JOIN public.interviews i ON i.id = iq.interview_id AND i.role_profile_id = $1
 LEFT JOIN public.roadmap_assessments ra
        ON ra.interview_id = iq.interview_id AND ra.question_position = iq.position AND ra.roadmap_item_id = ri.id
 CROSS JOIN LATERAL (
-    SELECT (count(*) > 0)::bool AS answered,
-           max(t.question) FILTER (WHERE t.kind = 'core') AS question_text
+    SELECT (count(*) FILTER (WHERE NOT t.skipped) > 0)::bool AS answered,
+           (count(*) FILTER (WHERE t.kind = 'core' AND t.skipped) > 0)::bool AS skipped,
+           max(t.question) FILTER (WHERE t.kind = 'core' AND NOT t.skipped) AS question_text
     FROM (
-        SELECT ct.kind, ct.question, ct.answer,
+        SELECT ct.kind, ct.question, ct.answer, ct.skipped,
                (count(*) FILTER (WHERE ct.kind = 'core') OVER (ORDER BY ct.position))::int AS question_number
         FROM public.conversation_turns ct
         WHERE ct.interview_id = iq.interview_id
@@ -97,6 +100,8 @@ type ListRoadmapResultRowsRow struct {
 	InjectionFlagged bool
 	Delivered        bool
 	Answered         bool
+	Skipped          bool
+	RecordingFailed  bool
 	Score            pgtype.Numeric
 	QuestionText     string
 	Linked           bool
@@ -108,7 +113,9 @@ type ListRoadmapResultRowsRow struct {
 // text, and recruitment sessions never match (they have no role profile).
 //
 // delivered:     the live engine froze the question for the Candidate (asked_at).
-// answered:      the core question has a stored turn (the n-th core turn answers position n; a follow-up belongs
+// skipped:       the Candidate passed the core question on purpose (KAN-410).
+// recording_failed: a recording of it could not be turned into text.
+// answered:      the core question has a stored turn that is not a skip (the n-th core turn answers position n; a follow-up belongs
 //
 //	to its core). A turn is stored only with a non-empty answer, and the transcript retention pass
 //	clears the answer text but keeps the turn, so the existence of the turn, not the text, says the
@@ -137,6 +144,8 @@ func (q *Queries) ListRoadmapResultRows(ctx context.Context, arg ListRoadmapResu
 			&i.InjectionFlagged,
 			&i.Delivered,
 			&i.Answered,
+			&i.Skipped,
+			&i.RecordingFailed,
 			&i.Score,
 			&i.QuestionText,
 			&i.Linked,

@@ -13,6 +13,14 @@ import (
 )
 
 // fakeRepository records what the service passes in and returns the configured answers.
+func (f *fakeRepository) SkipTurn(context.Context, uuid.UUID, uuid.UUID, domain.AskedQuestion, int32) (domain.Session, error) {
+	return domain.Session{}, nil
+}
+
+func (f *fakeRepository) MarkSTTFailed(context.Context, uuid.UUID, uuid.UUID, int32) error {
+	return nil
+}
+
 type fakeRepository struct {
 	createParams  domain.CreateParams
 	createSession domain.Session

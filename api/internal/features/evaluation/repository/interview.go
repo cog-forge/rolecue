@@ -38,6 +38,18 @@ func (r *Repository) InterviewRecord(ctx context.Context, interviewID uuid.UUID)
 	}, nil
 }
 
+// UnansweredQuestion reads the delivered core question without an answer, nil when there is none.
+func (r *Repository) UnansweredQuestion(ctx context.Context, interviewID uuid.UUID) (*domain.UnansweredQuestion, error) {
+	row, err := r.queries.GetUnansweredQuestion(ctx, interviewID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, interviewPersistenceError(err)
+	}
+	return &domain.UnansweredQuestion{QuestionNumber: row.Position, Question: row.Question, STTFailed: row.SttFailed}, nil
+}
+
 // InterviewTurns reads the stored questions of an interview in position order.
 func (r *Repository) InterviewTurns(ctx context.Context, interviewID uuid.UUID) ([]domain.TurnRecord, error) {
 	rows, err := r.queries.ListEvaluationTurns(ctx, interviewID)
@@ -48,7 +60,7 @@ func (r *Repository) InterviewTurns(ctx context.Context, interviewID uuid.UUID) 
 	for _, row := range rows {
 		turns = append(turns, domain.TurnRecord{
 			Position: row.Position, QuestionNumber: row.QuestionNumber, Kind: row.Kind,
-			Question: row.Question, Answer: row.Answer, Feedback: row.Feedback,
+			Question: row.Question, Answer: row.Answer, Feedback: row.Feedback, Skipped: row.Skipped,
 		})
 	}
 	return turns, nil
@@ -262,7 +274,8 @@ func (r *Repository) CoreResultFacts(ctx context.Context, interviewID uuid.UUID)
 	for _, row := range rows {
 		facts = append(facts, domain.CoreResultFacts{
 			Position: row.Position, CoreQuestionID: row.CoreQuestionID,
-			Delivered: row.Delivered, Answered: row.Answered, Score: dbnum.Float(row.Score),
+			Delivered: row.Delivered, Answered: row.Answered,
+			Skipped: row.Skipped, RecordingFailed: row.RecordingFailed, Score: dbnum.Float(row.Score),
 		})
 	}
 	return facts, nil

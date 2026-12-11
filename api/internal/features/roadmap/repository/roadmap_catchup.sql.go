@@ -28,7 +28,18 @@ WHERE i.type = 'practice' AND i.completed_at IS NOT NULL AND i.evaluation_status
         AND NOT EXISTS (SELECT 1 FROM public.roadmap_assessments ra
                         WHERE ra.interview_id = iq.interview_id AND ra.question_position = iq.position)
         AND (iq.score IS NOT NULL
-             OR (iq.asked_at IS NOT NULL
+             -- A skipped core counts; so does a shown one without an answer, unless a recording of it failed.
+             OR EXISTS (
+                     SELECT 1
+                     FROM (
+                         SELECT ct.skipped,
+                                (count(*) FILTER (WHERE ct.kind = 'core') OVER (ORDER BY ct.position))::int AS question_number,
+                                ct.kind
+                         FROM public.conversation_turns ct
+                         WHERE ct.interview_id = iq.interview_id
+                     ) t
+                     WHERE t.question_number = iq.position AND t.kind = 'core' AND t.skipped)
+             OR (iq.asked_at IS NOT NULL AND iq.stt_failed_at IS NULL
                  AND NOT EXISTS (
                      SELECT 1
                      FROM (

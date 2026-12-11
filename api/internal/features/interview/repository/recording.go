@@ -106,7 +106,7 @@ func (r *Repository) ListTranscript(ctx context.Context, interviewID uuid.UUID) 
 	for _, row := range rows {
 		turns = append(turns, domain.TranscriptTurn{
 			Position: row.Position, QuestionNumber: row.QuestionNumber, Kind: domain.TurnKind(row.Kind),
-			Question: row.Question, Answer: row.Answer,
+			Question: row.Question, Answer: row.Answer, Skipped: row.Skipped,
 		})
 	}
 	return turns, nil
