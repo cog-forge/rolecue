@@ -6625,7 +6625,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/response.Page-domain_Summary"
+                                            "$ref": "#/definitions/response.Page-github_com_cog-forge_rolecue_api_internal_features_jobposting_domain_Summary"
                                         }
                                     }
                                 }
@@ -8839,7 +8839,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected and its current bank has been delivered. Trusted Origin required. Unknown fields reject the whole request.",
+                "description": "Recruiter only, while the posting is pending or rejected (works even when the posting has 0 questions, up to the 100-question pool cap). Trusted Origin required. Unknown fields reject the whole request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -8849,7 +8849,7 @@ const docTemplate = `{
                 "tags": [
                     "job-posting-questions"
                 ],
-                "summary": "Add a question to the bank of your own job posting",
+                "summary": "Add a question to your own job posting",
                 "parameters": [
                     {
                         "type": "string",
@@ -9047,14 +9047,17 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Runs only while the bank is empty: a posting that already has questions returns 409 (a bank emptied by deleting every question can be generated again). Only while the posting is pending or rejected. Requires confirmed requirements. One generation call also picks, for each question, an allowed rubric (an active system template or one of your own active rubrics) and writes its expected answer; a question without a suitable rubric is saved with rubric_id null and grading_incomplete true. If the generated bank cannot cover every active metric within the interview question limit the model is asked again within its retry budget, and the best bank is saved anyway: the response carries a coverage report (passes, covered of total, missing metrics) that the Recruiter must fix before submitting. Generating never submits the posting for review. Trusted Origin required.",
+                "description": "Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body ` + "`" + `count` + "`" + ` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "job-posting-questions"
                 ],
-                "summary": "Generate the core-question bank of your own job posting",
+                "summary": "Generate or append core questions for your own job posting",
                 "parameters": [
                     {
                         "type": "string",
@@ -9069,6 +9072,14 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Optional count of questions to append (1..50)",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/handler.GenerateQuestionsRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -9120,6 +9131,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/response.Envelope"
                         }
                     },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -9141,6 +9158,113 @@ const docTemplate = `{
                 }
             }
         },
+        "/job-postings/{id}/questions/import": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Trusted Origin required; body limit 64 KiB.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "job-posting-questions"
+                ],
+                "summary": "Import ready questions from your private Question Bank into a job posting",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Job posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "1 to 50 Question Bank IDs to import",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.ImportFromBankRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.ImportFromBankResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/job-postings/{id}/questions/{questionId}": {
             "delete": {
                 "security": [
@@ -9148,7 +9272,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected and its current bank has been delivered. A question already used by an interview cannot be deleted. Trusted Origin required.",
+                "description": "Recruiter only, while the posting is pending or rejected. A question already used by an interview cannot be deleted. Trusted Origin required.",
                 "tags": [
                     "job-posting-questions"
                 ],
@@ -9230,7 +9354,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected and its current bank has been delivered. Trusted Origin required. Unknown fields reject the whole request.",
+                "description": "Recruiter only, while the posting is pending or rejected. Trusted Origin required. Unknown fields reject the whole request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -11273,6 +11397,668 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/recruiter/question-bank": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Paginated list with search, tag (AND), metric (OR), level, difficulty, rubric, status, and ready_only filters, plus single-request summary counts.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "List questions in the Recruiter's private Question Bank",
+                "parameters": [
+                    {
+                        "enum": [
+                            "active",
+                            "archived",
+                            "needs_attention"
+                        ],
+                        "type": "string",
+                        "description": "active (default), archived, or needs_attention",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter strictly to questions ready to import into a posting",
+                        "name": "ready_only",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Substring search on question content",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Tags filter (AND semantics)",
+                        "name": "tags",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Seniority level ID",
+                        "name": "level_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "easy",
+                            "medium",
+                            "hard"
+                        ],
+                        "type": "string",
+                        "description": "easy, medium, or hard",
+                        "name": "difficulty",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Scoring guide ID",
+                        "name": "rubric_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Evaluation area metric IDs (OR semantics)",
+                        "name": "metric_ids",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "updated_desc",
+                            "created_desc",
+                            "most_used"
+                        ],
+                        "type": "string",
+                        "description": "updated_desc (default), created_desc, or most_used",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Page size (1-100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Items to skip",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.ListResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Validates content and reference answer, checks exact and near-duplicate active items (returning 409 with error.details.existing), and enforces the 1,000 active question capacity cap. Trusted Origin required; body limit 16 KiB.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "Create a question in the Recruiter's private Question Bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Question to create",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.ReusableQuestionCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Question"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/recruiter/question-bank/bulk-save/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Applies per-item decisions (save_new, skip, replace_old with target_id and expected_updated_at), enforces the 1,000 active cap and Global Lock Hierarchy, and returns per-item outcomes. Body limit 256 KiB.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "Atomically confirm saving 1-50 posting questions into the Recruiter's Question Bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Per-item save decisions",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.BulkSaveConfirmRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.BulkSaveConfirmResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/recruiter/question-bank/bulk-save/preview": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Reads questions authoritatively from the posting (any posting status allowed), auto-populates level_id from the posting JD, and classifies each question into new, exact_duplicate, or similar against both the active Bank and earlier items in the batch. Body limit 64 KiB.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "Preview saving 1-50 questions from an owned Job Posting into the Recruiter's Question Bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Posting and question IDs to preview",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.BulkSavePreviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.BulkSavePreviewResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/recruiter/question-bank/tags": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "List distinct tags in the Recruiter's active Question Bank",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.ReusableBankTagsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/recruiter/question-bank/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Refuses active questions with 409 QUESTION_BANK_NOT_ARCHIVED. Trusted Origin required.",
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "Permanently delete an archived question from the Recruiter's private Question Bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Reusable question ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Requires expected_updated_at for optimistic concurrency. Editing content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived item with matching expected_updated_at is an idempotent 200 no-op. Trusted Origin required; body limit 16 KiB.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "recruiter-question-bank"
+                ],
+                "summary": "Edit, archive, or restore a question in the Recruiter's private Question Bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Reusable question ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to update",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.ReusableQuestionUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Question"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -13554,6 +14340,14 @@ const docTemplate = `{
                 "QUESTION_GENERATION_FAILED",
                 "INVALID_QUESTION_GENERATION_OUTPUT",
                 "QUESTION_BANK_UNAVAILABLE",
+                "QUESTION_BANK_NOT_FOUND",
+                "QUESTION_BANK_STALE",
+                "QUESTION_BANK_ARCHIVED",
+                "QUESTION_BANK_NOT_ARCHIVED",
+                "QUESTION_BANK_DUPLICATE_ACTIVE",
+                "QUESTION_BANK_SIMILAR_FOUND",
+                "QUESTION_BANK_CAPACITY_REACHED",
+                "QUESTION_BANK_LIMIT_REACHED",
                 "WALLET_NOT_FOUND",
                 "INSUFFICIENT_BALANCE",
                 "PACKAGE_NOT_FOUND",
@@ -13690,6 +14484,14 @@ const docTemplate = `{
                 "CodeQuestionGenerationFailed",
                 "CodeInvalidQuestionGenerationOutput",
                 "CodeQuestionBankUnavailable",
+                "CodeReusableQuestionNotFound",
+                "CodeQuestionBankStale",
+                "CodeQuestionBankArchived",
+                "CodeQuestionBankNotArchived",
+                "CodeQuestionBankDuplicateActive",
+                "CodeQuestionBankSimilarFound",
+                "CodeQuestionBankCapacityReached",
+                "CodeQuestionBankLimitReached",
                 "CodeWalletNotFound",
                 "CodeInsufficientBalance",
                 "CodePackageNotFound",
@@ -13810,6 +14612,9 @@ const docTemplate = `{
                 "core_questions": {
                     "type": "integer"
                 },
+                "daily_ai_actions_limit": {
+                    "type": "integer"
+                },
                 "follow_ups_per_question": {
                     "type": "integer"
                 },
@@ -13825,6 +14630,9 @@ const docTemplate = `{
                 "marketplace_min_price_coins": {
                     "type": "integer"
                 },
+                "max_active_job_postings": {
+                    "type": "integer"
+                },
                 "min_questions_per_topic": {
                     "type": "integer"
                 },
@@ -13832,6 +14640,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "question_bank_size": {
+                    "type": "integer"
+                },
+                "reusable_question_bank_limit": {
                     "type": "integer"
                 },
                 "stale_recording_grace_minutes": {
@@ -13903,8 +14714,23 @@ const docTemplate = `{
         "domain.Account": {
             "type": "object",
             "properties": {
+                "active_job_postings_count": {
+                    "type": "integer"
+                },
+                "coin_balance": {
+                    "type": "integer"
+                },
                 "created_at": {
                     "type": "string"
+                },
+                "daily_ai_actions_custom": {
+                    "type": "integer"
+                },
+                "daily_ai_actions_default": {
+                    "type": "integer"
+                },
+                "daily_ai_actions_limit": {
+                    "type": "integer"
                 },
                 "email": {
                     "type": "string"
@@ -13912,11 +14738,29 @@ const docTemplate = `{
                 "email_verified": {
                     "type": "boolean"
                 },
+                "feature_flags": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "boolean"
+                    }
+                },
+                "has_custom_config": {
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
                 "image": {
                     "type": "string"
+                },
+                "interview_slot_price_coins": {
+                    "type": "integer"
+                },
+                "interview_slot_price_custom": {
+                    "type": "integer"
+                },
+                "interview_slot_price_default": {
+                    "type": "integer"
                 },
                 "is_locked": {
                     "type": "boolean"
@@ -13927,8 +14771,41 @@ const docTemplate = `{
                 "lock_reason": {
                     "type": "string"
                 },
+                "max_active_job_postings_custom": {
+                    "type": "integer"
+                },
+                "max_active_job_postings_default": {
+                    "type": "integer"
+                },
+                "max_active_job_postings_limit": {
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                },
+                "plan_tier": {
+                    "type": "string"
+                },
+                "practice_price_coins": {
+                    "type": "integer"
+                },
+                "practice_price_custom": {
+                    "type": "integer"
+                },
+                "practice_price_default": {
+                    "type": "integer"
+                },
+                "question_bank_active_count": {
+                    "type": "integer"
+                },
+                "question_bank_custom_limit": {
+                    "type": "integer"
+                },
+                "question_bank_default_limit": {
+                    "type": "integer"
+                },
+                "question_bank_limit": {
+                    "type": "integer"
                 },
                 "role": {
                     "type": "string"
@@ -14352,6 +15229,13 @@ const docTemplate = `{
                     "description": "GradingReady is true when the bank is not empty and every question is complete; only then can the posting\nbe submitted. GradingIncompleteCount is how many questions are not.",
                     "type": "boolean"
                 },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "max_bank_size": {
+                    "type": "integer"
+                },
                 "max_bulk_questions": {
                     "type": "integer"
                 },
@@ -14376,6 +15260,12 @@ const docTemplate = `{
                 "review_submitted": {
                     "description": "ReviewSubmitted is true once the Recruiter sent the posting to the Admin queue. Changing a question after\nthat withdraws the submission, so the Recruiter submits again (KAN-331).",
                     "type": "boolean"
+                },
+                "review_withdrawn_at": {
+                    "type": "string"
+                },
+                "target_question_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -14390,12 +15280,21 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.BankQuestion"
                     }
+                },
+                "review_submitted": {
+                    "type": "boolean"
+                },
+                "review_withdrawn_at": {
+                    "type": "string"
                 }
             }
         },
         "domain.BankQuestion": {
             "type": "object",
             "properties": {
+                "admin_comment": {
+                    "type": "string"
+                },
                 "content": {
                     "type": "string"
                 },
@@ -14419,6 +15318,13 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "saved_in_bank": {
+                    "type": "boolean"
+                },
+                "source_bank_question_id": {
                     "type": "string",
                     "format": "uuid"
                 }
@@ -14701,6 +15607,167 @@ const docTemplate = `{
                 },
                 "rubric_id": {
                     "type": "string"
+                }
+            }
+        },
+        "domain.BulkSaveConfirmResult": {
+            "type": "object",
+            "properties": {
+                "failed_count": {
+                    "type": "integer"
+                },
+                "merged_count": {
+                    "type": "integer"
+                },
+                "outcomes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BulkSaveOutcome"
+                    }
+                },
+                "replaced_count": {
+                    "type": "integer"
+                },
+                "saved_count": {
+                    "type": "integer"
+                },
+                "skipped_count": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary"
+                }
+            }
+        },
+        "domain.BulkSaveOutcome": {
+            "type": "object",
+            "properties": {
+                "core_question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "saved",
+                        "replaced",
+                        "merged",
+                        "skipped_duplicate",
+                        "skipped_capacity_limit",
+                        "failed_stale",
+                        "failed_duplicate_conflict",
+                        "failed_invalid_rubric"
+                    ]
+                }
+            }
+        },
+        "domain.BulkSavePreviewItem": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "core_question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "duplicate_of_core_question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "existing": {
+                    "$ref": "#/definitions/domain.ExistingSummary"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "match_layer": {
+                    "type": "string",
+                    "enum": [
+                        "exact",
+                        "lexical",
+                        "semantic"
+                    ]
+                },
+                "match_reason": {
+                    "type": "string"
+                },
+                "question_type": {
+                    "type": "string",
+                    "enum": [
+                        "conceptual",
+                        "practical",
+                        "debugging",
+                        "problem_solving",
+                        "system_design",
+                        "behavioral"
+                    ]
+                },
+                "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "rubric_name": {
+                    "type": "string"
+                },
+                "similarity_score": {
+                    "type": "number"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "new",
+                        "exact_duplicate",
+                        "similar",
+                        "semantic_duplicate"
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "topic_name": {
+                    "type": "string"
+                },
+                "topic_path": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.BulkSavePreviewResult": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BulkSavePreviewItem"
+                    }
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary"
+                },
+                "topics": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.Topic"
+                    }
                 }
             }
         },
@@ -15238,8 +16305,22 @@ const docTemplate = `{
                     "description": "LinkTTLSeconds is the lifetime of every download link in the package.",
                     "type": "integer"
                 },
+                "practice_question_bank": {
+                    "description": "PracticeQuestionBank holds a Candidate's private practice questions (Phase 5), strictly omitting rubric_id and expected_answer.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ExportCandidateQuestion"
+                    }
+                },
                 "profile": {
                     "$ref": "#/definitions/domain.ExportProfile"
+                },
+                "question_bank": {
+                    "description": "QuestionBank holds a Recruiter's private reusable Question Bank items (WS-1A).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ExportRecruiterQuestion"
+                    }
                 },
                 "role_profiles": {
                     "type": "array",
@@ -15454,6 +16535,10 @@ const docTemplate = `{
                         "lead"
                     ]
                 },
+                "target_question_count": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
                 "title": {
                     "type": "string"
                 }
@@ -15496,6 +16581,54 @@ const docTemplate = `{
                 "EvaluationFailed"
             ]
         },
+        "domain.ExistingSummary": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "question_type": {
+                    "type": "string"
+                },
+                "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "topic_name": {
+                    "type": "string"
+                },
+                "topic_path": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.ExplanationSource": {
             "type": "string",
             "enum": [
@@ -15530,6 +16663,41 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.ExportCandidateQuestion": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "level_id": {
+                    "type": "string"
+                },
+                "source_type": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "updated_at": {
                     "type": "string"
@@ -15719,6 +16887,53 @@ const docTemplate = `{
                         "candidate",
                         "recruiter"
                     ]
+                }
+            }
+        },
+        "domain.ExportRecruiterQuestion": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "import_count": {
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "last_imported_at": {
+                    "type": "string"
+                },
+                "level_id": {
+                    "type": "string"
+                },
+                "rubric_id": {
+                    "type": "string"
+                },
+                "source_type": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -16162,6 +17377,46 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.ImportFromBankRequest": {
+            "type": "object",
+            "properties": {
+                "question_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "domain.ImportFromBankResult": {
+            "type": "object",
+            "properties": {
+                "coverage": {
+                    "$ref": "#/definitions/domain.CoverageReport"
+                },
+                "imported": {
+                    "type": "integer"
+                },
+                "questions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BankQuestion"
+                    }
+                },
+                "review_submitted": {
+                    "type": "boolean"
+                },
+                "review_withdrawn_at": {
+                    "type": "string"
+                },
+                "skipped_already_in_posting": {
+                    "type": "integer"
+                },
+                "skipped_not_ready": {
+                    "type": "integer"
+                }
+            }
+        },
         "domain.InputWarnings": {
             "type": "object",
             "properties": {
@@ -16355,7 +17610,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "core_question_count": {
-                    "description": "CoreQuestionCount shows whether the question bank exists; requirements lock once it does, and\nthe posting can be submitted only with at least one question.",
+                    "description": "CoreQuestionCount shows whether the question bank exists; requirements lock once it does, and\nthe posting can be submitted only with 1 to 100 questions.",
                     "type": "integer"
                 },
                 "created_at": {
@@ -16413,6 +17668,9 @@ const docTemplate = `{
                     "description": "ReviewSubmitted separates a pending posting in the Admin queue from one still being prepared.",
                     "type": "boolean"
                 },
+                "review_withdrawn_at": {
+                    "type": "string"
+                },
                 "salary_max": {
                     "type": "integer"
                 },
@@ -16425,7 +17683,13 @@ const docTemplate = `{
                 "status": {
                     "$ref": "#/definitions/domain.Status"
                 },
+                "target_question_count": {
+                    "type": "integer"
+                },
                 "title": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -16535,6 +17799,23 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "domain.ListResult": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.Question"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/response.Pagination"
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary"
                 }
             }
         },
@@ -16935,13 +18216,25 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "is_resubmission": {
+                    "type": "boolean"
+                },
+                "last_reject_reason": {
+                    "type": "string"
+                },
                 "recruiter": {
                     "$ref": "#/definitions/domain.Recruiter"
                 },
                 "status": {
                     "$ref": "#/definitions/domain.PostingStatus"
                 },
+                "submission_count": {
+                    "type": "integer"
+                },
                 "title": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -17089,9 +18382,108 @@ const docTemplate = `{
                 "Confirmed"
             ]
         },
+        "domain.Question": {
+            "type": "object",
+            "properties": {
+                "answer_missing": {
+                    "type": "boolean"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "import_count": {
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "last_imported_at": {
+                    "type": "string"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "level_name": {
+                    "type": "string"
+                },
+                "question_type": {
+                    "type": "string",
+                    "enum": [
+                        "conceptual",
+                        "practical",
+                        "debugging",
+                        "problem_solving",
+                        "system_design",
+                        "behavioral"
+                    ]
+                },
+                "ready_for_import": {
+                    "type": "boolean"
+                },
+                "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "rubric_name": {
+                    "type": "string"
+                },
+                "rubric_needs_update": {
+                    "type": "boolean"
+                },
+                "source_type": {
+                    "type": "string",
+                    "enum": [
+                        "manual",
+                        "job_posting",
+                        "practice_interview"
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "topic_name": {
+                    "type": "string"
+                },
+                "topic_path": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.QuestionMutation": {
             "type": "object",
             "properties": {
+                "admin_comment": {
+                    "type": "string"
+                },
                 "content": {
                     "type": "string"
                 },
@@ -17114,10 +18506,23 @@ const docTemplate = `{
                     "type": "string",
                     "format": "uuid"
                 },
+                "review_submitted": {
+                    "type": "boolean"
+                },
+                "review_withdrawn_at": {
+                    "type": "string"
+                },
                 "revision": {
                     "type": "string"
                 },
                 "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "saved_in_bank": {
+                    "type": "boolean"
+                },
+                "source_bank_question_id": {
                     "type": "string",
                     "format": "uuid"
                 }
@@ -17992,8 +19397,21 @@ const docTemplate = `{
                 "interview_slot": {
                     "type": "integer"
                 },
+                "is_resubmission": {
+                    "type": "boolean"
+                },
+                "last_reject_reason": {
+                    "type": "string"
+                },
                 "location": {
                     "type": "string"
+                },
+                "questions": {
+                    "description": "Questions holds the posting's interview questions so the Admin can inspect them before approving.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ReviewQuestion"
+                    }
                 },
                 "raw_text": {
                     "description": "RawText is the JD text: read from the PDF, or for postings created before PDF upload, the\nplain-text object under ContentPath. It is null when ContentPath is a URL (the Admin opens the\nfile instead) or when the stored JD is missing.",
@@ -18036,12 +19454,41 @@ const docTemplate = `{
                 "status": {
                     "$ref": "#/definitions/domain.PostingStatus"
                 },
+                "submission_count": {
+                    "type": "integer"
+                },
                 "title": {
                     "type": "string"
                 },
                 "weights_configured": {
                     "description": "WeightsConfigured is false when the Recruiter set no evaluation weights, so the posting will\nbe scored with the default weights. It is informational and does not block approval.",
                     "type": "boolean"
+                }
+            }
+        },
+        "domain.ReviewQuestion": {
+            "type": "object",
+            "properties": {
+                "admin_comment": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "grading_incomplete": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "rubric_id": {
+                    "type": "string"
+                },
+                "rubric_name": {
+                    "type": "string"
                 }
             }
         },
@@ -18614,41 +20061,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Summary": {
-            "type": "object",
-            "properties": {
-                "core_question_count": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "employment_type": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "interview_slot": {
-                    "type": "integer"
-                },
-                "location": {
-                    "type": "string"
-                },
-                "reject_reason": {
-                    "type": "string"
-                },
-                "review_submitted": {
-                    "type": "boolean"
-                },
-                "status": {
-                    "$ref": "#/definitions/domain.Status"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.Threshold": {
             "type": "object",
             "properties": {
@@ -18685,6 +20097,37 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "to_usd": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Topic": {
+            "type": "object",
+            "properties": {
+                "depth": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "is_custom": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "parent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "question_count": {
+                    "type": "integer"
+                },
+                "slug": {
                     "type": "string"
                 }
             }
@@ -19050,6 +20493,67 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Summary": {
+            "type": "object",
+            "properties": {
+                "core_question_count": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "employment_type": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interview_slot": {
+                    "type": "integer"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "reject_reason": {
+                    "type": "string"
+                },
+                "review_submitted": {
+                    "type": "boolean"
+                },
+                "review_withdrawn_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/domain.Status"
+                },
+                "target_question_count": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary": {
+            "type": "object",
+            "properties": {
+                "active_count": {
+                    "type": "integer"
+                },
+                "archived_count": {
+                    "type": "integer"
+                },
+                "max_capacity": {
+                    "type": "integer"
+                },
+                "needs_attention_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_cog-forge_rolecue_api_internal_features_roleprofile_domain.Requirement": {
             "type": "string",
             "enum": [
@@ -19138,6 +20642,96 @@ const docTemplate = `{
                 }
             }
         },
+        "handler.BulkSaveConfirmItemRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "save_new",
+                        "skip",
+                        "replace_old",
+                        "merge_tags"
+                    ]
+                },
+                "core_question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "expected_updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "question_type": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "target_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "handler.BulkSaveConfirmRequest": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.BulkSaveConfirmItemRequest"
+                    }
+                },
+                "posting_id": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "handler.BulkSavePreviewRequest": {
+            "type": "object",
+            "properties": {
+                "core_question_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
+                "posting_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "handler.BusinessSettingsInput": {
             "type": "object",
             "properties": {
@@ -19145,6 +20739,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "core_questions": {
+                    "type": "integer"
+                },
+                "daily_ai_actions_limit": {
                     "type": "integer"
                 },
                 "follow_ups_per_question": {
@@ -19162,6 +20759,9 @@ const docTemplate = `{
                 "marketplace_min_price_coins": {
                     "type": "integer"
                 },
+                "max_active_job_postings": {
+                    "type": "integer"
+                },
                 "min_questions_per_topic": {
                     "type": "integer"
                 },
@@ -19169,6 +20769,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "question_bank_size": {
+                    "type": "integer"
+                },
+                "reusable_question_bank_limit": {
                     "type": "integer"
                 },
                 "stale_recording_grace_minutes": {
@@ -19323,6 +20926,9 @@ const docTemplate = `{
                         "senior",
                         "lead"
                     ]
+                },
+                "target_question_count": {
+                    "type": "integer"
                 },
                 "title": {
                     "type": "string"
@@ -19539,6 +21145,14 @@ const docTemplate = `{
                     "description": "Slots is the number of interview slots to buy at 1 coin each.",
                     "type": "integer",
                     "example": 5
+                }
+            }
+        },
+        "handler.GenerateQuestionsRequest": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
                 }
             }
         },
@@ -19855,6 +21469,110 @@ const docTemplate = `{
             "properties": {
                 "reject_reason": {
                     "type": "string"
+                }
+            }
+        },
+        "handler.ReusableBankTagsResponse": {
+            "type": "object",
+            "properties": {
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "handler.ReusableQuestionCreateRequest": {
+            "type": "object",
+            "properties": {
+                "allow_similar": {
+                    "type": "boolean"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "question_type": {
+                    "type": "string",
+                    "enum": [
+                        "conceptual",
+                        "practical",
+                        "debugging",
+                        "problem_solving",
+                        "system_design",
+                        "behavioral"
+                    ]
+                },
+                "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "handler.ReusableQuestionUpdateRequest": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "expected_updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "level_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "question_type": {
+                    "type": "string"
+                },
+                "rubric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "topic_id": {
+                    "type": "string",
+                    "format": "uuid"
                 }
             }
         },
@@ -20247,20 +21965,6 @@ const docTemplate = `{
                 }
             }
         },
-        "response.Page-domain_Summary": {
-            "type": "object",
-            "properties": {
-                "items": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Summary"
-                    }
-                },
-                "pagination": {
-                    "$ref": "#/definitions/response.Pagination"
-                }
-            }
-        },
         "response.Page-domain_Voice": {
             "type": "object",
             "properties": {
@@ -20282,6 +21986,20 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/domain.VoiceProfile"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/response.Pagination"
+                }
+            }
+        },
+        "response.Page-github_com_cog-forge_rolecue_api_internal_features_jobposting_domain_Summary": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Summary"
                     }
                 },
                 "pagination": {
