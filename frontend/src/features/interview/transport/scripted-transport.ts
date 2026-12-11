@@ -173,6 +173,8 @@ export function createScriptedTransport({
         state === "listening"
       )
         answer(message.id, "(Scripted preview: spoken answer received.)");
+      else if (message.type === "answer.skip" && state === "listening")
+        answer(message.id, "(Scripted preview: question skipped.)");
       else if (message.type === "repeat") repeat(message.id);
       return true;
     },

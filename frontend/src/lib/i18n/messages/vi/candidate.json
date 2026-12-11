@@ -443,7 +443,7 @@
         "no_gradable_questions": "Các câu đã trả lời không có barem chấm điểm nên không thể chấm.",
         "partial_session": "Không phải câu nào cũng được chấm nên chưa có điểm tổng."
       },
-      "partial": "Dựa trên {graded}/{assigned} câu. Câu chưa trả lời hoặc không chấm được sẽ được bỏ qua, không tính là 0.",
+      "partial": "Dựa trên {graded}/{assigned} câu. Câu bỏ qua tính 0 điểm. Câu chưa trả lời hoặc không chấm được sẽ không được tính.",
       "legacy": "Buổi phỏng vấn này được chấm trước khi có chấm theo barem nên không có chi tiết từng tiêu chí.",
       "formulaTitle": "Cách tính điểm tổng",
       "aboutScores": "Về điểm đánh giá",
@@ -470,8 +470,16 @@
       "notAnswered": "Chưa trả lời: không được chấm và không tính là 0.",
       "notGradable": "Câu này không có barem chấm điểm nên chưa được chấm.",
       "byQuestion": "Chấm điểm theo từng câu",
-      "questionLabel": "Câu {number}."
-    }
+      "questionLabel": "Câu {number}.",
+      "skipped": "Đã bỏ qua: tính 0 điểm.",
+      "skippedUnscored": "Đã bỏ qua. Câu này không có barem nên không được chấm.",
+      "unanswered": {
+        "recording_failed": "Lỗi ghi âm: không chuyển được câu trả lời thành chữ. Không tính điểm.",
+        "timed_out": "Hết giờ trước khi có câu trả lời. Không tính vào điểm tổng.",
+        "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
+      }
+    },
+    "skipped": "Đã bỏ qua."
   },
   "interviewRoom": {
     "label": "Phòng phỏng vấn",
@@ -739,6 +747,15 @@
       "warning": "Thời gian phỏng vấn sắp hết. Hãy bình tĩnh hoàn thành ý đang trình bày.",
       "timeUp": "Đã hết giờ",
       "finishingAnswer": "Đã hết giờ · kết thúc sau câu trả lời này"
+    },
+    "skip": {
+      "action": "Em chưa biết",
+      "title": "Bỏ qua câu này?",
+      "description": "Câu này được ghi là bỏ qua và tính 0 điểm. Bạn không thể quay lại.",
+      "followUp": "Câu này được ghi là bỏ qua. Câu trả lời cho câu hỏi chính vẫn được giữ. Bạn không thể quay lại.",
+      "discards": "Phần bạn đã ghi âm cho câu này sẽ bị bỏ.",
+      "stay": "Tiếp tục trả lời",
+      "confirm": "Bỏ qua câu hỏi"
     }
   },
   "avatars": {

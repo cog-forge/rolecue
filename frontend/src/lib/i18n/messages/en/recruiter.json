@@ -679,7 +679,8 @@
       "noQuestions": "No questions were recorded.",
       "question": "Question {position}",
       "followUp": "Follow-up",
-      "noAnswer": "No answer was recorded."
+      "noAnswer": "No answer was recorded.",
+      "skipped": "Skipped by the candidate."
     }
   },
   "dashboard": {

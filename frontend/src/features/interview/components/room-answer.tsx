@@ -34,6 +34,7 @@ import {
 } from "../transport/protocol";
 import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomDraft } from "./room-draft";
+import { RoomSkip } from "./room-skip";
 import { RoomSpeechControls } from "./room-speech-controls";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
@@ -141,6 +142,8 @@ function AnswerTurn({
   const textId = useId();
   const [text, setText] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  // The skip confirmation is open: the recording waits and nothing starts by itself.
+  const [skipping, setSkipping] = useState(false);
   // How the next recording applies to the draft, and how long it may run.
   const mode = useRef<AnswerMode>("replace");
   const [limitMs, setLimitMs] = useState(MAX_ANSWER_DURATION_MS);
@@ -205,6 +208,7 @@ function AnswerTurn({
     // Not while the question is said again: the interviewer's voice would be part of the answer.
     if (!armed.current || !listening || typing || view.sending || repeating)
       return;
+    if (skipping) return;
     if (view.canResend || (draft && !retake.current)) return;
     if (!micReady || recording || !mic.stream) return;
     armed.current = false;
@@ -222,6 +226,7 @@ function AnswerTurn({
     recorder,
     draft,
     limitMs,
+    skipping,
   ]);
   useEffect(() => {
     if (repeating) recorder.pause();
@@ -278,6 +283,17 @@ function AnswerTurn({
       retake.current = false;
       recorder.start(mic.stream, { maxMs });
     }
+  }
+  function changeSkip(open: boolean) {
+    setSkipping(open);
+    if (open) recorder.pause();
+    else recorder.resume();
+  }
+  function confirmSkip() {
+    setSkipping(false);
+    armed.current = false;
+    recorder.cancel();
+    setNotice(session.skipQuestion() ? null : "rejected");
   }
   function changeEditor(open: boolean) {
     if (open) recorder.cancel();
@@ -397,6 +413,14 @@ function AnswerTurn({
             />
           )
         )}
+        <RoomSkip
+          open={skipping}
+          followUp={view.turn?.kind === "follow_up"}
+          discards={recording || draft !== null}
+          disabled={!answerable || repeating}
+          onOpenChange={changeSkip}
+          onConfirm={confirmSkip}
+        />
         <Popover open={typing} onOpenChange={changeEditor}>
           <PopoverTrigger asChild>
             <RoomControlButton

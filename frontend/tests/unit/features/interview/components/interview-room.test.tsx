@@ -978,3 +978,48 @@ it("keeps the draft locked while leaving and stores it if leaving fails after th
   await act(async () => fail(new Error("offline")));
   await waitFor(() => expect(sent(socket, "answer.confirm")).toHaveLength(1));
 });
+
+it("skips only after confirming, and drops the recording", async () => {
+  installMediaFakes();
+  const calls = installAnswerRecorder();
+  mount();
+  const socket = await connected();
+  fireEvent.click(screen.getByRole("button", { name: "Enable microphone" }));
+  await screen.findByRole("button", { name: "Mute microphone" });
+  await listening(socket);
+  await waitFor(() => expect(calls).toEqual(["start"]));
+
+  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Skip this question?",
+  });
+  expect(dialog).toHaveTextContent("counts as 0");
+  expect(dialog).toHaveTextContent("What you recorded");
+  fireEvent.click(screen.getByRole("button", { name: "Keep answering" }));
+  expect(sent(socket, "answer.skip")).toHaveLength(0);
+  expect(
+    screen.getByRole("button", { name: "Done answering" }),
+  ).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Skip question" }));
+  await waitFor(() => expect(sent(socket, "answer.skip")).toHaveLength(1));
+  expect(sent(socket, "answer.audio")).toHaveLength(0);
+  expect(calls.filter((call) => call === "start")).toHaveLength(1);
+});
+
+it("records nothing behind the skip dialog", async () => {
+  installMediaFakes();
+  const calls = installAnswerRecorder();
+  mount();
+  const socket = await connected();
+  await listening(socket);
+  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  await screen.findByRole("dialog", { name: "Skip this question?" });
+  // The microphone becomes ready while the dialog is open.
+  fireEvent.click(
+    screen.getByRole("button", { name: "Enable microphone", hidden: true }),
+  );
+  await screen.findByRole("button", { name: "Mute microphone", hidden: true });
+  expect(calls).toEqual([]);
+});

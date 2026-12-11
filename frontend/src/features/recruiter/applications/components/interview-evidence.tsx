@@ -315,7 +315,7 @@ function TranscriptBody({
             {core.question}
           </p>
           <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-            {core.answer ?? t("noAnswer")}
+            {core.skipped ? t("skipped") : (core.answer ?? t("noAnswer"))}
           </p>
           {followUps.length > 0 && (
             <ol className="mt-3 space-y-3 pl-4">
@@ -328,7 +328,9 @@ function TranscriptBody({
                     {turn.question}
                   </p>
                   <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                    {turn.answer ?? t("noAnswer")}
+                    {turn.skipped
+                      ? t("skipped")
+                      : (turn.answer ?? t("noAnswer"))}
                   </p>
                 </li>
               ))}

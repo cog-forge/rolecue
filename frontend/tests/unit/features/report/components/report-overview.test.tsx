@@ -580,4 +580,45 @@ describe("ReportOverview", () => {
       expect(mocks.get).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("keeps a skip apart from a recording failure", async () => {
+    const base = report();
+    mocks.get.mockResolvedValue(
+      envelope(
+        report({
+          graded_questions: [
+            {
+              ...base.graded_questions[1],
+              question_number: 1,
+              status: "skipped",
+              max: 10,
+              total: 0,
+            },
+          ],
+          questions: [
+            {
+              ...base.questions[1],
+              position: 1,
+              question_number: 1,
+              skipped: true,
+            },
+          ],
+          unanswered_question: {
+            question_number: 2,
+            question: "What would you change?",
+            reason: "recording_failed",
+          },
+        }),
+      ),
+    );
+    renderReport();
+
+    expect(await screen.findByTestId("question-skipped")).toHaveTextContent(
+      "Skipped: counted as 0 points.",
+    );
+    expect(screen.getByText("Skipped.")).toBeInTheDocument();
+    const open = screen.getByTestId("report-unanswered");
+    expect(open).toHaveTextContent("What would you change?");
+    expect(open).toHaveTextContent("Recording failed");
+  });
 });
