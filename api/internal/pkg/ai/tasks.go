@@ -22,6 +22,7 @@ import (
 	rd "github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
 	rp "github.com/cog-forge/rolecue/api/internal/features/roleprofile/provider"
 	rs "github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -194,6 +195,22 @@ func (a *TaskAdapter) followUp(ctx context.Context, in id.FollowUpContext, build
 			return p, err
 		}
 		return p, outputError(err)
+	})
+}
+
+// Signal labels an ended core question with its steering signal (KAN-392) on the follow-up route. Its usage is
+// counted as its own task, apart from the follow-up decisions.
+func (a *TaskAdapter) Signal(ctx context.Context, in id.SignalContext) (id.Signal, error) {
+	return Run(aiusage.WithTask(ctx, "interview_signal"), a.route, func(ctx context.Context, m model.BaseChatModel) (id.Signal, error) {
+		s, err := ip.NewSignaler(m)
+		if err != nil {
+			return id.SignalNone, err
+		}
+		signal, err := s.Signal(ctx, in)
+		if a.route.legacy {
+			return signal, err
+		}
+		return signal, outputError(err)
 	})
 }
 

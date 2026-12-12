@@ -59,6 +59,11 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	} else {
 		svc.SetFollowUpDecider(decider)
 	}
+	// The steering signal of each core question (KAN-392) runs on the follow-up chat route. Without it only
+	// skips count toward the early stop.
+	if signaler, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskFollowUp); err == nil {
+		svc.SetSignaler(signaler)
+	}
 	return svc, nil
 }
 

@@ -91,6 +91,9 @@ func TestReasonForTellsCompletionFromLeavingAndAbandonment(t *testing.T) {
 		{EndTimeLimit, 0, 8, EndTimedOut},
 		// The last answer finished past the deadline: still timed out, the session did not end in time.
 		{EndTimeLimit, 8, 8, EndTimedOut},
+		// KAN-392: the early stop ends a session with core questions left; after the last one it completed.
+		{EndEarlyStop, 3, 4, EndStoppedEarly},
+		{EndEarlyStop, 4, 4, EndCompleted},
 	}
 	for _, c := range cases {
 		if got := ReasonFor(c.cause, c.answered, c.questionCount); got != c.want {

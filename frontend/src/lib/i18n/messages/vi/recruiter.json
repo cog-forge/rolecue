@@ -605,7 +605,8 @@
         "completed": "Đã trả lời tất cả câu hỏi",
         "left": "Ứng viên đã rời phòng sớm",
         "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
-        "timed_out": "Kết thúc do hết thời gian phỏng vấn"
+        "timed_out": "Kết thúc do hết thời gian phỏng vấn",
+        "stopped_early": "Dừng sớm: ba câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề"
       },
       "showEvaluation": "Xem đánh giá",
       "hideEvaluation": "Ẩn đánh giá",

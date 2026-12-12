@@ -40,32 +40,36 @@ const (
 // EndReason is how a session ended. Every ending goes through the one end path (the repository's End):
 // EndCompleted when every core question was answered, EndLeft when the Candidate ended it early,
 // EndAbandoned when the System Handler ended it after the inactivity timeout, and EndTimedOut when a
-// recruitment session used up its posting's interview time limit. A session ended before the reason was
-// recorded has none.
+// recruitment session used up its posting's interview time limit, and EndStoppedEarly when EarlyStopRun core
+// questions in a row were weak or off focus (KAN-392). A session ended before the reason was recorded has
+// none.
 type EndReason string
 
 const (
-	EndCompleted EndReason = "completed"
-	EndLeft      EndReason = "left"
-	EndAbandoned EndReason = "abandoned"
-	EndTimedOut  EndReason = "timed_out"
+	EndCompleted    EndReason = "completed"
+	EndLeft         EndReason = "left"
+	EndAbandoned    EndReason = "abandoned"
+	EndTimedOut     EndReason = "timed_out"
+	EndStoppedEarly EndReason = "stopped_early"
 )
 
 // EndCause is who ends a session: the Candidate (a normal completion or leaving early, told apart by
 // the answers stored), the System Handler after the inactivity timeout, or the interview time limit of a
-// recruitment session (TimeUp).
+// recruitment session (TimeUp), or the early stop after poor answers (StopsEarly).
 type EndCause int
 
 const (
 	EndByCandidate EndCause = iota
 	EndBySystem
 	EndTimeLimit
+	EndEarlyStop
 )
 
 // ReasonFor decides the end reason under the session lock. A Candidate ending the session after every
 // core question is answered completed it, earlier they left it; the System Handler only abandons. The time
 // limit always times it out, even when the last core answer was the one finishing past the deadline: the
-// session did not end within its time.
+// session did not end within its time. The early stop applies only while core questions remain: once every one
+// is answered the session completed.
 func ReasonFor(cause EndCause, answeredCore, questionCount int32) EndReason {
 	switch cause {
 	case EndBySystem:
@@ -75,6 +79,9 @@ func ReasonFor(cause EndCause, answeredCore, questionCount int32) EndReason {
 	}
 	if answeredCore >= questionCount {
 		return EndCompleted
+	}
+	if cause == EndEarlyStop {
+		return EndStoppedEarly
 	}
 	return EndLeft
 }
@@ -181,7 +188,7 @@ type Session struct {
 	Resumed          *bool            `json:"resumed,omitempty"`
 	StartedAt        time.Time        `json:"started_at"`
 	CompletedAt      *time.Time       `json:"completed_at"`
-	EndReason        *EndReason       `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
+	EndReason        *EndReason       `json:"end_reason" enums:"completed,left,abandoned,timed_out,stopped_early"`
 	EvaluationStatus EvaluationStatus `json:"evaluation_status" enums:"pending,completed,failed"`
 	// QuestionCount is the number of core questions and AnsweredCount how many of them are answered, so
 	// together they are the session's progress. Follow-ups are not counted.

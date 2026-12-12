@@ -78,7 +78,7 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	}
 	limit := s.followUpLimit(ctx)
 	if limit == 0 {
-		return domain.Delivery{Reaction: domain.ReactionNeutral}, nil
+		return domain.Delivery{Reaction: domain.ReactionNeutral}, s.settleCoreQuestion(ctx, candidateID, id)
 	}
 	delivery, pending, err := s.repository.FollowUpContext(ctx, candidateID, id, s.settings.DefaultProviderVoiceID, limit)
 	if err != nil {
@@ -87,7 +87,8 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 	// Whatever happens next, the interviewer takes the answer neutrally unless the decision says more.
 	delivery.Reaction = domain.ReactionNeutral
 	if pending == nil {
-		return delivery, nil
+		// The follow-up limit of the core question is reached: the question ended (KAN-392).
+		return delivery, s.settleCoreQuestion(ctx, candidateID, id)
 	}
 	if s.llmBudget != nil && chargesUserBudget(delivery.Type) {
 		if err := s.llmBudget.Consume(ctx, candidateID); err != nil {
@@ -95,13 +96,13 @@ func (s *Service) FollowUp(ctx context.Context, candidateID uuid.UUID, role stri
 			logger.FromContext(ctx).Warn("interview follow-up skipped",
 				logger.Op("interview.follow_up"), logger.String("interview_id", id.String()),
 				logger.String("outcome", followUpSkipped), logger.String("reason", followUpSkipReason(err)))
-			return delivery, nil
+			return delivery, s.settleCoreQuestion(ctx, candidateID, id)
 		}
 	}
 	text, cues, reaction := s.decideFollowUp(ctx, id, *pending)
 	delivery.Reaction = reaction
 	if reaction != domain.ReactionProbe {
-		return delivery, nil
+		return delivery, s.settleCoreQuestion(ctx, candidateID, id)
 	}
 	if err := s.endIfTimeUp(ctx, candidateID, id); err != nil {
 		return domain.Delivery{}, err

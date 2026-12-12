@@ -605,7 +605,8 @@
         "completed": "Answered every question",
         "left": "The Candidate left early",
         "abandoned": "Ended after a period without activity",
-        "timed_out": "Ended when the interview time limit ran out"
+        "timed_out": "Ended when the interview time limit ran out",
+        "stopped_early": "Stopped early: three core answers in a row were weak or off focus"
       },
       "showEvaluation": "Show evaluation",
       "hideEvaluation": "Hide evaluation",

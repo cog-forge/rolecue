@@ -428,3 +428,26 @@ WHERE i.role_profile_id = @role_profile_id
 UPDATE public.interview_questions
 SET stt_failed_at = COALESCE(stt_failed_at, statement_timestamp())
 WHERE interview_id = @interview_id AND position = @position;
+
+-- KAN-392: the steering signal of a core question, written once when the question ends. A later write (a
+-- retry that settled the same question again) replaces it.
+-- name: SetQuestionSignal :exec
+UPDATE public.interview_questions
+SET signal = @signal::text, signal_source = @signal_source::text
+WHERE interview_id = @interview_id AND position = @position;
+
+-- The signals of the assigned core questions in question order; NULL where a question has none.
+-- name: ListQuestionSignals :many
+SELECT position, signal FROM public.interview_questions
+WHERE interview_id = @interview_id
+ORDER BY position;
+
+-- The names of the rubric criteria of one assigned core question, in rubric order: what "strong" is judged
+-- against. Empty for a question without a rubric.
+-- name: ListQuestionCriterionNames :many
+SELECT rc.name
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
+WHERE iq.interview_id = @interview_id AND iq.position = @position
+ORDER BY rc.position;

@@ -277,6 +277,7 @@
         "left": "Left early by the Candidate",
         "abandoned": "Abandoned after a period without activity",
         "timed_out": "Timed out: the interview time limit ran out",
+        "stopped_early": "Stopped early: three core answers in a row were weak or off focus",
         "unknown": "Ended (reason not recorded)"
       }
     },
@@ -983,7 +984,6 @@
         "label": "Follow-ups per question",
         "options": {
           "default": "Default",
-          "0": "0 (none)",
           "1": "1",
           "2": "2",
           "3": "3"
@@ -1222,7 +1222,13 @@
       },
       "follow_ups_per_question": {
         "label": "Follow-ups per question",
-        "help": "The most follow-up questions the interviewer asks after one core question. 0 turns follow-ups off. The interview guidelines can only lower it."
+        "help": "The most follow-up questions the interviewer asks after one core question, from 1 to 3. Follow-ups cannot be turned off. The interview guidelines can only lower it."
+      },
+      "adaptive_interview": {
+        "label": "Stop early after weak answers",
+        "help": "End an interview before its last core question when three core answers in a row are weak or off focus. A skipped question counts as weak. Off: every core question is asked; the signal of each answer is still recorded.",
+        "on": "On",
+        "off": "Off"
       },
       "question_bank_size": {
         "label": "Questions per question bank",

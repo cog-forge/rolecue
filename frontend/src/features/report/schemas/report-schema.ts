@@ -117,6 +117,7 @@ export const endReasonSchema = z.enum([
   "left",
   "abandoned",
   "timed_out",
+  "stopped_early",
 ]);
 export type EndReason = z.infer<typeof endReasonSchema>;
 

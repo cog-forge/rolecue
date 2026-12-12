@@ -51,6 +51,10 @@ type Repository interface {
 	// SkipTurn and MarkSTTFailed keep a deliberate skip apart from a recording failure (KAN-410).
 	SkipTurn(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, followUpLimit int32) (domain.Session, error)
 	MarkSTTFailed(ctx context.Context, candidateID, id uuid.UUID, questionNumber int32) error
+	// SignalContext, SaveSignal and Signals keep the steering signal of each core question (KAN-392).
+	SignalContext(ctx context.Context, candidateID, id uuid.UUID) (*domain.SignalContext, error)
+	SaveSignal(ctx context.Context, candidateID, id uuid.UUID, questionNumber int32, signal domain.Signal, source domain.SignalSource) error
+	Signals(ctx context.Context, id uuid.UUID) ([]domain.Signal, error)
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
 	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)
@@ -118,6 +122,7 @@ type Service struct {
 	settings            Settings
 	evaluator           Evaluator
 	decider             FollowUpDecider
+	signaler            Signaler
 	llmBudget           llmbudget.Guard
 	notifier            EndNotifier
 	applicationNotifier ApplicationNotifier
@@ -176,7 +181,8 @@ func (s *Service) practicePrice(ctx context.Context) int32 {
 // considered.
 func (s *Service) configuredFollowUpLimit(ctx context.Context) int32 {
 	if s.live != nil {
-		return s.live.Current(ctx).FollowUpsPerQuestion
+		// An older saved row may hold 0; follow-ups can no longer be turned off (KAN-392).
+		return max(s.live.Current(ctx).FollowUpsPerQuestion, 1)
 	}
 	return s.settings.FollowUpLimit
 }

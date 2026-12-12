@@ -28,6 +28,7 @@ const values: SettingValues = {
   reusable_question_bank_limit: 100,
   max_active_job_postings: 20,
   daily_ai_actions_limit: 100,
+  adaptive_interview: true,
 };
 const bounds: Record<string, SettingBound> = {
   practice_price_coins: { min: 0, max: 1000 },
@@ -156,7 +157,11 @@ describe("form conversions", () => {
   it("round-trips every value, trimming whitespace", () => {
     const form = toForm(values);
     form.core_questions = "  6 ";
-    expect(toValues(form)).toEqual({ ...values, core_questions: 6 });
+    expect(toValues(form, true)).toEqual({ ...values, core_questions: 6 });
+  });
+
+  it("carries the early stop switch (KAN-392)", () => {
+    expect(toValues(toForm(values), false).adaptive_interview).toBe(false);
   });
 
   it("reports only the settings that differ, in display order", () => {

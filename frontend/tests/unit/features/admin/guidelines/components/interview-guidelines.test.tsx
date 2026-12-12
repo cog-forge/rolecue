@@ -304,10 +304,12 @@ describe("follow-up maximum", () => {
     expect(
       screen.getByText(/The server's ceiling is 1, so 3 still means at most 1/),
     ).toBeInTheDocument();
-    fireEvent.click(radio(/^0 \(none\)/));
+    fireEvent.click(radio(/^1$/));
     expect(
-      screen.getByText(/at most 0 follow-ups per question/),
+      screen.getByText(/at most 1 follow-up per question/),
     ).toBeInTheDocument();
+    // KAN-392: follow-ups cannot be turned off.
+    expect(screen.queryByRole("radio", { name: /^0/ })).toBeNull();
   });
 });
 
@@ -316,7 +318,7 @@ describe("reset to defaults", () => {
     mocks.get.mockResolvedValue(
       settings({
         version: 5,
-        values: { ...defaults, tone: "formal", follow_up_max: 0 },
+        values: { ...defaults, tone: "formal", follow_up_max: 1 },
       }),
     );
     mocks.put.mockResolvedValue(settings({ version: 6 }));

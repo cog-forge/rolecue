@@ -20,7 +20,7 @@ export const historyItemSchema = z.object({
   started_at: z.iso.datetime({ offset: true }),
   completed_at: z.iso.datetime({ offset: true }).nullable(),
   end_reason: z
-    .enum(["completed", "left", "abandoned", "timed_out"])
+    .enum(["completed", "left", "abandoned", "timed_out", "stopped_early"])
     .nullish()
     .catch(null)
     .transform((value) => value ?? null),

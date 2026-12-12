@@ -901,6 +901,74 @@ func (q *Queries) ListProfileRoadmapEvidence(ctx context.Context, roleProfileID 
 	return items, nil
 }
 
+const listQuestionCriterionNames = `-- name: ListQuestionCriterionNames :many
+SELECT rc.name
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
+WHERE iq.interview_id = $1 AND iq.position = $2
+ORDER BY rc.position
+`
+
+type ListQuestionCriterionNamesParams struct {
+	InterviewID uuid.UUID
+	Position    int32
+}
+
+// The names of the rubric criteria of one assigned core question, in rubric order: what "strong" is judged
+// against. Empty for a question without a rubric.
+func (q *Queries) ListQuestionCriterionNames(ctx context.Context, arg ListQuestionCriterionNamesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listQuestionCriterionNames, arg.InterviewID, arg.Position)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listQuestionSignals = `-- name: ListQuestionSignals :many
+SELECT position, signal FROM public.interview_questions
+WHERE interview_id = $1
+ORDER BY position
+`
+
+type ListQuestionSignalsRow struct {
+	Position int32
+	Signal   *string
+}
+
+// The signals of the assigned core questions in question order; NULL where a question has none.
+func (q *Queries) ListQuestionSignals(ctx context.Context, interviewID uuid.UUID) ([]ListQuestionSignalsRow, error) {
+	rows, err := q.db.Query(ctx, listQuestionSignals, interviewID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListQuestionSignalsRow
+	for rows.Next() {
+		var i ListQuestionSignalsRow
+		if err := rows.Scan(&i.Position, &i.Signal); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRoadmapBank = `-- name: ListRoadmapBank :many
 SELECT cq.id,
        COALESCE(array_agg(DISTINCT rc.metric_id) FILTER (WHERE rc.metric_id IS NOT NULL), '{}')::uuid[] AS metric_ids,
@@ -1203,6 +1271,31 @@ type SetInterviewEndedParams struct {
 // the first ending's time and reason; a repeat changes nothing.
 func (q *Queries) SetInterviewEnded(ctx context.Context, arg SetInterviewEndedParams) error {
 	_, err := q.db.Exec(ctx, setInterviewEnded, arg.EndReason, arg.ID)
+	return err
+}
+
+const setQuestionSignal = `-- name: SetQuestionSignal :exec
+UPDATE public.interview_questions
+SET signal = $1::text, signal_source = $2::text
+WHERE interview_id = $3 AND position = $4
+`
+
+type SetQuestionSignalParams struct {
+	Signal       string
+	SignalSource string
+	InterviewID  uuid.UUID
+	Position     int32
+}
+
+// KAN-392: the steering signal of a core question, written once when the question ends. A later write (a
+// retry that settled the same question again) replaces it.
+func (q *Queries) SetQuestionSignal(ctx context.Context, arg SetQuestionSignalParams) error {
+	_, err := q.db.Exec(ctx, setQuestionSignal,
+		arg.Signal,
+		arg.SignalSource,
+		arg.InterviewID,
+		arg.Position,
+	)
 	return err
 }
 

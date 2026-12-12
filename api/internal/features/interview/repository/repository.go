@@ -294,7 +294,11 @@ func (r *Repository) SkipTurn(ctx context.Context, candidateID, id uuid.UUID, qu
 		if !ok || slot.Position != question.Position {
 			return domain.ErrTurnConflict
 		}
-		return insertCoreTurn(ctx, q, id, slot, nil)
+		if err := insertCoreTurn(ctx, q, id, slot, nil); err != nil {
+			return err
+		}
+		// A skipped core question is weak without a model call (KAN-392), stored with the skip.
+		return setSignal(ctx, q, id, slot.QuestionNumber, domain.SignalWeak, domain.SignalFromSkip)
 	})
 }
 

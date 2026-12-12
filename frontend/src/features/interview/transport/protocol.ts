@@ -37,6 +37,7 @@ export const endReasonSchema = z.enum([
   "left",
   "abandoned",
   "timed_out",
+  "stopped_early",
 ]);
 export type EndReason = z.infer<typeof endReasonSchema>;
 /** §3.2: an RFC 3339 deadline; anything unreadable is treated as no deadline. */

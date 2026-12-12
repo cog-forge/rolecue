@@ -21,7 +21,31 @@ func (f *fakeRepository) MarkSTTFailed(context.Context, uuid.UUID, uuid.UUID, in
 	return nil
 }
 
+func (f *fakeRepository) SignalContext(context.Context, uuid.UUID, uuid.UUID) (*domain.SignalContext, error) {
+	return f.signalContext, nil
+}
+
+func (f *fakeRepository) SaveSignal(_ context.Context, _, _ uuid.UUID, number int32, signal domain.Signal, source domain.SignalSource) error {
+	f.savedSignals = append(f.savedSignals, savedSignal{number, signal, source})
+	return nil
+}
+
+func (f *fakeRepository) Signals(context.Context, uuid.UUID) ([]domain.Signal, error) {
+	return f.signals, nil
+}
+
+type savedSignal struct {
+	number int32
+	signal domain.Signal
+	source domain.SignalSource
+}
+
 type fakeRepository struct {
+	// KAN-392: the signal context SignalContext returns, the signals Signals returns and what SaveSignal got.
+	signalContext *domain.SignalContext
+	signals       []domain.Signal
+	savedSignals  []savedSignal
+
 	createParams  domain.CreateParams
 	createSession domain.Session
 	createCreated bool

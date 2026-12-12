@@ -61,6 +61,9 @@ type BusinessSettingsInput struct {
 	ReusableQuestionBankLimit  *int32 `json:"reusable_question_bank_limit"`
 	MaxActiveJobPostings       *int32 `json:"max_active_job_postings"`
 	DailyAIActionsLimit        *int32 `json:"daily_ai_actions_limit"`
+	// AdaptiveInterview turns the early stop on or off (KAN-392). Optional: an older client that does not send
+	// it keeps the stop on, its default.
+	AdaptiveInterview *bool `json:"adaptive_interview"`
 }
 
 // inputSlot pairs one request field with the value it fills.
@@ -95,6 +98,7 @@ func (in BusinessSettingsInput) values() (bizsettings.Values, string) {
 		}
 		*slot.out = *slot.in
 	}
+	v.AdaptiveInterview = in.AdaptiveInterview == nil || *in.AdaptiveInterview
 	return v, ""
 }
 

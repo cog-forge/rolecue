@@ -39,7 +39,7 @@ var (
 	MarketplaceMinBound            = Bound{Min: 1, Max: 1_000_000} // avatar_listings_price_chk caps a price at 1000000
 	MarketplaceMaxBound            = Bound{Min: 1, Max: 1_000_000}
 	CoreQuestionsBound             = Bound{Min: 1, Max: int32(config.MaxInterviewQuestionLimit)}
-	FollowUpsBound                 = Bound{Min: 0, Max: int32(config.MaxInterviewFollowUpLimit)}
+	FollowUpsBound                 = Bound{Min: 1, Max: int32(config.MaxInterviewFollowUpLimit)} // follow-ups cannot be off (KAN-392)
 	QuestionBankSizeBound          = Bound{Min: 5, Max: int32(config.MaxQuestionBankSize)}
 	MinPerTopicBound               = Bound{Min: 5, Max: 20} // 5 is the Roadmap scoring window
 	AbandonMinutesBound            = Bound{Min: 1, Max: 24 * 60}
@@ -49,7 +49,8 @@ var (
 	DailyAIActionsLimitBound       = Bound{Min: 1, Max: 10_000}
 )
 
-// Values is the complete set of business settings. Every field is a whole number; the timeouts are in minutes.
+// Values is the complete set of business settings. Every field is a whole number except AdaptiveInterview;
+// the timeouts are in minutes.
 type Values struct {
 	PracticePriceCoins         int32 `json:"practice_price_coins"`
 	InventorySlotPriceCoins    int32 `json:"inventory_slot_price_coins"`
@@ -65,6 +66,9 @@ type Values struct {
 	ReusableQuestionBankLimit  int32 `json:"reusable_question_bank_limit"`
 	MaxActiveJobPostings       int32 `json:"max_active_job_postings"`
 	DailyAIActionsLimit        int32 `json:"daily_ai_actions_limit"`
+	// AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session
+	// asks every core question whatever its steering signals say. The signals are stored either way.
+	AdaptiveInterview bool `json:"adaptive_interview"`
 }
 
 // AbandonTimeout is how long an unfinished interview may sit idle before it is ended.
@@ -97,6 +101,7 @@ func Defaults(cfg *config.Config) Values {
 		ReusableQuestionBankLimit:  DefaultReusableQuestionBankLimit,
 		MaxActiveJobPostings:       DefaultMaxActiveJobPostings,
 		DailyAIActionsLimit:        DefaultDailyAIActionsLimit,
+		AdaptiveInterview:          true,
 	}
 	if cfg == nil {
 		return v
@@ -104,8 +109,8 @@ func Defaults(cfg *config.Config) Values {
 	if cfg.Interview.QuestionLimit > 0 {
 		v.CoreQuestions = int32(cfg.Interview.QuestionLimit)
 	}
-	// Zero is a real value here: follow-ups off.
-	v.FollowUpsPerQuestion = int32(cfg.Interview.FollowUpLimit)
+	// Follow-ups can no longer be turned off (KAN-392): a startup limit of zero still asks one.
+	v.FollowUpsPerQuestion = max(int32(cfg.Interview.FollowUpLimit), 1)
 	// Zero is a real value here too (question bank generation off); an Admin save must pick 5 to 100.
 	v.QuestionBankSize = int32(cfg.QuestionBank.Size)
 	if m := minutesCeil(cfg.Jobs.AbandonedSessions.Timeout); m > 0 {

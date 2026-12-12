@@ -260,7 +260,7 @@ export function GuidelinesForm({
                     value={field.value}
                     onValueChange={field.onChange}
                     disabled={saving}
-                    className="grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] gap-1.5"
+                    className="grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-1.5"
                   >
                     {followUpMaxChoices.map((value) => (
                       <label
@@ -275,9 +275,7 @@ export function GuidelinesForm({
                           className="absolute inset-0 size-full opacity-0 after:hidden"
                         />
                         <span className="pointer-events-none">
-                          {value === "0"
-                            ? "0"
-                            : tFields(`followUpMax.options.${value}`)}
+                          {tFields(`followUpMax.options.${value}`)}
                         </span>
                       </label>
                     ))}

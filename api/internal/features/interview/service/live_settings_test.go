@@ -82,14 +82,13 @@ func TestFollowUpLimitFollowsTheLiveSetting(t *testing.T) {
 		t.Fatalf("limit = %d, want the live 2, not the startup 1", repo.followUpLimit)
 	}
 
-	// Raising it from "off" works even though the service was built with follow-ups off.
+	// An older saved row may hold 0: follow-ups can no longer be turned off, so it asks one (KAN-392).
 	source.values.FollowUpsPerQuestion = 0
-	repo.followUpCalls = 0
 	if _, err := svc.FollowUp(context.Background(), candidateID, "candidate", sessionID); err != nil {
 		t.Fatal(err)
 	}
-	if repo.followUpCalls != 0 {
-		t.Fatal("a live limit of 0 must turn follow-ups off")
+	if repo.followUpLimit != 1 {
+		t.Fatalf("limit = %d, want 1: a saved 0 must not turn follow-ups off", repo.followUpLimit)
 	}
 	source.values.FollowUpsPerQuestion = 3
 	if _, err := svc.FollowUp(context.Background(), candidateID, "candidate", sessionID); err != nil {
