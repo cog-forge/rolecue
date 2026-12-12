@@ -84,6 +84,23 @@ func (r *Repository) ExistingCoverageBank(ctx context.Context, jdID uuid.UUID) (
 	return bank, nil
 }
 
+// DifficultyGaps lists the posting's active metrics the bank covers without every difficulty step (KAN-412).
+func (r *Repository) DifficultyGaps(ctx context.Context, postingID, jdID uuid.UUID) ([]domain.DifficultyGap, error) {
+	rows, err := r.queries.ListMetricDifficulties(ctx, jdID)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	active, err := r.ActiveMetrics(ctx, &postingID)
+	if err != nil {
+		return nil, err
+	}
+	metrics := make([]domain.MetricDifficulties, 0, len(rows))
+	for _, row := range rows {
+		metrics = append(metrics, domain.MetricDifficulties{MetricID: row.MetricID, MetricName: row.MetricName, Difficulties: row.Difficulties})
+	}
+	return domain.DifficultyGapsOf(metrics, active), nil
+}
+
 func timePtr(ts pgtype.Timestamptz) *time.Time {
 	if !ts.Valid {
 		return nil
@@ -145,7 +162,7 @@ func listBank(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID) ([]d
 	hashesToCheck := make([]string, 0, len(rows))
 	hashSet := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
-		bq := domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
+		bq := domain.NewBankQuestion(row.ID, row.Content, row.Difficulty, row.RubricID,
 			domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
 		bq.SourceBankQuestionID = row.SourceBankQuestionID
 		bq.AdminComment = row.AdminComment
@@ -188,7 +205,7 @@ func bankQuestion(ctx context.Context, q *Queries, recruiterID, id uuid.UUID) (d
 	if err != nil {
 		return domain.BankQuestion{}, persistenceError(err)
 	}
-	bq := domain.NewBankQuestion(row.ID, row.Content, row.RubricID,
+	bq := domain.NewBankQuestion(row.ID, row.Content, row.Difficulty, row.RubricID,
 		domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
 	bq.SourceBankQuestionID = row.SourceBankQuestionID
 	bq.AdminComment = row.AdminComment
@@ -378,10 +395,13 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 	if patch.SetExpectedAnswer {
 		after.ExpectedAnswer = patch.ExpectedAnswer
 	}
+	if patch.Difficulty != nil {
+		after.Difficulty = *patch.Difficulty
+	}
 	if !equalValue(before.RubricID, after.RubricID) && !patch.SetExpectedAnswer {
 		return domain.BankQuestion{}, apperror.New(apperror.CodeExpectedAnswerReviewRequired, "review the expected answer or explicitly clear it when changing the rubric")
 	}
-	if before.Content == after.Content && equalValue(before.RubricID, after.RubricID) && equalValue(before.ExpectedAnswer, after.ExpectedAnswer) {
+	if before.Content == after.Content && before.Difficulty == after.Difficulty && equalValue(before.RubricID, after.RubricID) && equalValue(before.ExpectedAnswer, after.ExpectedAnswer) {
 		return before, nil
 	}
 	inUse, err := q.QuestionInUse(ctx, id)
@@ -393,7 +413,7 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 	}
 	clearSourceLink := patch.Content != nil && questiontext.NormalizedHash(before.Content) != questiontext.NormalizedHash(after.Content)
 	if err := q.WriteQuestionGrading(ctx, WriteQuestionGradingParams{
-		ID: id, Content: after.Content, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer,
+		ID: id, Content: after.Content, Difficulty: after.Difficulty, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer,
 		ClearSourceBankLink: clearSourceLink,
 	}); err != nil {
 		return domain.BankQuestion{}, persistenceError(err)
@@ -551,6 +571,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 		contents := make([]string, 0, len(uniqueIDs))
 		rubricStrs := make([]string, 0, len(uniqueIDs))
 		answers := make([]string, 0, len(uniqueIDs))
+		difficulties := make([]string, 0, len(uniqueIDs))
 		sourceIDStrs := make([]string, 0, len(uniqueIDs))
 		importedIDs := make([]uuid.UUID, 0, len(uniqueIDs))
 
@@ -585,6 +606,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 			contents = append(contents, row.Content)
 			rubricStrs = append(rubricStrs, row.RubricID.String())
 			answers = append(answers, *row.ExpectedAnswer)
+			difficulties = append(difficulties, importedDifficulty(row.Difficulty))
 			sourceIDStrs = append(sourceIDStrs, row.ID.String())
 			importedIDs = append(importedIDs, row.ID)
 		}
@@ -600,6 +622,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 				RubricIds:       rubricStrs,
 				ExpectedAnswers: answers,
 				SourceBankIds:   sourceIDStrs,
+				Difficulties:    difficulties,
 			}); err != nil {
 				return persistenceError(err)
 			}
@@ -636,6 +659,14 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 		return domain.ImportFromBankResult{}, err
 	}
 	return result, nil
+}
+
+// importedDifficulty is the step a Bank question is snapshotted with: its own, or medium when it has none.
+func importedDifficulty(difficulty *string) string {
+	if difficulty == nil {
+		return domain.DifficultyMedium
+	}
+	return domain.DifficultyOrMedium(*difficulty)
 }
 
 // AppendForPosting appends AI-generated questions to an editable posting under the posting lock,
@@ -769,6 +800,7 @@ func insertGraded(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID, 
 	contents := make([]string, 0, len(questions))
 	rubricIDs := make([]string, 0, len(questions))
 	answers := make([]string, 0, len(questions))
+	difficulties := make([]string, 0, len(questions))
 	chosen := make([]uuid.UUID, 0, len(questions))
 	for _, question := range questions {
 		contents = append(contents, question.Content)
@@ -782,6 +814,7 @@ func insertGraded(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID, 
 		}
 		rubricIDs = append(rubricIDs, rubricID)
 		answers = append(answers, answer)
+		difficulties = append(difficulties, question.Difficulty)
 		itemID := ""
 		if question.TopicID != nil {
 			itemID = question.TopicID.String()
@@ -794,7 +827,7 @@ func insertGraded(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID, 
 		}
 	}
 	if _, err := q.InsertGradedCoreQuestions(ctx, InsertGradedCoreQuestionsParams{
-		JdID: jdID, Contents: contents, RubricIds: rubricIDs, RecruiterID: recruiterID, ExpectedAnswers: answers, ItemIds: itemIDs}); err != nil {
+		JdID: jdID, Contents: contents, RubricIds: rubricIDs, RecruiterID: recruiterID, ExpectedAnswers: answers, ItemIds: itemIDs, Difficulties: difficulties}); err != nil {
 		return nil, persistenceError(err)
 	}
 	return listBank(ctx, q, jdID, recruiterID)

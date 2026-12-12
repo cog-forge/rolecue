@@ -36,7 +36,7 @@ func TestGradingIssuesOf(t *testing.T) {
 			if strings.Join(got, ",") != tc.want {
 				t.Fatalf("issues = %v, want %q", got, tc.want)
 			}
-			q := NewBankQuestion(uuid.New(), "Q?", tc.rubric, tc.state, tc.answer)
+			q := NewBankQuestion(uuid.New(), "Q?", DifficultyMedium, tc.rubric, tc.state, tc.answer)
 			if q.GradingIncomplete != (tc.want != "") || q.GradingIssues == nil {
 				t.Fatalf("question = %+v", q)
 			}

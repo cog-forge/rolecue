@@ -37,6 +37,8 @@ type Repository interface {
 	SaveForPractice(ctx context.Context, candidateID, jdID uuid.UUID, questions []domain.GeneratedQuestion) ([]domain.CoreQuestion, error)
 	// Coverage is the shared metric-coverage verdict of a posting's bank under its weights (KAN-377).
 	Coverage(ctx context.Context, postingID uuid.UUID) (evaluationdomain.CoverageReport, error)
+	// DifficultyGaps are the posting's active metrics the bank covers without every difficulty step (KAN-412).
+	DifficultyGaps(ctx context.Context, postingID, jdID uuid.UUID) ([]domain.DifficultyGap, error)
 	// ActiveMetrics are the metrics a generated bank must cover: the posting's, or the catalog (nil posting).
 	ActiveMetrics(ctx context.Context, postingID *uuid.UUID) ([]uuid.UUID, error)
 }
@@ -161,8 +163,13 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 	if err != nil {
 		return domain.Bank{}, err
 	}
+	gaps, err := s.repository.DifficultyGaps(ctx, postingID, posting.JDID)
+	if err != nil {
+		return domain.Bank{}, err
+	}
 	return domain.Bank{
 		Coverage:                &coverage,
+		DifficultyGaps:          gaps,
 		MaxExpectedAnswerLength: domain.MaxExpectedAnswerRunes, MaxExpectedAnswerWords: domain.MaxExpectedAnswerWords, ExpectedAnswerGuidanceWords: domain.ExpectedAnswerPromptWords, MaxBulkQuestions: domain.MaxBulkQuestions,
 		Questions:           questions,
 		PostingStatus:       posting.Status,
