@@ -1117,7 +1117,9 @@
       "discardDraft": "Bỏ chỉnh sửa chưa lưu",
       "changeRubric": "Đổi barem",
       "rubricHint": "Tiêu chí áp dụng cho mọi câu dùng barem này. Bạn có thể đổi barem của riêng câu hỏi mà không sửa bộ tiêu chí dùng chung.",
-      "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm"
+      "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm",
+      "difficulty": "Độ khó",
+      "difficultyHint": "Đánh giá theo cấp bậc của tin tuyển dụng: dễ kiểm tra khái niệm, trung bình áp dụng khái niệm, khó yêu cầu thiết kế hoặc chẩn đoán trong ràng buộc."
     },
     "hybrid": {
       "poolProgress": "{current} / {target} câu hỏi phỏng vấn sẵn sàng",
@@ -1154,6 +1156,17 @@
       "inconsistentSaveStay": "Lưu & ở lại trang này",
       "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
       "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi"
+    },
+    "difficulty": {
+      "easy": "Dễ",
+      "medium": "Trung bình",
+      "hard": "Khó",
+      "badge": "Độ khó: {level}"
+    },
+    "difficultyGaps": {
+      "title": "Một số mảng đánh giá chưa có đủ các mức độ khó",
+      "body": "Buổi phỏng vấn sẽ dễ hơn hoặc khó hơn theo câu trả lời của ứng viên, và chỉ chuyển được sang mức độ khó mà bộ câu hỏi có cho cùng mảng đánh giá. Điều này không chặn việc gửi duyệt.",
+      "item": "{metric}: chưa có câu mức {levels}"
     }
   },
   "reusableBank": {
