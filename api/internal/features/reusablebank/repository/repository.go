@@ -954,6 +954,7 @@ func (r *Repository) ReadPostingSourceQuestions(ctx context.Context, ownerID, po
 			RubricUsable:   row.RubricUsable,
 			ExpectedAnswer: row.ExpectedAnswer,
 			LevelID:        posting.LevelID,
+			Difficulty:     row.Difficulty,
 		}
 	}
 	return out, nil

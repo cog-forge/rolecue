@@ -1117,7 +1117,9 @@
       "discardDraft": "Discard draft changes",
       "changeRubric": "Change rubric",
       "rubricHint": "The criteria apply to every question using this rubric. You can change this question’s rubric without editing the shared criteria.",
-      "viewInGroup": "View in scoring guide group"
+      "viewInGroup": "View in scoring guide group",
+      "difficulty": "Difficulty",
+      "difficultyHint": "Judged for the seniority of this posting: easy checks a concept, medium applies it, hard designs or diagnoses under constraints."
     },
     "hybrid": {
       "poolProgress": "{current} / {target} interview questions ready",
@@ -1154,6 +1156,17 @@
       "inconsistentSaveStay": "Save & stay here",
       "inconsistentSaveReview": "Save & review questions",
       "saveAndSetupQuestions": "Save & Set Up Questions"
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "badge": "Difficulty: {level}"
+    },
+    "difficultyGaps": {
+      "title": "Some evaluation areas are not covered at every difficulty",
+      "body": "The interview gets easier or harder from how the candidate answers, and can only move to a difficulty the pool has for the same evaluation area. This does not block submission.",
+      "item": "{metric}: no {levels} question"
     }
   },
   "reusableBank": {

@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import {
+  type Difficulty,
   bankEnvelopeSchema,
   generatedEnvelopeSchema,
   importFromBankEnvelopeSchema,
@@ -68,6 +69,7 @@ export async function deleteQuestion(postingId: string, questionId: string) {
 }
 
 export type GradingPatch = {
+  difficulty: Difficulty;
   rubric_id: string | null;
   expected_answer: string | null;
   previous_revision: string;

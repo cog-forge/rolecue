@@ -353,7 +353,7 @@ WHERE jp.id = @posting_id::uuid AND jp.recruiter_id = @owner_id::uuid;
 
 -- name: ListPostingCoreQuestionsByIDs :many
 SELECT
-    cq.id, cq.content, cq.rubric_id, r.name AS rubric_name, cq.expected_answer,
+    cq.id, cq.content, cq.difficulty, cq.rubric_id, r.name AS rubric_name, cq.expected_answer,
     (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))::boolean AS rubric_usable
 FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id

@@ -383,6 +383,12 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		hash := questiontext.NormalizedHash(src.Content)
 		sortedTokens := questiontext.SortedTokens(src.Content)
 		tokenSet := questiontext.TokenSet(sortedTokens)
+		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
+		difficulty := defaultDifficulty
+		if difficulty == nil && src.Difficulty != "" {
+			own := src.Difficulty
+			difficulty = &own
+		}
 
 		preview := domain.BulkSavePreviewItem{
 			CoreQuestionID: src.CoreQuestionID,
@@ -392,7 +398,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 			ExpectedAnswer: src.ExpectedAnswer,
 			LevelID:        src.LevelID,
 			Tags:           append([]string{}, defaultTags...),
-			Difficulty:     defaultDifficulty,
+			Difficulty:     difficulty,
 			Status:         domain.MatchNew,
 		}
 

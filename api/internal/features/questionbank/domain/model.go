@@ -49,6 +49,38 @@ const (
 	MaxPromptRubricTextRunes = 1200
 )
 
+// Difficulty steps of a core question (KAN-412), the values of reusable_questions.difficulty. A question
+// without a stated step is medium.
+const (
+	DifficultyEasy   = "easy"
+	DifficultyMedium = "medium"
+	DifficultyHard   = "hard"
+)
+
+// Difficulties lists the steps from easiest to hardest.
+var Difficulties = []string{DifficultyEasy, DifficultyMedium, DifficultyHard}
+
+// ParseDifficulty reads a step written by a person or a model: trimmed and case-insensitive. ok is false
+// for anything that is not one of the three steps.
+func ParseDifficulty(raw string) (string, bool) {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	for _, step := range Difficulties {
+		if value == step {
+			return step, true
+		}
+	}
+	return "", false
+}
+
+// DifficultyOrMedium is the step to store for a generated question: the model's step when it is one of the
+// three, otherwise medium. A missing or odd label is not worth a retry of the whole batch.
+func DifficultyOrMedium(raw string) string {
+	if step, ok := ParseDifficulty(raw); ok {
+		return step
+	}
+	return DifficultyMedium
+}
+
 // CoreQuestion is one row of a JD's current core-question bank. It is the shape the interview runtime reads
 // through CurrentBank and carries no grading data, so nothing a Candidate-facing path touches can leak it.
 type CoreQuestion struct {
@@ -83,6 +115,7 @@ type BankQuestion struct {
 	Revision             string     `json:"revision"`
 	ID                   uuid.UUID  `json:"id" format:"uuid"`
 	Content              string     `json:"content"`
+	Difficulty           string     `json:"difficulty" enums:"easy,medium,hard"`
 	RubricID             *uuid.UUID `json:"rubric_id" format:"uuid"`
 	ExpectedAnswer       *string    `json:"expected_answer"`
 	GradingIncomplete    bool       `json:"grading_incomplete"`
@@ -121,19 +154,20 @@ func GradingIssuesOf(rubricID *uuid.UUID, state RubricState, expectedAnswer *str
 
 // NewBankQuestion builds the Recruiter's view of a question, deriving its grading issues.
 // Revision hashes only the core editable fields so saving to the reusable Bank never invalidates open drafts.
-func NewBankQuestion(id uuid.UUID, content string, rubricID *uuid.UUID, state RubricState, expectedAnswer *string) BankQuestion {
+func NewBankQuestion(id uuid.UUID, content, difficulty string, rubricID *uuid.UUID, state RubricState, expectedAnswer *string) BankQuestion {
 	issues := GradingIssuesOf(rubricID, state, expectedAnswer)
-	q := BankQuestion{ID: id, Content: content, RubricID: rubricID, ExpectedAnswer: expectedAnswer,
+	q := BankQuestion{ID: id, Content: content, Difficulty: difficulty, RubricID: rubricID, ExpectedAnswer: expectedAnswer,
 		GradingIncomplete: len(issues) > 0, GradingIssues: issues}
 	revInput := struct {
 		ID                uuid.UUID  `json:"id"`
 		Content           string     `json:"content"`
+		Difficulty        string     `json:"difficulty"`
 		RubricID          *uuid.UUID `json:"rubric_id"`
 		ExpectedAnswer    *string    `json:"expected_answer"`
 		GradingIncomplete bool       `json:"grading_incomplete"`
 		GradingIssues     []string   `json:"grading_issues"`
 	}{
-		ID: q.ID, Content: q.Content, RubricID: q.RubricID, ExpectedAnswer: q.ExpectedAnswer,
+		ID: q.ID, Content: q.Content, Difficulty: q.Difficulty, RubricID: q.RubricID, ExpectedAnswer: q.ExpectedAnswer,
 		GradingIncomplete: q.GradingIncomplete, GradingIssues: q.GradingIssues,
 	}
 	data, _ := json.Marshal(revInput)
@@ -168,6 +202,53 @@ type Bank struct {
 	// Coverage says whether the bank can cover every active metric within the session question limit
 	// (KAN-377); the posting cannot be submitted or approved while it does not pass.
 	Coverage *evaluationdomain.CoverageReport `json:"coverage"`
+	// DifficultyGaps are the active metrics the bank covers but not at every difficulty step (KAN-412). It is
+	// a hint, never a gate: the adaptive interview (KAN-394) can only move to a step the bank has.
+	DifficultyGaps []DifficultyGap `json:"difficulty_gaps"`
+}
+
+// DifficultyGap is one metric the bank covers with too few steps: Missing lists the steps no question with
+// rubric criteria for the metric has, easiest first.
+type DifficultyGap struct {
+	MetricID   uuid.UUID `json:"metric_id" format:"uuid"`
+	MetricName string    `json:"metric_name"`
+	Missing    []string  `json:"missing" enums:"easy,medium,hard"`
+}
+
+// MetricDifficulties is the steps the bank's questions have for one metric they have rubric criteria for.
+type MetricDifficulties struct {
+	MetricID     uuid.UUID
+	MetricName   string
+	Difficulties []string
+}
+
+// DifficultyGapsOf keeps the metrics in active that miss at least one step, in the order given. A metric
+// with no question at all is not a gap here: the coverage report already names it as missing.
+func DifficultyGapsOf(metrics []MetricDifficulties, active []uuid.UUID) []DifficultyGap {
+	isActive := make(map[uuid.UUID]bool, len(active))
+	for _, id := range active {
+		isActive[id] = true
+	}
+	gaps := []DifficultyGap{}
+	for _, metric := range metrics {
+		if !isActive[metric.MetricID] {
+			continue
+		}
+		have := make(map[string]bool, len(metric.Difficulties))
+		for _, step := range metric.Difficulties {
+			have[step] = true
+		}
+		missing := []string{}
+		for _, step := range Difficulties {
+			if !have[step] {
+				missing = append(missing, step)
+			}
+		}
+		if len(missing) > 0 {
+			gaps = append(gaps, DifficultyGap{MetricID: metric.MetricID, MetricName: metric.MetricName, Missing: missing})
+		}
+	}
+	return gaps
 }
 
 // BankMutation is what a bank-wide write returns (generate, bulk rubric): the questions it wrote and the
@@ -404,7 +485,10 @@ func CountByTopic(questions []GeneratedQuestion) map[uuid.UUID]int {
 // a nil RubricID means "no suitable rubric", a nil ExpectedAnswer means none is stored (the provider always
 // sets a non-nil value for what the model returned; validation clears it when screening rejects the text).
 type GeneratedQuestion struct {
-	Content        string
+	Content string
+	// Difficulty is the step the model proposed, already one of the three (the provider reads an odd or
+	// missing label as medium). Empty is stored as medium.
+	Difficulty     string
 	RubricID       *uuid.UUID
 	ExpectedAnswer *string
 	// TopicID is the one Roadmap topic the question belongs to; set only when the input carries topics.
@@ -439,6 +523,7 @@ func CandidateOf(contents ...string) GenerationCandidate {
 // content digest, not a stored version; compare it while holding the posting lock.
 type QuestionPatch struct {
 	Content           *string
+	Difficulty        *string
 	SetRubric         bool
 	RubricID          *uuid.UUID
 	SetExpectedAnswer bool
