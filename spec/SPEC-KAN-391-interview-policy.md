@@ -45,21 +45,23 @@ decides not to ask one.
 | `off_focus` | Talks about something other than what was asked, after the question was clarified once (see safeguards). |
 | no label | The model failed or timed out, the answer was lost to a speech-to-text failure, or the session ended inside the question. |
 
-**Source.** The label comes from the follow-up decision call that already runs after each answer, on the
-JSON chat model path (`EinoFollowUpDecider`), as one more field next to `follow_up`, `question`, `reason`
-and `cues`. The Clef path answers yes or no only, so it cannot give four labels. No extra call per answer
-in the common case. When a question ends without a decision call (the follow-up limit was reached), one
-label-only call runs; KAN-392 checks whether that case exists in the engine today.
+**Source.** One label-only call per core question, when it ends, on the JSON chat model path of the
+follow-up route (`EinoSignaler`, task `interview_signal`). It answers `{"signal": "<label>"}` and nothing
+else. (Decided while writing KAN-392: the first plan put the label on the follow-up decision call, but with
+the default of one follow-up the limit is reached right after the follow-up answer, so no decision call runs
+then, and when the Clef decider says no, no chat call runs at all. A dedicated call costs about the same,
+is simpler, and keeps rubric names out of the prompt that words the follow-up.) It is charged to the
+Candidate's AI budget like a follow-up decision, and skipped when the budget is spent.
 
-**Input.** What the decider sees today: the core question, the exchanges, the job requirements. Plus the
+**Input.** The core question, its exchanges (core answer and follow-ups), the job requirements and the
 names of the question's rubric criteria, so "strong" means the same as in grading. The expected answer is
-not passed: the same call words the follow-up, and the expected answer must never leak into it.
+not passed. All of it goes in the user message as untrusted data, cleaned and redacted as for the decider.
 
 **Content only.** Fluency, hesitation, filler words, speaking rate, accent and STT confidence never make a
 label. They are used, as today, to wait, ask to clarify or offer a re-recording.
 
-**Timeout.** The decision call keeps its current timeout. A timeout gives no label; the session goes on with
-the planned question.
+**Timeout.** The label call uses the follow-up timeout. A timeout or an unreadable answer gives no label;
+the session goes on with the planned question.
 
 ## Rules
 
@@ -179,9 +181,12 @@ Four planned core questions, planned difficulty `medium` throughout, follow-up l
 - Business setting `adaptive_interview` (boolean, default on), the one Admin switch. Off: the plan is asked as
   sampled, nothing stops early, labels are still stored. It is stored in the database, so it takes effect
   without a deploy. (KAN-392)
-- Follow-ups can no longer be turned off: `business_settings.follow_ups_per_question` becomes 1 to 3 instead
-  of 0 to 3, and an existing 0 becomes 1 in the migration. The follow-up is a core part of the product and
-  the label depends on its decision call. (KAN-392)
+- Follow-ups can no longer be turned off: `business_settings.follow_ups_per_question` and the guideline's
+  `follow_up_max` become 1 to 3 instead of 0 to 3. The follow-up is a core part of the product. Saved rows
+  are history and are not rewritten (the check is added `NOT VALID`); a stored 0 is read as 1. (KAN-392)
+- Decided while writing KAN-392: a skipped core question is stored as `weak` with source `skip` in the same
+  transaction as the skip. A skipped follow-up ends its core question, which is then labelled by the model
+  on what was answered before it.
 
 ## Changes to the downstream tickets
 

@@ -133,7 +133,7 @@ func TestSessionRunsUnderTheGuidelineItStartedWith(t *testing.T) {
 
 	// An Admin saves a new version while the session is running.
 	admin.save(tuned(func(g *domain.BehaviorGuideline) {
-		g.Tone, g.FollowUpMax, g.AvoidTopics = domain.ToneChallenging, intp(0), []string{domain.TopicCompensation}
+		g.Tone, g.FollowUpMax, g.AvoidTopics = domain.ToneChallenging, intp(1), []string{domain.TopicCompensation}
 	}))
 
 	// The running session still decides under the first version, including after a "reconnect" (a second
@@ -150,9 +150,8 @@ func TestSessionRunsUnderTheGuidelineItStartedWith(t *testing.T) {
 		}
 	}
 
-	// A session started after the save runs under the new version: its follow-ups are off (max 0), so the
-	// decider is not called at all and nothing is charged for a decision.
-	calls := len(decider.seen())
+	// A session started after the save runs under the new version: one follow-up at most (max 1), so after
+	// it is answered the decider is not called again.
 	second, _ := practiceSession(t, ctx, s, svc, candidate, 3)
 	if tone, ok := s.recordedGuideline(second.ID); !ok || tone != domain.ToneChallenging {
 		t.Fatalf("new session recorded tone %q (recorded %v), want challenging", tone, ok)
@@ -160,11 +159,22 @@ func TestSessionRunsUnderTheGuidelineItStartedWith(t *testing.T) {
 	if _, err := svc.AppendTurn(ctx, candidate, "candidate", second.ID, 1, "first answer"); err != nil {
 		t.Fatal(err)
 	}
+	d, err := svc.FollowUp(ctx, candidate, "candidate", second.ID)
+	if err != nil || d.Question == nil {
+		t.Fatalf("FollowUp = %+v, %v", d.Question, err)
+	}
+	if last := decider.seen()[len(decider.seen())-1]; last.Guideline.Tone != domain.ToneChallenging {
+		t.Fatalf("new session decided under %+v", last.Guideline)
+	}
+	if _, err := svc.AppendFollowUp(ctx, candidate, "candidate", second.ID, *d.Question, "detail"); err != nil {
+		t.Fatal(err)
+	}
+	calls := len(decider.seen())
 	if d, err := svc.FollowUp(ctx, candidate, "candidate", second.ID); err != nil || d.Question != nil {
-		t.Fatalf("follow_up_max 0 must ask nothing, got %+v, %v", d.Question, err)
+		t.Fatalf("follow_up_max 1 must ask one, got another: %+v, %v", d.Question, err)
 	}
 	if len(decider.seen()) != calls {
-		t.Fatal("follow_up_max 0 must not even call the decider")
+		t.Fatal("past follow_up_max the decider must not be called")
 	}
 }
 
@@ -181,7 +191,7 @@ func TestFollowUpMaxLowersTheConfiguredLimitAndNeverRaisesIt(t *testing.T) {
 		{"no guideline value uses the configured limit", 2, nil, 2},
 		{"a lower max wins", 3, intp(1), 1},
 		{"a higher max never exceeds the configured limit", 1, intp(3), 1},
-		{"zero turns follow-ups off", 3, intp(0), 0},
+		{"a max equal to the limit asks them all", 2, intp(2), 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -242,7 +252,7 @@ func TestSessionWithoutARecordedGuidelineRunsUnderTheDefaults(t *testing.T) {
 	started, _ := practiceSession(t, ctx, s, svc, candidate, 3)
 	s.exec(`UPDATE public.interviews SET behavior_guideline_id = NULL WHERE id = $1`, started.ID)
 	admin.save(tuned(func(g *domain.BehaviorGuideline) {
-		g.Tone, g.FollowUpMax, g.QuestionLength = domain.ToneChallenging, intp(0), domain.LengthConcise
+		g.Tone, g.FollowUpMax, g.QuestionLength = domain.ToneChallenging, intp(1), domain.LengthConcise
 	}))
 
 	if _, err := svc.AppendTurn(ctx, candidate, "candidate", started.ID, 1, "answer"); err != nil {

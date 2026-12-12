@@ -93,5 +93,5 @@ type InterviewDetail struct {
 	// CompletedAt is null while the session runs. EndReason is how it ended (completed, left, abandoned or
 	// timed_out when the recruitment time limit ran out); null while it runs and for sessions ended before the reason was recorded.
 	CompletedAt *time.Time `json:"completed_at"`
-	EndReason   *string    `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
+	EndReason   *string    `json:"end_reason" enums:"completed,left,abandoned,timed_out,stopped_early"`
 }

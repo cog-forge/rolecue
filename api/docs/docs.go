@@ -14609,6 +14609,10 @@ const docTemplate = `{
                 "abandoned_session_minutes": {
                     "type": "integer"
                 },
+                "adaptive_interview": {
+                    "description": "AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session\nasks every core question whatever its steering signals say. The signals are stored either way.",
+                    "type": "boolean"
+                },
                 "core_questions": {
                     "type": "integer"
                 },
@@ -15950,7 +15954,8 @@ const docTemplate = `{
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ]
                 },
                 "id": {
@@ -16552,13 +16557,15 @@ const docTemplate = `{
                 "completed",
                 "left",
                 "abandoned",
-                "timed_out"
+                "timed_out",
+                "stopped_early"
             ],
             "x-enum-varnames": [
                 "EndCompleted",
                 "EndLeft",
                 "EndAbandoned",
-                "EndTimedOut"
+                "EndTimedOut",
+                "EndStoppedEarly"
             ]
         },
         "domain.ErasureRequest": {
@@ -17284,7 +17291,8 @@ const docTemplate = `{
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ],
                     "allOf": [
                         {
@@ -17464,7 +17472,8 @@ const docTemplate = `{
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ]
                 },
                 "has_recording": {
@@ -17563,7 +17572,8 @@ const docTemplate = `{
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ]
                 },
                 "id": {
@@ -18886,13 +18896,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "end_reason": {
-                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, abandoned after the\ninactivity timeout, or timed_out when the recruitment time limit ran out. Null while it runs and for interviews ended before the reason was recorded.",
+                    "description": "EndReason is how the interview ended: completed, left early by the Candidate, abandoned after the\ninactivity timeout, timed_out when the recruitment time limit ran out, or stopped_early after three weak or\noff-focus core questions in a row (KAN-392). Null while it runs and for interviews ended before the reason was recorded.",
                     "type": "string",
                     "enum": [
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ]
                 },
                 "graded_questions": {
@@ -19901,7 +19912,8 @@ const docTemplate = `{
                         "completed",
                         "left",
                         "abandoned",
-                        "timed_out"
+                        "timed_out",
+                        "stopped_early"
                     ],
                     "allOf": [
                         {
@@ -20779,6 +20791,10 @@ const docTemplate = `{
             "properties": {
                 "abandoned_session_minutes": {
                     "type": "integer"
+                },
+                "adaptive_interview": {
+                    "description": "AdaptiveInterview turns the early stop on or off (KAN-392). Optional: an older client that does not send\nit keeps the stop on, its default.",
+                    "type": "boolean"
                 },
                 "core_questions": {
                     "type": "integer"

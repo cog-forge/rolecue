@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
@@ -31,7 +32,29 @@ func (s *Service) Skip(ctx context.Context, candidateID uuid.UUID, role string, 
 	if err != nil {
 		return domain.Session{}, err
 	}
+	if session.CompletedAt == nil {
+		if session, err = s.settleSkip(ctx, candidateID, id, question, session); err != nil {
+			return domain.Session{}, err
+		}
+	}
 	return presentSession(session), nil
+}
+
+// settleSkip ends the core question a skip closed (KAN-392). A skipped core question was stored as weak with
+// the skip, so only the early stop is decided. A skipped follow-up ends the follow-ups of its core question, so
+// that question is labelled on what was answered before the stop is decided. The skip itself is stored either
+// way: an early stop returns the ended session, which the live engine then reports as completed.
+func (s *Service) settleSkip(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, session domain.Session) (domain.Session, error) {
+	var err error
+	if question.Kind == domain.TurnFollowUp {
+		err = s.settleCoreQuestion(ctx, candidateID, id)
+	} else {
+		err = s.stopEarlyIfDue(ctx, candidateID, id)
+	}
+	if !errors.Is(err, domain.ErrInterviewCompleted) {
+		return session, err
+	}
+	return s.repository.Get(ctx, candidateID, id)
 }
 
 // MarkSTTFailed records that a recording of core question questionNumber could not be turned into text.

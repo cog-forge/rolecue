@@ -70,8 +70,12 @@ func TestDefaultsCarryTheStartupConfig(t *testing.T) {
 	cfg.Jobs.AbandonedSessions.Timeout = 90 * time.Second
 	cfg.Jobs.StaleRecordings.Grace = 5 * time.Minute
 	v := Defaults(cfg)
-	if v.CoreQuestions != 4 || v.FollowUpsPerQuestion != 0 || v.QuestionBankSize != 20 {
+	// A startup follow-up limit of 0 still asks one: follow-ups cannot be off (KAN-392).
+	if v.CoreQuestions != 4 || v.FollowUpsPerQuestion != 1 || v.QuestionBankSize != 20 {
 		t.Errorf("config values not carried: %+v", v)
+	}
+	if !v.AdaptiveInterview {
+		t.Error("the early stop must be on by default")
 	}
 	if v.AbandonedSessionMinutes != 2 {
 		t.Errorf("90s must round up to 2 minutes, got %d", v.AbandonedSessionMinutes)

@@ -305,6 +305,11 @@ definitions:
     properties:
       abandoned_session_minutes:
         type: integer
+      adaptive_interview:
+        description: |-
+          AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session
+          asks every core question whatever its steering signals say. The signals are stored either way.
+        type: boolean
       core_questions:
         type: integer
       daily_ai_actions_limit:
@@ -1235,6 +1240,7 @@ definitions:
         - left
         - abandoned
         - timed_out
+        - stopped_early
         type: string
       id:
         type: string
@@ -1660,12 +1666,14 @@ definitions:
     - left
     - abandoned
     - timed_out
+    - stopped_early
     type: string
     x-enum-varnames:
     - EndCompleted
     - EndLeft
     - EndAbandoned
     - EndTimedOut
+    - EndStoppedEarly
   domain.ErasureRequest:
     properties:
       confirm:
@@ -2164,6 +2172,7 @@ definitions:
         - left
         - abandoned
         - timed_out
+        - stopped_early
       evaluation_status:
         allOf:
         - $ref: '#/definitions/domain.EvaluationStatus'
@@ -2287,6 +2296,7 @@ definitions:
         - left
         - abandoned
         - timed_out
+        - stopped_early
         type: string
       has_recording:
         type: boolean
@@ -2359,6 +2369,7 @@ definitions:
         - left
         - abandoned
         - timed_out
+        - stopped_early
         type: string
       id:
         type: string
@@ -3265,12 +3276,14 @@ definitions:
       end_reason:
         description: |-
           EndReason is how the interview ended: completed, left early by the Candidate, abandoned after the
-          inactivity timeout, or timed_out when the recruitment time limit ran out. Null while it runs and for interviews ended before the reason was recorded.
+          inactivity timeout, timed_out when the recruitment time limit ran out, or stopped_early after three weak or
+          off-focus core questions in a row (KAN-392). Null while it runs and for interviews ended before the reason was recorded.
         enum:
         - completed
         - left
         - abandoned
         - timed_out
+        - stopped_early
         type: string
       graded_questions:
         description: |-
@@ -4041,6 +4054,7 @@ definitions:
         - left
         - abandoned
         - timed_out
+        - stopped_early
       evaluation_status:
         allOf:
         - $ref: '#/definitions/domain.EvaluationStatus'
@@ -4647,6 +4661,11 @@ definitions:
     properties:
       abandoned_session_minutes:
         type: integer
+      adaptive_interview:
+        description: |-
+          AdaptiveInterview turns the early stop on or off (KAN-392). Optional: an older client that does not send
+          it keeps the stop on, its default.
+        type: boolean
       core_questions:
         type: integer
       daily_ai_actions_limit:

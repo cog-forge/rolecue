@@ -139,6 +139,7 @@ the first ending.
 | `left` | The Candidate, before every core question is answered. | `POST /interviews/{id}/complete` (REST, not a socket command). |
 | `abandoned` | The System Handler, after `JOBS_ABANDONED_SESSIONS_TIMEOUT` (15 min) without activity. | A background job. |
 | `timed_out` | The server, when a recruitment session's time limit ran out before every core question was answered (§3.2). | The next turn boundary; a background job for a dropped socket. |
+| `stopped_early` | The server, after three core questions in a row ended weak or off focus, before the last one (KAN-392, `spec/SPEC-KAN-391-interview-policy.md`). A skipped core question counts as weak; a question with no signal (the model failed) breaks the run. The Admin switch `adaptive_interview` in business settings turns it off. | The turn boundary after the third such question ends: `answer.accepted`, then `session.sync` in state `completed` and `session.completed`. |
 
 **Leave is REST, not a socket message.** The room's Leave asks for confirmation, shows "submitting…",
 calls `POST /interviews/{id}/complete` and opens the report. REST works while the socket is
@@ -440,7 +441,7 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
 ### `session.completed`
 `{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. It
 follows the last answer, or a `session.sync` in state `completed` when the session ended outside the
-socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `abandoned` or `timed_out`
+socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `abandoned`, `timed_out` or `stopped_early`
 (`null` only for sessions ended before reasons were recorded); `GET /interviews/{id}` returns the same.
 
 ### `ack`

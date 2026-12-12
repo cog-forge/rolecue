@@ -43,6 +43,8 @@ type memoryRepository struct {
 	// storing, when set, receives once an answer reaches AppendTurn, which then waits for stored.
 	storing, stored chan struct{}
 	marked          []int32
+	// signals is the steering signal stored per core question number (KAN-392).
+	signals map[int32]domain.Signal
 }
 
 func (r *memoryRepository) SkipTurn(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, _ int32) (domain.Session, error) {
@@ -60,8 +62,63 @@ func (r *memoryRepository) SkipTurn(_ context.Context, _, _ uuid.UUID, question 
 		r.turns = append(r.turns, domain.Turn{
 			Position: question.Position, QuestionNumber: question.QuestionNumber, Kind: question.Kind, Question: question.Text, Skipped: true,
 		})
+		if question.Kind == domain.TurnCore {
+			r.setSignal(question.QuestionNumber, domain.SignalWeak)
+		}
 	}
 	return r.session(), nil
+}
+
+// setSignal stores a signal; the caller holds the lock.
+func (r *memoryRepository) setSignal(number int32, signal domain.Signal) {
+	if r.signals == nil {
+		r.signals = map[int32]domain.Signal{}
+	}
+	r.signals[number] = signal
+}
+
+func (r *memoryRepository) SignalContext(context.Context, uuid.UUID, uuid.UUID) (*domain.SignalContext, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.completed {
+		return nil, domain.ErrInterviewCompleted
+	}
+	number := domain.AnsweredCore(r.turns)
+	if number == 0 {
+		return nil, nil
+	}
+	in := &domain.SignalContext{Type: r.sessionType(), QuestionNumber: number, CoreQuestion: r.questions[number-1]}
+	for _, turn := range r.turns {
+		if turn.QuestionNumber != number {
+			continue
+		}
+		if turn.Kind == domain.TurnFollowUp {
+			in.FollowUps++
+		} else if turn.Skipped {
+			return nil, nil
+		}
+		in.Exchanges = append(in.Exchanges, domain.Exchange{Question: turn.Question, Answer: turn.Answer})
+	}
+	return in, nil
+}
+
+func (r *memoryRepository) SaveSignal(_ context.Context, _, _ uuid.UUID, number int32, signal domain.Signal, _ domain.SignalSource) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if signal != domain.SignalNone {
+		r.setSignal(number, signal)
+	}
+	return nil
+}
+
+func (r *memoryRepository) Signals(context.Context, uuid.UUID) ([]domain.Signal, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]domain.Signal, len(r.questions))
+	for i := range out {
+		out[i] = r.signals[int32(i+1)]
+	}
+	return out, nil
 }
 
 func (r *memoryRepository) MarkSTTFailed(_ context.Context, _, _ uuid.UUID, questionNumber int32) error {

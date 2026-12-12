@@ -22,8 +22,9 @@ type Report struct {
 	// CompletedAt is when the interview ended. Null while it runs.
 	CompletedAt *time.Time `json:"completed_at"`
 	// EndReason is how the interview ended: completed, left early by the Candidate, abandoned after the
-	// inactivity timeout, or timed_out when the recruitment time limit ran out. Null while it runs and for interviews ended before the reason was recorded.
-	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
+	// inactivity timeout, timed_out when the recruitment time limit ran out, or stopped_early after three weak or
+	// off-focus core questions in a row (KAN-392). Null while it runs and for interviews ended before the reason was recorded.
+	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out,stopped_early"`
 	// QuestionCount is the number of core questions the session was assigned. Questions lists only the
 	// answered turns; GradedQuestions lists every assigned core question.
 	QuestionCount int32   `json:"question_count"`

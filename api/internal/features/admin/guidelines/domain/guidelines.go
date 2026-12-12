@@ -43,8 +43,9 @@ type Settings struct {
 
 // AllowedValues returns the vocabulary of every field.
 func AllowedValues() Allowed {
-	maxes := make([]int32, 0, interviewdomain.MaxGuidelineFollowUps+1)
-	for n := int32(0); n <= interviewdomain.MaxGuidelineFollowUps; n++ {
+	// Follow-ups can no longer be turned off (KAN-392), so the choices start at one.
+	maxes := make([]int32, 0, interviewdomain.MaxGuidelineFollowUps)
+	for n := int32(1); n <= interviewdomain.MaxGuidelineFollowUps; n++ {
 		maxes = append(maxes, n)
 	}
 	return Allowed{

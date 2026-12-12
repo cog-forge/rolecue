@@ -120,9 +120,11 @@ func TestSaveRoundTripsEveryValueAndRecordsTheAuthor(t *testing.T) {
 	v := bizsettings.Values{
 		PracticePriceCoins: 6, InventorySlotPriceCoins: 2, InterviewSlotPriceCoins: 3,
 		MarketplaceMinPriceCoins: 10, MarketplaceMaxPriceCoins: 900,
-		CoreQuestions: 4, FollowUpsPerQuestion: 0, QuestionBankSize: 30, MinQuestionsPerTopic: 6,
+		CoreQuestions: 4, FollowUpsPerQuestion: 1, QuestionBankSize: 30, MinQuestionsPerTopic: 6,
 		AbandonedSessionMinutes: 20, StaleRecordingGraceMinutes: 7,
 		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
+		// The early stop switch round-trips off (KAN-392); it defaults to on.
+		AdaptiveInterview: false,
 	}
 	saved, err := e.svc.Save(e.ctx, e.admin, "admin", base, v)
 	if err != nil {

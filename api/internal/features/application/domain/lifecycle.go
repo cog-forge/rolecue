@@ -49,7 +49,7 @@ type InterviewSummary struct {
 	// EndReason is how the interview ended: completed, left early by the Candidate, abandoned, or timed_out
 	// when the posting's interview time limit ran out (the answers given are evaluated). Null
 	// while it runs and for interviews ended before the reason was recorded.
-	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
+	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out,stopped_early"`
 }
 
 // CandidateInterview is the Candidate's view of the interview of one of their Applications:
@@ -59,7 +59,7 @@ type CandidateInterview struct {
 	CompletedAt *time.Time `json:"completed_at"`
 	Status      string     `json:"status" enums:"in_progress,pending,completed,failed"`
 	// EndReason is how the interview ended (completed, left, abandoned or timed_out); null while it runs.
-	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out"`
+	EndReason *string `json:"end_reason" enums:"completed,left,abandoned,timed_out,stopped_early"`
 }
 
 // FinalReview says when the Recruiter may decide and whether they can decide now. OpensAt is the

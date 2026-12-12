@@ -83,8 +83,9 @@ func (g BehaviorGuideline) Validate() error {
 	if !slices.Contains(GuidelineFocuses, g.FollowUpFocus) {
 		return invalid("follow_up_focus", "must be one of standard, vague_only, thorough")
 	}
-	if g.FollowUpMax != nil && (*g.FollowUpMax < 0 || *g.FollowUpMax > MaxGuidelineFollowUps) {
-		return invalid("follow_up_max", fmt.Sprintf("must be null or between 0 and %d", MaxGuidelineFollowUps))
+	// Follow-ups can no longer be turned off (KAN-392): a new guideline asks at least one.
+	if g.FollowUpMax != nil && (*g.FollowUpMax < 1 || *g.FollowUpMax > MaxGuidelineFollowUps) {
+		return invalid("follow_up_max", fmt.Sprintf("must be null or between 1 and %d", MaxGuidelineFollowUps))
 	}
 	if len(g.AvoidTopics) > MaxAvoidTopics {
 		return invalid("avoid_topics", fmt.Sprintf("must have at most %d topics", MaxAvoidTopics))
@@ -147,10 +148,11 @@ func (g BehaviorGuideline) Sanitized() (BehaviorGuideline, bool) {
 }
 
 // EffectiveFollowUpLimit is the most follow-ups one core question gets: the configured limit, lowered (never
-// raised) by follow_up_max. Zero means no follow-ups.
+// raised) by follow_up_max, but never below one (KAN-392): an older guideline that saved 0 asks one. Zero means
+// no follow-ups, which only a configured limit of zero (no follow-up model) gives.
 func (g BehaviorGuideline) EffectiveFollowUpLimit(configured int32) int32 {
 	if g.FollowUpMax != nil && *g.FollowUpMax < configured {
-		return max(*g.FollowUpMax, 0)
+		return max(*g.FollowUpMax, 1)
 	}
 	return configured
 }

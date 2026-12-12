@@ -37,7 +37,7 @@ func TestGuidelineValidation(t *testing.T) {
 			g.Tone, g.QuestionLength, g.FollowUpFocus, g.FollowUpMax = ToneChallenging, LengthConcise, FocusThorough, intPtr(3)
 			g.AvoidTopics = append([]string{}, GuidelineTopics...)
 		}, ""},
-		{"zero follow-ups", func(g *BehaviorGuideline) { g.FollowUpMax = intPtr(0) }, ""},
+		{"zero follow-ups", func(g *BehaviorGuideline) { g.FollowUpMax = intPtr(0) }, "follow_up_max"},
 		{"unknown tone", func(g *BehaviorGuideline) { g.Tone = "sarcastic" }, "tone"},
 		{"empty tone", func(g *BehaviorGuideline) { g.Tone = "" }, "tone"},
 		{"tone is case sensitive", func(g *BehaviorGuideline) { g.Tone = "Formal" }, "tone"},
@@ -120,7 +120,8 @@ func TestEffectiveFollowUpLimitNeverExceedsTheConfiguredLimit(t *testing.T) {
 	}{
 		{nil, 1, 1},
 		{nil, 0, 0},
-		{intPtr(0), 3, 0},
+		// An older guideline that saved 0 still asks one follow-up (KAN-392).
+		{intPtr(0), 3, 1},
 		{intPtr(2), 3, 2},
 		{intPtr(3), 1, 1},
 		{intPtr(1), 0, 0},
