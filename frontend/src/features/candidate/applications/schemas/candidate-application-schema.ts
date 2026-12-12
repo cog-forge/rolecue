@@ -47,7 +47,7 @@ export const candidateApplicationSchema = z.object({
       status: z.enum(["in_progress", "pending", "completed", "failed"]),
       // How it ended; null while it runs. An unknown future reason reads as null.
       end_reason: z
-        .enum(["completed", "left", "abandoned", "timed_out"])
+        .enum(["completed", "left", "abandoned", "timed_out", "stopped_early"])
         .nullish()
         .catch(null)
         .transform((value) => value ?? null),

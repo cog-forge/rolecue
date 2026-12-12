@@ -41,7 +41,7 @@ export const applicationInterviewSchema = z.object({
   // the posting's interview time limit ran out. Null while
   // it runs and for interviews ended before it was recorded.
   end_reason: z
-    .enum(["completed", "left", "abandoned", "timed_out"])
+    .enum(["completed", "left", "abandoned", "timed_out", "stopped_early"])
     .nullish()
     .transform((value) => value ?? null),
 });

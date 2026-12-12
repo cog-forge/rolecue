@@ -23,7 +23,8 @@ export type AvoidTopic = (typeof avoidTopics)[number];
 export const guidelineValuesSchema = z.object({
   tone: z.enum(tones),
   question_length: z.enum(questionLengths),
-  // null = use the configured limit; a number can only lower it.
+  // null = use the configured limit; a number can only lower it. A version saved before KAN-392 may hold 0,
+  // which the server reads as 1 (follow-ups can no longer be turned off).
   follow_up_max: z.number().int().min(0).max(MAX_FOLLOW_UPS).nullable(),
   follow_up_focus: z.enum(followUpFocuses),
   avoid_topics: z.array(z.enum(avoidTopics)).max(avoidTopics.length),
@@ -47,7 +48,7 @@ export const guidelinesEnvelopeSchema = z.object({
 });
 
 // What the form edits. The follow-up maximum is a radio choice, so it is a string here.
-export const followUpMaxChoices = ["default", "0", "1", "2", "3"] as const;
+export const followUpMaxChoices = ["default", "1", "2", "3"] as const;
 export type FollowUpMaxChoice = (typeof followUpMaxChoices)[number];
 
 export const guidelineFormSchema = z.object({
@@ -66,7 +67,7 @@ export function toFormValues(values: GuidelineValues): GuidelineFormValues {
     follow_up_max:
       values.follow_up_max === null
         ? "default"
-        : (String(values.follow_up_max) as FollowUpMaxChoice),
+        : (String(Math.max(values.follow_up_max, 1)) as FollowUpMaxChoice),
     follow_up_focus: values.follow_up_focus,
     // The catalog order, so two equal selections compare equal.
     avoid_topics: avoidTopics.filter((topic) =>

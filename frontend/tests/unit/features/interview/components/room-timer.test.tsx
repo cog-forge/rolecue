@@ -119,6 +119,16 @@ describe("RoomStatus time up", () => {
       />,
     );
 
+  it("says the interviewer ended early (KAN-392)", () => {
+    status({ endReason: "stopped_early", evaluationStatus: "pending" });
+    expect(screen.getByRole("heading")).toHaveTextContent(
+      "The interview ended early",
+    );
+    expect(
+      screen.getByRole("link", { name: "View report" }),
+    ).toBeInTheDocument();
+  });
+
   it("says the time is up and the answers were saved", () => {
     status({ endReason: "timed_out", evaluationStatus: "pending" });
     expect(screen.getByRole("heading")).toHaveTextContent(

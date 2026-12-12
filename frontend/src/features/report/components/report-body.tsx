@@ -244,19 +244,25 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
   );
 }
 
-// An interview the Candidate left, that ended without activity or that ran out of time says so, with how
-// many core questions were answered. Unanswered questions have no entry in the list and are not scored.
+// An interview the Candidate left, that ended without activity, that ran out of time or that the
+// interviewer stopped early (KAN-392) says so, with how many core questions were answered. Unanswered questions have no entry in the list and are not scored.
 const endKey = {
   left: "left",
   abandoned: "abandoned",
   timed_out: "timedOut",
+  stopped_early: "stoppedEarly",
 } as const;
 
 function EndNotice({ report }: { report: Report }) {
   const t = useTranslations("candidate.report.end");
   const fmt = useFormatters();
   const reason = report.end_reason;
-  if (reason !== "left" && reason !== "abandoned" && reason !== "timed_out")
+  if (
+    reason !== "left" &&
+    reason !== "abandoned" &&
+    reason !== "timed_out" &&
+    reason !== "stopped_early"
+  )
     return null;
   const total = report.question_count;
   const answered = report.questions

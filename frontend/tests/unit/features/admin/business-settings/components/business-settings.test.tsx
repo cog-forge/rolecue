@@ -41,6 +41,7 @@ const defaults = {
   reusable_question_bank_limit: 100,
   max_active_job_postings: 20,
   daily_ai_actions_limit: 100,
+  adaptive_interview: true,
 };
 const bounds = {
   practice_price_coins: { min: 0, max: 1000 },

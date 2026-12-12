@@ -23,10 +23,10 @@ describe("guideline form mapping", () => {
     expect(toRequestValues(toFormValues(defaults))).toEqual(defaults);
   });
 
-  it("keeps a zero maximum distinct from the default", () => {
-    const values = { ...defaults, follow_up_max: 0 };
-    expect(toFormValues(values).follow_up_max).toBe("0");
-    expect(toRequestValues(toFormValues(values)).follow_up_max).toBe(0);
+  it("keeps a maximum of one distinct from the default", () => {
+    const values = { ...defaults, follow_up_max: 1 };
+    expect(toFormValues(values).follow_up_max).toBe("1");
+    expect(toRequestValues(toFormValues(values)).follow_up_max).toBe(1);
   });
 
   it("sends the topics in catalog order whatever order they were picked in", () => {
@@ -61,7 +61,16 @@ describe("effective follow-ups", () => {
     expect(effectiveFollowUps("default", 2)).toBe(2);
     expect(effectiveFollowUps("1", 3)).toBe(1);
     expect(effectiveFollowUps("3", 1)).toBe(1);
-    expect(effectiveFollowUps("0", 3)).toBe(0);
+    // KAN-392: follow-ups cannot be off; a version saved with 0 shows as 1.
+    expect(
+      guidelineFormSchema.safeParse({
+        ...toFormValues(defaults),
+        follow_up_max: "0",
+      }).success,
+    ).toBe(false);
+    expect(toFormValues({ ...defaults, follow_up_max: 0 }).follow_up_max).toBe(
+      "1",
+    );
   });
 });
 

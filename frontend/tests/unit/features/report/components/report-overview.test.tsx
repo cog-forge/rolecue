@@ -264,6 +264,19 @@ describe("ReportOverview", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains an interview the interviewer stopped early (KAN-392)", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(report({ end_reason: "stopped_early", question_count: 4 })),
+    );
+    renderReport();
+    const notice = await screen.findByTestId("report-end-notice");
+    expect(
+      within(notice).getByRole("heading", {
+        name: "This interview ended early",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("explains an abandoned interview and shows nothing for a normal completion", async () => {
     mocks.get.mockResolvedValue(
       envelope(report({ end_reason: "abandoned", question_count: 2 })),

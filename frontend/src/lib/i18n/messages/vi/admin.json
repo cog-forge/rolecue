@@ -277,6 +277,7 @@
         "left": "Ứng viên rời phòng sớm",
         "abandoned": "Bị bỏ dở, kết thúc do không có hoạt động",
         "timed_out": "Hết giờ: đã hết thời gian giới hạn của buổi phỏng vấn",
+        "stopped_early": "Dừng sớm: ba câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề",
         "unknown": "Đã kết thúc (không ghi nhận lý do)"
       }
     },
@@ -983,7 +984,6 @@
         "label": "Số câu đào sâu cho mỗi câu hỏi",
         "options": {
           "default": "Mặc định",
-          "0": "0 (không có)",
           "1": "1",
           "2": "2",
           "3": "3"
@@ -1222,7 +1222,13 @@
       },
       "follow_ups_per_question": {
         "label": "Số câu hỏi đào sâu mỗi câu",
-        "help": "Số câu hỏi đào sâu tối đa sau một câu hỏi chính. Đặt 0 để tắt. Hướng dẫn phỏng vấn chỉ có thể giảm thêm."
+        "help": "Số câu hỏi đào sâu tối đa sau một câu hỏi chính, từ 1 đến 3. Không thể tắt câu hỏi đào sâu. Hướng dẫn phỏng vấn chỉ có thể giảm thêm."
+      },
+      "adaptive_interview": {
+        "label": "Dừng sớm khi trả lời yếu",
+        "help": "Kết thúc buổi phỏng vấn trước câu hỏi chính cuối cùng khi ba câu trả lời chính liên tiếp yếu hoặc lạc đề. Câu bị bỏ qua được tính là yếu. Tắt: hỏi đủ mọi câu hỏi chính; tín hiệu của từng câu trả lời vẫn được ghi lại.",
+        "on": "Bật",
+        "off": "Tắt"
       },
       "question_bank_size": {
         "label": "Số câu mỗi bộ câu hỏi",

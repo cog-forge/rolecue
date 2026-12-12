@@ -168,7 +168,8 @@
     "endReason": {
       "left": "Bạn đã rời sớm",
       "abandoned": "Kết thúc do không hoạt động",
-      "timed_out": "Hết giờ"
+      "timed_out": "Hết giờ",
+      "stopped_early": "Kết thúc sớm"
     }
   },
   "interviewHub": {
@@ -422,6 +423,8 @@
       "abandonedText": "Quá lâu không có câu hỏi hay câu trả lời nào nên buổi phỏng vấn đã được kết thúc. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
       "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn và câu trả lời của bạn đã được lưu. Chỉ những câu bạn đã trả lời được chấm điểm.",
+      "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm như bình thường.",
       "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
     },
     "exportPdf": "Xuất PDF",
@@ -529,7 +532,9 @@
       "completedText": "Đang mở báo cáo của bạn…",
       "viewReport": "Xem báo cáo",
       "timedOutTitle": "Đã hết giờ, câu trả lời của bạn đã được lưu",
-      "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn. Chỉ những câu bạn đã trả lời được chấm điểm."
+      "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn. Chỉ những câu bạn đã trả lời được chấm điểm.",
+      "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên người phỏng vấn dừng tại đây. Câu trả lời của bạn đã được lưu và sẽ được chấm."
     },
     "end": {
       "supersededTitle": "Buổi phỏng vấn đang tiếp tục ở cửa sổ khác",
@@ -1361,7 +1366,8 @@
         "completed": "Đã trả lời mọi câu hỏi",
         "left": "Bạn đã rời sớm",
         "abandoned": "Kết thúc do không có hoạt động",
-        "timed_out": "Kết thúc do hết giờ"
+        "timed_out": "Kết thúc do hết giờ",
+        "stopped_early": "Người phỏng vấn kết thúc sớm"
       }
     },
     "hiringSteps": {

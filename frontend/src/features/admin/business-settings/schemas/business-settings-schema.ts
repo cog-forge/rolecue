@@ -111,6 +111,8 @@ export const settingValuesSchema = z.object({
   reusable_question_bank_limit: wholeNumber,
   max_active_job_postings: wholeNumber,
   daily_ai_actions_limit: wholeNumber,
+  // KAN-392: the early stop switch. The one setting that is not a number; an older API without it means on.
+  adaptive_interview: z.boolean().default(true),
 });
 export type SettingValues = z.infer<typeof settingValuesSchema>;
 
@@ -180,11 +182,17 @@ export function validateForm(
   return errors;
 }
 
-// The request values of a form that passed validateForm.
-export function toValues(form: SettingsForm): SettingValues {
-  return Object.fromEntries(
-    settingKeys.map((key) => [key, Number(form[key].trim())]),
-  ) as SettingValues;
+// The request values of a form that passed validateForm, with the early stop switch.
+export function toValues(
+  form: SettingsForm,
+  adaptiveInterview: boolean,
+): SettingValues {
+  return {
+    ...(Object.fromEntries(
+      settingKeys.map((key) => [key, Number(form[key].trim())]),
+    ) as Omit<SettingValues, "adaptive_interview">),
+    adaptive_interview: adaptiveInterview,
+  };
 }
 
 // The settings whose text differs from the loaded values, in display order.

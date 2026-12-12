@@ -81,6 +81,21 @@ export function RoomStatus({
         {completion}
       </>
     );
+  // KAN-392: three weak or off-focus core answers in a row ended the interview before the last question.
+  if (view.phase === "COMPLETED" && view.endReason === "stopped_early")
+    return (
+      <>
+        <Banner role="status" title={t("status.stoppedEarlyTitle")}>
+          <p>{t("status.stoppedEarlyText")}</p>
+          {!completion && (
+            <Button asChild variant="secondary">
+              <Link href={reportHref}>{t("status.viewReport")}</Link>
+            </Button>
+          )}
+        </Banner>
+        {completion}
+      </>
+    );
   // What happened to the last answer, when a reconnect found the question answered.
   const stored =
     view.recovery === "accepted" || view.recovery === "latestLost"

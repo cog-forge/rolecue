@@ -168,7 +168,8 @@
     "endReason": {
       "left": "You left early",
       "abandoned": "Ended after inactivity",
-      "timed_out": "Time ran out"
+      "timed_out": "Time ran out",
+      "stopped_early": "Ended early"
     }
   },
   "interviewHub": {
@@ -422,6 +423,8 @@
       "abandonedText": "Nothing was asked or answered for too long, so the interview was ended. Only the questions you answered are evaluated.",
       "timedOutTitle": "This interview ended because time ran out",
       "timedOutText": "The interview time limit was reached and your answers were saved. Only the questions you answered are evaluated.",
+      "stoppedEarlyTitle": "This interview ended early",
+      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated as usual.",
       "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
     },
     "exportPdf": "Export PDF",
@@ -529,7 +532,9 @@
       "completedText": "Opening your report…",
       "viewReport": "View report",
       "timedOutTitle": "Time is up, your answers were saved",
-      "timedOutText": "The interview time limit was reached. Only the questions you answered are evaluated."
+      "timedOutText": "The interview time limit was reached. Only the questions you answered are evaluated.",
+      "stoppedEarlyTitle": "The interview ended early",
+      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interviewer ended here. Your answers were saved and are evaluated."
     },
     "end": {
       "supersededTitle": "This interview continues in another window",
@@ -1361,7 +1366,8 @@
         "completed": "Every question answered",
         "left": "You left early",
         "abandoned": "Ended after a period without activity",
-        "timed_out": "Ended when the time ran out"
+        "timed_out": "Ended when the time ran out",
+        "stopped_early": "Ended early by the interviewer"
       }
     },
     "hiringSteps": {

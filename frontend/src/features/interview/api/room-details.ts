@@ -23,7 +23,7 @@ export const roomDetailsSchema = z.object({
     .transform((value) => value ?? null),
   // How it ended: the room reads it when the socket did not say (the session ended while it was away).
   end_reason: z
-    .enum(["completed", "left", "abandoned", "timed_out"])
+    .enum(["completed", "left", "abandoned", "timed_out", "stopped_early"])
     .nullish()
     .catch(null)
     .transform((value) => value ?? null),
