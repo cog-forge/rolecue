@@ -7887,6 +7887,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/job-postings/{id}/applications/{applicationId}/reverse-questions": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings (APPLICATION_NOT_FOUND otherwise). Each reverse question with the reply the interviewer gave, whether it came from the posting's documents (grounded, with the document titles) or was the fixed line, and why. Not scored: grading never reads these. Empty when the interview had no reverse-question phase. The Candidate's own routes never return them.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "knowledge"
+                ],
+                "summary": "Read the questions a Candidate asked at the end of the interview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/handler.CandidateQuestionDoc"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/job-postings/{id}/applications/{applicationId}/transcript": {
             "get": {
                 "security": [
@@ -21012,12 +21082,14 @@ const docTemplate = `{
             "enum": [
                 "core",
                 "follow_up",
-                "greeting"
+                "greeting",
+                "reverse"
             ],
             "x-enum-varnames": [
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting"
+                "TurnGreeting",
+                "TurnReverse"
             ]
         },
         "domain.Type": {
@@ -21549,6 +21621,42 @@ const docTemplate = `{
                 },
                 "version": {
                     "type": "integer"
+                }
+            }
+        },
+        "handler.CandidateQuestionDoc": {
+            "type": "object",
+            "properties": {
+                "documents": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "fixed_reason": {
+                    "type": "string",
+                    "enum": [
+                        "redirect",
+                        "low_relevance",
+                        "not_answerable",
+                        "invalid_output",
+                        "provider_error",
+                        "budget"
+                    ]
+                },
+                "question": {
+                    "type": "string"
+                },
+                "reply": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "grounded",
+                        "general",
+                        "fixed"
+                    ]
                 }
             }
         },

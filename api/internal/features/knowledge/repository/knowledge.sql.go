@@ -32,6 +32,54 @@ func (q *Queries) ActivateDocument(ctx context.Context, arg ActivateDocumentPara
 	return replaces_id, err
 }
 
+const applicationOwned = `-- name: ApplicationOwned :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = $1 AND jp.id = $2 AND jp.recruiter_id = $3
+)
+`
+
+type ApplicationOwnedParams struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
+func (q *Queries) ApplicationOwned(ctx context.Context, arg ApplicationOwnedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, applicationOwned, arg.ApplicationID, arg.PostingID, arg.RecruiterID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const citedDocumentTitles = `-- name: CitedDocumentTitles :many
+SELECT DISTINCT d.title
+FROM public.recruiter_document_passages p
+JOIN public.recruiter_documents d ON d.id = p.document_id
+WHERE p.id = ANY($1::uuid[])
+ORDER BY d.title
+`
+
+func (q *Queries) CitedDocumentTitles(ctx context.Context, passageIds []uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, citedDocumentTitles, passageIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var title string
+		if err := rows.Scan(&title); err != nil {
+			return nil, err
+		}
+		items = append(items, title)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimDocuments = `-- name: ClaimDocuments :many
 UPDATE public.recruiter_documents d
 SET processing_started_at = $1::timestamptz
@@ -355,6 +403,50 @@ type InsertPostingLinkParams struct {
 func (q *Queries) InsertPostingLink(ctx context.Context, arg InsertPostingLinkParams) error {
 	_, err := q.db.Exec(ctx, insertPostingLink, arg.PostingID, arg.DocumentID)
 	return err
+}
+
+const listCandidateQuestions = `-- name: ListCandidateQuestions :many
+SELECT e.seq, e.question, e.reply, e.reply_source, e.fixed_reason, e.citations
+FROM public.interviews i
+JOIN public.interview_reverse_exchanges e ON e.interview_id = i.id
+WHERE i.application_id = $1
+ORDER BY e.seq
+`
+
+type ListCandidateQuestionsRow struct {
+	Seq         int32
+	Question    string
+	Reply       *string
+	ReplySource *string
+	FixedReason *string
+	Citations   []byte
+}
+
+func (q *Queries) ListCandidateQuestions(ctx context.Context, applicationID *uuid.UUID) ([]ListCandidateQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listCandidateQuestions, applicationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCandidateQuestionsRow
+	for rows.Next() {
+		var i ListCandidateQuestionsRow
+		if err := rows.Scan(
+			&i.Seq,
+			&i.Question,
+			&i.Reply,
+			&i.ReplySource,
+			&i.FixedReason,
+			&i.Citations,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listDocuments = `-- name: ListDocuments :many

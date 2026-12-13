@@ -27,6 +27,7 @@ type KnowledgeService interface {
 	SetPostingDocuments(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, ids []uuid.UUID) ([]domain.Document, error)
 	PostingDocuments(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) ([]domain.Document, error)
 	Preview(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, question string) (knowledgeservice.Preview, error)
+	CandidateQuestions(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) ([]domain.CandidateQuestion, error)
 }
 
 type KnowledgeHandler struct{ service KnowledgeService }
@@ -426,4 +427,38 @@ func (h *KnowledgeHandler) Preview(c *gin.Context) {
 		out.Citations = append(out.Citations, ReversePreviewCitation{DocumentTitle: p.DocumentTitle, SectionTitle: p.SectionTitle, Content: p.Content})
 	}
 	response.OK(c, out)
+}
+
+// CandidateQuestionDoc documents one reverse question on the Recruiter's result (domain.CandidateQuestion).
+type CandidateQuestionDoc struct {
+	Question    string   `json:"question"`
+	Reply       string   `json:"reply"`
+	Source      string   `json:"source" enums:"grounded,general,fixed"`
+	FixedReason string   `json:"fixed_reason,omitempty" enums:"redirect,low_relevance,not_answerable,invalid_output,provider_error,budget"`
+	Documents   []string `json:"documents"`
+}
+
+// CandidateQuestions godoc
+// @Summary Read the questions a Candidate asked at the end of the interview
+// @Description Recruiter only, own postings (APPLICATION_NOT_FOUND otherwise). Each reverse question with the reply the interviewer gave, whether it came from the posting's documents (grounded, with the document titles) or was the fixed line, and why. Not scored: grading never reads these. Empty when the interview had no reverse-question phase. The Candidate's own routes never return them.
+// @Tags knowledge
+// @Produce json
+// @Security SessionCookie
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Param applicationId path string true "Application ID" format(uuid)
+// @Success 200 {object} response.Envelope{data=[]CandidateQuestionDoc}
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Router /job-postings/{id}/applications/{applicationId}/reverse-questions [get]
+func (h *KnowledgeHandler) CandidateQuestions(c *gin.Context) {
+	userID, role, postingID, applicationID, ok := applicationTarget(c)
+	if !ok {
+		return
+	}
+	questions, err := h.service.CandidateQuestions(c.Request.Context(), userID, role, postingID, applicationID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, questions)
 }

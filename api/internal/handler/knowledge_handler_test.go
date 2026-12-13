@@ -62,6 +62,10 @@ func (s *knowledgeSpy) Preview(_ context.Context, _ uuid.UUID, _ string, _ uuid.
 	return s.preview, s.err
 }
 
+func (s *knowledgeSpy) CandidateQuestions(context.Context, uuid.UUID, string, uuid.UUID, uuid.UUID) ([]domain.CandidateQuestion, error) {
+	return []domain.CandidateQuestion{{Question: "Can I work remotely?", Reply: "Yes.", Source: "grounded", Documents: []string{"Handbook"}}}, s.err
+}
+
 func knowledgeRouter(user authdomain.User, svc KnowledgeService) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -72,6 +76,7 @@ func knowledgeRouter(user authdomain.User, svc KnowledgeService) *gin.Engine {
 	r.POST("/knowledge-documents/:documentId/approve", auth, h.Approve)
 	r.PUT("/job-postings/:id/knowledge-documents", auth, h.SetPostingDocuments)
 	r.POST("/job-postings/:id/reverse-preview", auth, h.Preview)
+	r.GET("/job-postings/:id/applications/:applicationId/reverse-questions", auth, h.CandidateQuestions)
 	return r
 }
 
@@ -208,5 +213,18 @@ func TestKnowledgePreview_ReturnsTheAnswerAndCitations(t *testing.T) {
 	}
 	if strings.Contains(w.Body.String(), "passage_id") {
 		t.Fatal("internal ids leaked")
+	}
+}
+
+func TestKnowledgeCandidateQuestions(t *testing.T) {
+	spy := &knowledgeSpy{}
+	path := "/job-postings/" + uuid.NewString() + "/applications/" + uuid.NewString() + "/reverse-questions"
+	w := send(knowledgeRouter(recruiterUser, spy), http.MethodGet, path, nil, "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"documents":["Handbook"]`) {
+		t.Fatalf("code %d, body %s", w.Code, w.Body.String())
+	}
+	spy.err = domain.ErrForbidden
+	if w := send(knowledgeRouter(recruiterUser, spy), http.MethodGet, path, nil, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("forbidden: %d", w.Code)
 	}
 }

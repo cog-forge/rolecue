@@ -51,3 +51,13 @@ func Fixed(practice bool, reason string) Answer {
 	}
 	return Answer{Text: text, Source: SourceFixed, FixedReason: reason}
 }
+
+// CandidateQuestion is one reverse question as the Recruiter reads it on the result: never scored. Documents names
+// the documents a grounded reply cited (empty for the fixed line, or when they were deleted since).
+type CandidateQuestion struct {
+	Question    string   `json:"question"`
+	Reply       string   `json:"reply"`
+	Source      string   `json:"source"`
+	FixedReason string   `json:"fixed_reason,omitempty"`
+	Documents   []string `json:"documents"`
+}

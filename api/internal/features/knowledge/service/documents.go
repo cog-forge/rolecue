@@ -56,6 +56,8 @@ type Repository interface {
 	// SearchVector and SearchText rank the passages of a posting's active documents of its owner.
 	SearchVector(ctx context.Context, postingID uuid.UUID, query []float32, depth int) ([]domain.Hit, error)
 	SearchText(ctx context.Context, postingID uuid.UUID, question string, depth int) ([]domain.Hit, error)
+	// CandidateQuestions reads the reverse questions of the Application's interview, for the posting's owner.
+	CandidateQuestions(ctx context.Context, recruiterID, postingID, applicationID uuid.UUID) ([]domain.CandidateQuestion, error)
 }
 
 // Service is the Recruiter knowledge base.
@@ -202,4 +204,12 @@ func (s *Service) removeObject(ctx context.Context, key string) {
 	if err := s.store.Delete(context.WithoutCancel(ctx), key); err != nil {
 		logger.FromContext(ctx).Warn("knowledge document object was not deleted", logger.Op("knowledge.delete_object"))
 	}
+}
+
+// CandidateQuestions is the Recruiter's "Candidate questions (not scored)" on an Application's result.
+func (s *Service) CandidateQuestions(ctx context.Context, recruiterID uuid.UUID, role string, postingID, applicationID uuid.UUID) ([]domain.CandidateQuestion, error) {
+	if role != recruiterRole {
+		return nil, domain.ErrForbidden
+	}
+	return s.repo.CandidateQuestions(ctx, recruiterID, postingID, applicationID)
 }

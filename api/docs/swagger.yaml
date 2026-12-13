@@ -4427,11 +4427,13 @@ definitions:
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -4796,6 +4798,32 @@ definitions:
         $ref: '#/definitions/bizsettings.Values'
       version:
         type: integer
+    type: object
+  handler.CandidateQuestionDoc:
+    properties:
+      documents:
+        items:
+          type: string
+        type: array
+      fixed_reason:
+        enum:
+        - redirect
+        - low_relevance
+        - not_answerable
+        - invalid_output
+        - provider_error
+        - budget
+        type: string
+      question:
+        type: string
+      reply:
+        type: string
+      source:
+        enum:
+        - grounded
+        - general
+        - fixed
+        type: string
     type: object
   handler.CatalogItemView:
     properties:
@@ -10923,6 +10951,54 @@ paths:
       summary: Reject an Application's CV
       tags:
       - applications
+  /job-postings/{id}/applications/{applicationId}/reverse-questions:
+    get:
+      description: 'Recruiter only, own postings (APPLICATION_NOT_FOUND otherwise).
+        Each reverse question with the reply the interviewer gave, whether it came
+        from the posting''s documents (grounded, with the document titles) or was
+        the fixed line, and why. Not scored: grading never reads these. Empty when
+        the interview had no reverse-question phase. The Candidate''s own routes never
+        return them.'
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.CandidateQuestionDoc'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read the questions a Candidate asked at the end of the interview
+      tags:
+      - knowledge
   /job-postings/{id}/applications/{applicationId}/transcript:
     get:
       description: Recruiter only, owner of the posting. Returns the questions and

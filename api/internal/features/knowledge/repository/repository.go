@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -344,4 +345,48 @@ func uniqueIDs(ids []uuid.UUID) []uuid.UUID {
 		}
 	}
 	return out
+}
+
+var errApplicationNotFound = apperror.New(apperror.CodeApplicationNotFound, "application not found")
+
+func (r *Repository) CandidateQuestions(ctx context.Context, recruiterID, postingID, applicationID uuid.UUID) ([]domain.CandidateQuestion, error) {
+	owned, err := r.queries.ApplicationOwned(ctx, ApplicationOwnedParams{ApplicationID: applicationID, PostingID: postingID, RecruiterID: recruiterID})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	if !owned {
+		return nil, errApplicationNotFound
+	}
+	rows, err := r.queries.ListCandidateQuestions(ctx, &applicationID)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	out := make([]domain.CandidateQuestion, 0, len(rows))
+	for _, row := range rows {
+		q := domain.CandidateQuestion{Question: row.Question, Documents: []string{}}
+		if row.Reply != nil {
+			q.Reply = *row.Reply
+		}
+		if row.ReplySource != nil {
+			q.Source = *row.ReplySource
+		}
+		if row.FixedReason != nil {
+			q.FixedReason = *row.FixedReason
+		}
+		var cited []uuid.UUID
+		if len(row.Citations) > 0 {
+			if err := json.Unmarshal(row.Citations, &cited); err != nil {
+				return nil, persistenceError(err)
+			}
+		}
+		if len(cited) > 0 {
+			titles, err := r.queries.CitedDocumentTitles(ctx, cited)
+			if err != nil {
+				return nil, persistenceError(err)
+			}
+			q.Documents = append(q.Documents, titles...)
+		}
+		out = append(out, q)
+	}
+	return out, nil
 }

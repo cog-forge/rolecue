@@ -147,3 +147,23 @@ WHERE l.job_posting_id = @posting_id AND d.status = 'active' AND d.deleted_at IS
     AND p.search_tsv @@ websearch_to_tsquery('english', @question)
 ORDER BY ts_rank_cd(p.search_tsv, websearch_to_tsquery('english', @question)) DESC, p.id
 LIMIT @depth;
+
+-- name: ApplicationOwned :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = @application_id AND jp.id = @posting_id AND jp.recruiter_id = @recruiter_id
+);
+
+-- name: ListCandidateQuestions :many
+SELECT e.seq, e.question, e.reply, e.reply_source, e.fixed_reason, e.citations
+FROM public.interviews i
+JOIN public.interview_reverse_exchanges e ON e.interview_id = i.id
+WHERE i.application_id = $1
+ORDER BY e.seq;
+
+-- name: CitedDocumentTitles :many
+SELECT DISTINCT d.title
+FROM public.recruiter_document_passages p
+JOIN public.recruiter_documents d ON d.id = p.document_id
+WHERE p.id = ANY(@passage_ids::uuid[])
+ORDER BY d.title;

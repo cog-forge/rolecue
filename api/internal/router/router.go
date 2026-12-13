@@ -361,6 +361,7 @@ func (r *Router) Setup() *gin.Engine {
 		jobPostings.GET("/:id/knowledge-documents", r.knowledgeHandler.PostingDocuments)
 		jobPostings.PUT("/:id/knowledge-documents", r.knowledgeHandler.SetPostingDocuments)
 		jobPostings.POST("/:id/reverse-preview", with(limits.llm, r.knowledgeHandler.Preview)...)
+		jobPostings.GET("/:id/applications/:applicationId/reverse-questions", r.knowledgeHandler.CandidateQuestions)
 	}
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
