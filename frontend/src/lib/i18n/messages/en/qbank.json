@@ -24,7 +24,7 @@
   },
   "usage": {
     "title": "Question Bank usage",
-    "count": "{used} / {limit} questions",
+    "count": "{used} of {limit} questions used",
     "source": {
       "override": "custom limit",
       "account_config": "account limit",
@@ -38,7 +38,9 @@
       "full": "Limit reached: archive questions or buy more capacity with coins."
     },
     "grandfathered": "You are above the current limit. Nothing was removed: you can still edit and archive questions, but you cannot add or restore until you are below the limit.",
-    "purchased": "{n} bought with coins"
+    "purchased": "{n} bought",
+    "details": "Where {limit} comes from",
+    "breakdown": "{base} from your {source}, plus {n} bought with coins ({coins, plural, one {# coin} other {# coins}}). Purchased capacity never expires."
   },
   "list": {
     "title": "Question Bank",

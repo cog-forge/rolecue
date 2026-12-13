@@ -24,7 +24,7 @@
   },
   "usage": {
     "title": "Mức dùng Ngân hàng câu hỏi",
-    "count": "{used} / {limit} câu hỏi",
+    "count": "Đã dùng {used} / {limit} câu hỏi",
     "source": {
       "override": "giới hạn riêng",
       "account_config": "giới hạn tài khoản",
@@ -38,7 +38,9 @@
       "full": "Đã đạt giới hạn: hãy lưu trữ bớt câu hỏi hoặc mua thêm dung lượng bằng coin."
     },
     "grandfathered": "Bạn đang vượt giới hạn hiện tại. Không có gì bị xoá: bạn vẫn sửa và lưu trữ được, nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn.",
-    "purchased": "{n} mua bằng coin"
+    "purchased": "{n} đã mua",
+    "details": "Con số {limit} đến từ đâu",
+    "breakdown": "{base} theo {source} của bạn, cộng {n} mua bằng coin ({coins} coin). Dung lượng đã mua không hết hạn."
   },
   "list": {
     "title": "Ngân hàng câu hỏi",

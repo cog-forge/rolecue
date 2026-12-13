@@ -565,10 +565,11 @@ export function QuestionBankWorkspace() {
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 max-w-full">
           <LayoutGroup id={tabsGroupId}>
-            <TabsList className="h-auto max-w-full flex-nowrap justify-start overflow-x-auto">
+            <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
               <TabsTrigger
                 value="active"
-                className="isolate shrink-0 cursor-pointer data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                aria-controls={undefined}
+                className="isolate flex-none cursor-pointer data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
               >
                 {tab === "active" && (
                   <motion.span
@@ -584,7 +585,8 @@ export function QuestionBankWorkspace() {
                 <TabsTrigger
                   key={o.key}
                   value={o.key}
-                  className="isolate shrink-0 cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                  aria-controls={undefined}
+                  className="isolate flex-none cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
                 >
                   {tab === o.key && (
                     <motion.span
