@@ -10,8 +10,7 @@ const optItemJSON = `{"items":[{"core_question_id":"00000000-0000-4000-8000-0000
 
 func parseWith(t *testing.T, diff, typ string, o ...ClassifyOptions) BankClassifyResult {
 	t.Helper()
-	raw := strings.NewReplacer("%s", "").Replace(optItemJSON)
-	raw = strings.Replace(optItemJSON, "%s", diff, 1)
+	raw := strings.Replace(optItemJSON, "%s", diff, 1)
 	raw = strings.Replace(raw, "%s", typ, 1)
 	out, err := parseBankClassifierJSON(raw, nil, nil, o...)
 	if err != nil || len(out) != 1 {

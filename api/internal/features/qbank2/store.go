@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -243,7 +242,6 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 		if f.desc.Type == "select" {
 			sql = `SELECT rq.custom_fields ->> ` + k + `, rq.custom_fields ->> ` + k + `, count(*) ` + base + ` AND rq.custom_fields ? ` + k + ` GROUP BY 1 ORDER BY 3 DESC`
 		} else {
-			sql = `SELECT o, o, count(*) ` + base + ` AND rq.custom_fields ? ` + k + `, LATERAL jsonb_array_elements_text(rq.custom_fields -> ` + k + `) AS o GROUP BY o ORDER BY 3 DESC`
 			sql = `SELECT o.v, o.v, count(*) FROM public.reusable_questions rq LEFT JOIN public.rubrics r ON r.id = rq.rubric_id,
 				LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(rq.custom_fields -> ` + k + `) = 'array' THEN rq.custom_fields -> ` + k + ` ELSE '[]'::jsonb END) AS o(v)
 				WHERE ` + where.sql + ` GROUP BY o.v ORDER BY 3 DESC`
@@ -500,8 +498,6 @@ func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`, "reusable_qbank:"+ownerID.String())
 	return err
 }
-
-func nowUTC() time.Time { return time.Now().UTC() }
 
 // Performance is read-only interview statistics for one bank question (spec WS-1B). It aggregates the owner's own
 // postings that were created from this question; it never exposes a candidate, answer or transcript.

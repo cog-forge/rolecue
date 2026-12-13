@@ -391,7 +391,7 @@ func (s *Service) CheckRequiredOnCreate(ctx context.Context, owner uuid.UUID, pr
 
 // checkRequiredOnPatch refuses an edit that empties a mandatory field.
 func (s *Service) checkRequiredOnPatch(ctx context.Context, owner uuid.UUID, in PatchInput) error {
-	if !(in.SetDifficulty || in.SetQuestionType || in.SetLevel || in.SetTopic || in.SetLabels) {
+	if !in.SetDifficulty && !in.SetQuestionType && !in.SetLevel && !in.SetTopic && !in.SetLabels {
 		return nil
 	}
 	required, err := s.RequiredFields(ctx, owner)
