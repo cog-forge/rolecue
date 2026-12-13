@@ -41,8 +41,9 @@ import {
   listVoices,
   uploadDocument,
 } from "../api/job-postings";
+import { useBankOptions } from "@/features/recruiter/question-bank-v2/hooks/use-bank-options";
+import { levelChoices, levelLabel } from "../utils/levels";
 import {
-  levels,
   MAX_INTERVIEW_DURATION_MINUTES,
   PDF_MAX_BYTES,
   createPostingFormSchema,
@@ -125,6 +126,7 @@ export function PostingForm({
   const t = useTranslations("recruiter.postings.form");
   const tp = useTranslations("recruiter.postings");
   const th = useTranslations("recruiter.questionBank.hybrid");
+  const bank = useBankOptions();
   const v = useTranslations("recruiter.postings.validation");
   const tCommon = useTranslations("common");
   const errorMessage = useApiErrorMessage();
@@ -534,9 +536,14 @@ export function PostingForm({
                       />
                     </SelectTrigger>
                     <SelectContent position="popper" align="start">
-                      {levels.map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {tp(`level.${level}`)}
+                      {levelChoices(
+                        bank.list("seniority"),
+                        bank.nameOf,
+                        tp,
+                        field.value || undefined,
+                      ).map((level) => (
+                        <SelectItem key={level.value} value={level.value}>
+                          {level.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1212,7 +1219,7 @@ function LockedRequirements({ posting }: { posting?: JobPosting }) {
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
         <dt className="text-muted-foreground">{t("seniority")}</dt>
         <dd className="font-medium">
-          {tp(`level.${posting.seniority_level}`)}
+          {levelLabel(tp, posting.seniority_level)}
         </dd>
         {posting.refinement_note && (
           <>

@@ -2,9 +2,11 @@
 -- read and write goes through job_postings.recruiter_id. Another Recruiter's posting is not found.
 
 -- name: GetLevelIDByName :one
+-- The built-in levels, or one the recruiter added to their own account (never another account's).
 SELECT id FROM public.levels
-WHERE lower(name) = @name::text
-ORDER BY id
+WHERE lower(name) = lower(@name::text)
+  AND (owner_id IS NULL OR owner_id = @owner_id::uuid)
+ORDER BY (owner_id IS NULL) DESC, id
 LIMIT 1;
 
 -- content_path is the storage key of the JD PDF; raw_text is the text read from it.

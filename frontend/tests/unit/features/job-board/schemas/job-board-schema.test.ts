@@ -87,8 +87,17 @@ describe("job board schemas", () => {
     expect(parsed.data).not.toHaveProperty("evaluation_weights");
   });
 
+  it("accepts a level a recruiter added to their account", () => {
+    expect(
+      boardPostingEnvelopeSchema.safeParse({
+        success: true,
+        data: { ...detail, seniority_level: "Expert" },
+      }).success,
+    ).toBe(true);
+  });
+
   it.each([
-    ["an unknown level", { seniority_level: "principal" }],
+    ["a missing level", { seniority_level: undefined }],
     ["a missing already_applied", { already_applied: undefined }],
     ["a bad id", { id: "nope" }],
     [

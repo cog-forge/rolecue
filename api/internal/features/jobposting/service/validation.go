@@ -35,8 +35,8 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if err := checkDocumentID(in.DocumentID); err != nil {
 		return in, err
 	}
-	if !in.SeniorityLevel.Valid() {
-		return in, invalid("seniority_level must be one of intern, junior, mid, senior, lead")
+	if !levelShapeOK(in.SeniorityLevel) {
+		return in, invalid("seniority_level must be a built-in level (intern, junior, mid, senior, lead) or a level added to your account")
 	}
 	if in.Requirements, err = checkRequirements(in.Requirements); err != nil {
 		return in, err
@@ -90,8 +90,8 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		}
 	}
 	if p.SeniorityLevel.Present {
-		if p.SeniorityLevel.Value == nil || !domain.Level(*p.SeniorityLevel.Value).Valid() {
-			return p, invalid("seniority_level must be one of intern, junior, mid, senior, lead")
+		if p.SeniorityLevel.Value == nil || !levelShapeOK(domain.Level(*p.SeniorityLevel.Value)) {
+			return p, invalid("seniority_level must be a built-in level (intern, junior, mid, senior, lead) or a level added to your account")
 		}
 	}
 	if p.Requirements.Present {
@@ -337,4 +337,14 @@ func repeatsOneCharacter(name string) bool {
 		count++
 	}
 	return count >= minRepeatedRunes
+}
+
+// levelShapeOK accepts the built-in levels and the name of a level the recruiter added. Whether that name exists
+// for this account is checked where the level is looked up, so another account's level can never be used.
+func levelShapeOK(l domain.Level) bool {
+	if l.Valid() {
+		return true
+	}
+	name := strings.TrimSpace(string(l))
+	return name != "" && name == string(l) && utf8.RuneCountInString(name) <= 40
 }

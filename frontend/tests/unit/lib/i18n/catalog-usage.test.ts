@@ -13,6 +13,16 @@ import vi_ from "@/lib/i18n/messages/vi";
 // reason; prefer fixing the code so the key appears as a literal over adding one here.
 const allowedUnused: { key: string; reason: string }[] = [
   {
+    key: "qbank.usage.level.warning",
+    reason:
+      "chosen by the usage level at run time: t(`level.${level}`) in usage-banner",
+  },
+  {
+    key: "qbank.usage.level.critical",
+    reason:
+      "chosen by the usage level at run time: t(`level.${level}`) in usage-banner",
+  },
+  {
     key: "qbank.optionNames.difficulty.easy",
     reason:
       "looked up by the option kind and key of the account's own lists (tName.has at run time)",
