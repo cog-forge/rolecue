@@ -33,6 +33,7 @@ import { FieldConflictError, saveFields } from "../utils/save";
 import { STATUS_CLASS } from "../utils/colors";
 import { ArchiveDialog } from "./archive-dialog";
 import { HistoryTabs } from "./history-tabs";
+import { PerformanceCard } from "./performance-card";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { RestoreConflictDialog } from "./restore-conflict-dialog";
@@ -241,6 +242,7 @@ function DetailBody({ item, mode, onClose }: { item: WorkItem; mode: "page" | "p
             disabled={archived}
             onSave={(v) => save({ private_notes: v.trim() === "" ? null : v })}
           />
+          <PerformanceCard item={item} />
           <HistoryTabs item={item} />
         </div>
 

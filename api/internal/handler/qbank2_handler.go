@@ -891,3 +891,21 @@ func (h *QBank2Handler) AdminClearOverride(c *gin.Context) {
 	}
 	c.Status(http.StatusNoContent)
 }
+
+// Performance returns interview statistics for one bank question (read-only aggregates, owner only).
+func (h *QBank2Handler) Performance(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, ok := qb2UUID(c, "id")
+	if !ok {
+		return
+	}
+	p, err := h.svc.Performance(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, p)
+}

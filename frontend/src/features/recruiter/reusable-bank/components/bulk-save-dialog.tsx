@@ -476,7 +476,7 @@ function BulkSaveToBankDialogInner({
       }
       return base;
     });
-    confirmMut.mutate({ posting_id: postingId, items });
+    confirmMut.mutate({ posting_id: postingId, preview_id: preview?.preview_id, items });
   };
 
   const activeCount = preview?.summary.active_count ?? 0;

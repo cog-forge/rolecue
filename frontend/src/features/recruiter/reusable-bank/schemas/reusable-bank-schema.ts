@@ -174,6 +174,7 @@ export const bulkSavePreviewItemSchema = z.object({
 export type BulkSavePreviewItem = z.infer<typeof bulkSavePreviewItemSchema>;
 
 export const bulkSavePreviewResultSchema = z.object({
+  preview_id: z.uuid().optional(),
   items: z.array(bulkSavePreviewItemSchema),
   summary: bankSummarySchema,
   topics: z.array(questionTopicSchema).optional().default([]),

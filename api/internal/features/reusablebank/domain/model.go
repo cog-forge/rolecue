@@ -285,10 +285,12 @@ type BulkSavePreviewItem struct {
 // BulkSavePreviewResult is returned by POST /recruiter/question-bank/bulk-save/preview.
 type BulkSavePreviewResult struct {
 	// SemanticStatus is skipped when the AI meaning check was not run yet (ask again without skip_semantic), else done.
-	SemanticStatus string                `json:"semantic_status" enums:"skipped,done"`
-	Items          []BulkSavePreviewItem `json:"items"`
-	Summary        Summary               `json:"summary"`
-	Topics         []Topic               `json:"topics,omitempty"`
+	SemanticStatus string `json:"semantic_status" enums:"skipped,done"`
+	// PreviewID names the stored snapshot (15 minutes); send it to confirm so changed sources are detected.
+	PreviewID *uuid.UUID            `json:"preview_id,omitempty" format:"uuid"`
+	Items     []BulkSavePreviewItem `json:"items"`
+	Summary   Summary               `json:"summary"`
+	Topics    []Topic               `json:"topics,omitempty"`
 }
 
 // FrameworkChunk is one indexed RAG knowledge chunk inside a ClassificationFramework.
@@ -379,6 +381,8 @@ type BulkSaveConfirmItem struct {
 // BulkSaveConfirmInput is the normalized request for Step 2 bulk-save confirm.
 type BulkSaveConfirmInput struct {
 	PostingID uuid.UUID
+	// PreviewID (optional): the snapshot this confirm refers to; items whose source changed since then fail as failed_stale.
+	PreviewID *uuid.UUID
 	// IdempotencyKey (optional, 8-100 chars): a repeat of the same key by the same owner returns the first response.
 	IdempotencyKey string
 	Items          []BulkSaveConfirmItem

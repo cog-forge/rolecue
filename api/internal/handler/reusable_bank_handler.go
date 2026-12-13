@@ -126,6 +126,7 @@ type BulkSaveConfirmItemRequest struct {
 
 type BulkSaveConfirmRequest struct {
 	PostingID uuid.UUID                    `json:"posting_id" format:"uuid"`
+	PreviewID *uuid.UUID                   `json:"preview_id,omitempty" format:"uuid"`
 	Items     []BulkSaveConfirmItemRequest `json:"items"`
 }
 
@@ -899,6 +900,7 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 	}
 	res, err := h.service.BulkSaveConfirm(c.Request.Context(), userID, role, domain.BulkSaveConfirmInput{
 		PostingID:      req.PostingID,
+		PreviewID:      req.PreviewID,
 		Items:          items,
 		IdempotencyKey: strings.TrimSpace(c.GetHeader("Idempotency-Key")),
 	})

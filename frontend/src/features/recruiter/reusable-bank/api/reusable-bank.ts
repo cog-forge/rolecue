@@ -172,6 +172,7 @@ export type BulkSaveConfirmItemBody = {
 export async function confirmBulkSave(
   body: {
     posting_id: string;
+    preview_id?: string;
     items: BulkSaveConfirmItemBody[];
   },
   idempotencyKey?: string,

@@ -402,6 +402,7 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.GET("/question-bank/:id/events", qb.Events)
 		recruiter.GET("/question-bank/:id/versions", qb.Versions)
 		recruiter.POST("/question-bank/:id/versions/:version/revert", qb.Revert)
+		recruiter.GET("/question-bank/:id/performance", qb.Performance)
 		recruiter.GET("/question-bank/:id/links", qb.Links)
 		recruiter.POST("/question-bank/:id/links", qb.AddLink)
 		recruiter.DELETE("/question-bank/:id/links/:linkId", qb.RemoveLink)

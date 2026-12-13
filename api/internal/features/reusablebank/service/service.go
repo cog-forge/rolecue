@@ -4,6 +4,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strconv"
 	"strings"
@@ -23,6 +25,23 @@ import (
 type idempotencyStore interface {
 	LoadIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string) (domain.BulkSaveConfirmResult, bool, error)
 	StoreIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string, result domain.BulkSaveConfirmResult) error
+}
+
+// previewStore keeps the 15-minute preview snapshots (FR-S07); fakes may omit it.
+type previewStore interface {
+	SavePreviewSnapshot(ctx context.Context, ownerID, postingID uuid.UUID, hashes map[string]string, result domain.BulkSavePreviewResult) (uuid.UUID, error)
+	LoadPreviewHashes(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[string]string, bool, error)
+}
+
+// sourceHash fingerprints the parts of a posting question a save copies.
+func sourceHash(content string, answer *string) string {
+	h := sha256.New()
+	h.Write([]byte(content))
+	h.Write([]byte{0})
+	if answer != nil {
+		h.Write([]byte(*answer))
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // personalStore is implemented by the Postgres repository; fakes may omit it (suggestions then use AI and rules only).
@@ -496,12 +515,23 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
-	return domain.BulkSavePreviewResult{
+	result := domain.BulkSavePreviewResult{
 		SemanticStatus: semanticStatus,
 		Items:          items,
 		Summary:        summary,
 		Topics:         topics,
-	}, nil
+	}
+	if ps, ok := s.repo.(previewStore); ok {
+		hashes := make(map[string]string, len(in.CoreQuestionIDs))
+		for _, id := range in.CoreQuestionIDs {
+			hashes[id.String()] = sourceHash(sources[id].Content, sources[id].ExpectedAnswer)
+		}
+		// Best effort: without a snapshot, confirm simply skips the changed-source check.
+		if id, err := ps.SavePreviewSnapshot(ctx, ownerID, in.PostingID, hashes, result); err == nil {
+			result.PreviewID = &id
+		}
+	}
+	return result, nil
 }
 
 // BulkClassify performs on-demand AI + Bloom's Taxonomy classification (Topic, Question Type, Difficulty, Tags)
@@ -898,12 +928,43 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 			}
 		}
 	}
-	result, err := s.repo.BulkSaveConfirm(ctx, ownerID, domain.BulkSaveConfirmInput{
-		PostingID: in.PostingID,
-		Items:     normalized,
-	})
-	if err != nil {
-		return domain.BulkSaveConfirmResult{}, err
+	// FR-S09: items whose source changed since the preview are not saved; they fail as failed_stale.
+	var staleOutcomes []domain.BulkSaveOutcome
+	if ps, ok := s.repo.(previewStore); ok && in.PreviewID != nil {
+		hashes, found, err := ps.LoadPreviewHashes(ctx, ownerID, in.PostingID, *in.PreviewID)
+		if err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+		if !found {
+			return domain.BulkSaveConfirmResult{}, apperror.New(apperror.CodeQuestionBankStale, "the preview expired; run it again before saving")
+		}
+		fresh := normalized[:0:0]
+		for _, item := range normalized {
+			src := sources[item.CoreQuestionID]
+			if want, ok := hashes[item.CoreQuestionID.String()]; ok && item.Action != domain.ActionSkip && want != sourceHash(src.Content, src.ExpectedAnswer) {
+				staleOutcomes = append(staleOutcomes, domain.BulkSaveOutcome{CoreQuestionID: item.CoreQuestionID, Status: domain.OutcomeFailedStale})
+				continue
+			}
+			fresh = append(fresh, item)
+		}
+		normalized = fresh
+	}
+	var result domain.BulkSaveConfirmResult
+	if len(normalized) > 0 {
+		var err error
+		result, err = s.repo.BulkSaveConfirm(ctx, ownerID, domain.BulkSaveConfirmInput{
+			PostingID: in.PostingID,
+			Items:     normalized,
+		})
+		if err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+	} else if summary, err := s.repo.Summary(ctx, ownerID); err == nil {
+		result.Summary = summary
+	}
+	if len(staleOutcomes) > 0 {
+		result.Outcomes = append(result.Outcomes, staleOutcomes...)
+		result.FailedCount += len(staleOutcomes)
 	}
 	if in.IdempotencyKey != "" && idem != nil {
 		// Best effort: a failed store only means a retry re-runs, and re-running is safe (duplicates are blocked).

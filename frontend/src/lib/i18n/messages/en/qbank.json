@@ -492,5 +492,12 @@
     "newPlaceholder": "New topic under {parent}",
     "empty": "No topics yet.",
     "questionsUsing": "Questions using this topic"
+  },
+  "performance": {
+    "title": "Interview performance",
+    "none": "Not asked in any interview yet.",
+    "asked": "Times asked",
+    "avg": "Average score",
+    "skip": "Skip rate"
   }
 }

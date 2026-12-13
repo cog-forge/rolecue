@@ -55,6 +55,13 @@ definitions:
     - QUESTION_BANK_SIMILAR_FOUND
     - QUESTION_BANK_CAPACITY_REACHED
     - QUESTION_BANK_LIMIT_REACHED
+    - ENTITLEMENT_LIMIT_REACHED
+    - QUESTION_BANK_LABEL_EXISTS
+    - QUESTION_BANK_FIELD_INVALID
+    - QUESTION_BANK_FILTER_INVALID
+    - RQL_SYNTAX_ERROR
+    - QUESTION_BANK_PREVIEW_EXPIRED
+    - QUESTION_BANK_RESTORE_CONFLICT
     - WALLET_NOT_FOUND
     - INSUFFICIENT_BALANCE
     - PACKAGE_NOT_FOUND
@@ -199,6 +206,13 @@ definitions:
     - CodeQuestionBankSimilarFound
     - CodeQuestionBankCapacityReached
     - CodeQuestionBankLimitReached
+    - CodeEntitlementLimitReached
+    - CodeQuestionBankLabelExists
+    - CodeQuestionBankFieldInvalid
+    - CodeQuestionBankFilterInvalid
+    - CodeRQLSyntaxError
+    - CodeQuestionBankPreviewExpired
+    - CodeQuestionBankRestoreConflict
     - CodeWalletNotFound
     - CodeInsufficientBalance
     - CodePackageNotFound
@@ -1048,6 +1062,10 @@ definitions:
         type: string
       difficulty:
         type: string
+      duplicate_check_skipped:
+        description: DuplicateCheckSkipped is true when a detector failed, so this
+          item was not checked for duplicates (N-6).
+        type: boolean
       duplicate_of_core_question_id:
         format: uuid
         type: string
@@ -1107,6 +1125,18 @@ definitions:
         items:
           $ref: '#/definitions/domain.BulkSavePreviewItem'
         type: array
+      preview_id:
+        description: PreviewID names the stored snapshot (15 minutes); send it to
+          confirm so changed sources are detected.
+        format: uuid
+        type: string
+      semantic_status:
+        description: SemanticStatus is skipped when the AI meaning check was not run
+          yet (ask again without skip_semantic), else done.
+        enum:
+        - skipped
+        - done
+        type: string
       summary:
         $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary'
       topics:
@@ -4636,6 +4666,9 @@ definitions:
       posting_id:
         format: uuid
         type: string
+      preview_id:
+        format: uuid
+        type: string
     type: object
   handler.BulkSavePreviewRequest:
     properties:
@@ -4652,6 +4685,8 @@ definitions:
       posting_id:
         format: uuid
         type: string
+      skip_semantic:
+        type: boolean
       tags:
         items:
           type: string

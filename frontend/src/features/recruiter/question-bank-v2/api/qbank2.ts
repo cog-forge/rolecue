@@ -49,6 +49,7 @@ export const qbankKeys = {
   events: (userId: string, id: string) => [...qbankKeys.all(userId), "events", id] as const,
   versions: (userId: string, id: string) =>
     [...qbankKeys.all(userId), "versions", id] as const,
+  performance: (userId: string, id: string) => [...qbankKeys.all(userId), "performance", id] as const,
   links: (userId: string, id: string) => [...qbankKeys.all(userId), "links", id] as const,
   labels: (userId: string) => [...qbankKeys.all(userId), "labels"] as const,
   customFields: (userId: string) => [...qbankKeys.all(userId), "custom-fields"] as const,
@@ -102,6 +103,8 @@ export const getVersions = (id: string) =>
   get<{ versions: QuestionVersion[] }>(`${BASE}/${id}/versions`).then((d) => d.versions);
 export const revertVersion = (id: string, version: number, expected_updated_at: string) =>
   send<WorkItem>("post", `${BASE}/${id}/versions/${version}/revert`, { expected_updated_at });
+export type Performance = { times_asked: number; postings: number; avg_score: number | null; skip_rate: number | null };
+export const getPerformance = (id: string) => get<Performance>(`${BASE}/${id}/performance`);
 export const getLinks = (id: string) =>
   get<{ links: QuestionLink[] }>(`${BASE}/${id}/links`).then((d) => d.links);
 export const addLink = (id: string, to: string, type: string) =>

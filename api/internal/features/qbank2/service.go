@@ -760,3 +760,11 @@ func (s *Service) RemoveLink(ctx context.Context, ownerID uuid.UUID, role string
 	_, err := s.pool.Exec(ctx, `DELETE FROM public.reusable_question_links WHERE id=$1 AND owner_id=$2`, linkID, ownerID)
 	return err
 }
+
+// Performance returns the interview statistics of one of the caller's bank questions.
+func (s *Service) Performance(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) (Performance, error) {
+	if err := requireRecruiter(role); err != nil {
+		return Performance{}, err
+	}
+	return s.store.performance(ctx, ownerID, id)
+}

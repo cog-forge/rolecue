@@ -484,3 +484,29 @@ func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) error {
 }
 
 func nowUTC() time.Time { return time.Now().UTC() }
+
+// Performance is read-only interview statistics for one bank question (spec WS-1B). It aggregates the owner's own
+// postings that were created from this question; it never exposes a candidate, answer or transcript.
+type Performance struct {
+	TimesAsked int64    `json:"times_asked"`
+	Postings   int64    `json:"postings"`
+	AvgScore   *float64 `json:"avg_score"`
+	// SkipRate is the share of asked questions that ended without a score (0 to 1); null when never asked.
+	SkipRate *float64 `json:"skip_rate"`
+}
+
+func (s *store) performance(ctx context.Context, ownerID, id uuid.UUID) (Performance, error) {
+	var p Performance
+	err := s.db.QueryRow(ctx, `
+		SELECT count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL),
+		       count(DISTINCT cq.jd_id),
+		       avg(iq.score) FILTER (WHERE iq.asked_at IS NOT NULL),
+		       CASE WHEN count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL) = 0 THEN NULL
+		            ELSE (count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL AND iq.score IS NULL))::float8
+		                 / (count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL)) END
+		FROM public.core_questions cq
+		JOIN public.job_postings jp ON jp.jd_id = cq.jd_id AND jp.recruiter_id = $2
+		LEFT JOIN public.interview_questions iq ON iq.core_question_id = cq.id
+		WHERE cq.source_bank_question_id = $1`, id, ownerID).Scan(&p.TimesAsked, &p.Postings, &p.AvgScore, &p.SkipRate)
+	return p, err
+}
