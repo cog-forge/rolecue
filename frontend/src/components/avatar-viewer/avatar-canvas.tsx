@@ -1,27 +1,29 @@
 "use client";
 
 import {
-  useCallback,
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
   useState,
   type ComponentRef,
 } from "react";
+import { PortraitLights } from "./portrait-lights";
+import { hasAvatarSurfaces } from "./avatar-surfaces";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { Box3, Vector3, PerspectiveCamera } from "three";
 import { loadVrm, VrmLoadError, type VrmLoadErrorKind } from "./load-vrm";
-import { interviewFraming } from "./interview-framing";
+import { interviewFraming, restingEyeY } from "./interview-framing";
 import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
-import type { AvatarModelSource } from "./avatar-viewer";
-import { EnvironmentLayer } from "./environment/environment-layer";
+import type { AvatarModelSource, ExecutiveScene } from "./avatar-viewer";
 import type { EnvironmentStatus } from "./environment/environment-state";
-import type { EnvironmentScene } from "./environment/scenes";
 
+const LiveExecutive = lazy(() => import("./intro/live-executive"));
 export type CanvasStatus =
   | { state: "loading" }
   | { state: "ready" }
@@ -30,6 +32,7 @@ export type CanvasStatus =
 
 // Loaded only through next/dynamic (ssr: false), so three and three-vrm stay out of route bundles.
 export default function AvatarCanvas({
+  executive,
   performance,
   onDirectorReady,
   access,
@@ -38,10 +41,10 @@ export default function AvatarCanvas({
   presentation = "preview",
   cameraView = "conversation",
   atmosphere = "warm",
-  environment,
   onEnvironmentStatus,
   keyboardLabel,
 }: {
+  executive?: ExecutiveScene;
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
   access: AvatarModelSource;
@@ -50,24 +53,11 @@ export default function AvatarCanvas({
   atmosphere?: "warm" | "daylight" | "evening";
   resetSignal: number;
   onStatus: (status: CanvasStatus) => void;
-  /** A photographic room to stand the interviewer in; the backdrop behind the canvas shows until it's ready. */
-  environment?: EnvironmentScene;
   onEnvironmentStatus?: (status: EnvironmentStatus) => void;
   keyboardLabel?: string;
 }) {
   const reducedMotion = useReducedMotion() ?? true;
   const [vrm, setVrm] = useState<VRM | null>(null);
-  const [litScene, setLitScene] = useState<EnvironmentScene | null>(null);
-  const handleEnvironmentStatus = useCallback(
-    (status: EnvironmentStatus) => {
-      setLitScene(status.state === "ready" ? (environment ?? null) : null);
-      onEnvironmentStatus?.(status);
-    },
-    [environment, onEnvironmentStatus],
-  );
-  // The room's own light rig replaces the studio lights once its photo is on screen.
-  const light = litScene === environment ? litScene?.light : undefined;
-
   useEffect(() => {
     const abort = new AbortController();
     let loaded: VRM | null = null;
@@ -93,8 +83,35 @@ export default function AvatarCanvas({
     };
   }, [access, onStatus]);
 
+  if (executive)
+    return (
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.5]}
+        camera={{ fov: 36, near: 0.035, far: 50 }}
+        gl={{ antialias: true }}
+      >
+        <ContextLifecycle onStatus={onStatus} />
+        <Suspense fallback={null}>
+          {vrm && (
+            <LiveExecutive
+              model={vrm}
+              entrance={executive}
+              onStatus={onEnvironmentStatus}
+              reduced={reducedMotion}
+              close={cameraView === "close"}
+              reset={resetSignal}
+              performance={performance}
+              onDirectorReady={onDirectorReady}
+            />
+          )}
+        </Suspense>
+      </Canvas>
+    );
+  const portrait = vrm && hasAvatarSurfaces(vrm.scene);
   return (
     <Canvas
+      shadows={portrait ? "percentage" : false}
       frameloop={
         performance && (!reducedMotion || performance.state === "speaking")
           ? "always"
@@ -106,27 +123,15 @@ export default function AvatarCanvas({
       fallback={null}
     >
       <ContextLifecycle onStatus={onStatus} />
-      {environment && (
-        <EnvironmentLayer
-          key={environment.backplate}
-          scene={environment}
-          onStatus={handleEnvironmentStatus}
+      {portrait ? (
+        <PortraitLights
+          focusY={1.45}
+          studio={{
+            fill: atmosphere === "evening" ? 1.1 : 1.6,
+            key: atmosphere === "daylight" ? 2.3 : 1.8,
+            rim: 1.5,
+          }}
         />
-      )}
-      {light ? (
-        <>
-          <hemisphereLight args={[light.sky, light.ground, light.ambient]} />
-          <directionalLight
-            position={[1.5, 3, 2.5]}
-            color={light.key}
-            intensity={light.keyIntensity}
-          />
-          <directionalLight
-            position={[-3, 2, -2]}
-            color={light.rim}
-            intensity={light.rimIntensity}
-          />
-        </>
       ) : (
         <>
           <hemisphereLight
@@ -213,6 +218,7 @@ function Scene({
       target: box.getCenter(new Vector3()),
       size: Math.max(box.getSize(new Vector3()).y, 0.5),
       floor: box.min.y,
+      eyeLevel: restingEyeY(vrm.humanoid),
     };
   }, [vrm]);
 
@@ -224,6 +230,7 @@ function Scene({
       window.innerWidth,
       viewport.height,
       close,
+      frame.eyeLevel,
     );
     const focus = immersive
       ? new Vector3(target.x, framing.targetY, target.z)

@@ -430,6 +430,7 @@ function PracticeReadiness({
           />
         )}
         <StartPanel
+          environment={view?.environment}
           readiness={readiness}
           setupReady={resume ? undefined : view?.ready}
           links={{ roleProfileId }}
@@ -637,6 +638,7 @@ function RecruitmentReadiness({
     </div>
   ) : (
     <StartPanel
+      environment={setup.data?.environment}
       readiness={readiness}
       setupReady={inProgress ? undefined : (setup.data?.ready ?? false)}
       cameraReady={cameraReady}

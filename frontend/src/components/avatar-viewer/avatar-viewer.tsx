@@ -17,11 +17,11 @@ import { cn } from "@/lib/utils";
 import type { AvatarPerformance, AvatarDirector } from "./avatar-director";
 import type { CanvasStatus } from "./avatar-canvas";
 import type { EnvironmentStatus } from "./environment/environment-state";
-import type { EnvironmentScene } from "./environment/scenes";
 import { StudioBackdrop } from "./studio-backdrop";
 import { canRenderEnvironments, isWebGLAvailable } from "./webgl";
 
-/** A temporary, private GET grant for one VRM file (e.g. `model_access` from the inventory API). */
+export type ExecutiveScene = { entering: boolean; finish: () => void };
+/** A temporary, private GET grant for one VRM file. */
 export type ModelAccess = {
   url: string;
   method: "GET";
@@ -58,6 +58,7 @@ const defaultCopy = {
  * recovered automatically, a second one in a row shows the error so it can't loop.
  */
 export function AvatarViewer({
+  executive,
   performance,
   onDirectorReady,
   access,
@@ -71,12 +72,12 @@ export function AvatarViewer({
   viewResetSignal = 0,
   onReadyChange,
   backgroundSrc,
-  environment,
   onEnvironmentStatusChange,
   posterSrc,
   previewCopy,
   keyboardLabel,
 }: {
+  executive?: ExecutiveScene;
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
   access: AvatarModelSource | null;
@@ -92,8 +93,6 @@ export function AvatarViewer({
   onReadyChange?: (ready: boolean) => void;
   /** Still image of the room; it stays on screen while a 3D `environment` loads or if it can't. */
   backgroundSrc?: string;
-  /** A photographic 3D room around the interviewer (interview presentation). */
-  environment?: EnvironmentScene;
   onEnvironmentStatusChange?: (status: EnvironmentStatus) => void;
   posterSrc?: string;
   previewCopy?: Partial<typeof defaultCopy>;
@@ -111,7 +110,7 @@ export function AvatarViewer({
     () => null,
   );
   const [reported, setReported] = useState<{
-    scene: EnvironmentScene;
+    scene: "executive";
     status: EnvironmentStatus;
   } | null>(null);
   const [status, setStatus] = useState<CanvasStatus>({ state: "loading" });
@@ -150,21 +149,42 @@ export function AvatarViewer({
     !!access &&
     !fallbackReason &&
     (status.state === "loading" || status.state === "ready");
-  const sceneEnabled = !!environment && environmentCapable === true;
-  const environmentStatus: EnvironmentStatus = !environment
+  const entering = executive?.entering,
+    finish = executive?.finish;
+  useEffect(() => {
+    if (
+      entering &&
+      (environmentCapable === false ||
+        webgl === false ||
+        fallbackReason ||
+        status.state === "error" ||
+        status.state === "fallback")
+    )
+      finish?.();
+  }, [
+    entering,
+    finish,
+    environmentCapable,
+    webgl,
+    fallbackReason,
+    status.state,
+  ]);
+  const scene = executive ? "executive" : undefined;
+  const sceneEnabled = !!scene && environmentCapable === true;
+  const environmentStatus: EnvironmentStatus = !scene
     ? { state: "off" }
     : environmentCapable === null ||
         (webgl !== false && !access && !fallbackReason)
       ? { state: "loading", progress: 0 }
       : !sceneEnabled || !canvasMounted
         ? { state: "fallback", reason: "unsupported" }
-        : reported?.scene === environment
+        : reported?.scene === scene
           ? reported.status
           : { state: "loading", progress: 0 };
   const handleEnvironmentStatus = useCallback(
     (next: EnvironmentStatus) =>
-      setReported(environment ? { scene: environment, status: next } : null),
-    [environment],
+      setReported(scene ? { scene, status: next } : null),
+    [scene],
   );
   const environmentProgress =
     environmentStatus.state === "loading" ? environmentStatus.progress : null;
@@ -249,7 +269,15 @@ export function AvatarViewer({
         <>
           {webgl && access && (
             <ViewerBoundary
-              key={attempt}
+              key={attempt + (executive ? "-executive" : "")}
+              onFailure={() => {
+                if (entering) finish?.();
+                if (executive)
+                  handleEnvironmentStatus({
+                    state: "fallback",
+                    reason: "error",
+                  });
+              }}
               fallback={fallback(copy.startup, true)}
             >
               <div
@@ -258,6 +286,7 @@ export function AvatarViewer({
                 className="absolute inset-0 [&_canvas:focus-visible]:outline-2 [&_canvas:focus-visible]:-outline-offset-4 [&_canvas:focus-visible]:outline-ring"
               >
                 <AvatarCanvas
+                  executive={environmentCapable ? executive : undefined}
                   performance={performance}
                   onDirectorReady={onDirectorReady}
                   access={access}
@@ -266,7 +295,6 @@ export function AvatarViewer({
                   cameraView={cameraView}
                   atmosphere={atmosphere}
                   onStatus={handleStatus}
-                  environment={sceneEnabled ? environment : undefined}
                   onEnvironmentStatus={handleEnvironmentStatus}
                   keyboardLabel={keyboardLabel}
                 />
@@ -410,10 +438,13 @@ function FallbackCard({
 
 // Render or chunk-loading failures inside the 3D tree show the 2D card instead of breaking the page.
 class ViewerBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
+  { children: ReactNode; fallback: ReactNode; onFailure?: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
+  componentDidCatch() {
+    this.props.onFailure?.();
+  }
   static getDerivedStateFromError() {
     return { failed: true };
   }

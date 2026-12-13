@@ -7,7 +7,7 @@
  * runtime never sees an FBX; raw FBX files are not committed (see `public/motions/CREDITS.md`).
  *
  * On top of the example:
- * - The hips are dropped (rotation and translation): the interviewer stands still, so the feet can
+ * - In the upper-body set, the hips are dropped (rotation and translation): the interviewer stands still, so the feet can
  *   never slide and the legs never move. Legs are not converted either. The hips rotation is folded
  *   into the spine, so the torso keeps the orientation the clip balanced it to.
  * - Every clip except the idle loop is stored as a delta from a reference pose (the idle's first
@@ -17,7 +17,12 @@
  * - One-shot clips ease in from and out to the reference pose; loops blend their last frames into the
  *   first so the seam does not pop.
  */
-import { Quaternion, QuaternionLinearInterpolant, type Object3D } from "three";
+import {
+  LinearInterpolant,
+  Quaternion,
+  QuaternionLinearInterpolant,
+  type Object3D,
+} from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import type { HumanoidBone, MotionClip, Track } from "./vrma-writer";
 
@@ -64,10 +69,22 @@ export const mixamoVRMRigMap: Record<string, HumanoidBone> = {
   ),
 };
 
+const legs: Record<string, HumanoidBone> = {
+  mixamorigLeftUpLeg: "leftUpperLeg",
+  mixamorigLeftLeg: "leftLowerLeg",
+  mixamorigLeftFoot: "leftFoot",
+  mixamorigLeftToeBase: "leftToes",
+  mixamorigRightUpLeg: "rightUpperLeg",
+  mixamorigRightLeg: "rightLowerLeg",
+  mixamorigRightFoot: "rightFoot",
+  mixamorigRightToeBase: "rightToes",
+};
+
 /** Rotation samples per bone at a fixed rate, in VRM normalized space. */
 export type Sampled = {
   fps: number;
   duration: number;
+  root?: number[][];
   bones: Map<HumanoidBone, Quaternion[]>;
 };
 
@@ -75,10 +92,11 @@ export type Sampled = {
 export function sampleMixamo(
   fbx: ArrayBuffer,
   {
+    fullBody = false,
     fps = 20,
     start = 0,
     end,
-  }: { fps?: number; start?: number; end?: number } = {},
+  }: { fullBody?: boolean; fps?: number; start?: number; end?: number } = {},
 ): Sampled {
   const asset = new FBXLoader().parse(fbx, "");
   const clip = asset.animations[0];
@@ -89,11 +107,25 @@ export function sampleMixamo(
   const count = Math.round((stop - start) * fps) + 1;
   const bones = new Map<HumanoidBone, Quaternion[]>();
   let hips: Quaternion[] | undefined;
+  let root: number[][] | undefined;
   for (const track of clip.tracks) {
     const [mixamoName, property] = track.name.split(".");
     const bone =
-      mixamoName === "mixamorigHips" ? "hips" : mixamoVRMRigMap[mixamoName];
+      mixamoName === "mixamorigHips"
+        ? "hips"
+        : (mixamoVRMRigMap[mixamoName] ??
+          (fullBody ? legs[mixamoName] : undefined));
     const node = asset.getObjectByName(mixamoName) as Object3D | undefined;
+    if (fullBody && bone === "hips" && property === "position" && node) {
+      const curve = new LinearInterpolant(track.times, track.values, 3);
+      const scale = 0.95 / node.position.y;
+      root = Array.from({ length: count }, (_, i) =>
+        Array.from(
+          curve.evaluate(Math.min(stop, start + i / fps)) as Float32Array,
+          (v) => v * scale,
+        ),
+      );
+    }
     if (!bone || property !== "quaternion" || !node?.parent) continue;
     const restInverse = node.getWorldQuaternion(new Quaternion()).invert();
     const parentRest = node.parent.getWorldQuaternion(new Quaternion());
@@ -117,6 +149,12 @@ export function sampleMixamo(
     }
     if (mixamoName === "mixamorigHips") hips = samples;
     else bones.set(bone, samples);
+  }
+  if (fullBody) {
+    if (!hips || !root || !bones.has("leftFoot") || !bones.has("rightFoot"))
+      throw new Error("Missing Mixamo root or legs");
+    bones.set("hips", hips);
+    return { fps, duration: (count - 1) / fps, bones, root };
   }
   // The hips are not animated (the feet must not slide), but Mixamo balances the torso against them:
   // fold the hips rotation into the spine so the upper body keeps its world orientation.
@@ -147,6 +185,7 @@ export function buildMixamoClip(
     amount = 1,
     boneAmount,
     tolerance = 0.005,
+    keepFrame,
   }: {
     reference?: Map<HumanoidBone, Quaternion>;
     ease?: number;
@@ -155,6 +194,8 @@ export function buildMixamoClip(
     /** Per-bone multipliers on `amount` (for example a quieter head). */
     boneAmount?: Partial<Record<HumanoidBone, number>>;
     tolerance?: number;
+    /** Preserve the exact start of a loop embedded in a longer clip. */
+    keepFrame?: number;
   } = {},
 ): MotionClip {
   const identity = new Quaternion();
@@ -183,13 +224,18 @@ export function buildMixamoClip(
     // A delta that never leaves the reference pose adds nothing over the idle: leave the bone out.
     if (inverse && keys.every((q) => q.angleTo(identity) <= tolerance))
       continue;
-    rotations[bone] = reduce(keys, sampled.fps, tolerance);
+    rotations[bone] = reduce(keys, sampled.fps, tolerance, keepFrame);
   }
   return { name, rotations };
 }
 
 /** Drops keys that the slerp between their kept neighbours reproduces within `tolerance` radians. */
-function reduce(keys: Quaternion[], fps: number, tolerance: number): Track {
+function reduce(
+  keys: Quaternion[],
+  fps: number,
+  tolerance: number,
+  keepFrame?: number,
+): Track {
   const keep = [0];
   for (let i = 1; i < keys.length - 1; i++) {
     const from = keep[keep.length - 1];
@@ -203,7 +249,7 @@ function reduce(keys: Quaternion[], fps: number, tolerance: number): Track {
         break;
       }
     }
-    if (!fits) keep.push(i);
+    if (!fits || i === keepFrame) keep.push(i);
   }
   if (keys.length > 1) keep.push(keys.length - 1);
   const times: number[] = [];

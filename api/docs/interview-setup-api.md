@@ -35,7 +35,7 @@ an interview ends when every core question is answered.
   "target_title": "Backend Engineer",
   "avatar": { "id": "…", "name": "Minh" },
   "voice": { "id": "…", "name": "Lan" },
-  "environment": "office-3d",
+  "environment": "executive-3d",
   "locked_fields": [],
   "saved": true,
   "updated_at": "2026-11-18T08:00:00Z",
@@ -56,7 +56,7 @@ an interview ends when every core question is answered.
 
 ## 3. Environments
 
-One of: `cafe-3d`, `office-3d`, `meeting-3d`, `office`, `balcony`, `cafe` (the room picker's ids, KAN-275). The
+The supported room is `executive-3d` (Executive Prestige). The
 frontend file `src/features/interview/components/room-backgrounds.ts` is the single source; a backend test fails when
 the two lists differ. Anything else is `400 VALIDATION_ERROR` on save and `environment_unsupported` on read.
 

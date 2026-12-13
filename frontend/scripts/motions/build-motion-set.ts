@@ -73,15 +73,20 @@ const sources: Source[] = [
     amount: 0.75,
     armsFromIdle: true,
   },
-  // The held hand-to-chin part of "Thinking", looped while the answer is processed; a calmer head turn.
+  // Raise the hand once. The director holds this pose and reverses on release.
   {
     name: "thinking",
     file: "Thinking.fbx",
-    start: 1.0,
-    end: 2.8,
-    loop: true,
+    start: 0.3,
+    end: 1.6,
     armsFromIdle: true,
-    boneAmount: { head: 0.5, neck: 0.5 },
+    boneAmount: {
+      head: 0.48,
+      neck: 0.48,
+      spine: 0.42,
+      chest: 0.5,
+      upperChest: 0.6,
+    },
   },
   // "Leaning" is a static forward lean; eased in and out it becomes a one-shot lean-in.
   {
@@ -182,6 +187,10 @@ async function main() {
       amount: source.amount,
       boneAmount: source.boneAmount as Partial<Record<HumanoidBone, number>>,
     });
+    // Keep the opposite arm breathing naturally instead of putting a hand on the hip.
+    if (source.name === "thinking")
+      for (const bone of Object.keys(clip.rotations) as HumanoidBone[])
+        if (bone.startsWith("left")) delete clip.rotations[bone];
     if (source.only)
       for (const bone of Object.keys(
         clip.rotations,

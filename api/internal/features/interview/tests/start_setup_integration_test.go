@@ -80,7 +80,7 @@ func TestPracticeStartNeedsASavedReadySetupAndChargesNothingWithout(t *testing.T
 	}
 
 	// Ready: the session starts with the saved avatar and voice and the usual debit.
-	room := "cafe-3d"
+	room := "executive-3d"
 	if _, err = setup.SavePractice(ctx, candidate, "candidate", profile, setupdomain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: &room}); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestPracticeStartRefusesAvatarOrVoiceThatDiffersFromTheSavedSetup(t *testin
 	candidate := s.user("candidate")
 	s.wallet(candidate, 20)
 	profile, _ := s.confirmedProfile(candidate, 4)
-	avatar, voice, room := s.avatarOf(candidate), s.voice(true), "office"
+	avatar, voice, room := s.avatarOf(candidate), s.voice(true), "executive-3d"
 	if _, err := setup.SavePractice(ctx, candidate, "candidate", profile, setupdomain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: &room}); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestResumeAndRetryAreNotBlockedWhenTheSetupIsNoLongerReady(t *testing.T) {
 	candidate := s.user("candidate")
 	s.wallet(candidate, 20)
 	profile, _ := s.confirmedProfile(candidate, 4)
-	avatar, voice, room := s.avatarOf(candidate), s.voice(true), "office"
+	avatar, voice, room := s.avatarOf(candidate), s.voice(true), "executive-3d"
 	if _, err := setup.SavePractice(ctx, candidate, "candidate", profile, setupdomain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: &room}); err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestRecruitmentStartNeedsASavedReadySetupAndExistingSessionsAreNotBlocked(t
 		t.Fatal("a refused recruitment start created a session")
 	}
 
-	room := "meeting-3d"
+	room := "executive-3d"
 	if _, err = setup.SaveRecruitment(ctx, candidate, "candidate", application, &room); err != nil {
 		t.Fatal(err)
 	}

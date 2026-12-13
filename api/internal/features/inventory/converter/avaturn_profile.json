@@ -54,5 +54,26 @@
     "rightToes": "RightToeBase",
     "leftEye": "LeftEye",
     "rightEye": "RightEye"
+  },
+  "surfaces": {
+    "skin": {"roughness": 0.98, "normal": 0.92},
+    "eyes": {"roughness": 1.0, "normal": 0.24},
+    "hair": {"roughness": 0.96, "normal": 0.88},
+    "teeth": {"roughness": 0.85, "normal": 0.75},
+    "tongue": {"roughness": 0.8, "normal": 0.8}
+  },
+  "presets": {
+    "happy": {"mouthSmile": 0.62, "cheekSquintLeft": 0.35, "cheekSquintRight": 0.35, "eyeSquintLeft": 0.12, "eyeSquintRight": 0.12},
+    "relaxed": {"mouthSmile": 0.32, "cheekSquintLeft": 0.18, "cheekSquintRight": 0.18, "browInnerUp": 0.12, "eyeSquintLeft": 0.08, "eyeSquintRight": 0.08},
+    "angry": {"browDownLeft": 0.5, "browDownRight": 0.5, "mouthFrownLeft": 0.25, "mouthFrownRight": 0.25},
+    "sad": {"browInnerUp": 0.45, "mouthFrownLeft": 0.35, "mouthFrownRight": 0.35},
+    "surprised": {"browInnerUp": 0.25, "browOuterUpLeft": 0.25, "browOuterUpRight": 0.25, "eyeWideLeft": 0.35, "eyeWideRight": 0.35, "jawOpen": 0.25},
+    "blink": {"eyesClosed": 1},
+    "blink_left": {"eyeBlinkLeft": 1},
+    "blink_right": {"eyeBlinkRight": 1},
+    "look_left": {"eyeLookOutLeft": 1, "eyeLookInRight": 1},
+    "look_right": {"eyeLookInLeft": 1, "eyeLookOutRight": 1},
+    "look_up": {"eyeLookUpLeft": 1, "eyeLookUpRight": 1},
+    "look_down": {"eyesLookDown": 0.75}
   }
 }

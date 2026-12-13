@@ -21456,14 +21456,9 @@ const docTemplate = `{
                 "environment": {
                     "type": "string",
                     "enum": [
-                        "cafe-3d",
-                        "office-3d",
-                        "meeting-3d",
-                        "office",
-                        "balcony",
-                        "cafe"
+                        "executive-3d"
                     ],
-                    "example": "office-3d"
+                    "example": "executive-3d"
                 },
                 "voice_id": {
                     "type": "string",
@@ -21560,14 +21555,9 @@ const docTemplate = `{
                 "environment": {
                     "type": "string",
                     "enum": [
-                        "cafe-3d",
-                        "office-3d",
-                        "meeting-3d",
-                        "office",
-                        "balcony",
-                        "cafe"
+                        "executive-3d"
                     ],
-                    "example": "office-3d"
+                    "example": "executive-3d"
                 }
             }
         },

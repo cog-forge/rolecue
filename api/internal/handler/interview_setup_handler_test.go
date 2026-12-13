@@ -67,9 +67,9 @@ func setupDo(r *gin.Engine, method, path, body string) *httptest.ResponseRecorde
 func TestSetupRequestsAreStrict(t *testing.T) {
 	id := uuid.NewString()
 	for name, tc := range map[string]struct{ path, body string }{
-		"unknown practice field":         {"/practice/" + id, `{"environment":"cafe","difficulty":"hard"}`},
+		"unknown practice field":         {"/practice/" + id, `{"environment":"executive-3d","difficulty":"hard"}`},
 		"duration is not a field":        {"/practice/" + id, `{"duration_minutes":30}`},
-		"locked avatar sent":             {"/recruitment/" + id, `{"environment":"cafe","avatar_id":"` + uuid.NewString() + `"}`},
+		"locked avatar sent":             {"/recruitment/" + id, `{"environment":"executive-3d","avatar_id":"` + uuid.NewString() + `"}`},
 		"locked voice sent":              {"/recruitment/" + id, `{"voice_id":"` + uuid.NewString() + `"}`},
 		"avatar is not a uuid":           {"/practice/" + id, `{"avatar_id":"nope"}`},
 		"environment is not a string":    {"/practice/" + id, `{"environment":3}`},
@@ -93,11 +93,11 @@ func TestPutPracticeMapsNullAndMissingToNotChosen(t *testing.T) {
 	stub := &setupStub{}
 	r := setupRouter(stub)
 	id := uuid.NewString()
-	body := `{"avatar_id":"` + avatar.String() + `","voice_id":null,"environment":"office-3d"}`
+	body := `{"avatar_id":"` + avatar.String() + `","voice_id":null,"environment":"executive-3d"}`
 	if w := setupDo(r, http.MethodPut, "/practice/"+id, body); w.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", w.Code, w.Body.String())
 	}
-	if stub.practice.AvatarID == nil || *stub.practice.AvatarID != avatar || stub.practice.VoiceID != nil || *stub.practice.Environment != "office-3d" {
+	if stub.practice.AvatarID == nil || *stub.practice.AvatarID != avatar || stub.practice.VoiceID != nil || *stub.practice.Environment != "executive-3d" {
 		t.Fatalf("input = %+v", stub.practice)
 	}
 	if w := setupDo(r, http.MethodPut, "/practice/"+id, `{}`); w.Code != http.StatusOK {
@@ -111,7 +111,7 @@ func TestPutPracticeMapsNullAndMissingToNotChosen(t *testing.T) {
 func TestSetupResponseShape(t *testing.T) {
 	profile, avatar := uuid.New(), uuid.New()
 	updated := time.Date(2026, 11, 18, 10, 0, 0, 0, time.UTC)
-	env := "cafe"
+	env := "executive-3d"
 	stub := &setupStub{setup: domain.Setup{
 		Mode: domain.ModePractice, RoleProfileID: &profile, TargetTitle: "Backend",
 		Avatar: &domain.Choice{ID: avatar, Name: "Minh", Usable: true}, Environment: &env, LockedFields: []string{},

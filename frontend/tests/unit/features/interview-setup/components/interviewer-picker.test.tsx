@@ -159,7 +159,7 @@ it("pre-fills avatar, voice and room from the saved setup", async () => {
       saved: true,
       avatar: { id: duc, name: "Đức" },
       voice: { id: ava, name: "Ava - English" },
-      environment: "meeting-3d",
+      environment: "executive-3d",
     }),
   });
   renderPicker({ roleProfileId: profileId });
@@ -169,7 +169,7 @@ it("pre-fills avatar, voice and room from the saved setup", async () => {
     "Ava - English",
   );
   expect(screen.getByRole("tab", { name: /Room/ })).toHaveTextContent(
-    "Meeting room",
+    "Executive Prestige",
   );
   openTab(/Voice/);
   expect(
@@ -177,7 +177,7 @@ it("pre-fills avatar, voice and room from the saved setup", async () => {
   ).toBeChecked();
   openTab(/Room/);
   expect(
-    await screen.findByRole("radio", { name: "Meeting room (3D room)" }),
+    await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
   ).toBeChecked();
 });
 
@@ -187,7 +187,7 @@ it("lets the saved setup win over the URL once it exists", async () => {
       saved: true,
       avatar: { id: mia, name: "Mia" },
       voice: null,
-      environment: "office",
+      environment: "executive-3d",
     }),
   });
   renderPicker({ roleProfileId: profileId, avatarId: duc, voiceId: ava });
@@ -224,12 +224,14 @@ it("saves the full replace body on every choice", async () => {
     }),
   );
   openTab(/Room/);
-  fireEvent.click(await screen.findByRole("radio", { name: "Balcony" }));
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
   await waitFor(() =>
     expect(mocks.put).toHaveBeenLastCalledWith(putPath, {
       avatar_id: mia,
       voice_id: null,
-      environment: "balcony",
+      environment: "executive-3d",
     }),
   );
   expect(await screen.findByText("Saved")).toBeInTheDocument();
@@ -240,7 +242,9 @@ it("saves, then carries the choices to the preflight", async () => {
   renderPicker({ roleProfileId: profileId });
   fireEvent.click(await screen.findByRole("radio", { name: /đức/i }));
   openTab(/Room/);
-  fireEvent.click(await screen.findByRole("radio", { name: "Balcony" }));
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: /continue to preflight/i }),
   );
@@ -252,7 +256,7 @@ it("saves, then carries the choices to the preflight", async () => {
   expect(mocks.put).toHaveBeenLastCalledWith(putPath, {
     avatar_id: duc,
     voice_id: null,
-    environment: "balcony",
+    environment: "executive-3d",
   });
 });
 
@@ -290,7 +294,7 @@ it("drops an avatar or voice that is gone instead of saving it", async () => {
       saved: true,
       avatar: { id: duc, name: "Đức" },
       voice: { id: retired, name: "Old" },
-      environment: "cafe",
+      environment: "executive-3d",
     }),
   });
   renderPicker({ roleProfileId: profileId });
@@ -310,7 +314,7 @@ it("drops an avatar or voice that is gone instead of saving it", async () => {
     expect(mocks.put).toHaveBeenCalledWith(putPath, {
       avatar_id: null,
       voice_id: null,
-      environment: "cafe",
+      environment: "executive-3d",
     }),
   );
 });

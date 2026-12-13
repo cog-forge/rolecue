@@ -1,61 +1,28 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
 
-// The room opens on the room saved in the setup of its session (KAN-231 follow-up). An in-room
-// change is a choice for this visit only and is never written back.
-const room = `/interviews/${roomId}/room`;
-const stage = (page: Page) =>
-  page.getByRole("region", { name: "Interview room", exact: true });
-const backdrop = (page: Page) =>
-  page.locator('[data-slot="studio-backdrop"] img');
-
-test("a practice room opens on its saved room and a change stays in the room", async ({
-  page,
-}) => {
-  const calls = await mockRoomPreview(page, { savedRoom: "balcony" });
-  await page.goto(room);
-  await expect(page.getByText("Practice room")).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(stage(page)).toHaveAttribute("data-background", "balcony");
-  await expect(backdrop(page)).toHaveAttribute("src", /balcony\.webp/);
-  expect(calls.setupReads).toHaveLength(1);
-  expect(calls.setupReads[0]).toMatch(/^\/interview-setups\/practice\//);
-
-  await page.getByRole("button", { name: "Choose background" }).click();
-  await page.getByRole("radio", { name: "Office", exact: true }).click();
-  await page.keyboard.press("Escape");
-  await expect(stage(page)).toHaveAttribute("data-background", "office");
-  expect(calls.writes).toEqual([]);
+test.use({
+  launchOptions: {
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  },
 });
-
-test("a recruitment room opens on the room saved for its application", async ({
-  page,
-}) => {
-  const calls = await mockRoomPreview(page, {
-    recruitment: true,
-    savedRoom: "meeting-3d",
+for (const recruitment of [false, true]) {
+  test(`a resumed ${recruitment ? "recruitment" : "practice"} session opens directly in Executive Prestige`, async ({
+    page,
+  }) => {
+    const calls = await mockRoomPreview(page, {
+      recruitment,
+      savedRoom: "office-3d",
+    });
+    await page.goto(`/interviews/${roomId}/room`);
+    await expect(
+      page.getByRole("region", { name: "Interview room", exact: true }),
+    ).toHaveAttribute("data-background", "executive-3d");
+    await expect(page.getByText("Your turn to answer")).toBeVisible();
+    await expect(page.getByText("Skip intro")).toHaveCount(0);
+    expect(calls.setupReads).toEqual([]);
   });
-  await page.goto(room);
-  await expect(stage(page)).toHaveAttribute("data-background", "meeting-3d", {
-    timeout: 15_000,
-  });
-  expect(calls.setupReads[0]).toMatch(/^\/interview-setups\/recruitment\//);
-});
-
-test("the default room stays when the saved room is unknown or missing", async ({
-  page,
-}) => {
-  await mockRoomPreview(page, { savedRoom: "moon-base" });
-  await page.goto(room);
-  await expect(stage(page)).toHaveAttribute("data-background", "cafe-3d", {
-    timeout: 15_000,
-  });
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-
-  await mockRoomPreview(page, { savedRoom: null });
-  await page.goto(room);
-  await expect(stage(page)).toHaveAttribute("data-background", "cafe-3d", {
-    timeout: 15_000,
-  });
-});
+}

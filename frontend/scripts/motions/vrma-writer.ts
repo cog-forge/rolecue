@@ -31,6 +31,7 @@ export type HumanoidBone =
   | "rightUpperArm"
   | "rightLowerArm"
   | "rightHand"
+  | `${"left" | "right"}${"UpperLeg" | "LowerLeg" | "Foot" | "Toes"}`
   | FingerBone;
 
 type Joint = { parent: HumanoidBone | null; offset: [number, number, number] };
@@ -53,6 +54,14 @@ const restSkeleton = {
   rightHand: { parent: "rightLowerArm", offset: [-0.25, 0, 0] },
   ...fingerJoints("left"),
   ...fingerJoints("right"),
+  leftUpperLeg: { parent: "hips", offset: [0.09, -0.04, 0] },
+  leftLowerLeg: { parent: "leftUpperLeg", offset: [0, -0.42, 0] },
+  leftFoot: { parent: "leftLowerLeg", offset: [0, -0.4, 0] },
+  leftToes: { parent: "leftFoot", offset: [0, -0.07, 0.12] },
+  rightUpperLeg: { parent: "hips", offset: [-0.09, -0.04, 0] },
+  rightLowerLeg: { parent: "rightUpperLeg", offset: [0, -0.42, 0] },
+  rightFoot: { parent: "rightLowerLeg", offset: [0, -0.4, 0] },
+  rightToes: { parent: "rightFoot", offset: [0, -0.07, 0.12] },
 } as Record<HumanoidBone, Joint>;
 
 /** Finger chains along the hand's axis, 3 cm segments, spread across the palm. */
@@ -79,7 +88,7 @@ function fingerJoints(side: "left" | "right") {
   });
   return joints;
 }
-const boneOrder = Object.keys(restSkeleton) as HumanoidBone[];
+const humanoidBones = Object.keys(restSkeleton) as HumanoidBone[];
 
 export type Track = { times: number[]; values: number[] };
 export type MotionClip = {
@@ -161,6 +170,12 @@ function validateTrack(track: Track, size: number, label: string) {
 /** Encodes one clip as a .vrma (GLB) file. */
 export function encodeVrma(clip: MotionClip): Uint8Array {
   const binary = new BinaryBuilder();
+  const fullBody =
+    !!clip.hipsTranslation ||
+    Object.keys(clip.rotations).some((b) => /Leg|Foot|Toes/.test(b));
+  const boneOrder = humanoidBones.filter(
+    (b) => fullBody || !/Leg|Foot|Toes/.test(b),
+  );
   const nodes = boneOrder.map((bone) => ({
     name: bone,
     translation: restSkeleton[bone].offset,
@@ -258,6 +273,6 @@ function pad(bytes: Uint8Array, fill: number) {
 
 export {
   ARRAY_BUFFER as GLTF_ARRAY_BUFFER_TARGET,
-  boneOrder as humanoidBones,
+  humanoidBones,
   restSkeleton,
 };

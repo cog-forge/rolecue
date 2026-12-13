@@ -660,7 +660,7 @@ const recruitmentBankSize = 50;
 
 const levelsForDemo = ["junior", "mid", "senior", "intern", "lead"];
 const locations = ["Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"];
-const environments = ["office", "cafe", "balcony", "office-3d"];
+const interviewRoom = "executive-3d";
 
 function jdFixture(add, reference, track, level, rich, hasPdf = false) {
   const jdId = id("jd", reference);
@@ -1016,7 +1016,7 @@ function practiceFixtures(add, transaction, time, catalog) {
         application_id: null,
         avatar_id: avatar,
         voice_id: voice.id,
-        environment: environments[index],
+        environment: interviewRoom,
       });
       const practiceCases = [
         [0, "complete", "strong", 5],
@@ -1180,7 +1180,7 @@ function applicationFixtures(add, time, data) {
         application_id: application,
         avatar_id: null,
         voice_id: null,
-        environment: environments[index],
+        environment: interviewRoom,
       });
     }
     if (!hasInterview) continue;

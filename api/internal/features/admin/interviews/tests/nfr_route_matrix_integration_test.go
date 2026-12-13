@@ -212,7 +212,7 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 	case "POST /interviews/:id/recording":
 		body = `{"content_type":"video/webm","size":4}`
 	case "PUT /interview-setups/practice/:id", "PUT /interview-setups/recruitment/:id":
-		body = `{"environment":"office"}`
+		body = `{"environment":"executive-3d"}`
 	case "POST /wallet/deposit/sync":
 		body = fmt.Sprintf(`{"order_code":%d}`, f.orders[target.owner])
 	case "POST /wallet/deposit/checkout":

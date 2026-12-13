@@ -23,10 +23,10 @@ func TestExportIncludesOnlyTheOwnersInterviewSetups(t *testing.T) {
 	posting := f.posting(recruiter.ID, "open", uuid.NewString())
 	aliceApp, _ := f.application(alice.ID, posting, "interviewed", "alice-cv", "alice-rec")
 	bobApp, _ := f.application(bob.ID, posting, "interviewed", "bob-cv", "bob-rec")
-	f.exec(`INSERT INTO public.interview_setups (type, role_profile_id, voice_id, environment) VALUES ('practice', $1, $2, 'cafe-3d')`, aliceProfile, voice)
-	f.exec(`INSERT INTO public.interview_setups (type, application_id, environment) VALUES ('recruitment', $1, 'office')`, aliceApp)
-	f.exec(`INSERT INTO public.interview_setups (type, role_profile_id, environment) VALUES ('practice', $1, 'balcony')`, bobProfile)
-	f.exec(`INSERT INTO public.interview_setups (type, application_id, environment) VALUES ('recruitment', $1, 'meeting-3d')`, bobApp)
+	f.exec(`INSERT INTO public.interview_setups (type, role_profile_id, voice_id, environment) VALUES ('practice', $1, $2, 'executive-3d')`, aliceProfile, voice)
+	f.exec(`INSERT INTO public.interview_setups (type, application_id, environment) VALUES ('recruitment', $1, 'executive-3d')`, aliceApp)
+	f.exec(`INSERT INTO public.interview_setups (type, role_profile_id, environment) VALUES ('practice', $1, 'executive-3d')`, bobProfile)
+	f.exec(`INSERT INTO public.interview_setups (type, application_id, environment) VALUES ('recruitment', $1, 'executive-3d')`, bobApp)
 
 	out, err := f.svc.Export(f.ctx, alice)
 	if err != nil {
@@ -38,11 +38,11 @@ func TestExportIncludesOnlyTheOwnersInterviewSetups(t *testing.T) {
 	practice, recruitment := out.InterviewSetups[0], out.InterviewSetups[1]
 	if practice.Type != "practice" || practice.RoleProfileID == nil || *practice.RoleProfileID != aliceProfile || practice.ApplicationID != nil ||
 		practice.VoiceID == nil || *practice.VoiceID != voice || practice.AvatarID != nil ||
-		practice.Environment == nil || *practice.Environment != "cafe-3d" || practice.CreatedAt.IsZero() || practice.UpdatedAt.IsZero() {
+		practice.Environment == nil || *practice.Environment != "executive-3d" || practice.CreatedAt.IsZero() || practice.UpdatedAt.IsZero() {
 		t.Fatalf("practice setup = %+v", practice)
 	}
 	if recruitment.Type != "recruitment" || recruitment.ApplicationID == nil || *recruitment.ApplicationID != aliceApp || recruitment.RoleProfileID != nil ||
-		recruitment.AvatarID != nil || recruitment.VoiceID != nil || recruitment.Environment == nil || *recruitment.Environment != "office" {
+		recruitment.AvatarID != nil || recruitment.VoiceID != nil || recruitment.Environment == nil || *recruitment.Environment != "executive-3d" {
 		t.Fatalf("recruitment setup = %+v", recruitment)
 	}
 	for _, s := range out.InterviewSetups {

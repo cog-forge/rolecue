@@ -1,3 +1,4 @@
+import { mockLiveServer } from "./fixtures/live-interview";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   createSetupMock,
@@ -12,6 +13,7 @@ test.use({
     args: [
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
+      "--enable-unsafe-swiftshader",
     ],
   },
   permissions: ["microphone"],
@@ -107,7 +109,7 @@ async function mockApi(page: Page, options: Options = {}) {
       ? {
           avatar_id: miaId,
           voice_id: avaId,
-          environment: "office-3d",
+          environment: "executive-3d",
           saved: true,
           ...options.setup,
         }
@@ -349,7 +351,9 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await page.getByRole("tab", { name: /Voice/ }).click();
   await page.getByRole("radio", { name: "Ava – English" }).click();
   await page.getByRole("tab", { name: /Room/ }).click();
-  await page.getByRole("radio", { name: "Office (3D room)" }).click();
+  await page
+    .getByRole("radio", { name: "Executive Prestige (3D room)" })
+    .click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /continue to preflight/i }).click();
 
@@ -360,11 +364,11 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await expect(summary).toContainText(roleProfile.title);
   await expect(summary).toContainText("Mia");
   await expect(summary).toContainText("Ava – English");
-  await expect(summary).toContainText("Office");
+  await expect(summary).toContainText("Executive Prestige");
   expect(setup.puts.at(-1)).toEqual({
     avatar_id: miaId,
     voice_id: avaId,
-    environment: "office-3d",
+    environment: "executive-3d",
   });
   await expect(page.getByText("9 coins")).toBeVisible();
   const start = page.getByRole("button", { name: "Start interview · 5 coins" });
@@ -588,9 +592,11 @@ test("recruitment: start from the Application with the company's interviewer, fo
     page.getByText("Choose an interview room.", { exact: true }),
   ).toBeVisible();
   await expect(start).toBeDisabled();
-  await page.getByRole("radio", { name: "Balcony" }).click();
+  await page
+    .getByRole("radio", { name: "Executive Prestige (3D room)" })
+    .click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  expect(setup.puts).toEqual([{ environment: "balcony" }]);
+  expect(setup.puts).toEqual([{ environment: "executive-3d" }]);
   // The interview is recorded: Start waits for the camera, next to the disclosure.
   await expect(start).toBeDisabled();
   await expect(
@@ -696,13 +702,13 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
   );
   await page.getByRole("tab", { name: /Room/ }).click();
   await expect(
-    page.getByRole("radio", { name: "Office (3D room)" }),
+    page.getByRole("radio", { name: "Executive Prestige (3D room)" }),
   ).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: /mia/i })).toBeChecked();
   await page.getByRole("tab", { name: /Room/ }).click();
   await expect(
-    page.getByRole("radio", { name: "Office (3D room)" }),
+    page.getByRole("radio", { name: "Executive Prestige (3D room)" }),
   ).toBeChecked();
 
   await page.getByRole("button", { name: /continue to preflight/i }).click();
@@ -831,4 +837,57 @@ test("recruitment: expired application shows the deadline and blocker without in
   ).toHaveCount(0);
   expect(interviewerReads).toEqual([]);
   expect(starts).toEqual([]);
+});
+
+test.describe("Executive Prestige entrance", () => {
+  test("a fresh interview waits for Skip before greeting, ready and the first answer", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const get = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (key: number) {
+        return key === 0x9246
+          ? "ANGLE (Test, Hardware GPU)"
+          : get.call(this, key);
+      };
+    });
+    await mockApi(page, { ready: true });
+    await page.route(`http://localhost:8080/interviews/${sessionId}`, (route) =>
+      route.fulfill({
+        headers: corsHeaders(route),
+        json: {
+          success: true,
+          data: session({ avatar_id: miaId, answered_count: 0 }),
+        },
+      }),
+    );
+    // Hold the model so this path also verifies Skip while assets are still loading.
+    await page.route("http://localhost:8080/models/mia.vrm", () => {});
+    const server = await mockLiveServer(page, {
+      sessionId,
+      greeting: "Welcome, Cam.",
+      questions: [{ text: "What did you build?" }],
+    });
+    await page.goto(`/interviews/new/preflight?roleProfileId=${profileId}`);
+    await testMicrophone(page);
+    await page.getByRole("button", { name: /start interview/i }).click();
+    const skip = page.getByRole("button", { name: "Skip intro" });
+    await expect(skip).toBeVisible();
+    expect(server.connections).toBe(0);
+    await expect(
+      page.getByRole("timer", { name: "Time left to answer" }),
+    ).toHaveCount(0);
+    await skip.click();
+    await expect(page.getByText("Welcome, Cam.").first()).toBeVisible();
+    await page.getByRole("button", { name: "I'm ready" }).click();
+    await expect(page.getByText("Your turn to answer")).toBeVisible();
+    await page.getByRole("button", { name: "Type instead" }).click();
+    await page.getByLabel("Your answer").fill("I built a dashboard.");
+    await page.getByRole("button", { name: "Send answer" }).click();
+    await expect.poll(() => server.completed).toBe(true);
+    expect(server.connections).toBe(1);
+    expect(server.frames.flat().filter((f) => f.type === "ready")).toHaveLength(
+      1,
+    );
+  });
 });
