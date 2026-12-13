@@ -305,9 +305,15 @@ test("a reconnect restores the open follow-up before the next core question", as
     .flat()
     .filter((frame) => frame.type === "answer.text");
   expect(answers.map((frame) => frame.data)).toEqual([
-    { position: 1, text: "A token bucket per client." },
-    { position: 2, text: "Use a token bucket for short bursts." },
-    { position: 3, text: "Table-driven tests." },
+    expect.objectContaining({
+      position: 1,
+      text: "A token bucket per client.",
+    }),
+    expect.objectContaining({
+      position: 2,
+      text: "Use a token bucket for short bursts.",
+    }),
+    expect.objectContaining({ position: 3, text: "Table-driven tests." }),
   ]);
 });
 

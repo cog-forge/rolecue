@@ -1,7 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getJobPostingPreFlight } from "../api/analytics";
 
@@ -49,7 +54,10 @@ export function PreFlightReadinessCard({
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            Deterministic check for grading completeness, Admin comments, and JD requirement inflation ({data.seniority_level}: {data.required_skill_count} / ≤{data.recommended_max_required} required skills).
+            Deterministic check for grading completeness, Admin comments, and JD
+            requirement inflation ({data.seniority_level}:{" "}
+            {data.required_skill_count} / ≤{data.recommended_max_required}{" "}
+            required skills).
           </p>
         </div>
       </div>
@@ -61,11 +69,20 @@ export function PreFlightReadinessCard({
             className="flex items-start gap-2.5 rounded-xl border bg-background px-3.5 py-2.5 text-xs"
           >
             {c.status === "pass" ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" aria-hidden />
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0 text-emerald-500"
+                aria-hidden
+              />
             ) : c.status === "fail" ? (
-              <XCircle className="mt-0.5 size-4 shrink-0 text-rose-500" aria-hidden />
+              <XCircle
+                className="mt-0.5 size-4 shrink-0 text-rose-500"
+                aria-hidden
+              />
             ) : (
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden />
+              <AlertTriangle
+                className="mt-0.5 size-4 shrink-0 text-amber-500"
+                aria-hidden
+              />
             )}
             <div className="space-y-0.5">
               <p className="font-medium text-foreground">{c.title}</p>

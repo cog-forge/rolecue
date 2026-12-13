@@ -81,7 +81,12 @@ export function AdminOpsTelemetryPanel() {
                         {ANOMALY_LABELS[a.code] ?? a.code}
                       </span>
                     </div>
-                    <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                    >
                       <Link href={a.link_path}>
                         Investigate
                         <ArrowRight className="ml-1 size-3" aria-hidden />
@@ -113,7 +118,9 @@ export function AdminOpsTelemetryPanel() {
                 onClick={() => setShowVoices((v) => !v)}
               >
                 <Mic className="size-3.5" aria-hidden />
-                {showVoices ? "Hide Voice Breakdown" : `By Voice (${voice.by_voice.length})`}
+                {showVoices
+                  ? "Hide Voice Breakdown"
+                  : `By Voice (${voice.by_voice.length})`}
               </Button>
             )}
           </div>
@@ -157,27 +164,35 @@ export function AdminOpsTelemetryPanel() {
             </div>
           </div>
 
-          {showVoices && Array.isArray(voice.by_voice) && voice.by_voice.length > 0 && (
-            <div className="divide-y rounded-xl border text-xs">
-              {voice.by_voice.map((v) => (
-                <div
-                  key={v.voice_id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 tabular-nums"
-                >
-                  <span className="font-medium">
-                    {v.voice_name}{" "}
-                    <span className="text-muted-foreground">(n={v.turn_count})</span>
-                  </span>
-                  <div className="flex items-center gap-4 text-muted-foreground">
-                    <span>Repeat: {(v.repeat_rate * 100).toFixed(1)}%</span>
-                    <span>Low conf: {(v.low_confidence_rate * 100).toFixed(1)}%</span>
-                    <span>Retakes: {v.avg_retake_count.toFixed(2)}</span>
-                    <span>Reconnect: {(v.reconnect_rate * 100).toFixed(1)}%</span>
+          {showVoices &&
+            Array.isArray(voice.by_voice) &&
+            voice.by_voice.length > 0 && (
+              <div className="divide-y rounded-xl border text-xs">
+                {voice.by_voice.map((v) => (
+                  <div
+                    key={v.voice_id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 tabular-nums"
+                  >
+                    <span className="font-medium">
+                      {v.voice_name}{" "}
+                      <span className="text-muted-foreground">
+                        (n={v.turn_count})
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-4 text-muted-foreground">
+                      <span>Repeat: {(v.repeat_rate * 100).toFixed(1)}%</span>
+                      <span>
+                        Low conf: {(v.low_confidence_rate * 100).toFixed(1)}%
+                      </span>
+                      <span>Retakes: {v.avg_retake_count.toFixed(2)}</span>
+                      <span>
+                        Reconnect: {(v.reconnect_rate * 100).toFixed(1)}%
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
         </section>
       )}
     </div>

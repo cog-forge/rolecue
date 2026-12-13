@@ -75,14 +75,21 @@ export function VideoQuestionTimelineCard({
                   {formatOffset(ch.start_ms)}
                 </Button>
                 <span className="font-semibold">Q{ch.question_number}</span>
-                <Badge variant="outline" className="h-5 px-1.5 text-[10px] capitalize">
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-[10px] capitalize"
+                >
                   {ch.difficulty}
                 </Badge>
-                <p className="truncate text-muted-foreground">{ch.question_text}</p>
+                <p className="truncate text-muted-foreground">
+                  {ch.question_text}
+                </p>
               </div>
               <div className="flex items-center gap-2 tabular-nums">
                 {ch.score !== null && (
-                  <span className="font-semibold">{Math.round(ch.score)}/100</span>
+                  <span className="font-semibold">
+                    {Math.round(ch.score)}/100
+                  </span>
                 )}
                 {ch.events.length > 0 && (
                   <Badge

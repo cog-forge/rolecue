@@ -58,7 +58,10 @@ export function AccountUsageCard() {
       {data.quotas.length > 0 && (
         <div className="space-y-2.5">
           {data.quotas.map((q) => {
-            const pct = q.limit > 0 ? Math.min(100, Math.round((q.used / q.limit) * 100)) : 0;
+            const pct =
+              q.limit > 0
+                ? Math.min(100, Math.round((q.used / q.limit) * 100))
+                : 0;
             return (
               <div key={q.key} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -73,7 +76,11 @@ export function AccountUsageCard() {
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full ${
-                      pct >= 90 ? "bg-rose-500" : pct >= 75 ? "bg-amber-500" : "bg-primary"
+                      pct >= 90
+                        ? "bg-rose-500"
+                        : pct >= 75
+                          ? "bg-amber-500"
+                          : "bg-primary"
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -90,7 +97,8 @@ export function AccountUsageCard() {
           <div className="rounded-xl border bg-muted/20 p-3">
             <p className="text-muted-foreground">Practice Sessions</p>
             <p className="mt-1 text-base font-bold tabular-nums">
-              {data.candidate.practice_sessions_completed} / {data.candidate.practice_sessions_total}
+              {data.candidate.practice_sessions_completed} /{" "}
+              {data.candidate.practice_sessions_total}
             </p>
           </div>
           <div className="rounded-xl border bg-muted/20 p-3">

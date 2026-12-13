@@ -8,11 +8,15 @@ import { Button } from "@/components/ui/button";
 import { getReusableBankAnalytics } from "../api/analytics";
 
 const TAG_STYLES: Record<string, string> = {
-  calibrated: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  too_hard: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  calibrated:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  too_hard:
+    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
   too_easy: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  unclear_wording: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  low_discrimination: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  unclear_wording:
+    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  low_discrimination:
+    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
 };
 
 export function ReusableBankCalibrationStrip() {
@@ -42,7 +46,8 @@ export function ReusableBankCalibrationStrip() {
           <BarChart3 className="size-4 text-primary" aria-hidden />
           <span className="font-semibold">Empirical Calibration</span>
           <span className="text-muted-foreground">
-            {data.summary.with_data_count} / {data.summary.total_active} questions with data (n ≥ 5)
+            {data.summary.with_data_count} / {data.summary.total_active}{" "}
+            questions with data (n ≥ 5)
           </span>
           {data.summary.needs_attention_count > 0 && (
             <Badge
@@ -79,7 +84,9 @@ export function ReusableBankCalibrationStrip() {
                 <Badge variant="outline" className="capitalize">
                   {item.difficulty}
                 </Badge>
-                <span className="text-muted-foreground">n={item.sample_count}</span>
+                <span className="text-muted-foreground">
+                  n={item.sample_count}
+                </span>
                 {item.calibration_tags.map((tag) => (
                   <Badge
                     key={tag}
@@ -92,7 +99,10 @@ export function ReusableBankCalibrationStrip() {
               </div>
               <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
                 <span>
-                  Avg: {item.avg_score !== null ? `${Math.round(item.avg_score)}` : "—"}
+                  Avg:{" "}
+                  {item.avg_score !== null
+                    ? `${Math.round(item.avg_score)}`
+                    : "—"}
                 </span>
                 {item.score_stddev !== null && (
                   <span>σ: {item.score_stddev.toFixed(1)}</span>

@@ -21,7 +21,10 @@ export function AdminUnitEconomicsPanel() {
         <div className="h-5 w-48 animate-pulse rounded bg-muted" />
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-lg bg-muted/60" />
+            <div
+              key={i}
+              className="h-20 animate-pulse rounded-lg bg-muted/60"
+            />
           ))}
         </div>
       </div>
@@ -75,7 +78,9 @@ export function AdminUnitEconomicsPanel() {
           </p>
           <p className="text-[11px] text-muted-foreground">
             {practice?.sessions ?? 0} sessions · Total $
-            {practice ? Number(practice.total_ai_cost_usd).toFixed(4) : "0.0000"}
+            {practice
+              ? Number(practice.total_ai_cost_usd).toFixed(4)
+              : "0.0000"}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3.5">
@@ -176,7 +181,12 @@ export function AdminUnitEconomicsPanel() {
                     <span className="font-semibold text-rose-600 dark:text-rose-400">
                       ${Number(acc.total_ai_cost_usd).toFixed(4)}
                     </span>
-                    <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                    >
                       <Link href={`/admin/users/${acc.user_id}`}>
                         Inspect
                         <ArrowRight className="ml-1 size-3" aria-hidden />

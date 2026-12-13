@@ -24,14 +24,22 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         <div className="h-5 w-44 animate-pulse rounded bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-lg bg-muted/60" />
+            <div
+              key={i}
+              className="h-20 animate-pulse rounded-lg bg-muted/60"
+            />
           ))}
         </div>
       </div>
     );
   }
 
-  if (isError || !data || !Array.isArray(data.quotas) || !Array.isArray(data.by_task)) {
+  if (
+    isError ||
+    !data ||
+    !Array.isArray(data.quotas) ||
+    !Array.isArray(data.by_task)
+  ) {
     return (
       <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
         Could not load account usage telemetry.

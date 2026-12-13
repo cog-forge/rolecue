@@ -738,7 +738,7 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 		return false
 	}
 	spoken := recording{
-		audio: Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType},
+		audio:   Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType},
 		appends: c.buffer.appends, base: c.buffer.base,
 		clientThinkingMs: c.buffer.clientThinkingMs, wasHeld: c.buffer.wasHeld,
 	}

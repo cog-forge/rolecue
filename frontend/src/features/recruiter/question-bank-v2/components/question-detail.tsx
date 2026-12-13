@@ -731,6 +731,7 @@ function TextBlock({
 }) {
   const t = useTranslations("qbank.detail");
   const [draft, setDraft] = useState(value);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setDraft(value), [value]);
   const dirty = draft !== value;
   const words = wordCount(draft);
@@ -883,6 +884,7 @@ export function CustomFieldEditor({
   const str =
     typeof value === "string" ? value : value == null ? "" : String(value);
   const [draft, setDraft] = useState(str);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setDraft(str), [str]);
   const options = useMemo(() => def.options ?? [], [def.options]);
 

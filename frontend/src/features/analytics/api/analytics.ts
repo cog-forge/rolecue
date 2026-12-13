@@ -86,7 +86,8 @@ export interface CandidateRecommendation {
   title: string;
   detail: string;
   params?: Record<string, unknown>;
-  action_type: "start_practice" | "focus_topic" | "review_strategy" | "set_goal";
+  action_type:
+    "start_practice" | "focus_topic" | "review_strategy" | "set_goal";
   focus_item_id?: string | null;
 }
 
@@ -190,7 +191,8 @@ export interface FunnelCounts {
 }
 
 export interface RecruiterPacing {
-  status: "on_track" | "at_risk" | "behind" | "achieved" | "too_early" | "no_goal";
+  status:
+    "on_track" | "at_risk" | "behind" | "achieved" | "too_early" | "no_goal";
   days_open: number;
   days_remaining?: number | null;
   hires_progress_pct: number;
@@ -331,7 +333,9 @@ export async function upsertCandidateGoal(
   return res.data.data;
 }
 
-export async function deleteCandidateGoal(roleProfileId: string): Promise<void> {
+export async function deleteCandidateGoal(
+  roleProfileId: string,
+): Promise<void> {
   await apiClient.delete(`/role-profiles/${roleProfileId}/goal`);
 }
 

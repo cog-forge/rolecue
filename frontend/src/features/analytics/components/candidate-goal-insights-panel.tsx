@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { routes } from "@/config/routes";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   deleteCandidateGoal,
   getCandidateRoleInsights,
@@ -41,9 +42,11 @@ interface CandidateGoalInsightsPanelProps {
 }
 
 const PACING_STYLES: Record<string, string> = {
-  achieved: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  achieved:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   on_track: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  at_risk: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  at_risk:
+    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   behind: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
   no_goal: "border-border bg-muted text-muted-foreground",
 };
@@ -115,7 +118,12 @@ export function CandidateGoalInsightsPanel({
     );
   }
 
-  if (isError || !data || !data.pacing || !Array.isArray(data.recommendations)) {
+  if (
+    isError ||
+    !data ||
+    !data.pacing ||
+    !Array.isArray(data.recommendations)
+  ) {
     return null;
   }
 
@@ -130,7 +138,9 @@ export function CandidateGoalInsightsPanel({
             </h2>
             <Badge
               variant="outline"
-              className={PACING_STYLES[data.pacing.status] ?? PACING_STYLES.no_goal}
+              className={
+                PACING_STYLES[data.pacing.status] ?? PACING_STYLES.no_goal
+              }
             >
               {data.pacing.status.replace("_", " ")}
             </Badge>
@@ -217,7 +227,8 @@ export function CandidateGoalInsightsPanel({
 
           {(saveMutation.isError || removeMutation.isError) && (
             <p className="text-xs text-destructive">
-              Could not update practice goal. Please check your inputs and try again.
+              Could not update practice goal. Please check your inputs and try
+              again.
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -316,11 +327,18 @@ export function CandidateGoalInsightsPanel({
                   )}
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium">{rec.title}</p>
-                    <p className="text-xs text-muted-foreground">{rec.detail}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {rec.detail}
+                    </p>
                   </div>
                 </div>
                 {rec.action_type === "focus_topic" && rec.focus_item_id ? (
-                  <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="secondary"
+                    className="gap-1.5"
+                  >
                     <Link
                       href={`${routes.roleProfiles.roadmap(roleProfileId)}?focus=${rec.focus_item_id}`}
                     >
@@ -329,7 +347,12 @@ export function CandidateGoalInsightsPanel({
                     </Link>
                   </Button>
                 ) : rec.action_type === "start_practice" ? (
-                  <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="secondary"
+                    className="gap-1.5"
+                  >
                     <Link href={routes.roleProfiles.roadmap(roleProfileId)}>
                       Start Practice
                       <ArrowRight className="size-3.5" aria-hidden />
@@ -369,7 +392,9 @@ export function CandidateGoalInsightsPanel({
                   </span>
                 </div>
                 <p className="mt-1 text-lg font-bold tabular-nums">
-                  {d.avg_score !== null ? `${Math.round(d.avg_score)}/100` : "—"}
+                  {d.avg_score !== null
+                    ? `${Math.round(d.avg_score)}/100`
+                    : "—"}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   Skip rate: {Math.round(d.skip_rate * 100)}%
@@ -401,7 +426,9 @@ export function CandidateGoalInsightsPanel({
                   </span>
                 </div>
                 <p className="mt-1 text-lg font-bold tabular-nums">
-                  {qt.avg_score !== null ? `${Math.round(qt.avg_score)}/100` : "—"}
+                  {qt.avg_score !== null
+                    ? `${Math.round(qt.avg_score)}/100`
+                    : "—"}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   Skip rate: {Math.round(qt.skip_rate * 100)}%
@@ -432,7 +459,8 @@ export function CandidateGoalInsightsPanel({
                   {Math.round(data.follow_up_recovery.recovery_rate * 100)}%{" "}
                   <span className="text-xs font-normal text-muted-foreground">
                     ({data.follow_up_recovery.recovered_count} /{" "}
-                    {data.follow_up_recovery.follow_up_question_count} probed questions)
+                    {data.follow_up_recovery.follow_up_question_count} probed
+                    questions)
                   </span>
                 </p>
                 <p className="text-muted-foreground">
@@ -499,7 +527,9 @@ export function CandidateGoalInsightsPanel({
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Speaking Length</p>
+              <p className="text-[11px] text-muted-foreground">
+                Speaking Length
+              </p>
               <p className="font-semibold tabular-nums">
                 {data.reflex.median_speaking_ms !== null
                   ? `${(data.reflex.median_speaking_ms / 1000).toFixed(1)}s`
@@ -534,6 +564,7 @@ function CandidateTier2Charts({
 }: {
   insights: CandidateRoleInsights;
 }) {
+  const fmt = useFormatters();
   // Pivot metric_trend into one point per session for Recharts LineChart.
   const metricNames = Array.from(
     new Set(insights.metric_trend.map((p) => p.metric_name)),
@@ -542,10 +573,7 @@ function CandidateTier2Charts({
   const dateCounts = new Map<string, number>();
   for (const pt of insights.metric_trend) {
     if (!bySession.has(pt.interview_id)) {
-      const base = new Date(pt.completed_at).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-      });
+      const base = fmt.date(pt.completed_at, "utcShortDate");
       const seen = (dateCounts.get(base) ?? 0) + 1;
       dateCounts.set(base, seen);
       const label = seen > 1 ? `${base} #${seen}` : base;
@@ -624,11 +652,7 @@ function CandidateTier2Charts({
                 <ReferenceLine x={15} stroke="#94a3b8" strokeDasharray="3 3" />
                 <ReferenceLine y={70} stroke="#94a3b8" strokeDasharray="3 3" />
                 <Tooltip cursor={{ strokeDasharray: "3 3" }} />
-                <Scatter
-                  name="Questions"
-                  data={scatterData}
-                  fill="#0284c7"
-                />
+                <Scatter name="Questions" data={scatterData} fill="#0284c7" />
               </ScatterChart>
             </ResponsiveContainer>
           </div>

@@ -76,29 +76,29 @@ type RoadmapTopicGap struct {
 
 // ReflexSummary holds Tier 2 per-question behavioral telemetry (Candidate practice only).
 type ReflexSummary struct {
-	VoiceTurnCount        int32    `json:"voice_turn_count"`
-	MedianThinkingMs      *int32   `json:"median_thinking_ms"`
-	MedianSpeakingMs      *int32   `json:"median_speaking_ms"`
-	AvgRetakeCount        float64  `json:"avg_retake_count"`
-	TotalNudges           int32    `json:"total_nudges"`
-	TotalRepeats          int32    `json:"total_repeats"`
-	LowConfidenceRate     float64  `json:"low_confidence_rate"`
-	StoppedEarlySessions  int32    `json:"stopped_early_sessions"`
-	WeakSignalQuestions   int32    `json:"weak_signal_questions"`
-	OffFocusQuestions     int32    `json:"off_focus_questions"`
+	VoiceTurnCount       int32   `json:"voice_turn_count"`
+	MedianThinkingMs     *int32  `json:"median_thinking_ms"`
+	MedianSpeakingMs     *int32  `json:"median_speaking_ms"`
+	AvgRetakeCount       float64 `json:"avg_retake_count"`
+	TotalNudges          int32   `json:"total_nudges"`
+	TotalRepeats         int32   `json:"total_repeats"`
+	LowConfidenceRate    float64 `json:"low_confidence_rate"`
+	StoppedEarlySessions int32   `json:"stopped_early_sessions"`
+	WeakSignalQuestions  int32   `json:"weak_signal_questions"`
+	OffFocusQuestions    int32   `json:"off_focus_questions"`
 }
 
 // GoalPacing reports progress toward a Candidate's goal.
 type GoalPacing struct {
-	Status                string  `json:"status"` // on_track | at_risk | behind | achieved | no_goal
-	SessionsThisWeek      int32   `json:"sessions_this_week"`
-	WeeklyTarget          int32   `json:"weekly_target"`
-	AchievedTopics        int32   `json:"achieved_topics"`
-	TotalTopics           int32   `json:"total_topics"`
-	LatestAvgScore        *float64 `json:"latest_avg_score"`
-	TargetScore           float64 `json:"target_score"`
-	DaysRemaining         *int32  `json:"days_remaining,omitempty"`
-	ReadinessPercent      int32   `json:"readiness_percent"`
+	Status           string   `json:"status"` // on_track | at_risk | behind | achieved | no_goal
+	SessionsThisWeek int32    `json:"sessions_this_week"`
+	WeeklyTarget     int32    `json:"weekly_target"`
+	AchievedTopics   int32    `json:"achieved_topics"`
+	TotalTopics      int32    `json:"total_topics"`
+	LatestAvgScore   *float64 `json:"latest_avg_score"`
+	TargetScore      float64  `json:"target_score"`
+	DaysRemaining    *int32   `json:"days_remaining,omitempty"`
+	ReadinessPercent int32    `json:"readiness_percent"`
 }
 
 // TurnScatterPoint pairs one practice core question's score with its thinking time for the
@@ -185,18 +185,18 @@ type CandidateOverviewInsights struct {
 
 // RecruiterGoal is a Recruiter's hiring goal attached 1-to-1 to a Job Posting.
 type RecruiterGoal struct {
-	JobPostingID        uuid.UUID `json:"job_posting_id"`
-	TargetHires         int32     `json:"target_hires"`
-	TargetDeadline      string    `json:"target_deadline"`
-	MinScoreThreshold   float64   `json:"min_score_threshold"`
-	TargetApplications  *int32    `json:"target_applications,omitempty"`
-	TargetInterviewed   *int32    `json:"target_interviewed,omitempty"`
-	TargetQualified     *int32    `json:"target_qualified,omitempty"`
-	EffectiveApplications int32   `json:"effective_applications"`
-	EffectiveInterviewed  int32   `json:"effective_interviewed"`
-	EffectiveQualified    int32   `json:"effective_qualified"`
-	CreatedAt           time.Time `json:"created_at"`
-	UpdatedAt           time.Time `json:"updated_at"`
+	JobPostingID          uuid.UUID `json:"job_posting_id"`
+	TargetHires           int32     `json:"target_hires"`
+	TargetDeadline        string    `json:"target_deadline"`
+	MinScoreThreshold     float64   `json:"min_score_threshold"`
+	TargetApplications    *int32    `json:"target_applications,omitempty"`
+	TargetInterviewed     *int32    `json:"target_interviewed,omitempty"`
+	TargetQualified       *int32    `json:"target_qualified,omitempty"`
+	EffectiveApplications int32     `json:"effective_applications"`
+	EffectiveInterviewed  int32     `json:"effective_interviewed"`
+	EffectiveQualified    int32     `json:"effective_qualified"`
+	CreatedAt             time.Time `json:"created_at"`
+	UpdatedAt             time.Time `json:"updated_at"`
 }
 
 // UpsertRecruiterGoalInput is the request payload for PUT /job-postings/:id/goal.
@@ -238,13 +238,13 @@ type RecruiterPacing struct {
 
 // SlotForecast estimates whether current interview_slot capacity is enough to reach target_qualified.
 type SlotForecast struct {
-	TotalSlots          int32   `json:"total_slots"`
-	ConsumedSlots       int32   `json:"consumed_slots"`
-	RemainingSlots      int32   `json:"remaining_slots"`
-	EstimatedSlotsNeeded int32  `json:"estimated_slots_needed"`
-	ShortfallSlots      int32   `json:"shortfall_slots"`
+	TotalSlots            int32   `json:"total_slots"`
+	ConsumedSlots         int32   `json:"consumed_slots"`
+	RemainingSlots        int32   `json:"remaining_slots"`
+	EstimatedSlotsNeeded  int32   `json:"estimated_slots_needed"`
+	ShortfallSlots        int32   `json:"shortfall_slots"`
 	UsedQualificationRate float64 `json:"used_qualification_rate"`
-	UsingDefaultRate    bool    `json:"using_default_rate"`
+	UsingDefaultRate      bool    `json:"using_default_rate"`
 }
 
 // AnonymizedQuestionHealth summarizes question difficulty & friction across a Job Posting (Fairness Boundary:

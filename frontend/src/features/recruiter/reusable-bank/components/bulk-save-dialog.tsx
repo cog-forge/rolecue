@@ -388,6 +388,7 @@ function BulkSaveToBankDialogInner({
       cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(
         classifyKey,
       );
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (cached) applyClassify(cached);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

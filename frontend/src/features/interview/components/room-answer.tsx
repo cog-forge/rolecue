@@ -159,7 +159,10 @@ function AnswerTurn({
   const buildTelemetry = () => ({
     clientThinkingMs:
       listeningAtRef.current !== null && firstInputAtRef.current !== null
-        ? Math.min(60_000, Math.max(0, firstInputAtRef.current - listeningAtRef.current))
+        ? Math.min(
+            60_000,
+            Math.max(0, firstInputAtRef.current - listeningAtRef.current),
+          )
         : undefined,
     wasHeld: wasHeldRef.current || undefined,
   });

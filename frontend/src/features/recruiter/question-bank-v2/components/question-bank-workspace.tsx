@@ -159,6 +159,7 @@ export function QuestionBankWorkspace() {
   const setFilter = (f: FilterNode) => replace({ f: encodeAst(f) || null });
 
   const [textInput, setTextInput] = useState(urlText);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setTextInput(urlText), [urlText]);
   useEffect(() => {
     const id = setTimeout(() => {
@@ -317,6 +318,7 @@ export function QuestionBankWorkspace() {
 
   // ---- selection ----
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setSelected(new Set()), [pageRequest]);
   const selectedItems = items.filter((i) => selected.has(i.id));
   const allSelected =

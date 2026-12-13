@@ -293,9 +293,9 @@ func (r *Repository) AdminAnomaliesData(ctx context.Context, now time.Time) ([]d
 			Severity:   "critical",
 			DetectedAt: now,
 			Params: map[string]any{
-				"cost_24h_usd":      fmt.Sprintf("%.2f", cost24h),
-				"daily_avg_7d_usd":  fmt.Sprintf("%.2f", avgDaily7d),
-				"multiplier":        fmt.Sprintf("%.1f", cost24h/avgDaily7d),
+				"cost_24h_usd":     fmt.Sprintf("%.2f", cost24h),
+				"daily_avg_7d_usd": fmt.Sprintf("%.2f", avgDaily7d),
+				"multiplier":       fmt.Sprintf("%.1f", cost24h/avgDaily7d),
 			},
 			LinkPath: "/admin/ai-costs",
 		})

@@ -69,12 +69,12 @@ type AccountMeta struct {
 
 // QuotaState holds current usage and effective limits for one account.
 type QuotaState struct {
-	DailyAIUsed             int64
-	DailyAILimit            int64
-	ActivePostingsUsed      int64
-	MaxActivePostingsLimit  int64
-	ReusableQuestionsUsed   int64
-	ReusableQuestionsLimit  int64
+	DailyAIUsed            int64
+	DailyAILimit           int64
+	ActivePostingsUsed     int64
+	MaxActivePostingsLimit int64
+	ReusableQuestionsUsed  int64
+	ReusableQuestionsLimit int64
 }
 
 // AdminAICostSnapshot holds billed and actor AI cost metrics for Admin view.
