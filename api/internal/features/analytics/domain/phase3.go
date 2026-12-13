@@ -43,10 +43,11 @@ type PreFlightReadiness struct {
 }
 
 // VideoTimelineEvent is one observation event from application_video_analyses (observations only, never a verdict).
+// StartMs and EndMs are nil when the analyzer reported an observation without a video timestamp.
 type VideoTimelineEvent struct {
 	Type     string `json:"type"`
-	StartMs  int64  `json:"start_ms"`
-	EndMs    int64  `json:"end_ms"`
+	StartMs  *int64 `json:"start_ms"`
+	EndMs    *int64 `json:"end_ms"`
 	Evidence string `json:"evidence"`
 }
 

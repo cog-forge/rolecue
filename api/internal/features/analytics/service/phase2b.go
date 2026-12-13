@@ -34,39 +34,49 @@ func (s *Service) ReusableBankAnalytics(ctx context.Context, recruiterID uuid.UU
 }
 
 func calibrateReusableQuestion(r repository.ReusableQuestionRaw) domain.ReusableQuestionCalibration {
+	effectiveCandidates := r.CandidateCount
+	if effectiveCandidates == 0 && r.SampleCount > 0 {
+		effectiveCandidates = r.SampleCount
+	}
 	item := domain.ReusableQuestionCalibration{
 		ReusableQuestionID: r.ReusableQuestionID,
 		Difficulty:         r.Difficulty,
-		SampleCount:        r.SampleCount,
+		SampleCount:        effectiveCandidates,
 		Status:             "insufficient_data",
 		CalibrationTags:    []string{},
 	}
-	if r.SampleCount < domain.RecruiterMinSampleSize {
+	if effectiveCandidates < domain.RecruiterMinSampleSize {
 		return item
 	}
 	item.Status = "ready"
-	item.AvgScore = r.AvgScore
-	item.ScoreStddev = r.ScoreStddev
+	if r.ScoredCandidateCount >= domain.RecruiterMinSampleSize {
+		item.AvgScore = r.AvgScore
+		item.ScoreStddev = r.ScoreStddev
+	}
 	skip := r.SkipRate
-	rep := r.RepeatRate
 	fu := r.AvgFollowUps
 	item.SkipRate = &skip
-	item.RepeatRate = &rep
 	item.AvgFollowUps = &fu
-	item.P50ThinkingMs = r.P50ThinkingMs
+	if r.RepeatCandidateCount >= domain.RecruiterMinSampleSize && r.RepeatRate != nil {
+		rep := *r.RepeatRate
+		item.RepeatRate = &rep
+	}
+	if r.ThinkingCandidateCount >= domain.RecruiterMinSampleSize {
+		item.P50ThinkingMs = r.P50ThinkingMs
+	}
 
 	var tags []string
-	if (r.AvgScore != nil && *r.AvgScore < 35) ||
-		(r.Difficulty != "hard" && ((r.AvgScore != nil && *r.AvgScore < 45) || r.SkipRate >= 0.35)) {
+	if (item.AvgScore != nil && *item.AvgScore < 35) ||
+		(r.Difficulty != "hard" && ((item.AvgScore != nil && *item.AvgScore < 45) || r.SkipRate >= 0.35)) {
 		tags = append(tags, "too_hard")
 	}
-	if r.Difficulty != "easy" && r.AvgScore != nil && *r.AvgScore > 88 && r.SkipRate < 0.05 {
+	if r.Difficulty != "easy" && item.AvgScore != nil && *item.AvgScore > 88 && r.SkipRate < 0.05 {
 		tags = append(tags, "too_easy")
 	}
-	if r.RepeatRate >= 0.30 {
+	if item.RepeatRate != nil && *item.RepeatRate >= 0.30 {
 		tags = append(tags, "unclear_wording")
 	}
-	if r.SampleCount >= 15 && r.ScoreStddev != nil && *r.ScoreStddev < 8.0 {
+	if r.ScoredCandidateCount >= 15 && item.ScoreStddev != nil && *item.ScoreStddev < 8.0 {
 		tags = append(tags, "low_discrimination")
 	}
 	if len(tags) == 0 {

@@ -200,6 +200,7 @@ export interface RecruiterPacing {
 }
 
 export interface SlotForecast {
+  slots_purchased?: boolean;
   total_slots: number;
   consumed_slots: number;
   remaining_slots: number;
@@ -290,6 +291,7 @@ export interface AICostByTask {
   succeeded: number;
   failed: number;
   cost_usd: string;
+  unpriced_calls?: number;
 }
 
 export interface AdminAccountUsage {
@@ -301,6 +303,8 @@ export interface AdminAccountUsage {
   actor_calls_in_window: number;
   billed_cost_usd_in_window: string;
   all_time_billed_cost_usd: string;
+  unpriced_calls_in_window?: number;
+  unpriced_calls_all_time?: number;
   coins_deposited_in_window: number;
   coins_spent_in_window: number;
   by_task: AICostByTask[];
@@ -417,6 +421,7 @@ export interface InterviewTypeEconomics {
   sessions: number;
   total_ai_cost_usd: string;
   avg_ai_cost_usd: string;
+  unpriced_calls?: number;
 }
 
 export interface PlanTierEconomics {
@@ -425,6 +430,7 @@ export interface PlanTierEconomics {
   active_accounts: number;
   coins_spent: number;
   total_ai_cost_usd: string;
+  unpriced_calls?: number;
   usd_per_100_coins: string | null;
 }
 
@@ -443,6 +449,7 @@ export interface AdminUnitEconomics {
   window_days: number;
   by_interview_type: Record<string, InterviewTypeEconomics>;
   non_interview_ai_cost_usd: string;
+  non_interview_unpriced_calls?: number;
   by_plan_tier: PlanTierEconomics[];
   top_inefficient_accounts: InefficientAccount[];
 }
@@ -540,8 +547,8 @@ export interface PreFlightReadiness {
 
 export interface VideoTimelineEvent {
   type: string;
-  start_ms: number;
-  end_ms: number;
+  start_ms: number | null;
+  end_ms: number | null;
   evidence: string;
 }
 

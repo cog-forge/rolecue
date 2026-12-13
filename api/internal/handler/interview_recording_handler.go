@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"strconv"
+	"time"
 
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
@@ -40,6 +41,8 @@ type CreateRecordingRequest struct {
 	// ConsentVersion is the version of the recording consent text the Candidate accepted, for example
 	// 2026-11-v1. It is stored with the time of the grant. Required when the API enforces consent.
 	ConsentVersion string `json:"consent_version,omitempty" example:"2026-11-v1"`
+	// RecordingStartedAt is the optional client MediaRecorder start time (RFC3339).
+	RecordingStartedAt *time.Time `json:"recording_started_at,omitempty"`
 }
 
 // CreateUpload godoc
@@ -75,6 +78,7 @@ func (h *InterviewRecordingHandler) CreateUpload(c *gin.Context) {
 	}
 	grant, err := h.service.GrantUpload(c.Request.Context(), user.ID, user.Role, id, domain.RecordingUploadInput{
 		ContentType: *request.ContentType, Size: *request.Size, ConsentVersion: request.ConsentVersion,
+		RecordingStartedAt: request.RecordingStartedAt,
 	})
 	if err != nil {
 		response.Error(c, err)

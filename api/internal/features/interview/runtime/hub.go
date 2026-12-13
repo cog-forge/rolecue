@@ -70,11 +70,12 @@ type sessionStream struct {
 // lease is one socket's hold on a session stream. ended closes when the session ended outside this
 // socket (the Candidate left over REST, another instance, or the System Handler abandoned it).
 type lease struct {
-	stream     *sessionStream
-	superseded chan struct{}
-	ended      chan struct{}
-	endOnce    sync.Once
-	resumed    bool
+	stream          *sessionStream
+	superseded      chan struct{}
+	ended           chan struct{}
+	endOnce         sync.Once
+	resumed         bool
+	resumedConsumed bool
 }
 
 func (l *lease) end() { l.endOnce.Do(func() { close(l.ended) }) }

@@ -85,6 +85,12 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
           </p>
           <p className="text-[11px] text-muted-foreground">
             All-time: ${Number(data.all_time_billed_cost_usd || 0).toFixed(4)}
+            {(data.unpriced_calls_in_window ?? 0) > 0 && (
+              <span className="text-amber-600 dark:text-amber-400">
+                {" "}
+                · {data.unpriced_calls_in_window} unpriced ({windowDays}d)
+              </span>
+            )}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/25 p-3.5">

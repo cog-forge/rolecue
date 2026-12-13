@@ -16,6 +16,16 @@ export interface AssembledRecording {
   contentType: "video/webm" | "video/mp4";
   /** false: the segments could not be joined, so only the longest one is uploaded. */
   complete: boolean;
+  /** ISO-8601 MediaRecorder start clock of the uploaded recording when available. */
+  startedAt?: string;
+}
+
+function segmentStartISO(segment: number): string | undefined {
+  if (!Number.isFinite(segment) || segment < 1_000_000_000_000) {
+    return undefined;
+  }
+  const d = new Date(segment);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
 /**
@@ -33,11 +43,17 @@ export async function assembleRecording(
       type: uploadContentType(segment.mimeType),
     }),
     contentType: uploadContentType(segment.mimeType),
+    startedAt: segmentStartISO(segment.segment),
   }));
   if (files.every((file) => file.contentType === "video/webm")) {
     const merged = await mergeWebm(files.map((file) => file.blob));
     if (merged)
-      return { blob: merged.blob, contentType: "video/webm", complete: true };
+      return {
+        blob: merged.blob,
+        contentType: "video/webm",
+        complete: true,
+        startedAt: files[0].startedAt,
+      };
   }
   if (files.length === 1) return { ...files[0], complete: true };
   const longest = files.reduce((best, file) =>
@@ -83,7 +99,12 @@ export interface UploadApi {
   status(interviewId: string): Promise<RecordStatus>;
   grant(
     interviewId: string,
-    upload: { contentType: string; size: number; consentVersion?: string },
+    upload: {
+      contentType: string;
+      size: number;
+      consentVersion?: string;
+      recordingStartedAt?: string;
+    },
   ): Promise<RecordingUploadGrant>;
   put(
     grant: RecordingUploadGrant,
@@ -163,6 +184,9 @@ export function createRecordingUploader({
         contentType: recording.contentType,
         size: recording.blob.size,
         consentVersion: consentVersion?.(),
+        ...(recording.startedAt
+          ? { recordingStartedAt: recording.startedAt }
+          : {}),
       });
     } catch (error) {
       const { code, status } = readApiError(error);

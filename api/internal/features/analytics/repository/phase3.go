@@ -266,3 +266,16 @@ func (r *Repository) ApplicationVideoTimelineData(ctx context.Context, postingID
 	}
 	return raw, qRows.Err()
 }
+
+// RecordVideoAnalysisAccess writes a recruiter_access_audit row for a video_analysis_view read.
+// Mirrors videoanalysis/repository.RecordAccess so timeline views follow the same fail-closed audit policy.
+func (r *Repository) RecordVideoAnalysisAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+		VALUES ($1, $2, $3, 'video_analysis_view')
+	`, recruiterID, applicationID, interviewID)
+	if err != nil {
+		return apperror.Wrap(apperror.CodeInternal, "could not record video analysis access", err)
+	}
+	return nil
+}

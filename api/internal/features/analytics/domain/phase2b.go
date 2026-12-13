@@ -39,6 +39,7 @@ type InterviewTypeEconomics struct {
 	Sessions       int64  `json:"sessions"`
 	TotalAICostUSD string `json:"total_ai_cost_usd"`
 	AvgAICostUSD   string `json:"avg_ai_cost_usd"`
+	UnpricedCalls  int64  `json:"unpriced_calls"`
 }
 
 // PlanTierEconomics groups AI cost and coin spend by role and plan tier.
@@ -48,6 +49,7 @@ type PlanTierEconomics struct {
 	ActiveAccounts int64   `json:"active_accounts"`
 	CoinsSpent     int64   `json:"coins_spent"`
 	TotalAICostUSD string  `json:"total_ai_cost_usd"`
+	UnpricedCalls  int64   `json:"unpriced_calls"`
 	USDPer100Coins *string `json:"usd_per_100_coins"`
 }
 
@@ -65,11 +67,12 @@ type InefficientAccount struct {
 
 // AdminUnitEconomics is returned by GET /admin/analytics/unit-economics.
 type AdminUnitEconomics struct {
-	WindowDays            int                               `json:"window_days"`
-	ByInterviewType       map[string]InterviewTypeEconomics `json:"by_interview_type"`
-	NonInterviewAICostUSD string                            `json:"non_interview_ai_cost_usd"`
-	ByPlanTier            []PlanTierEconomics               `json:"by_plan_tier"`
-	TopInefficient        []InefficientAccount              `json:"top_inefficient_accounts"`
+	WindowDays                int                               `json:"window_days"`
+	ByInterviewType           map[string]InterviewTypeEconomics `json:"by_interview_type"`
+	NonInterviewAICostUSD     string                            `json:"non_interview_ai_cost_usd"`
+	NonInterviewUnpricedCalls int64                             `json:"non_interview_unpriced_calls"`
+	ByPlanTier                []PlanTierEconomics               `json:"by_plan_tier"`
+	TopInefficient            []InefficientAccount              `json:"top_inefficient_accounts"`
 }
 
 // OperationalAnomaly is one structured, i18n-friendly alert for Admin Overview.

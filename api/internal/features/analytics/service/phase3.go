@@ -173,10 +173,19 @@ func recommendedMaxRequiredSkills(level string) int32 {
 }
 
 // ApplicationVideoTimeline aligns video analysis observation events onto core interview question chapters.
+// Enforces fail-closed recruiter_access_audit logging ('video_analysis_view') whenever completed analysis is returned.
 func (s *Service) ApplicationVideoTimeline(ctx context.Context, postingID, applicationID, recruiterID uuid.UUID) (domain.VideoQuestionTimeline, error) {
 	raw, err := s.store.ApplicationVideoTimelineData(ctx, postingID, applicationID, recruiterID)
 	if err != nil {
 		return domain.VideoQuestionTimeline{}, err
+	}
+	if raw.AnalysisStatus == "succeeded" {
+		if err := s.store.RecordVideoAnalysisAccess(ctx, recruiterID, raw.ApplicationID, raw.InterviewID); err != nil {
+			return domain.VideoQuestionTimeline{}, err
+		}
+	} else {
+		raw.Summary = nil
+		raw.Events = nil
 	}
 	return buildVideoTimeline(raw), nil
 }
@@ -224,11 +233,15 @@ func buildVideoTimeline(raw repository.VideoTimelineRaw) domain.VideoQuestionTim
 
 	unaligned := []domain.VideoTimelineEvent{}
 	for _, ev := range raw.Events {
+		if ev.StartMs == nil {
+			unaligned = append(unaligned, ev)
+			continue
+		}
 		matched := false
 		for i := range chapters {
 			ch := &chapters[i]
-			inStart := ev.StartMs >= ch.StartMs
-			inEnd := ch.EndMs == nil || ev.StartMs < *ch.EndMs
+			inStart := *ev.StartMs >= ch.StartMs
+			inEnd := ch.EndMs == nil || *ev.StartMs < *ch.EndMs
 			if inStart && inEnd {
 				ch.Events = append(ch.Events, ev)
 				matched = true

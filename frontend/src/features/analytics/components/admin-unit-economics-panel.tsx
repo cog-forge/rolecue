@@ -81,6 +81,12 @@ export function AdminUnitEconomicsPanel() {
             {practice
               ? Number(practice.total_ai_cost_usd).toFixed(4)
               : "0.0000"}
+            {(practice?.unpriced_calls ?? 0) > 0 && (
+              <span className="text-amber-600 dark:text-amber-400">
+                {" "}
+                · {practice?.unpriced_calls} unpriced
+              </span>
+            )}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3.5">
@@ -98,6 +104,12 @@ export function AdminUnitEconomicsPanel() {
             {recruitment
               ? Number(recruitment.total_ai_cost_usd).toFixed(4)
               : "0.0000"}
+            {(recruitment?.unpriced_calls ?? 0) > 0 && (
+              <span className="text-amber-600 dark:text-amber-400">
+                {" "}
+                · {recruitment?.unpriced_calls} unpriced
+              </span>
+            )}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3.5">
@@ -109,6 +121,12 @@ export function AdminUnitEconomicsPanel() {
           </p>
           <p className="text-[11px] text-muted-foreground">
             Overhead not directly tied to an interview
+            {(data.non_interview_unpriced_calls ?? 0) > 0 && (
+              <span className="text-amber-600 dark:text-amber-400">
+                {" "}
+                · {data.non_interview_unpriced_calls} unpriced
+              </span>
+            )}
           </p>
         </div>
       </div>

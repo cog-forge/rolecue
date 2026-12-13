@@ -841,12 +841,16 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 }
 
 func (c *conn) withTurnTelemetry(ctx context.Context, position int32, clientThinkingMs *int32, wasHeld bool) context.Context {
+	hadReconnect := c.lease != nil && c.lease.resumed && !c.lease.resumedConsumed
+	if hadReconnect {
+		c.lease.resumedConsumed = true
+	}
 	return domain.WithTurnTelemetry(ctx, domain.TurnTelemetryMeta{
 		ClientThinkingMs: clientThinkingMs,
 		WasHeld:          wasHeld,
 		RepeatCount:      int32(c.stream.positionRepeats[position]),
 		NudgeCount:       int32(c.stream.nudges[position]),
-		HadReconnect:     c.lease != nil && c.lease.resumed,
+		HadReconnect:     hadReconnect,
 	})
 }
 

@@ -25,6 +25,9 @@ type fakeStore struct {
 	candUsage   domain.CandidateUsage
 	recUsage    domain.RecruiterUsage
 	adminAI     repository.AdminAICostSnapshot
+	videoRaw    repository.VideoTimelineRaw
+	auditCalls  int
+	auditErr    error
 }
 
 func (f *fakeStore) RoleProfileMeta(_ context.Context, _, _ uuid.UUID) (repository.RoleProfileMeta, error) {
@@ -126,7 +129,11 @@ func (f *fakeStore) JobPostingPreFlightRaw(_ context.Context, _, _ uuid.UUID) (r
 	return repository.PreFlightRaw{}, nil
 }
 func (f *fakeStore) ApplicationVideoTimelineData(_ context.Context, _, _, _ uuid.UUID) (repository.VideoTimelineRaw, error) {
-	return repository.VideoTimelineRaw{}, nil
+	return f.videoRaw, nil
+}
+func (f *fakeStore) RecordVideoAnalysisAccess(_ context.Context, _, _, _ uuid.UUID) error {
+	f.auditCalls++
+	return f.auditErr
 }
 
 func TestPhase3FollowUpRecoveryPreFlightAndVideoTimeline(t *testing.T) {
@@ -153,11 +160,13 @@ func TestPhase3FollowUpRecoveryPreFlightAndVideoTimeline(t *testing.T) {
 		t.Fatalf("expected not ready and maxReq=8 for Junior, got %+v", pf)
 	}
 
-	// 3. Multimodal Video Question-Timeline Overlay
+	// 3. Multimodal Video Question-Timeline Overlay (including null-timestamp events staying unaligned)
 	t0 := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	q1At := t0.Add(10 * time.Second)
 	q2At := t0.Add(70 * time.Second)
 	compAt := t0.Add(150 * time.Second)
+	evStart := int64(85000)
+	evEnd := int64(92000)
 	tl := buildVideoTimeline(repository.VideoTimelineRaw{
 		ApplicationID:      uuid.New(),
 		InterviewID:        uuid.New(),
@@ -170,27 +179,64 @@ func TestPhase3FollowUpRecoveryPreFlightAndVideoTimeline(t *testing.T) {
 			{Position: 2, CoreQuestionID: uuid.New(), QuestionText: "Q2", Difficulty: "hard", AskedAt: &q2At},
 		},
 		Events: []domain.VideoTimelineEvent{
-			{Type: "LOOKING_AWAY", StartMs: 85000, EndMs: 92000, Evidence: "Looked right"},
+			{Type: "LOOKING_AWAY", StartMs: &evStart, EndMs: &evEnd, Evidence: "Looked right"},
+			{Type: "GENERAL_NOTE", StartMs: nil, EndMs: nil, Evidence: "No timestamp"},
 		},
 	})
-	if !tl.ClockExact || len(tl.Chapters) != 2 || len(tl.Chapters[1].Events) != 1 {
-		t.Fatalf("expected exact clock and 1 event on Q2, got %+v", tl)
+	if !tl.ClockExact || len(tl.Chapters) != 2 || len(tl.Chapters[1].Events) != 1 || len(tl.Chapters[0].Events) != 0 || len(tl.UnalignedEvents) != 1 {
+		t.Fatalf("expected exact clock, 1 event on Q2, 0 on Q1, 1 unaligned null-timestamp event, got %+v", tl)
+	}
+
+	// 4. Fail-closed video_analysis_view audit check
+	store := &fakeStore{
+		videoRaw: repository.VideoTimelineRaw{
+			ApplicationID:  uuid.New(),
+			InterviewID:    uuid.New(),
+			StartedAt:      t0,
+			AnalysisStatus: "succeeded",
+		},
+	}
+	svc := NewService(store)
+	if _, err := svc.ApplicationVideoTimeline(context.Background(), uuid.New(), store.videoRaw.ApplicationID, uuid.New()); err != nil {
+		t.Fatalf("expected timeline ok, got %v", err)
+	}
+	if store.auditCalls != 1 {
+		t.Fatalf("expected 1 video_analysis_view audit call, got %d", store.auditCalls)
+	}
+	store.auditErr = context.DeadlineExceeded
+	if _, err := svc.ApplicationVideoTimeline(context.Background(), uuid.New(), store.videoRaw.ApplicationID, uuid.New()); err == nil {
+		t.Fatalf("expected fail-closed error when audit write fails")
 	}
 }
 
 func TestReusableQuestionCalibrationGuardrails(t *testing.T) {
 	lowScore := 40.0
 	lowStd := 5.5
+	repRate := 0.35
+	p50 := int32(12000)
 	q1 := calibrateReusableQuestion(repository.ReusableQuestionRaw{
-		ReusableQuestionID: uuid.New(), Difficulty: "medium", SampleCount: 4, AvgScore: &lowScore,
+		ReusableQuestionID: uuid.New(), Difficulty: "medium", SampleCount: 4, CandidateCount: 4, AvgScore: &lowScore,
 	})
 	if q1.Status != "insufficient_data" || len(q1.CalibrationTags) != 0 {
 		t.Fatalf("n < 5 must be insufficient_data, got %+v", q1)
 	}
 
+	// Privacy threshold per metric: 6 distinct candidates answered, but only 1 has thinking/repeat telemetry.
+	qPrivacy := calibrateReusableQuestion(repository.ReusableQuestionRaw{
+		ReusableQuestionID: uuid.New(), Difficulty: "medium",
+		SampleCount: 6, CandidateCount: 6, ScoredCandidateCount: 6,
+		RepeatCandidateCount: 1, ThinkingCandidateCount: 1,
+		AvgScore: &lowScore, RepeatRate: &repRate, P50ThinkingMs: &p50,
+	})
+	if qPrivacy.RepeatRate != nil || qPrivacy.P50ThinkingMs != nil {
+		t.Fatalf("metrics with < 5 distinct candidates must be suppressed, got %+v", qPrivacy)
+	}
+
 	q2 := calibrateReusableQuestion(repository.ReusableQuestionRaw{
-		ReusableQuestionID: uuid.New(), Difficulty: "medium", SampleCount: 18,
-		AvgScore: &lowScore, ScoreStddev: &lowStd, SkipRate: 0.4, RepeatRate: 0.35,
+		ReusableQuestionID: uuid.New(), Difficulty: "medium",
+		SampleCount: 18, CandidateCount: 18, ScoredCandidateCount: 18,
+		RepeatCandidateCount: 10, ThinkingCandidateCount: 10,
+		AvgScore: &lowScore, ScoreStddev: &lowStd, SkipRate: 0.4, RepeatRate: &repRate, P50ThinkingMs: &p50,
 	})
 	if q2.Status != "ready" {
 		t.Fatalf("n=18 must be ready, got %+v", q2)
@@ -275,6 +321,7 @@ func TestRecruiterAutoFunnelGuardrailsAndErasedSlots(t *testing.T) {
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	pub := now.AddDate(0, 0, -10)
 
+	slots := int32(10)
 	store := &fakeStore{
 		postingMeta: repository.JobPostingMeta{
 			ID:               postingID,
@@ -283,7 +330,7 @@ func TestRecruiterAutoFunnelGuardrailsAndErasedSlots(t *testing.T) {
 			Status:           "open",
 			PublishedAt:      &pub,
 			CreatedAt:        pub,
-			InterviewSlot:    10,
+			InterviewSlot:    &slots,
 			ErasedInterviews: 2,
 		},
 		recruiterGoal: &domain.RecruiterGoal{
@@ -341,5 +388,20 @@ func TestRecruiterAutoFunnelGuardrailsAndErasedSlots(t *testing.T) {
 		if !codes[want] {
 			t.Fatalf("missing expected suggestion %q in %+v", want, intel.Suggestions)
 		}
+	}
+}
+
+func TestSlotForecastNullableAndZeroPassFloor(t *testing.T) {
+	goal := &domain.RecruiterGoal{EffectiveQualified: 5}
+	// Pending posting with NULL interview_slot must not fail and must report SlotsPurchased=false.
+	fNil := computeSlotForecast(repository.JobPostingMeta{InterviewSlot: nil}, goal, domain.FunnelCounts{
+		CompletedCount: 10, Qualified: 0, QualificationRate: 0,
+	})
+	if fNil.SlotsPurchased || fNil.TotalSlots != 0 {
+		t.Fatalf("expected SlotsPurchased=false & TotalSlots=0, got %+v", fNil)
+	}
+	// With n=10 completed and 0 qualified, must use 5% floor (not 35% default).
+	if fNil.UsingDefaultRate || fNil.UsedQualificationRate != 0.05 || fNil.EstimatedSlotsNeeded != 100 {
+		t.Fatalf("expected 5%% floor (100 slots needed) when 0/10 qualified, got %+v", fNil)
 	}
 }

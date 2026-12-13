@@ -43,6 +43,22 @@ func (r *Repository) SetRecordingUpload(ctx context.Context, candidateID, id uui
 	return updated == 1, nil
 }
 
+// SetRecordingStartedAt stores the client's MediaRecorder start clock on the interview once,
+// so video-analysis observations can align accurately to question delivery timestamps.
+func (r *Repository) SetRecordingStartedAt(ctx context.Context, candidateID, id uuid.UUID, startedAt time.Time) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE public.interviews i
+		SET recording_started_at = COALESCE(i.recording_started_at, $1)
+		WHERE i.id = $2
+		  AND i.type = 'recruitment'
+		  AND i.application_id IN (SELECT a.id FROM public.applications a WHERE a.candidate_id = $3)
+	`, startedAt, id, candidateID)
+	if err != nil {
+		return internal(err)
+	}
+	return nil
+}
+
 // SetRecordingResult moves the upload at key to a final status and stores the object's ETag with it (empty
 // for a failed upload). It reports false when that upload is no longer the current one, so a stale check
 // cannot overwrite a newer grant.

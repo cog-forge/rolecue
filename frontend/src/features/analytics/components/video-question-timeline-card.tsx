@@ -104,18 +104,29 @@ export function VideoQuestionTimelineCard({
 
             {ch.events.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pl-14">
-                {ch.events.map((ev, idx) => (
-                  <button
-                    key={`${ev.type}-${ev.start_ms}-${idx}`}
-                    type="button"
-                    onClick={() => onSeek?.(ev.start_ms)}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
-                    title={ev.evidence}
-                  >
-                    <Clock className="size-2.5" aria-hidden />
-                    {formatOffset(ev.start_ms)} · {ev.type.replaceAll("_", " ")}
-                  </button>
-                ))}
+                {ch.events.map((ev, idx) =>
+                  ev.start_ms !== null ? (
+                    <button
+                      key={`${ev.type}-${ev.start_ms}-${idx}`}
+                      type="button"
+                      onClick={() => onSeek?.(ev.start_ms!)}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                      title={ev.evidence}
+                    >
+                      <Clock className="size-2.5" aria-hidden />
+                      {formatOffset(ev.start_ms)} ·{" "}
+                      {ev.type.replaceAll("_", " ")}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${ev.type}-notime-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                      title={ev.evidence}
+                    >
+                      {ev.type.replaceAll("_", " ")}
+                    </span>
+                  ),
+                )}
               </div>
             )}
           </div>
@@ -129,18 +140,28 @@ export function VideoQuestionTimelineCard({
               Other observations ({data.unaligned_events.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {data.unaligned_events.map((ev, idx) => (
-                <button
-                  key={`unaligned-${ev.type}-${ev.start_ms}-${idx}`}
-                  type="button"
-                  onClick={() => onSeek?.(ev.start_ms)}
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
-                  title={ev.evidence}
-                >
-                  <Clock className="size-2.5" aria-hidden />
-                  {formatOffset(ev.start_ms)} · {ev.type.replaceAll("_", " ")}
-                </button>
-              ))}
+              {data.unaligned_events.map((ev, idx) =>
+                ev.start_ms !== null ? (
+                  <button
+                    key={`unaligned-${ev.type}-${ev.start_ms}-${idx}`}
+                    type="button"
+                    onClick={() => onSeek?.(ev.start_ms!)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                    title={ev.evidence}
+                  >
+                    <Clock className="size-2.5" aria-hidden />
+                    {formatOffset(ev.start_ms)} · {ev.type.replaceAll("_", " ")}
+                  </button>
+                ) : (
+                  <span
+                    key={`unaligned-${ev.type}-notime-${idx}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                    title={ev.evidence}
+                  >
+                    {ev.type.replaceAll("_", " ")}
+                  </span>
+                ),
+              )}
             </div>
           </div>
         )}

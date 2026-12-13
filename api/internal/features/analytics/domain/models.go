@@ -238,6 +238,7 @@ type RecruiterPacing struct {
 
 // SlotForecast estimates whether current interview_slot capacity is enough to reach target_qualified.
 type SlotForecast struct {
+	SlotsPurchased        bool    `json:"slots_purchased"`
 	TotalSlots            int32   `json:"total_slots"`
 	ConsumedSlots         int32   `json:"consumed_slots"`
 	RemainingSlots        int32   `json:"remaining_slots"`
@@ -326,27 +327,30 @@ type AccountUsage struct {
 
 // AICostByTask summarizes billed AI usage for one task on an account (Admin only).
 type AICostByTask struct {
-	Task      string `json:"task"`
-	Calls     int64  `json:"calls"`
-	Succeeded int64  `json:"succeeded"`
-	Failed    int64  `json:"failed"`
-	CostUSD   string `json:"cost_usd"`
+	Task          string `json:"task"`
+	Calls         int64  `json:"calls"`
+	Succeeded     int64  `json:"succeeded"`
+	Failed        int64  `json:"failed"`
+	CostUSD       string `json:"cost_usd"`
+	UnpricedCalls int64  `json:"unpriced_calls"`
 }
 
 // AdminAccountUsage is returned by GET /admin/users/:id/usage (Admin only).
 type AdminAccountUsage struct {
-	UserID            uuid.UUID       `json:"user_id"`
-	Role              string          `json:"role"`
-	PlanTier          string          `json:"plan_tier"`
-	WindowDays        int             `json:"window_days"`
-	BilledCallsWindow int64           `json:"billed_calls_in_window"`
-	ActorCallsWindow  int64           `json:"actor_calls_in_window"`
-	BilledCostUSD     string          `json:"billed_cost_usd_in_window"`
-	AllTimeCostUSD    string          `json:"all_time_billed_cost_usd"`
-	CoinsDeposited    int64           `json:"coins_deposited_in_window"`
-	CoinsSpent        int64           `json:"coins_spent_in_window"`
-	ByTask            []AICostByTask  `json:"by_task"`
-	Quotas            []QuotaItem     `json:"quotas"`
-	Candidate         *CandidateUsage `json:"candidate,omitempty"`
-	Recruiter         *RecruiterUsage `json:"recruiter,omitempty"`
+	UserID               uuid.UUID       `json:"user_id"`
+	Role                 string          `json:"role"`
+	PlanTier             string          `json:"plan_tier"`
+	WindowDays           int             `json:"window_days"`
+	BilledCallsWindow    int64           `json:"billed_calls_in_window"`
+	ActorCallsWindow     int64           `json:"actor_calls_in_window"`
+	BilledCostUSD        string          `json:"billed_cost_usd_in_window"`
+	AllTimeCostUSD       string          `json:"all_time_billed_cost_usd"`
+	UnpricedCallsWindow  int64           `json:"unpriced_calls_in_window"`
+	UnpricedCallsAllTime int64           `json:"unpriced_calls_all_time"`
+	CoinsDeposited       int64           `json:"coins_deposited_in_window"`
+	CoinsSpent           int64           `json:"coins_spent_in_window"`
+	ByTask               []AICostByTask  `json:"by_task"`
+	Quotas               []QuotaItem     `json:"quotas"`
+	Candidate            *CandidateUsage `json:"candidate,omitempty"`
+	Recruiter            *RecruiterUsage `json:"recruiter,omitempty"`
 }

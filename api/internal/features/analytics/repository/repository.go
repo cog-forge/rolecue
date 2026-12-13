@@ -38,7 +38,7 @@ type JobPostingMeta struct {
 	Status              string
 	PublishedAt         *time.Time
 	CreatedAt           time.Time
-	InterviewSlot       int32
+	InterviewSlot       *int32
 	ErasedInterviews    int32
 	SalaryMin           *int32
 	SalaryMax           *int32
@@ -79,13 +79,15 @@ type QuotaState struct {
 
 // AdminAICostSnapshot holds billed and actor AI cost metrics for Admin view.
 type AdminAICostSnapshot struct {
-	BilledCallsWindow int64
-	ActorCallsWindow  int64
-	BilledCostUSD     string
-	AllTimeCostUSD    string
-	CoinsDeposited    int64
-	CoinsSpent        int64
-	ByTask            []domain.AICostByTask
+	BilledCallsWindow    int64
+	ActorCallsWindow     int64
+	BilledCostUSD        string
+	AllTimeCostUSD       string
+	UnpricedCallsWindow  int64
+	UnpricedCallsAllTime int64
+	CoinsDeposited       int64
+	CoinsSpent           int64
+	ByTask               []domain.AICostByTask
 }
 
 func (r *Repository) RoleProfileMeta(ctx context.Context, roleProfileID, candidateID uuid.UUID) (RoleProfileMeta, error) {
@@ -828,10 +830,16 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 			cq.id,
 			cq.content,
 			cq.difficulty,
-			COUNT(*)::int AS sample_count,
-			AVG(iq.score)::float8 AS avg_score,
+			COUNT(DISTINCT i.candidate_id)::int AS sample_count,
+			CASE WHEN COUNT(DISTINCT i.candidate_id) FILTER (WHERE iq.score IS NOT NULL) >= $2
+				THEN AVG(iq.score)::float8
+				ELSE NULL
+			END AS avg_score,
 			COALESCE(AVG(CASE WHEN iq.signal_source = 'skip' THEN 1.0 ELSE 0.0 END), 0)::float8 AS skip_rate,
-			COALESCE(AVG(tt.repeat_count), 0)::float8 AS avg_repeats
+			CASE WHEN COUNT(DISTINCT i.candidate_id) FILTER (WHERE tt.interview_id IS NOT NULL) >= $2
+				THEN COALESCE(AVG(tt.repeat_count) FILTER (WHERE tt.interview_id IS NOT NULL), 0)::float8
+				ELSE 0
+			END AS avg_repeats
 		FROM public.interview_questions iq
 		JOIN public.interviews i ON i.id = iq.interview_id
 		JOIN public.applications a ON a.id = i.application_id
@@ -843,7 +851,7 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 		  AND NOT i.injection_flagged
 		  AND (ct.turn_position IS NOT NULL OR iq.score IS NOT NULL OR iq.signal_source = 'skip')
 		GROUP BY cq.id, cq.content, cq.difficulty
-		HAVING COUNT(*) >= $2
+		HAVING COUNT(DISTINCT i.candidate_id) >= $2
 		ORDER BY skip_rate DESC, avg_score ASC NULLS LAST
 		LIMIT 10
 	`, postingID, domain.RecruiterMinSampleSize)
@@ -1027,6 +1035,8 @@ func (r *Repository) AdminAICostStats(ctx context.Context, userID uuid.UUID, win
 			(SELECT COUNT(*)::bigint FROM public.ai_usage_calls WHERE actor_user_id = $1 AND sent_at >= $2),
 			COALESCE((SELECT SUM(cost_usd) FROM public.ai_usage_calls WHERE billed_user_id = $1 AND sent_at >= $2), 0)::text,
 			COALESCE((SELECT SUM(cost_usd) FROM public.ai_usage_calls WHERE billed_user_id = $1), 0)::text,
+			(SELECT COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint FROM public.ai_usage_calls WHERE billed_user_id = $1 AND sent_at >= $2),
+			(SELECT COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint FROM public.ai_usage_calls WHERE billed_user_id = $1),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
 			   WHERE "to" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2), 0),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
@@ -1034,6 +1044,7 @@ func (r *Repository) AdminAICostStats(ctx context.Context, userID uuid.UUID, win
 	`, userID, since).Scan(
 		&s.BilledCallsWindow, &s.ActorCallsWindow,
 		&s.BilledCostUSD, &s.AllTimeCostUSD,
+		&s.UnpricedCallsWindow, &s.UnpricedCallsAllTime,
 		&s.CoinsDeposited, &s.CoinsSpent,
 	)
 	if err != nil {
@@ -1046,7 +1057,8 @@ func (r *Repository) AdminAICostStats(ctx context.Context, userID uuid.UUID, win
 			COUNT(*)::bigint AS calls,
 			COUNT(*) FILTER (WHERE status = 'succeeded')::bigint AS succeeded,
 			COUNT(*) FILTER (WHERE status = 'failed')::bigint AS failed,
-			COALESCE(SUM(cost_usd), 0)::text AS cost_usd
+			COALESCE(SUM(cost_usd), 0)::text AS cost_usd,
+			COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint AS unpriced_calls
 		FROM public.ai_usage_calls
 		WHERE billed_user_id = $1 AND sent_at >= $2
 		GROUP BY task
@@ -1059,7 +1071,7 @@ func (r *Repository) AdminAICostStats(ctx context.Context, userID uuid.UUID, win
 	defer rows.Close()
 	for rows.Next() {
 		var item domain.AICostByTask
-		if err := rows.Scan(&item.Task, &item.Calls, &item.Succeeded, &item.Failed, &item.CostUSD); err != nil {
+		if err := rows.Scan(&item.Task, &item.Calls, &item.Succeeded, &item.Failed, &item.CostUSD, &item.UnpricedCalls); err != nil {
 			return s, fmt.Errorf("scan ai cost by task: %w", err)
 		}
 		s.ByTask = append(s.ByTask, item)

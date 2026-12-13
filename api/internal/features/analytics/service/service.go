@@ -46,6 +46,7 @@ type Store interface {
 	CandidateDepthAndTraps(ctx context.Context, roleProfileID uuid.UUID) (repository.FollowUpRecoveryRaw, []domain.ZeroPointTrap, error)
 	JobPostingPreFlightRaw(ctx context.Context, postingID, recruiterID uuid.UUID) (repository.PreFlightRaw, error)
 	ApplicationVideoTimelineData(ctx context.Context, postingID, applicationID, recruiterID uuid.UUID) (repository.VideoTimelineRaw, error)
+	RecordVideoAnalysisAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
 
 type Service struct {
@@ -597,15 +598,20 @@ func computeRecruiterPacing(meta repository.JobPostingMeta, goal *domain.Recruit
 }
 
 func computeSlotForecast(meta repository.JobPostingMeta, goal *domain.RecruiterGoal, funnel domain.FunnelCounts) domain.SlotForecast {
+	totalSlots := int32(0)
+	slotsPurchased := meta.InterviewSlot != nil && *meta.InterviewSlot > 0
+	if meta.InterviewSlot != nil {
+		totalSlots = *meta.InterviewSlot
+	}
 	// Include in-progress interviews to stay 100% consistent with CountConsumedInterviews ([H6]).
 	consumed := funnel.Interviewed + funnel.InProgressCount
-	remaining := meta.InterviewSlot - consumed
+	remaining := totalSlots - consumed
 	if remaining < 0 {
 		remaining = 0
 	}
 	qualRate := 0.35
 	usingDefault := true
-	if funnel.CompletedCount >= domain.RecruiterMinSampleSize && funnel.QualificationRate > 0 {
+	if funnel.CompletedCount >= domain.RecruiterMinSampleSize {
 		qualRate = math.Max(funnel.QualificationRate, 0.05)
 		usingDefault = false
 	}
@@ -619,7 +625,8 @@ func computeSlotForecast(meta repository.JobPostingMeta, goal *domain.RecruiterG
 		}
 	}
 	return domain.SlotForecast{
-		TotalSlots:            meta.InterviewSlot,
+		SlotsPurchased:        slotsPurchased,
+		TotalSlots:            totalSlots,
 		ConsumedSlots:         consumed,
 		RemainingSlots:        remaining,
 		EstimatedSlotsNeeded:  needed,
@@ -787,18 +794,20 @@ func (s *Service) AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID,
 	}
 
 	out := domain.AdminAccountUsage{
-		UserID:            meta.ID,
-		Role:              meta.Role,
-		PlanTier:          meta.PlanTier,
-		WindowDays:        windowDays,
-		BilledCallsWindow: aiStats.BilledCallsWindow,
-		ActorCallsWindow:  aiStats.ActorCallsWindow,
-		BilledCostUSD:     aiStats.BilledCostUSD,
-		AllTimeCostUSD:    aiStats.AllTimeCostUSD,
-		CoinsDeposited:    aiStats.CoinsDeposited,
-		CoinsSpent:        aiStats.CoinsSpent,
-		ByTask:            nonNilSlice(aiStats.ByTask),
-		Quotas:            buildQuotaItems(meta.Role, quotas),
+		UserID:               meta.ID,
+		Role:                 meta.Role,
+		PlanTier:             meta.PlanTier,
+		WindowDays:           windowDays,
+		BilledCallsWindow:    aiStats.BilledCallsWindow,
+		ActorCallsWindow:     aiStats.ActorCallsWindow,
+		BilledCostUSD:        aiStats.BilledCostUSD,
+		AllTimeCostUSD:       aiStats.AllTimeCostUSD,
+		UnpricedCallsWindow:  aiStats.UnpricedCallsWindow,
+		UnpricedCallsAllTime: aiStats.UnpricedCallsAllTime,
+		CoinsDeposited:       aiStats.CoinsDeposited,
+		CoinsSpent:           aiStats.CoinsSpent,
+		ByTask:               nonNilSlice(aiStats.ByTask),
+		Quotas:               buildQuotaItems(meta.Role, quotas),
 	}
 	switch meta.Role {
 	case "recruiter":

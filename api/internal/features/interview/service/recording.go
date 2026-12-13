@@ -121,6 +121,13 @@ func (s *RecordingService) GrantUpload(ctx context.Context, candidateID uuid.UUI
 		// never stored, so the grant is refused rather than issued for a key nothing points to.
 		return domain.RecordingUploadGrant{}, domain.ErrRecordingNotAllowed
 	}
+	if input.RecordingStartedAt != nil {
+		if setter, ok := s.repository.(interface {
+			SetRecordingStartedAt(ctx context.Context, candidateID, id uuid.UUID, startedAt time.Time) error
+		}); ok {
+			_ = setter.SetRecordingStartedAt(ctx, candidateID, interviewID, input.RecordingStartedAt.UTC())
+		}
+	}
 	if state.RecordPath != nil && *state.RecordPath != grant.Key {
 		s.deleteReplaced(ctx, interviewID, candidateID, *state.RecordPath)
 	}

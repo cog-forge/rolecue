@@ -11,16 +11,22 @@ import (
 )
 
 // ReusableQuestionRaw holds uncalibrated empirical stats for one active reusable question.
+// Every metric is accompanied by its distinct-candidate count so no single candidate's telemetry
+// can leak as an aggregate (Fairness Boundary: per-metric n >= 5 distinct candidates).
 type ReusableQuestionRaw struct {
-	ReusableQuestionID uuid.UUID
-	Difficulty         string
-	SampleCount        int32
-	AvgScore           *float64
-	ScoreStddev        *float64
-	SkipRate           float64
-	RepeatRate         float64
-	AvgFollowUps       float64
-	P50ThinkingMs      *int32
+	ReusableQuestionID     uuid.UUID
+	Difficulty             string
+	SampleCount            int32
+	CandidateCount         int32
+	ScoredCandidateCount   int32
+	RepeatCandidateCount   int32
+	ThinkingCandidateCount int32
+	AvgScore               *float64
+	ScoreStddev            *float64
+	SkipRate               float64
+	RepeatRate             *float64
+	AvgFollowUps           float64
+	P50ThinkingMs          *int32
 }
 
 // ReusableBankCalibrationRaw aggregates anonymized performance across all active reusable questions
@@ -33,7 +39,7 @@ func (r *Repository) ReusableBankCalibrationRaw(ctx context.Context, recruiterID
 			WHERE owner_id = $1 AND is_active
 		),
 		valid_interviews AS (
-			SELECT id
+			SELECT id, candidate_id
 			FROM public.interviews
 			WHERE completed_at IS NOT NULL
 			  AND evaluation_status = 'completed'
@@ -65,23 +71,30 @@ func (r *Repository) ReusableBankCalibrationRaw(ctx context.Context, recruiterID
 			ob.id,
 			ob.difficulty,
 			COUNT(iq.interview_id)::int AS sample_count,
+			COUNT(DISTINCT vi.candidate_id)::int AS candidate_count,
+			COUNT(DISTINCT vi.candidate_id) FILTER (WHERE iq.score IS NOT NULL)::int AS scored_candidate_count,
+			COUNT(DISTINCT vi.candidate_id) FILTER (WHERE tt.interview_id IS NOT NULL)::int AS repeat_candidate_count,
+			COUNT(DISTINCT vi.candidate_id) FILTER (
+				WHERE tt.client_thinking_ms IS NOT NULL AND NOT tt.was_held AND NOT tt.had_reconnect
+			)::int AS thinking_candidate_count,
 			AVG(iq.score)::float8 AS avg_score,
 			STDDEV_SAMP(iq.score)::float8 AS score_stddev,
 			COALESCE(AVG(CASE WHEN iq.signal_source = 'skip' THEN 1.0 ELSE 0.0 END), 0)::float8 AS skip_rate,
-			COALESCE(AVG(CASE WHEN tt.repeat_count > 0 THEN 1.0 ELSE 0.0 END), 0)::float8 AS repeat_rate,
+			AVG(CASE WHEN tt.repeat_count > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE tt.interview_id IS NOT NULL)::float8 AS repeat_rate,
 			COALESCE(AVG(COALESCE(fu.fu_count, 0)), 0)::float8 AS avg_follow_ups,
 			PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY LEAST(tt.client_thinking_ms, 60000))
 				FILTER (WHERE tt.client_thinking_ms IS NOT NULL AND NOT tt.was_held AND NOT tt.had_reconnect) AS p50_think
 		FROM owned_bank ob
 		LEFT JOIN public.core_questions cq ON cq.source_bank_question_id = ob.id
 		LEFT JOIN public.interview_questions iq ON iq.core_question_id = cq.id
-			AND iq.interview_id IN (SELECT id FROM valid_interviews)
 			AND (iq.score IS NOT NULL OR iq.signal_source = 'skip')
-		LEFT JOIN core_turns ct ON ct.interview_id = iq.interview_id AND ct.core_pos = iq.position
+		LEFT JOIN valid_interviews vi ON vi.id = iq.interview_id
+		LEFT JOIN core_turns ct ON ct.interview_id = vi.id AND ct.core_pos = iq.position
 		LEFT JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.turn_position
-		LEFT JOIN fu_per_core fu ON fu.interview_id = iq.interview_id AND fu.core_pos = iq.position
+		LEFT JOIN fu_per_core fu ON fu.interview_id = vi.id AND fu.core_pos = iq.position
+		WHERE iq.interview_id IS NULL OR vi.id IS NOT NULL
 		GROUP BY ob.id, ob.difficulty
-		ORDER BY sample_count DESC, ob.id ASC
+		ORDER BY candidate_count DESC, sample_count DESC, ob.id ASC
 	`, recruiterID)
 	if err != nil {
 		return nil, apperror.Wrap(apperror.CodeInternal, "could not read reusable bank calibration", err)
@@ -93,7 +106,9 @@ func (r *Repository) ReusableBankCalibrationRaw(ctx context.Context, recruiterID
 		var row ReusableQuestionRaw
 		var p50 *float64
 		if err := rows.Scan(
-			&row.ReusableQuestionID, &row.Difficulty, &row.SampleCount,
+			&row.ReusableQuestionID, &row.Difficulty,
+			&row.SampleCount, &row.CandidateCount, &row.ScoredCandidateCount,
+			&row.RepeatCandidateCount, &row.ThinkingCandidateCount,
 			&row.AvgScore, &row.ScoreStddev, &row.SkipRate, &row.RepeatRate,
 			&row.AvgFollowUps, &p50,
 		); err != nil {
@@ -120,12 +135,13 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 		TopInefficient:        []domain.InefficientAccount{},
 	}
 
-	// 1. By interview type (practice vs recruitment) + non-interview AI cost.
+	// 1. By interview type (practice vs recruitment) + non-interview AI cost (with unpriced call counts).
 	rows, err := r.pool.Query(ctx, `
 		SELECT
 			i.type::text,
 			COUNT(DISTINCT i.id)::bigint AS sessions,
-			COALESCE(SUM(c.cost_usd), 0)::float8 AS total_cost
+			COALESCE(SUM(c.cost_usd), 0)::float8 AS total_cost,
+			COUNT(*) FILTER (WHERE c.id IS NOT NULL AND c.cost_usd IS NULL)::bigint AS unpriced_calls
 		FROM public.interviews i
 		LEFT JOIN public.ai_usage_calls c ON c.interview_id = i.id AND c.sent_at >= $1
 		WHERE i.started_at >= $1
@@ -139,7 +155,8 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 		var kind string
 		var sessions int64
 		var totalCost float64
-		if err := rows.Scan(&kind, &sessions, &totalCost); err != nil {
+		var unpriced int64
+		if err := rows.Scan(&kind, &sessions, &totalCost, &unpriced); err != nil {
 			return out, err
 		}
 		avg := 0.0
@@ -150,6 +167,7 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 			Sessions:       sessions,
 			TotalAICostUSD: fmt.Sprintf("%.4f", totalCost),
 			AvgAICostUSD:   fmt.Sprintf("%.4f", avg),
+			UnpricedCalls:  unpriced,
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -158,10 +176,12 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 
 	var nonIntCost float64
 	if err := r.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(cost_usd), 0)::float8
+		SELECT
+			COALESCE(SUM(cost_usd), 0)::float8,
+			COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint
 		FROM public.ai_usage_calls
 		WHERE interview_id IS NULL AND sent_at >= $1
-	`, since).Scan(&nonIntCost); err != nil {
+	`, since).Scan(&nonIntCost, &out.NonInterviewUnpricedCalls); err != nil {
 		return out, apperror.Wrap(apperror.CodeInternal, "could not read non-interview AI cost", err)
 	}
 	out.NonInterviewAICostUSD = fmt.Sprintf("%.4f", nonIntCost)
@@ -169,7 +189,10 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 	// 2. By plan_tier x role.
 	tierRows, err := r.pool.Query(ctx, `
 		WITH ai_by_user AS (
-			SELECT billed_user_id AS user_id, COALESCE(SUM(cost_usd), 0)::float8 AS cost_usd
+			SELECT
+				billed_user_id AS user_id,
+				COALESCE(SUM(cost_usd), 0)::float8 AS cost_usd,
+				COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint AS unpriced_calls
 			FROM public.ai_usage_calls
 			WHERE billed_user_id IS NOT NULL AND sent_at >= $1
 			GROUP BY billed_user_id
@@ -191,7 +214,8 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 			COALESCE(u.role, 'candidate')::text AS role,
 			COUNT(DISTINCT au.user_id)::bigint AS active_accounts,
 			COALESCE(SUM(COALESCE(cb.coins_spent, 0)), 0)::bigint AS coins_spent,
-			COALESCE(SUM(COALESCE(ab.cost_usd, 0)), 0)::float8 AS total_cost
+			COALESCE(SUM(COALESCE(ab.cost_usd, 0)), 0)::float8 AS total_cost,
+			COALESCE(SUM(COALESCE(ab.unpriced_calls, 0)), 0)::bigint AS unpriced_calls
 		FROM active_users au
 		JOIN public.users u ON u.id = au.user_id
 		LEFT JOIN public.user_configs uc ON uc.user_id = u.id
@@ -207,7 +231,7 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 	for tierRows.Next() {
 		var item domain.PlanTierEconomics
 		var totalCost float64
-		if err := tierRows.Scan(&item.PlanTier, &item.Role, &item.ActiveAccounts, &item.CoinsSpent, &totalCost); err != nil {
+		if err := tierRows.Scan(&item.PlanTier, &item.Role, &item.ActiveAccounts, &item.CoinsSpent, &totalCost, &item.UnpricedCalls); err != nil {
 			return out, err
 		}
 		item.TotalAICostUSD = fmt.Sprintf("%.4f", totalCost)

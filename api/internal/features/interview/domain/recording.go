@@ -80,6 +80,9 @@ type RecordingUploadInput struct {
 	// ConsentVersion is the version of the consent text the Candidate accepted before recording (KAN-297).
 	// Empty when the request carried none.
 	ConsentVersion string
+	// RecordingStartedAt is the client MediaRecorder start clock (RFC3339), used to align video
+	// observations to question timestamps accurately.
+	RecordingStartedAt *time.Time
 }
 
 // MaxConsentVersionLength bounds the consent version a request may carry.
