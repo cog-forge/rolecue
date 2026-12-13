@@ -88,6 +88,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideQuestionBankHandler,
 		provider.ProvideReusableBankRepository,
 		provider.ProvideReusableBankService,
+		provider.ProvideQBank2Service,
 		provider.ProvideReusableBankHandler,
 		provider.ProvideModerationRepository,
 		provider.ProvideModerationService,

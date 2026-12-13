@@ -81,6 +81,7 @@ func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role st
 		return CapacityPurchase{}, err
 	}
 	s.Ents.Invalidate(owner)
+	s.bumpOwner(owner, false)
 
 	limit, _, err := s.Ents.Int(ctx, owner, KeyMaxActive)
 	if err != nil {
