@@ -56,6 +56,9 @@ export const routes = {
       `/recruiter/job-postings/${segment(id)}/questions`,
     jobPostingEvaluation: (id: string) =>
       `/recruiter/job-postings/${segment(id)}/evaluation`,
+    jobPostingReverseQuestions: (id: string) =>
+      `/recruiter/job-postings/${segment(id)}/reverse-questions`,
+    knowledge: "/recruiter/knowledge",
     interviewResults: "/recruiter/interview-results",
     interviewResult: (postingId: string, applicationId: string) =>
       `/recruiter/interview-results/${segment(postingId)}/${segment(applicationId)}`,

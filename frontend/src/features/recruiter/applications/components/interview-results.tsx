@@ -22,6 +22,7 @@ import {
 import { ApplicationStatus } from "./application-status";
 import { FinalDecision } from "./final-decision";
 import { HiringAdvice } from "./hiring-advice";
+import { CandidateQuestions } from "@/features/recruiter/knowledge/components/candidate-questions";
 import { InterviewResult } from "./interview-result";
 import { InterviewEvidence } from "./interview-evidence";
 
@@ -159,6 +160,9 @@ export function InterviewResultDetail({
                 interview={interview ?? null}
               />
             </>
+          )}
+          {interview?.completed_at && (
+            <CandidateQuestions postingId={postingId} applicationId={applicationId} />
           )}
           <Button asChild variant="outline" className="h-11">
             <Link href={routes.recruiter.application(postingId, applicationId)}>

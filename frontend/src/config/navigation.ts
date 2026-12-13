@@ -159,6 +159,11 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             href: routes.recruiter.rubrics,
             icon: ListChecks,
           },
+          {
+            label: "Interview Documents",
+            href: routes.recruiter.knowledge,
+            icon: FileText,
+          },
         ],
       },
       {

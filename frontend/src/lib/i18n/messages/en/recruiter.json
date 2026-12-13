@@ -119,7 +119,8 @@
       "questions": "Questions",
       "evaluation": "Evaluation",
       "unavailable": "Available once an administrator approves the posting and you fund interview slots",
-      "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)"
+      "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)",
+      "reverseQuestions": "Reverse questions"
     },
     "progress": {
       "label": "Posting progress",
@@ -1360,6 +1361,103 @@
       "importedToast": "Imported {count, plural, one {# question} other {# questions}} into this posting.",
       "importedWithSkippedToast": "Imported {count, plural, one {# question} other {# questions}} ({skipped} skipped).",
       "importError": "Could not import questions."
+    }
+  },
+  "knowledge": {
+    "library": {
+      "title": "Interview documents",
+      "description": "Company documents the interviewer may answer candidates' questions from. You approve each one; nothing else is said as fact.",
+      "count": "{count} of {max} documents",
+      "upload": {
+        "title": "Upload a document",
+        "description": "PDF with selectable text, DOCX, Markdown or text · up to 5 MB",
+        "browse": "Choose file",
+        "uploading": "Uploading…",
+        "tooLarge": "Documents can be up to 5 MB.",
+        "full": "You already have 50 documents. Delete one before uploading another."
+      },
+      "empty": {
+        "title": "No documents yet",
+        "description": "Upload a handbook, an FAQ or team notes so candidates' questions get real answers."
+      },
+      "status": {
+        "processing": "Processing",
+        "review": "Waiting for review",
+        "active": "In use",
+        "failed": "Failed"
+      },
+      "failure": {
+        "scanned": "Scanned files are not supported yet. Export a PDF with selectable text.",
+        "empty": "No text was found in this file.",
+        "too_large": "The file has too much text. Split it into smaller documents.",
+        "unsupported": "This file type cannot be read.",
+        "provider_error": "Processing failed. Try again."
+      },
+      "passages": "{count, plural, one {# passage} other {# passages}}",
+      "postings": "{count, plural, =0 {Not used by a posting} one {Used by # posting} other {Used by # postings}}",
+      "actions": {
+        "review": "Review",
+        "retry": "Try again",
+        "delete": "Delete"
+      },
+      "deleteDialog": {
+        "title": "Delete this document?",
+        "description": "\"{title}\" and its passages are removed and no posting uses it any more. Answers already given in past interviews stay.",
+        "confirm": "Delete document",
+        "cancel": "Cancel"
+      },
+      "toast": {
+        "uploaded": "Uploaded. Processing starts now.",
+        "approved": "Now used for interviews.",
+        "deleted": "Document deleted.",
+        "retried": "Processing again."
+      },
+      "loadError": "Could not load your documents."
+    },
+    "review": {
+      "description": "This is what the interviewer may answer from. Approve when it is right.",
+      "approve": "Use for interviews",
+      "approving": "Approving…",
+      "close": "Close",
+      "empty": "No passages."
+    },
+    "posting": {
+      "title": "Reverse questions",
+      "description": "Choose the documents this posting answers candidates' questions from, then test what the interviewer would say.",
+      "documents": "Documents for this posting",
+      "none": "No approved documents yet.",
+      "openLibrary": "Open interview documents",
+      "save": "Save documents",
+      "saving": "Saving…",
+      "saved": "Documents saved.",
+      "noneSelected": "No document selected: candidates of this posting get no reverse-question phase.",
+      "loadError": "Could not load the documents of this posting."
+    },
+    "preview": {
+      "title": "Test it",
+      "description": "Ask what a candidate might ask. Nothing is stored.",
+      "placeholder": "Do you allow remote work?",
+      "ask": "Test",
+      "asking": "Testing…",
+      "citations": "Cited passages",
+      "error": "Could not test the question."
+    },
+    "source": {
+      "grounded": "From your documents",
+      "general": "General answer",
+      "fixed": "Fixed line"
+    },
+    "reason": {
+      "redirect": "Results, pay and dates are always redirected",
+      "low_relevance": "No relevant passage",
+      "not_answerable": "The documents do not answer it",
+      "invalid_output": "The answer could not be used",
+      "provider_error": "The AI service failed",
+      "budget": "Daily AI limit reached"
+    },
+    "results": {
+      "title": "Candidate questions",
+      "notScored": "Not scored"
     }
   }
 }
