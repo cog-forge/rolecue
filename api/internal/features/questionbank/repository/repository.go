@@ -572,6 +572,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 		rubricStrs := make([]string, 0, len(uniqueIDs))
 		answers := make([]string, 0, len(uniqueIDs))
 		difficulties := make([]string, 0, len(uniqueIDs))
+		clarifications := make([]string, 0, len(uniqueIDs))
 		sourceIDStrs := make([]string, 0, len(uniqueIDs))
 		importedIDs := make([]uuid.UUID, 0, len(uniqueIDs))
 
@@ -607,6 +608,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 			rubricStrs = append(rubricStrs, row.RubricID.String())
 			answers = append(answers, *row.ExpectedAnswer)
 			difficulties = append(difficulties, importedDifficulty(row.Difficulty))
+			clarifications = append(clarifications, row.Clarification)
 			sourceIDStrs = append(sourceIDStrs, row.ID.String())
 			importedIDs = append(importedIDs, row.ID)
 		}
@@ -623,6 +625,7 @@ func (r *Repository) ImportFromBank(ctx context.Context, recruiterID, postingID 
 				ExpectedAnswers: answers,
 				SourceBankIds:   sourceIDStrs,
 				Difficulties:    difficulties,
+				Clarifications:  clarifications,
 			}); err != nil {
 				return persistenceError(err)
 			}

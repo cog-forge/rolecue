@@ -28,6 +28,8 @@ const values: SettingValues = {
   reusable_question_bank_limit: 100,
   max_active_job_postings: 20,
   daily_ai_actions_limit: 100,
+  clarifications_per_question: 2,
+  clarifications_per_session: 8,
   adaptive_interview: true,
 };
 const bounds: Record<string, SettingBound> = {
@@ -45,6 +47,8 @@ const bounds: Record<string, SettingBound> = {
   reusable_question_bank_limit: { min: 1, max: 50000 },
   max_active_job_postings: { min: 1, max: 1000 },
   daily_ai_actions_limit: { min: 1, max: 10000 },
+  clarifications_per_question: { min: 0, max: 5 },
+  clarifications_per_session: { min: 0, max: 50 },
 };
 
 describe("catalog of settings", () => {

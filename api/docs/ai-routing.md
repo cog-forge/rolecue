@@ -16,6 +16,10 @@ What each attempt costs is recorded in the usage ledger: see [AI cost management
 Since KAN-386 the fallback list may be longer (Bedrock and OpenRouter can be appended); the order above is the
 measured one, see "Chains and the bake-off" below.
 
+The live-interviewer route (`AI_FOLLOW_UP`) also serves the steering signal (KAN-392, ledger task
+`interview_signal`) and the practice clarification, a rephrasing of the open question (KAN-414, ledger task
+`interview_clarify`). They add no env prefix: same small model, 5 s live budget and fallback chain.
+
 Each prefix accepts `_PROVIDER`, `_MODEL`, `_TIMEOUT`, `_MAX_RETRIES`, `_FALLBACK`.
 Unspecified fields inherit `LLM_*`; a provider named without a model takes its default
 (table in "Providers, chains and cooldown" below). Credentials are read only from the

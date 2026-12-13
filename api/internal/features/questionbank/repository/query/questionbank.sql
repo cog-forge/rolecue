@@ -209,7 +209,10 @@ SET content = @content::text,
     difficulty = @difficulty::text,
     rubric_id = sqlc.narg(rubric_id)::uuid,
     expected_answer = sqlc.narg(expected_answer)::text,
-    source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END
+    source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END,
+    -- The approved explanation belongs to the exact wording the recruiter approved (KAN-414): new wording drops it
+    -- together with the link to the bank question it came from.
+    clarification = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE clarification END
 WHERE id = @id;
 
 -- Unlocked rubric-id discovery before Global Lock Hierarchy step 3 (LockUsableRubrics -> LockImportBankQuestions).
@@ -224,6 +227,7 @@ ORDER BY rubric_id;
 -- Step 4 of Global Lock Hierarchy: FOR NO KEY UPDATE does not block FK FOR KEY SHARE on reusable_questions.
 -- name: LockImportBankQuestions :many
 SELECT rq.id, rq.content, rq.difficulty, rq.rubric_id, rq.expected_answer, rq.is_active,
+       COALESCE(rq.clarification, '')::text AS clarification,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))::boolean AS rubric_usable
 FROM public.reusable_questions rq
 LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
@@ -240,13 +244,14 @@ ORDER BY id;
 
 -- A Bank question without a difficulty is snapshotted as medium (KAN-412).
 -- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification)
 SELECT @jd_id::uuid,
        (@contents::text[])[i],
        NULLIF((@rubric_ids::text[])[i], '')::uuid,
        NULLIF((@expected_answers::text[])[i], ''),
        NULLIF((@source_bank_ids::text[])[i], '')::uuid,
-       COALESCE(NULLIF((@difficulties::text[])[i], ''), 'medium')
+       COALESCE(NULLIF((@difficulties::text[])[i], ''), 'medium'),
+       NULLIF((@clarifications::text[])[i], '')
 FROM generate_series(1, cardinality(@contents::text[])) AS i
 ORDER BY i;
 

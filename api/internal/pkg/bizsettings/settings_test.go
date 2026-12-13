@@ -213,5 +213,9 @@ func setField(v *Values, key string, n int32) {
 		v.MaxActiveJobPostings = n
 	case "daily_ai_actions_limit":
 		v.DailyAIActionsLimit = n
+	case "clarifications_per_question":
+		v.ClarificationsPerQuestion = n
+	case "clarifications_per_session":
+		v.ClarificationsPerSession = n
 	}
 }

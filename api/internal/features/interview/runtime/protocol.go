@@ -68,6 +68,8 @@ const (
 	TypeInterviewerRepeat = "interviewer.repeat"
 	// TypeInterviewerNudge is a short line over silence, as asked with nudge (KAN-411).
 	TypeInterviewerNudge = "interviewer.nudge"
+	// TypeInterviewerClarify is the open question explained, as asked with clarify (KAN-414).
+	TypeInterviewerClarify = "interviewer.clarify"
 	// TypeAnswerDraft is the transcribed answer the Candidate reviews before it is stored (KAN-389).
 	TypeAnswerDraft = "answer.draft"
 )
@@ -84,6 +86,8 @@ const (
 	TypeRepeat = "repeat"
 	// TypeNudge asks for a line because the Candidate has not started speaking.
 	TypeNudge = "nudge"
+	// TypeClarify asks for the open question to be explained (KAN-414).
+	TypeClarify = "clarify"
 	// TypeAnswerConfirm stores the reviewed draft as the answer.
 	TypeAnswerConfirm = "answer.confirm"
 	// TypeAnswerSkip passes the open question on purpose (KAN-410).
@@ -263,6 +267,20 @@ type ErrorData struct {
 // Repeat asks for the open question at the position to be said again.
 type Repeat struct {
 	Position int32 `json:"position"`
+}
+
+// Clarify asks for the open question at the position to be explained: the Candidate did not understand it.
+type Clarify struct {
+	Position int32 `json:"position"`
+}
+
+// InterviewerClarify is that explanation, spoken like a turn. Position, QuestionNumber and Kind are the open
+// question's, Text is the lead-in and the words. Mode says where the words come from: rephrased (practice,
+// a model rephrasing), approved (recruitment, the explanation the recruiter approved) or original (the
+// question again, word for word).
+type InterviewerClarify struct {
+	InterviewerTurn
+	Mode string `json:"mode"`
 }
 
 // Nudge asks for a line over silence on the open question at the position.

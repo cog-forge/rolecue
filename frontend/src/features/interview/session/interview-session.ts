@@ -46,6 +46,9 @@ export type AnswerDraft = {
 export type RepeatStatus = "idle" | "requested" | "playing";
 /** The line over silence (KAN-411), the same way. */
 export type NudgeStatus = RepeatStatus;
+/** Where the words of a clarification come from (KAN-414): a model rephrasing (practice), the text the recruiter
+ * approved (recruitment) or the question again. */
+export type ClarifyMode = "rephrased" | "approved" | "original";
 export const MAX_NUDGES = 3;
 export interface InterviewSessionView {
   phase: InterviewState;
@@ -68,7 +71,12 @@ export interface InterviewSessionView {
   sending: boolean;
   /** The last answer failed on the server side (INTERNAL_ERROR) and can be sent again as is. */
   canResend: boolean;
+  /** A repeat or a clarification, out to the server or being said: one aside at a time. */
   repeat: RepeatStatus;
+  /** The aside in progress is a clarification, not a repeat. */
+  clarifying: boolean;
+  /** The last clarification, for its caption; it never replaces the question and is not in the transcript. */
+  clarifyLine: { position: number; mode: ClarifyMode; text: string } | null;
   nudge: NudgeStatus;
   /** The last line said over silence, for its caption; it never replaces the question. */
   nudgeLine: { position: number; attempt: number; text: string } | null;
@@ -136,6 +144,8 @@ const INITIAL: InterviewSessionView = {
   sending: false,
   canResend: false,
   repeat: "idle",
+  clarifying: false,
+  clarifyLine: null,
   nudge: "idle",
   nudgeLine: null,
   evaluationStatus: null,
@@ -228,7 +238,8 @@ export function createInterviewSession({
   /** Forgets the repeat in progress. The caller decides what happens to the audio. */
   function cancelRepeat() {
     repeatId = null;
-    if (view.repeat !== "idle") publish({ repeat: "idle" });
+    if (view.repeat !== "idle" || view.clarifying)
+      publish({ repeat: "idle", clarifying: false });
   }
   function cancelNudge() {
     nudgeId = null;
@@ -362,6 +373,7 @@ export function createInterviewSession({
           // The server sends the draft of this turn right after it, when there is one.
           draft: null,
           nudgeLine: null,
+          clarifyLine: null,
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
           position: turn.position,
           questionNumber: turn.question_number,
@@ -382,6 +394,20 @@ export function createInterviewSession({
         // Published first: a turn without audio ends inside play().
         publish({ repeat: "playing" });
         playback.play(spoken, finishSpeaking);
+        return;
+      }
+      case "interviewer.clarify": {
+        if (message.reply_to !== repeatId) return;
+        const { position, mode, text, audio_status } = message.data;
+        publish({ clarifyLine: { position, mode, text } });
+        if (audio_status !== "ready") {
+          // The turn's own audio is no stand-in: it would not say the new words. The text stays shown.
+          finishSpeaking();
+          return;
+        }
+        // Published first: a turn without audio ends inside play().
+        publish({ repeat: "playing" });
+        playback.play(message.data, finishSpeaking);
         return;
       }
       case "interviewer.nudge": {
@@ -716,6 +742,36 @@ export function createInterviewSession({
       cancelNudge();
       repeatId = id;
       publish({ repeat: "requested" });
+      return true;
+    },
+    /** Asks for the open question to be explained: the Candidate did not understand it (KAN-414). */
+    clarifyQuestion() {
+      const turn = view.turn;
+      if (
+        !turn ||
+        turn.kind === "greeting" ||
+        turn.position !== view.position ||
+        (view.phase !== "INTERVIEWER_SPEAKING" && view.phase !== "LISTENING") ||
+        view.connection !== "connected" ||
+        view.sending ||
+        view.canResend ||
+        view.leaving === "submitting" ||
+        view.repeat !== "idle"
+      )
+        return false;
+      const id = newId();
+      if (
+        !transport.send({
+          id,
+          type: "clarify",
+          data: { position: turn.position },
+        })
+      )
+        return false;
+      playback.stop();
+      cancelNudge();
+      repeatId = id;
+      publish({ repeat: "requested", clarifying: true });
       return true;
     },
     /** Asks for a short line because the Candidate has not started answering. */

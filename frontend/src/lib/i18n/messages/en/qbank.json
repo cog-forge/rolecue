@@ -193,6 +193,8 @@
     "summary": "Question",
     "referenceAnswer": "Reference answer",
     "referenceHint": "What a strong answer covers. Used as the grading anchor.",
+    "clarification": "Clarify for candidates",
+    "clarificationHint": "What the interviewer says when a candidate asks what the question means. Explain what is asked, never how to answer. Used in recruitment interviews; without it the question is read again.",
     "probes": "Follow-up probes",
     "probesHint": "Approved follow-up questions the interviewer may ask (up to 5).",
     "redFlags": "Red flags",

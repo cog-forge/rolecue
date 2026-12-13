@@ -32,6 +32,9 @@ export function silentWav(seconds = 0.4, rate = 8000) {
 }
 
 export const nudgeLine = "Take your time. Start whenever you're ready.";
+/** What the scripted interviewer says to clarify a question (KAN-414). */
+export const clarifyLine =
+  "Sure, let me put it another way. What is this question asking you to describe?";
 
 export async function mockLiveServer(
   page: Page,
@@ -257,6 +260,25 @@ export async function mockLiveServer(
             words: [],
             cues: [],
             attempt: 1,
+          },
+          frame.id,
+        );
+      if (frame.type === "clarify")
+        send(
+          "interviewer.clarify",
+          {
+            position: server.position,
+            question_number: turns[server.position - 1].questionNumber,
+            kind: turns[server.position - 1].kind,
+            question_count: questions.length,
+            text: clarifyLine,
+            audio: { mime_type: "audio/wav", data: silentWav() },
+            audio_status: "ready",
+            visemes: [],
+            blend_shapes: [],
+            words: [],
+            cues: [],
+            mode: "rephrased",
           },
           frame.id,
         );

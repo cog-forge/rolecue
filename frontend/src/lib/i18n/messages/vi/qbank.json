@@ -193,6 +193,8 @@
     "summary": "Câu hỏi",
     "referenceAnswer": "Đáp án tham chiếu",
     "referenceHint": "Những gì một câu trả lời tốt cần có. Dùng làm mốc chấm điểm.",
+    "clarification": "Giải thích cho ứng viên",
+    "clarificationHint": "Điều người phỏng vấn nói khi ứng viên hỏi câu hỏi có nghĩa là gì. Giải thích điều được hỏi, không gợi ý cách trả lời. Dùng trong phỏng vấn tuyển dụng; nếu để trống, câu hỏi sẽ được đọc lại.",
     "probes": "Câu hỏi đào sâu",
     "probesHint": "Các câu hỏi tiếp theo đã duyệt mà người phỏng vấn có thể hỏi (tối đa 5).",
     "redFlags": "Dấu hiệu cảnh báo",

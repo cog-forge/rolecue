@@ -180,8 +180,8 @@ have no limit. The server alone decides, with its own clock.
   leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
 - Every other ending (Leave, abandonment) drops an open draft. All endings clear the open follow-up.
-- A `repeat` (§5) of the question that is still open is allowed after the deadline: it is not a new
-  question, and the clock does not stop for it.
+- A `repeat` or a `clarify` (§5) of the question that is still open is allowed after the deadline: it is not a
+  new question, and the clock does not stop for it. Neither extends, stops or restarts the clock.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
   job) ends a session whose deadline passed more than 5 minutes ago (the 3-minute answer cap plus
   transcription and margin), so a session nobody answers in anymore still ends.
@@ -401,6 +401,23 @@ without the reaction that may have opened the turn (§4.2.1). It is not a new tu
 change, nothing is stored, and the lead-in is never part of the question or the evaluation. When
 `audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
 
+### `interviewer.clarify`
+The open question explained, answering a `clarify` command (`reply_to`; KAN-414). The data has the shape of
+`interviewer.turn`, with the same `position`, `question_number`, `kind` and `deadline`, plus `mode`:
+
+| `mode` | Where the words come from | Spoken `text` |
+|---|---|---|
+| `rephrased` | Practice: a model rephrasing of the question, or, past the Admin caps, the last one again | a fixed lead-in ("Sure, let me put it another way."), then the words |
+| `approved` | Recruitment, core question: the explanation the recruiter approved in the question bank | a fixed lead-in ("Sure, let me explain what we are asking."), then the text word for word |
+| `original` | Nothing to add (recruitment without an approved text, a recruitment follow-up, the cap reached with nothing stored) or the model failed | a fixed line ("I do not have more to add on this one, so here is the question again." or "Sorry, I could not put it another way just now. Here is the question again."), then the question word for word |
+
+The lead-ins rotate inside each mode. A clarification is not a turn and not an answer: the state does not
+change, nothing is stored as a turn or an answer, the question order, the adaptive step and the interview
+clock are untouched, and the text is never part of the question, the transcript or the evaluation. The model
+never sees the reference answer, the rubric, the probes or the red flags; recruitment never calls a model. When
+`audio_status` is not `ready` the client shows the text and plays nothing (the question's own audio would not say
+the new words). Why a mode was chosen (cap, model error, no approved text) is never sent.
+
 ### `interviewer.nudge`
 A short line because the Candidate has not started answering, replying to a `nudge` command (`reply_to`).
 The data has the shape of `interviewer.turn` plus `attempt` (1 to 3). `position`, `question_number` and
@@ -543,6 +560,22 @@ For the greeting, another position or another state it is `INVALID_STATE`. It wr
 activity for the abandonment timeout (§3.1). A client that is recording an answer pauses the recording
 until the repeat ends, so the interviewer's voice is not part of the answer. When the browser refuses to play it,
 the recording goes on and the Candidate may ask again.
+
+### `clarify`
+`{ "position": 4 }`, with an `id` (KAN-414). The Candidate did not understand the open core question or follow-up
+and asks for it to be explained, not heard again (that is `repeat`). Accepted exactly where `repeat` is: in
+`interviewer_speaking` and `listening`, without a limit on the command; the server answers with
+`interviewer.clarify`. For the greeting, another position or another state it is `INVALID_STATE`. It writes no
+turn and no answer, is not activity for the abandonment timeout (§3.1) and never changes the clock.
+
+The model rephrasing (practice only) is capped by two Admin settings, `clarifications_per_question` (default 2)
+and `clarifications_per_session` (default 8); the count is stored, so a reconnect does not reset it. A request
+that would pass a cap is still answered: with the last rephrasing of the question, or the question again.
+A `clarify` asked again while one is pending for the position joins it: one model call, one reply to the newest
+`id`. A `clarify` and a `repeat` are independent. A reply for a question answered, skipped or moved on
+meanwhile is dropped. A dropped socket abandons a pending clarification; the reconnect sends the open question,
+not the clarification, and the Candidate may ask again (a rephrasing the model already made counts toward the
+cap). The client pauses a recording in progress and the answer countdown while it plays, like a repeat.
 
 ### `nudge`
 `{ "position": 4 }`, with an `id`. Sent after 15 seconds in which a recording Candidate has not started
