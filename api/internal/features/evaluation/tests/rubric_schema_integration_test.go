@@ -79,7 +79,7 @@ func TestRubricSchemaHasTwoConfigurationTablesAndOneResultTable(t *testing.T) {
 	rows, err := pool.Query(ctx, `SELECT table_name FROM information_schema.tables
 		WHERE table_schema = 'public' AND (table_name LIKE 'rubric%' OR table_name LIKE '%expected%'
 		   OR table_name LIKE '%snapshot%' OR table_name LIKE '%version%' OR table_name = 'interview_criterion_scores')
-		  AND table_name <> 'schema_migrations'`)
+		  AND table_name NOT IN ('schema_migrations', 'reusable_question_versions')`)
 	if err != nil {
 		t.Fatal(err)
 	}
