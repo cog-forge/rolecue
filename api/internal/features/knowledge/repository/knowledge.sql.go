@@ -115,6 +115,23 @@ func (q *Queries) CountDocuments(ctx context.Context, recruiterID uuid.UUID) (in
 	return column_1, err
 }
 
+const countOwnActiveDocuments = `-- name: CountOwnActiveDocuments :one
+SELECT count(*)::int FROM public.recruiter_documents
+WHERE recruiter_id = $1 AND status = 'active' AND deleted_at IS NULL AND id = ANY($2::uuid[])
+`
+
+type CountOwnActiveDocumentsParams struct {
+	RecruiterID uuid.UUID
+	Ids         []uuid.UUID
+}
+
+func (q *Queries) CountOwnActiveDocuments(ctx context.Context, arg CountOwnActiveDocumentsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countOwnActiveDocuments, arg.RecruiterID, arg.Ids)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createDocument = `-- name: CreateDocument :one
 INSERT INTO public.recruiter_documents (recruiter_id, title, file_name, mime_type, size_bytes, object_key, replaces_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -190,6 +207,15 @@ DELETE FROM public.recruiter_document_passages WHERE document_id = $1
 
 func (q *Queries) DeleteDocumentPassages(ctx context.Context, documentID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteDocumentPassages, documentID)
+	return err
+}
+
+const deletePostingLinks = `-- name: DeletePostingLinks :exec
+DELETE FROM public.job_posting_documents WHERE job_posting_id = $1
+`
+
+func (q *Queries) DeletePostingLinks(ctx context.Context, jobPostingID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePostingLinks, jobPostingID)
 	return err
 }
 
@@ -273,6 +299,23 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 	return i, err
 }
 
+const hasPostingDocuments = `-- name: HasPostingDocuments :one
+SELECT EXISTS (
+    SELECT 1
+    FROM public.job_posting_documents l
+    JOIN public.job_postings jp ON jp.id = l.job_posting_id
+    JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+    WHERE l.job_posting_id = $1 AND d.status = 'active' AND d.deleted_at IS NULL
+)
+`
+
+func (q *Queries) HasPostingDocuments(ctx context.Context, jobPostingID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPostingDocuments, jobPostingID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertPassage = `-- name: InsertPassage :exec
 INSERT INTO public.recruiter_document_passages (document_id, ordinal, section_title, content, embedding, embedding_model)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -296,6 +339,21 @@ func (q *Queries) InsertPassage(ctx context.Context, arg InsertPassageParams) er
 		arg.Embedding,
 		arg.EmbeddingModel,
 	)
+	return err
+}
+
+const insertPostingLink = `-- name: InsertPostingLink :exec
+INSERT INTO public.job_posting_documents (job_posting_id, document_id) VALUES ($1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type InsertPostingLinkParams struct {
+	PostingID  uuid.UUID
+	DocumentID uuid.UUID
+}
+
+func (q *Queries) InsertPostingLink(ctx context.Context, arg InsertPostingLinkParams) error {
+	_, err := q.db.Exec(ctx, insertPostingLink, arg.PostingID, arg.DocumentID)
 	return err
 }
 
@@ -400,6 +458,74 @@ func (q *Queries) ListPassages(ctx context.Context, documentID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listPostingDocuments = `-- name: ListPostingDocuments :many
+SELECT d.id, d.recruiter_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.object_key, d.status, d.failure_reason,
+    d.replaces_id, d.created_at, d.updated_at,
+    (SELECT count(*) FROM public.recruiter_document_passages p WHERE p.document_id = d.id)::int AS passage_count,
+    (SELECT count(*) FROM public.job_posting_documents x WHERE x.document_id = d.id)::int AS posting_count
+FROM public.job_posting_documents l
+JOIN public.recruiter_documents d ON d.id = l.document_id
+WHERE l.job_posting_id = $1 AND d.recruiter_id = $2 AND d.deleted_at IS NULL
+ORDER BY d.title, d.id
+`
+
+type ListPostingDocumentsParams struct {
+	PostingID   uuid.UUID
+	RecruiterID uuid.UUID
+}
+
+type ListPostingDocumentsRow struct {
+	ID            uuid.UUID
+	RecruiterID   uuid.UUID
+	Title         string
+	FileName      string
+	MimeType      string
+	SizeBytes     int64
+	ObjectKey     string
+	Status        string
+	FailureReason *string
+	ReplacesID    *uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	PassageCount  int32
+	PostingCount  int32
+}
+
+func (q *Queries) ListPostingDocuments(ctx context.Context, arg ListPostingDocumentsParams) ([]ListPostingDocumentsRow, error) {
+	rows, err := q.db.Query(ctx, listPostingDocuments, arg.PostingID, arg.RecruiterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPostingDocumentsRow
+	for rows.Next() {
+		var i ListPostingDocumentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecruiterID,
+			&i.Title,
+			&i.FileName,
+			&i.MimeType,
+			&i.SizeBytes,
+			&i.ObjectKey,
+			&i.Status,
+			&i.FailureReason,
+			&i.ReplacesID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PassageCount,
+			&i.PostingCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockProcessingDocument = `-- name: LockProcessingDocument :one
 SELECT id FROM public.recruiter_documents
 WHERE id = $1 AND status = 'processing' AND deleted_at IS NULL
@@ -411,6 +537,22 @@ func (q *Queries) LockProcessingDocument(ctx context.Context, id uuid.UUID) (uui
 	var id_2 uuid.UUID
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const postingOwned = `-- name: PostingOwned :one
+SELECT EXISTS (SELECT 1 FROM public.job_postings WHERE id = $1 AND recruiter_id = $2)
+`
+
+type PostingOwnedParams struct {
+	PostingID   uuid.UUID
+	RecruiterID uuid.UUID
+}
+
+func (q *Queries) PostingOwned(ctx context.Context, arg PostingOwnedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, postingOwned, arg.PostingID, arg.RecruiterID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const retireDocument = `-- name: RetireDocument :one
@@ -450,4 +592,109 @@ func (q *Queries) RetryDocument(ctx context.Context, arg RetryDocumentParams) (u
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const searchText = `-- name: SearchText :many
+SELECT p.id, p.document_id, d.title, p.section_title, p.content
+FROM public.job_posting_documents l
+JOIN public.job_postings jp ON jp.id = l.job_posting_id
+JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+JOIN public.recruiter_document_passages p ON p.document_id = d.id
+WHERE l.job_posting_id = $1 AND d.status = 'active' AND d.deleted_at IS NULL
+    AND p.search_tsv @@ websearch_to_tsquery('english', $2)
+ORDER BY ts_rank_cd(p.search_tsv, websearch_to_tsquery('english', $2)) DESC, p.id
+LIMIT $3
+`
+
+type SearchTextParams struct {
+	PostingID uuid.UUID
+	Question  string
+	Depth     int32
+}
+
+type SearchTextRow struct {
+	ID           uuid.UUID
+	DocumentID   uuid.UUID
+	Title        string
+	SectionTitle string
+	Content      string
+}
+
+func (q *Queries) SearchText(ctx context.Context, arg SearchTextParams) ([]SearchTextRow, error) {
+	rows, err := q.db.Query(ctx, searchText, arg.PostingID, arg.Question, arg.Depth)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchTextRow
+	for rows.Next() {
+		var i SearchTextRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DocumentID,
+			&i.Title,
+			&i.SectionTitle,
+			&i.Content,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const searchVector = `-- name: SearchVector :many
+SELECT p.id, p.document_id, d.title, p.section_title, p.content, (1 - (p.embedding <=> $1))::float8 AS similarity
+FROM public.job_posting_documents l
+JOIN public.job_postings jp ON jp.id = l.job_posting_id
+JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+JOIN public.recruiter_document_passages p ON p.document_id = d.id
+WHERE l.job_posting_id = $2 AND d.status = 'active' AND d.deleted_at IS NULL
+ORDER BY p.embedding <=> $1, p.id
+LIMIT $3
+`
+
+type SearchVectorParams struct {
+	Query     pgvector_go.Vector
+	PostingID uuid.UUID
+	Depth     int32
+}
+
+type SearchVectorRow struct {
+	ID           uuid.UUID
+	DocumentID   uuid.UUID
+	Title        string
+	SectionTitle string
+	Content      string
+	Similarity   float64
+}
+
+func (q *Queries) SearchVector(ctx context.Context, arg SearchVectorParams) ([]SearchVectorRow, error) {
+	rows, err := q.db.Query(ctx, searchVector, arg.Query, arg.PostingID, arg.Depth)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchVectorRow
+	for rows.Next() {
+		var i SearchVectorRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DocumentID,
+			&i.Title,
+			&i.SectionTitle,
+			&i.Content,
+			&i.Similarity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

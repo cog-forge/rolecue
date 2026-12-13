@@ -48,17 +48,26 @@ type Repository interface {
 	Retry(ctx context.Context, recruiterID, id uuid.UUID) (domain.Document, error)
 	// Delete retires a document, its passages and its posting links, and returns its object key.
 	Delete(ctx context.Context, recruiterID, id uuid.UUID) (string, error)
+
+	// SetPostingDocuments replaces a posting's documents; every id must be the Recruiter's own active document.
+	SetPostingDocuments(ctx context.Context, recruiterID, postingID uuid.UUID, ids []uuid.UUID) ([]domain.Document, error)
+	PostingDocuments(ctx context.Context, recruiterID, postingID uuid.UUID) ([]domain.Document, error)
+	HasPostingDocuments(ctx context.Context, postingID uuid.UUID) (bool, error)
+	// SearchVector and SearchText rank the passages of a posting's active documents of its owner.
+	SearchVector(ctx context.Context, postingID uuid.UUID, query []float32, depth int) ([]domain.Hit, error)
+	SearchText(ctx context.Context, postingID uuid.UUID, question string, depth int) ([]domain.Hit, error)
 }
 
 // Service is the Recruiter knowledge base.
 type Service struct {
-	repo   Repository
-	store  Store
-	ingest *ingestion
+	repo     Repository
+	store    Store
+	ingest   *ingestion
+	reranker Reranker
 }
 
 func NewService(repo Repository, store Store) *Service {
-	return &Service{repo: repo, store: store}
+	return &Service{repo: repo, store: store, reranker: KeepOrder{}}
 }
 
 // Upload is one file the Recruiter adds to the library, optionally as a new version of an existing document.

@@ -93,3 +93,57 @@ WHERE id = $1;
 UPDATE public.recruiter_documents
 SET status = 'failed', failure_reason = @reason, processing_started_at = NULL, updated_at = statement_timestamp()
 WHERE id = @id AND status = 'processing' AND deleted_at IS NULL;
+
+-- name: PostingOwned :one
+SELECT EXISTS (SELECT 1 FROM public.job_postings WHERE id = @posting_id AND recruiter_id = @recruiter_id);
+
+-- name: CountOwnActiveDocuments :one
+SELECT count(*)::int FROM public.recruiter_documents
+WHERE recruiter_id = @recruiter_id AND status = 'active' AND deleted_at IS NULL AND id = ANY(@ids::uuid[]);
+
+-- name: DeletePostingLinks :exec
+DELETE FROM public.job_posting_documents WHERE job_posting_id = $1;
+
+-- name: InsertPostingLink :exec
+INSERT INTO public.job_posting_documents (job_posting_id, document_id) VALUES (@posting_id, @document_id)
+ON CONFLICT DO NOTHING;
+
+-- name: ListPostingDocuments :many
+SELECT d.id, d.recruiter_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.object_key, d.status, d.failure_reason,
+    d.replaces_id, d.created_at, d.updated_at,
+    (SELECT count(*) FROM public.recruiter_document_passages p WHERE p.document_id = d.id)::int AS passage_count,
+    (SELECT count(*) FROM public.job_posting_documents x WHERE x.document_id = d.id)::int AS posting_count
+FROM public.job_posting_documents l
+JOIN public.recruiter_documents d ON d.id = l.document_id
+WHERE l.job_posting_id = @posting_id AND d.recruiter_id = @recruiter_id AND d.deleted_at IS NULL
+ORDER BY d.title, d.id;
+
+-- name: HasPostingDocuments :one
+SELECT EXISTS (
+    SELECT 1
+    FROM public.job_posting_documents l
+    JOIN public.job_postings jp ON jp.id = l.job_posting_id
+    JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+    WHERE l.job_posting_id = $1 AND d.status = 'active' AND d.deleted_at IS NULL
+);
+
+-- name: SearchVector :many
+SELECT p.id, p.document_id, d.title, p.section_title, p.content, (1 - (p.embedding <=> @query))::float8 AS similarity
+FROM public.job_posting_documents l
+JOIN public.job_postings jp ON jp.id = l.job_posting_id
+JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+JOIN public.recruiter_document_passages p ON p.document_id = d.id
+WHERE l.job_posting_id = @posting_id AND d.status = 'active' AND d.deleted_at IS NULL
+ORDER BY p.embedding <=> @query, p.id
+LIMIT @depth;
+
+-- name: SearchText :many
+SELECT p.id, p.document_id, d.title, p.section_title, p.content
+FROM public.job_posting_documents l
+JOIN public.job_postings jp ON jp.id = l.job_posting_id
+JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
+JOIN public.recruiter_document_passages p ON p.document_id = d.id
+WHERE l.job_posting_id = @posting_id AND d.status = 'active' AND d.deleted_at IS NULL
+    AND p.search_tsv @@ websearch_to_tsquery('english', @question)
+ORDER BY ts_rank_cd(p.search_tsv, websearch_to_tsquery('english', @question)) DESC, p.id
+LIMIT @depth;

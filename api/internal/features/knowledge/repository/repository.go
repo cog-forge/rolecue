@@ -243,3 +243,105 @@ func persistenceErrorOrNil(err error) error {
 	}
 	return persistenceError(err)
 }
+
+// errPostingNotFound is a posting that does not exist or that another Recruiter owns.
+var errPostingNotFound = apperror.New(apperror.CodeJobPostingNotFound, "This job posting does not exist.")
+
+func (r *Repository) SetPostingDocuments(ctx context.Context, recruiterID, postingID uuid.UUID, ids []uuid.UUID) ([]domain.Document, error) {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		owned, err := q.PostingOwned(ctx, PostingOwnedParams{PostingID: postingID, RecruiterID: recruiterID})
+		if err != nil {
+			return err
+		}
+		if !owned {
+			return errPostingNotFound
+		}
+		unique := uniqueIDs(ids)
+		n, err := q.CountOwnActiveDocuments(ctx, CountOwnActiveDocumentsParams{RecruiterID: recruiterID, Ids: unique})
+		if err != nil {
+			return err
+		}
+		if int(n) != len(unique) {
+			return domain.ErrDocumentNotFound
+		}
+		if err := q.DeletePostingLinks(ctx, postingID); err != nil {
+			return err
+		}
+		for _, id := range unique {
+			if err := q.InsertPostingLink(ctx, InsertPostingLinkParams{PostingID: postingID, DocumentID: id}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	return r.PostingDocuments(ctx, recruiterID, postingID)
+}
+
+func (r *Repository) PostingDocuments(ctx context.Context, recruiterID, postingID uuid.UUID) ([]domain.Document, error) {
+	owned, err := r.queries.PostingOwned(ctx, PostingOwnedParams{PostingID: postingID, RecruiterID: recruiterID})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	if !owned {
+		return nil, errPostingNotFound
+	}
+	rows, err := r.queries.ListPostingDocuments(ctx, ListPostingDocumentsParams{PostingID: postingID, RecruiterID: recruiterID})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	out := make([]domain.Document, len(rows))
+	for i, row := range rows {
+		out[i] = toDocument(row.ID, row.RecruiterID, row.Title, row.FileName, row.MimeType, row.SizeBytes, row.ObjectKey,
+			row.Status, row.FailureReason, row.ReplacesID, row.CreatedAt, row.UpdatedAt, row.PassageCount, row.PostingCount)
+	}
+	return out, nil
+}
+
+func (r *Repository) HasPostingDocuments(ctx context.Context, postingID uuid.UUID) (bool, error) {
+	ok, err := r.queries.HasPostingDocuments(ctx, postingID)
+	if err != nil {
+		return false, persistenceError(err)
+	}
+	return ok, nil
+}
+
+func (r *Repository) SearchVector(ctx context.Context, postingID uuid.UUID, query []float32, depth int) ([]domain.Hit, error) {
+	rows, err := r.queries.SearchVector(ctx, SearchVectorParams{Query: pgvector.NewVector(query), PostingID: postingID, Depth: int32(depth)})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	out := make([]domain.Hit, len(rows))
+	for i, row := range rows {
+		out[i] = domain.Hit{PassageID: row.ID, DocumentID: row.DocumentID, DocumentTitle: row.Title, SectionTitle: row.SectionTitle,
+			Content: row.Content, Similarity: row.Similarity}
+	}
+	return out, nil
+}
+
+func (r *Repository) SearchText(ctx context.Context, postingID uuid.UUID, question string, depth int) ([]domain.Hit, error) {
+	rows, err := r.queries.SearchText(ctx, SearchTextParams{PostingID: postingID, Question: question, Depth: int32(depth)})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	out := make([]domain.Hit, len(rows))
+	for i, row := range rows {
+		out[i] = domain.Hit{PassageID: row.ID, DocumentID: row.DocumentID, DocumentTitle: row.Title, SectionTitle: row.SectionTitle, Content: row.Content}
+	}
+	return out, nil
+}
+
+func uniqueIDs(ids []uuid.UUID) []uuid.UUID {
+	seen := make(map[uuid.UUID]bool, len(ids))
+	out := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}

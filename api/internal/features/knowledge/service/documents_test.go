@@ -31,7 +31,9 @@ func (s *fakeStore) Delete(_ context.Context, key string) error {
 	return nil
 }
 
+// fakeRepo implements the library methods the tests use; the embedded interface panics on any other.
 type fakeRepo struct {
+	Repository
 	count      int
 	created    []NewDocument
 	createErr  error
