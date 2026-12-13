@@ -199,47 +199,6 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 	return l, err
 }
 
-// MergeLabels moves every question from one of the owner's labels to another and deletes the source.
-func (s *Service) MergeLabels(ctx context.Context, ownerID uuid.UUID, role string, from, into uuid.UUID) (Label, error) {
-	if err := requireRecruiter(role); err != nil {
-		return Label{}, err
-	}
-	if from == into {
-		return Label{}, invalid("choose two different labels")
-	}
-	var target Label
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockOwner(ctx, tx, ownerID); err != nil {
-			return err
-		}
-		var fromSlug string
-		if err := tx.QueryRow(ctx, `SELECT slug FROM public.bank_labels WHERE id=$1 AND owner_id=$2 FOR UPDATE`, from, ownerID).Scan(&fromSlug); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
-			}
-			return err
-		}
-		if err := tx.QueryRow(ctx, `SELECT id, name, slug, color, description, owner_id IS NULL, archived_at FROM public.bank_labels
-			WHERE id=$1 AND (owner_id=$2 OR owner_id IS NULL)`, into, ownerID).
-			Scan(&target.ID, &target.Name, &target.Slug, &target.Color, &target.Description, &target.System, &target.ArchivedAt); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return apperror.New(apperror.CodeReusableQuestionNotFound, "target label not found")
-			}
-			return err
-		}
-		// Rewriting the tags mirror fires the label trigger (join rows follow) and writes one history
-		// event per affected question.
-		if _, err := tx.Exec(ctx, `UPDATE public.reusable_questions rq
-			SET tags = (SELECT COALESCE(array_agg(DISTINCT t), '{}') FROM unnest(array_replace(rq.tags, $2, $3)) AS t), updated_at = now()
-			WHERE rq.owner_id = $1 AND $2 = ANY (rq.tags)`, ownerID, fromSlug, target.Slug); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, `DELETE FROM public.bank_labels WHERE id=$1`, from)
-		return err
-	})
-	return target, err
-}
-
 // ---- custom field definitions ----
 
 // FieldDefInput is the body of custom field create / update.

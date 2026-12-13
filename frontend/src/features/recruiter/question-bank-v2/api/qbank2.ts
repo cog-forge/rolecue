@@ -138,8 +138,6 @@ export const updateLabel = (
   id: string,
   body: { name?: string; color?: string; description?: string | null; archived?: boolean },
 ) => send<Label>("patch", `${BASE}/labels/${id}`, body);
-export const mergeLabel = (id: string, into: string) =>
-  send<Label>("post", `${BASE}/labels/${id}/merge`, { into });
 
 export const listCustomFields = (includeArchived = false) =>
   get<{ fields: FieldDefinition[] }>(

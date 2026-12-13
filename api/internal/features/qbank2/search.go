@@ -58,6 +58,8 @@ type SearchRequest struct {
 	Page   struct {
 		Limit  int    `json:"limit"`
 		Cursor string `json:"cursor"`
+		// Offset jumps to a numbered page (offset = (page-1) * limit); the cursor is for "load more" lists.
+		Offset int `json:"offset"`
 	} `json:"page"`
 }
 
@@ -792,6 +794,10 @@ func (s *Service) Search(ctx context.Context, ownerID uuid.UUID, req SearchReque
 	}
 	order := fmt.Sprintf("%s %s, rq.id %s", sd.expr, dir, dir)
 	sql := workItemSelect + " WHERE " + cond + " ORDER BY " + order + " LIMIT " + b.arg(limit+1)
+	if req.Page.Cursor == "" && req.Page.Offset > 0 {
+		offset := min(req.Page.Offset, 100000)
+		sql += " OFFSET " + b.arg(offset)
+	}
 
 	items, sortVals, err := s.store.queryItems(ctx, sql, b.args)
 	if err != nil {

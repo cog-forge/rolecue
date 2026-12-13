@@ -9,7 +9,6 @@ import {
   ArchiveRestore,
   Calendar,
   FolderTree,
-  GitMerge,
   Hash,
   Link2,
   List,
@@ -55,13 +54,11 @@ import {
   deleteCustomField,
   listCustomFields,
   listLabels,
-  mergeLabel,
   qbankKeys,
   updateCustomField,
   updateLabel,
 } from "../api/qbank2";
 import type { FieldDefinition, Label as LabelModel } from "../api/types";
-import { dotClass, LABEL_COLORS } from "../utils/colors";
 import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
 import { LabelChip } from "./label-chip";
@@ -151,7 +148,6 @@ export function LabelsManager({
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>("gray");
   const [editing, setEditing] = useState<LabelModel | null>(null);
-  const [merging, setMerging] = useState<LabelModel | null>(null);
 
   const create = useMutation({
     mutationFn: () => a.createLabel({ name: name.trim(), color }),
@@ -215,12 +211,6 @@ export function LabelsManager({
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </Button>
-        {name.trim() && (
-          <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
-            {t("preview")}
-            <LabelChip name={name.trim()} color={color} />
-          </div>
-        )}
       </form>
 
       {labels.isLoading ? (
@@ -259,17 +249,6 @@ export function LabelsManager({
                       <Pencil className="size-3.5" aria-hidden />
                       {t("edit")}
                     </Button>
-                    {scope === "owner" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="gap-1"
-                        onClick={() => setMerging(l)}
-                      >
-                        <GitMerge className="size-4" aria-hidden />
-                        {t("merge")}
-                      </Button>
-                    )}
                     <Button
                       size="sm"
                       variant="ghost"
@@ -301,15 +280,6 @@ export function LabelsManager({
         onClose={() => setEditing(null)}
         onSave={(body) => editing && update.mutate({ id: editing.id, body })}
         busy={update.isPending}
-      />
-      <MergeDialog
-        source={merging}
-        targets={(labels.data ?? []).filter((l) => !l.archived_at)}
-        onClose={() => setMerging(null)}
-        onDone={() => {
-          setMerging(null);
-          refresh();
-        }}
       />
     </section>
   );
@@ -391,68 +361,6 @@ function EditLabelForm({
         </Button>
       </DialogFooter>
     </>
-  );
-}
-
-function MergeDialog({
-  source,
-  targets,
-  onClose,
-  onDone,
-}: {
-  source: LabelModel | null;
-  targets: LabelModel[];
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const t = useTranslations("qbank.settings.labels");
-  const errorMessage = useApiErrorMessage();
-  const [into, setInto] = useState("");
-  const merge = useMutation({
-    mutationFn: () => mergeLabel(source!.id, into),
-    onSuccess: () => {
-      gooeyToast.success(t("merged"));
-      setInto("");
-      onDone();
-    },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
-  });
-  return (
-    <Dialog open={!!source} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {t("mergeTitle", { name: source?.name ?? "" })}
-          </DialogTitle>
-          <DialogDescription>{t("mergeHint")}</DialogDescription>
-        </DialogHeader>
-        <Select value={into} onValueChange={setInto}>
-          <SelectTrigger aria-label={t("mergeInto")}>
-            <SelectValue placeholder={t("mergeInto")} />
-          </SelectTrigger>
-          <SelectContent>
-            {targets
-              .filter((l) => l.id !== source?.id)
-              .map((l) => (
-                <SelectItem key={l.id} value={l.id}>
-                  {l.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button
-            disabled={!into || merge.isPending}
-            onClick={() => merge.mutate()}
-          >
-            {t("merge")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

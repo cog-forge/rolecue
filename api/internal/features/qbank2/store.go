@@ -273,7 +273,7 @@ func (s *store) listLabels(ctx context.Context, ownerID uuid.UUID, includeArchiv
 		         WHERE x.label_id = l.id AND rq.owner_id = $1 AND rq.is_active)::bigint
 		FROM public.bank_labels l
 		WHERE (l.owner_id = $1 OR l.owner_id IS NULL) AND ($2 OR l.archived_at IS NULL)
-		ORDER BY l.owner_id IS NULL DESC, l.name`, ownerID, includeArchived)
+		ORDER BY l.owner_id IS NOT NULL DESC, l.created_at DESC, l.name`, ownerID, includeArchived)
 	if err != nil {
 		return nil, err
 	}

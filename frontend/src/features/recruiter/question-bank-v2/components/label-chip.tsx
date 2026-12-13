@@ -18,7 +18,7 @@ export function LabelChip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-40 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium",
+        "inline-flex max-w-48 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium",
         !isHexColor(color) && chipClass(color),
         className,
       )}
@@ -30,7 +30,7 @@ export function LabelChip({
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ?? `Remove ${name}`}
-          className="-mr-0.5 rounded-sm p-0.5 opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-1 cursor-pointer rounded-full p-0.5 opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3" aria-hidden />
         </button>

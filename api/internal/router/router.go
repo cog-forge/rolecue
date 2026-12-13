@@ -388,7 +388,6 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.GET("/question-bank/labels", qb.ListLabels)
 		recruiter.POST("/question-bank/labels", qb.CreateLabel)
 		recruiter.PATCH("/question-bank/labels/:id", qb.UpdateLabel)
-		recruiter.POST("/question-bank/labels/:id/merge", qb.MergeLabel)
 		recruiter.GET("/question-bank/custom-fields", qb.ListFieldDefs)
 		recruiter.POST("/question-bank/custom-fields", qb.CreateFieldDef)
 		recruiter.PATCH("/question-bank/custom-fields/:id", qb.UpdateFieldDef)

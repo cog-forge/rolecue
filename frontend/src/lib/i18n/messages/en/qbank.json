@@ -120,7 +120,9 @@
     "selectAll": "Select all",
     "selectRow": "Select {key}",
     "editLabels": "Edit labels of {key}",
-    "savedFilterCreated": "Filter saved"
+    "savedFilterCreated": "Filter saved",
+    "pageSize": "Rows per page",
+    "pagination": "Question pages"
   },
   "filters": {
     "barLabel": "Filters",

@@ -63,7 +63,7 @@ export type SearchRequest = {
   filter: FilterNode;
   text?: string;
   sort?: SortSpec[];
-  page?: { limit?: number; cursor?: string };
+  page?: { limit?: number; cursor?: string; offset?: number };
 };
 
 export type SearchResult = {

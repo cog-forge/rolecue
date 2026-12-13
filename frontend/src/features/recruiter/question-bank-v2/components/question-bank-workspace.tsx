@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { gooeyToast } from "goey-toast";
 import {
   Archive,
@@ -189,6 +190,8 @@ export function QuestionBankWorkspace() {
         if (v) next.set(k, v);
         else next.delete(k);
       }
+      // Any change to what is listed starts again at page 1.
+      if (!("page" in patch) && !("peek" in patch)) next.delete("page");
       const qs = next.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
@@ -246,6 +249,23 @@ export function QuestionBankWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unknownRule]);
 
+  // ---- numbered pages: size is remembered, page lives in the URL, every visited page is cached ----
+  const [pageSize, setPageSizeState] = useState(25);
+  useEffect(() => {
+    const saved = Number(localStorage.getItem("qb2.pageSize"));
+    if ([10, 25, 50, 100].includes(saved)) setPageSizeState(saved);
+  }, []);
+  const setPageSize = (n: number) => {
+    setPageSizeState(n);
+    try {
+      localStorage.setItem("qb2.pageSize", String(n));
+    } catch {
+      /* private mode */
+    }
+    replace({ page: null });
+  };
+  const page = Math.max(1, Number(params.get("page")) || 1);
+
   const request: SearchRequest = useMemo(
     () => ({
       filter,
@@ -254,23 +274,43 @@ export function QuestionBankWorkspace() {
     }),
     [filter, urlText, sort],
   );
-  const results = useInfiniteQuery({
-    queryKey: qbankKeys.search(user.id, request),
-    initialPageParam: "",
-    queryFn: ({ pageParam, signal }) =>
-      searchQuestions(
-        { ...request, page: { limit: 50, cursor: pageParam || undefined } },
-        signal,
-      ),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-    placeholderData: (prev) => prev,
-  });
-  const items = useMemo(
-    () => results.data?.pages.flatMap((p) => p.items) ?? [],
-    [results.data],
+  const pageRequest = useMemo(
+    () => ({
+      ...request,
+      page: { limit: pageSize, offset: (page - 1) * pageSize },
+    }),
+    [request, page, pageSize],
   );
-  const counts = results.data?.pages[0]?.counts;
-  const total = results.data?.pages[0]?.total ?? 0;
+  const results = useQuery({
+    queryKey: qbankKeys.search(user.id, pageRequest),
+    queryFn: ({ signal }) => searchQuestions(pageRequest, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+  });
+  const items = useMemo(() => results.data?.items ?? [], [results.data]);
+  const total = results.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+
+  // The next page is fetched while the current one is read, so "Next" is instant.
+  useEffect(() => {
+    if (!results.data || page >= pages) return;
+    const next = {
+      ...request,
+      page: { limit: pageSize, offset: page * pageSize },
+    };
+    void cache.prefetchQuery({
+      queryKey: qbankKeys.search(user.id, next),
+      queryFn: ({ signal }) => searchQuestions(next, signal),
+      staleTime: 60_000,
+    });
+  }, [results.data, page, pages, pageSize, request, cache, user.id]);
+  // A page past the end (rows deleted, filter narrowed) falls back to the last page.
+  useEffect(() => {
+    if (results.data && !results.isPlaceholderData && page > pages)
+      replace({ page: pages > 1 ? String(pages) : null });
+  }, [results.data, results.isPlaceholderData, page, pages, replace]);
+  const counts = results.data?.counts;
 
   // ---- tabs are shortcuts for the status clause ----
   const statusClause = getClause(filter, "status");
@@ -288,7 +328,7 @@ export function QuestionBankWorkspace() {
 
   // ---- selection ----
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  useEffect(() => setSelected(new Set()), [request]);
+  useEffect(() => setSelected(new Set()), [pageRequest]);
   const selectedItems = items.filter((i) => selected.has(i.id));
   const allSelected =
     items.length > 0 && items.every((i) => selected.has(i.id));
@@ -895,17 +935,37 @@ export function QuestionBankWorkspace() {
               })}
             </TableBody>
           </Table>
-          {results.hasNextPage && (
-            <div className="border-t p-3 text-center">
-              <Button
-                variant="outline"
-                onClick={() => void results.fetchNextPage()}
-                disabled={results.isFetchingNextPage}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              {t("pageSize")}
+              <Select
+                value={String(pageSize)}
+                onValueChange={(v) => setPageSize(Number(v))}
               >
-                {t("loadMore")}
-              </Button>
-            </div>
-          )}
+                <SelectTrigger
+                  className="h-9 w-20 cursor-pointer border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 dark:text-violet-200"
+                  aria-label={t("pageSize")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[10, 25, 50, 100].map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <DataTablePagination
+              offset={(page - 1) * pageSize}
+              pageSize={pageSize}
+              total={total}
+              disabled={results.isPlaceholderData}
+              onPageChange={(p) => replace({ page: p > 1 ? String(p) : null })}
+              label={t("pagination")}
+            />
+          </div>
         </div>
       )}
 

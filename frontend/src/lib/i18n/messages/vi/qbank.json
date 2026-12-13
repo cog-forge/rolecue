@@ -120,7 +120,9 @@
     "selectAll": "Chọn tất cả",
     "selectRow": "Chọn {key}",
     "editLabels": "Sửa nhãn của {key}",
-    "savedFilterCreated": "Đã lưu bộ lọc"
+    "savedFilterCreated": "Đã lưu bộ lọc",
+    "pageSize": "Số dòng mỗi trang",
+    "pagination": "Phân trang câu hỏi"
   },
   "filters": {
     "barLabel": "Bộ lọc",

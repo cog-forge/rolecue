@@ -337,29 +337,6 @@ func (h *QBank2Handler) AdminListLabels(c *gin.Context) {
 	response.OK(c, gin.H{"labels": system})
 }
 
-func (h *QBank2Handler) MergeLabel(c *gin.Context) {
-	userID, role, ok := reusableBankUser(c)
-	if !ok {
-		return
-	}
-	id, ok := qb2UUID(c, "id")
-	if !ok {
-		return
-	}
-	var b struct {
-		Into uuid.UUID `json:"into"`
-	}
-	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
-		return
-	}
-	l, err := h.svc.MergeLabels(c.Request.Context(), userID, role, id, b.Into)
-	if err != nil {
-		response.Error(c, err)
-		return
-	}
-	response.OK(c, l)
-}
-
 // ---- custom field definitions ----
 
 type fieldBody struct {
