@@ -207,9 +207,6 @@
     "type": "Loại",
     "scoringGuide": "Thang chấm điểm",
     "guideUnavailable": "{name} (không khả dụng)",
-    "answerTime": "Thời gian trả lời",
-    "seconds": "giây",
-    "answerTimeRange": "Thời gian trả lời phải từ 30 đến 600 giây.",
     "none": "Không có",
     "yes": "Có",
     "no": "Không",
@@ -223,11 +220,9 @@
     "addItem": "Thêm một mục",
     "remove": "Gỡ",
     "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
-    "noClassification": "Chưa phân loại",
     "archivedAs": "Đã lưu trữ vì {reason}",
     "status": "Trạng thái",
-    "statusAuto": "Tự động ({status})",
-    "addStatuses": "Thêm trạng thái"
+    "statusAuto": "Tự động ({status})"
   },
   "history": {
     "activity": "Hoạt động",
@@ -356,7 +351,10 @@
       "level": "cấp độ",
       "topic": "chủ đề",
       "labels": "nhãn"
-    }
+    },
+    "summaryHint": "Câu hỏi đúng như bạn sẽ hỏi trong buổi phỏng vấn.",
+    "classifyHint": "Giúp bạn tìm, lọc và dùng lại câu hỏi này sau này.",
+    "progress": "Xong {done}/{total}"
   },
   "settings": {
     "title": "Cài đặt ngân hàng câu hỏi",
@@ -382,7 +380,17 @@
       "deleted": "{count, plural, other {Đã xóa nhãn. Đã gỡ khỏi # câu hỏi.}}",
       "deleteTitle": "Xóa {name}?",
       "deleteBody": "{count, plural, =0 {Chưa có câu hỏi nào dùng nhãn này.} other {Nhãn sẽ được gỡ khỏi # câu hỏi.}} Bản thân câu hỏi vẫn được giữ. Không thể hoàn tác.",
-      "deleteConfirm": "Xóa nhãn"
+      "deleteConfirm": "Xóa nhãn",
+      "selectAll": "Chọn tất cả",
+      "selected": "Đã chọn {count} nhãn",
+      "selectOne": "Chọn {name}",
+      "clearSelection": "Bỏ chọn",
+      "deleteSelected": "Xóa {count} nhãn",
+      "deleteManyTitle": "Xóa {count} nhãn?",
+      "deleteManyBody": "{count, plural, =0 {Chưa có câu hỏi nào dùng các nhãn này.} other {Các nhãn sẽ được gỡ khỏi # câu hỏi.}} Bản thân câu hỏi vẫn được giữ. Không thể hoàn tác.",
+      "deleteManyConfirm": "Xóa {count} nhãn",
+      "deletedMany": "Đã xóa {count} nhãn. Đã gỡ khỏi {questions} câu hỏi.",
+      "deleteFailedSome": "Không xóa được {count} nhãn. Hãy thử lại."
     },
     "fieldTypes": {
       "text": "Văn bản",
@@ -403,7 +411,7 @@
       "createHint": "Không thể đổi loại và mã sau khi tạo.",
       "name": "Tên",
       "key": "Mã",
-      "keyHint": "Chữ thường, số và dấu gạch dưới. Dùng trong bộ lọc dưới dạng cf.mã.",
+      "keyHint": "Chữ thường, số và dấu gạch dưới. Dùng làm mã của trường trong bộ lọc.",
       "type": "Loại",
       "options": "Lựa chọn",
       "required": "Bắt buộc trên mọi câu hỏi",
@@ -474,9 +482,6 @@
       "deleted": "Đã xóa “{name}”. {count, plural, =0 {Không có câu hỏi nào thay đổi.} other {Đã cập nhật # câu hỏi.}}",
       "drag": "Sắp xếp lại {name}",
       "dragHint": "Kéo thả, hoặc nhấn Space rồi dùng phím mũi tên",
-      "limit": "{used}/{limit} tự thêm",
-      "limitHint": "Số giá trị tự thêm mà gói của bạn cho phép trong danh sách này",
-      "limitReached": "Bạn đã dùng hết số giá trị tự thêm của gói cho danh sách này",
       "kinds": {
         "status": {
           "title": "Trạng thái",
@@ -643,7 +648,7 @@
     }
   },
   "topics": {
-    "title": "Chủ đề của tôi",
+    "title": "Chủ đề",
     "description": "Bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con của riêng bạn.",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
@@ -722,5 +727,60 @@
     "editorNew": "Hướng dẫn chấm điểm mới",
     "editorEdit": "Sửa hướng dẫn chấm điểm",
     "retry": "Thử lại"
+  },
+  "limitRequests": {
+    "adminTitle": "Yêu cầu tăng giới hạn",
+    "adminDescription": "Nhà tuyển dụng xin tăng giới hạn Ngân hàng câu hỏi. Duyệt sẽ đổi giới hạn của tài khoản ngay; từ chối cần có lý do để họ xem.",
+    "filter": "Lọc theo trạng thái",
+    "filters": {
+      "pending": "Đang chờ",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "all": "Tất cả"
+    },
+    "empty": {
+      "pending": "Không có yêu cầu nào đang chờ.",
+      "approved": "Chưa có yêu cầu nào được duyệt.",
+      "rejected": "Chưa có yêu cầu nào bị từ chối.",
+      "all": "Chưa có yêu cầu nào."
+    },
+    "loadFailed": "Không tải được các yêu cầu. Hãy thử lại.",
+    "pagination": "Phân trang yêu cầu tăng giới hạn",
+    "status": {
+      "pending": "Đang chờ",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "cancelled": "Đã rút"
+    },
+    "limitFrom": "Giới hạn {n}",
+    "inUse": "Đang dùng {n}",
+    "note": "Ghi chú của quản trị viên: {note}",
+    "approve": "Duyệt",
+    "decline": "Từ chối",
+    "approveTitle": "Duyệt cho {name}?",
+    "declineTitle": "Từ chối yêu cầu của {name}?",
+    "approveHint": "Giới hạn của tài khoản đổi ngay thành giá trị bên dưới. Bạn có thể cấp ít hơn mức họ xin.",
+    "declineHint": "Nhà tuyển dụng sẽ thấy lý do của bạn trong Ngân hàng câu hỏi.",
+    "grantedValue": "Giới hạn mới",
+    "askedFor": "Họ xin {n}.",
+    "noteOptional": "Ghi chú cho nhà tuyển dụng (không bắt buộc)",
+    "noteRequired": "Lý do (hiển thị cho nhà tuyển dụng)",
+    "cancel": "Hủy",
+    "approved": "Đã duyệt. Giới hạn đã được nâng.",
+    "declined": "Đã từ chối yêu cầu.",
+    "ask": "Xin thêm",
+    "dialogTitle": "Xin tăng giới hạn",
+    "dialogHint": "Giới hạn hiện tại của bạn là {limit} câu hỏi. Quản trị viên sẽ xem xét yêu cầu.",
+    "wanted": "Giới hạn mới bạn cần",
+    "mustBeHigher": "Hãy xin nhiều hơn {limit}.",
+    "why": "Vì sao bạn cần thêm?",
+    "whyPlaceholder": "Ví dụ: đợt tuyển dụng mới với 40 vị trí nữa.",
+    "send": "Gửi yêu cầu",
+    "sent": "Đã gửi yêu cầu. Quản trị viên sẽ xem xét.",
+    "pendingNote": "Yêu cầu {n} đang chờ duyệt",
+    "withdraw": "Rút lại",
+    "cancelled": "Đã rút yêu cầu.",
+    "declinedNote": "Yêu cầu gần nhất của bạn bị từ chối: {note}",
+    "declinedNoNote": "Yêu cầu gần nhất của bạn bị từ chối."
   }
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -1097,3 +1098,103 @@ func (h *QBank2Handler) deleteLabel(c *gin.Context) {
 
 func (h *QBank2Handler) DeleteLabel(c *gin.Context)      { h.deleteLabel(c) }
 func (h *QBank2Handler) AdminDeleteLabel(c *gin.Context) { h.deleteLabel(c) }
+
+type limitRequestBody struct {
+	Key    string `json:"key"`
+	Value  int    `json:"value"`
+	Reason string `json:"reason"`
+}
+
+// RequestLimit files a request to raise a Question Bank limit.
+func (h *QBank2Handler) RequestLimit(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var b limitRequestBody
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
+		return
+	}
+	r, err := h.svc.RequestLimit(c.Request.Context(), userID, role, b.Key, b.Value, b.Reason)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, r)
+}
+
+// MyLimitRequests lists the caller's requests.
+func (h *QBank2Handler) MyLimitRequests(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	items, err := h.svc.MyLimitRequests(c.Request.Context(), userID, role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"requests": items})
+}
+
+// CancelLimitRequest withdraws the caller's open request.
+func (h *QBank2Handler) CancelLimitRequest(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, ok := qb2UUID(c, "id")
+	if !ok {
+		return
+	}
+	r, err := h.svc.CancelLimitRequest(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, r)
+}
+
+// AdminLimitRequests lists limit requests for the Admin.
+func (h *QBank2Handler) AdminLimitRequests(c *gin.Context) {
+	_, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	offset, _ := strconv.Atoi(c.Query("offset"))
+	items, total, err := h.svc.AdminLimitRequests(c.Request.Context(), role, c.Query("status"), limit, offset)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"requests": items, "total": total})
+}
+
+type limitDecisionBody struct {
+	Approve      bool   `json:"approve"`
+	GrantedValue *int   `json:"granted_value"`
+	Note         string `json:"note"`
+}
+
+// AdminDecideLimitRequest approves or rejects one request.
+func (h *QBank2Handler) AdminDecideLimitRequest(c *gin.Context) {
+	adminID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, ok := qb2UUID(c, "id")
+	if !ok {
+		return
+	}
+	var b limitDecisionBody
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
+		return
+	}
+	r, err := h.svc.DecideLimitRequest(c.Request.Context(), adminID, role, id, b.Approve, b.GrantedValue, b.Note)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, r)
+}

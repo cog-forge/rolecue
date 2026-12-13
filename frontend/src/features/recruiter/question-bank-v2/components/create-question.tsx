@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { CheckCircle2, Circle, Tag } from "lucide-react";
+import {
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  FileQuestion,
+  MessageSquareText,
+  SlidersHorizontal,
+  Tag,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,7 +38,8 @@ import { DuplicateConflictDialog } from "@/features/recruiter/reusable-bank/comp
 import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic-picker";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
-import { listLabels, qbankKeys } from "../api/qbank2";
+import { listCustomFields, listLabels, qbankKeys } from "../api/qbank2";
+import { CustomFieldEditor } from "./question-detail";
 import type { BankOption, LabelRef, RequirableField } from "../api/types";
 import { useBankOptions, useBankPrefs } from "../hooks/use-bank-options";
 import { dotStyle } from "../utils/colors";
@@ -75,6 +84,23 @@ export function CreateQuestion() {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [conflict, setConflict] = useState<ParsedDuplicateConflict | null>(
     null,
+  );
+  const [custom, setCustom] = useState<Record<string, unknown>>({});
+  const fieldDefs = useQuery({
+    queryKey: qbankKeys.customFields(user.id),
+    queryFn: () => listCustomFields(),
+  });
+  const customDefs = (fieldDefs.data ?? []).filter((d) => !d.archived_at);
+  const filled = (v: unknown) =>
+    v !== undefined &&
+    v !== null &&
+    (typeof v !== "string" || v.trim() !== "") &&
+    (!Array.isArray(v) || v.length > 0);
+  // A yes/no field always has a value: unticked means no.
+  const valueOf = (d: (typeof customDefs)[number]) =>
+    d.type === "boolean" ? (custom[d.key] ?? false) : custom[d.key];
+  const missingCustom = customDefs.filter(
+    (d) => d.required && !filled(valueOf(d)),
   );
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
@@ -152,6 +178,11 @@ export function CreateQuestion() {
     question_type: draft.type || null,
     tags: draft.labels.map((l) => l.slug),
     allow_similar: allowSimilar || undefined,
+    custom_fields: Object.fromEntries(
+      customDefs
+        .map((d) => [d.key, valueOf(d)] as const)
+        .filter(([, v]) => filled(v)),
+    ),
   });
 
   const create = useMutation({
@@ -191,8 +222,18 @@ export function CreateQuestion() {
 
   const words = wordCount(draft.answer);
   const invalid =
-    draft.content.trim() === "" || words > 100 || missing.length > 0;
+    draft.content.trim() === "" ||
+    words > 100 ||
+    missing.length > 0 ||
+    missingCustom.length > 0;
   const full = usage.level === "full";
+  const checks: [boolean, string][] = [
+    [draft.content.trim() !== "", t("checkQuestion")],
+    [draft.answer.trim() !== "" && words <= 100, t("checkAnswer")],
+    [!!draft.rubricId, t("checkRubric")],
+    [!!draft.topicId, t("checkTopic")],
+  ];
+  const doneCount = checks.filter(([ok]) => ok).length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -203,90 +244,82 @@ export function CreateQuestion() {
       />
       <UsageBanner />
       <form
-        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           if (!invalid && !full) create.mutate(false);
         }}
       >
-        <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm">
-          <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between">
-              <Label
-                htmlFor="qb-new-content"
-                className="text-base font-semibold"
-              >
-                {t("summary")}
-              </Label>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {Array.from(draft.content).length}/1000
-              </span>
+        <div className="min-w-0 space-y-6">
+          <Section
+            icon={FileQuestion}
+            title={t("summary")}
+            hint={t("summaryHint")}
+          >
+            <div className="space-y-1.5">
+              <div className="flex justify-end">
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {Array.from(draft.content).length}/1000
+                </span>
+              </div>
+              <Textarea
+                id="qb-new-content"
+                aria-label={t("summary")}
+                rows={5}
+                maxLength={1000}
+                value={draft.content}
+                onChange={(e) => set("content", e.target.value)}
+                placeholder={t("summaryPlaceholder")}
+                autoFocus
+              />
             </div>
-            <Textarea
-              id="qb-new-content"
-              rows={5}
-              maxLength={1000}
-              value={draft.content}
-              onChange={(e) => set("content", e.target.value)}
-              placeholder={t("summaryPlaceholder")}
-              autoFocus
-            />
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between">
-              <Label htmlFor="qb-new-answer">{t("answer")}</Label>
-              <span
-                className={
-                  words > 100
-                    ? "text-xs text-destructive tabular-nums"
-                    : "text-xs text-muted-foreground tabular-nums"
-                }
-              >
-                {t("words", { n: words })}
-              </span>
-            </div>
-            <Textarea
-              id="qb-new-answer"
-              rows={4}
-              maxLength={1000}
-              value={draft.answer}
-              onChange={(e) => set("answer", e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">{t("draftHint")}</p>
-          </div>
-        </section>
-        <aside className="space-y-4 lg:sticky lg:top-4">
-          <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
-            <h2 className="text-sm font-semibold">{t("classify")}</h2>
+          </Section>
 
-            <div className="grid gap-4">
-              <Field label={t("scoringGuide")}>
-                <Select
-                  value={draft.rubricId || NONE}
-                  onValueChange={(v) => set("rubricId", v === NONE ? "" : v)}
+          <Section
+            icon={MessageSquareText}
+            title={t("answer")}
+            hint={t("draftHint")}
+          >
+            <div className="space-y-1.5">
+              <div className="flex justify-end">
+                <span
+                  className={
+                    words > 100
+                      ? "text-xs text-destructive tabular-nums"
+                      : "text-xs text-muted-foreground tabular-nums"
+                  }
                 >
-                  <SelectTrigger aria-label={t("scoringGuide")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("none")}</SelectItem>
-                    {(rubrics.data ?? []).map((r) => (
-                      <SelectItem key={r.id} value={r.id}>
-                        {r.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label={t("topic")} required={isRequired("topic")}>
-                <TopicPicker
-                  topics={topics.data ?? []}
-                  mode="id"
-                  value={draft.topicId}
-                  onChange={(id) => set("topicId", id)}
-                  placeholder={t("none")}
-                />
-              </Field>
+                  {t("words", { n: words })}
+                </span>
+              </div>
+              <Textarea
+                id="qb-new-answer"
+                aria-label={t("answer")}
+                rows={4}
+                maxLength={1000}
+                value={draft.answer}
+                onChange={(e) => set("answer", e.target.value)}
+              />
+            </div>
+          </Section>
+
+          <Section
+            icon={SlidersHorizontal}
+            title={t("classify")}
+            hint={t("classifyHint")}
+          >
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Field label={t("topic")} required={isRequired("topic")}>
+                  <TopicPicker
+                    topics={topics.data ?? []}
+                    mode="id"
+                    value={draft.topicId}
+                    onChange={(id) => set("topicId", id)}
+                    placeholder={t("none")}
+                  />
+                </Field>
+              </div>
               <Field label={t("level")} required={isRequired("level")}>
                 <OptionSelect
                   label={t("level")}
@@ -320,67 +353,120 @@ export function CreateQuestion() {
                   onChange={(v) => set("type", v)}
                 />
               </Field>
-              <Field label={t("labels")} required={isRequired("labels")}>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {draft.labels.map((l) => (
-                    <LabelChip
-                      key={l.id}
-                      name={l.name}
-                      color={l.color}
-                      onRemove={() =>
+              <Field label={t("scoringGuide")}>
+                <Select
+                  value={draft.rubricId || NONE}
+                  onValueChange={(v) => set("rubricId", v === NONE ? "" : v)}
+                >
+                  <SelectTrigger
+                    className="cursor-pointer"
+                    aria-label={t("scoringGuide")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>{t("none")}</SelectItem>
+                    {(rubrics.data ?? []).map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label={t("labels")} required={isRequired("labels")}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {draft.labels.map((l) => (
+                      <LabelChip
+                        key={l.id}
+                        name={l.name}
+                        color={l.color}
+                        onRemove={() =>
+                          set(
+                            "labels",
+                            draft.labels.filter((x) => x.id !== l.id),
+                          )
+                        }
+                      />
+                    ))}
+                    <LabelPicker
+                      value={draft.labels}
+                      onChange={async (ids) => {
+                        const all = await cache.fetchQuery({
+                          queryKey: qbankKeys.labels(user.id),
+                          queryFn: () => listLabels(),
+                          staleTime: 0,
+                        });
                         set(
                           "labels",
-                          draft.labels.filter((x) => x.id !== l.id),
-                        )
-                      }
-                    />
-                  ))}
-                  <LabelPicker
-                    value={draft.labels}
-                    onChange={async (ids) => {
-                      const all = await cache.fetchQuery({
-                        queryKey: qbankKeys.labels(user.id),
-                        queryFn: () => listLabels(),
-                        staleTime: 0,
-                      });
-                      set(
-                        "labels",
-                        all
-                          .filter((l) => ids.includes(l.id))
-                          .map((l) => ({
-                            id: l.id,
-                            name: l.name,
-                            slug: l.slug,
-                            color: l.color,
-                          })),
-                      );
-                    }}
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 gap-1"
+                          all
+                            .filter((l) => ids.includes(l.id))
+                            .map((l) => ({
+                              id: l.id,
+                              name: l.name,
+                              slug: l.slug,
+                              color: l.color,
+                            })),
+                        );
+                      }}
                     >
-                      <Tag className="size-3.5" aria-hidden />
-                      {t("addLabel")}
-                    </Button>
-                  </LabelPicker>
-                </div>
-              </Field>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1"
+                      >
+                        <Tag className="size-3.5" aria-hidden />
+                        {t("addLabel")}
+                      </Button>
+                    </LabelPicker>
+                  </div>
+                </Field>
+              </div>
+              {customDefs.map((def) => (
+                <Field key={def.id} label={def.name} required={def.required}>
+                  <CustomFieldEditor
+                    def={def}
+                    value={custom[def.key]}
+                    onSave={(v) => setCustom((c) => ({ ...c, [def.key]: v }))}
+                  />
+                </Field>
+              ))}
             </div>
-          </section>
-          <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-sm">
-            <h2 className="text-sm font-semibold">{t("readiness")}</h2>
-            <ul className="space-y-1.5 text-sm">
-              {[
-                [draft.content.trim() !== "", t("checkQuestion")],
-                [draft.answer.trim() !== "" && words <= 100, t("checkAnswer")],
-                [!!draft.rubricId, t("checkRubric")],
-                [!!draft.topicId, t("checkTopic")],
-              ].map(([ok, text]) => (
+          </Section>
+        </div>
+
+        <aside className="lg:sticky lg:top-4">
+          <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
+                <ClipboardCheck className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold">{t("readiness")}</h2>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {t("progress", { done: doneCount, total: checks.length })}
+                </p>
+              </div>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t("readiness")}
+              aria-valuemin={0}
+              aria-valuemax={checks.length}
+              aria-valuenow={doneCount}
+              className="h-1.5 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-brand-primary transition-[width] duration-200"
+                style={{ width: `${(doneCount / checks.length) * 100}%` }}
+              />
+            </div>
+            <ul className="space-y-2 text-sm">
+              {checks.map(([ok, text]) => (
                 <li
-                  key={String(text)}
+                  key={text}
                   className={
                     ok
                       ? "flex items-center gap-2 text-emerald-700 dark:text-emerald-300"
@@ -388,47 +474,49 @@ export function CreateQuestion() {
                   }
                 >
                   {ok ? (
-                    <CheckCircle2 className="size-4" aria-hidden />
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden />
                   ) : (
-                    <Circle className="size-4" aria-hidden />
+                    <Circle className="size-4 shrink-0" aria-hidden />
                   )}
-                  {String(text)}
+                  {text}
                 </li>
               ))}
             </ul>
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
-              disabled={invalid || full || create.isPending}
-            >
-              {draft.answer.trim() && draft.rubricId
-                ? t("createReady")
-                : t("createDraft")}
-            </Button>
-            <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2 border-t pt-4">
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full cursor-pointer bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
+                disabled={invalid || full || create.isPending}
+              >
+                {draft.answer.trim() && draft.rubricId
+                  ? t("createReady")
+                  : t("createDraft")}
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                className="w-full cursor-pointer"
                 onClick={() => router.push("/recruiter/question-bank")}
               >
                 {t("cancel")}
               </Button>
             </div>
             {full && <p className="text-sm text-destructive">{t("full")}</p>}
-            {missing.length > 0 && draft.content.trim() !== "" && (
-              <p
-                role="status"
-                className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
-              >
-                {t("missingRequired", {
-                  fields: missing
-                    .map((f) => t(`requiredFields.${f}`))
-                    .join(", "),
-                })}
-              </p>
-            )}
+            {(missing.length > 0 || missingCustom.length > 0) &&
+              draft.content.trim() !== "" && (
+                <p
+                  role="status"
+                  className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+                >
+                  {t("missingRequired", {
+                    fields: [
+                      ...missing.map((f) => t(`requiredFields.${f}`)),
+                      ...missingCustom.map((d) => d.name),
+                    ].join(", "),
+                  })}
+                </p>
+              )}
           </section>
         </aside>
       </form>
@@ -444,6 +532,34 @@ export function CreateQuestion() {
         onSaveAnyway={() => create.mutate(true)}
       />
     </div>
+  );
+}
+
+// One titled part of the form, with a coloured icon chip so the parts can be told apart at a glance.
+function Section({
+  icon: Icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base leading-8 font-semibold">{title}</h2>
+          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }
 

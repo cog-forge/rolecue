@@ -67,10 +67,9 @@ import {
 import type { BankOption, OptionKind } from "../api/types";
 import { useBankOptions } from "../hooks/use-bank-options";
 import { toHex } from "../utils/colors";
-import { customCount, moveKey } from "../utils/options";
+import { moveKey } from "../utils/options";
 import { ColorField } from "./color-field";
 import { OptionChip } from "./option-chip";
-import { useBankUsage } from "./usage-banner";
 
 const NAME_MAX = 40;
 const DESC_MAX = 200;
@@ -87,16 +86,8 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
-  const bank = useBankOptions();
-  const { entitlements } = useBankUsage();
+  const bank = useBankOptions({ fresh: true });
   const list = bank.sets[kind];
-  const limitEntitlement = entitlements?.find(
-    (e) => e.key === "qbank.max_custom_options",
-  );
-  const limit =
-    typeof limitEntitlement?.value === "number" ? limitEntitlement.value : null;
-  const used = customCount(list);
-  const atLimit = limit !== null && used >= limit;
 
   const [dialog, setDialog] = useState<
     { mode: "add" } | { mode: "edit"; option: BankOption } | null
@@ -186,24 +177,9 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {limit !== null && !bank.isError && (
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-1 text-xs font-medium tabular-nums",
-                atLimit
-                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  : "bg-brand-primary/10 text-brand-primary-ink ",
-              )}
-              title={t("limitHint")}
-            >
-              {t("limit", { used, limit })}
-            </span>
-          )}
           <Button
             className="cursor-pointer gap-1.5 bg-brand-primary font-semibold text-white hover:bg-brand-primary/90"
             onClick={() => setDialog({ mode: "add" })}
-            disabled={atLimit}
-            title={atLimit ? t("limitReached") : undefined}
           >
             <Plus className="size-4" aria-hidden />
             {t("add")}

@@ -256,37 +256,6 @@ function DetailBody({
           >
             {item.content}
           </h1>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {item.difficulty && (
-              <OptionChip
-                name={bank.label("difficulty", item.difficulty)}
-                color={bank.color("difficulty", item.difficulty)}
-                className="rounded-full px-2.5 font-semibold"
-              />
-            )}
-            {item.question_type && (
-              <OptionChip
-                name={bank.label("question_type", item.question_type)}
-                color={bank.color("question_type", item.question_type)}
-                className="rounded-full px-2.5 font-semibold"
-              />
-            )}
-            {rubricName && !item.rubric_needs_update && (
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                {rubricName}
-              </span>
-            )}
-            {item.labels.map((l) => (
-              <LabelChip key={l.id} name={l.name} color={l.color} />
-            ))}
-            {!item.difficulty &&
-              !item.question_type &&
-              item.labels.length === 0 && (
-                <span className="text-xs text-muted-foreground">
-                  {t("noClassification")}
-                </span>
-              )}
-          </div>
         </div>
       </header>
 
@@ -498,12 +467,6 @@ function DetailBody({
                     color={bank.color("status", item.status)}
                     className="px-2 py-0.5"
                   />
-                  <Link
-                    href="/recruiter/question-bank/settings?tab=status"
-                    className="cursor-pointer font-medium text-brand-primary-ink underline-offset-2 hover:underline "
-                  >
-                    {t("addStatuses")}
-                  </Link>
                 </p>
               )}
             </Row>
@@ -568,13 +531,6 @@ function DetailBody({
                     : t("none")
                 }
                 onChange={(v) => save({ rubric_id: v })}
-              />
-            </Row>
-            <Row label={t("answerTime")}>
-              <AnswerTime
-                value={item.answer_time_seconds}
-                disabled={archived}
-                onSave={(v) => save({ answer_time_seconds: v })}
               />
             </Row>
 
@@ -912,48 +868,7 @@ function ListBlock({
   );
 }
 
-function AnswerTime({
-  value,
-  disabled,
-  onSave,
-}: {
-  value: number | null;
-  disabled?: boolean;
-  onSave: (v: number | null) => void;
-}) {
-  const t = useTranslations("qbank.detail");
-  const [draft, setDraft] = useState(value == null ? "" : String(value));
-  useEffect(() => setDraft(value == null ? "" : String(value)), [value]);
-  const commit = () => {
-    const n = draft.trim() === "" ? null : Math.round(Number(draft));
-    if (n === value) return;
-    if (n != null && (Number.isNaN(n) || n < 30 || n > 600)) {
-      gooeyToast.error(t("answerTimeRange"));
-      setDraft(value == null ? "" : String(value));
-      return;
-    }
-    onSave(n);
-  };
-  return (
-    <div className="flex items-center gap-1.5">
-      <Input
-        type="number"
-        min={30}
-        max={600}
-        value={draft}
-        disabled={disabled}
-        aria-label={t("answerTime")}
-        className="h-8 w-24"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
-      />
-      <span className="text-xs text-muted-foreground">{t("seconds")}</span>
-    </div>
-  );
-}
-
-function CustomFieldEditor({
+export function CustomFieldEditor({
   def,
   value,
   disabled,

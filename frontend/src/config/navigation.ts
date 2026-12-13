@@ -27,6 +27,10 @@ import {
   ChartNoAxesCombined,
   Wallet,
   ScrollText,
+  Inbox,
+  Library,
+  Wrench,
+  Gauge,
   SlidersHorizontal,
   ListChecks,
   FilePlus2,
@@ -165,7 +169,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
           {
             label: "My Questions",
             href: routes.recruiter.questionBank,
-            icon: BookOpen,
+            icon: Library,
             match: [routes.recruiter.questionBank],
           },
           {
@@ -254,12 +258,17 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
           {
             label: "Question Bank Setup",
             href: routes.admin.questionBankSetup,
-            icon: ListChecks,
+            icon: Wrench,
           },
           {
             label: "Plans & Limits",
             href: routes.admin.entitlements,
-            icon: SlidersHorizontal,
+            icon: Gauge,
+          },
+          {
+            label: "Limit Requests",
+            href: routes.admin.limitRequests,
+            icon: Inbox,
           },
         ],
       },

@@ -192,19 +192,11 @@ describe("OptionsManager list", () => {
     expect(screen.getByText("Khó")).toBeInTheDocument();
   });
 
-  it("shows the plan limit and disables Add when it is reached", async () => {
+  it("never caps adding values: no limit chip, Add stays enabled", async () => {
     load(withCustom(), 2);
     renderWithProviders(<OptionsManager kind="difficulty" />);
     await screen.findByText("Expert");
-    expect(await screen.findByText("2 of 2 custom")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Add value/ })).toBeDisabled();
-  });
-
-  it("keeps Add enabled below the limit", async () => {
-    load(withCustom(), 5);
-    renderWithProviders(<OptionsManager kind="difficulty" />);
-    await screen.findByText("Expert");
-    expect(await screen.findByText("2 of 5 custom")).toBeInTheDocument();
+    expect(screen.queryByText(/custom$/)).toBeNull();
     expect(screen.getByRole("button", { name: /Add value/ })).toBeEnabled();
   });
 });

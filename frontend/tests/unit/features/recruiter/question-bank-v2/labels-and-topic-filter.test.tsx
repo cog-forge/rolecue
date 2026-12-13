@@ -191,3 +191,63 @@ describe("topic filter is a tree", () => {
     expect(list.className).toMatch(/max-h-/);
   });
 });
+
+describe("LabelsManager multi-select", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const rows = [
+    label({ id: "a", name: "Alpha", usage_count: 2 }),
+    label({ id: "b", name: "Beta", usage_count: 1 }),
+    label({ id: "s", name: "Shared", system: true, usage_count: 9 }),
+  ];
+
+  it("select all picks every label the user may delete, not system ones", async () => {
+    setup(rows);
+    await screen.findByText("Alpha");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(screen.getByRole("status")).toHaveTextContent("2 labels selected");
+    expect(
+      screen.queryByRole("checkbox", { name: "Select Shared" }),
+    ).toBeNull();
+  });
+
+  it("deletes the chosen labels after one confirmation", async () => {
+    const api = setup(rows);
+    await screen.findByText("Alpha");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Alpha" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Beta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2 labels" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete 2 labels?")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/removes the labels from 3 questions/i),
+    ).toBeInTheDocument();
+    expect(api.deleteLabel).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete 2 labels" }),
+    );
+    await waitFor(() => expect(api.deleteLabel).toHaveBeenCalledTimes(2));
+    expect(api.deleteLabel).toHaveBeenCalledWith("a");
+    expect(api.deleteLabel).toHaveBeenCalledWith("b");
+    await waitFor(() => expect(mocks.success).toHaveBeenCalled());
+  });
+
+  it("reports labels that failed and keeps them selected", async () => {
+    const del = vi
+      .fn()
+      .mockResolvedValueOnce({ questions_detached: 2 })
+      .mockRejectedValueOnce(new Error("boom"));
+    setup(rows, del);
+    await screen.findByText("Alpha");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2 labels" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete 2 labels" }),
+    );
+    await waitFor(() => expect(mocks.error).toHaveBeenCalled());
+    expect(mocks.success).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("1 label selected"),
+    );
+  });
+});

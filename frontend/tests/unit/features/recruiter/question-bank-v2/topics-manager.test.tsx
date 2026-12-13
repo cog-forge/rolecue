@@ -166,7 +166,7 @@ describe("topics tree", () => {
     const rails = [...container.querySelectorAll("li li li > span.w-px")];
     expect(rails.length).toBe(2);
     expect(rails[0].className).toContain("h-full");
-    expect(rails[1].className).toContain("h-3.5");
+    expect(rails[1].className).toContain("h-4");
   });
 });
 

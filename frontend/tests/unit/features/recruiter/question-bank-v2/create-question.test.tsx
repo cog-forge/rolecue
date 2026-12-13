@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   getPreferences: vi.fn(),
   getMyEntitlements: vi.fn(),
   listLabels: vi.fn(),
+  listCustomFields: vi.fn(),
   create: vi.fn(),
   listRubrics: vi.fn(),
   listTopics: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   getPreferences: mocks.getPreferences,
   getMyEntitlements: mocks.getMyEntitlements,
   listLabels: mocks.listLabels,
+  listCustomFields: mocks.listCustomFields,
 }));
 vi.mock(
   "@/features/recruiter/reusable-bank/api/reusable-bank",
@@ -102,6 +104,7 @@ function load(p: BankPrefs = prefs()) {
       archived_at: "2026-01-01T00:00:00Z",
     },
   ]);
+  mocks.listCustomFields.mockResolvedValue([]);
   mocks.listRubrics.mockResolvedValue([]);
   mocks.listTopics.mockResolvedValue([]);
   mocks.create.mockResolvedValue({ id: "new-id" });
@@ -109,8 +112,9 @@ function load(p: BankPrefs = prefs()) {
 
 beforeEach(() => vi.clearAllMocks());
 
-async function renderForm(p?: BankPrefs) {
+async function renderForm(p?: BankPrefs, fields: unknown[] = []) {
   load(p);
+  mocks.listCustomFields.mockResolvedValue(fields);
   renderWithProviders(<CreateQuestion />);
   await screen.findByLabelText("Question");
   await waitFor(() => expect(mocks.getPreferences).toHaveBeenCalled());
@@ -131,6 +135,46 @@ async function pick(label: string, option: string) {
     key: "Enter",
   });
 }
+
+describe("new question form: custom fields and layout", () => {
+  const client = {
+    id: "f1",
+    key: "client",
+    name: "Client",
+    type: "text",
+    options: [],
+    required: true,
+    system: false,
+    position: 0,
+  };
+
+  it("asks for a required custom field and blocks saving until it has a value", async () => {
+    await renderForm(undefined, [client]);
+    write("How do you find a goroutine leak?");
+    await screen.findByLabelText("Client");
+    expect(submit()).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Still needed: Client",
+    );
+    const input = screen.getByLabelText("Client");
+    fireEvent.change(input, { target: { value: "Acme" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(submit()).toBeEnabled());
+    fireEvent.click(submit());
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0].custom_fields).toEqual({
+      client: "Acme",
+    });
+  });
+
+  it("shows how far the question is from ready", async () => {
+    await renderForm();
+    const bar = screen.getByRole("progressbar", { name: "Ready to use" });
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
+    write("How do you find a goroutine leak?");
+    expect(bar).toHaveAttribute("aria-valuenow", "1");
+  });
+});
 
 describe("new question form", () => {
   it("offers the account's difficulties, without the hidden ones", async () => {

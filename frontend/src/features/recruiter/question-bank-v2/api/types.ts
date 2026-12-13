@@ -276,3 +276,24 @@ export type BankPrefs = {
   };
   filter_fields: { hidden: string[]; order: string[] };
 };
+
+export type LimitRequestStatus =
+  "pending" | "approved" | "rejected" | "cancelled";
+
+/** A recruiter's request to raise a Question Bank limit, and the Admin's decision on it. */
+export type LimitRequest = {
+  id: string;
+  owner_id: string;
+  owner_name?: string;
+  owner_email?: string;
+  key: string;
+  current_limit: number;
+  requested_value: number;
+  reason: string;
+  status: LimitRequestStatus;
+  granted_value: number | null;
+  decision_note: string | null;
+  decided_at: string | null;
+  created_at: string;
+  usage?: number;
+};

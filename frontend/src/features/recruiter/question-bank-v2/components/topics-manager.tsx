@@ -49,7 +49,7 @@ function buildTree(topics: QuestionTopic[]): Node[] {
 // Your own topics can be added under any topic, renamed and deleted when empty; shared ones are read-only.
 // One accent only: the tree itself carries the structure (rails and corners), so colour is kept for what matters,
 // the question count and the actions.
-const ROW_H = "h-7"; // one row is 1.75rem; the branch of a connector meets its middle (0.875rem)
+const ROW_H = "h-8"; // one row is 2rem; the branch of a connector meets its middle (1rem)
 
 function IconAction({
   label,
@@ -73,8 +73,8 @@ function IconAction({
           className={cn(
             "size-6 cursor-pointer",
             tone === "delete"
-              ? "text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
-              : "text-brand-primary-ink hover:bg-brand-primary/15 ",
+              ? "text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
           {children}
@@ -155,18 +155,18 @@ export function TopicsManager() {
               aria-hidden
               className={cn(
                 "absolute top-0 left-0 w-px bg-border",
-                isLast ? "h-3.5" : "h-full",
+                isLast ? "h-4" : "h-full",
               )}
             />
             <span
               aria-hidden
-              className="absolute top-3.5 left-0 h-px w-4 bg-border"
+              className="absolute top-4 left-0 h-px w-4 bg-border"
             />
           </>
         )}
         <div
           className={cn(
-            "group flex items-center gap-1.5 rounded-md pr-1 pl-0.5 transition-colors hover:bg-brand-primary/8",
+            "group flex items-center gap-1.5 rounded-md pr-1 pl-0.5 transition-colors hover:bg-muted/60",
             ROW_H,
           )}
         >
@@ -226,24 +226,18 @@ export function TopicsManager() {
                 className={cn(
                   "min-w-0 truncate text-sm",
                   level === 0 ? "font-semibold" : "text-foreground/90",
-                  n.is_custom && "font-medium",
                 )}
                 title={n.name}
               >
                 {n.name}
               </span>
               <span
-                className={cn(
-                  "shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums",
-                  n.question_count > 0
-                    ? "bg-brand-primary/15 text-brand-primary-ink "
-                    : "bg-muted text-muted-foreground",
-                )}
+                className="shrink-0 text-xs text-muted-foreground tabular-nums"
                 title={t("questionsUsing")}
               >
                 {n.question_count}
               </span>
-              <div className="ml-auto flex shrink-0 items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-0.5">
                 <IconAction
                   label={t("addChild")}
                   tone="add"
@@ -282,7 +276,7 @@ export function TopicsManager() {
         </div>
         {adding === n.id && (
           <form
-            className="flex gap-1.5 py-0.5"
+            className="flex gap-1.5 py-1"
             style={{ paddingLeft: 32 }}
             onSubmit={(e) => {
               e.preventDefault();
@@ -318,7 +312,7 @@ export function TopicsManager() {
           </form>
         )}
         {isOpen && n.children.length > 0 && (
-          <ul className="ml-3">
+          <ul className="ml-3 space-y-0.5">
             {n.children.map((c, i) =>
               row(c, level + 1, i === n.children.length - 1),
             )}

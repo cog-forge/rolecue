@@ -224,9 +224,6 @@ func (s *Service) CreateOption(ctx context.Context, owner uuid.UUID, role, kind 
 				maxPos = o.Position
 			}
 		}
-		if err := s.Ents.Require(ctx, owner, KeyMaxCustomOptions, custom); err != nil {
-			return err
-		}
 		if color == "" {
 			color = customPalette[int(custom)%len(customPalette)]
 		}

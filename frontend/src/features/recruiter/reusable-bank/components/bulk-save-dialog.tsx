@@ -29,6 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -231,8 +232,13 @@ function BulkSaveToBankDialogInner({
     gcTime: 10 * 60_000,
     retry: false,
   });
-  const preview = semanticQuery.data ?? previewQuery.data ?? null;
   const checkingMeaning = previewQuery.isSuccess && semanticQuery.isPending;
+  // No question is listed until every check (exact, lexical and same-meaning) has finished, so rows never change
+  // status or move after the reader has started to look at them. If the same-meaning check fails, the quick
+  // result is used on its own.
+  const preview = checkingMeaning
+    ? null
+    : (semanticQuery.data ?? previewQuery.data ?? null);
 
   const bankTagsQuery = useQuery({
     queryKey: reusableBankKeys.tags(userId),
@@ -583,7 +589,10 @@ function BulkSaveToBankDialogInner({
   );
 
   const busy =
-    previewQuery.isPending || confirmMut.isPending || classifyMut.isPending;
+    previewQuery.isPending ||
+    checkingMeaning ||
+    confirmMut.isPending ||
+    classifyMut.isPending;
 
   return (
     <>
@@ -592,20 +601,34 @@ function BulkSaveToBankDialogInner({
         onOpenChange={(isOpen) => !isOpen && !confirmMut.isPending && onClose()}
       >
         <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="border-b px-6 py-4">
-            <DialogTitle className="text-xl font-bold tracking-tight">
-              Save Questions to Bank
-            </DialogTitle>
+          <DialogHeader className="border-b px-6 py-4 pr-14">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <DialogTitle className="text-xl font-bold tracking-tight">
+                Save Questions to Bank
+              </DialogTitle>
+              {(previewQuery.isPending || checkingMeaning) && (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-primary/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-brand-primary-ink"
+                  role="status"
+                >
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+                  {previewQuery.isPending
+                    ? t("loadingPreview")
+                    : t("checkingMeaning")}
+                </span>
+              )}
+            </div>
             <DialogDescription className="sr-only">
               Save selected questions to your private Question Bank.
             </DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-            {previewQuery.isPending && (
-              <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-                <LoaderCircle className="size-4 animate-spin" />
-                {t("loadingPreview")}
+            {(previewQuery.isPending || checkingMeaning) && (
+              <div className="space-y-2.5 py-2" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-16 w-full rounded-lg" />
+                ))}
               </div>
             )}
 
@@ -706,18 +729,6 @@ function BulkSaveToBankDialogInner({
                   </div>
 
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {checkingMeaning && (
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary/10 px-2.5 py-1 text-brand-primary-ink "
-                        role="status"
-                      >
-                        <LoaderCircle
-                          className="size-3.5 animate-spin"
-                          aria-hidden
-                        />
-                        {t("checkingMeaning")}
-                      </span>
-                    )}
                     {isCapacityExceeded ? (
                       <Badge
                         variant="outline"

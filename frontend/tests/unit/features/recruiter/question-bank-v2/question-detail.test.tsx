@@ -209,13 +209,10 @@ describe("question detail: status", () => {
     ).toHaveTextContent("Automatic (Ready)");
   });
 
-  it("points to the settings when there are no custom statuses", async () => {
+  it("does not offer to add statuses when there are no custom ones", async () => {
     await renderDetail(item(), optionSets());
-    const link = await screen.findByRole("link", { name: "Add statuses" });
-    expect(link).toHaveAttribute(
-      "href",
-      "/recruiter/question-bank/settings?tab=status",
-    );
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: /Add statuses/ })).toBeNull();
     expect(
       screen.queryByRole("combobox", { name: /Automatic/ }),
     ).not.toBeInTheDocument();

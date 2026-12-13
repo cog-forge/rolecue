@@ -77,6 +77,7 @@ export const routes = {
     questionTaxonomy: "/admin/question-taxonomy",
     questionBankSetup: "/admin/question-bank",
     entitlements: "/admin/entitlements",
+    limitRequests: "/admin/limit-requests",
     voices: "/admin/voices",
     billing: "/admin/billing",
     jobPostings: "/admin/job-postings",

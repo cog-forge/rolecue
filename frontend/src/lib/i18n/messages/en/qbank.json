@@ -207,9 +207,6 @@
     "type": "Type",
     "scoringGuide": "Scoring guide",
     "guideUnavailable": "{name} (unavailable)",
-    "answerTime": "Answer time",
-    "seconds": "seconds",
-    "answerTimeRange": "Answer time must be between 30 and 600 seconds.",
     "none": "None",
     "yes": "Yes",
     "no": "No",
@@ -223,11 +220,9 @@
     "addItem": "Add an item",
     "remove": "Remove",
     "shortcuts": "Shortcuts: e edit · [ previous · ] next",
-    "noClassification": "Not classified yet",
     "archivedAs": "Archived as {reason}",
     "status": "Status",
-    "statusAuto": "Automatic ({status})",
-    "addStatuses": "Add statuses"
+    "statusAuto": "Automatic ({status})"
   },
   "history": {
     "activity": "Activity",
@@ -356,7 +351,10 @@
       "level": "level",
       "topic": "topic",
       "labels": "labels"
-    }
+    },
+    "summaryHint": "The question as you would ask it in an interview.",
+    "classifyHint": "Helps you find, filter and reuse this question later.",
+    "progress": "{done} of {total} done"
   },
   "settings": {
     "title": "Question Bank settings",
@@ -382,7 +380,17 @@
       "deleted": "{count, plural, one {Label deleted. Removed from # question.} other {Label deleted. Removed from # questions.}}",
       "deleteTitle": "Delete {name}?",
       "deleteBody": "{count, plural, =0 {This label is not used by any question.} one {This removes the label from 1 question.} other {This removes the label from # questions.}} The questions themselves stay. This cannot be undone.",
-      "deleteConfirm": "Delete label"
+      "deleteConfirm": "Delete label",
+      "selectAll": "Select all",
+      "selected": "{count, plural, one {# label selected} other {# labels selected}}",
+      "selectOne": "Select {name}",
+      "clearSelection": "Clear",
+      "deleteSelected": "{count, plural, one {Delete # label} other {Delete # labels}}",
+      "deleteManyTitle": "Delete {count} labels?",
+      "deleteManyBody": "{count, plural, =0 {None of these labels is used by a question.} one {This removes the labels from 1 question.} other {This removes the labels from # questions.}} The questions themselves stay. This cannot be undone.",
+      "deleteManyConfirm": "Delete {count} labels",
+      "deletedMany": "{count, plural, one {# label deleted.} other {# labels deleted.}} Removed from {questions, plural, one {# question} other {# questions}}.",
+      "deleteFailedSome": "{count, plural, one {# label could not be deleted.} other {# labels could not be deleted.}} Try again."
     },
     "fieldTypes": {
       "text": "Text",
@@ -403,7 +411,7 @@
       "createHint": "The type and key cannot be changed later.",
       "name": "Name",
       "key": "Key",
-      "keyHint": "Lowercase letters, digits and underscores. Used in filters as cf.key.",
+      "keyHint": "Lowercase letters, digits and underscores. Used as the field's key in filters.",
       "type": "Type",
       "options": "Options",
       "required": "Required on every question",
@@ -474,9 +482,6 @@
       "deleted": "“{name}” deleted. {count, plural, =0 {No questions changed.} one {# question updated.} other {# questions updated.}}",
       "drag": "Reorder {name}",
       "dragHint": "Drag, or press Space and use the arrow keys",
-      "limit": "{used} of {limit} custom",
-      "limitHint": "Custom values your plan allows in this list",
-      "limitReached": "You have reached your plan's limit of custom values for this list",
       "kinds": {
         "status": {
           "title": "Statuses",
@@ -643,7 +648,7 @@
     }
   },
   "topics": {
-    "title": "My topics",
+    "title": "Topics",
     "description": "Use the + on any row to create your own sub-topic.",
     "expand": "Expand",
     "collapse": "Collapse",
@@ -722,5 +727,60 @@
     "editorNew": "New scoring guide",
     "editorEdit": "Edit scoring guide",
     "retry": "Try again"
+  },
+  "limitRequests": {
+    "adminTitle": "Limit requests",
+    "adminDescription": "Recruiters ask for a higher Question Bank limit. Approving sets the account's limit straight away; declining needs a reason they will see.",
+    "filter": "Filter by status",
+    "filters": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Declined",
+      "all": "All"
+    },
+    "empty": {
+      "pending": "No open requests.",
+      "approved": "No approved requests yet.",
+      "rejected": "No declined requests.",
+      "all": "No requests yet."
+    },
+    "loadFailed": "Could not load the requests. Try again.",
+    "pagination": "Limit requests pages",
+    "status": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Declined",
+      "cancelled": "Withdrawn"
+    },
+    "limitFrom": "Limit {n}",
+    "inUse": "{n} in use now",
+    "note": "Admin note: {note}",
+    "approve": "Approve",
+    "decline": "Decline",
+    "approveTitle": "Approve for {name}?",
+    "declineTitle": "Decline {name}'s request?",
+    "approveHint": "The account's limit becomes the value below straight away. You can grant less than they asked for.",
+    "declineHint": "The recruiter sees your reason on their Question Bank.",
+    "grantedValue": "New limit",
+    "askedFor": "They asked for {n}.",
+    "noteOptional": "Note to the recruiter (optional)",
+    "noteRequired": "Reason (shown to the recruiter)",
+    "cancel": "Cancel",
+    "approved": "Request approved. The limit is raised.",
+    "declined": "Request declined.",
+    "ask": "Request more",
+    "dialogTitle": "Request a higher limit",
+    "dialogHint": "Your limit is {limit} questions. An administrator reviews your request.",
+    "wanted": "New limit you need",
+    "mustBeHigher": "Ask for more than {limit}.",
+    "why": "Why do you need more?",
+    "whyPlaceholder": "For example: a new hiring round with 40 more roles.",
+    "send": "Send request",
+    "sent": "Request sent. An administrator will review it.",
+    "pendingNote": "Request for {n} is waiting for review",
+    "withdraw": "Withdraw",
+    "cancelled": "Request withdrawn.",
+    "declinedNote": "Your last request was declined: {note}",
+    "declinedNoNote": "Your last request was declined."
   }
 }

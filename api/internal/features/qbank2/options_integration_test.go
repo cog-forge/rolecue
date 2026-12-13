@@ -768,30 +768,11 @@ func TestCustomOptionLimit(t *testing.T) {
 			t.Fatalf("value %d of %d: %v", i+1, limit, err)
 		}
 	}
-	ents, err := svc.MyEntitlements(ctx, owner, "recruiter")
-	if err != nil {
-		t.Fatal(err)
+	// Creating custom values is not capped: one more than the old limit still works.
+	if _, err := svc.CreateOption(ctx, owner, "recruiter", qbank2.KindQuestionType, qbank2.OptionInput{Name: "No cap"}); err != nil {
+		t.Fatalf("creating past the old limit: %v", err)
 	}
-	var seen bool
-	for _, e := range ents {
-		if e.Key == qbank2.KeyMaxCustomOptions {
-			seen = true
-			if e.Usage == nil || *e.Usage != limit {
-				t.Errorf("usage of the busiest list: %v, want %d", e.Usage, limit)
-			}
-		}
-	}
-	if !seen {
-		t.Error("the custom values limit is not listed among the account's limits")
-	}
-	if _, err := svc.CreateOption(ctx, owner, "recruiter", qbank2.KindQuestionType, qbank2.OptionInput{Name: "One too many"}); !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
-		t.Fatalf("want the plan limit, got %v", err)
-	}
-	// The limit is per list.
-	if _, err := svc.CreateOption(ctx, owner, "recruiter", qbank2.KindDifficulty, qbank2.OptionInput{Name: "Other list is free"}); err != nil {
-		t.Errorf("another list: %v", err)
-	}
-	// Deleting one frees a slot.
+	// Deleting one never blocks creating another.
 	if _, err := svc.DeleteOption(ctx, owner, "recruiter", qbank2.KindQuestionType, "type_0", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -1162,5 +1143,150 @@ func TestTopicFacetIsATree(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].ID != root.String() || got[0].Depth != 1 || got[0].Label != "Zz Root" || got[1].Depth != 2 || got[1].Count != 1 {
 		t.Errorf("topic facet is not an ordered tree: %+v", got)
+	}
+}
+
+// Creating, deleting and creating again labels never hits a plan limit.
+func TestLabelsHaveNoCreationCap(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	var first qbank2.Label
+	for i := 0; i < 60; i++ {
+		l, err := svc.CreateLabel(ctx, owner, "recruiter", fmt.Sprintf("Label %d", i), "gray", nil)
+		if err != nil {
+			t.Fatalf("label %d: %v", i, err)
+		}
+		if i == 0 {
+			first = l
+		}
+	}
+	if _, err := svc.DeleteLabel(ctx, owner, "recruiter", first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateLabel(ctx, owner, "recruiter", "After delete", "gray", nil); err != nil {
+		t.Fatalf("create after delete: %v", err)
+	}
+}
+
+// A required custom field must have a value when a question is created; optional ones may be left out.
+func TestRequiredCustomFieldOnCreate(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "client", Name: "Client", Type: "text", Required: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "team", Name: "Team", Type: "text"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, in := range map[string]map[string]any{
+		"nothing":       nil,
+		"blank":         {"client": "   "},
+		"explicit nil":  {"client": nil},
+		"only optional": {"team": "Platform"},
+	} {
+		if _, err := svc.PrepareCreateCustom(ctx, owner, in); !apperror.IsCode(err, apperror.CodeQuestionBankFieldInvalid) {
+			t.Errorf("%s: want field invalid, got %v", name, err)
+		}
+	}
+	if _, err := svc.PrepareCreateCustom(ctx, owner, map[string]any{"client": "Acme", "nope": "x"}); !apperror.IsCode(err, apperror.CodeQuestionBankFieldInvalid) {
+		t.Errorf("unknown field must be refused, got %v", err)
+	}
+	got, err := svc.PrepareCreateCustom(ctx, owner, map[string]any{"client": "Acme"})
+	if err != nil || got["client"] != "Acme" {
+		t.Fatalf("valid values: %v %v", got, err)
+	}
+}
+
+// A recruiter asks for a higher limit, an Admin decides, and an approval really changes the limit.
+func TestLimitRequestLifecycle(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	other := seedUser(t, ctx, pool, "recruiter")
+	admin := seedUser(t, ctx, pool, "admin")
+	before, _, _ := svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive)
+
+	for name, c := range map[string]struct {
+		key   string
+		value int
+		why   string
+	}{
+		"not requestable": {qbank2.KeyMaxLabelsPerQ, 99, "need it"},
+		"not higher":      {qbank2.KeyMaxActive, int(before), "need it"},
+		"no reason":       {qbank2.KeyMaxActive, int(before) + 10, " "},
+	} {
+		if _, err := svc.RequestLimit(ctx, owner, "recruiter", c.key, c.value, c.why); !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Errorf("%s: want validation error, got %v", name, err)
+		}
+	}
+	if _, err := svc.RequestLimit(ctx, admin, "admin", qbank2.KeyMaxActive, int(before)+10, "x y z"); !apperror.IsCode(err, apperror.CodeForbidden) {
+		t.Errorf("an admin cannot file a request, got %v", err)
+	}
+
+	req, err := svc.RequestLimit(ctx, owner, "recruiter", qbank2.KeyMaxActive, int(before)+50, "A new hiring round")
+	if err != nil || req.Status != qbank2.RequestPending || req.CurrentLimit != int(before) {
+		t.Fatalf("request: %+v %v", req, err)
+	}
+	if _, err := svc.RequestLimit(ctx, owner, "recruiter", qbank2.KeyMaxActive, int(before)+60, "Again"); !apperror.IsCode(err, apperror.CodeLimitRequestOpen) {
+		t.Errorf("a second open request must be refused, got %v", err)
+	}
+	// Another account cannot see or cancel it.
+	if mine, _ := svc.MyLimitRequests(ctx, other, "recruiter"); len(mine) != 0 {
+		t.Errorf("another account sees %d requests", len(mine))
+	}
+	if _, err := svc.CancelLimitRequest(ctx, other, "recruiter", req.ID); !apperror.IsCode(err, apperror.CodeLimitRequestNotFound) {
+		t.Errorf("cancel by another account: %v", err)
+	}
+	if _, _, err := svc.AdminLimitRequests(ctx, "recruiter", "", 10, 0); !apperror.IsCode(err, apperror.CodeForbidden) {
+		t.Errorf("a recruiter cannot list requests: %v", err)
+	}
+	list, total, err := svc.AdminLimitRequests(ctx, "admin", qbank2.RequestPending, 100, 0)
+	if err != nil || total < 1 {
+		t.Fatalf("admin list: %v %d", err, total)
+	}
+	var seen bool
+	for _, r := range list {
+		if r.ID == req.ID {
+			seen = r.OwnerEmail != "" && r.Usage != nil
+		}
+	}
+	if !seen {
+		t.Error("the request is missing from the admin list or lacks the account and usage")
+	}
+
+	// Declining needs a reason and changes nothing.
+	if _, err := svc.DecideLimitRequest(ctx, admin, "admin", req.ID, false, nil, ""); !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Errorf("decline without a reason: %v", err)
+	}
+	grant := int(before) + 25
+	done, err := svc.DecideLimitRequest(ctx, admin, "admin", req.ID, true, &grant, "Granted half")
+	if err != nil || done.Status != qbank2.RequestApproved || done.GrantedValue == nil || *done.GrantedValue != grant {
+		t.Fatalf("approve: %+v %v", done, err)
+	}
+	if n, source, _ := svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive); n != int64(grant) || source != qbank2.SourceOverride {
+		t.Errorf("the limit after approval: %d (%s), want %d from an override", n, source, grant)
+	}
+	if _, err := svc.DecideLimitRequest(ctx, admin, "admin", req.ID, false, nil, "too late"); !apperror.IsCode(err, apperror.CodeLimitRequestDecided) {
+		t.Errorf("deciding twice: %v", err)
+	}
+	if _, err := svc.CancelLimitRequest(ctx, owner, "recruiter", req.ID); !apperror.IsCode(err, apperror.CodeLimitRequestDecided) {
+		t.Errorf("cancelling a decided request: %v", err)
+	}
+
+	// After a decision a new request can be filed; rejecting leaves the limit alone.
+	next, err := svc.RequestLimit(ctx, owner, "recruiter", qbank2.KeyMaxActive, grant+100, "More")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rej, err := svc.DecideLimitRequest(ctx, admin, "admin", next.ID, false, nil, "Not now")
+	if err != nil || rej.Status != qbank2.RequestRejected || rej.DecisionNote == nil {
+		t.Fatalf("reject: %+v %v", rej, err)
+	}
+	if n, _, _ := svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive); n != int64(grant) {
+		t.Errorf("a rejection changed the limit to %d", n)
+	}
+	// A recruiter can withdraw an open request.
+	third, _ := svc.RequestLimit(ctx, owner, "recruiter", qbank2.KeyMaxActive, grant+5, "Small bump")
+	if c, err := svc.CancelLimitRequest(ctx, owner, "recruiter", third.ID); err != nil || c.Status != qbank2.RequestCancelled {
+		t.Errorf("cancel: %+v %v", c, err)
 	}
 }

@@ -105,13 +105,6 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 	var owner *uuid.UUID
 	if role == "recruiter" {
 		owner = &userID
-		var n int64
-		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_labels WHERE owner_id=$1 AND archived_at IS NULL`, userID).Scan(&n); err != nil {
-			return Label{}, err
-		}
-		if err := s.Ents.Require(ctx, userID, KeyMaxLabels, n); err != nil {
-			return Label{}, err
-		}
 	}
 	var desc *string
 	if description != nil {
@@ -286,13 +279,6 @@ func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	var owner *uuid.UUID
 	if role == "recruiter" {
 		owner = &userID
-		var n int64
-		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_field_definitions WHERE owner_id=$1 AND archived_at IS NULL`, userID).Scan(&n); err != nil {
-			return FieldDefinition{}, err
-		}
-		if err := s.Ents.Require(ctx, userID, KeyMaxCustomFields, n); err != nil {
-			return FieldDefinition{}, err
-		}
 	}
 	var d FieldDefinition
 	var raw []byte
@@ -567,13 +553,6 @@ func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	if err := s.validateFilterJSON(ctx, ownerID, in.Filter); err != nil {
 		return SavedFilter{}, err
 	}
-	var n int64
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1`, ownerID).Scan(&n); err != nil {
-		return SavedFilter{}, err
-	}
-	if err := s.Ents.Require(ctx, ownerID, KeyMaxSavedFilters, n); err != nil {
-		return SavedFilter{}, err
-	}
 	if len(in.Sort) == 0 {
 		in.Sort = json.RawMessage(`[]`)
 	}
@@ -835,4 +814,53 @@ func (s *Service) DeleteLabel(ctx context.Context, userID uuid.UUID, role string
 		return 0, err
 	}
 	return tag.RowsAffected(), tx.Commit(ctx)
+}
+
+// PrepareCreateCustom validates the custom field values sent with a new question and refuses the question
+// when a required field of the account has no value. It returns the cleaned values to store.
+func (s *Service) PrepareCreateCustom(ctx context.Context, owner uuid.UUID, in map[string]any) (map[string]any, error) {
+	defs, err := s.store.listFieldDefs(ctx, owner, false)
+	if err != nil {
+		return nil, err
+	}
+	given := make(map[string]any, len(in))
+	for k, v := range in {
+		if v != nil {
+			given[k] = v
+		}
+	}
+	cleaned, err := validateCustom(defs, given)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range defs {
+		if d.Required && d.ArchivedAt == nil && !hasValue(cleaned[d.Key]) {
+			return nil, apperror.New(apperror.CodeQuestionBankFieldInvalid, d.Key+": is required")
+		}
+	}
+	return cleaned, nil
+}
+
+// SaveCustomOnCreate stores the values validated by PrepareCreateCustom on the question just created.
+func (s *Service) SaveCustomOnCreate(ctx context.Context, owner uuid.UUID, id uuid.UUID, updatedAt time.Time, custom map[string]any) error {
+	if len(custom) == 0 {
+		return nil
+	}
+	_, err := s.Patch(ctx, owner, "recruiter", id, PatchInput{ExpectedUpdatedAt: updatedAt, CustomFields: custom})
+	return err
+}
+
+// hasValue reports whether a stored custom value counts as filled in (false and 0 do).
+func hasValue(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		return strings.TrimSpace(x) != ""
+	case []string:
+		return len(x) > 0
+	case []any:
+		return len(x) > 0
+	}
+	return true
 }

@@ -319,7 +319,10 @@ export function GradingBank({
           if (!bulkDeleting) setConfirmBulkDelete(open);
         }}
       >
-        <DialogContent showCloseButton={false} className="gap-6 rounded-2xl p-7 sm:max-w-sm">
+        <DialogContent
+          showCloseButton={false}
+          className="gap-6 rounded-2xl p-7 sm:max-w-sm"
+        >
           <DialogHeader className="items-center gap-4 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-destructive/12 text-destructive ring-1 ring-destructive/25">
               <Trash2 className="size-6" aria-hidden />

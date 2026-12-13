@@ -7,21 +7,15 @@ import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
-  Calendar,
   FolderTree,
   Gauge,
   GraduationCap,
-  Hash,
-  Link2,
-  List,
   ListChecks,
   Pencil,
   Plus,
   Shapes,
   Tags,
-  ToggleLeft,
   Trash2,
-  Type as TypeIcon,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -128,14 +122,14 @@ export function BankSettings() {
       >
         <TabsList
           aria-label={t("title")}
-          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-5 overflow-x-auto rounded-xl bg-brand-secondary/40 p-3 md:w-60 md:flex-col md:self-start md:overflow-visible"
+          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-8 overflow-x-auto rounded-xl bg-brand-secondary/40 p-5 md:w-72 md:flex-col md:self-start md:overflow-visible"
         >
           {GROUPS.map((g) => (
             <div
               key={g.id}
-              className="flex shrink-0 flex-row gap-1 md:w-full md:flex-col"
+              className="flex shrink-0 flex-row gap-2 md:w-full md:flex-col"
             >
-              <span className="hidden px-3 pt-1 pb-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:block">
+              <span className="hidden px-5 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:block">
                 {t(`groups.${g.id}`)}
               </span>
               {g.tabs.map((id) => {
@@ -144,7 +138,7 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="group/tab relative h-10 w-auto shrink-0 cursor-pointer justify-start gap-2.5 bg-transparent px-4 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
+                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
                   >
                     {tab === id && (
                       <motion.span
@@ -227,7 +221,8 @@ export function LabelsManager({
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>("gray");
   const [editing, setEditing] = useState<LabelModel | null>(null);
-  const [deleting, setDeleting] = useState<LabelModel | null>(null);
+  const [deleting, setDeleting] = useState<LabelModel[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const create = useMutation({
     mutationFn: () => a.createLabel({ name: name.trim(), color }),
@@ -250,10 +245,38 @@ export function LabelsManager({
   });
 
   const remove = useMutation({
-    mutationFn: (l: LabelModel) => a.deleteLabel(l.id),
+    mutationFn: async (ls: LabelModel[]) => {
+      const res = await Promise.allSettled(ls.map((l) => a.deleteLabel(l.id)));
+      const done: string[] = [];
+      let detached = 0;
+      let failure: unknown = null;
+      res.forEach((r, i) => {
+        if (r.status === "fulfilled") {
+          done.push(ls[i].id);
+          detached += r.value?.questions_detached ?? 0;
+        } else failure = r.reason;
+      });
+      return { done, detached, failed: ls.length - done.length, failure };
+    },
     onSuccess: (r) => {
-      setDeleting(null);
-      gooeyToast.success(t("deleted", { count: r?.questions_detached ?? 0 }));
+      setDeleting([]);
+      setSelected((cur) => {
+        const next = new Set(cur);
+        r.done.forEach((id) => next.delete(id));
+        return next;
+      });
+      if (r.done.length === 1 && r.failed === 0)
+        gooeyToast.success(t("deleted", { count: r.detached }));
+      else if (r.done.length > 0)
+        gooeyToast.success(
+          t("deletedMany", { count: r.done.length, questions: r.detached }),
+        );
+      if (r.failed > 0)
+        gooeyToast.error(
+          r.done.length === 0 && r.failure
+            ? errorMessage(r.failure)
+            : t("deleteFailedSome", { count: r.failed }),
+        );
       refresh();
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
@@ -262,6 +285,18 @@ export function LabelsManager({
   const rows = (labels.data ?? []).filter((l) =>
     scope === "owner" ? true : l.system,
   );
+  const selectable = rows.filter((l) => !l.system || scope === "system");
+  const chosen = selectable.filter((l) => selected.has(l.id));
+  const allChosen =
+    selectable.length > 0 && chosen.length === selectable.length;
+  const toggle = (id: string, on: boolean) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const chosenUses = deleting.reduce((n, l) => n + l.usage_count, 0);
   return (
     <section
       className="space-y-3 rounded-xl border p-4"
@@ -308,52 +343,111 @@ export function LabelsManager({
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
-          {rows.map((l) => (
-            <li
-              key={l.id}
-              className={cn(
-                "flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50",
-                l.archived_at && "opacity-60",
-              )}
-            >
-              <LabelChip name={l.name} color={l.color} />
-              {l.system && scope === "owner" && (
-                <Badge variant="outline">{t("system")}</Badge>
-              )}
-              {l.archived_at && (
-                <Badge variant="outline">{t("archived")}</Badge>
-              )}
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {t("usage", { count: l.usage_count })}
+        <>
+          {selectable.length > 0 && (
+            <div className="flex min-h-10 flex-wrap items-center gap-3 rounded-lg bg-muted/40 px-3 py-1.5">
+              <Checkbox
+                aria-label={t("selectAll")}
+                checked={
+                  allChosen ? true : chosen.length > 0 ? "indeterminate" : false
+                }
+                onCheckedChange={(on) =>
+                  setSelected(
+                    on === true
+                      ? new Set(selectable.map((l) => l.id))
+                      : new Set(),
+                  )
+                }
+              />
+              <span
+                role="status"
+                className="text-sm text-muted-foreground tabular-nums"
+              >
+                {chosen.length > 0
+                  ? t("selected", { count: chosen.length })
+                  : t("selectAll")}
               </span>
-              <div className="ml-auto flex gap-1">
-                {(!l.system || scope === "system") && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="cursor-pointer gap-1"
-                      onClick={() => setEditing(l)}
-                    >
-                      <Pencil className="size-3.5" aria-hidden />
-                      {t("edit")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="cursor-pointer gap-1 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-300"
-                      onClick={() => setDeleting(l)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                      {t("delete")}
-                    </Button>
-                  </>
+              {chosen.length > 0 && (
+                <div className="ml-auto flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="cursor-pointer"
+                    onClick={() => setSelected(new Set())}
+                  >
+                    {t("clearSelection")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="cursor-pointer gap-1 bg-rose-600 text-white hover:bg-rose-500"
+                    onClick={() => setDeleting(chosen)}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {t("deleteSelected", { count: chosen.length })}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+          <ul className="divide-y rounded-lg border">
+            {rows.map((l) => (
+              <li
+                key={l.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50 sm:grid sm:grid-cols-[1rem_minmax(0,1fr)_7rem_13rem]",
+                  l.archived_at && "opacity-60",
+                  selected.has(l.id) && "bg-brand-primary/5",
                 )}
-              </div>
-            </li>
-          ))}
-        </ul>
+              >
+                {selectable.includes(l) ? (
+                  <Checkbox
+                    aria-label={t("selectOne", { name: l.name })}
+                    checked={selected.has(l.id)}
+                    onCheckedChange={(on) => toggle(l.id, on === true)}
+                  />
+                ) : (
+                  <span className="size-4 shrink-0" aria-hidden />
+                )}
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <LabelChip name={l.name} color={l.color} />
+                  {l.system && scope === "owner" && (
+                    <Badge variant="outline">{t("system")}</Badge>
+                  )}
+                  {l.archived_at && (
+                    <Badge variant="outline">{t("archived")}</Badge>
+                  )}
+                </div>
+                <span className="text-xs text-muted-foreground tabular-nums sm:text-right">
+                  {t("usage", { count: l.usage_count })}
+                </span>
+                <div className="ml-auto flex w-full justify-end gap-1 sm:w-auto">
+                  {(!l.system || scope === "system") && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="cursor-pointer gap-1"
+                        onClick={() => setEditing(l)}
+                      >
+                        <Pencil className="size-3.5" aria-hidden />
+                        {t("edit")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="cursor-pointer gap-1 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-300"
+                        onClick={() => setDeleting([l])}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                        {t("delete")}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <EditLabelDialog
@@ -363,23 +457,27 @@ export function LabelsManager({
         busy={update.isPending}
       />
       <Dialog
-        open={!!deleting}
-        onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
+        open={deleting.length > 0}
+        onOpenChange={(o) => !o && !remove.isPending && setDeleting([])}
       >
         <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
               <Trash2 className="size-5" aria-hidden />
-              {t("deleteTitle", { name: deleting?.name ?? "" })}
+              {deleting.length > 1
+                ? t("deleteManyTitle", { count: deleting.length })
+                : t("deleteTitle", { name: deleting[0]?.name ?? "" })}
             </DialogTitle>
             <DialogDescription>
-              {t("deleteBody", { count: deleting?.usage_count ?? 0 })}
+              {deleting.length > 1
+                ? t("deleteManyBody", { count: chosenUses })
+                : t("deleteBody", { count: chosenUses })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setDeleting(null)}
+              onClick={() => setDeleting([])}
               disabled={remove.isPending}
             >
               {t("cancel")}
@@ -387,10 +485,12 @@ export function LabelsManager({
             <Button
               className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
               disabled={remove.isPending}
-              onClick={() => deleting && remove.mutate(deleting)}
+              onClick={() => remove.mutate(deleting)}
             >
               <Trash2 className="size-4" aria-hidden />
-              {t("deleteConfirm")}
+              {deleting.length > 1
+                ? t("deleteManyConfirm", { count: deleting.length })
+                : t("deleteConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -485,16 +585,6 @@ type FieldApi = {
   create: typeof createCustomField;
   update: typeof updateCustomField;
   remove?: typeof deleteCustomField;
-};
-
-const TYPE_ICON: Record<string, LucideIcon> = {
-  text: TypeIcon,
-  number: Hash,
-  select: List,
-  multi_select: ListChecks,
-  date: Calendar,
-  boolean: ToggleLeft,
-  url: Link2,
 };
 
 // A field holds one value of one simple type. Choice lists are still understood on fields created earlier.
@@ -608,17 +698,11 @@ export function FieldsManager({
               key={f.id}
               className="flex flex-wrap items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/50"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink ">
-                {(() => {
-                  const Icon = TYPE_ICON[f.type] ?? TypeIcon;
-                  return <Icon className="size-4" aria-hidden />;
-                })()}
-              </span>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{f.name}</span>
                   <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                    cf.{f.key}
+                    {f.key}
                   </code>
                   <Badge variant="outline">{tType(f.type)}</Badge>
                   {f.required && (

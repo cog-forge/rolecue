@@ -69,6 +69,9 @@ const (
 	// Question Bank 2.0 (spec/SPEC-question-bank-v2.md §10).
 	CodeEntitlementLimitReached     Code = "ENTITLEMENT_LIMIT_REACHED"
 	CodeQuestionBankLabelExists     Code = "QUESTION_BANK_LABEL_EXISTS"
+	CodeLimitRequestOpen            Code = "LIMIT_REQUEST_OPEN"
+	CodeLimitRequestDecided         Code = "LIMIT_REQUEST_DECIDED"
+	CodeLimitRequestNotFound        Code = "LIMIT_REQUEST_NOT_FOUND"
 	CodeQuestionBankFieldInvalid    Code = "QUESTION_BANK_FIELD_INVALID"
 	CodeQuestionBankFilterInvalid   Code = "QUESTION_BANK_FILTER_INVALID"
 	CodeRQLSyntaxError              Code = "RQL_SYNTAX_ERROR"

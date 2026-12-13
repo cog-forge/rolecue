@@ -405,6 +405,9 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.POST("/question-bank/bulk/restore", with(limits.expensive, qb.BulkRestore)...)
 		recruiter.POST("/question-bank/bulk/edit", with(limits.expensive, qb.BulkEdit)...)
 		recruiter.GET("/question-bank/entitlements", qb.MyEntitlements)
+		recruiter.GET("/question-bank/limit-requests", qb.MyLimitRequests)
+		recruiter.POST("/question-bank/limit-requests", qb.RequestLimit)
+		recruiter.DELETE("/question-bank/limit-requests/:id", qb.CancelLimitRequest)
 		recruiter.GET("/question-bank/:id", qb.Get)
 		recruiter.PATCH("/question-bank/:id/work-item", qb.Patch)
 		recruiter.POST("/question-bank/:id/restore-variant", qb.RestoreVariant)
@@ -490,6 +493,8 @@ func (r *Router) Setup() *gin.Engine {
 	if r.reusableBankHandler != nil && r.reusableBankHandler.QB2 != nil {
 		qb := r.reusableBankHandler.QB2
 		admin.GET("/entitlements/definitions", qb.AdminDefinitions)
+		admin.GET("/question-bank/limit-requests", qb.AdminLimitRequests)
+		admin.POST("/question-bank/limit-requests/:id/decision", qb.AdminDecideLimitRequest)
 		admin.PUT("/entitlements/definitions/:key", qb.AdminSetDefault)
 		admin.GET("/entitlements/plans", qb.AdminPlans)
 		admin.PUT("/entitlements/plans/:tier/:key", qb.AdminSetPlan)

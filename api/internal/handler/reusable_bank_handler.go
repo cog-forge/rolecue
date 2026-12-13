@@ -70,6 +70,8 @@ type ReusableQuestionCreateRequest struct {
 	RubricID       *uuid.UUID `json:"rubric_id,omitempty" format:"uuid"`
 	ExpectedAnswer *string    `json:"expected_answer,omitempty"`
 	AllowSimilar   bool       `json:"allow_similar,omitempty"`
+	// CustomFields holds the values of the account's custom fields; required fields must be present.
+	CustomFields map[string]any `json:"custom_fields,omitempty"`
 }
 
 type ReusableQuestionUpdateRequest struct {
@@ -658,6 +660,15 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 			return
 		}
 	}
+	var custom map[string]any
+	if h.QB2 != nil && role == "recruiter" {
+		cleaned, err := h.QB2.svc.PrepareCreateCustom(c.Request.Context(), userID, req.CustomFields)
+		if err != nil {
+			response.Error(c, err)
+			return
+		}
+		custom = cleaned
+	}
 	created, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
 		Content:        req.Content,
 		Tags:           req.Tags,
@@ -672,6 +683,12 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 	if err != nil {
 		response.Error(c, err)
 		return
+	}
+	if len(custom) > 0 {
+		if err := h.QB2.svc.SaveCustomOnCreate(c.Request.Context(), userID, created.ID, created.UpdatedAt, custom); err != nil {
+			response.Error(c, err)
+			return
+		}
 	}
 	response.Created(c, created)
 }

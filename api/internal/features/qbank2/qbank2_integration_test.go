@@ -220,12 +220,12 @@ func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
 	owner := seedUser(t, ctx, pool, "recruiter")
 	admin := seedUser(t, ctx, pool, "admin")
 
-	// An Admin can turn custom fields off for one account.
-	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxCustomFields, float64(0), "test: custom fields off", nil); err != nil {
+	// Custom fields, labels and saved filters are not capped: an override of 0 changes nothing.
+	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxCustomFields, float64(0), "test: no cap on creation", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "client", Name: "Client", Type: "select", Options: []qbank2.FieldOption{{Label: "Acme"}}}); !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
-		t.Fatalf("want limit reached with the override at 0, got %v", err)
+	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "gated", Name: "Gated", Type: "text"}); err != nil {
+		t.Fatalf("creating a field must not be gated, got %v", err)
 	}
 	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxCustomFields, nil, "test: back to plan", nil); err != nil {
 		t.Fatal(err)

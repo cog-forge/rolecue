@@ -105,6 +105,7 @@ export type CreateReusableQuestionBody = {
   rubric_id?: string | null;
   expected_answer?: string | null;
   allow_similar?: boolean;
+  custom_fields?: Record<string, unknown>;
 };
 
 export async function createReusableQuestion(body: CreateReusableQuestionBody) {

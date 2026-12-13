@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import type {
+  LimitRequest,
   AccountOverride,
   BankOption,
   BankPrefs,
@@ -367,5 +368,47 @@ export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
   send<FieldDefinition>(
     "patch",
     `/admin/question-bank/custom-fields/${id}`,
+    body,
+  );
+
+// ---- limit requests ----
+export const limitRequestKeys = {
+  mine: (userId: string) =>
+    [...qbankKeys.all(userId), "limit-requests"] as const,
+  admin: (status: string, offset: number) =>
+    ["admin-limit-requests", status, offset] as const,
+};
+
+export const requestLimit = (body: {
+  key: string;
+  value: number;
+  reason: string;
+}) => send<LimitRequest>("post", `${BASE}/limit-requests`, body);
+export const myLimitRequests = () =>
+  get<{ requests: LimitRequest[] }>(`${BASE}/limit-requests`).then(
+    (d) => d.requests,
+  );
+export const cancelLimitRequest = (id: string) =>
+  send<LimitRequest>("delete", `${BASE}/limit-requests/${id}`);
+
+export const adminLimitRequests = (
+  status: string,
+  offset: number,
+  limit = 20,
+) =>
+  get<{ requests: LimitRequest[]; total: number }>(
+    `/admin/question-bank/limit-requests?${new URLSearchParams({
+      status,
+      offset: String(offset),
+      limit: String(limit),
+    })}`,
+  );
+export const adminDecideLimitRequest = (
+  id: string,
+  body: { approve: boolean; granted_value?: number; note?: string },
+) =>
+  send<LimitRequest>(
+    "post",
+    `/admin/question-bank/limit-requests/${id}/decision`,
     body,
   );

@@ -15,14 +15,16 @@ import {
 } from "../utils/options";
 
 /** The account's configurable lists (status, difficulty, question type, seniority, archive reason). */
-export function useBankOptions() {
+export function useBankOptions({ fresh = false }: { fresh?: boolean } = {}) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const tName = useTranslations("qbank.optionNames");
   const query = useQuery({
     queryKey: qbankKeys.optionSets(user.id),
     queryFn: ({ signal }) => getOptionSets(signal),
-    staleTime: 300_000,
+    // The settings screens show how many questions use each value, which changes whenever a question is
+    // saved anywhere, so they always refetch on open.
+    staleTime: fresh ? 0 : 300_000,
   });
   const sets = query.data ?? EMPTY_SETS;
 

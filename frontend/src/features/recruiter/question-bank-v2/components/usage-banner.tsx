@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { getMyEntitlements, qbankKeys } from "../api/qbank2";
+import { LimitRequestControls } from "./limit-request";
 
 export function useBankUsage() {
   const user = useSessionUser();
@@ -51,11 +52,14 @@ export function UsageBanner() {
           {t("count", { used, limit })} ·{" "}
           {t(`source.${active.source}` as "source.plan")}
         </span>
-        {level !== "ok" && (
-          <span className="text-xs text-muted-foreground">
-            {t(`level.${level}` as "level.full")}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {level !== "ok" && (
+            <span className="text-xs text-muted-foreground">
+              {t(`level.${level}` as "level.full")}
+            </span>
+          )}
+          <LimitRequestControls limit={limit} />
+        </div>
       </div>
       <Progress
         value={Math.min(100, pct)}
