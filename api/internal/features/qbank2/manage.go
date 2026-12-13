@@ -803,3 +803,36 @@ func (s *Service) DeleteFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	}
 	return cleared, tx.Commit(ctx)
 }
+
+// DeleteLabel permanently removes a label and detaches it from every question that carried it. The questions
+// themselves are untouched. Recruiters delete their own labels, Admins the system ones. It returns how many
+// questions were detached.
+func (s *Service) DeleteLabel(ctx context.Context, userID uuid.UUID, role string, id uuid.UUID) (int64, error) {
+	if role != "recruiter" && role != "admin" {
+		return 0, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	scope, args := "owner_id = $2", []any{id, userID}
+	if role == "admin" {
+		scope, args = "owner_id IS NULL", []any{id}
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var found uuid.UUID
+	if err := tx.QueryRow(ctx, "SELECT id FROM public.bank_labels WHERE id = $1 AND "+scope+" FOR UPDATE", args...).Scan(&found); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
+		}
+		return 0, err
+	}
+	tag, err := tx.Exec(ctx, "DELETE FROM public.reusable_question_labels WHERE label_id = $1", id)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, "DELETE FROM public.bank_labels WHERE id = $1", id); err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), tx.Commit(ctx)
+}

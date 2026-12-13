@@ -12,7 +12,11 @@ import type { WorkItem } from "../api/types";
 export function PerformanceCard({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.performance");
   const user = useSessionUser();
-  const q = useQuery({ queryKey: qbankKeys.performance(user.id, item.id), queryFn: () => getPerformance(item.id), staleTime: 60_000 });
+  const q = useQuery({
+    queryKey: qbankKeys.performance(user.id, item.id),
+    queryFn: () => getPerformance(item.id),
+    staleTime: 60_000,
+  });
   const p = q.data;
   const stat = (label: string, value: string) => (
     <div className="rounded-lg bg-muted/50 px-3 py-2">
@@ -21,9 +25,15 @@ export function PerformanceCard({ item }: { item: WorkItem }) {
     </div>
   );
   return (
-    <section className="space-y-2 rounded-xl border p-3" aria-labelledby="qb-perf-h">
-      <h3 id="qb-perf-h" className="flex items-center gap-1.5 text-sm font-semibold">
-        <BarChart3 className="size-4 text-violet-600" aria-hidden />
+    <section
+      className="space-y-2 rounded-xl border p-3"
+      aria-labelledby="qb-perf-h"
+    >
+      <h3
+        id="qb-perf-h"
+        className="flex items-center gap-1.5 text-sm font-semibold"
+      >
+        <BarChart3 className="size-4 text-brand-primary-ink" aria-hidden />
         {t("title")}
       </h3>
       {q.isLoading ? (
@@ -34,7 +44,10 @@ export function PerformanceCard({ item }: { item: WorkItem }) {
         <div className="grid grid-cols-3 gap-2">
           {stat(t("asked"), String(p.times_asked))}
           {stat(t("avg"), p.avg_score == null ? "-" : p.avg_score.toFixed(0))}
-          {stat(t("skip"), p.skip_rate == null ? "-" : `${Math.round(p.skip_rate * 100)}%`)}
+          {stat(
+            t("skip"),
+            p.skip_rate == null ? "-" : `${Math.round(p.skip_rate * 100)}%`,
+          )}
         </div>
       )}
     </section>

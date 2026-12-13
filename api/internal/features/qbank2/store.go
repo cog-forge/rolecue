@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -219,9 +220,16 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 	case "level":
 		sql = `SELECT rq.level_id::text, rq.level_id::text, count(*) ` + base + ` AND rq.level_id IS NOT NULL GROUP BY rq.level_id`
 	case "topic":
-		sql = `WITH matched AS (SELECT rq.topic_id ` + base + `)
-			SELECT t.id::text, t.path, count(*) FROM matched m JOIN public.question_topics t ON t.id = m.topic_id
-			WHERE t.path ILIKE ` + like() + ` GROUP BY t.id, t.path ORDER BY count(*) DESC, t.path LIMIT 100`
+		// The whole tree is listed in path order so the picker can draw it: every topic that holds a matching
+		// question, plus the ancestors that lead to one. The label carries the depth ("2:Go") for the tree.
+		sql = `WITH matched AS (SELECT rq.topic_id ` + base + `),
+			cnt AS (SELECT topic_id, count(*) AS n FROM matched WHERE topic_id IS NOT NULL GROUP BY topic_id),
+			visible AS (SELECT t.* FROM public.question_topics t WHERE t.owner_id = $1 OR t.owner_id IS NULL)
+			SELECT t.id::text, t.depth::text || ':' || t.name, COALESCE(c.n, 0)
+			FROM visible t LEFT JOIN cnt c ON c.topic_id = t.id
+			WHERE (c.n > 0 OR EXISTS (SELECT 1 FROM visible d JOIN cnt c2 ON c2.topic_id = d.id WHERE d.path LIKE t.path || '/%'))
+			  AND t.name ILIKE ` + like() + `
+			ORDER BY t.path LIMIT 300`
 	case "scoring_guide":
 		sql = `WITH matched AS (SELECT rq.rubric_id ` + base + `)
 			SELECT g.id::text, g.name, count(*) FROM matched m JOIN public.rubrics g ON g.id = m.rubric_id
@@ -254,7 +262,14 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 		if err := rows.Scan(&id, &label, &n); err != nil {
 			return nil, nil, err
 		}
-		opts = append(opts, FieldOption{ID: id, Label: label})
+		o := FieldOption{ID: id, Label: label}
+		if f.desc.Key == "topic" {
+			if d, name, ok := strings.Cut(label, ":"); ok {
+				o.Depth, _ = strconv.Atoi(d)
+				o.Label = name
+			}
+		}
+		opts = append(opts, o)
 		counts = append(counts, n)
 	}
 	// Custom select options keep their configured labels and colours; unused options stay listed with 0.

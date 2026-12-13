@@ -7,7 +7,7 @@ const itemKeys = {
   "Question Bank": "questionBank",
   "My Questions": "myQuestions",
   "New Question": "newQuestion",
-  "Topics, Labels & Fields": "questionBankManage",
+  "Question Bank Settings": "questionBankManage",
   "Scoring Guides": "scoringRubrics",
   "Scoring rubrics": "scoringRubrics",
   "Avatar Marketplace": "marketplace",

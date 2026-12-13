@@ -11,7 +11,9 @@ import type { BulkOutcome } from "../api/types";
 
 type Item = { id: string; key: string; updated_at: string };
 
-export type RestoreConflict = { existing: { id: string; content: string } | null };
+export type RestoreConflict = {
+  existing: { id: string; content: string } | null;
+};
 
 // Restores through the core rules; a duplicate or a full bank is explained instead of failing silently.
 export function useRestore(item: Item) {
@@ -22,7 +24,8 @@ export function useRestore(item: Item) {
   const [conflict, setConflict] = useState<RestoreConflict | null>(null);
 
   const mutation = useMutation({
-    mutationFn: () => bulkRestore([{ id: item.id, updated_at: item.updated_at }]),
+    mutationFn: () =>
+      bulkRestore([{ id: item.id, updated_at: item.updated_at }]),
     onSuccess: (res) => {
       const out: BulkOutcome | undefined = res.items[0];
       void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });

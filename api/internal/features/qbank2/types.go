@@ -130,6 +130,8 @@ type FieldOption struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 	Color string `json:"color,omitempty"`
+	// Depth is the level in a tree (topics only): 1 for a top-level topic.
+	Depth int `json:"depth,omitempty"`
 }
 
 // SavedFilter is a named filter with sort and visible columns.

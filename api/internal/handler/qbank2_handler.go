@@ -1077,3 +1077,23 @@ func (h *QBank2Handler) SetPreferences(c *gin.Context) {
 	}
 	response.OK(c, saved)
 }
+
+func (h *QBank2Handler) deleteLabel(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, ok := qb2UUID(c, "id")
+	if !ok {
+		return
+	}
+	detached, err := h.svc.DeleteLabel(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"questions_detached": detached})
+}
+
+func (h *QBank2Handler) DeleteLabel(c *gin.Context)      { h.deleteLabel(c) }
+func (h *QBank2Handler) AdminDeleteLabel(c *gin.Context) { h.deleteLabel(c) }

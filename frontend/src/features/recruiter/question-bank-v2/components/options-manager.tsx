@@ -192,7 +192,7 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
                 "rounded-full px-2.5 py-1 text-xs font-medium tabular-nums",
                 atLimit
                   ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  : "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+                  : "bg-brand-primary/10 text-brand-primary-ink ",
               )}
               title={t("limitHint")}
             >
@@ -200,7 +200,7 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
             </span>
           )}
           <Button
-            className="cursor-pointer gap-1.5 bg-violet-600 font-semibold text-white hover:bg-violet-700"
+            className="cursor-pointer gap-1.5 bg-brand-primary font-semibold text-white hover:bg-brand-primary/90"
             onClick={() => setDialog({ mode: "add" })}
             disabled={atLimit}
             title={atLimit ? t("limitReached") : undefined}
@@ -330,9 +330,9 @@ function OptionRow({
       style={style}
       className={cn(
         "flex min-h-[3.75rem] items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs transition-colors hover:bg-muted/40",
-        highlighted && "border-violet-400 bg-violet-500/10",
+        highlighted && "border-brand-primary bg-brand-primary/10",
         option.hidden && "bg-muted/30",
-        isDragging && "relative z-10 shadow-lg ring-2 ring-violet-500/40",
+        isDragging && "relative z-10 shadow-lg ring-2 ring-brand-primary/40",
       )}
     >
       <button
@@ -342,7 +342,7 @@ function OptionRow({
         {...listeners}
         aria-label={t("drag", { name })}
         title={t("dragHint")}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-violet-500/10 hover:text-violet-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing dark:hover:text-violet-300"
+        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-brand-primary/10 hover:text-brand-primary-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing dark:hover:text-brand-primary-ink"
       >
         <GripVertical className="size-4" aria-hidden />
       </button>
@@ -362,7 +362,7 @@ function OptionRow({
               {t("builtIn")}
             </Badge>
           ) : (
-            <Badge className="border-0 bg-violet-500/15 text-xs text-violet-700 dark:text-violet-300">
+            <Badge className="border-0 bg-brand-primary/15 text-xs text-brand-primary-ink ">
               {t("custom")}
             </Badge>
           )}
@@ -395,7 +395,7 @@ function OptionRow({
         className={cn(
           "hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums sm:inline-block",
           option.usage > 0
-            ? "bg-violet-500/10 text-violet-700 dark:text-violet-300"
+            ? "bg-brand-primary/10 text-brand-primary-ink "
             : "bg-muted text-muted-foreground",
         )}
       >
@@ -406,7 +406,7 @@ function OptionRow({
         <Button
           size="sm"
           variant="outline"
-          className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+          className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
           onClick={onEdit}
           aria-label={t("editAria", { name })}
         >
@@ -650,7 +650,7 @@ function OptionFormDialog({
             </Button>
             <Button
               type="submit"
-              className="cursor-pointer bg-violet-600 font-semibold text-white hover:bg-violet-700"
+              className="cursor-pointer bg-brand-primary font-semibold text-white hover:bg-brand-primary/90"
               disabled={invalid || save.isPending}
             >
               {editing ? t("save") : t("create")}

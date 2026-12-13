@@ -4,10 +4,10 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
   Archive,
-  ArchiveRestore,
   Calendar,
   CircleDot,
   FilePlus2,
@@ -65,6 +65,7 @@ import {
   qbankKeys,
   updateCustomField,
   updateLabel,
+  deleteLabel,
 } from "../api/qbank2";
 import {
   OPTION_KINDS,
@@ -99,6 +100,9 @@ const GROUPS = [
   },
   { id: "preferences", tabs: ["new", "view", "filters"] },
 ] as const;
+// Each panel eases in when its tab opens (tw-animate-css); users who prefer less motion get none.
+const PANEL =
+  "data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-right-3 data-[state=active]:duration-300 motion-reduce:animate-none";
 type SettingsTab = (typeof GROUPS)[number]["tabs"][number];
 const ALL_TABS: SettingsTab[] = GROUPS.flatMap((g) => [...g.tabs]);
 const TAB_ICON: Record<SettingsTab, LucideIcon> = {
@@ -125,6 +129,7 @@ export function BankSettings() {
   const requested = params.get("tab") as SettingsTab | null;
   const tab: SettingsTab =
     requested && ALL_TABS.includes(requested) ? requested : "topics";
+  const reduceMotion = useReducedMotion() ?? false;
   const setTab = (next: string) =>
     router.replace(`${pathname}?tab=${next}`, { scroll: false });
   return (
@@ -143,7 +148,7 @@ export function BankSettings() {
       >
         <TabsList
           aria-label={t("title")}
-          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-4 overflow-x-auto rounded-xl bg-muted/50 p-2 md:w-60 md:flex-col md:self-start md:overflow-visible"
+          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-4 overflow-x-auto rounded-xl bg-brand-secondary/40 p-2 md:w-60 md:flex-col md:self-start md:overflow-visible"
         >
           {GROUPS.map((g) => (
             <div
@@ -159,10 +164,25 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="h-9 w-auto shrink-0 cursor-pointer justify-start gap-2 px-3 data-active:bg-violet-600 data-active:text-white data-active:shadow-sm md:w-full dark:data-active:bg-violet-600 dark:data-active:text-white"
+                    className="group/tab relative h-9 w-auto shrink-0 cursor-pointer justify-start gap-2 bg-transparent px-3 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
                   >
-                    <Icon className="size-4 shrink-0" aria-hidden />
-                    <span className="truncate">{t(`tabs.${id}`)}</span>
+                    {tab === id && (
+                      <motion.span
+                        layoutId="bank-settings-tab"
+                        className="absolute inset-0 rounded-md bg-brand-primary shadow-sm"
+                        transition={
+                          reduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 500, damping: 38 }
+                        }
+                        aria-hidden
+                      />
+                    )}
+                    <Icon
+                      className="relative size-4 shrink-0 transition-transform duration-200 group-hover/tab:scale-110"
+                      aria-hidden
+                    />
+                    <span className="relative truncate">{t(`tabs.${id}`)}</span>
                   </TabsTrigger>
                 );
               })}
@@ -170,27 +190,27 @@ export function BankSettings() {
           ))}
         </TabsList>
         <div className="min-w-0 flex-1">
-          <TabsContent value="topics">
+          <TabsContent value="topics" className={PANEL}>
             <TopicsManager />
           </TabsContent>
-          <TabsContent value="labels">
+          <TabsContent value="labels" className={PANEL}>
             <LabelsManager scope="owner" />
           </TabsContent>
-          <TabsContent value="fields">
+          <TabsContent value="fields" className={PANEL}>
             <FieldsManager scope="owner" />
           </TabsContent>
           {ALL_TABS.filter(isOptionKind).map((kind) => (
-            <TabsContent key={kind} value={kind}>
+            <TabsContent key={kind} value={kind} className={PANEL}>
               <OptionsManager kind={kind} />
             </TabsContent>
           ))}
-          <TabsContent value="new">
+          <TabsContent value="new" className={PANEL}>
             <NewQuestionPrefs />
           </TabsContent>
-          <TabsContent value="view">
+          <TabsContent value="view" className={PANEL}>
             <ListViewPrefs />
           </TabsContent>
-          <TabsContent value="filters">
+          <TabsContent value="filters" className={PANEL}>
             <FilterFieldsPrefs />
           </TabsContent>
         </div>
@@ -206,6 +226,7 @@ type Api = {
     id: string,
     b: { name?: string; color?: string; archived?: boolean },
   ) => Promise<LabelModel>;
+  deleteLabel: (id: string) => Promise<{ questions_detached: number }>;
 };
 
 export function LabelsManager({
@@ -223,6 +244,7 @@ export function LabelsManager({
     listLabels: () => listLabels(true),
     createLabel,
     updateLabel,
+    deleteLabel,
   };
   const key = [...qbankKeys.labels(user.id), scope] as const;
   const labels = useQuery({ queryKey: key, queryFn: () => a.listLabels() });
@@ -234,6 +256,7 @@ export function LabelsManager({
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>("gray");
   const [editing, setEditing] = useState<LabelModel | null>(null);
+  const [deleting, setDeleting] = useState<LabelModel | null>(null);
 
   const create = useMutation({
     mutationFn: () => a.createLabel({ name: name.trim(), color }),
@@ -250,6 +273,16 @@ export function LabelsManager({
     }) => a.updateLabel(v.id, v.body),
     onSuccess: () => {
       setEditing(null);
+      refresh();
+    },
+    onError: (e) => gooeyToast.error(errorMessage(e)),
+  });
+
+  const remove = useMutation({
+    mutationFn: (l: LabelModel) => a.deleteLabel(l.id),
+    onSuccess: (r) => {
+      setDeleting(null);
+      gooeyToast.success(t("deleted", { count: r?.questions_detached ?? 0 }));
       refresh();
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
@@ -292,7 +325,7 @@ export function LabelsManager({
         <Button
           type="submit"
           disabled={!name.trim() || create.isPending}
-          className="gap-1.5 bg-violet-600 text-white hover:bg-violet-500"
+          className="gap-1.5 bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
         >
           <Plus className="size-4" aria-hidden />
           {t("create")}
@@ -338,20 +371,11 @@ export function LabelsManager({
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="gap-1"
-                      onClick={() =>
-                        update.mutate({
-                          id: l.id,
-                          body: { archived: !l.archived_at },
-                        })
-                      }
+                      className="cursor-pointer gap-1 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-300"
+                      onClick={() => setDeleting(l)}
                     >
-                      {l.archived_at ? (
-                        <ArchiveRestore className="size-4" aria-hidden />
-                      ) : (
-                        <Archive className="size-4" aria-hidden />
-                      )}
-                      {l.archived_at ? t("unarchive") : t("archive")}
+                      <Trash2 className="size-4" aria-hidden />
+                      {t("delete")}
                     </Button>
                   </>
                 )}
@@ -367,6 +391,39 @@ export function LabelsManager({
         onSave={(body) => editing && update.mutate({ id: editing.id, body })}
         busy={update.isPending}
       />
+      <Dialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
+      >
+        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+              <Trash2 className="size-5" aria-hidden />
+              {t("deleteTitle", { name: deleting?.name ?? "" })}
+            </DialogTitle>
+            <DialogDescription>
+              {t("deleteBody", { count: deleting?.usage_count ?? 0 })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleting(null)}
+              disabled={remove.isPending}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              disabled={remove.isPending}
+              onClick={() => deleting && remove.mutate(deleting)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {t("deleteConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -597,7 +654,7 @@ export function FieldsManager({
               key={f.id}
               className="flex flex-wrap items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/50"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink ">
                 {(() => {
                   const Icon = TYPE_ICON[f.type] ?? TypeIcon;
                   return <Icon className="size-4" aria-hidden />;
@@ -624,7 +681,7 @@ export function FieldsManager({
                     {f.options.slice(0, 6).map((o) => (
                       <span
                         key={o.id}
-                        className="rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-800 dark:text-violet-200"
+                        className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-xs font-medium text-brand-primary-ink "
                       >
                         {o.label}
                       </span>
@@ -642,7 +699,7 @@ export function FieldsManager({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+                    className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
                     onClick={() => setEditing(f)}
                   >
                     <Pencil className="size-3.5" aria-hidden />
@@ -910,7 +967,7 @@ function EditFieldForm({
               type="button"
               variant="outline"
               size="sm"
-              className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+              className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
               onClick={() =>
                 setOptions((all) => [...all, { id: "", label: "" }])
               }
@@ -936,7 +993,7 @@ function EditFieldForm({
           {t("cancel")}
         </Button>
         <Button
-          className="bg-violet-600 text-white hover:bg-violet-500"
+          className="bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
           disabled={!valid || busy}
           onClick={() =>
             onSave({

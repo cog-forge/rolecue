@@ -359,8 +359,8 @@
     }
   },
   "settings": {
-    "title": "Chủ đề, nhãn & trường tùy chỉnh",
-    "description": "Sắp xếp câu hỏi và thêm các trường mà nhóm của bạn cần.",
+    "title": "Cài đặt ngân hàng câu hỏi",
+    "description": "Sắp xếp chủ đề và nhãn, đổi tên trạng thái và các giá trị khác, đặt mặc định và bộ lọc của bạn.",
     "back": "Ngân hàng câu hỏi",
     "labels": {
       "title": "Nhãn",
@@ -374,12 +374,15 @@
       "archived": "Đã lưu trữ",
       "usage": "{count} câu hỏi",
       "edit": "Sửa",
-      "archive": "Lưu trữ",
-      "unarchive": "Bỏ lưu trữ",
       "editTitle": "Sửa nhãn",
       "renameHint": "Nhãn giữ nguyên danh tính nên các câu hỏi vẫn được gắn nhãn.",
       "cancel": "Huỷ",
-      "save": "Lưu"
+      "save": "Lưu",
+      "delete": "Xóa",
+      "deleted": "{count, plural, other {Đã xóa nhãn. Đã gỡ khỏi # câu hỏi.}}",
+      "deleteTitle": "Xóa {name}?",
+      "deleteBody": "{count, plural, =0 {Chưa có câu hỏi nào dùng nhãn này.} other {Nhãn sẽ được gỡ khỏi # câu hỏi.}} Bản thân câu hỏi vẫn được giữ. Không thể hoàn tác.",
+      "deleteConfirm": "Xóa nhãn"
     },
     "fieldTypes": {
       "text": "Văn bản",

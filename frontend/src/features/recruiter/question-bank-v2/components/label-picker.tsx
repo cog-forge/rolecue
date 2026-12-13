@@ -13,7 +13,11 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { createLabel, listLabels, qbankKeys } from "../api/qbank2";
@@ -48,7 +52,9 @@ export function LabelPicker({
   const selected = new Set(value.map((l) => l.id));
   const trimmed = search.trim();
   const exists = (labels.data ?? []).some(
-    (l) => l.name.toLowerCase() === trimmed.toLowerCase() || l.slug === trimmed.toLowerCase(),
+    (l) =>
+      l.name.toLowerCase() === trimmed.toLowerCase() ||
+      l.slug === trimmed.toLowerCase(),
   );
 
   const create = useMutation({
@@ -85,12 +91,25 @@ export function LabelPicker({
             <CommandEmpty>{t("none")}</CommandEmpty>
             <CommandGroup>
               {(labels.data ?? [])
-                .filter((l) => !trimmed || l.name.toLowerCase().includes(trimmed.toLowerCase()))
+                .filter(
+                  (l) =>
+                    !trimmed ||
+                    l.name.toLowerCase().includes(trimmed.toLowerCase()),
+                )
                 .map((l) => (
-                  <CommandItem key={l.id} value={l.id} onSelect={() => toggle(l.id)}>
-                    <span className={cn("size-2.5 rounded-full", dotClass(l.color))} aria-hidden />
+                  <CommandItem
+                    key={l.id}
+                    value={l.id}
+                    onSelect={() => toggle(l.id)}
+                  >
+                    <span
+                      className={cn("size-2.5 rounded-full", dotClass(l.color))}
+                      aria-hidden
+                    />
                     <span className="flex-1 truncate">{l.name}</span>
-                    {selected.has(l.id) && <Check className="size-4" aria-hidden />}
+                    {selected.has(l.id) && (
+                      <Check className="size-4" aria-hidden />
+                    )}
                   </CommandItem>
                 ))}
               {trimmed && !exists && (

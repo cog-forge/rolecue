@@ -56,11 +56,21 @@ export function RestoreConflictDialog({
         <div className="grid gap-3 sm:grid-cols-2">
           <section className="space-y-1.5">
             <h3 className="text-sm font-semibold">{t("active")}</h3>
-            <p className="rounded-md border bg-muted/40 p-2.5 text-sm">{state?.existing?.content ?? t("unknown")}</p>
+            <p className="rounded-md border bg-muted/40 p-2.5 text-sm">
+              {state?.existing?.content ?? t("unknown")}
+            </p>
           </section>
           <section className="space-y-1.5">
-            <h3 className="text-sm font-semibold">{t("archived", { key: item.key })}</h3>
-            <Textarea rows={5} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("variantText")} />
+            <h3 className="text-sm font-semibold">
+              {t("archived", { key: item.key })}
+            </h3>
+            <Textarea
+              rows={5}
+              maxLength={1000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={t("variantText")}
+            />
             <p className="text-xs text-muted-foreground">{t("variantHint")}</p>
           </section>
         </div>
@@ -68,7 +78,14 @@ export function RestoreConflictDialog({
           <Button variant="outline" onClick={onClose}>
             {t("keepArchived")}
           </Button>
-          <Button onClick={() => variant.mutate()} disabled={variant.isPending || text.trim() === item.content.trim() || !text.trim()}>
+          <Button
+            onClick={() => variant.mutate()}
+            disabled={
+              variant.isPending ||
+              text.trim() === item.content.trim() ||
+              !text.trim()
+            }
+          >
             {t("restoreVariant")}
           </Button>
         </DialogFooter>

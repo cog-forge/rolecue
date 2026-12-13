@@ -112,6 +112,8 @@ export type FacetOption = {
   label: string;
   color?: string;
   count: number;
+  /** Level in a tree (topics): 1 is top level. */
+  depth?: number;
 };
 
 export type FieldDefinition = {

@@ -28,11 +28,11 @@ export function ActiveFilterBar({
   if (clauses.length === 0) return null;
   return (
     <div
-      className="flex basis-full flex-wrap items-center gap-2.5 rounded-xl border border-violet-500/30 bg-violet-500/5 px-3.5 py-3"
+      className="flex basis-full flex-wrap items-center gap-2.5 rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-3.5 py-3"
       aria-live="polite"
     >
       {matching !== undefined && (
-        <span className="rounded-full bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
+        <span className="rounded-full bg-brand-primary px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
           {t("matching", { count: matching })}
         </span>
       )}
@@ -46,14 +46,14 @@ export function ActiveFilterBar({
         return (
           <span
             key={c.field}
-            className="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-500/40 bg-background py-1 pr-1.5 pl-3 text-sm shadow-sm"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border border-brand-primary/40 bg-background py-1 pr-1.5 pl-3 text-sm shadow-sm"
           >
-            <span className="font-semibold text-violet-700 dark:text-violet-300">
+            <span className="font-semibold text-brand-primary-ink ">
               {fname}
             </span>
             {shown && <span className="truncate text-foreground">{shown}</span>}
             {extra > 0 && (
-              <span className="rounded-full bg-violet-500/15 px-1.5 text-xs font-semibold text-violet-700 tabular-nums dark:text-violet-300">
+              <span className="rounded-full bg-brand-primary/15 px-1.5 text-xs font-semibold text-brand-primary-ink tabular-nums ">
                 +{extra}
               </span>
             )}

@@ -18,7 +18,14 @@ export function useBankUsage() {
   const limit = typeof active?.value === "number" ? active.value : 0;
   const used = active?.usage ?? 0;
   const pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
-  const level = limit > 0 && used >= limit ? "full" : pct >= 95 ? "critical" : pct >= 80 ? "warning" : "ok";
+  const level =
+    limit > 0 && used >= limit
+      ? "full"
+      : pct >= 95
+        ? "critical"
+        : pct >= 80
+          ? "warning"
+          : "ok";
   return { entitlements: q.data, active, limit, used, pct, level } as const;
 }
 
@@ -34,18 +41,32 @@ export function UsageBanner() {
       className={cn(
         "rounded-xl border p-3 text-sm",
         level === "full" && "border-destructive/40 bg-destructive/5",
-        level === "critical" && "border-amber-400 bg-amber-50 dark:bg-amber-950/20",
+        level === "critical" &&
+          "border-amber-400 bg-amber-50 dark:bg-amber-950/20",
         level === "warning" && "border-amber-300/60",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium tabular-nums">
-          {t("count", { used, limit })} · {t(`source.${active.source}` as "source.plan")}
+          {t("count", { used, limit })} ·{" "}
+          {t(`source.${active.source}` as "source.plan")}
         </span>
-        {level !== "ok" && <span className="text-xs text-muted-foreground">{t(`level.${level}` as "level.full")}</span>}
+        {level !== "ok" && (
+          <span className="text-xs text-muted-foreground">
+            {t(`level.${level}` as "level.full")}
+          </span>
+        )}
       </div>
-      <Progress value={Math.min(100, pct)} className="mt-2 h-1.5" aria-label={t("title")} />
-      {over && <p className="mt-2 text-xs text-muted-foreground">{t("grandfathered")}</p>}
+      <Progress
+        value={Math.min(100, pct)}
+        className="mt-2 h-1.5"
+        aria-label={t("title")}
+      />
+      {over && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t("grandfathered")}
+        </p>
+      )}
     </section>
   );
 }

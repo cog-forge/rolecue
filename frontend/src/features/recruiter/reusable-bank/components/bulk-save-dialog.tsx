@@ -708,7 +708,7 @@ function BulkSaveToBankDialogInner({
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     {checkingMeaning && (
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-2.5 py-1 text-violet-700 dark:text-violet-300"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary/10 px-2.5 py-1 text-brand-primary-ink "
                         role="status"
                       >
                         <LoaderCircle

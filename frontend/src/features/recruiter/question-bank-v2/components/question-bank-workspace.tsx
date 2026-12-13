@@ -614,7 +614,7 @@ export function QuestionBankWorkspace() {
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className="cursor-pointer gap-2 font-semibold text-violet-700 focus:bg-violet-600 focus:text-white dark:text-violet-300"
+                className="cursor-pointer gap-2 font-semibold text-brand-primary-ink focus:bg-brand-primary focus:text-white "
                 disabled={sameColumns(columns, DEFAULT_COLUMNS)}
                 onSelect={() => setColumns(DEFAULT_COLUMNS)}
               >
@@ -966,7 +966,7 @@ export function QuestionBankWorkspace() {
                 onValueChange={(v) => setPageSize(Number(v))}
               >
                 <SelectTrigger
-                  className="h-9 w-20 cursor-pointer border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 dark:text-violet-200"
+                  className="h-9 w-20 cursor-pointer border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink "
                   aria-label={t("pageSize")}
                 >
                   <SelectValue />

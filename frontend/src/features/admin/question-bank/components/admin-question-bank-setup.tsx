@@ -7,10 +7,15 @@ import {
   adminCreateLabel,
   adminListCustomFields,
   adminListLabels,
-  adminUpdateCustomField, adminDeleteCustomField,
+  adminUpdateCustomField,
+  adminDeleteCustomField,
   adminUpdateLabel,
+  adminDeleteLabel,
 } from "@/features/recruiter/question-bank-v2/api/qbank2";
-import { FieldsManager, LabelsManager } from "@/features/recruiter/question-bank-v2/components/bank-settings";
+import {
+  FieldsManager,
+  LabelsManager,
+} from "@/features/recruiter/question-bank-v2/components/bank-settings";
 
 // System labels and custom fields every recruiter sees (spec §3.2). Admins manage them here.
 export function AdminQuestionBankSetup() {
@@ -18,8 +23,24 @@ export function AdminQuestionBankSetup() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("setupTitle")} description={t("setupDescription")} />
-      <LabelsManager scope="system" api={{ listLabels: adminListLabels, createLabel: adminCreateLabel, updateLabel: adminUpdateLabel }} />
-      <FieldsManager scope="system" api={{ list: adminListCustomFields, create: adminCreateCustomField, update: adminUpdateCustomField, remove: adminDeleteCustomField }} />
+      <LabelsManager
+        scope="system"
+        api={{
+          listLabels: adminListLabels,
+          createLabel: adminCreateLabel,
+          updateLabel: adminUpdateLabel,
+          deleteLabel: adminDeleteLabel,
+        }}
+      />
+      <FieldsManager
+        scope="system"
+        api={{
+          list: adminListCustomFields,
+          create: adminCreateCustomField,
+          update: adminUpdateCustomField,
+          remove: adminDeleteCustomField,
+        }}
+      />
     </div>
   );
 }

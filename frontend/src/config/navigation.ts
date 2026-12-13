@@ -174,7 +174,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             icon: FilePlus2,
           },
           {
-            label: "Topics, Labels & Fields",
+            label: "Question Bank Settings",
             href: routes.recruiter.questionBankSettings,
             icon: FolderTree,
           },

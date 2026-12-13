@@ -186,6 +186,9 @@ export const updateLabel = (
   },
 ) => send<Label>("patch", `${BASE}/labels/${id}`, body);
 
+export const deleteLabel = (id: string) =>
+  send<{ questions_detached: number }>("delete", `${BASE}/labels/${id}`);
+
 export const listCustomFields = (includeArchived = false) =>
   get<{ fields: FieldDefinition[] }>(
     `${BASE}/custom-fields${includeArchived ? "?include_archived=true" : ""}`,
@@ -344,6 +347,11 @@ export const adminUpdateLabel = (
   id: string,
   body: { name?: string; color?: string; archived?: boolean },
 ) => send<Label>("patch", `/admin/question-bank/labels/${id}`, body);
+export const adminDeleteLabel = (id: string) =>
+  send<{ questions_detached: number }>(
+    "delete",
+    `/admin/question-bank/labels/${id}`,
+  );
 export const adminListCustomFields = () =>
   get<{ fields: FieldDefinition[] }>("/admin/question-bank/custom-fields").then(
     (d) => d.fields,

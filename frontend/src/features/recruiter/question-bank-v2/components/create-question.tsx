@@ -399,7 +399,7 @@ export function CreateQuestion() {
             <Button
               type="submit"
               size="lg"
-              className="w-full bg-violet-600 text-white shadow-sm hover:bg-violet-500"
+              className="w-full bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
               disabled={invalid || full || create.isPending}
             >
               {draft.answer.trim() && draft.rubricId

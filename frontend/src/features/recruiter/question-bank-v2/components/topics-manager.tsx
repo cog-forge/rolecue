@@ -74,7 +74,7 @@ function IconAction({
             "size-6 cursor-pointer",
             tone === "delete"
               ? "text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
-              : "text-violet-700 hover:bg-violet-500/15 dark:text-violet-300",
+              : "text-brand-primary-ink hover:bg-brand-primary/15 ",
           )}
         >
           {children}
@@ -166,7 +166,7 @@ export function TopicsManager() {
         )}
         <div
           className={cn(
-            "group flex items-center gap-1.5 rounded-md pr-1 pl-0.5 transition-colors hover:bg-violet-500/8",
+            "group flex items-center gap-1.5 rounded-md pr-1 pl-0.5 transition-colors hover:bg-brand-primary/8",
             ROW_H,
           )}
         >
@@ -236,7 +236,7 @@ export function TopicsManager() {
                 className={cn(
                   "shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums",
                   n.question_count > 0
-                    ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                    ? "bg-brand-primary/15 text-brand-primary-ink "
                     : "bg-muted text-muted-foreground",
                 )}
                 title={t("questionsUsing")}
@@ -301,7 +301,7 @@ export function TopicsManager() {
             <Button
               size="sm"
               type="submit"
-              className="h-7 cursor-pointer bg-violet-600 text-white hover:bg-violet-700"
+              className="h-7 cursor-pointer bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
               disabled={!text.trim() || add.isPending}
             >
               {t("add")}

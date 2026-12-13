@@ -1079,3 +1079,88 @@ func TestOptionsAreScopedPerAccount(t *testing.T) {
 }
 
 var _ = pgxpool.New
+
+// QB2-O16: a label is deleted for good by its owner only; recruiters cannot touch system labels or each other's.
+func TestDeleteLabelScopes(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	a := seedUser(t, ctx, pool, "recruiter")
+	b := seedUser(t, ctx, pool, "recruiter")
+	admin := seedUser(t, ctx, pool, "admin")
+	mine, err := svc.CreateLabel(ctx, a, "recruiter", "Backend", "teal", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	system, err := svc.CreateLabel(ctx, admin, "admin", "Company-wide", "blue", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(owner uuid.UUID, id uuid.UUID) bool {
+		ls, err := svc.ListLabels(ctx, owner, "recruiter", true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range ls {
+			if l.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	if _, err := svc.DeleteLabel(ctx, b, "recruiter", mine.ID); err == nil {
+		t.Error("another recruiter deleted a label that is not theirs")
+	}
+	if _, err := svc.DeleteLabel(ctx, a, "recruiter", system.ID); err == nil {
+		t.Error("a recruiter deleted a system label")
+	}
+	if _, err := svc.DeleteLabel(ctx, a, "candidate", mine.ID); err == nil {
+		t.Error("a non-recruiter deleted a label")
+	}
+	if !has(a, mine.ID) || !has(a, system.ID) {
+		t.Fatal("refused deletes must leave the labels in place")
+	}
+	if _, err := svc.DeleteLabel(ctx, a, "recruiter", mine.ID); err != nil {
+		t.Fatalf("owner delete: %v", err)
+	}
+	if has(a, mine.ID) {
+		t.Error("deleted label is still listed")
+	}
+	if _, err := svc.DeleteLabel(ctx, a, "recruiter", mine.ID); err == nil {
+		t.Error("deleting twice should say not found")
+	}
+	if _, err := svc.DeleteLabel(ctx, admin, "admin", system.ID); err != nil {
+		t.Fatalf("admin delete: %v", err)
+	}
+	// The name is free again for a new label.
+	if _, err := svc.CreateLabel(ctx, a, "recruiter", "Backend", "teal", nil); err != nil {
+		t.Errorf("re-create after delete: %v", err)
+	}
+}
+
+// QB2-O17: the topic facet is a tree: parents of a used topic are listed, in path order, with their depth.
+func TestTopicFacetIsATree(t *testing.T) {
+	ctx, pool, svc, core := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	var root, child uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO public.question_topics (owner_id, depth, slug, name, path) VALUES ($1, 1, 'zz-root', 'Zz Root', 'zz-root') RETURNING id`, owner).Scan(&root); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO public.question_topics (owner_id, parent_id, depth, slug, name, path) VALUES ($1, $2, 2, 'leaf', 'Leaf', 'zz-root/leaf') RETURNING id`, owner, root).Scan(&child); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.Create(ctx, owner, "recruiter", rbdomain.CreateInput{Content: "What is a goroutine, exactly?", TopicID: &child}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.Options(ctx, owner, "recruiter", "topic", "", qbank2.Node{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []qbank2.FacetOption
+	for _, o := range res.Options {
+		if o.ID == root.String() || o.ID == child.String() {
+			got = append(got, o)
+		}
+	}
+	if len(got) != 2 || got[0].ID != root.String() || got[0].Depth != 1 || got[0].Label != "Zz Root" || got[1].Depth != 2 || got[1].Count != 1 {
+		t.Errorf("topic facet is not an ordered tree: %+v", got)
+	}
+}

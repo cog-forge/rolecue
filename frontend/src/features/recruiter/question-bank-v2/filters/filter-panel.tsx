@@ -33,7 +33,7 @@ import { useValueNames } from "./use-value-names";
 type Mode = "basic" | "advanced" | "rql";
 
 const TAB_ON =
-  "cursor-pointer data-[state=active]:bg-violet-600 data-[state=active]:text-white data-[state=active]:shadow-sm";
+  "cursor-pointer data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-sm";
 
 type Props = {
   fields: FieldDescriptor[];
@@ -164,7 +164,7 @@ export function FilterPanel(props: Props) {
         </div>
         <Button
           size="sm"
-          className="min-w-24 bg-violet-600 text-white shadow-sm hover:bg-violet-500"
+          className="min-w-24 bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
           disabled={mode === "rql" && (props.rqlRunning ?? false)}
           onClick={async () => {
             if (mode === "rql") {
@@ -191,7 +191,7 @@ export function FilterPanel(props: Props) {
           className={cn(
             "cursor-pointer gap-1.5",
             count > 0 &&
-              "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
+              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground",
           )}
           onClick={() => {
             setDraft(props.filter);
@@ -201,7 +201,7 @@ export function FilterPanel(props: Props) {
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-violet-700 tabular-nums">
+            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-brand-primary-ink tabular-nums">
               {count}
             </span>
           )}
@@ -237,13 +237,13 @@ export function FilterPanel(props: Props) {
           className={cn(
             "cursor-pointer gap-1.5",
             count > 0 &&
-              "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
+              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground",
           )}
         >
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-violet-700 tabular-nums">
+            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-brand-primary-ink tabular-nums">
               {count}
             </span>
           )}
@@ -305,7 +305,7 @@ function BasicPane({
             className={cn(
               "group flex items-center rounded-lg",
               f.key === current?.key &&
-                "bg-violet-500/15 font-semibold text-violet-900 ring-1 ring-violet-500/40 dark:text-violet-100",
+                "bg-brand-primary/15 font-semibold text-brand-primary-ink ring-1 ring-brand-primary/40 ",
             )}
           >
             <button
@@ -316,7 +316,7 @@ function BasicPane({
               <span className="truncate">{f.name}</span>
               {active.has(f.key) && (
                 <span
-                  className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] leading-none font-semibold text-white tabular-nums"
+                  className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-brand-primary text-[11px] leading-none font-semibold text-white tabular-nums"
                   aria-label={t("active")}
                 >
                   {clausesOf(filter).find((c) => c.field === f.key)?.values
@@ -353,7 +353,7 @@ function BasicPane({
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 cursor-pointer justify-start gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+              className="mt-2 cursor-pointer justify-start gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
               onClick={() => setAdding((v) => !v)}
             >
               <Plus className="size-4" aria-hidden />
@@ -384,7 +384,7 @@ function BasicPane({
           </>
         )}
       </nav>
-      <div className="h-full min-h-0 min-w-0 overflow-hidden p-1">
+      <div className="flex min-h-0 min-w-0 flex-col overflow-hidden p-1">
         {current ? (
           <FieldEditor
             key={current.key}
@@ -521,7 +521,7 @@ function AdvancedPane({
       <Button
         variant="outline"
         size="sm"
-        className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+        className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
         onClick={() => {
           const f = fields[0];
           if (!f) return;

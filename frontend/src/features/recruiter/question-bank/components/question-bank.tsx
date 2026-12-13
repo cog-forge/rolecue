@@ -984,7 +984,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                               type="button"
                               variant="default"
                               size="sm"
-                              className="ml-auto gap-0 border-0 bg-gradient-to-r from-violet-600 to-indigo-600 font-semibold text-white shadow-md shadow-violet-500/30 ring-2 ring-violet-400/40 hover:from-violet-500 hover:to-indigo-500"
+                              className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
                               onClick={() => setSaveToBankIds(unsavedReadyIds)}
                             >
                               <BookmarkPlus
@@ -1008,7 +1008,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           type="button"
                           variant="default"
                           size="sm"
-                          className="ml-auto gap-0 border-0 bg-gradient-to-r from-violet-600 to-indigo-600 font-semibold text-white shadow-md shadow-violet-500/30 ring-2 ring-violet-400/40 hover:from-violet-500 hover:to-indigo-500"
+                          className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
                           onClick={() => setSaveToBankIds(unsavedReadyIds)}
                         >
                           <BookmarkPlus className="mr-1.5 size-4" aria-hidden />
@@ -1180,7 +1180,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-7 rounded-full border-violet-400/60 bg-violet-500/15 px-3 text-xs font-semibold text-violet-700 shadow-sm hover:bg-violet-600 hover:text-white dark:text-violet-200"
+                          className="h-7 rounded-full border-brand-primary/60 bg-brand-primary/15 px-3 text-xs font-semibold text-brand-primary-ink shadow-sm hover:bg-brand-primary hover:text-brand-primary-foreground "
                           onClick={() => setSaveToBankIds([question.id])}
                         >
                           <BookmarkPlus className="mr-1 size-3.5" aria-hidden />

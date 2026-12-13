@@ -182,7 +182,7 @@ function DetailBody({
             : "rounded-2xl border bg-card p-4 shadow-sm",
         )}
       >
-        <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-sm font-semibold text-violet-700 dark:text-violet-300">
+        <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
           {item.key}
         </span>
         <OptionChip
@@ -494,7 +494,7 @@ function DetailBody({
                   />
                   <Link
                     href="/recruiter/question-bank/settings?tab=status"
-                    className="cursor-pointer font-medium text-violet-700 underline-offset-2 hover:underline dark:text-violet-300"
+                    className="cursor-pointer font-medium text-brand-primary-ink underline-offset-2 hover:underline "
                   >
                     {t("addStatuses")}
                   </Link>
@@ -506,13 +506,11 @@ function DetailBody({
                 label={t("level")}
                 value={item.level_id}
                 disabled={archived}
-                options={bank
-                  .pickable("seniority", item.level_id)
-                  .map((o) => ({
-                    id: o.key,
-                    label: bank.nameOf(o),
-                    color: o.color,
-                  }))}
+                options={bank.pickable("seniority", item.level_id).map((o) => ({
+                  id: o.key,
+                  label: bank.nameOf(o),
+                  color: o.color,
+                }))}
                 none={t("none")}
                 onChange={(v) => save({ level_id: v })}
               />
@@ -624,8 +622,8 @@ function DetailBody({
 
 const TONE: Record<string, { chip: string; ring: string }> = {
   violet: {
-    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-    ring: "border-violet-500/30",
+    chip: "bg-brand-primary/15 text-brand-primary-ink ",
+    ring: "border-brand-primary/30",
   },
   emerald: {
     chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -815,7 +813,7 @@ function TextBlock({
         <div className="flex gap-2">
           <Button
             size="sm"
-            className="bg-violet-600 text-white hover:bg-violet-500"
+            className="bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
             disabled={tooLong || !!empty}
             onClick={() => onSave(draft)}
           >
@@ -897,7 +895,7 @@ function ListBlock({
           />
           <Button
             type="submit"
-            className="bg-violet-600 text-white hover:bg-violet-500"
+            className="bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
             disabled={!draft.trim()}
           >
             {t("add")}

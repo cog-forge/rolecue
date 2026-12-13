@@ -359,8 +359,8 @@
     }
   },
   "settings": {
-    "title": "Topics, labels & custom fields",
-    "description": "Organise your questions and add the fields your team needs.",
+    "title": "Question Bank settings",
+    "description": "Organise topics and labels, rename statuses and other values, and set your defaults and filters.",
     "back": "Question Bank",
     "labels": {
       "title": "Labels",
@@ -374,12 +374,15 @@
       "archived": "Archived",
       "usage": "{count, plural, one {# question} other {# questions}}",
       "edit": "Edit",
-      "archive": "Archive",
-      "unarchive": "Unarchive",
       "editTitle": "Edit label",
       "renameHint": "The label keeps its identity, so questions stay tagged.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "delete": "Delete",
+      "deleted": "{count, plural, one {Label deleted. Removed from # question.} other {Label deleted. Removed from # questions.}}",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "{count, plural, =0 {This label is not used by any question.} one {This removes the label from 1 question.} other {This removes the label from # questions.}} The questions themselves stay. This cannot be undone.",
+      "deleteConfirm": "Delete label"
     },
     "fieldTypes": {
       "text": "Text",

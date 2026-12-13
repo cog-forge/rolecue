@@ -115,7 +115,7 @@ function Panel({
     <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
       <div className="flex items-start gap-3">
         {icon && (
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink ">
             {icon}
           </span>
         )}
@@ -150,16 +150,14 @@ function SaveBar({
       className={cn(
         "sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-md transition-colors",
         dirty
-          ? "border-violet-400/60 bg-violet-500/10 backdrop-blur"
+          ? "border-brand-primary/60 bg-brand-primary/10 backdrop-blur"
           : "bg-card",
       )}
     >
       <span
         className={cn(
           "text-sm font-medium",
-          dirty
-            ? "text-violet-800 dark:text-violet-200"
-            : "text-muted-foreground",
+          dirty ? "text-brand-primary-ink " : "text-muted-foreground",
         )}
       >
         {dirty ? t("unsaved") : t("upToDate")}
@@ -177,7 +175,7 @@ function SaveBar({
         </Button>
         <Button
           type="button"
-          className="cursor-pointer gap-1.5 bg-violet-600 font-semibold text-white hover:bg-violet-700"
+          className="cursor-pointer gap-1.5 bg-brand-primary font-semibold text-white hover:bg-brand-primary/90"
           disabled={!dirty || saving}
           onClick={onSave}
         >
@@ -368,7 +366,7 @@ function NewQuestionForm({ prefs }: { prefs: BankPrefs }) {
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors",
                   on
-                    ? "border-violet-400/60 bg-violet-500/10"
+                    ? "border-brand-primary/60 bg-brand-primary/10"
                     : "hover:bg-muted/40",
                 )}
               >
@@ -532,7 +530,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
                   className={cn(
                     "flex-1 cursor-pointer gap-1.5",
                     view.sort_dir === d &&
-                      "border-violet-400/60 bg-violet-500/15 font-semibold text-violet-800 dark:text-violet-100",
+                      "border-brand-primary/60 bg-brand-primary/15 font-semibold text-brand-primary-ink ",
                   )}
                   onClick={() => setView((s) => ({ ...s, sort_dir: d }))}
                 >
@@ -567,7 +565,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
               className={cn(
                 "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors",
                 columns.has(c)
-                  ? "border-violet-400/60 bg-violet-500/10"
+                  ? "border-brand-primary/60 bg-brand-primary/10"
                   : "hover:bg-muted/40",
               )}
             >
@@ -589,7 +587,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="cursor-pointer gap-1.5 text-violet-700 hover:bg-violet-500/10 dark:text-violet-300"
+          className="cursor-pointer gap-1.5 text-brand-primary-ink hover:bg-brand-primary/10 "
           onClick={() => setView((s) => ({ ...s, columns: DEFAULT_COLUMNS }))}
         >
           <Undo2 className="size-3.5" aria-hidden />
@@ -771,7 +769,7 @@ function FilterFieldRow({
       className={cn(
         "flex min-h-14 items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs transition-colors hover:bg-muted/40",
         !row.available && "bg-muted/30",
-        isDragging && "relative z-10 shadow-lg ring-2 ring-violet-500/40",
+        isDragging && "relative z-10 shadow-lg ring-2 ring-brand-primary/40",
       )}
     >
       <button
@@ -781,7 +779,7 @@ function FilterFieldRow({
         {...listeners}
         aria-label={t("drag", { name: row.name })}
         title={t("dragHint")}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-violet-500/10 hover:text-violet-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing dark:hover:text-violet-300"
+        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-brand-primary/10 hover:text-brand-primary-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing dark:hover:text-brand-primary-ink"
       >
         <GripVertical className="size-4" aria-hidden />
       </button>
@@ -796,7 +794,7 @@ function FilterFieldRow({
           {row.name}
         </span>
         {row.source === "custom" && (
-          <Badge className="shrink-0 border-0 bg-violet-500/15 text-xs text-violet-700 dark:text-violet-300">
+          <Badge className="shrink-0 border-0 bg-brand-primary/15 text-xs text-brand-primary-ink ">
             {t("custom")}
           </Badge>
         )}

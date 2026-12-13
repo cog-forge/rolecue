@@ -63,7 +63,7 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
 
 ### 4c. Row actions must be recognisable (owner rule, 2026-12-13)
 - Actions on a list row (Edit, Delete, and so on) are buttons with an icon, a text label and a colour that says what
-  they do: violet for edit, red for delete. Never a bare grey word or an unlabeled icon.
+  they do: the brand primary for edit, red for delete. Never a bare grey word or an unlabeled icon.
 - Destructive actions ask for confirmation in a dialog that says what will be lost.
 - Do not offer Archive where the product does not need it; offer Edit and Delete only.
 - When a setting changes data that other screens use (custom fields appear on every question and in filters), the
@@ -90,8 +90,8 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   left grey. This covers: the primary and any key action buttons (Apply, Save, Add), active or selected state
   (selected row, active tab, applied filter with its count), counts and status, and the close / dismiss control of
   dialogs (tinted, not a bare grey X).
-- Use one accent (violet) for "active / primary", semantic colours for state (green ready, amber draft or warning,
-  red destructive or hard), and tint selected rows (`bg-violet-500/10`). Never ship an all-grey panel.
+- Use one accent (`brand-primary`) for "active / primary", semantic colours for state (green ready, amber draft or warning,
+  red destructive or hard), and tint selected rows (`bg-brand-primary/10`). Never ship an all-grey panel.
 - A grey control is for low-importance actions only. If a user must hunt for it, it is not highlighted enough.
 - Adding an item appends it at the end of a list; never re-sort a list under the pointer.
 
@@ -103,7 +103,7 @@ Use the shared `EmptyState`, `ErrorState` and `Skeleton` components.
 - Colour inputs accept hex (`#fff`, `#ffffff`) through a library colour picker, are validated, and stored as
   normalised 6-digit hex. Never limit users to a fixed palette unless the product requires it.
 - Text contrast is at least 4.5:1 (WCAG AA) in both light and dark themes. Pick text colour from the background.
-- Use design tokens (`bg-primary`, `text-muted-foreground`). Hard-coded colours only for user-chosen colours.
+- Use design tokens (`bg-primary`, `text-muted-foreground`). Brand colours are `brand-primary` and `brand-secondary`, each paired with its text colour (`text-brand-primary-foreground`, `text-brand-secondary-foreground`); `text-brand-primary-ink` is the primary as readable text. They are defined once in `globals.css` (`--brand-*`). Never hard-code a hex or a Tailwind palette colour for brand or accent use; hard-coded colours only for user-chosen colours.
 
 ## 9. Text and i18n
 - No hard-coded user-visible strings. Add keys to both `en` and `vi` catalogs.

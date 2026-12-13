@@ -167,6 +167,7 @@ type FacetOption struct {
 	Label string `json:"label"`
 	Color string `json:"color,omitempty"`
 	Count int64  `json:"count"`
+	Depth int    `json:"depth,omitempty"`
 }
 
 // Options returns facet counts for one field.
@@ -192,7 +193,7 @@ func (s *Service) Options(ctx context.Context, ownerID uuid.UUID, role, key, sea
 		if colors != nil {
 			c = colors[o.ID]
 		}
-		out.Options = append(out.Options, FacetOption{ID: o.ID, Label: o.Label, Color: c, Count: counts[i]})
+		out.Options = append(out.Options, FacetOption{ID: o.ID, Label: o.Label, Color: c, Count: counts[i], Depth: o.Depth})
 	}
 	return out, nil
 }

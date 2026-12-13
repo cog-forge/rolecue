@@ -285,14 +285,16 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
   };
 
   // Counts change after every click; the order must not, or the list jumps under the pointer.
-  const list = [...(options.data ?? [])].sort((a, b) =>
-    a.label.localeCompare(b.label),
-  );
+  // A tree (topics) keeps the order the server gives, which is the order of its branches.
+  const isTree = field.key === "topic";
+  const list = isTree
+    ? [...(options.data ?? [])]
+    : [...(options.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
   const total = list.length;
   const chosen = list.filter((o) => selected.has(o.id)).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       <Input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -314,7 +316,8 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
               variant={op === value ? "default" : "ghost"}
               className={cn(
                 "h-7 flex-1 text-xs",
-                op === value && "bg-violet-600 text-white hover:bg-violet-500",
+                op === value &&
+                  "bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90",
               )}
               aria-pressed={op === value}
               onClick={() => apply([...selected], value)}
@@ -325,7 +328,7 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
         </div>
       )}
       <ul
-        className="min-h-0 flex-1 space-y-0.5 overflow-y-auto"
+        className="max-h-[min(24rem,55dvh)] min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain pr-1"
         aria-busy={options.isFetching}
       >
         {list.map((o) => (
@@ -333,9 +336,18 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
             <label
               className={cn(
                 "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted",
-                selected.has(o.id) && "bg-violet-500/10 font-medium",
+                selected.has(o.id) && "bg-brand-primary/10 font-medium",
               )}
             >
+              {isTree && (o.depth ?? 1) > 1 && (
+                <span
+                  className="flex shrink-0 items-center text-muted-foreground/70 select-none"
+                  style={{ paddingLeft: `${((o.depth ?? 1) - 2) * 14}px` }}
+                  aria-hidden
+                >
+                  <span className="mb-1.5 inline-block h-3 w-3 rounded-bl-md border-b border-l border-current" />
+                </span>
+              )}
               <Checkbox
                 checked={selected.has(o.id)}
                 onCheckedChange={() => toggle(o)}
