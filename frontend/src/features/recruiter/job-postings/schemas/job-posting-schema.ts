@@ -20,7 +20,8 @@ export const postingStatusSchema = z.enum(postingStatuses);
 export type PostingStatus = z.infer<typeof postingStatusSchema>;
 
 export const levels = ["intern", "junior", "mid", "senior", "lead"] as const;
-export const levelSchema = z.enum(levels);
+// The five built-in levels, plus any level the recruiter added to their account (the server checks the name).
+export const levelSchema = z.string().trim().min(1).max(40);
 export type Level = z.infer<typeof levelSchema>;
 
 export const requirementTargets = [

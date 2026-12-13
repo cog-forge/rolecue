@@ -27,12 +27,29 @@ describe("data table pagination", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(onPageChange).toHaveBeenCalledWith(3);
-    expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+    expect(screen.getByLabelText("Jump to page")).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByLabelText("Jump to page")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Jump to page")).toHaveValue(2);
+    expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
+  });
+
+  it("jumps when a page number is typed and Enter is pressed", () => {
+    const onPageChange = mount("en");
+    const input = screen.getByLabelText("Jump to page");
+    fireEvent.change(input, { target: { value: "4" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(onPageChange).toHaveBeenCalledWith(4);
+  });
+
+  it("ignores an out-of-range page", () => {
+    const onPageChange = mount("en");
+    const input = screen.getByLabelText("Jump to page");
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue(2);
   });
 
   it("translates the Vietnamese controls", () => {
@@ -44,8 +61,7 @@ describe("data table pagination", () => {
     expect(onPageChange).toHaveBeenCalledWith(5);
     expect(screen.getByRole("button", { name: "Trang trước" })).toBeEnabled();
     expect(screen.getByRole("form", { name: "Đi đến trang" })).toBeVisible();
-    expect(screen.getByLabelText("Đến trang")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đi" })).toBeDisabled();
+    expect(screen.getByLabelText("Đến trang")).toHaveValue(2);
   });
 
   it("translates the empty result", () => {

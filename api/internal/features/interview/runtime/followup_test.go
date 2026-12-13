@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -45,6 +46,24 @@ type memoryRepository struct {
 	marked          []int32
 	// signals is the steering signal stored per core question number (KAN-392).
 	signals map[int32]domain.Signal
+	// variants is the question ChooseNext swaps in per core position, and chosen the positions it decided (KAN-394).
+	variants map[int32]string
+	chosen   []int32
+}
+
+// ChooseNext decides the position after the answered core questions, like the real repository: once, and never
+// for a position that was already delivered.
+func (r *memoryRepository) ChooseNext(context.Context, uuid.UUID, uuid.UUID) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	position := int32(len(r.turns)) + 1
+	text, ok := r.variants[position]
+	if r.completed || !ok || int(position) > len(r.questions) || slices.Contains(r.chosen, position) {
+		return false, nil
+	}
+	r.questions[position-1] = text
+	r.chosen = append(r.chosen, position)
+	return true, nil
 }
 
 func (r *memoryRepository) SkipTurn(_ context.Context, _, _ uuid.UUID, question domain.AskedQuestion, _ int32) (domain.Session, error) {

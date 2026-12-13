@@ -149,7 +149,8 @@
         "recruitment": "Recruitment",
         "governance": "Governance & moderation",
         "operations": "Interview operations",
-        "finance": "Finance"
+        "finance": "Finance",
+        "questionBank": "Question Bank"
       },
       "items": {
         "dashboard": "Dashboard",
@@ -178,7 +179,13 @@
         "marketplace": "Avatar Marketplace",
         "marketplaceReview": "Marketplace Review",
         "businessSettings": "Business settings",
-        "questionTaxonomy": "Question taxonomy"
+        "questionTaxonomy": "Question taxonomy",
+        "questionBankSetup": "Question Bank setup",
+        "plansLimits": "Plans & limits",
+        "limitRequests": "Limit requests",
+        "myQuestions": "My questions",
+        "newQuestion": "New question",
+        "questionBankManage": "Question Bank settings"
       }
     },
     "badges": {

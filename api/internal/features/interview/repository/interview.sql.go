@@ -418,6 +418,33 @@ func (q *Queries) GetInterviewQuestion(ctx context.Context, arg GetInterviewQues
 	return i, err
 }
 
+const getInterviewQuestionHints = `-- name: GetInterviewQuestionHints :one
+SELECT COALESCE(rq.follow_up_probes, '{}')::text[] AS probes, COALESCE(rq.red_flags, '{}')::text[] AS red_flags
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+JOIN public.reusable_questions rq ON rq.id = cq.source_bank_question_id
+WHERE iq.interview_id = $1 AND iq.position = $2
+`
+
+type GetInterviewQuestionHintsParams struct {
+	InterviewID uuid.UUID
+	Position    int32
+}
+
+type GetInterviewQuestionHintsRow struct {
+	Probes   []string
+	RedFlags []string
+}
+
+// Interviewer-only hints of a Question Bank question (spec Question Bank 2.0, probes and red flags). A core question
+// that did not come from the Bank, or whose Bank question is gone, has none.
+func (q *Queries) GetInterviewQuestionHints(ctx context.Context, arg GetInterviewQuestionHintsParams) (GetInterviewQuestionHintsRow, error) {
+	row := q.db.QueryRow(ctx, getInterviewQuestionHints, arg.InterviewID, arg.Position)
+	var i GetInterviewQuestionHintsRow
+	err := row.Scan(&i.Probes, &i.RedFlags)
+	return i, err
+}
+
 const getOwnedInterview = `-- name: GetOwnedInterview :one
 SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar_id, i.voice_id,
        i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id,
@@ -543,8 +570,8 @@ func (q *Queries) InsertInterview(ctx context.Context, arg InsertInterviewParams
 }
 
 const insertInterviewQuestion = `-- name: InsertInterviewQuestion :exec
-INSERT INTO public.interview_questions (interview_id, position, core_question_id)
-VALUES ($1, $2, $3)
+INSERT INTO public.interview_questions (interview_id, position, core_question_id, planned_core_question_id)
+VALUES ($1, $2, $3, $3)
 `
 
 type InsertInterviewQuestionParams struct {

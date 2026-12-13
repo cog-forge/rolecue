@@ -90,8 +90,8 @@ WHERE i.id = @interview_id;
 SELECT id FROM public.interviews WHERE start_key = @start_key;
 
 -- name: InsertInterviewQuestion :exec
-INSERT INTO public.interview_questions (interview_id, position, core_question_id)
-VALUES (@interview_id, @position, @core_question_id);
+INSERT INTO public.interview_questions (interview_id, position, core_question_id, planned_core_question_id)
+VALUES (@interview_id, @position, @core_question_id, @core_question_id);
 
 -- The question at one position of a session: the text the interviewer spoke once it was delivered live,
 -- otherwise the bank text as it is now. asked_at is NULL until the live delivery.
@@ -455,3 +455,12 @@ JOIN public.core_questions cq ON cq.id = iq.core_question_id
 JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
 WHERE iq.interview_id = @interview_id AND iq.position = @position
 ORDER BY rc.position;
+
+-- Interviewer-only hints of a Question Bank question (spec Question Bank 2.0, probes and red flags). A core question
+-- that did not come from the Bank, or whose Bank question is gone, has none.
+-- name: GetInterviewQuestionHints :one
+SELECT COALESCE(rq.follow_up_probes, '{}')::text[] AS probes, COALESCE(rq.red_flags, '{}')::text[] AS red_flags
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+JOIN public.reusable_questions rq ON rq.id = cq.source_bank_question_id
+WHERE iq.interview_id = @interview_id AND iq.position = @position;

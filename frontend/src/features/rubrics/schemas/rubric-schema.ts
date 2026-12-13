@@ -3,6 +3,7 @@ import { z } from "zod";
 export const criterionSchema = z.object({
   id: z.uuid().optional(),
   metric_id: z.uuid(),
+  metric_name: z.string().optional(),
   name: z.string(),
   max_points: z.number().int(),
   scoring_guide: z.string(),

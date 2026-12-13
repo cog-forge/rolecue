@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saving 50 questions into a 1,000,000-question bank</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin:0; font:17px/1.5 system-ui,Segoe UI,sans-serif; color:#1b2430; background:#f6f8fb; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .sub { color:#5b6675; margin:0 0 28px; }
+  .card { background:#fff; border:1px solid #e3e7ee; border-radius:14px; padding:22px; margin-bottom:18px; }
+  .bar { display:flex; align-items:center; gap:12px; margin:10px 0; }
+  .bar .name { width:90px; font-weight:600; }
+  .bar .track { flex:1; background:#eef1f6; border-radius:8px; height:34px; }
+  .bar .fill { height:100%; border-radius:8px; }
+  .bar .num { width:110px; text-align:right; font-weight:700; }
+  .big { font-size:44px; font-weight:800; color:#1f9d6b; margin:0; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:10px 0; border-bottom:1px solid #e3e7ee; }
+  td:last-child { text-align:right; font-weight:700; }
+  tr:last-child td { border-bottom:0; }
+  .small { color:#5b6675; font-size:14px; margin:8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Saving 50 new questions into a bank of 1,000,000</h1>
+  <p class="sub">Checking for duplicates, then saving. Measured 2026-12-13.</p>
+
+  <div class="card">
+    <p class="big">~3,000× faster</p>
+    <p>Checking 50 new questions against 1,000,000 saved ones:</p>
+    <div class="bar"><div class="name">Before</div><div class="track"><div class="fill" style="width:100%;background:#d64545"></div></div><div class="num">1 min 43 s</div></div>
+    <div class="bar"><div class="name">Now</div><div class="track"><div class="fill" style="width:.4%;min-width:4px;background:#1f9d6b"></div></div><div class="num">0.01–0.04 s</div></div>
+    <p class="small">The green bar is almost invisible because it is so short.</p>
+  </div>
+
+  <div class="card">
+    <table>
+      <tr><td>Check 50 questions for duplicates</td><td>0.01 – 0.04 s</td></tr>
+      <tr><td>Save the 50 questions</td><td>0.02 – 0.03 s</td></tr>
+      <tr><td>Total wait for the user</td><td>under 0.1 s</td></tr>
+      <tr><td>Duplicates missed (20 planted, checked against all 1M)</td><td>0</td></tr>
+    </table>
+    <p class="small">Goal was under 1 second. The range comes from how busy the computer was.</p>
+  </div>
+
+  <div class="card">
+    <strong>Two things to know</strong>
+    <ul>
+      <li>The first check right after a huge one-time import can take about 30 s. After that it is fast again. A fix is in, but I have not re-tested it.</li>
+      <li>The speed-up needs about 0.8 KB of extra disk per question (810 MB for 1,000,000).</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

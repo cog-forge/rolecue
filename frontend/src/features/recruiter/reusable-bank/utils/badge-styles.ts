@@ -1,19 +1,20 @@
-import type {
-  ReusableBankDifficulty,
-  ReusableBankQuestionType,
-} from "../schemas/reusable-bank-schema";
+import type { ReusableBankQuestionType } from "../schemas/reusable-bank-schema";
 
-export const DIFFICULTY_BADGE_CLASS: Record<ReusableBankDifficulty, string> = {
+export const DIFFICULTY_BADGE_CLASS: Record<string, string> = {
   easy: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
   medium:
     "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300",
   hard: "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300",
 };
 
-export const QUESTION_TYPE_META: Record<
-  ReusableBankQuestionType,
-  { label: string; shortLabel: string; badgeClass: string; barClass: string }
-> = {
+export type QuestionTypeMeta = {
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+  barClass: string;
+};
+
+export const QUESTION_TYPE_META: Record<string, QuestionTypeMeta> = {
   conceptual: {
     label: "Theory & Concepts",
     shortLabel: "Theory",
@@ -57,6 +58,26 @@ export const QUESTION_TYPE_META: Record<
     barClass: "bg-pink-500 dark:bg-pink-400",
   },
 };
+
+const NEUTRAL_BADGE =
+  "border-border/80 bg-muted/60 text-muted-foreground font-medium";
+
+/** A key an account defined (or a value deleted elsewhere) has no built-in styling: show it neutrally, never crash. */
+export function difficultyBadgeClass(key: string | null | undefined): string {
+  return (key && DIFFICULTY_BADGE_CLASS[key]) || NEUTRAL_BADGE;
+}
+
+export function questionTypeMeta(key: string): QuestionTypeMeta {
+  const known = QUESTION_TYPE_META[key];
+  if (known) return known;
+  const label = key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return {
+    label,
+    shortLabel: label,
+    badgeClass: NEUTRAL_BADGE,
+    barClass: "bg-muted-foreground",
+  };
+}
 
 export function inferQuestionTypeFromText(
   content: string,

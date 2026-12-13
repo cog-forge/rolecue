@@ -16,7 +16,8 @@ ORDER BY r.id
 FOR SHARE;
 
 -- name: LevelExists :one
-SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = @id::uuid)::boolean;
+-- A level is a system level (no owner) or one of the caller's own custom levels.
+SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = @id::uuid AND (owner_id IS NULL OR owner_id = @owner_id::uuid))::boolean;
 
 -- name: CountActiveByOwner :one
 SELECT count(*)::bigint
@@ -24,11 +25,7 @@ FROM public.reusable_questions
 WHERE owner_id = @owner_id::uuid AND is_active = true;
 
 -- name: GetOwnerQuestionBankLimit :one
-SELECT COALESCE(
-    (SELECT question_bank_limit FROM public.user_configs WHERE user_id = @owner_id::uuid),
-    (SELECT reusable_question_bank_limit FROM public.business_settings ORDER BY version DESC LIMIT 1),
-    @default_limit::int
-)::int;
+SELECT public.resolve_entitlement_int(@owner_id::uuid, 'qbank.max_active_questions', @default_limit::int)::int;
 
 -- name: GetOwnerSummary :one
 SELECT
@@ -84,7 +81,7 @@ WHERE id = @id::uuid AND (owner_id IS NULL OR owner_id = @owner_id::uuid);
 
 -- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
-VALUES (@parent_id::uuid, @owner_id::uuid, 4, @slug::text, @name::text, @path::text)
+VALUES (@parent_id::uuid, @owner_id::uuid, @depth::smallint, @slug::text, @name::text, @path::text)
 ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
 DO UPDATE SET name = EXCLUDED.name
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom;
@@ -169,6 +166,36 @@ ORDER BY (
     WHERE t = ANY(@tokens::text[])
 ) DESC, rq.updated_at DESC, rq.id DESC
 LIMIT @candidate_limit::int;
+
+-- Batched exact check: one round trip for the whole save batch (served by the partial unique hash index).
+-- name: FindActiveByHashes :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.normalized_hash
+FROM public.reusable_questions rq
+WHERE rq.owner_id = @owner_id::uuid
+  AND rq.is_active = true
+  AND rq.normalized_hash = ANY(@hashes::text[]);
+
+-- Batched lexical candidates: @items is a JSON array of token arrays; each item gets its own top-N
+-- by shared tokens, in a single round trip instead of one query per item.
+-- name: FindNearDuplicateCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = @owner_id::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @candidate_limit::int
+) c;
 
 -- name: GetReusableQuestionByID :one
 SELECT
@@ -461,3 +488,123 @@ WHERE framework_id = @framework_id::uuid;
 -- name: InsertFrameworkChunk :exec
 INSERT INTO public.classification_framework_chunks (framework_id, chunk_index, section_title, content, difficulty_hint, keywords)
 VALUES (@framework_id::uuid, @chunk_index::int, @section_title::text, @content::text, sqlc.narg('difficulty_hint')::text, @keywords::text[]);
+
+-- Signature work queue: the next batch of questions waiting for LSH buckets. SKIP LOCKED lets two API
+-- instances sign different batches. owner_id NULL = any owner (background backfill).
+-- name: ClaimSignQueue :many
+SELECT rq.id, rq.owner_id, rq.search_tokens
+FROM public.reusable_questions rq
+WHERE rq.id IN (
+    SELECT q.question_id FROM public.reusable_question_sign_queue q
+    WHERE (sqlc.narg('owner_id')::uuid IS NULL OR q.owner_id = sqlc.narg('owner_id')::uuid)
+    LIMIT @batch_limit::int
+    FOR UPDATE SKIP LOCKED
+);
+
+-- name: CountSignQueue :one
+SELECT count(*)::bigint FROM public.reusable_question_sign_queue WHERE owner_id = @owner_id::uuid;
+
+-- @item_rows is [{"id": uuid, "o": uuid, "b": [bigint x16]}]. Stores the signatures and removes them from the queue
+-- in one statement. A signature is not a user edit, so updated_at and the question row are untouched.
+-- name: StoreSignatures :exec
+WITH rows AS (
+    SELECT (e ->> 'id')::uuid AS id, (e ->> 'o')::uuid AS owner_id,
+           ARRAY(SELECT jsonb_array_elements_text(e -> 'b')::bigint) AS b
+    FROM jsonb_array_elements(@item_rows::jsonb) AS e
+), saved AS (
+    INSERT INTO public.reusable_question_signatures (question_id, owner_id, buckets)
+    SELECT id, owner_id, b FROM rows
+    ON CONFLICT (question_id) DO UPDATE SET buckets = EXCLUDED.buckets
+    RETURNING question_id
+)
+DELETE FROM public.reusable_question_sign_queue WHERE question_id IN (SELECT question_id FROM saved);
+
+-- LSH candidate lookup: every active question that shares a band bucket with an item (the owner is mixed into the
+-- bucket values). @items is [[bucket x16], ...]; the result carries the item index.
+-- name: FindLSHCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e)::bigint) AS b
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_signatures s
+    JOIN public.reusable_questions rq ON rq.id = s.question_id
+    WHERE s.buckets && i.b AND rq.is_active AND rq.owner_id = @owner_id::uuid
+    LIMIT @candidate_limit::int
+) c;
+
+-- Short questions (fewer than 3 tokens) only match by identical token set (Jaccard >= 0.8 forces it).
+-- name: FindShortQuestionCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = @owner_id::uuid AND rq.is_active
+      AND rq.search_tokens @> i.tokens AND rq.search_tokens <@ i.tokens
+    LIMIT @candidate_limit::int
+) c;
+
+-- Transitional fallback for questions still waiting in the queue (same ranking as FindNearDuplicateCandidatesBatch).
+-- name: FindUnsignedCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_sign_queue q
+    JOIN public.reusable_questions rq ON rq.id = q.question_id
+    WHERE q.owner_id = @owner_id::uuid AND rq.is_active AND rq.search_tokens && i.tokens
+    ORDER BY (SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY (i.tokens)) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @candidate_limit::int
+) c;
+
+-- Personal suggestions: for each item, the owner's most similar questions that already have a topic. The
+-- recruiter's own classification choices are the examples a suggestion is built from.
+-- name: FindSimilarClassifiedBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.topic_id, c.topic_name, c.topic_path, c.question_type, c.difficulty, c.tags, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.topic_id, qt.name AS topic_name, qt.path AS topic_path,
+           rq.question_type, rq.difficulty, rq.tags, rq.search_tokens
+    FROM public.reusable_questions rq
+    JOIN public.question_topics qt ON qt.id = rq.topic_id
+    WHERE rq.owner_id = @owner_id::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @neighbour_limit::int
+) c;
+
+-- name: RenameCustomTopic :one
+UPDATE public.question_topics SET name = @name::text
+WHERE id = @id::uuid AND owner_id = @owner_id::uuid
+RETURNING id, parent_id, depth, slug, name, path, true::boolean AS is_custom;
+
+-- name: CountCustomTopicUse :one
+SELECT
+    (SELECT count(*) FROM public.question_topics c WHERE c.parent_id = @id::uuid)::bigint AS children,
+    (SELECT count(*) FROM public.reusable_questions rq WHERE rq.topic_id = @id::uuid)::bigint AS questions;
+
+-- name: DeleteCustomTopic :execrows
+DELETE FROM public.question_topics WHERE id = @id::uuid AND owner_id = @owner_id::uuid;

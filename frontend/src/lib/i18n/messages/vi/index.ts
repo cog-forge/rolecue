@@ -5,6 +5,7 @@ import candidate from "./candidate.json";
 import common from "./common.json";
 import errors from "./errors.json";
 import publicArea from "./public.json";
+import qbank from "./qbank.json";
 import recruiter from "./recruiter.json";
 import validation from "./validation.json";
 
@@ -19,5 +20,6 @@ const messages = {
   recruiter,
   admin,
   public: publicArea,
+  qbank,
 };
 export default messages;

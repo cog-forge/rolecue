@@ -89,7 +89,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		if err != nil {
 			return err
 		}
-		levelID, err := levelID(ctx, q, input.SeniorityLevel)
+		levelID, err := levelID(ctx, q, recruiterID, input.SeniorityLevel)
 		if err != nil {
 			return err
 		}
@@ -222,7 +222,7 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 			}
 		}
 		if patch.SeniorityLevel.Present {
-			level, err := levelID(ctx, q, domain.Level(*patch.SeniorityLevel.Value))
+			level, err := levelID(ctx, q, recruiterID, domain.Level(*patch.SeniorityLevel.Value))
 			if err != nil {
 				return err
 			}
@@ -465,11 +465,14 @@ func checkReferences(ctx context.Context, q *Queries, recruiterID uuid.UUID, ava
 	return avatar, voice, nil
 }
 
-func levelID(ctx context.Context, q *Queries, level domain.Level) (uuid.UUID, error) {
-	id, err := q.GetLevelIDByName(ctx, string(level))
+func levelID(ctx context.Context, q *Queries, owner uuid.UUID, level domain.Level) (uuid.UUID, error) {
+	id, err := q.GetLevelIDByName(ctx, GetLevelIDByNameParams{Name: string(level), OwnerID: owner})
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Migration 000007 seeds every level, so a miss is a deployment problem.
-		return uuid.Nil, apperror.Wrap(apperror.CodeInternal, "job posting persistence failed", errors.New("seniority level is not seeded: "+string(level)))
+		// Migration 000007 seeds the built-in levels; a recruiter's own level that does not exist is their mistake.
+		if level.Valid() {
+			return uuid.Nil, apperror.Wrap(apperror.CodeInternal, "job posting persistence failed", errors.New("seniority level is not seeded: "+string(level)))
+		}
+		return uuid.Nil, apperror.New(apperror.CodeValidation, "seniority_level is not one of the levels available to your account")
 	}
 	return id, err
 }

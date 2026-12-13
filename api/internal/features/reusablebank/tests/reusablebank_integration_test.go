@@ -18,6 +18,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -293,5 +294,114 @@ func TestReusableBankConcurrentCapacityLimit(t *testing.T) {
 	}
 	if succeeded != 1 || capReached != workers-1 {
 		t.Fatalf("expected exactly 1 success and %d capacity refusals, got succeeded=%d capReached=%d", workers-1, succeeded, capReached)
+	}
+}
+
+// QB2-I01: the batched exact and lexical queries return per-item results in one round trip each.
+func TestReusableBankBatchedDuplicateQueries(t *testing.T) {
+	ctx, pool := openPool(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	other := seedUser(t, ctx, pool, "recruiter")
+	repo := repository.NewRepository(pool)
+	svc := service.NewService(repo)
+
+	goQ, err := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: "How would you detect a goroutine leak in a Go service?"})
+	if err != nil {
+		t.Fatalf("create go question: %v", err)
+	}
+	if _, err := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: "Explain database transaction isolation levels"}); err != nil {
+		t.Fatalf("create db question: %v", err)
+	}
+	// Same text under another owner must never leak across tenants.
+	if _, err := svc.Create(ctx, other, "recruiter", domain.CreateInput{Content: "Describe kubernetes pod scheduling"}); err != nil {
+		t.Fatalf("create other-owner question: %v", err)
+	}
+
+	hash := questiontext.NormalizedHash("how would you detect a goroutine leak in a go service")
+	exact, err := repo.FindExactActiveBatch(ctx, owner, []string{hash, "no-such-hash"})
+	if err != nil {
+		t.Fatalf("exact batch: %v", err)
+	}
+	if got, ok := exact[hash]; !ok || got.ID != goQ.ID || len(exact) != 1 {
+		t.Fatalf("expected exactly the go question, got %+v", exact)
+	}
+
+	sets := [][]string{
+		questiontext.SortedTokens("How do you find a goroutine leak in a Go service?"),
+		questiontext.SortedTokens("Explain transaction isolation in databases"),
+		questiontext.SortedTokens("Describe kubernetes pod scheduling"), // only exists for the other owner
+		{},
+	}
+	near, err := repo.FindNearDuplicateCandidatesBatch(ctx, owner, sets)
+	if err != nil {
+		t.Fatalf("near batch: %v", err)
+	}
+	if len(near) != len(sets) {
+		t.Fatalf("want one result slot per item, got %d", len(near))
+	}
+	if len(near[0]) == 0 || near[0][0].Existing.ID != goQ.ID {
+		t.Fatalf("item 0 should find the go question first, got %+v", near[0])
+	}
+	if len(near[1]) == 0 {
+		t.Fatalf("item 1 should find the database question")
+	}
+	if len(near[2]) != 0 || len(near[3]) != 0 {
+		t.Fatalf("cross-owner or empty token set must return nothing, got %d / %d", len(near[2]), len(near[3]))
+	}
+}
+
+// QB2-I11: the LSH lexical lookup signs pending questions on demand, finds near duplicates, never crosses owners,
+// and re-signs a question after its text changes.
+func TestReusableBankLSHLookup(t *testing.T) {
+	ctx, pool := openPool(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	other := seedUser(t, ctx, pool, "recruiter")
+	repo := repository.NewRepository(pool)
+	svc := service.NewService(repo)
+
+	text := "How would you detect a goroutine leak in a production Go service?"
+	q, err := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: text})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Create(ctx, other, "recruiter", domain.CreateInput{Content: text, AllowSimilar: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	sets := [][]string{
+		questiontext.SortedTokens("How do you detect a goroutine leak in a production Go service?"),
+		questiontext.SortedTokens("Explain kubernetes pod scheduling in detail please"),
+		questiontext.SortedTokens("Go"),
+	}
+	got, err := repo.FindLexicalCandidates(ctx, owner, sets)
+	if err != nil {
+		t.Fatalf("lsh lookup: %v", err)
+	}
+	if len(got[0]) != 1 || got[0][0].Existing.ID != q.ID {
+		t.Fatalf("near duplicate must be a candidate, and only the owner's: %+v", got[0])
+	}
+	if len(got[1]) != 0 {
+		t.Fatalf("unrelated text must have no candidates, got %d", len(got[1]))
+	}
+
+	var queued, signed int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_question_sign_queue WHERE owner_id=$1`, owner).Scan(&queued)
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_question_signatures WHERE owner_id=$1`, owner).Scan(&signed)
+	if queued != 0 || signed != 1 {
+		t.Fatalf("question must be signed on demand: queued=%d signed=%d", queued, signed)
+	}
+
+	// Editing the text invalidates the signature; the next lookup signs it again and finds the new wording.
+	cur, _ := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: "Describe zero downtime database migrations for a busy payments service"})
+	if _, err := repo.FindLexicalCandidates(ctx, owner, sets[:1]); err != nil {
+		t.Fatal(err)
+	}
+	newText := "Describe how you would roll out zero downtime schema migrations for a payments database"
+	if _, err := svc.Update(ctx, owner, "recruiter", cur.ID, domain.UpdatePatch{ExpectedUpdatedAt: cur.UpdatedAt, Content: &newText}); err != nil {
+		t.Fatal(err)
+	}
+	got, err = repo.FindLexicalCandidates(ctx, owner, [][]string{questiontext.SortedTokens("Describe how you would roll out zero downtime schema migrations for a payments database now")})
+	if err != nil || len(got[0]) != 1 || got[0][0].Existing.ID != cur.ID {
+		t.Fatalf("edited question must be found by its new text: %v %+v", err, got[0])
 	}
 }

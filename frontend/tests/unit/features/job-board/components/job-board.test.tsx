@@ -483,7 +483,7 @@ describe("JobBoard", () => {
 
   it("surfaces a drifted contract as an error instead of rendering it", async () => {
     mocks.get.mockResolvedValue(
-      page([posting(0, { seniority_level: "principal" })]),
+      page([posting(0, { seniority_level: undefined as unknown as string })]),
     );
     mount();
     expect(await screen.findByRole("alert")).toHaveTextContent(

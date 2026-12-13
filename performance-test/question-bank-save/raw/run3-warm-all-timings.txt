@@ -1,0 +1,10 @@
+=== RUN   TestBulkSavePreviewAtScale
+    perf_test.go:49: bank size: 1000000 questions
+    perf_test.go:54: backfill (sign every existing question): 19ms
+    perf_test.go:62: signature table+index size: 820 MB (existing token GIN index: 66 MB)
+    perf_test.go:136: all runs: [87.9602ms 35.9657ms 34.8493ms 36.5895ms 38.199ms 37.3983ms 33.993ms 35.5308ms 36.2288ms 36.0012ms 35.7699ms 36.7678ms 35.9391ms 33.7371ms 35.8915ms 34.7905ms 33.8495ms 34.3329ms 32.8379ms 31.8972ms 34.3967ms 34.274ms 30.2724ms 31.2726ms 31.6104ms 31.6622ms 31.246ms 31.5866ms 30.9362ms 31.9639ms]
+    perf_test.go:137: preview of 50 into 1000000: p50=34.3329ms p95=37.3983ms max=87.9602ms
+    perf_test.go:171: exhaustive scan: 20 items have a duplicate in the bank; the chain flagged 20, missed 0
+--- PASS: TestBulkSavePreviewAtScale (23.73s)
+PASS
+ok  	github.com/cog-forge/rolecue/api/internal/features/reusablebank/tests	24.795s

@@ -15,7 +15,7 @@ const (
 	// when neither user_configs nor business_settings specifies one.
 	MaxActiveQuestions = 100
 	// MaxBulkSaveItems caps how many posting questions can be previewed or confirmed in one request.
-	MaxBulkSaveItems = 50
+	MaxBulkSaveItems = 100
 	// DefaultPageLimit and MaxPageLimit bound offset-paginated Question Bank list reads.
 	DefaultPageLimit = 20
 	MaxPageLimit     = 100
@@ -109,8 +109,8 @@ type Question struct {
 	TopicPath         *string    `json:"topic_path"`
 	LevelID           *uuid.UUID `json:"level_id" format:"uuid"`
 	LevelName         *string    `json:"level_name"`
-	Difficulty        *string    `json:"difficulty" enums:"easy,medium,hard"`
-	QuestionType      *string    `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	Difficulty        *string    `json:"difficulty"`
+	QuestionType      *string    `json:"question_type"`
 	RubricID          *uuid.UUID `json:"rubric_id" format:"uuid"`
 	RubricName        *string    `json:"rubric_name"`
 	ExpectedAnswer    *string    `json:"expected_answer"`
@@ -256,6 +256,8 @@ type BulkSavePreviewInput struct {
 	CoreQuestionIDs []uuid.UUID
 	Tags            []string
 	Difficulty      *string
+	// SkipSemantic returns the fast duplicate check (exact + lexical) without waiting for the AI meaning check.
+	SkipSemantic bool
 }
 
 // BulkSavePreviewItem describes one candidate posting question and its duplicate classification.
@@ -271,20 +273,26 @@ type BulkSavePreviewItem struct {
 	TopicPath                 *string          `json:"topic_path"`
 	Tags                      []string         `json:"tags"`
 	Difficulty                *string          `json:"difficulty"`
-	QuestionType              *string          `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	QuestionType              *string          `json:"question_type"`
 	Status                    string           `json:"status" enums:"new,exact_duplicate,similar,semantic_duplicate"`
 	MatchLayer                string           `json:"match_layer,omitempty" enums:"exact,lexical,semantic"`
 	MatchReason               string           `json:"match_reason,omitempty"`
 	SimilarityScore           float64          `json:"similarity_score,omitempty"`
 	Existing                  *ExistingSummary `json:"existing,omitempty"`
 	DuplicateOfCoreQuestionID *uuid.UUID       `json:"duplicate_of_core_question_id,omitempty" format:"uuid"`
+	// DuplicateCheckSkipped is true when a detector failed, so this item was not checked for duplicates (N-6).
+	DuplicateCheckSkipped bool `json:"duplicate_check_skipped,omitempty"`
 }
 
 // BulkSavePreviewResult is returned by POST /recruiter/question-bank/bulk-save/preview.
 type BulkSavePreviewResult struct {
-	Items   []BulkSavePreviewItem `json:"items"`
-	Summary Summary               `json:"summary"`
-	Topics  []Topic               `json:"topics,omitempty"`
+	// SemanticStatus is skipped when the AI meaning check was not run yet (ask again without skip_semantic), else done.
+	SemanticStatus string `json:"semantic_status" enums:"skipped,done"`
+	// PreviewID names the stored snapshot (15 minutes); send it to confirm so changed sources are detected.
+	PreviewID *uuid.UUID            `json:"preview_id,omitempty" format:"uuid"`
+	Items     []BulkSavePreviewItem `json:"items"`
+	Summary   Summary               `json:"summary"`
+	Topics    []Topic               `json:"topics,omitempty"`
 }
 
 // FrameworkChunk is one indexed RAG knowledge chunk inside a ClassificationFramework.
@@ -294,7 +302,7 @@ type FrameworkChunk struct {
 	ChunkIndex     int32     `json:"chunk_index"`
 	SectionTitle   string    `json:"section_title"`
 	Content        string    `json:"content"`
-	DifficultyHint *string   `json:"difficulty_hint,omitempty" enums:"easy,medium,hard"`
+	DifficultyHint *string   `json:"difficulty_hint,omitempty"`
 	Keywords       []string  `json:"keywords"`
 }
 
@@ -337,10 +345,14 @@ type BulkClassifyItem struct {
 	TopicID          *uuid.UUID `json:"topic_id" format:"uuid"`
 	TopicName        *string    `json:"topic_name"`
 	TopicPath        *string    `json:"topic_path"`
-	QuestionType     *string    `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
-	Difficulty       *string    `json:"difficulty" enums:"easy,medium,hard"`
+	QuestionType     *string    `json:"question_type"`
+	Difficulty       *string    `json:"difficulty"`
 	DifficultyReason string     `json:"difficulty_reason,omitempty"`
 	Tags             []string   `json:"tags"`
+	// Basis says where the suggestion came from: your_bank (similar questions you already classified), ai or rules.
+	Basis string `json:"basis" enums:"your_bank,ai,rules"`
+	// SimilarCount is how many of your own questions the suggestion was built from (0 unless basis is your_bank).
+	SimilarCount int `json:"similar_count"`
 }
 
 // BulkClassifyResult is returned by POST /recruiter/question-bank/bulk-save/classify.
@@ -371,7 +383,11 @@ type BulkSaveConfirmItem struct {
 // BulkSaveConfirmInput is the normalized request for Step 2 bulk-save confirm.
 type BulkSaveConfirmInput struct {
 	PostingID uuid.UUID
-	Items     []BulkSaveConfirmItem
+	// PreviewID (optional): the snapshot this confirm refers to; items whose source changed since then fail as failed_stale.
+	PreviewID *uuid.UUID
+	// IdempotencyKey (optional, 8-100 chars): a repeat of the same key by the same owner returns the first response.
+	IdempotencyKey string
+	Items          []BulkSaveConfirmItem
 }
 
 // BulkSaveOutcome reports the atomic outcome for one item in bulk-save confirm.
@@ -401,4 +417,18 @@ func ExpectedAnswerValid(answer *string) bool {
 	return trimmed != "" &&
 		utf8.RuneCountInString(*answer) <= MaxExpectedAnswerRunes &&
 		len(strings.Fields(trimmed)) <= MaxExpectedAnswerWords
+}
+
+// Neighbour is one of the owner's own classified questions that resembles a question being classified.
+type Neighbour struct {
+	ID           uuid.UUID
+	Content      string
+	TopicID      uuid.UUID
+	TopicName    string
+	TopicPath    string
+	QuestionType *string
+	Difficulty   *string
+	Tags         []string
+	Tokens       []string
+	Similarity   float64 // Jaccard of the token sets, 0..1
 }

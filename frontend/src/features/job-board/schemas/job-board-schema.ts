@@ -3,7 +3,7 @@ import { z } from "zod";
 // Mirrors the Go job board contract (snake_case). The API never sends the question bank,
 // evaluation weights, interview capacity or the required avatar/voice, so neither does this schema.
 export const levels = ["intern", "junior", "mid", "senior", "lead"] as const;
-export const levelSchema = z.enum(levels);
+export const levelSchema = z.string();
 export type Level = z.infer<typeof levelSchema>;
 
 export const boardRequirementSchema = z.object({

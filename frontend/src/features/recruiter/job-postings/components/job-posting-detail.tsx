@@ -1,5 +1,6 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
+import { levelLabel } from "../utils/levels";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -717,7 +718,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
               {t("seniority")}
             </span>
             <p className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
-              {tp(`level.${posting.seniority_level}`)}
+              {levelLabel(tp, posting.seniority_level)}
             </p>
           </div>
 

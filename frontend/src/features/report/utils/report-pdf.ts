@@ -97,6 +97,14 @@ export function reportPrintDocument(
         : "";
     return `<li>${escape(item.name)}: ${escape(value + weight)}</li>`;
   };
+  const difficulty = (questionNumber: number) => {
+    const level = report.graded_questions?.find(
+      (entry) => entry.question_number === questionNumber,
+    )?.difficulty;
+    return level
+      ? `<p class="difficulty">${escape(ts("difficulty", { level: ts(`difficultyLevel.${level}`) }))}</p>`
+      : "";
+  };
   const grading = (questionNumber: number) => {
     const item = report.graded_questions?.find(
       (entry) => entry.question_number === questionNumber,
@@ -169,7 +177,7 @@ ${
       groupByQuestion(report.questions ?? [])
         .map(
           ({ core, followUps }) =>
-            `<li><h3>${escape(core.question)}</h3>${turn(core)}${followUps.map((item) => `<div class="follow-up"><h4>${escape(t("followUp"))}: ${escape(item.question)}</h4>${turn(item)}</div>`).join("")}${grading(core.question_number)}</li>`,
+            `<li><h3>${escape(core.question)}</h3>${difficulty(core.question_number)}${turn(core)}${followUps.map((item) => `<div class="follow-up"><h4>${escape(t("followUp"))}: ${escape(item.question)}</h4>${turn(item)}</div>`).join("")}${grading(core.question_number)}</li>`,
         )
         .join("") +
       unanswered +

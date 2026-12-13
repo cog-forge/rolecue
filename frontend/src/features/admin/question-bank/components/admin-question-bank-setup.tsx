@@ -1,0 +1,46 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { PageHeader } from "@/components/layout/page-header";
+import {
+  adminCreateCustomField,
+  adminCreateLabel,
+  adminListCustomFields,
+  adminListLabels,
+  adminUpdateCustomField,
+  adminDeleteCustomField,
+  adminUpdateLabel,
+  adminDeleteLabel,
+} from "@/features/recruiter/question-bank-v2/api/qbank2";
+import {
+  FieldsManager,
+  LabelsManager,
+} from "@/features/recruiter/question-bank-v2/components/bank-settings";
+
+// System labels and custom fields every recruiter sees (spec §3.2). Admins manage them here.
+export function AdminQuestionBankSetup() {
+  const t = useTranslations("qbank.admin");
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("setupTitle")} description={t("setupDescription")} />
+      <LabelsManager
+        scope="system"
+        api={{
+          listLabels: adminListLabels,
+          createLabel: adminCreateLabel,
+          updateLabel: adminUpdateLabel,
+          deleteLabel: adminDeleteLabel,
+        }}
+      />
+      <FieldsManager
+        scope="system"
+        api={{
+          list: adminListCustomFields,
+          create: adminCreateCustomField,
+          update: adminUpdateCustomField,
+          remove: adminDeleteCustomField,
+        }}
+      />
+    </div>
+  );
+}

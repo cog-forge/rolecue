@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
@@ -28,6 +29,8 @@ type ReusableBankService interface {
 	ListTags(ctx context.Context, ownerID uuid.UUID, role string) ([]string, error)
 	ListTopics(ctx context.Context, ownerID uuid.UUID, role string) ([]domain.Topic, error)
 	CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID uuid.UUID, name string) (domain.Topic, error)
+	RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, name string) (domain.Topic, error)
+	DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error
 	AdminListTopics(ctx context.Context, role string) ([]domain.Topic, error)
 	AdminCreateTopic(ctx context.Context, role string, parentID *uuid.UUID, name string) (domain.Topic, error)
 	AdminUpdateTopic(ctx context.Context, role string, id uuid.UUID, name string) (domain.Topic, error)
@@ -49,6 +52,8 @@ type ReusableBankService interface {
 // ReusableBankHandler serves /recruiter/question-bank (WS-1A).
 type ReusableBankHandler struct {
 	service ReusableBankService
+	// QB2 serves the Question Bank 2.0 routes (spec/SPEC-question-bank-v2.md); nil leaves them unregistered.
+	QB2 *QBank2Handler
 }
 
 func NewReusableBankHandler(service ReusableBankService) *ReusableBankHandler {
@@ -60,11 +65,13 @@ type ReusableQuestionCreateRequest struct {
 	Tags           []string   `json:"tags,omitempty"`
 	TopicID        *uuid.UUID `json:"topic_id,omitempty" format:"uuid"`
 	LevelID        *uuid.UUID `json:"level_id,omitempty" format:"uuid"`
-	Difficulty     *string    `json:"difficulty,omitempty" enums:"easy,medium,hard"`
-	QuestionType   *string    `json:"question_type,omitempty" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	Difficulty     *string    `json:"difficulty,omitempty"`
+	QuestionType   *string    `json:"question_type,omitempty"`
 	RubricID       *uuid.UUID `json:"rubric_id,omitempty" format:"uuid"`
 	ExpectedAnswer *string    `json:"expected_answer,omitempty"`
 	AllowSimilar   bool       `json:"allow_similar,omitempty"`
+	// CustomFields holds the values of the account's custom fields; required fields must be present.
+	CustomFields map[string]any `json:"custom_fields,omitempty"`
 }
 
 type ReusableQuestionUpdateRequest struct {
@@ -84,7 +91,8 @@ type BulkSavePreviewRequest struct {
 	PostingID       uuid.UUID   `json:"posting_id" format:"uuid"`
 	CoreQuestionIDs []uuid.UUID `json:"core_question_ids"`
 	Tags            []string    `json:"tags,omitempty"`
-	Difficulty      *string     `json:"difficulty,omitempty" enums:"easy,medium,hard"`
+	Difficulty      *string     `json:"difficulty,omitempty"`
+	SkipSemantic    bool        `json:"skip_semantic,omitempty"`
 }
 
 type BulkClassifyRequest struct {
@@ -120,6 +128,7 @@ type BulkSaveConfirmItemRequest struct {
 
 type BulkSaveConfirmRequest struct {
 	PostingID uuid.UUID                    `json:"posting_id" format:"uuid"`
+	PreviewID *uuid.UUID                   `json:"preview_id,omitempty" format:"uuid"`
 	Items     []BulkSaveConfirmItemRequest `json:"items"`
 }
 
@@ -383,6 +392,47 @@ func (h *ReusableBankHandler) CreateTopic(c *gin.Context) {
 	response.Created(c, created)
 }
 
+// RenameTopic renames one of the recruiter's own topics.
+func (h *ReusableBankHandler) RenameTopic(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid topic id"))
+		return
+	}
+	var req AdminUpdateTopicRequest
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &req) {
+		return
+	}
+	updated, err := h.service.RenameCustomTopic(c.Request.Context(), userID, role, id, req.Name)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, updated)
+}
+
+// DeleteTopic deletes one of the recruiter's own, empty topics.
+func (h *ReusableBankHandler) DeleteTopic(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid topic id"))
+		return
+	}
+	if err := h.service.DeleteCustomTopic(c.Request.Context(), userID, role, id); err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
+}
+
 func (h *ReusableBankHandler) AdminListTopics(c *gin.Context) {
 	_, role, ok := reusableBankUser(c)
 	if !ok {
@@ -597,6 +647,28 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &req) {
 		return
 	}
+	if h.QB2 != nil && role == "recruiter" {
+		present := map[string]bool{
+			"difficulty":    req.Difficulty != nil && strings.TrimSpace(*req.Difficulty) != "",
+			"question_type": req.QuestionType != nil && strings.TrimSpace(*req.QuestionType) != "",
+			"level":         req.LevelID != nil,
+			"topic":         req.TopicID != nil,
+			"labels":        len(req.Tags) > 0,
+		}
+		if err := h.QB2.svc.CheckRequiredOnCreate(c.Request.Context(), userID, present); err != nil {
+			response.Error(c, err)
+			return
+		}
+	}
+	var custom map[string]any
+	if h.QB2 != nil && role == "recruiter" {
+		cleaned, err := h.QB2.svc.PrepareCreateCustom(c.Request.Context(), userID, req.CustomFields)
+		if err != nil {
+			response.Error(c, err)
+			return
+		}
+		custom = cleaned
+	}
 	created, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
 		Content:        req.Content,
 		Tags:           req.Tags,
@@ -611,6 +683,12 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 	if err != nil {
 		response.Error(c, err)
 		return
+	}
+	if len(custom) > 0 {
+		if err := h.QB2.svc.SaveCustomOnCreate(c.Request.Context(), userID, created.ID, created.UpdatedAt, custom); err != nil {
+			response.Error(c, err)
+			return
+		}
 	}
 	response.Created(c, created)
 }
@@ -759,6 +837,7 @@ func (h *ReusableBankHandler) BulkSavePreview(c *gin.Context) {
 		CoreQuestionIDs: req.CoreQuestionIDs,
 		Tags:            req.Tags,
 		Difficulty:      req.Difficulty,
+		SkipSemantic:    req.SkipSemantic,
 	})
 	if err != nil {
 		response.Error(c, err)
@@ -850,8 +929,10 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		items = append(items, item)
 	}
 	res, err := h.service.BulkSaveConfirm(c.Request.Context(), userID, role, domain.BulkSaveConfirmInput{
-		PostingID: req.PostingID,
-		Items:     items,
+		PostingID:      req.PostingID,
+		PreviewID:      req.PreviewID,
+		Items:          items,
+		IdempotencyKey: strings.TrimSpace(c.GetHeader("Idempotency-Key")),
 	})
 	if err != nil {
 		response.Error(c, err)

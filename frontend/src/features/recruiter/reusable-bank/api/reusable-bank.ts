@@ -105,6 +105,7 @@ export type CreateReusableQuestionBody = {
   rubric_id?: string | null;
   expected_answer?: string | null;
   allow_similar?: boolean;
+  custom_fields?: Record<string, unknown>;
 };
 
 export async function createReusableQuestion(body: CreateReusableQuestionBody) {
@@ -146,6 +147,8 @@ export async function previewBulkSave(
     core_question_ids: string[];
     tags?: string[];
     difficulty?: ReusableBankDifficulty | null;
+    /** Fast duplicate check only; the AI meaning check runs in a second call. */
+    skip_semantic?: boolean;
   },
   signal?: AbortSignal,
 ) {
@@ -167,11 +170,17 @@ export type BulkSaveConfirmItemBody = {
   question_type?: ReusableBankQuestionType | null;
 };
 
-export async function confirmBulkSave(body: {
-  posting_id: string;
-  items: BulkSaveConfirmItemBody[];
-}) {
-  const res = await apiClient.post<unknown>(`${BASE}/bulk-save/confirm`, body);
+export async function confirmBulkSave(
+  body: {
+    posting_id: string;
+    preview_id?: string;
+    items: BulkSaveConfirmItemBody[];
+  },
+  idempotencyKey?: string,
+) {
+  const res = await apiClient.post<unknown>(`${BASE}/bulk-save/confirm`, body, {
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
   return bulkSaveConfirmEnvelopeSchema.parse(res.data).data;
 }
 

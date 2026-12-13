@@ -555,6 +555,11 @@ func (r *Repository) FollowUpContext(ctx context.Context, candidateID, id uuid.U
 				pending.Exchanges = append(pending.Exchanges, domain.Exchange{Question: turn.Question, Answer: turn.Answer})
 			}
 		}
+		if hints, err := q.GetInterviewQuestionHints(ctx, GetInterviewQuestionHintsParams{InterviewID: id, Position: slot.QuestionNumber}); err == nil {
+			pending.ProbeIdeas, pending.RedFlags = hints.Probes, hints.RedFlags
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return internal(err)
+		}
 		rows, err := q.ListInterviewRequirements(ctx, id)
 		if err != nil {
 			return internal(err)

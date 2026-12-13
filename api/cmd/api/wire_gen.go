@@ -324,7 +324,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	adminAICostHandler := provider.ProvideAICostHandler(config, repository24, alerts)
 	repository25 := provider.ProvideReusableBankRepository(pool)
 	service23 := provider.ProvideReusableBankService(repository25, config)
-	reusableBankHandler := provider.ProvideReusableBankHandler(service23)
+	reusableBankHandler := provider.ProvideReusableBankHandler(service23, pool)
 	repository26 := provider.ProvideAnalyticsRepository(pool)
 	service24 := provider.ProvideAnalyticsService(repository26)
 	analyticsHandler := provider.ProvideAnalyticsHandler(service24)

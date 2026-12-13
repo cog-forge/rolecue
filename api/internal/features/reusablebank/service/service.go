@@ -4,7 +4,10 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -18,6 +21,39 @@ import (
 )
 
 // Repository is the persistence boundary required by Service.
+// idempotencyStore is implemented by the Postgres repository; test fakes may omit it.
+type idempotencyStore interface {
+	LoadIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string) (domain.BulkSaveConfirmResult, bool, error)
+	StoreIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string, result domain.BulkSaveConfirmResult) error
+}
+
+// previewStore keeps the 15-minute preview snapshots (FR-S07); fakes may omit it.
+type previewStore interface {
+	SavePreviewSnapshot(ctx context.Context, ownerID, postingID uuid.UUID, hashes map[string]string, result domain.BulkSavePreviewResult) (uuid.UUID, error)
+	LoadPreviewHashes(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[string]string, bool, error)
+}
+
+// sourceHash fingerprints the parts of a posting question a save copies.
+func sourceHash(content string, answer *string) string {
+	h := sha256.New()
+	h.Write([]byte(content))
+	h.Write([]byte{0})
+	if answer != nil {
+		h.Write([]byte(*answer))
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// personalStore is implemented by the Postgres repository; fakes may omit it (suggestions then use AI and rules only).
+type personalStore interface {
+	FindSimilarClassified(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string, limit int) ([][]domain.Neighbour, error)
+}
+
+type topicEditor interface {
+	RenameCustomTopic(ctx context.Context, ownerID, id uuid.UUID, name string) (domain.Topic, error)
+	DeleteCustomTopic(ctx context.Context, ownerID, id uuid.UUID) error
+}
+
 type Repository interface {
 	List(ctx context.Context, ownerID uuid.UUID, query domain.ListQuery) (domain.ListResult, error)
 	ListTags(ctx context.Context, ownerID uuid.UUID) ([]string, error)
@@ -37,8 +73,8 @@ type Repository interface {
 	SetSystemFrameworkDefault(ctx context.Context, id uuid.UUID) error
 	DeleteSystemFramework(ctx context.Context, id uuid.UUID) error
 	Summary(ctx context.Context, ownerID uuid.UUID) (domain.Summary, error)
-	FindExactActive(ctx context.Context, ownerID uuid.UUID, normalizedHash string) (*domain.ExistingSummary, error)
-	FindNearDuplicateCandidates(ctx context.Context, ownerID uuid.UUID, tokens []string) ([]domain.NearDupCandidate, error)
+	FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error)
+	FindLexicalCandidates(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
 	Create(ctx context.Context, ownerID uuid.UUID, in domain.CreateInput) (domain.Question, error)
 	Update(ctx context.Context, ownerID, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error)
 	DeleteArchived(ctx context.Context, ownerID, id uuid.UUID) error
@@ -50,9 +86,22 @@ type BankClassifier interface {
 	ClassifyAndCheck(ctx context.Context, candidates []ai.BankClassifyCandidate, topics []domain.Topic, existing []domain.ExistingSummary, framework *domain.ClassificationFramework, retrievedChunks []domain.FrameworkChunk) (map[uuid.UUID]ai.BankClassifyResult, error)
 }
 
+// OptionPolicy tells which values of a configurable list (difficulty, question type) an account may store.
+// The Question Bank 2.0 service implements it; without one the built-in values apply.
+type OptionPolicy interface {
+	Allowed(ctx context.Context, ownerID uuid.UUID, kind string) (func(key string) bool, error)
+}
+
+// Option list kinds the policy is asked about.
+const (
+	KindDifficulty   = "difficulty"
+	KindQuestionType = "question_type"
+)
+
 type Service struct {
 	repo       Repository
 	classifier BankClassifier
+	options    OptionPolicy
 }
 
 func NewService(repo Repository) *Service {
@@ -60,6 +109,76 @@ func NewService(repo Repository) *Service {
 }
 
 func (s *Service) SetClassifier(c BankClassifier) { s.classifier = c }
+
+// SetOptionPolicy lets accounts define their own difficulty and question-type values.
+func (s *Service) SetOptionPolicy(p OptionPolicy) { s.options = p }
+
+// classifyChoices is implemented by the Question Bank 2.0 service: the account's own difficulty levels and
+// question types, so a value the recruiter added is one the AI can assign.
+type classifyChoices interface {
+	ClassifyChoices(ctx context.Context, ownerID uuid.UUID) (ai.ClassifyOptions, error)
+}
+
+func (s *Service) withClassifyChoices(ctx context.Context, ownerID uuid.UUID) context.Context {
+	if src, ok := s.options.(classifyChoices); ok {
+		if o, err := src.ClassifyChoices(ctx, ownerID); err == nil {
+			return ai.WithClassifyOptions(ctx, o)
+		}
+	}
+	return ctx
+}
+
+func builtinAllowed(kind string) func(string) bool {
+	return func(k string) bool {
+		if kind == KindDifficulty {
+			switch k {
+			case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
+				return true
+			}
+			return false
+		}
+		switch k {
+		case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
+			domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
+			return true
+		}
+		return false
+	}
+}
+
+func (s *Service) allowed(ctx context.Context, ownerID uuid.UUID, kind string) (func(string) bool, error) {
+	if s.options == nil {
+		return builtinAllowed(kind), nil
+	}
+	return s.options.Allowed(ctx, ownerID, kind)
+}
+
+func (s *Service) validateDifficulty(ctx context.Context, ownerID uuid.UUID, raw *string) (*string, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, nil // clearing a value needs no list
+	}
+	allowed, err := s.allowed(ctx, ownerID, KindDifficulty)
+	if err != nil {
+		return nil, err
+	}
+	return validateOptionKey(raw, allowed, "difficulty")
+}
+
+func (s *Service) validateQuestionType(ctx context.Context, ownerID uuid.UUID, raw *string) (*string, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, nil // clearing a value needs no list
+	}
+	allowed, err := s.allowed(ctx, ownerID, KindQuestionType)
+	if err != nil {
+		return nil, err
+	}
+	return validateOptionKey(raw, allowed, "question_type")
+}
+
+// detectors is the ordered blocking duplicate-detection chain: exact first, then lexical.
+func (s *Service) detectors() []Detector {
+	return []Detector{ExactDetector{repo: s.repo}, LexicalDetector{repo: s.repo}}
+}
 
 func invalid(msg string) error {
 	return apperror.New(apperror.CodeValidation, msg)
@@ -77,7 +196,7 @@ func (s *Service) List(ctx context.Context, ownerID uuid.UUID, role string, quer
 	if err := requireRecruiter(role); err != nil {
 		return domain.ListResult{}, err
 	}
-	q, err := normalizeListQuery(query)
+	q, err := s.normalizeListQuery(ctx, ownerID, query)
 	if err != nil {
 		return domain.ListResult{}, err
 	}
@@ -198,11 +317,11 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	if err != nil {
 		return domain.Question{}, err
 	}
-	difficulty, err := validateDifficulty(in.Difficulty)
+	difficulty, err := s.validateDifficulty(ctx, ownerID, in.Difficulty)
 	if err != nil {
 		return domain.Question{}, err
 	}
-	questionType, err := validateQuestionType(in.QuestionType)
+	questionType, err := s.validateQuestionType(ctx, ownerID, in.QuestionType)
 	if err != nil {
 		return domain.Question{}, err
 	}
@@ -265,14 +384,14 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 		patch.Tags = tags
 	}
 	if patch.SetDifficulty {
-		diff, err := validateDifficulty(patch.Difficulty)
+		diff, err := s.validateDifficulty(ctx, ownerID, patch.Difficulty)
 		if err != nil {
 			return domain.Question{}, err
 		}
 		patch.Difficulty = diff
 	}
 	if patch.SetQuestionType {
-		qt, err := validateQuestionType(patch.QuestionType)
+		qt, err := s.validateQuestionType(ctx, ownerID, patch.QuestionType)
 		if err != nil {
 			return domain.Question{}, err
 		}
@@ -329,7 +448,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		return domain.BulkSavePreviewResult{}, invalid("posting_id is required")
 	}
 	if len(in.CoreQuestionIDs) == 0 || len(in.CoreQuestionIDs) > domain.MaxBulkSaveItems {
-		return domain.BulkSavePreviewResult{}, invalid("core_question_ids must contain 1 to 50 items")
+		return domain.BulkSavePreviewResult{}, invalid("core_question_ids must contain 1 to 100 items")
 	}
 	seenIDs := make(map[uuid.UUID]struct{}, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
@@ -345,7 +464,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
-	defaultDifficulty, err := validateDifficulty(in.Difficulty)
+	defaultDifficulty, err := s.validateDifficulty(ctx, ownerID, in.Difficulty)
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
@@ -370,19 +489,15 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		}
 	}
 
-	type batchEntry struct {
-		coreID uuid.UUID
-		hash   string
-		tokens map[string]struct{}
+	candidates := make([]Candidate, 0, len(in.CoreQuestionIDs))
+	for _, id := range in.CoreQuestionIDs {
+		candidates = append(candidates, newCandidate(id, sources[id].Content))
 	}
-	seenBatch := make([]batchEntry, 0, len(in.CoreQuestionIDs))
-	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
+	outcome := RunDetectors(ctx, ownerID, candidates, s.detectors())
 
+	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
-		hash := questiontext.NormalizedHash(src.Content)
-		sortedTokens := questiontext.SortedTokens(src.Content)
-		tokenSet := questiontext.TokenSet(sortedTokens)
 		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
 		difficulty := defaultDifficulty
 		if difficulty == nil && src.Difficulty != "" {
@@ -401,82 +516,39 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 			Difficulty:     difficulty,
 			Status:         domain.MatchNew,
 		}
-
-		// 1. Check active Bank exact match first (O(1) hash lookup).
-		exact, err := s.repo.FindExactActive(ctx, ownerID, hash)
-		if err != nil {
-			return domain.BulkSavePreviewResult{}, err
+		if m, ok := outcome.ByRef[id]; ok {
+			preview.Status = m.Status
+			preview.MatchLayer = m.Layer
+			preview.SimilarityScore = m.Score
+			preview.Existing = m.Existing
+			preview.DuplicateOfCoreQuestionID = m.BatchRef
+		} else if _, skipped := outcome.Skipped[id]; skipped {
+			preview.DuplicateCheckSkipped = true
 		}
-		if exact != nil {
-			preview.Status = domain.MatchExactDuplicate
-			preview.MatchLayer = "exact"
-			preview.SimilarityScore = 1.0
-			preview.Existing = exact
-		} else {
-			// 2. Check earlier items in the same batch for exact hash match.
-			batchExactFound := false
-			for _, earlier := range seenBatch {
-				if earlier.hash == hash {
-					earlierID := earlier.coreID
-					preview.Status = domain.MatchExactDuplicate
-					preview.MatchLayer = "exact"
-					preview.SimilarityScore = 1.0
-					preview.DuplicateOfCoreQuestionID = &earlierID
-					batchExactFound = true
-					break
-				}
-			}
-			if !batchExactFound {
-				// 3. Check active Bank ranked GIN candidates + Go Jaccard.
-				var bestScore float64
-				var bestBank *domain.ExistingSummary
-				var bestBatchID *uuid.UUID
-
-				candidates, err := s.repo.FindNearDuplicateCandidates(ctx, ownerID, sortedTokens)
-				if err != nil {
-					return domain.BulkSavePreviewResult{}, err
-				}
-				for _, cand := range candidates {
-					ok, score := questiontext.NearDuplicate(tokenSet, questiontext.TokenSet(cand.SearchTokens), questiontext.DefaultNearDupThreshold)
-					if ok && score > bestScore {
-						bestScore = score
-						existingCopy := cand.Existing
-						bestBank = &existingCopy
-					}
-				}
-				// 4. Also check earlier items in the same batch for near duplicates.
-				for _, earlier := range seenBatch {
-					ok, score := questiontext.NearDuplicate(tokenSet, earlier.tokens, questiontext.DefaultNearDupThreshold)
-					if ok && score > bestScore {
-						bestScore = score
-						bestBank = nil
-						earlierID := earlier.coreID
-						bestBatchID = &earlierID
-					}
-				}
-				if bestBank != nil {
-					preview.Status = domain.MatchSimilar
-					preview.MatchLayer = "lexical"
-					preview.SimilarityScore = bestScore
-					preview.Existing = bestBank
-				} else if bestBatchID != nil {
-					preview.Status = domain.MatchSimilar
-					preview.MatchLayer = "lexical"
-					preview.SimilarityScore = bestScore
-					preview.DuplicateOfCoreQuestionID = bestBatchID
-				}
-			}
-		}
-
-		seenBatch = append(seenBatch, batchEntry{coreID: id, hash: hash, tokens: tokenSet})
 		items = append(items, preview)
 	}
 
 	// Layer 4: Scoped Semantic Duplicate Check only (Topic, Question Type, and Difficulty remain manual so Recruiters classify intentionally).
+	// The AI reads the closest lexical neighbours of each item (bounded), not the newest rows, so it stays correct at any bank size.
 	// Degrades gracefully on AI errors/timeouts per BR-10.
 	topics, _ := s.repo.ListTopics(ctx, ownerID)
-	if s.classifier != nil && len(items) > 0 {
-		existingForSemantic, _ := s.repo.ListActiveForSemanticCheck(ctx, ownerID, 40)
+	semanticStatus := "skipped"
+	if s.classifier != nil && len(items) > 0 && !in.SkipSemantic {
+		semanticStatus = "done"
+		existingForSemantic := semanticReference(outcome.Neighbours, in.CoreQuestionIDs)
+		if len(existingForSemantic) < semanticMinExisting {
+			if recent, err := s.repo.ListActiveForSemanticCheck(ctx, ownerID, semanticMinExisting); err == nil {
+				seen := make(map[uuid.UUID]struct{}, len(existingForSemantic))
+				for _, e := range existingForSemantic {
+					seen[e.ID] = struct{}{}
+				}
+				for _, e := range recent {
+					if _, dup := seen[e.ID]; !dup {
+						existingForSemantic = append(existingForSemantic, e)
+					}
+				}
+			}
+		}
 		existingMap := make(map[uuid.UUID]domain.ExistingSummary, len(existingForSemantic))
 		for _, e := range existingForSemantic {
 			existingMap[e.ID] = e
@@ -488,7 +560,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, existingForSemantic, nil, nil); err == nil {
+		if aiRes, err := s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), aiCandidates, topics, existingForSemantic, nil, nil); err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {
@@ -528,11 +600,23 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
-	return domain.BulkSavePreviewResult{
-		Items:   items,
-		Summary: summary,
-		Topics:  topics,
-	}, nil
+	result := domain.BulkSavePreviewResult{
+		SemanticStatus: semanticStatus,
+		Items:          items,
+		Summary:        summary,
+		Topics:         topics,
+	}
+	if ps, ok := s.repo.(previewStore); ok {
+		hashes := make(map[string]string, len(in.CoreQuestionIDs))
+		for _, id := range in.CoreQuestionIDs {
+			hashes[id.String()] = sourceHash(sources[id].Content, sources[id].ExpectedAnswer)
+		}
+		// Best effort: without a snapshot, confirm simply skips the changed-source check.
+		if id, err := ps.SavePreviewSnapshot(ctx, ownerID, in.PostingID, hashes, result); err == nil {
+			result.PreviewID = &id
+		}
+	}
+	return result, nil
 }
 
 // BulkClassify performs on-demand AI + Bloom's Taxonomy classification (Topic, Question Type, Difficulty, Tags)
@@ -545,7 +629,7 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 		return domain.BulkClassifyResult{}, invalid("posting_id is required")
 	}
 	if len(in.CoreQuestionIDs) == 0 || len(in.CoreQuestionIDs) > domain.MaxBulkSaveItems {
-		return domain.BulkClassifyResult{}, invalid("core_question_ids must contain 1 to 50 items")
+		return domain.BulkClassifyResult{}, invalid("core_question_ids must contain 1 to 100 items")
 	}
 	seenIDs := make(map[uuid.UUID]struct{}, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
@@ -595,6 +679,36 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 		topicMap[t.ID] = t
 	}
 	reasons := make(map[uuid.UUID]string, len(items))
+
+	// The recruiter's own bank is the first source: their most similar, already classified questions vote on the
+	// topic, type, difficulty and tags, and are also handed to the AI as examples of how they classify.
+	suggestions := make([]PersonalSuggestion, len(items))
+	var examples []domain.ExistingSummary
+	if ps, ok := s.repo.(personalStore); ok && len(items) > 0 {
+		tokenSets := make([][]string, len(items))
+		for i, it := range items {
+			tokenSets[i] = questiontext.SortedTokens(it.Content)
+		}
+		if found, err := ps.FindSimilarClassified(ctx, ownerID, tokenSets, 5); err == nil {
+			seen := map[uuid.UUID]struct{}{}
+			for i := range items {
+				suggestions[i] = SuggestFromNeighbours(found[i])
+				for _, n := range found[i] {
+					if _, dup := seen[n.ID]; dup || n.Similarity < minNeighbourSimilarity || len(examples) >= 30 {
+						continue
+					}
+					seen[n.ID] = struct{}{}
+					tid, tname, tpath := n.TopicID, n.TopicName, n.TopicPath
+					examples = append(examples, domain.ExistingSummary{
+						ID: n.ID, Content: n.Content, Tags: n.Tags, TopicID: &tid, TopicName: &tname, TopicPath: &tpath,
+						Difficulty: n.Difficulty, QuestionType: n.QuestionType,
+					})
+				}
+			}
+		}
+	}
+	basis := make(map[uuid.UUID]string, len(items))
+
 	if s.classifier != nil && len(items) > 0 && len(topics) > 0 {
 		aiCandidates := make([]ai.BankClassifyCandidate, 0, len(items))
 		for _, item := range items {
@@ -603,7 +717,7 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, nil, framework, retrievedChunks); err == nil {
+		if aiRes, err := s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), aiCandidates, topics, examples, framework, retrievedChunks); err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {
@@ -629,7 +743,39 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 				if len(res.Tags) > 0 {
 					items[i].Tags = questiontext.MergeTags(items[i].Tags, res.Tags)
 				}
+				if items[i].TopicID != nil || items[i].Difficulty != nil {
+					basis[items[i].CoreQuestionID] = "ai"
+				}
 			}
+		}
+	}
+
+	// Personal suggestions win over the AI when the neighbours agree strongly, and fill gaps otherwise.
+	for i := range items {
+		sg := suggestions[i]
+		used := false
+		if sg.Topic != nil && (sg.Strong || items[i].TopicID == nil) {
+			if t, exists := topicMap[sg.Topic.TopicID]; exists {
+				tid, tname, tpath := t.ID, t.Name, t.Path
+				items[i].TopicID, items[i].TopicName, items[i].TopicPath = &tid, &tname, &tpath
+				used = true
+			}
+		}
+		if sg.QuestionType != nil && (sg.Strong || items[i].QuestionType == nil) {
+			items[i].QuestionType = sg.QuestionType
+			used = true
+		}
+		if sg.Difficulty != nil && (sg.Strong || items[i].Difficulty == nil) {
+			items[i].Difficulty = sg.Difficulty
+			reasons[items[i].CoreQuestionID] = "Matches how you classified " + strconv.Itoa(sg.Count) + " similar question(s) in your bank"
+			used = true
+		}
+		if len(sg.Tags) > 0 {
+			items[i].Tags = questiontext.MergeTags(sg.Tags, items[i].Tags)
+			used = true
+		}
+		if used {
+			basis[items[i].CoreQuestionID] = "your_bank"
 		}
 	}
 
@@ -651,6 +797,8 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 			Difficulty:       it.Difficulty,
 			DifficultyReason: reasons[it.CoreQuestionID],
 			Tags:             it.Tags,
+			Basis:            basisOrRules(basis[it.CoreQuestionID]),
+			SimilarCount:     similarCount(basis[it.CoreQuestionID], suggestions, items, it.CoreQuestionID),
 		})
 	}
 	var fwID *uuid.UUID
@@ -769,7 +917,7 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		return domain.BulkSaveConfirmResult{}, invalid("posting_id is required")
 	}
 	if len(in.Items) == 0 || len(in.Items) > domain.MaxBulkSaveItems {
-		return domain.BulkSaveConfirmResult{}, invalid("items must contain 1 to 50 entries")
+		return domain.BulkSaveConfirmResult{}, invalid("items must contain 1 to 100 entries")
 	}
 
 	seenCore := make(map[uuid.UUID]struct{}, len(in.Items))
@@ -811,14 +959,14 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 			item.Tags = tags
 		}
 		if item.HasDifficulty {
-			diff, err := validateDifficulty(item.Difficulty)
+			diff, err := s.validateDifficulty(ctx, ownerID, item.Difficulty)
 			if err != nil {
 				return domain.BulkSaveConfirmResult{}, err
 			}
 			item.Difficulty = diff
 		}
 		if item.HasQuestionType {
-			qt, err := validateQuestionType(item.QuestionType)
+			qt, err := s.validateQuestionType(ctx, ownerID, item.QuestionType)
 			if err != nil {
 				return domain.BulkSaveConfirmResult{}, err
 			}
@@ -852,12 +1000,60 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		}
 	}
 
-	result, err := s.repo.BulkSaveConfirm(ctx, ownerID, domain.BulkSaveConfirmInput{
-		PostingID: in.PostingID,
-		Items:     normalized,
-	})
-	if err != nil {
-		return domain.BulkSaveConfirmResult{}, err
+	idem, _ := s.repo.(idempotencyStore)
+	if in.IdempotencyKey != "" {
+		if n := len(in.IdempotencyKey); n < 8 || n > 100 {
+			return domain.BulkSaveConfirmResult{}, invalid("Idempotency-Key must be 8 to 100 characters")
+		}
+		if idem != nil {
+			if prior, found, err := idem.LoadIdempotentConfirm(ctx, ownerID, in.IdempotencyKey); err != nil {
+				return domain.BulkSaveConfirmResult{}, err
+			} else if found {
+				return prior, nil
+			}
+		}
+	}
+	// FR-S09: items whose source changed since the preview are not saved; they fail as failed_stale.
+	var staleOutcomes []domain.BulkSaveOutcome
+	if ps, ok := s.repo.(previewStore); ok && in.PreviewID != nil {
+		hashes, found, err := ps.LoadPreviewHashes(ctx, ownerID, in.PostingID, *in.PreviewID)
+		if err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+		if !found {
+			return domain.BulkSaveConfirmResult{}, apperror.New(apperror.CodeQuestionBankStale, "the preview expired; run it again before saving")
+		}
+		fresh := normalized[:0:0]
+		for _, item := range normalized {
+			src := sources[item.CoreQuestionID]
+			if want, ok := hashes[item.CoreQuestionID.String()]; ok && item.Action != domain.ActionSkip && want != sourceHash(src.Content, src.ExpectedAnswer) {
+				staleOutcomes = append(staleOutcomes, domain.BulkSaveOutcome{CoreQuestionID: item.CoreQuestionID, Status: domain.OutcomeFailedStale})
+				continue
+			}
+			fresh = append(fresh, item)
+		}
+		normalized = fresh
+	}
+	var result domain.BulkSaveConfirmResult
+	if len(normalized) > 0 {
+		var err error
+		result, err = s.repo.BulkSaveConfirm(ctx, ownerID, domain.BulkSaveConfirmInput{
+			PostingID: in.PostingID,
+			Items:     normalized,
+		})
+		if err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+	} else if summary, err := s.repo.Summary(ctx, ownerID); err == nil {
+		result.Summary = summary
+	}
+	if len(staleOutcomes) > 0 {
+		result.Outcomes = append(result.Outcomes, staleOutcomes...)
+		result.FailedCount += len(staleOutcomes)
+	}
+	if in.IdempotencyKey != "" && idem != nil {
+		// Best effort: a failed store only means a retry re-runs, and re-running is safe (duplicates are blocked).
+		_ = idem.StoreIdempotentConfirm(ctx, ownerID, in.IdempotencyKey, result)
 	}
 	logger.FromContext(ctx).Info("reusable questions bulk saved",
 		logger.Op("reusablebank.bulk_save_confirm"),
@@ -927,7 +1123,8 @@ func validateTags(raw []string) ([]string, error) {
 	return tags, nil
 }
 
-func validateDifficulty(raw *string) (*string, error) {
+// validateOptionKey lower-cases and checks one stored key; blank clears the value.
+func validateOptionKey(raw *string, allowed func(string) bool, label string) (*string, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -935,32 +1132,13 @@ func validateDifficulty(raw *string) (*string, error) {
 	if val == "" {
 		return nil, nil
 	}
-	switch val {
-	case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
-		return &val, nil
-	default:
-		return nil, invalid("difficulty must be easy, medium, or hard")
+	if !allowed(val) {
+		return nil, invalid(label + " is not one of your configured values")
 	}
+	return &val, nil
 }
 
-func validateQuestionType(raw *string) (*string, error) {
-	if raw == nil {
-		return nil, nil
-	}
-	val := strings.ToLower(strings.TrimSpace(*raw))
-	if val == "" {
-		return nil, nil
-	}
-	switch val {
-	case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
-		domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
-		return &val, nil
-	default:
-		return nil, invalid("question_type must be conceptual, practical, debugging, problem_solving, system_design, or behavioral")
-	}
-}
-
-func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
+func (s *Service) normalizeListQuery(ctx context.Context, ownerID uuid.UUID, q domain.ListQuery) (domain.ListQuery, error) {
 	if q.Status == "" {
 		q.Status = domain.StatusActive
 	}
@@ -980,23 +1158,22 @@ func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
 	}
 
 	if q.Difficulty != "" {
-		d := strings.ToLower(strings.TrimSpace(q.Difficulty))
-		switch d {
-		case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
-			q.Difficulty = d
-		default:
-			return domain.ListQuery{}, invalid("difficulty must be easy, medium, or hard")
+		d, err := s.validateDifficulty(ctx, ownerID, &q.Difficulty)
+		if err != nil {
+			return domain.ListQuery{}, err
+		}
+		if d != nil {
+			q.Difficulty = *d
 		}
 	}
 
 	if q.QuestionType != "" {
-		qt := strings.ToLower(strings.TrimSpace(q.QuestionType))
-		switch qt {
-		case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
-			domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
-			q.QuestionType = qt
-		default:
-			return domain.ListQuery{}, invalid("question_type must be conceptual, practical, debugging, problem_solving, system_design, or behavioral")
+		qt, err := s.validateQuestionType(ctx, ownerID, &q.QuestionType)
+		if err != nil {
+			return domain.ListQuery{}, err
+		}
+		if qt != nil {
+			q.QuestionType = *qt
 		}
 	}
 
@@ -1020,4 +1197,51 @@ func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
 		return domain.ListQuery{}, invalid("invalid pagination parameters")
 	}
 	return q, nil
+}
+
+func basisOrRules(b string) string {
+	if b == "" {
+		return "rules"
+	}
+	return b
+}
+
+func similarCount(b string, sg []PersonalSuggestion, items []domain.BulkSavePreviewItem, id uuid.UUID) int {
+	if b != "your_bank" {
+		return 0
+	}
+	for i := range items {
+		if items[i].CoreQuestionID == id {
+			return sg[i].Count
+		}
+	}
+	return 0
+}
+
+// RenameCustomTopic renames a topic the recruiter created.
+func (s *Service) RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, name string) (domain.Topic, error) {
+	if err := requireRecruiter(role); err != nil {
+		return domain.Topic{}, err
+	}
+	clean := strings.TrimSpace(textsafe.SanitizeOutput(name))
+	if clean == "" || utf8.RuneCountInString(clean) > 80 {
+		return domain.Topic{}, invalid("topic name must be 1 to 80 characters")
+	}
+	ed, ok := s.repo.(topicEditor)
+	if !ok {
+		return domain.Topic{}, invalid("topic editing is not available")
+	}
+	return ed.RenameCustomTopic(ctx, ownerID, id, clean)
+}
+
+// DeleteCustomTopic deletes a topic the recruiter created, when it is empty.
+func (s *Service) DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error {
+	if err := requireRecruiter(role); err != nil {
+		return err
+	}
+	ed, ok := s.repo.(topicEditor)
+	if !ok {
+		return invalid("topic editing is not available")
+	}
+	return ed.DeleteCustomTopic(ctx, ownerID, id)
 }

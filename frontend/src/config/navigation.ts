@@ -27,8 +27,13 @@ import {
   ChartNoAxesCombined,
   Wallet,
   ScrollText,
+  Inbox,
+  Library,
+  Wrench,
+  Gauge,
   SlidersHorizontal,
   ListChecks,
+  FilePlus2,
   type LucideIcon,
 } from "lucide-react";
 import type { ProductRole } from "./permissions";
@@ -50,6 +55,7 @@ export interface NavigationGroup {
     | "career"
     | "avatar"
     | "recruitment"
+    | "questionBank"
     | "governance"
     | "operations"
     | "finance";
@@ -150,14 +156,31 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             icon: Video,
           },
           {
-            label: "Question Bank",
-            href: routes.recruiter.questionBank,
-            icon: BookOpen,
-          },
-          {
             label: "Scoring Guides",
             href: routes.recruiter.rubrics,
             icon: ListChecks,
+          },
+        ],
+      },
+      {
+        id: "questionBank",
+        icon: BookOpen,
+        items: [
+          {
+            label: "My Questions",
+            href: routes.recruiter.questionBank,
+            icon: Library,
+            match: [routes.recruiter.questionBank],
+          },
+          {
+            label: "New Question",
+            href: routes.recruiter.questionBankNew,
+            icon: FilePlus2,
+          },
+          {
+            label: "Question Bank Settings",
+            href: routes.recruiter.questionBankSettings,
+            icon: FolderTree,
           },
         ],
       },
@@ -231,6 +254,21 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             label: "Question Taxonomy",
             href: routes.admin.questionTaxonomy,
             icon: FolderTree,
+          },
+          {
+            label: "Question Bank Setup",
+            href: routes.admin.questionBankSetup,
+            icon: Wrench,
+          },
+          {
+            label: "Plans & Limits",
+            href: routes.admin.entitlements,
+            icon: Gauge,
+          },
+          {
+            label: "Limit Requests",
+            href: routes.admin.limitRequests,
+            icon: Inbox,
           },
         ],
       },

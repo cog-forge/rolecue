@@ -1336,16 +1336,13 @@
       "cancel": "Cancel",
       "saving": "Saving…",
       "confirmAction": "Confirm save",
-      "savedToast": "Saved {saved}, replaced {replaced}, skipped {skipped}."
+      "savedToast": "Saved {saved}, replaced {replaced}, skipped {skipped}.",
+      "checkingMeaning": "Checking for similar meaning…"
     },
     "importModal": {
       "title": "Add from Question Bank",
-      "description": "Only active questions with a scoring guide and reference answer are shown. You can add up to {remaining} more questions to this posting.",
+      "description": "Only active questions with a scoring guide and reference answer are shown. This posting has room for {remaining} more questions; you can import up to {max} at a time.",
       "searchPlaceholder": "Search your Question Bank…",
-      "seniorityFilter": "Seniority",
-      "allSeniority": "All seniority levels",
-      "difficultyFilter": "Difficulty",
-      "allDifficulty": "All difficulties",
       "missingCoverageHint": "{count, plural, one {# evaluation area is still uncovered.} other {# evaluation areas are still uncovered.}}",
       "filterMissingAreas": "Filter Bank for missing areas",
       "loading": "Loading ready questions…",
@@ -1359,7 +1356,7 @@
       "alreadyInPosting": "Already in this posting",
       "selectAllPage": "Select all on page",
       "deselectPage": "Deselect page",
-      "selectedCount": "{selected} / {max} selected",
+      "selectedCount": "{selected} selected (max {max} per import)",
       "cancel": "Cancel",
       "importing": "Importing…",
       "importAction": "Import {count, plural, one {# question} other {# questions}}",

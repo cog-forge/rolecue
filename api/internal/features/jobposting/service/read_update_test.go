@@ -122,7 +122,7 @@ func TestUpdateValidation(t *testing.T) {
 		{"null title", domain.Edit{Title: domain.StringChange{Present: true}}},
 		{"blank title", domain.Edit{Title: domain.StringChange{Present: true, Value: ptr(" ")}}},
 		{"null seniority", domain.Edit{SeniorityLevel: domain.StringChange{Present: true}}},
-		{"unknown seniority", domain.Edit{SeniorityLevel: domain.StringChange{Present: true, Value: ptr("staff")}}},
+		{"blank seniority", domain.Edit{SeniorityLevel: domain.StringChange{Present: true, Value: ptr(" ")}}},
 		{"empty requirements", domain.Edit{Requirements: domain.RequirementsChange{Present: true, Value: &[]domain.PostingRequirement{}}}},
 		{"null requirements", domain.Edit{Requirements: domain.RequirementsChange{Present: true}}},
 		{"negative salary", domain.Edit{SalaryMax: domain.Int32Change{Present: true, Value: ptr(int32(-5))}}},

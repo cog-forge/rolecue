@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const names = [
@@ -62,6 +62,14 @@ const migrationTables = new Set([
   "metrics",
   "rubrics",
   "rubric_criteria",
+  // Rows later migrations insert themselves (prices, free quotas, taxonomy, frameworks, plan limits).
+  "ai_price_rates",
+  "ai_free_quotas",
+  "question_topics",
+  "classification_frameworks",
+  "classification_framework_chunks",
+  "entitlement_definitions",
+  "plan_entitlements",
 ]);
 
 class SeedError extends Error {}
@@ -244,6 +252,7 @@ async function seed() {
     for (const [table, rows] of Object.entries(records)) {
       await insertRows(db, table, rows);
     }
+    await db.query(readFileSync(new URL("./seed-qbank2.sql", import.meta.url), "utf8"));
     await db.query("COMMIT");
     console.log(
       "RoleCue demo data committed.",

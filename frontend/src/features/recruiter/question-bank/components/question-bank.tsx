@@ -44,6 +44,7 @@ import {
   submitPosting,
   updatePosting,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { QuestionPeek } from "@/features/recruiter/question-bank-v2/components/question-peek";
 import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/components/bulk-save-dialog";
 import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
@@ -112,6 +113,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const [showWriteFirst, setShowWriteFirst] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [saveToBankIds, setSaveToBankIds] = useState<string[]>([]);
+  const [peekBankId, setPeekBankId] = useState<string | null>(null);
   const [targetDraft, setTargetDraft] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -285,21 +287,37 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     },
   });
 
+  // The server writes at most 50 questions per call, so a larger request runs as several calls in a row; each
+  // finished call is shown at once, and the button always asks for exactly the number its label states.
+  const applyGenerated = (result: Awaited<ReturnType<typeof generateBank>>) => {
+    patch((bank) => ({
+      ...bank,
+      questions: result.questions,
+      coverage: result.coverage ?? bank.coverage,
+      review_submitted: result.review_submitted ?? bank.review_submitted,
+      review_withdrawn_at:
+        result.review_withdrawn_at !== undefined
+          ? result.review_withdrawn_at
+          : bank.review_withdrawn_at,
+      editable: true,
+    }));
+  };
   const generate = useMutation({
-    mutationFn: (count?: number) => generateBank(postingId, count),
+    mutationFn: async (count?: number) => {
+      let left = count ?? 0;
+      let last: Awaited<ReturnType<typeof generateBank>> | null = null;
+      do {
+        const batch = count == null ? undefined : Math.min(50, left);
+        const before = last?.questions.length ?? -1;
+        last = await generateBank(postingId, batch);
+        applyGenerated(last);
+        if (count == null || last.questions.length === before) break;
+        left -= batch ?? 0;
+      } while (left > 0);
+      return last as Awaited<ReturnType<typeof generateBank>>;
+    },
     retry: false,
     onSuccess: (result) => {
-      patch((bank) => ({
-        ...bank,
-        questions: result.questions,
-        coverage: result.coverage ?? bank.coverage,
-        review_submitted: result.review_submitted ?? bank.review_submitted,
-        review_withdrawn_at:
-          result.review_withdrawn_at !== undefined
-            ? result.review_withdrawn_at
-            : bank.review_withdrawn_at,
-        editable: true,
-      }));
       refreshCoverage();
       refreshPosting();
       setNotice(null);
@@ -307,7 +325,10 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         description: t("generate.toast", { count: result.questions.length }),
       });
     },
-    onError: onStale,
+    onError: (err) => {
+      refreshPosting();
+      onStale(err);
+    },
   });
   const add = useMutation({
     mutationFn: (content: string) => addQuestion(postingId, content),
@@ -718,14 +739,14 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             const poolFull = effectiveRemaining === 0;
             const neededForTarget =
               target != null && current < target
-                ? Math.min(target - current, 50, effectiveRemaining)
+                ? Math.min(target - current, effectiveRemaining)
                 : 0;
             const moreCount = Math.min(5, effectiveRemaining);
             const aiCount =
               neededForTarget > 0
                 ? neededForTarget
                 : current === 0
-                  ? Math.min(bank.generation_size, 50, effectiveRemaining)
+                  ? Math.min(bank.generation_size, effectiveRemaining)
                   : moreCount;
             const canGenerate =
               bank.editable && bank.generation_size > 0 && !poolFull;
@@ -967,19 +988,17 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           <TooltipTrigger asChild>
                             <Button
                               type="button"
-                              variant="outline"
+                              variant="default"
                               size="sm"
-                              className="ml-auto"
-                              onClick={() =>
-                                setSaveToBankIds(unsavedReadyIds.slice(0, 50))
-                              }
+                              className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                              onClick={() => setSaveToBankIds(unsavedReadyIds)}
                             >
                               <BookmarkPlus
                                 className="mr-1.5 size-4"
                                 aria-hidden
                               />
                               {th("saveUnsavedToBank", {
-                                count: Math.min(unsavedReadyIds.length, 50),
+                                count: unsavedReadyIds.length,
                               })}
                             </Button>
                           </TooltipTrigger>
@@ -993,16 +1012,14 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       ) : (
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="default"
                           size="sm"
-                          className="ml-auto"
-                          onClick={() =>
-                            setSaveToBankIds(unsavedReadyIds.slice(0, 50))
-                          }
+                          className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                          onClick={() => setSaveToBankIds(unsavedReadyIds)}
                         >
                           <BookmarkPlus className="mr-1.5 size-4" aria-hidden />
                           {th("saveUnsavedToBank", {
-                            count: Math.min(unsavedReadyIds.length, 50),
+                            count: unsavedReadyIds.length,
                           })}
                         </Button>
                       ))}
@@ -1147,22 +1164,34 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         level: tDifficulty(question.difficulty),
                       })}
                     </Badge>
-                    {question.saved_in_bank && (
-                      <Badge
-                        variant="outline"
-                        className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
-                      >
-                        <BookmarkCheck className="size-3" aria-hidden />
-                        {th("savedInBankBadge")}
-                      </Badge>
-                    )}
+                    {question.saved_in_bank &&
+                      (question.source_bank_question_id ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPeekBankId(question.source_bank_question_id)
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
+                        >
+                          <BookmarkCheck className="size-3" aria-hidden />
+                          {th("savedInBankBadge")}
+                        </button>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                        >
+                          <BookmarkCheck className="size-3" aria-hidden />
+                          {th("savedInBankBadge")}
+                        </Badge>
+                      ))}
                     {!question.grading_incomplete &&
                       !question.saved_in_bank && (
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="h-7 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="h-7 rounded-full border-brand-primary/60 bg-brand-primary/15 px-3 text-xs font-semibold text-brand-primary-ink shadow-sm hover:bg-brand-primary hover:text-brand-primary-foreground "
                           onClick={() => setSaveToBankIds([question.id])}
                         >
                           <BookmarkPlus className="mr-1 size-3.5" aria-hidden />
@@ -1336,6 +1365,10 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             onClose={() => setImportOpen(false)}
           />
 
+          <QuestionPeek
+            questionRef={peekBankId}
+            onClose={() => setPeekBankId(null)}
+          />
           <BulkSaveToBankDialog
             open={saveToBankIds.length > 0}
             userId={user.id}

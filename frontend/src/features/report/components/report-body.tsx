@@ -11,7 +11,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { Report, ReportQuestion } from "../schemas/report-schema";
 import { groupByQuestion } from "../utils/question-groups";
 import { formatInterviewTime } from "../utils/report-text";
-import { QuestionGrading, ScoringSummary } from "./report-scoring";
+import {
+  DifficultyBadge,
+  QuestionGrading,
+  ScoringSummary,
+} from "./report-scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { PostSessionDeltaCard } from "@/features/analytics/components/post-session-delta-card";
 
@@ -146,6 +150,14 @@ export function ReportBody({
                       </span>
                     </h3>
                     <div className="space-y-3 sm:ms-10.5">
+                      <DifficultyBadge
+                        level={
+                          report.graded_questions?.find(
+                            (entry) =>
+                              entry.question_number === core.question_number,
+                          )?.difficulty
+                        }
+                      />
                       <TurnDetails item={core} />
                       {followUps.length > 0 && (
                         <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
