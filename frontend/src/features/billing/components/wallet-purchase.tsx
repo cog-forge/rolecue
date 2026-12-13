@@ -67,7 +67,11 @@ export function WalletPurchase({
           <DialogTrigger asChild>
             <Button
               variant="ghost"
-              aria-label={t("buyCoins")}
+              aria-label={
+                balance === undefined || balance === null
+                  ? t("buyCoins")
+                  : `${balance} ${t("buyCoins")}`
+              }
               className={
                 collapsed
                   ? "mx-auto flex h-auto min-h-9 w-full flex-col gap-0.5 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-1 py-1.5 hover:bg-amber-500/12"

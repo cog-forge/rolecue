@@ -164,7 +164,7 @@ const cardClass: Record<StepState, string> = {
   done: "border-transparent bg-transparent",
   current:
     "border-rolecue-brand/40 bg-rolecue-brand/[0.08] ring-1 ring-rolecue-brand/20",
-  upcoming: "border-transparent bg-transparent opacity-65",
+  upcoming: "border-transparent bg-transparent opacity-85",
   blocked:
     "border-destructive/45 bg-destructive/[0.08] ring-1 ring-destructive/20",
 };

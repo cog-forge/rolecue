@@ -290,7 +290,7 @@ export function ApplicationToolbar({
 
       {/* Compact Filter Row: Live Search + Job Posting Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchForm key={filters.search} filters={filters} href={href} />
+        <SearchForm filters={filters} href={href} />
         {!postingId && <PostingFilter filters={filters} href={href} />}
       </div>
     </div>
@@ -547,7 +547,7 @@ export function ApplicationResults({
 const AVATAR_TONES = [
   "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "bg-teal-500/15 text-teal-800 dark:text-teal-300",
   "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   "bg-rose-500/15 text-rose-700 dark:text-rose-300",
@@ -724,6 +724,13 @@ function SearchForm({
 }) {
   const t = useTranslations("recruiter.applications.toolbar");
   const [value, setValue] = useState(filters.search);
+  // Follow changes that come from outside (for example Clear filters) without remounting the form,
+  // which would drop focus while the recruiter is typing.
+  const [seenSearch, setSeenSearch] = useState(filters.search);
+  if (filters.search !== seenSearch) {
+    setSeenSearch(filters.search);
+    if (filters.search !== value.trim()) setValue(filters.search);
+  }
   const tooLong = Array.from(value.trim()).length > SEARCH_MAX;
 
   useEffect(() => {

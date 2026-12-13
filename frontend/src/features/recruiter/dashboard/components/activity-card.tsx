@@ -89,6 +89,7 @@ export function ActivityCard({
         <ChartContainer
           config={config}
           className="aspect-auto h-60 w-full sm:h-72"
+          role="group"
           aria-label={t("chartLabel", { mode: t(mode) })}
         >
           <ComposedChart

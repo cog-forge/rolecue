@@ -139,7 +139,7 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
+                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
                   >
                     {tab === id && (
                       <motion.span

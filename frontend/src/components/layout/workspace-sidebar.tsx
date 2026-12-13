@@ -113,7 +113,6 @@ export function WorkspaceSidebar({
             <Link
               href={workspaceHome(user.role)}
               onClick={onNavigate}
-              aria-label={t("brandLink")}
               className="group/brand flex min-w-0 flex-1 items-center gap-2 rounded-xl transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) focus-visible:outline-2 focus-visible:outline-ring motion-safe:active:scale-[0.98]"
             >
               <RoleCueMark className="size-10 shrink-0 object-contain transition-transform duration-200 ease-(--ease-smooth-out) motion-safe:group-hover/brand:scale-105" />
@@ -145,7 +144,9 @@ export function WorkspaceSidebar({
         <Button
           variant="secondary"
           onClick={onSearch}
-          aria-label={t("searchPages")}
+          aria-label={
+            collapsed ? t("searchPages") : `${t("searchPages")} ⌘ / Ctrl K`
+          }
           className={cn(
             "relative h-11 w-full min-w-0 shrink-0 justify-start gap-2 overflow-hidden rounded-xl px-3 text-muted-foreground",
             collapsed && "justify-center px-0",
@@ -195,7 +196,11 @@ export function WorkspaceSidebar({
               <Button
                 variant="ghost"
                 ref={accountTrigger}
-                aria-label={t("account.open")}
+                aria-label={
+                  collapsed
+                    ? t("account.open")
+                    : `${user.full_name || t("account.fallbackName")} ${t(`roles.${user.role}`)}. ${t("account.open")}`
+                }
                 className={cn(
                   "h-14 w-full justify-start gap-2 rounded-xl px-1",
                   collapsed && "justify-center px-0",

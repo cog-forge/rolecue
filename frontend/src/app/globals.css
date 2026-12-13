@@ -97,8 +97,8 @@
 
   /* The one place the brand colours live. A colour is always paired with the text colour used on top of it.
      primary-ink is the primary tone darkened (lightened in dark mode) so it reads as text on the page. */
-  --brand-primary: #5b8def;
-  --brand-primary-foreground: #0b1b3a;
+  --brand-primary: #2b59c3;
+  --brand-primary-foreground: #ffffff;
   --brand-primary-ink: color-mix(in oklab, var(--brand-primary) 62%, #000);
   --brand-secondary: #e6eefc;
   --brand-secondary-foreground: #1d3a73;
@@ -113,7 +113,7 @@
   --rolecue-ink: #262626;
   --rolecue-ink-rgb: 38 38 38;
   --rolecue-ink-muted: #595959;
-  --rolecue-ink-subtle: #8c8c8c;
+  --rolecue-ink-subtle: #6b6b6b;
   --rolecue-copy-halo: rgb(255 255 255 / 88%);
   --rolecue-border: #d9d9d9;
   --rolecue-border-soft: #f0f0f0;
@@ -253,7 +253,7 @@
   --muted-foreground: var(--rolecue-ink-muted);
   --accent: var(--rolecue-surface-soft);
   --accent-foreground: var(--rolecue-ink);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #c70018;
   --border: var(--rolecue-border);
   --input: var(--rolecue-border);
   --ring: var(--rolecue-brand-blue);
@@ -500,6 +500,8 @@
 .dark:not(:has([data-rolecue-theme="light"])) {
   color-scheme: dark;
 
+  --brand-primary: #5b8def;
+  --brand-primary-foreground: #0b1b3a;
   --brand-primary-ink: color-mix(in oklab, var(--brand-primary) 55%, #fff);
   --brand-secondary: #1f2c47;
   --brand-secondary-foreground: #cfdcf8;

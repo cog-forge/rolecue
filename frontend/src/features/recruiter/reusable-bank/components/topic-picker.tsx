@@ -197,6 +197,7 @@ export function TopicPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={selectedLabel ?? placeholder}
           disabled={disabled}
           className={cn(
             "justify-between gap-2 font-medium",

@@ -76,7 +76,10 @@ export function ReceivedApplications() {
       ) {
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      // An open dialog or menu (reject reason, last-slot confirmation) owns the keyboard: moving the
+      // selection underneath it would unmount the panel the dialog belongs to.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
       if (
         (e.key === "j" || e.key === "ArrowDown") &&
         index < items.length - 1
