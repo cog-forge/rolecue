@@ -196,9 +196,7 @@ export function MotionCollapse({
           initial={reducedMotion ? false : { opacity: 0, height: 0, y: -4 }}
           animate={{ opacity: 1, height: "auto", y: 0 }}
           exit={
-            reducedMotion
-              ? { opacity: 0 }
-              : { opacity: 0, height: 0, y: -4 }
+            reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }
           }
           transition={
             reducedMotion

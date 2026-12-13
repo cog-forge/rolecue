@@ -293,7 +293,9 @@ function Links({ item }: { item: WorkItem }) {
     queryFn: () => getLinks(item.id),
   });
   const invalidate = (targetId?: string) => {
-    void cache.invalidateQueries({ queryKey: qbankKeys.links(user.id, item.id) });
+    void cache.invalidateQueries({
+      queryKey: qbankKeys.links(user.id, item.id),
+    });
     void cache.invalidateQueries({
       queryKey: qbankKeys.events(user.id, item.id),
     });
