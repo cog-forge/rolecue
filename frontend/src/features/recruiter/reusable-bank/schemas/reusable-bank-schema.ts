@@ -7,8 +7,11 @@ export const reusableBankStatuses = [
 ] as const;
 export type ReusableBankStatus = (typeof reusableBankStatuses)[number];
 
+// The built-in values. An account can add its own difficulties and question types, so a stored value is any
+// key (lower-case letters, digits, underscores); the lists below are only the defaults.
 export const reusableBankDifficulties = ["easy", "medium", "hard"] as const;
-export type ReusableBankDifficulty = (typeof reusableBankDifficulties)[number];
+export type ReusableBankDifficulty = string;
+export const optionKeySchema = z.string().regex(/^[a-z0-9_]{1,40}$/);
 
 export const reusableBankQuestionTypes = [
   "conceptual",
@@ -18,8 +21,7 @@ export const reusableBankQuestionTypes = [
   "system_design",
   "behavioral",
 ] as const;
-export type ReusableBankQuestionType =
-  (typeof reusableBankQuestionTypes)[number];
+export type ReusableBankQuestionType = string;
 
 export const reusableBankSorts = [
   "updated_desc",
@@ -80,7 +82,7 @@ export const reusableQuestionSchema = z.object({
   topic_path: z.string().nullable().optional().default(null),
   level_id: z.uuid().nullable(),
   level_name: z.string().nullable(),
-  difficulty: z.enum(reusableBankDifficulties).nullable(),
+  difficulty: optionKeySchema.nullable(),
   question_type: z
     .enum(reusableBankQuestionTypes)
     .nullable()
@@ -110,7 +112,7 @@ export const existingSummarySchema = z.object({
   topic_name: z.string().nullable().optional().default(null),
   topic_path: z.string().nullable().optional().default(null),
   level_id: z.uuid().nullable(),
-  difficulty: z.enum(reusableBankDifficulties).nullable(),
+  difficulty: optionKeySchema.nullable(),
   question_type: z
     .enum(reusableBankQuestionTypes)
     .nullable()
@@ -158,7 +160,7 @@ export const bulkSavePreviewItemSchema = z.object({
   topic_name: z.string().nullable().optional().default(null),
   topic_path: z.string().nullable().optional().default(null),
   tags: z.array(z.string()).default([]),
-  difficulty: z.enum(reusableBankDifficulties).nullable(),
+  difficulty: optionKeySchema.nullable(),
   question_type: z
     .enum(reusableBankQuestionTypes)
     .nullable()
@@ -334,8 +336,8 @@ export function createReusableQuestionFormSchema(
       )
       .max(MAX_TAGS, messages.tagsMax),
     level_id: z.string(),
-    difficulty: z.union([z.enum(reusableBankDifficulties), z.literal("")]),
-    question_type: z.union([z.enum(reusableBankQuestionTypes), z.literal("")]),
+    difficulty: z.union([optionKeySchema, z.literal("")]),
+    question_type: z.union([optionKeySchema, z.literal("")]),
     rubric_id: z.string(),
     expected_answer: z
       .string()

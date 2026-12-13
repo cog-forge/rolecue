@@ -109,8 +109,8 @@ type Question struct {
 	TopicPath         *string    `json:"topic_path"`
 	LevelID           *uuid.UUID `json:"level_id" format:"uuid"`
 	LevelName         *string    `json:"level_name"`
-	Difficulty        *string    `json:"difficulty" enums:"easy,medium,hard"`
-	QuestionType      *string    `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	Difficulty        *string    `json:"difficulty"`
+	QuestionType      *string    `json:"question_type"`
 	RubricID          *uuid.UUID `json:"rubric_id" format:"uuid"`
 	RubricName        *string    `json:"rubric_name"`
 	ExpectedAnswer    *string    `json:"expected_answer"`
@@ -271,7 +271,7 @@ type BulkSavePreviewItem struct {
 	TopicPath                 *string          `json:"topic_path"`
 	Tags                      []string         `json:"tags"`
 	Difficulty                *string          `json:"difficulty"`
-	QuestionType              *string          `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	QuestionType              *string          `json:"question_type"`
 	Status                    string           `json:"status" enums:"new,exact_duplicate,similar,semantic_duplicate"`
 	MatchLayer                string           `json:"match_layer,omitempty" enums:"exact,lexical,semantic"`
 	MatchReason               string           `json:"match_reason,omitempty"`
@@ -300,7 +300,7 @@ type FrameworkChunk struct {
 	ChunkIndex     int32     `json:"chunk_index"`
 	SectionTitle   string    `json:"section_title"`
 	Content        string    `json:"content"`
-	DifficultyHint *string   `json:"difficulty_hint,omitempty" enums:"easy,medium,hard"`
+	DifficultyHint *string   `json:"difficulty_hint,omitempty"`
 	Keywords       []string  `json:"keywords"`
 }
 
@@ -343,8 +343,8 @@ type BulkClassifyItem struct {
 	TopicID          *uuid.UUID `json:"topic_id" format:"uuid"`
 	TopicName        *string    `json:"topic_name"`
 	TopicPath        *string    `json:"topic_path"`
-	QuestionType     *string    `json:"question_type" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
-	Difficulty       *string    `json:"difficulty" enums:"easy,medium,hard"`
+	QuestionType     *string    `json:"question_type"`
+	Difficulty       *string    `json:"difficulty"`
 	DifficultyReason string     `json:"difficulty_reason,omitempty"`
 	Tags             []string   `json:"tags"`
 	// Basis says where the suggestion came from: your_bank (similar questions you already classified), ai or rules.

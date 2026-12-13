@@ -1,6 +1,8 @@
 import { apiClient } from "@/lib/api/client";
 import type {
   AccountOverride,
+  BankOption,
+  BankPrefs,
   BulkOutcome,
   Entitlement,
   EntitlementDefinition,
@@ -9,6 +11,8 @@ import type {
   FieldDescriptor,
   FilterNode,
   Label,
+  OptionKind,
+  OptionSets,
   PatchBody,
   QuestionEvent,
   QuestionLink,
@@ -46,15 +50,24 @@ export const qbankKeys = {
     [...qbankKeys.all(userId), "options", key, filter, search] as const,
   detail: (userId: string, ref: string) =>
     [...qbankKeys.all(userId), "detail", ref] as const,
-  events: (userId: string, id: string) => [...qbankKeys.all(userId), "events", id] as const,
+  events: (userId: string, id: string) =>
+    [...qbankKeys.all(userId), "events", id] as const,
   versions: (userId: string, id: string) =>
     [...qbankKeys.all(userId), "versions", id] as const,
-  performance: (userId: string, id: string) => [...qbankKeys.all(userId), "performance", id] as const,
-  links: (userId: string, id: string) => [...qbankKeys.all(userId), "links", id] as const,
+  performance: (userId: string, id: string) =>
+    [...qbankKeys.all(userId), "performance", id] as const,
+  links: (userId: string, id: string) =>
+    [...qbankKeys.all(userId), "links", id] as const,
   labels: (userId: string) => [...qbankKeys.all(userId), "labels"] as const,
-  customFields: (userId: string) => [...qbankKeys.all(userId), "custom-fields"] as const,
-  saved: (userId: string) => [...qbankKeys.all(userId), "saved-filters"] as const,
-  entitlements: (userId: string) => [...qbankKeys.all(userId), "entitlements"] as const,
+  customFields: (userId: string) =>
+    [...qbankKeys.all(userId), "custom-fields"] as const,
+  saved: (userId: string) =>
+    [...qbankKeys.all(userId), "saved-filters"] as const,
+  entitlements: (userId: string) =>
+    [...qbankKeys.all(userId), "entitlements"] as const,
+  optionSets: (userId: string) =>
+    [...qbankKeys.all(userId), "option-sets"] as const,
+  prefs: (userId: string) => [...qbankKeys.all(userId), "prefs"] as const,
 };
 
 export const searchQuestions = (req: SearchRequest, signal?: AbortSignal) =>
@@ -63,7 +76,9 @@ export const searchQuestions = (req: SearchRequest, signal?: AbortSignal) =>
     .then((r) => r.data.data);
 
 export const getFields = (signal?: AbortSignal) =>
-  get<{ fields: FieldDescriptor[] }>(`${BASE}/fields`, signal).then((d) => d.fields);
+  get<{ fields: FieldDescriptor[] }>(`${BASE}/fields`, signal).then(
+    (d) => d.fields,
+  );
 
 export const setPinnedFields = (keys: string[]) =>
   send<void>("put", `${BASE}/pinned-fields`, { keys });
@@ -98,13 +113,29 @@ export const patchQuestion = (id: string, body: PatchBody) =>
   send<WorkItem>("patch", `${BASE}/${id}/work-item`, body);
 
 export const getEvents = (id: string) =>
-  get<{ events: QuestionEvent[] }>(`${BASE}/${id}/events`).then((d) => d.events);
+  get<{ events: QuestionEvent[] }>(`${BASE}/${id}/events`).then(
+    (d) => d.events,
+  );
 export const getVersions = (id: string) =>
-  get<{ versions: QuestionVersion[] }>(`${BASE}/${id}/versions`).then((d) => d.versions);
-export const revertVersion = (id: string, version: number, expected_updated_at: string) =>
-  send<WorkItem>("post", `${BASE}/${id}/versions/${version}/revert`, { expected_updated_at });
-export type Performance = { times_asked: number; postings: number; avg_score: number | null; skip_rate: number | null };
-export const getPerformance = (id: string) => get<Performance>(`${BASE}/${id}/performance`);
+  get<{ versions: QuestionVersion[] }>(`${BASE}/${id}/versions`).then(
+    (d) => d.versions,
+  );
+export const revertVersion = (
+  id: string,
+  version: number,
+  expected_updated_at: string,
+) =>
+  send<WorkItem>("post", `${BASE}/${id}/versions/${version}/revert`, {
+    expected_updated_at,
+  });
+export type Performance = {
+  times_asked: number;
+  postings: number;
+  avg_score: number | null;
+  skip_rate: number | null;
+};
+export const getPerformance = (id: string) =>
+  get<Performance>(`${BASE}/${id}/performance`);
 export const getLinks = (id: string) =>
   get<{ links: QuestionLink[] }>(`${BASE}/${id}/links`).then((d) => d.links);
 export const addLink = (id: string, to: string, type: string) =>
@@ -118,7 +149,12 @@ export const bulkArchive = (
   items: { id: string; updated_at?: string }[],
   reason?: string,
   note?: string,
-) => send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/archive`, { items, reason, note });
+) =>
+  send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/archive`, {
+    items,
+    reason,
+    note,
+  });
 export const bulkRestore = (items: { id: string; updated_at?: string }[]) =>
   send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/restore`, { items });
 export const bulkEdit = (body: {
@@ -126,17 +162,28 @@ export const bulkEdit = (body: {
   add_labels?: string[];
   remove_labels?: string[];
   difficulty?: string | null;
+  question_type?: string | null;
+  status_key?: string | null;
+  level_id?: string | null;
 }) => send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/edit`, body);
 
 export const listLabels = (includeArchived = false) =>
-  get<{ labels: Label[] }>(`${BASE}/labels${includeArchived ? "?include_archived=true" : ""}`).then(
-    (d) => d.labels,
-  );
-export const createLabel = (body: { name: string; color?: string; description?: string | null }) =>
-  send<Label>("post", `${BASE}/labels`, body);
+  get<{ labels: Label[] }>(
+    `${BASE}/labels${includeArchived ? "?include_archived=true" : ""}`,
+  ).then((d) => d.labels);
+export const createLabel = (body: {
+  name: string;
+  color?: string;
+  description?: string | null;
+}) => send<Label>("post", `${BASE}/labels`, body);
 export const updateLabel = (
   id: string,
-  body: { name?: string; color?: string; description?: string | null; archived?: boolean },
+  body: {
+    name?: string;
+    color?: string;
+    description?: string | null;
+    archived?: boolean;
+  },
 ) => send<Label>("patch", `${BASE}/labels/${id}`, body);
 
 export const listCustomFields = (includeArchived = false) =>
@@ -154,12 +201,15 @@ export type FieldDefBody = {
 };
 export const createCustomField = (body: FieldDefBody) =>
   send<FieldDefinition>("post", `${BASE}/custom-fields`, body);
-export const deleteCustomField = (id: string) => send<{ questions_cleared: number }>("delete", `${BASE}/custom-fields/${id}`);
+export const deleteCustomField = (id: string) =>
+  send<{ questions_cleared: number }>("delete", `${BASE}/custom-fields/${id}`);
 export const updateCustomField = (id: string, body: FieldDefBody) =>
   send<FieldDefinition>("patch", `${BASE}/custom-fields/${id}`, body);
 
 export const listSavedFilters = () =>
-  get<{ filters: SavedFilter[] }>(`${BASE}/saved-filters`).then((d) => d.filters);
+  get<{ filters: SavedFilter[] }>(`${BASE}/saved-filters`).then(
+    (d) => d.filters,
+  );
 export const createSavedFilter = (body: {
   name: string;
   filter: FilterNode;
@@ -173,29 +223,96 @@ export const deleteSavedFilter = (id: string) =>
   send<void>("delete", `${BASE}/saved-filters/${id}`);
 
 export const parseRql = (query: string) =>
-  send<{ filter: FilterNode; sort: SortSpec[] | null }>("post", `${BASE}/rql/parse`, { query });
+  send<{ filter: FilterNode; sort: SortSpec[] | null }>(
+    "post",
+    `${BASE}/rql/parse`,
+    { query },
+  );
 export const suggestRql = (q: string, pos: number, signal?: AbortSignal) =>
   get<{ suggestions: { text: string; kind: string; detail?: string }[] }>(
     `${BASE}/rql/suggest?q=${encodeURIComponent(q)}&pos=${pos}`,
     signal,
   ).then((d) => d.suggestions);
 
+// ---- configurable value lists (status, difficulty, question type, seniority, archive reason) ----
+
+export const getOptionSets = (signal?: AbortSignal) =>
+  get<{ options: OptionSets }>(`${BASE}/options`, signal).then(
+    (d) => d.options,
+  );
+export const createOption = (
+  kind: OptionKind,
+  body: { name: string; color?: string; description?: string | null },
+) => send<BankOption>("post", `${BASE}/options/${kind}`, body);
+export const updateOption = (
+  kind: OptionKind,
+  key: string,
+  body: {
+    name?: string;
+    color?: string;
+    description?: string | null;
+    hidden?: boolean;
+  },
+) =>
+  send<BankOption>(
+    "patch",
+    `${BASE}/options/${kind}/${encodeURIComponent(key)}`,
+    body,
+  );
+export const resetOption = (kind: OptionKind, key: string) =>
+  send<BankOption>(
+    "post",
+    `${BASE}/options/${kind}/${encodeURIComponent(key)}/reset`,
+  );
+export const reorderOptions = (kind: OptionKind, keys: string[]) =>
+  send<{ options: BankOption[] }>("put", `${BASE}/options/${kind}/order`, {
+    keys,
+  }).then((d) => d.options);
+export const deleteOption = (
+  kind: OptionKind,
+  key: string,
+  replaceWith?: string | null,
+) =>
+  send<{ questions_updated: number }>(
+    "delete",
+    `${BASE}/options/${kind}/${encodeURIComponent(key)}${replaceWith ? `?replace_with=${encodeURIComponent(replaceWith)}` : ""}`,
+  );
+
+export const getPreferences = (signal?: AbortSignal) =>
+  get<BankPrefs>(`${BASE}/preferences`, signal);
+export const setPreferences = (body: BankPrefs) =>
+  send<BankPrefs>("put", `${BASE}/preferences`, body);
+
 export const getMyEntitlements = () =>
-  get<{ entitlements: Entitlement[] }>(`${BASE}/entitlements`).then((d) => d.entitlements);
+  get<{ entitlements: Entitlement[] }>(`${BASE}/entitlements`).then(
+    (d) => d.entitlements,
+  );
 
 // ---- admin ----
 export const adminGetDefinitions = () =>
-  get<{ definitions: EntitlementDefinition[] }>("/admin/entitlements/definitions").then(
-    (d) => d.definitions,
-  );
+  get<{ definitions: EntitlementDefinition[] }>(
+    "/admin/entitlements/definitions",
+  ).then((d) => d.definitions);
 export const adminSetDefault = (key: string, value: number | boolean) =>
-  send<void>("put", `/admin/entitlements/definitions/${encodeURIComponent(key)}`, { value });
-export const adminGetPlans = () =>
-  get<{ plans: Record<string, Record<string, number | boolean>> }>("/admin/entitlements/plans").then(
-    (d) => d.plans,
+  send<void>(
+    "put",
+    `/admin/entitlements/definitions/${encodeURIComponent(key)}`,
+    { value },
   );
-export const adminSetPlan = (tier: string, key: string, value: number | boolean | null) =>
-  send<void>("put", `/admin/entitlements/plans/${tier}/${encodeURIComponent(key)}`, { value });
+export const adminGetPlans = () =>
+  get<{ plans: Record<string, Record<string, number | boolean>> }>(
+    "/admin/entitlements/plans",
+  ).then((d) => d.plans);
+export const adminSetPlan = (
+  tier: string,
+  key: string,
+  value: number | boolean | null,
+) =>
+  send<void>(
+    "put",
+    `/admin/entitlements/plans/${tier}/${encodeURIComponent(key)}`,
+    { value },
+  );
 export const adminGetAccount = (userId: string) =>
   get<{ effective: Entitlement[]; overrides: AccountOverride[] }>(
     `/admin/users/${userId}/entitlements`,
@@ -204,8 +321,17 @@ export const adminSetOverride = (
   userId: string,
   key: string,
   body: { value: number | boolean; reason: string; expires_at?: string | null },
-) => send<void>("put", `/admin/users/${userId}/entitlements/${encodeURIComponent(key)}`, body);
-export const adminClearOverride = (userId: string, key: string, reason: string) =>
+) =>
+  send<void>(
+    "put",
+    `/admin/users/${userId}/entitlements/${encodeURIComponent(key)}`,
+    body,
+  );
+export const adminClearOverride = (
+  userId: string,
+  key: string,
+  reason: string,
+) =>
   send<void>(
     "delete",
     `/admin/users/${userId}/entitlements/${encodeURIComponent(key)}?reason=${encodeURIComponent(reason)}`,
@@ -219,9 +345,19 @@ export const adminUpdateLabel = (
   body: { name?: string; color?: string; archived?: boolean },
 ) => send<Label>("patch", `/admin/question-bank/labels/${id}`, body);
 export const adminListCustomFields = () =>
-  get<{ fields: FieldDefinition[] }>("/admin/question-bank/custom-fields").then((d) => d.fields);
+  get<{ fields: FieldDefinition[] }>("/admin/question-bank/custom-fields").then(
+    (d) => d.fields,
+  );
 export const adminCreateCustomField = (body: FieldDefBody) =>
   send<FieldDefinition>("post", "/admin/question-bank/custom-fields", body);
-export const adminDeleteCustomField = (id: string) => send<{ questions_cleared: number }>("delete", `/admin/question-bank/custom-fields/${id}`);
+export const adminDeleteCustomField = (id: string) =>
+  send<{ questions_cleared: number }>(
+    "delete",
+    `/admin/question-bank/custom-fields/${id}`,
+  );
 export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
-  send<FieldDefinition>("patch", `/admin/question-bank/custom-fields/${id}`, body);
+  send<FieldDefinition>(
+    "patch",
+    `/admin/question-bank/custom-fields/${id}`,
+    body,
+  );

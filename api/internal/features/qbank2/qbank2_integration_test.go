@@ -33,7 +33,9 @@ func setup(t *testing.T) (context.Context, *pgxpool.Pool, *qbank2.Service, *rbse
 	}
 	t.Cleanup(pool.Close)
 	core := rbservice.NewService(rbrepo.NewRepository(pool))
-	return ctx, pool, qbank2.NewService(pool, core), core
+	svc := qbank2.NewService(pool, core)
+	core.SetOptionPolicy(svc) // the same wiring as the provider: difficulty and types are the account's own lists
+	return ctx, pool, svc, core
 }
 
 func seedUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool, role string) uuid.UUID {
@@ -134,6 +136,7 @@ func TestWorkItemLifecycle(t *testing.T) {
 	page1, _ := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Page: struct {
 		Limit  int    `json:"limit"`
 		Cursor string `json:"cursor"`
+		Offset int    `json:"offset"`
 	}{Limit: 1}})
 	if len(page1.Items) != 1 || page1.NextCursor == nil {
 		t.Fatalf("page1: %+v", page1)
@@ -141,6 +144,7 @@ func TestWorkItemLifecycle(t *testing.T) {
 	page2, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Page: struct {
 		Limit  int    `json:"limit"`
 		Cursor string `json:"cursor"`
+		Offset int    `json:"offset"`
 	}{Limit: 1, Cursor: *page1.NextCursor}})
 	if err != nil || len(page2.Items) != 1 || page2.Items[0].ID == page1.Items[0].ID {
 		t.Fatalf("page2: %v %+v", err, page2)

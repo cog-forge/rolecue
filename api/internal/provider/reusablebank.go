@@ -31,6 +31,8 @@ func ProvideReusableBankService(repo *repository.Repository, cfg *config.Config)
 // rule that already lives there and adds work items, labels, filters and entitlements on top.
 func ProvideReusableBankHandler(svc *service.Service, pool *pgxpool.Pool) *handler.ReusableBankHandler {
 	h := handler.NewReusableBankHandler(svc)
-	h.QB2 = handler.NewQBank2Handler(qbank2.NewService(pool, svc))
+	qb := qbank2.NewService(pool, svc)
+	svc.SetOptionPolicy(qb) // difficulty and question types are the account's own lists
+	h.QB2 = handler.NewQBank2Handler(qb)
 	return h
 }

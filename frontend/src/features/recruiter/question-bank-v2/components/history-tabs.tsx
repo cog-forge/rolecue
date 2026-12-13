@@ -8,16 +8,44 @@ import { Link2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import { addLink, getEvents, getLinks, getVersions, qbankKeys, removeLink, revertVersion } from "../api/qbank2";
-import type { QuestionEvent, WorkItem } from "../api/types";
+import {
+  addLink,
+  getEvents,
+  getLinks,
+  getVersions,
+  qbankKeys,
+  removeLink,
+  revertVersion,
+} from "../api/qbank2";
+import type { OptionKind, QuestionEvent, WorkItem } from "../api/types";
+import { useBankOptions } from "../hooks/use-bank-options";
 
-const LINK_TYPES = ["variant_of", "follow_up_of", "duplicates", "replaces"] as const;
+const LINK_TYPES = [
+  "variant_of",
+  "follow_up_of",
+  "duplicates",
+  "replaces",
+] as const;
+
+// Fields whose stored value is a key of one of the account's configurable lists.
+const KIND_OF_FIELD: Record<string, OptionKind> = {
+  difficulty: "difficulty",
+  question_type: "question_type",
+  status_key: "status",
+  level_id: "seniority",
+};
 
 function show(v: unknown): string {
   if (v == null) return "—";
@@ -56,30 +84,58 @@ function Activity({ item }: { item: WorkItem }) {
   const user = useSessionUser();
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
-  const events = useQuery({ queryKey: qbankKeys.events(user.id, item.id), queryFn: () => getEvents(item.id) });
+  const bank = useBankOptions();
+  const events = useQuery({
+    queryKey: qbankKeys.events(user.id, item.id),
+    queryFn: () => getEvents(item.id),
+  });
   if (events.isLoading) return <Skeleton className="h-24 w-full" />;
+  const value = (field: string | null, v: unknown) => {
+    const kind = field ? KIND_OF_FIELD[field] : undefined;
+    if (kind && typeof v === "string") return bank.label(kind, v);
+    if (field === "status_key" && v == null) return t("events.automatic");
+    return show(v);
+  };
+  const fieldName = (field: string | null) =>
+    field && t.has(`events.fields.${field}` as "events.fields.content")
+      ? t(`events.fields.${field}` as "events.fields.content")
+      : (field ?? "");
   const describe = (e: QuestionEvent) => {
     switch (e.type) {
       case "created":
         return t("events.created");
       case "archived": {
         const reason = (e.new_value as { reason?: string } | null)?.reason;
-        return reason ? t("events.archivedWhy", { reason: t(`reasons.${reason}` as "reasons.other") }) : t("events.archived");
+        return reason
+          ? t("events.archivedWhy", {
+              reason: bank.label("archive_reason", reason),
+            })
+          : t("events.archived");
       }
       case "restored":
         return t("events.restored");
       case "labels_changed":
-        return t("events.labels", { from: show(e.old_value), to: show(e.new_value) });
+        return t("events.labels", {
+          from: show(e.old_value),
+          to: show(e.new_value),
+        });
       default:
         if (e.field === "private_notes") return t("events.notes");
-        return t("events.field", { field: e.field ?? "", from: show(e.old_value), to: show(e.new_value) });
+        return t("events.field", {
+          field: fieldName(e.field),
+          from: value(e.field, e.old_value),
+          to: value(e.field, e.new_value),
+        });
     }
   };
   return (
     <ol className="space-y-2" aria-label={t("activity")}>
       {(events.data ?? []).map((e) => (
         <li key={e.id} className="flex gap-3 text-sm">
-          <time className="w-36 shrink-0 text-xs text-muted-foreground" dateTime={e.created_at}>
+          <time
+            className="w-36 shrink-0 text-xs text-muted-foreground"
+            dateTime={e.created_at}
+          >
             {dateTime(e.created_at)}
           </time>
           <span className="min-w-0 break-words">{describe(e)}</span>
@@ -97,7 +153,10 @@ function Versions({ item }: { item: WorkItem }) {
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
   const [open, setOpen] = useState<number | null>(null);
-  const versions = useQuery({ queryKey: qbankKeys.versions(user.id, item.id), queryFn: () => getVersions(item.id) });
+  const versions = useQuery({
+    queryKey: qbankKeys.versions(user.id, item.id),
+    queryFn: () => getVersions(item.id),
+  });
   const revert = useMutation({
     mutationFn: (v: number) => revertVersion(item.id, v, item.updated_at),
     onSuccess: (updated) => {
@@ -119,17 +178,35 @@ function Versions({ item }: { item: WorkItem }) {
         return (
           <li key={v.version} className="rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{t("version", { n: v.version })}</span>
-              {v.version === latest && <span className="text-xs text-muted-foreground">{t("current")}</span>}
-              <span className="text-xs text-muted-foreground">{dateTime(v.created_at)}</span>
+              <span className="font-medium">
+                {t("version", { n: v.version })}
+              </span>
+              {v.version === latest && (
+                <span className="text-xs text-muted-foreground">
+                  {t("current")}
+                </span>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {dateTime(v.created_at)}
+              </span>
               <div className="ml-auto flex gap-1">
                 {prev && (
-                  <Button size="sm" variant="ghost" onClick={() => setOpen(isOpen ? null : v.version)} aria-expanded={isOpen}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setOpen(isOpen ? null : v.version)}
+                    aria-expanded={isOpen}
+                  >
                     {t("diff")}
                   </Button>
                 )}
                 {v.version !== latest && item.status !== "archived" && (
-                  <Button size="sm" variant="outline" disabled={revert.isPending} onClick={() => revert.mutate(v.version)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={revert.isPending}
+                    onClick={() => revert.mutate(v.version)}
+                  >
                     {t("revert")}
                   </Button>
                 )}
@@ -138,8 +215,18 @@ function Versions({ item }: { item: WorkItem }) {
             <p className="mt-1.5 line-clamp-2">{v.content}</p>
             {isOpen && prev && (
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <DiffBox title={t("before", { n: prev.version })} tone="old" text={prev.content} answer={prev.expected_answer} />
-                <DiffBox title={t("after", { n: v.version })} tone="new" text={v.content} answer={v.expected_answer} />
+                <DiffBox
+                  title={t("before", { n: prev.version })}
+                  tone="old"
+                  text={prev.content}
+                  answer={prev.expected_answer}
+                />
+                <DiffBox
+                  title={t("after", { n: v.version })}
+                  tone="new"
+                  text={v.content}
+                  answer={v.expected_answer}
+                />
               </div>
             )}
           </li>
@@ -149,7 +236,17 @@ function Versions({ item }: { item: WorkItem }) {
   );
 }
 
-function DiffBox({ title, text, answer, tone }: { title: string; text: string; answer: string | null; tone: "old" | "new" }) {
+function DiffBox({
+  title,
+  text,
+  answer,
+  tone,
+}: {
+  title: string;
+  text: string;
+  answer: string | null;
+  tone: "old" | "new";
+}) {
   return (
     <div
       className={
@@ -160,7 +257,11 @@ function DiffBox({ title, text, answer, tone }: { title: string; text: string; a
     >
       <p className="mb-1 font-semibold">{title}</p>
       <p className="whitespace-pre-wrap">{text}</p>
-      {answer && <p className="mt-1.5 whitespace-pre-wrap text-muted-foreground">{answer}</p>}
+      {answer && (
+        <p className="mt-1.5 whitespace-pre-wrap text-muted-foreground">
+          {answer}
+        </p>
+      )}
     </div>
   );
 }
@@ -172,8 +273,12 @@ function Links({ item }: { item: WorkItem }) {
   const errorMessage = useApiErrorMessage();
   const [to, setTo] = useState("");
   const [type, setType] = useState<(typeof LINK_TYPES)[number]>("variant_of");
-  const links = useQuery({ queryKey: qbankKeys.links(user.id, item.id), queryFn: () => getLinks(item.id) });
-  const invalidate = () => cache.invalidateQueries({ queryKey: qbankKeys.links(user.id, item.id) });
+  const links = useQuery({
+    queryKey: qbankKeys.links(user.id, item.id),
+    queryFn: () => getLinks(item.id),
+  });
+  const invalidate = () =>
+    cache.invalidateQueries({ queryKey: qbankKeys.links(user.id, item.id) });
   const add = useMutation({
     mutationFn: () => addLink(item.id, to.trim(), type),
     onSuccess: () => {
@@ -191,19 +296,39 @@ function Links({ item }: { item: WorkItem }) {
     <div className="space-y-3">
       <ul className="space-y-1.5">
         {(links.data ?? []).map((l) => (
-          <li key={l.id} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
-            <Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="text-muted-foreground">{t(`linkTypes.${l.direction}.${l.type}` as "linkTypes.outgoing.variant_of")}</span>
-            <Link href={`/recruiter/question-bank/${l.other.key}`} className="font-mono text-xs underline-offset-2 hover:underline">
+          <li
+            key={l.id}
+            className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
+          >
+            <Link2
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+            <span className="text-muted-foreground">
+              {t(
+                `linkTypes.${l.direction}.${l.type}` as "linkTypes.outgoing.variant_of",
+              )}
+            </span>
+            <Link
+              href={`/recruiter/question-bank/${l.other.key}`}
+              className="font-mono text-xs underline-offset-2 hover:underline"
+            >
               {l.other.key}
             </Link>
             <span className="min-w-0 flex-1 truncate">{l.other.content}</span>
-            <Button size="icon-sm" variant="ghost" aria-label={t("removeLink")} onClick={() => remove.mutate(l.id)}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("removeLink")}
+              onClick={() => remove.mutate(l.id)}
+            >
               <Trash2 className="size-4" />
             </Button>
           </li>
         ))}
-        {links.data?.length === 0 && <li className="text-sm text-muted-foreground">{t("noLinks")}</li>}
+        {links.data?.length === 0 && (
+          <li className="text-sm text-muted-foreground">{t("noLinks")}</li>
+        )}
       </ul>
       <form
         className="flex flex-wrap gap-2"
@@ -212,7 +337,10 @@ function Links({ item }: { item: WorkItem }) {
           if (to.trim()) add.mutate();
         }}
       >
-        <Select value={type} onValueChange={(v) => setType(v as (typeof LINK_TYPES)[number])}>
+        <Select
+          value={type}
+          onValueChange={(v) => setType(v as (typeof LINK_TYPES)[number])}
+        >
           <SelectTrigger className="h-9 w-44" aria-label={t("linkType")}>
             <SelectValue />
           </SelectTrigger>
@@ -224,8 +352,18 @@ function Links({ item }: { item: WorkItem }) {
             ))}
           </SelectContent>
         </Select>
-        <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("linkKeyPlaceholder")} className="h-9 w-40" aria-label={t("linkKey")} />
-        <Button type="submit" variant="outline" disabled={!to.trim() || add.isPending}>
+        <Input
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          placeholder={t("linkKeyPlaceholder")}
+          className="h-9 w-40"
+          aria-label={t("linkKey")}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={!to.trim() || add.isPending}
+        >
           {t("addLink")}
         </Button>
       </form>
@@ -245,7 +383,9 @@ function Usage({ item }: { item: WorkItem }) {
       <dd className="tabular-nums">{item.postings_using}</dd>
       <dt className="text-muted-foreground">{t("lastImported")}</dt>
       <dd>{item.last_imported_at ? dateTime(item.last_imported_at) : "—"}</dd>
-      <dt className="col-span-2 mt-2 text-xs text-muted-foreground">{t("usageNote")}</dt>
+      <dt className="col-span-2 mt-2 text-xs text-muted-foreground">
+        {t("usageNote")}
+      </dt>
     </dl>
   );
 }

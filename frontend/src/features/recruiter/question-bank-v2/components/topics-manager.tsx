@@ -8,6 +8,12 @@ import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -41,57 +47,43 @@ function buildTree(topics: QuestionTopic[]): Node[] {
 
 // "My topics": the shared topic tree plus the recruiter's own branches (for example Backend > Go > Arrays).
 // Your own topics can be added under any topic, renamed and deleted when empty; shared ones are read-only.
-// Each depth has its own colour so the levels of the tree read at a glance; connectors take the parent colour.
-const DEPTH = [
-  {
-    dot: "bg-violet-500",
-    line: "bg-violet-400/60",
-    row: "bg-violet-500/10",
-    count: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  },
-  {
-    dot: "bg-sky-500",
-    line: "bg-sky-400/60",
-    row: "bg-sky-500/8",
-    count: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  },
-  {
-    dot: "bg-emerald-500",
-    line: "bg-emerald-400/60",
-    row: "bg-emerald-500/8",
-    count: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  },
-  {
-    dot: "bg-amber-500",
-    line: "bg-amber-400/60",
-    row: "bg-amber-500/8",
-    count: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  },
-  {
-    dot: "bg-rose-500",
-    line: "bg-rose-400/60",
-    row: "bg-rose-500/8",
-    count: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  },
-  {
-    dot: "bg-teal-500",
-    line: "bg-teal-400/60",
-    row: "bg-teal-500/8",
-    count: "bg-teal-500/15 text-teal-700 dark:text-teal-300",
-  },
-  {
-    dot: "bg-fuchsia-500",
-    line: "bg-fuchsia-400/60",
-    row: "bg-fuchsia-500/8",
-    count: "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
-  },
-  {
-    dot: "bg-orange-500",
-    line: "bg-orange-400/60",
-    row: "bg-orange-500/8",
-    count: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  },
-];
+// One accent only: the tree itself carries the structure (rails and corners), so colour is kept for what matters,
+// the question count and the actions.
+const ROW_H = "h-7"; // one row is 1.75rem; the branch of a connector meets its middle (0.875rem)
+
+function IconAction({
+  label,
+  tone,
+  onClick,
+  children,
+}: {
+  label: string;
+  tone: "add" | "edit" | "delete";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          onClick={onClick}
+          className={cn(
+            "size-6 cursor-pointer",
+            tone === "delete"
+              ? "text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+              : "text-violet-700 hover:bg-violet-500/15 dark:text-violet-300",
+          )}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function TopicsManager() {
   const t = useTranslations("qbank.topics");
@@ -154,34 +146,28 @@ export function TopicsManager() {
 
   const row = (n: Node, level: number, isLast = true) => {
     const isOpen = open.has(n.id);
-    const tone = DEPTH[level % DEPTH.length];
-    const parentTone = DEPTH[Math.max(0, level - 1) % DEPTH.length];
     return (
       <li key={n.id} className={cn("relative", level > 0 && "pl-5")}>
         {level > 0 && (
           <>
-            {/* tree connector: a vertical rail that ends in a corner on the last sibling, plus the branch to this row */}
+            {/* tree connector: a rail that ends in a corner on the last sibling, plus the branch to this row */}
             <span
               aria-hidden
               className={cn(
-                "absolute left-0 top-0 w-px",
-                isLast ? "h-[1.1rem]" : "h-full",
-                parentTone.line,
+                "absolute top-0 left-0 w-px bg-border",
+                isLast ? "h-3.5" : "h-full",
               )}
             />
             <span
               aria-hidden
-              className={cn(
-                "absolute top-[1.1rem] left-0 h-px w-4",
-                parentTone.line,
-              )}
+              className="absolute top-3.5 left-0 h-px w-4 bg-border"
             />
           </>
         )}
         <div
           className={cn(
-            "group flex items-center gap-1 rounded-lg py-1 pr-1 pl-1 transition-colors hover:bg-muted/60",
-            tone.row,
+            "group flex items-center gap-1.5 rounded-md pr-1 pl-0.5 transition-colors hover:bg-violet-500/8",
+            ROW_H,
           )}
         >
           <Button
@@ -189,7 +175,10 @@ export function TopicsManager() {
             size="icon-sm"
             aria-label={isOpen ? t("collapse") : t("expand")}
             onClick={() => toggle(n.id)}
-            className={cn(n.children.length === 0 && "invisible")}
+            className={cn(
+              "size-6 cursor-pointer",
+              n.children.length === 0 && "invisible",
+            )}
           >
             {isOpen ? (
               <ChevronDown className="size-4" />
@@ -209,13 +198,14 @@ export function TopicsManager() {
                 autoFocus
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                className="h-8"
+                className="h-7"
                 maxLength={80}
                 aria-label={t("name")}
               />
               <Button
                 size="sm"
                 type="submit"
+                className="h-7 cursor-pointer"
                 disabled={!text.trim() || rename.isPending}
               >
                 {t("save")}
@@ -224,6 +214,7 @@ export function TopicsManager() {
                 size="sm"
                 type="button"
                 variant="ghost"
+                className="h-7 cursor-pointer"
                 onClick={() => setEditing(null)}
               >
                 {t("cancel")}
@@ -232,43 +223,30 @@ export function TopicsManager() {
           ) : (
             <>
               <span
-                aria-hidden
-                className={cn("size-2.5 shrink-0 rounded-full", tone.dot)}
-              />
-              <span
                 className={cn(
-                  "flex-1 truncate text-sm",
-                  level === 0
-                    ? "font-semibold"
-                    : n.is_custom
-                      ? "font-semibold"
-                      : "text-foreground/90",
+                  "min-w-0 truncate text-sm",
+                  level === 0 ? "font-semibold" : "text-foreground/90",
+                  n.is_custom && "font-medium",
                 )}
+                title={n.name}
               >
                 {n.name}
               </span>
-              {n.is_custom && (
-                <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
-                  {t("mine")}
-                </span>
-              )}
               <span
                 className={cn(
-                  "min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums",
+                  "shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums",
                   n.question_count > 0
-                    ? tone.count
+                    ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
                     : "bg-muted text-muted-foreground",
                 )}
                 title={t("questionsUsing")}
               >
                 {n.question_count}
               </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 cursor-pointer gap-1 border-violet-400/60 bg-violet-500/10 px-2 text-xs font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
-                  aria-label={t("addChild")}
+              <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                <IconAction
+                  label={t("addChild")}
+                  tone="add"
                   onClick={() => {
                     setAdding(n.id);
                     setText("");
@@ -276,30 +254,26 @@ export function TopicsManager() {
                   }}
                 >
                   <Plus className="size-3.5" />
-                  {t("add")}
-                </Button>
+                </IconAction>
                 {n.is_custom && (
                   <>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t("rename")}
+                    <IconAction
+                      label={t("rename")}
+                      tone="edit"
                       onClick={() => {
                         setEditing(n.id);
                         setText(n.name);
                       }}
                     >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={t("delete")}
+                      <Pencil className="size-3.5" />
+                    </IconAction>
+                    <IconAction
+                      label={t("delete")}
+                      tone="delete"
                       onClick={() => remove.mutate(n.id)}
                     >
-                      <Trash2 className="size-4" />
-                    </Button>
+                      <Trash2 className="size-3.5" />
+                    </IconAction>
                   </>
                 )}
               </div>
@@ -308,8 +282,8 @@ export function TopicsManager() {
         </div>
         {adding === n.id && (
           <form
-            className="flex gap-1.5 py-1"
-            style={{ paddingLeft: 36 }}
+            className="flex gap-1.5 py-0.5"
+            style={{ paddingLeft: 32 }}
             onSubmit={(e) => {
               e.preventDefault();
               if (text.trim()) add.mutate(n.id);
@@ -320,13 +294,14 @@ export function TopicsManager() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("newPlaceholder", { parent: n.name })}
-              className="h-8 max-w-xs"
+              className="h-7 max-w-xs"
               maxLength={80}
               aria-label={t("name")}
             />
             <Button
               size="sm"
               type="submit"
+              className="h-7 cursor-pointer bg-violet-600 text-white hover:bg-violet-700"
               disabled={!text.trim() || add.isPending}
             >
               {t("add")}
@@ -335,6 +310,7 @@ export function TopicsManager() {
               size="sm"
               type="button"
               variant="ghost"
+              className="h-7 cursor-pointer"
               onClick={() => setAdding(null)}
             >
               {t("cancel")}
@@ -342,7 +318,7 @@ export function TopicsManager() {
           </form>
         )}
         {isOpen && n.children.length > 0 && (
-          <ul className="ml-[0.9rem]">
+          <ul className="ml-3">
             {n.children.map((c, i) =>
               row(c, level + 1, i === n.children.length - 1),
             )}
@@ -368,9 +344,11 @@ export function TopicsManager() {
       ) : tree.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="max-h-[28rem] overflow-y-auto">
-          {tree.map((n) => row(n, 0))}
-        </ul>
+        <TooltipProvider delayDuration={150}>
+          <ul className="max-h-[28rem] overflow-y-auto pr-1">
+            {tree.map((n) => row(n, 0))}
+          </ul>
+        </TooltipProvider>
       )}
     </section>
   );

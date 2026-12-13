@@ -86,9 +86,22 @@ type BankClassifier interface {
 	ClassifyAndCheck(ctx context.Context, candidates []ai.BankClassifyCandidate, topics []domain.Topic, existing []domain.ExistingSummary, framework *domain.ClassificationFramework, retrievedChunks []domain.FrameworkChunk) (map[uuid.UUID]ai.BankClassifyResult, error)
 }
 
+// OptionPolicy tells which values of a configurable list (difficulty, question type) an account may store.
+// The Question Bank 2.0 service implements it; without one the built-in values apply.
+type OptionPolicy interface {
+	Allowed(ctx context.Context, ownerID uuid.UUID, kind string) (func(key string) bool, error)
+}
+
+// Option list kinds the policy is asked about.
+const (
+	KindDifficulty   = "difficulty"
+	KindQuestionType = "question_type"
+)
+
 type Service struct {
 	repo       Repository
 	classifier BankClassifier
+	options    OptionPolicy
 }
 
 func NewService(repo Repository) *Service {
@@ -96,6 +109,56 @@ func NewService(repo Repository) *Service {
 }
 
 func (s *Service) SetClassifier(c BankClassifier) { s.classifier = c }
+
+// SetOptionPolicy lets accounts define their own difficulty and question-type values.
+func (s *Service) SetOptionPolicy(p OptionPolicy) { s.options = p }
+
+func builtinAllowed(kind string) func(string) bool {
+	return func(k string) bool {
+		if kind == KindDifficulty {
+			switch k {
+			case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
+				return true
+			}
+			return false
+		}
+		switch k {
+		case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
+			domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
+			return true
+		}
+		return false
+	}
+}
+
+func (s *Service) allowed(ctx context.Context, ownerID uuid.UUID, kind string) (func(string) bool, error) {
+	if s.options == nil {
+		return builtinAllowed(kind), nil
+	}
+	return s.options.Allowed(ctx, ownerID, kind)
+}
+
+func (s *Service) validateDifficulty(ctx context.Context, ownerID uuid.UUID, raw *string) (*string, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, nil // clearing a value needs no list
+	}
+	allowed, err := s.allowed(ctx, ownerID, KindDifficulty)
+	if err != nil {
+		return nil, err
+	}
+	return validateOptionKey(raw, allowed, "difficulty")
+}
+
+func (s *Service) validateQuestionType(ctx context.Context, ownerID uuid.UUID, raw *string) (*string, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, nil // clearing a value needs no list
+	}
+	allowed, err := s.allowed(ctx, ownerID, KindQuestionType)
+	if err != nil {
+		return nil, err
+	}
+	return validateOptionKey(raw, allowed, "question_type")
+}
 
 // detectors is the ordered blocking duplicate-detection chain: exact first, then lexical.
 func (s *Service) detectors() []Detector {
@@ -118,7 +181,7 @@ func (s *Service) List(ctx context.Context, ownerID uuid.UUID, role string, quer
 	if err := requireRecruiter(role); err != nil {
 		return domain.ListResult{}, err
 	}
-	q, err := normalizeListQuery(query)
+	q, err := s.normalizeListQuery(ctx, ownerID, query)
 	if err != nil {
 		return domain.ListResult{}, err
 	}
@@ -239,11 +302,11 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	if err != nil {
 		return domain.Question{}, err
 	}
-	difficulty, err := validateDifficulty(in.Difficulty)
+	difficulty, err := s.validateDifficulty(ctx, ownerID, in.Difficulty)
 	if err != nil {
 		return domain.Question{}, err
 	}
-	questionType, err := validateQuestionType(in.QuestionType)
+	questionType, err := s.validateQuestionType(ctx, ownerID, in.QuestionType)
 	if err != nil {
 		return domain.Question{}, err
 	}
@@ -306,14 +369,14 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 		patch.Tags = tags
 	}
 	if patch.SetDifficulty {
-		diff, err := validateDifficulty(patch.Difficulty)
+		diff, err := s.validateDifficulty(ctx, ownerID, patch.Difficulty)
 		if err != nil {
 			return domain.Question{}, err
 		}
 		patch.Difficulty = diff
 	}
 	if patch.SetQuestionType {
-		qt, err := validateQuestionType(patch.QuestionType)
+		qt, err := s.validateQuestionType(ctx, ownerID, patch.QuestionType)
 		if err != nil {
 			return domain.Question{}, err
 		}
@@ -386,7 +449,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
-	defaultDifficulty, err := validateDifficulty(in.Difficulty)
+	defaultDifficulty, err := s.validateDifficulty(ctx, ownerID, in.Difficulty)
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
@@ -874,14 +937,14 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 			item.Tags = tags
 		}
 		if item.HasDifficulty {
-			diff, err := validateDifficulty(item.Difficulty)
+			diff, err := s.validateDifficulty(ctx, ownerID, item.Difficulty)
 			if err != nil {
 				return domain.BulkSaveConfirmResult{}, err
 			}
 			item.Difficulty = diff
 		}
 		if item.HasQuestionType {
-			qt, err := validateQuestionType(item.QuestionType)
+			qt, err := s.validateQuestionType(ctx, ownerID, item.QuestionType)
 			if err != nil {
 				return domain.BulkSaveConfirmResult{}, err
 			}
@@ -1038,7 +1101,8 @@ func validateTags(raw []string) ([]string, error) {
 	return tags, nil
 }
 
-func validateDifficulty(raw *string) (*string, error) {
+// validateOptionKey lower-cases and checks one stored key; blank clears the value.
+func validateOptionKey(raw *string, allowed func(string) bool, label string) (*string, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -1046,32 +1110,13 @@ func validateDifficulty(raw *string) (*string, error) {
 	if val == "" {
 		return nil, nil
 	}
-	switch val {
-	case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
-		return &val, nil
-	default:
-		return nil, invalid("difficulty must be easy, medium, or hard")
+	if !allowed(val) {
+		return nil, invalid(label + " is not one of your configured values")
 	}
+	return &val, nil
 }
 
-func validateQuestionType(raw *string) (*string, error) {
-	if raw == nil {
-		return nil, nil
-	}
-	val := strings.ToLower(strings.TrimSpace(*raw))
-	if val == "" {
-		return nil, nil
-	}
-	switch val {
-	case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
-		domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
-		return &val, nil
-	default:
-		return nil, invalid("question_type must be conceptual, practical, debugging, problem_solving, system_design, or behavioral")
-	}
-}
-
-func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
+func (s *Service) normalizeListQuery(ctx context.Context, ownerID uuid.UUID, q domain.ListQuery) (domain.ListQuery, error) {
 	if q.Status == "" {
 		q.Status = domain.StatusActive
 	}
@@ -1091,23 +1136,22 @@ func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
 	}
 
 	if q.Difficulty != "" {
-		d := strings.ToLower(strings.TrimSpace(q.Difficulty))
-		switch d {
-		case domain.DifficultyEasy, domain.DifficultyMedium, domain.DifficultyHard:
-			q.Difficulty = d
-		default:
-			return domain.ListQuery{}, invalid("difficulty must be easy, medium, or hard")
+		d, err := s.validateDifficulty(ctx, ownerID, &q.Difficulty)
+		if err != nil {
+			return domain.ListQuery{}, err
+		}
+		if d != nil {
+			q.Difficulty = *d
 		}
 	}
 
 	if q.QuestionType != "" {
-		qt := strings.ToLower(strings.TrimSpace(q.QuestionType))
-		switch qt {
-		case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
-			domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:
-			q.QuestionType = qt
-		default:
-			return domain.ListQuery{}, invalid("question_type must be conceptual, practical, debugging, problem_solving, system_design, or behavioral")
+		qt, err := s.validateQuestionType(ctx, ownerID, &q.QuestionType)
+		if err != nil {
+			return domain.ListQuery{}, err
+		}
+		if qt != nil {
+			q.QuestionType = *qt
 		}
 	}
 

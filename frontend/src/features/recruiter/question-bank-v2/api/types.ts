@@ -1,8 +1,14 @@
 // Question Bank 2.0 contract (spec/SPEC-question-bank-v2.md §10). Mirrors api/internal/features/qbank2.
 
-export type QuestionStatus = "draft" | "ready" | "archived";
+/** A system status (draft, ready, archived) or the key of a custom status the account added. */
+export type QuestionStatus = string;
 
-export type LabelRef = { id: string; name: string; slug: string; color: string };
+export type LabelRef = {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+};
 
 export type Label = LabelRef & {
   description?: string | null;
@@ -16,6 +22,8 @@ export type WorkItem = {
   key: string;
   number: number;
   status: QuestionStatus;
+  /** The custom status chosen on purpose; null means the status is automatic. */
+  status_key: string | null;
   source_type: string;
   content: string;
   expected_answer: string | null;
@@ -70,7 +78,8 @@ export type SearchResult = {
   items: WorkItem[];
   next_cursor: string | null;
   total: number;
-  counts: { ready: number; draft: number; archived: number; active: number };
+  /** One count per status key (system and custom) plus "active" (everything not archived). */
+  counts: Record<string, number>;
 };
 
 export type FieldOption = { id: string; label: string; color?: string };
@@ -92,17 +101,25 @@ export type FieldDescriptor = {
   operators: string[];
   source: "builtin" | "custom";
   pinned: boolean;
+  /** Left out of the filter UI by the account's choice; saved filters and RQL still use it. */
+  hidden: boolean;
   sortable: boolean;
   options?: FieldOption[];
 };
 
-export type FacetOption = { id: string; label: string; color?: string; count: number };
+export type FacetOption = {
+  id: string;
+  label: string;
+  color?: string;
+  count: number;
+};
 
 export type FieldDefinition = {
   id: string;
   key: string;
   name: string;
-  type: "text" | "number" | "select" | "multi_select" | "date" | "boolean" | "url";
+  type:
+    "text" | "number" | "select" | "multi_select" | "date" | "boolean" | "url";
   options: FieldOption[];
   required: boolean;
   system: boolean;
@@ -190,6 +207,7 @@ export type PatchBody = {
   level_id?: string | null;
   difficulty?: string | null;
   question_type?: string | null;
+  status_key?: string | null;
   label_ids?: string[];
   answer_time_seconds?: number | null;
   follow_up_probes?: string[];
@@ -199,4 +217,60 @@ export type PatchBody = {
   is_active?: boolean;
   archive_reason?: string;
   archive_note?: string;
+};
+
+// ---- configurable value lists and preferences ----
+
+export const OPTION_KINDS = [
+  "status",
+  "difficulty",
+  "question_type",
+  "seniority",
+  "archive_reason",
+] as const;
+export type OptionKind = (typeof OPTION_KINDS)[number];
+
+export type BankOption = {
+  kind: OptionKind;
+  key: string;
+  name: string;
+  default_name: string;
+  color: string;
+  default_color: string;
+  description: string | null;
+  position: number;
+  system: boolean;
+  hidden: boolean;
+  customized: boolean;
+  usage: number;
+};
+
+export type OptionSets = Record<OptionKind, BankOption[]>;
+
+export const REQUIRABLE_FIELDS = [
+  "difficulty",
+  "question_type",
+  "level",
+  "topic",
+  "labels",
+] as const;
+export type RequirableField = (typeof REQUIRABLE_FIELDS)[number];
+
+export type BankPrefs = {
+  defaults: {
+    difficulty: string | null;
+    question_type: string | null;
+    level_id: string | null;
+    topic_id: string | null;
+    label_ids: string[];
+    answer_time_seconds: number | null;
+  };
+  required: RequirableField[];
+  view: {
+    page_size: number;
+    sort_field: string;
+    sort_dir: "asc" | "desc";
+    columns: string[];
+  };
+  filter_fields: { hidden: string[]; order: string[] };
 };

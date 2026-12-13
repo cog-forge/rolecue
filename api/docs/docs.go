@@ -15726,15 +15726,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "rubric_id": {
                     "type": "string",
@@ -18438,12 +18430,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "expected_answer": {
                     "type": "string"
@@ -18469,15 +18456,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "ready_for_import": {
                     "type": "boolean"
@@ -20802,12 +20781,7 @@ const docTemplate = `{
                     }
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "posting_id": {
                     "type": "string",
@@ -21589,12 +21563,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "expected_answer": {
                     "type": "string"
@@ -21604,15 +21573,7 @@ const docTemplate = `{
                     "format": "uuid"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "rubric_id": {
                     "type": "string",

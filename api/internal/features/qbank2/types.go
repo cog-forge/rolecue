@@ -9,7 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Status of a work item. draft/ready are derived from completeness; archived mirrors is_active=false.
+// System statuses of a work item. draft/ready are derived from completeness; archived mirrors is_active=false.
+// An account can add custom statuses (a stored status_key) that take the place of draft/ready while the question is active.
 const (
 	StatusDraft    = "draft"
 	StatusReady    = "ready"
@@ -41,7 +42,8 @@ type WorkItem struct {
 	ID                uuid.UUID      `json:"id" format:"uuid"`
 	Key               string         `json:"key"`
 	Number            int64          `json:"number"`
-	Status            string         `json:"status" enums:"draft,ready,archived"`
+	Status            string         `json:"status"`     // archived, a custom status key, ready or draft (in that order)
+	StatusKey         *string        `json:"status_key"` // the custom status chosen on purpose; null means automatic
 	SourceType        string         `json:"source_type"`
 	Content           string         `json:"content"`
 	ExpectedAnswer    *string        `json:"expected_answer"`
@@ -160,6 +162,8 @@ type PatchInput struct {
 	Difficulty        *string
 	SetQuestionType   bool
 	QuestionType      *string
+	SetStatus         bool
+	StatusKey         *string
 
 	SetLabels bool
 	LabelIDs  []uuid.UUID

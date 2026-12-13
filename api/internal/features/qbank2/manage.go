@@ -671,13 +671,17 @@ func (s *Service) MyEntitlements(ctx context.Context, userID uuid.UUID, role str
 
 func (s *Service) entitlementsFor(ctx context.Context, userID uuid.UUID) ([]Entitlement, error) {
 	usage := map[string]int64{}
-	var active, labels, fields, filters int64
+	var active, labels, fields, filters, options int64
 	_ = s.pool.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM public.reusable_questions WHERE owner_id=$1 AND is_active),
 		(SELECT count(*) FROM public.bank_labels WHERE owner_id=$1 AND archived_at IS NULL),
 		(SELECT count(*) FROM public.bank_field_definitions WHERE owner_id=$1 AND archived_at IS NULL),
-		(SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1)`, userID).Scan(&active, &labels, &fields, &filters)
+		(SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1),
+		-- the limit applies to each list, so the busiest list is the usage that matters
+		(SELECT COALESCE(max(c), 0) FROM (SELECT count(*) AS c FROM public.bank_options WHERE owner_id=$1 AND is_custom GROUP BY kind) x)`, userID).
+		Scan(&active, &labels, &fields, &filters, &options)
 	usage[KeyMaxActive], usage[KeyMaxLabels], usage[KeyMaxCustomFields], usage[KeyMaxSavedFilters] = active, labels, fields, filters
+	usage[KeyMaxCustomOptions] = options
 	return s.Ents.List(ctx, userID, func(key string) *int64 {
 		if v, ok := usage[key]; ok {
 			return &v

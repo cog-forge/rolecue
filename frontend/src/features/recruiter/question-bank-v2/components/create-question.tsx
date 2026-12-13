@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -30,8 +30,11 @@ import { DuplicateConflictDialog } from "@/features/recruiter/reusable-bank/comp
 import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic-picker";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
-import { getFieldOptions, listLabels, qbankKeys } from "../api/qbank2";
-import type { LabelRef } from "../api/types";
+import { listLabels, qbankKeys } from "../api/qbank2";
+import type { BankOption, LabelRef, RequirableField } from "../api/types";
+import { useBankOptions, useBankPrefs } from "../hooks/use-bank-options";
+import { dotStyle } from "../utils/colors";
+import { missingRequired } from "../utils/options";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { UsageBanner, useBankUsage } from "./usage-banner";
@@ -62,8 +65,8 @@ const EMPTY: Draft = {
 
 export function CreateQuestion() {
   const t = useTranslations("qbank.create");
-  const tDiff = useTranslations("qbank.difficulty");
-  const tType = useTranslations("qbank.questionType");
+  const bank = useBankOptions();
+  const { prefs, loaded: prefsLoaded } = useBankPrefs();
   const user = useSessionUser();
   const cache = useQueryClient();
   const router = useRouter();
@@ -84,11 +87,60 @@ export function CreateQuestion() {
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
   });
-  const levels = useQuery({
-    queryKey: qbankKeys.options(user.id, "level", {}, ""),
-    queryFn: ({ signal }) => getFieldOptions("level", {}, "", signal),
-    staleTime: 300_000,
+
+  // The account's defaults pre-fill the form once, as soon as they are known and only while the form is untouched.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !prefsLoaded || bank.isLoading) return;
+    prefilled.current = true;
+    const d = prefs.defaults;
+    const known = (
+      kind: Parameters<typeof bank.find>[0],
+      key: string | null,
+    ) => (key && bank.find(kind, key) ? key : "");
+    setDraft((cur) => ({
+      ...cur,
+      difficulty: cur.difficulty || known("difficulty", d.difficulty),
+      type: cur.type || known("question_type", d.question_type),
+      levelId: cur.levelId || known("seniority", d.level_id),
+      topicId: cur.topicId ?? d.topic_id,
+    }));
+    if (d.label_ids.length > 0) {
+      void cache
+        .fetchQuery({
+          queryKey: qbankKeys.labels(user.id),
+          queryFn: () => listLabels(),
+          staleTime: 60_000,
+        })
+        .then((all) =>
+          setDraft((cur) =>
+            cur.labels.length > 0
+              ? cur
+              : {
+                  ...cur,
+                  labels: all
+                    .filter((l) => d.label_ids.includes(l.id) && !l.archived_at)
+                    .map((l) => ({
+                      id: l.id,
+                      name: l.name,
+                      slug: l.slug,
+                      color: l.color,
+                    })),
+                },
+          ),
+        );
+    }
+  }, [prefsLoaded, bank, prefs.defaults, cache, user.id]);
+
+  const required = prefs.required;
+  const missing = missingRequired(required, {
+    difficulty: draft.difficulty,
+    question_type: draft.type,
+    level_id: draft.levelId,
+    topic_id: draft.topicId,
+    labels: draft.labels.map((l) => l.id),
   });
+  const isRequired = (f: RequirableField) => required.includes(f);
 
   const body = (allowSimilar: boolean) => ({
     content: draft.content.trim(),
@@ -96,8 +148,8 @@ export function CreateQuestion() {
     rubric_id: draft.rubricId || null,
     topic_id: draft.topicId,
     level_id: draft.levelId || null,
-    difficulty: (draft.difficulty || null) as "easy" | "medium" | "hard" | null,
-    question_type: (draft.type || null) as never,
+    difficulty: draft.difficulty || null,
+    question_type: draft.type || null,
     tags: draft.labels.map((l) => l.slug),
     allow_similar: allowSimilar || undefined,
   });
@@ -138,7 +190,8 @@ export function CreateQuestion() {
   });
 
   const words = wordCount(draft.answer);
-  const invalid = draft.content.trim() === "" || words > 100;
+  const invalid =
+    draft.content.trim() === "" || words > 100 || missing.length > 0;
   const full = usage.level === "full";
 
   return (
@@ -212,7 +265,7 @@ export function CreateQuestion() {
                   value={draft.rubricId || NONE}
                   onValueChange={(v) => set("rubricId", v === NONE ? "" : v)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("scoringGuide")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -225,7 +278,7 @@ export function CreateQuestion() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label={t("topic")}>
+              <Field label={t("topic")} required={isRequired("topic")}>
                 <TopicPicker
                   topics={topics.data ?? []}
                   mode="id"
@@ -234,70 +287,40 @@ export function CreateQuestion() {
                   placeholder={t("none")}
                 />
               </Field>
-              <Field label={t("level")}>
-                <Select
-                  value={draft.levelId || NONE}
-                  onValueChange={(v) => set("levelId", v === NONE ? "" : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("none")}</SelectItem>
-                    {(levels.data ?? []).map((l) => (
-                      <SelectItem key={l.id} value={l.id}>
-                        {l.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <Field label={t("level")} required={isRequired("level")}>
+                <OptionSelect
+                  label={t("level")}
+                  value={draft.levelId}
+                  options={bank.pickable("seniority", draft.levelId)}
+                  nameOf={bank.nameOf}
+                  none={t("none")}
+                  onChange={(v) => set("levelId", v)}
+                />
               </Field>
-              <Field label={t("difficulty")}>
-                <Select
-                  value={draft.difficulty || NONE}
-                  onValueChange={(v) => set("difficulty", v === NONE ? "" : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("none")}</SelectItem>
-                    {(["easy", "medium", "hard"] as const).map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {tDiff(d)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <Field
+                label={t("difficulty")}
+                required={isRequired("difficulty")}
+              >
+                <OptionSelect
+                  label={t("difficulty")}
+                  value={draft.difficulty}
+                  options={bank.pickable("difficulty", draft.difficulty)}
+                  nameOf={bank.nameOf}
+                  none={t("none")}
+                  onChange={(v) => set("difficulty", v)}
+                />
               </Field>
-              <Field label={t("type")}>
-                <Select
-                  value={draft.type || NONE}
-                  onValueChange={(v) => set("type", v === NONE ? "" : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("none")}</SelectItem>
-                    {(
-                      [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral",
-                      ] as const
-                    ).map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {tType(d)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <Field label={t("type")} required={isRequired("question_type")}>
+                <OptionSelect
+                  label={t("type")}
+                  value={draft.type}
+                  options={bank.pickable("question_type", draft.type)}
+                  nameOf={bank.nameOf}
+                  none={t("none")}
+                  onChange={(v) => set("type", v)}
+                />
               </Field>
-              <Field label={t("labels")}>
+              <Field label={t("labels")} required={isRequired("labels")}>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {draft.labels.map((l) => (
                     <LabelChip
@@ -394,6 +417,18 @@ export function CreateQuestion() {
               </Button>
             </div>
             {full && <p className="text-sm text-destructive">{t("full")}</p>}
+            {missing.length > 0 && draft.content.trim() !== "" && (
+              <p
+                role="status"
+                className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+              >
+                {t("missingRequired", {
+                  fields: missing
+                    .map((f) => t(`requiredFields.${f}`))
+                    .join(", "),
+                })}
+              </p>
+            )}
           </section>
         </aside>
       </form>
@@ -414,15 +449,71 @@ export function CreateQuestion() {
 
 function Field({
   label,
+  required,
   children,
 }: {
   label: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("qbank.create");
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label className="gap-1">
+        {label}
+        {required && (
+          <span
+            className="text-destructive"
+            title={t("required")}
+            aria-label={t("required")}
+          >
+            *
+          </span>
+        )}
+      </Label>
       {children}
     </div>
+  );
+}
+
+function OptionSelect({
+  label,
+  value,
+  options,
+  nameOf,
+  none,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: BankOption[];
+  nameOf: (o: BankOption) => string;
+  none: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <Select
+      value={value || NONE}
+      onValueChange={(v) => onChange(v === NONE ? "" : v)}
+    >
+      <SelectTrigger className="cursor-pointer" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE}>{none}</SelectItem>
+        {options.map((o) => (
+          <SelectItem key={o.key} value={o.key}>
+            <span className="flex items-center gap-2">
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={dotStyle(o.color)}
+                aria-hidden
+              />
+              {nameOf(o)}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

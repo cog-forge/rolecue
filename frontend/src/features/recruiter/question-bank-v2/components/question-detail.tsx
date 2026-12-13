@@ -44,15 +44,12 @@ import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
-import {
-  getFieldOptions,
-  getQuestion,
-  listCustomFields,
-  qbankKeys,
-} from "../api/qbank2";
+import { getQuestion, listCustomFields, qbankKeys } from "../api/qbank2";
 import type { FieldDefinition, WorkItem } from "../api/types";
 import { FieldConflictError, saveFields } from "../utils/save";
-import { STATUS_CLASS } from "../utils/colors";
+import { useBankOptions } from "../hooks/use-bank-options";
+import { dotStyle } from "../utils/colors";
+import { OptionChip } from "./option-chip";
 import { ArchiveDialog } from "./archive-dialog";
 import { HistoryTabs } from "./history-tabs";
 import { PerformanceCard } from "./performance-card";
@@ -62,20 +59,6 @@ import { RestoreConflictDialog } from "./restore-conflict-dialog";
 import { useRestore } from "./use-restore";
 
 const NONE = "__none__";
-const DIFFICULTIES = ["easy", "medium", "hard"] as const;
-const TYPES = [
-  "conceptual",
-  "practical",
-  "debugging",
-  "problem_solving",
-  "system_design",
-  "behavioral",
-] as const;
-const DIFF_CHIP: Record<string, string> = {
-  easy: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  hard: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-};
 const wordCount = (v: string) => (v.trim() ? v.trim().split(/\s+/).length : 0);
 
 type Props = {
@@ -125,9 +108,7 @@ function DetailBody({
   onClose?: () => void;
 }) {
   const t = useTranslations("qbank.detail");
-  const tStatus = useTranslations("qbank.status");
-  const tType = useTranslations("qbank.questionType");
-  const tDiff = useTranslations("qbank.difficulty");
+  const bank = useBankOptions();
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
@@ -145,11 +126,6 @@ function DetailBody({
   const topics = useQuery({
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
-  });
-  const levels = useQuery({
-    queryKey: qbankKeys.options(user.id, "level", {}, ""),
-    queryFn: ({ signal }) => getFieldOptions("level", {}, "", signal),
-    staleTime: 300_000,
   });
   const customFields = useQuery({
     queryKey: qbankKeys.customFields(user.id),
@@ -191,7 +167,9 @@ function DetailBody({
   const rubricName =
     rubrics.data?.find((r) => r.id === item.rubric_id)?.name ??
     item.rubric_name;
-  const statusLabel = tStatus(item.status);
+  const statusLabel = bank.label("status", item.status);
+  const customStatuses = bank.pickable("status").filter((o) => !o.system);
+  const autoStatus = item.ready_for_import ? "ready" : "draft";
 
   const peek = mode === "peek";
   return (
@@ -207,9 +185,11 @@ function DetailBody({
         <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-sm font-semibold text-violet-700 dark:text-violet-300">
           {item.key}
         </span>
-        <Badge className={cn("border-0", STATUS_CLASS[item.status])}>
-          {statusLabel}
-        </Badge>
+        <OptionChip
+          name={statusLabel}
+          color={bank.color("status", item.status)}
+          className="px-2.5 py-1 text-xs font-semibold"
+        />
         {item.needs_attention && (
           <Badge variant="destructive">{t("needsAttention")}</Badge>
         )}
@@ -221,7 +201,11 @@ function DetailBody({
               size="sm"
               className="cursor-pointer gap-1.5"
             >
-              <Link href={`/recruiter/question-bank/${item.key}`} target="_blank" rel="noopener noreferrer">
+              <Link
+                href={`/recruiter/question-bank/${item.key}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <ExternalLink className="size-4" aria-hidden />
                 {t("openFull")}
               </Link>
@@ -273,19 +257,18 @@ function DetailBody({
           </h1>
           <div className="flex flex-wrap items-center gap-1.5">
             {item.difficulty && (
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                  DIFF_CHIP[item.difficulty],
-                )}
-              >
-                {tDiff(item.difficulty as "easy")}
-              </span>
+              <OptionChip
+                name={bank.label("difficulty", item.difficulty)}
+                color={bank.color("difficulty", item.difficulty)}
+                className="rounded-full px-2.5 font-semibold"
+              />
             )}
             {item.question_type && (
-              <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                {tType(item.question_type as "conceptual")}
-              </span>
+              <OptionChip
+                name={bank.label("question_type", item.question_type)}
+                color={bank.color("question_type", item.question_type)}
+                className="rounded-full px-2.5 font-semibold"
+              />
             )}
             {rubricName && !item.rubric_needs_update && (
               <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -321,9 +304,9 @@ function DetailBody({
             <p className="font-medium">{t("archivedTitle")}</p>
             <p className="text-muted-foreground">
               {item.archive_reason
-                ? t(
-                    `archiveReasons.${item.archive_reason}` as "archiveReasons.other",
-                  )
+                ? t("archivedAs", {
+                    reason: bank.label("archive_reason", item.archive_reason),
+                  })
                 : t("archivedBody")}
               {item.archive_note ? ` — ${item.archive_note}` : ""}
             </p>
@@ -483,38 +466,92 @@ function DetailBody({
               />
             </Row>
 
+            <Row label={t("status")}>
+              {customStatuses.length > 0 || item.status_key ? (
+                <SimpleSelect
+                  label={t("status")}
+                  value={item.status_key}
+                  disabled={archived}
+                  options={bank
+                    .pickable("status", item.status_key)
+                    .filter((o) => !o.system)
+                    .map((o) => ({
+                      id: o.key,
+                      label: bank.nameOf(o),
+                      color: o.color,
+                    }))}
+                  none={t("statusAuto", {
+                    status: bank.label("status", autoStatus),
+                  })}
+                  onChange={(v) => save({ status_key: v })}
+                />
+              ) : (
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <OptionChip
+                    name={statusLabel}
+                    color={bank.color("status", item.status)}
+                    className="px-2 py-0.5"
+                  />
+                  <Link
+                    href="/recruiter/question-bank/settings?tab=status"
+                    className="cursor-pointer font-medium text-violet-700 underline-offset-2 hover:underline dark:text-violet-300"
+                  >
+                    {t("addStatuses")}
+                  </Link>
+                </p>
+              )}
+            </Row>
             <Row label={t("level")}>
               <SimpleSelect
+                label={t("level")}
                 value={item.level_id}
                 disabled={archived}
-                options={(levels.data ?? []).map((o) => ({
-                  id: o.id,
-                  label: o.label,
-                }))}
+                options={bank
+                  .pickable("seniority", item.level_id)
+                  .map((o) => ({
+                    id: o.key,
+                    label: bank.nameOf(o),
+                    color: o.color,
+                  }))}
                 none={t("none")}
                 onChange={(v) => save({ level_id: v })}
               />
             </Row>
             <Row label={t("difficulty")}>
               <SimpleSelect
+                label={t("difficulty")}
                 value={item.difficulty}
                 disabled={archived}
-                options={DIFFICULTIES.map((d) => ({ id: d, label: tDiff(d) }))}
+                options={bank
+                  .pickable("difficulty", item.difficulty)
+                  .map((o) => ({
+                    id: o.key,
+                    label: bank.nameOf(o),
+                    color: o.color,
+                  }))}
                 none={t("none")}
                 onChange={(v) => save({ difficulty: v })}
               />
             </Row>
             <Row label={t("type")}>
               <SimpleSelect
+                label={t("type")}
                 value={item.question_type}
                 disabled={archived}
-                options={TYPES.map((d) => ({ id: d, label: tType(d) }))}
+                options={bank
+                  .pickable("question_type", item.question_type)
+                  .map((o) => ({
+                    id: o.key,
+                    label: bank.nameOf(o),
+                    color: o.color,
+                  }))}
                 none={t("none")}
                 onChange={(v) => save({ question_type: v })}
               />
             </Row>
             <Row label={t("scoringGuide")}>
               <SimpleSelect
+                label={t("scoringGuide")}
                 value={item.rubric_needs_update ? null : item.rubric_id}
                 disabled={archived}
                 options={(rubrics.data ?? []).map((r) => ({
@@ -661,14 +698,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function SimpleSelect({
+  label,
   value,
   options,
   none,
   disabled,
   onChange,
 }: {
+  label: string;
   value: string | null;
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; color?: string }[];
   none: string;
   disabled?: boolean;
   onChange: (v: string | null) => void;
@@ -679,14 +718,23 @@ function SimpleSelect({
       onValueChange={(v) => onChange(v === NONE ? null : v)}
       disabled={disabled}
     >
-      <SelectTrigger className="h-8 w-full">
+      <SelectTrigger className="h-8 w-full cursor-pointer" aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE}>{none}</SelectItem>
         {options.map((o) => (
           <SelectItem key={o.id} value={o.id}>
-            {o.label}
+            <span className="flex items-center gap-2">
+              {o.color && (
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={dotStyle(o.color)}
+                  aria-hidden
+                />
+              )}
+              {o.label}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
@@ -922,6 +970,7 @@ function CustomFieldEditor({
   if (def.type === "select") {
     return (
       <SimpleSelect
+        label={def.name}
         value={(value as string) ?? null}
         disabled={disabled}
         options={options.map((o) => ({ id: o.id, label: o.label }))}

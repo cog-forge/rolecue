@@ -14,13 +14,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { bulkArchive, bulkRestore, qbankKeys } from "../api/qbank2";
+import { useBankOptions } from "../hooks/use-bank-options";
+import { dotStyle } from "../utils/colors";
 
-const REASONS = ["outdated", "too_easy", "leaked", "duplicate", "other"] as const;
 const NO_REASON = "__none__";
 
 type Target = { id: string; key: string; updated_at: string };
@@ -41,6 +48,7 @@ export function ArchiveDialog({
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const bank = useBankOptions();
   const [reason, setReason] = useState<string>(NO_REASON);
   const [note, setNote] = useState("");
 
@@ -66,11 +74,14 @@ export function ArchiveDialog({
       if (done.length > 0) {
         gooeyToast.success(t("archivedToast", { count: done.length }), {
           duration: 8000,
-          description: failed > 0 ? t("someFailed", { count: failed }) : undefined,
+          description:
+            failed > 0 ? t("someFailed", { count: failed }) : undefined,
           action: {
             label: t("undo"),
             onClick: () => {
-              bulkRestore(done.map((d) => ({ id: d.id, updated_at: d.updated_at })))
+              bulkRestore(
+                done.map((d) => ({ id: d.id, updated_at: d.updated_at })),
+              )
                 .then(() => refresh())
                 .catch((e) => gooeyToast.error(errorMessage(e)));
             },
@@ -99,9 +110,16 @@ export function ArchiveDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NO_REASON}>{t("noReason")}</SelectItem>
-                {REASONS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {t(`reasons.${r}`)}
+                {bank.pickable("archive_reason").map((o) => (
+                  <SelectItem key={o.key} value={o.key}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={dotStyle(o.color)}
+                        aria-hidden
+                      />
+                      {bank.nameOf(o)}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -109,14 +127,23 @@ export function ArchiveDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qb-archive-note">{t("note")}</Label>
-            <Textarea id="qb-archive-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea
+              id="qb-archive-note"
+              rows={2}
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button onClick={() => run.mutate()} disabled={run.isPending || items.length === 0}>
+          <Button
+            onClick={() => run.mutate()}
+            disabled={run.isPending || items.length === 0}
+          >
             {t("confirm")}
           </Button>
         </DialogFooter>

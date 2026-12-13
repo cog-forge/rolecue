@@ -65,8 +65,8 @@ type ReusableQuestionCreateRequest struct {
 	Tags           []string   `json:"tags,omitempty"`
 	TopicID        *uuid.UUID `json:"topic_id,omitempty" format:"uuid"`
 	LevelID        *uuid.UUID `json:"level_id,omitempty" format:"uuid"`
-	Difficulty     *string    `json:"difficulty,omitempty" enums:"easy,medium,hard"`
-	QuestionType   *string    `json:"question_type,omitempty" enums:"conceptual,practical,debugging,problem_solving,system_design,behavioral"`
+	Difficulty     *string    `json:"difficulty,omitempty"`
+	QuestionType   *string    `json:"question_type,omitempty"`
 	RubricID       *uuid.UUID `json:"rubric_id,omitempty" format:"uuid"`
 	ExpectedAnswer *string    `json:"expected_answer,omitempty"`
 	AllowSimilar   bool       `json:"allow_similar,omitempty"`
@@ -89,7 +89,7 @@ type BulkSavePreviewRequest struct {
 	PostingID       uuid.UUID   `json:"posting_id" format:"uuid"`
 	CoreQuestionIDs []uuid.UUID `json:"core_question_ids"`
 	Tags            []string    `json:"tags,omitempty"`
-	Difficulty      *string     `json:"difficulty,omitempty" enums:"easy,medium,hard"`
+	Difficulty      *string     `json:"difficulty,omitempty"`
 	SkipSemantic    bool        `json:"skip_semantic,omitempty"`
 }
 
@@ -644,6 +644,19 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 	var req ReusableQuestionCreateRequest
 	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &req) {
 		return
+	}
+	if h.QB2 != nil && role == "recruiter" {
+		present := map[string]bool{
+			"difficulty":    req.Difficulty != nil && strings.TrimSpace(*req.Difficulty) != "",
+			"question_type": req.QuestionType != nil && strings.TrimSpace(*req.QuestionType) != "",
+			"level":         req.LevelID != nil,
+			"topic":         req.TopicID != nil,
+			"labels":        len(req.Tags) > 0,
+		}
+		if err := h.QB2.svc.CheckRequiredOnCreate(c.Request.Context(), userID, present); err != nil {
+			response.Error(c, err)
+			return
+		}
 	}
 	created, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
 		Content:        req.Content,

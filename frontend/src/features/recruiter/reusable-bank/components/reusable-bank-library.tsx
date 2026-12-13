@@ -68,7 +68,6 @@ import {
 } from "../schemas/reusable-bank-schema";
 import {
   ATTENTION_BADGE_CLASS,
-  DIFFICULTY_BADGE_CLASS,
   QUESTION_TYPE_META,
   READY_BADGE_CLASS,
   SENIORITY_BADGE_CLASS,
@@ -76,6 +75,7 @@ import {
   topicDotClass,
   topicPillClass,
 } from "../utils/badge-styles";
+import { ClassificationBadges } from "./classification-badges";
 import { QuestionEditorDialog } from "./question-editor-dialog";
 import { TopicPicker } from "./topic-picker";
 
@@ -765,24 +765,19 @@ export function ReusableBankLibrary() {
                         >
                           {tp(`level.${slug}`)}
                         </Badge>
+                      ) : item.level_name ? (
+                        <Badge
+                          variant="outline"
+                          className={`text-xs ${SENIORITY_BADGE_CLASS}`}
+                        >
+                          {item.level_name}
+                        </Badge>
                       ) : null;
                     })()}
-                    {item.question_type && (
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${QUESTION_TYPE_META[item.question_type].badgeClass}`}
-                      >
-                        {QUESTION_TYPE_META[item.question_type].shortLabel}
-                      </Badge>
-                    )}
-                    {item.difficulty && (
-                      <Badge
-                        variant="outline"
-                        className={DIFFICULTY_BADGE_CLASS[item.difficulty]}
-                      >
-                        {t(`editor.difficulty.${item.difficulty}`)}
-                      </Badge>
-                    )}
+                    <ClassificationBadges
+                      questionType={item.question_type}
+                      difficulty={item.difficulty}
+                    />
                     {item.ready_for_import ? (
                       <Badge
                         variant="outline"

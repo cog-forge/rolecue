@@ -73,14 +73,16 @@ type SearchResult struct {
 
 // FieldDescriptor is what the field registry endpoint returns for the filter UI.
 type FieldDescriptor struct {
-	Key       string        `json:"key"`
-	Name      string        `json:"name"`
-	Type      string        `json:"type" enums:"enum,multi_ref,ref,date,number,text,boolean,select,multi_select,url"`
-	Operators []string      `json:"operators"`
-	Source    string        `json:"source" enums:"builtin,custom"`
-	Pinned    bool          `json:"pinned"`
-	Sortable  bool          `json:"sortable"`
-	Options   []FieldOption `json:"options,omitempty"`
+	Key       string   `json:"key"`
+	Name      string   `json:"name"`
+	Type      string   `json:"type" enums:"enum,multi_ref,ref,date,number,text,boolean,select,multi_select,url"`
+	Operators []string `json:"operators"`
+	Source    string   `json:"source" enums:"builtin,custom"`
+	Pinned    bool     `json:"pinned"`
+	// Hidden fields are left out of the filter UI by the account's choice; saved filters and RQL still use them.
+	Hidden   bool          `json:"hidden"`
+	Sortable bool          `json:"sortable"`
+	Options  []FieldOption `json:"options,omitempty"`
 }
 
 type field struct {
@@ -342,31 +344,37 @@ func topicCompile(b *builder, op string, vals []string) (string, error) {
 	return "", filterErr("operator " + op + " is not supported for topics")
 }
 
-func statusCompile(b *builder, op string, vals []string) (string, error) {
-	parts := make([]string, 0, len(vals))
-	for _, v := range vals {
-		switch v {
-		case StatusArchived:
-			parts = append(parts, "NOT rq.is_active")
-		case StatusReady:
-			parts = append(parts, readySQL)
-		case StatusDraft:
-			parts = append(parts, "(rq.is_active AND NOT "+readySQL+")")
-		default:
-			return "", filterErr("unknown status " + v)
+// statusCompile builds the status clause. custom holds the account's custom status keys.
+func statusCompile(custom map[string]struct{}) func(*builder, string, []string) (string, error) {
+	return func(b *builder, op string, vals []string) (string, error) {
+		parts := make([]string, 0, len(vals))
+		for _, v := range vals {
+			switch v {
+			case StatusArchived:
+				parts = append(parts, "NOT rq.is_active")
+			case StatusReady:
+				parts = append(parts, "("+readySQL+" AND rq.status_key IS NULL)")
+			case StatusDraft:
+				parts = append(parts, "(rq.is_active AND NOT "+readySQL+" AND rq.status_key IS NULL)")
+			default:
+				if _, ok := custom[v]; !ok {
+					return "", filterErr("unknown status " + v)
+				}
+				parts = append(parts, "(rq.is_active AND rq.status_key = "+b.arg(v)+")")
+			}
 		}
+		if len(parts) == 0 {
+			return "", filterErr("status needs a value")
+		}
+		any := "(" + strings.Join(parts, " OR ") + ")"
+		switch op {
+		case "in":
+			return any, nil
+		case "not_in":
+			return "NOT " + any, nil
+		}
+		return "", filterErr("operator " + op + " is not supported for status")
 	}
-	if len(parts) == 0 {
-		return "", filterErr("status needs a value")
-	}
-	any := "(" + strings.Join(parts, " OR ") + ")"
-	switch op {
-	case "in":
-		return any, nil
-	case "not_in":
-		return "NOT " + any, nil
-	}
-	return "", filterErr("operator " + op + " is not supported for status")
 }
 
 func customCompile(def FieldDefinition) func(*builder, string, []string) (string, error) {
@@ -464,20 +472,23 @@ func customOperators(t string) []string {
 }
 
 // BuildRegistry assembles built-in fields, the owner's labels/levels (for value resolution) and custom fields.
-func BuildRegistry(defs []FieldDefinition, labels []Label, levels []NamedID) *Registry {
+func BuildRegistry(defs []FieldDefinition, labels []Label, sets OptionSets) *Registry {
 	r := &Registry{fields: map[string]*field{}}
-	difficulties := map[string]struct{}{"easy": {}, "medium": {}, "hard": {}}
-	types := map[string]struct{}{"conceptual": {}, "practical": {}, "debugging": {}, "problem_solving": {}, "system_design": {}, "behavioral": {}}
+	difficulties := keysOf(sets[KindDifficulty], true)
+	types := keysOf(sets[KindQuestionType], true)
+	customStatuses := map[string]struct{}{}
+	for _, o := range sets[KindStatus] {
+		if !o.System {
+			customStatuses[o.Key] = struct{}{}
+		}
+	}
+	levelKeys := keysOf(sets[KindSeniority], true)
 	sources := map[string]struct{}{"manual": {}, "job_posting": {}, "practice_interview": {}}
 
 	labelByName := map[string]string{}
 	for _, l := range labels {
 		labelByName[strings.ToLower(l.Slug)] = l.ID.String()
 		labelByName[strings.ToLower(l.Name)] = l.ID.String()
-	}
-	levelByName := map[string]string{}
-	for _, l := range levels {
-		levelByName[strings.ToLower(l.Name)] = l.ID.String()
 	}
 	lookup := func(m map[string]string) func(string) (string, bool) {
 		return func(raw string) (string, bool) {
@@ -491,19 +502,18 @@ func BuildRegistry(defs []FieldDefinition, labels []Label, levels []NamedID) *Re
 	enumOps := []string{"in", "not_in", "empty", "not_empty"}
 
 	r.add(&field{desc: FieldDescriptor{Key: "status", Name: "Status", Type: "enum", Operators: []string{"in", "not_in"}, Source: "builtin",
-		Options: []FieldOption{{ID: StatusDraft, Label: "Draft"}, {ID: StatusReady, Label: "Ready"}, {ID: StatusArchived, Label: "Archived"}}},
-		compile: statusCompile})
+		Options: descriptors(sets[KindStatus])},
+		compile: statusCompile(customStatuses), resolve: byNameLookup(sets[KindStatus])})
 	r.add(&field{desc: FieldDescriptor{Key: "labels", Name: "Labels", Type: "multi_ref", Operators: []string{"in", "all", "not_in", "empty", "not_empty"}, Source: "builtin"},
 		compile: labelsCompile, resolve: lookup(labelByName)})
 	r.add(&field{desc: FieldDescriptor{Key: "difficulty", Name: "Difficulty", Type: "enum", Operators: enumOps, Source: "builtin",
-		Options: []FieldOption{{ID: "easy", Label: "Easy"}, {ID: "medium", Label: "Medium"}, {ID: "hard", Label: "Hard"}}},
-		compile: enumCompile("rq.difficulty", difficulties)})
+		Options: descriptors(sets[KindDifficulty])},
+		compile: enumCompile("rq.difficulty", difficulties), resolve: byNameLookup(sets[KindDifficulty])})
 	r.add(&field{desc: FieldDescriptor{Key: "question_type", Name: "Question type", Type: "enum", Operators: enumOps, Source: "builtin",
-		Options: []FieldOption{{ID: "conceptual", Label: "Conceptual"}, {ID: "practical", Label: "Practical"}, {ID: "debugging", Label: "Debugging"},
-			{ID: "problem_solving", Label: "Problem solving"}, {ID: "system_design", Label: "System design"}, {ID: "behavioral", Label: "Behavioral"}}},
-		compile: enumCompile("rq.question_type", types)})
+		Options: descriptors(sets[KindQuestionType])},
+		compile: enumCompile("rq.question_type", types), resolve: byNameLookup(sets[KindQuestionType])})
 	r.add(&field{desc: FieldDescriptor{Key: "level", Name: "Seniority level", Type: "ref", Operators: enumOps, Source: "builtin"},
-		compile: uuidCompile("rq.level_id"), resolve: lookup(levelByName)})
+		compile: levelCompile(levelKeys), resolve: levelResolve(sets[KindSeniority])})
 	r.add(&field{desc: FieldDescriptor{Key: "topic", Name: "Topic", Type: "ref", Operators: []string{"in", "not_in", "empty", "not_empty"}, Source: "builtin"},
 		compile: topicCompile})
 	r.add(&field{desc: FieldDescriptor{Key: "scoring_guide", Name: "Scoring guide", Type: "ref", Operators: enumOps, Source: "builtin"},
@@ -528,12 +538,6 @@ func BuildRegistry(defs []FieldDefinition, labels []Label, levels []NamedID) *Re
 			compile: customCompile(d)})
 	}
 	return r
-}
-
-// NamedID is a small id + name pair (levels).
-type NamedID struct {
-	ID   uuid.UUID
-	Name string
 }
 
 type sortDef struct {
@@ -837,5 +841,67 @@ func (s *Service) FieldOptions(ctx context.Context, ownerID uuid.UUID, key, sear
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.store.facet(ctx, ownerID, f, where, strings.TrimSpace(search))
+	search = strings.TrimSpace(search)
+	opts, counts, err := s.store.facet(ctx, ownerID, f, where, search)
+	if err != nil {
+		return nil, nil, err
+	}
+	if kind, ok := optionKindOfField[key]; ok {
+		sets, err := s.loadOptionSets(ctx, s.pool, ownerID)
+		if err != nil {
+			return nil, nil, err
+		}
+		opts, counts = facetFromOptions(sets[kind], opts, counts, search)
+	}
+	return opts, counts, nil
+}
+
+// optionKindOfField maps the filter fields that draw their values from a configurable list.
+var optionKindOfField = map[string]string{"status": KindStatus, "difficulty": KindDifficulty, "question_type": KindQuestionType, "level": KindSeniority}
+
+// facetFromOptions lists every visible value of a configurable list in its configured order with its count.
+// A hidden value stays listed only while questions still hold it, so a filter never loses a bucket.
+func facetFromOptions(list []Option, used []FieldOption, usedCounts []int64, search string) ([]FieldOption, []int64) {
+	n := map[string]int64{}
+	for i, u := range used {
+		n[u.ID] = usedCounts[i]
+	}
+	q := strings.ToLower(search)
+	opts := make([]FieldOption, 0, len(list))
+	counts := make([]int64, 0, len(list))
+	for _, o := range list {
+		if o.Hidden && n[o.Key] == 0 {
+			continue
+		}
+		if q != "" && !strings.Contains(strings.ToLower(o.Name), q) {
+			continue
+		}
+		opts = append(opts, FieldOption{ID: o.Key, Label: o.Name, Color: o.Color})
+		counts = append(counts, n[o.Key])
+	}
+	return opts, counts
+}
+
+// levelCompile accepts only the account's own seniority levels (system levels and its custom ones).
+func levelCompile(allowed map[string]struct{}) func(*builder, string, []string) (string, error) {
+	inner := uuidCompile("rq.level_id")
+	return func(b *builder, op string, vals []string) (string, error) {
+		for _, v := range vals {
+			if _, ok := allowed[strings.ToLower(v)]; !ok {
+				return "", filterErr("unknown seniority level " + v)
+			}
+		}
+		return inner(b, op, vals)
+	}
+}
+
+// levelResolve maps a typed level (id or display name) to the level id.
+func levelResolve(list []Option) func(string) (string, bool) {
+	byName := byNameLookup(list)
+	return func(raw string) (string, bool) {
+		if uuidRe.MatchString(raw) {
+			return raw, true
+		}
+		return byName(raw)
+	}
 }

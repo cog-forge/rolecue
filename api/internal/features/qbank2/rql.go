@@ -661,10 +661,12 @@ func (s *Service) valueSuggestions(ctx context.Context, ownerID uuid.UUID, f *fi
 		}
 		return out
 	case "level":
-		levels, _ := s.store.listLevels(ctx)
-		out := make([]Suggestion, 0, len(levels))
-		for _, l := range levels {
-			out = append(out, Suggestion{Text: quoteIfNeeded(l.Name)})
+		sets, _ := s.loadOptionSets(ctx, s.pool, ownerID)
+		out := make([]Suggestion, 0, len(sets[KindSeniority]))
+		for _, l := range sets[KindSeniority] {
+			if !l.Hidden {
+				out = append(out, Suggestion{Text: quoteIfNeeded(l.Name)})
+			}
 		}
 		return out
 	case "created", "updated":

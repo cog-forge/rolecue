@@ -31,7 +31,7 @@ type DB interface {
 type store struct{ db DB }
 
 const workItemSelect = `
-SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.is_active,
+SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.is_active, rq.status_key,
        rq.topic_id, qt.name, qt.path, rq.level_id, lv.name, rq.difficulty, rq.question_type,
        rq.rubric_id, r.name,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = rq.owner_id)) AS rubric_usable,
@@ -45,7 +45,7 @@ SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.is_a
        %SORT%
 FROM public.reusable_questions rq
 LEFT JOIN public.question_topics qt ON qt.id = rq.topic_id AND (qt.owner_id IS NULL OR qt.owner_id = rq.owner_id)
-LEFT JOIN public.levels lv ON lv.id = rq.level_id
+LEFT JOIN public.levels lv ON lv.id = rq.level_id AND (lv.owner_id IS NULL OR lv.owner_id = rq.owner_id)
 LEFT JOIN public.rubrics r ON r.id = rq.rubric_id`
 
 func key(n int64) string { return fmt.Sprintf("QB-%d", n) }
@@ -59,7 +59,7 @@ func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 		customJSON   []byte
 		sortValue    string
 	)
-	dest := []any{&w.ID, &w.Number, &w.SourceType, &w.Content, &w.ExpectedAnswer, &isActive,
+	dest := []any{&w.ID, &w.Number, &w.SourceType, &w.Content, &w.ExpectedAnswer, &isActive, &w.StatusKey,
 		&w.TopicID, &w.TopicName, &w.TopicPath, &w.LevelID, &w.LevelName, &w.Difficulty, &w.QuestionType,
 		&w.RubricID, &w.RubricName, &rubricUsable,
 		&w.AnswerTimeSeconds, &w.FollowUpProbes, &w.RedFlags, &w.PrivateNotes, &customJSON,
@@ -79,6 +79,8 @@ func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	switch {
 	case !isActive:
 		w.Status = StatusArchived
+	case w.StatusKey != nil:
+		w.Status = *w.StatusKey
 	case ready:
 		w.Status = StatusReady
 	default:
@@ -158,16 +160,39 @@ func (s *store) count(ctx context.Context, sql string, args []any) (int64, error
 	return n, err
 }
 
-// statusCounts feeds the tab badges: ready, draft, archived, active.
+// effectiveStatusSQL is the status a question shows: archived, the custom status chosen on purpose, ready or draft.
+const effectiveStatusSQL = `(CASE WHEN NOT rq.is_active THEN 'archived' WHEN rq.status_key IS NOT NULL THEN rq.status_key WHEN ` + readySQL + ` THEN 'ready' ELSE 'draft' END)`
+
+// statusCounts feeds the tab badges: one count per status (system and custom) plus "active" (everything not archived).
 func (s *store) statusCounts(ctx context.Context, ownerID uuid.UUID) (map[string]int64, error) {
-	var ready, draft, archived int64
-	err := s.db.QueryRow(ctx, `
-		SELECT count(*) FILTER (WHERE `+readySQL+`),
-		       count(*) FILTER (WHERE rq.is_active AND NOT `+readySQL+`),
-		       count(*) FILTER (WHERE NOT rq.is_active)
+	rows, err := s.db.Query(ctx, `
+		SELECT `+effectiveStatusSQL+` AS st, count(*)
 		FROM public.reusable_questions rq LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
-		WHERE rq.owner_id = $1`, ownerID).Scan(&ready, &draft, &archived)
-	return map[string]int64{"ready": ready, "draft": draft, "archived": archived, "active": ready + draft}, err
+		WHERE rq.owner_id = $1 GROUP BY 1`, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int64{StatusReady: 0, StatusDraft: 0, StatusArchived: 0}
+	for rows.Next() {
+		var k string
+		var n int64
+		if err := rows.Scan(&k, &n); err != nil {
+			return nil, err
+		}
+		out[k] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var active int64
+	for k, n := range out {
+		if k != StatusArchived {
+			active += n
+		}
+	}
+	out["active"] = active
+	return out, nil
 }
 
 // facet returns option values with counts under the already-built WHERE.
@@ -181,10 +206,7 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 	var sql string
 	switch f.desc.Key {
 	case "status":
-		sql = `SELECT v.id, v.label, count(q.id)
-			FROM (VALUES ('draft','Draft'),('ready','Ready'),('archived','Archived')) AS v(id,label)
-			LEFT JOIN (SELECT rq.id, CASE WHEN NOT rq.is_active THEN 'archived' WHEN ` + readySQL + ` THEN 'ready' ELSE 'draft' END AS st ` + base + `) q ON q.st = v.id
-			GROUP BY v.id, v.label ORDER BY array_position(ARRAY['draft','ready','archived'], v.id)`
+		sql = `SELECT ` + effectiveStatusSQL + `, ` + effectiveStatusSQL + `, count(*) ` + base + ` GROUP BY 1`
 	case "labels":
 		sql = `WITH matched AS (SELECT rq.id ` + base + `)
 			SELECT l.id::text, l.name, COALESCE(c.n, 0) FROM public.bank_labels l
@@ -195,9 +217,7 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 		col := map[string]string{"difficulty": "rq.difficulty", "question_type": "rq.question_type", "source": "rq.source_type"}[f.desc.Key]
 		sql = `SELECT ` + col + `, ` + col + `, count(*) ` + base + ` AND ` + col + ` IS NOT NULL GROUP BY ` + col + ` ORDER BY count(*) DESC`
 	case "level":
-		sql = `WITH matched AS (SELECT rq.level_id ` + base + `)
-			SELECT lv.id::text, lv.name, (SELECT count(*) FROM matched m WHERE m.level_id = lv.id) FROM public.levels lv
-			WHERE lv.name ILIKE ` + like() + ` ORDER BY lv.name`
+		sql = `SELECT rq.level_id::text, rq.level_id::text, count(*) ` + base + ` AND rq.level_id IS NOT NULL GROUP BY rq.level_id`
 	case "topic":
 		sql = `WITH matched AS (SELECT rq.topic_id ` + base + `)
 			SELECT t.id::text, t.path, count(*) FROM matched m JOIN public.question_topics t ON t.id = m.topic_id
@@ -252,7 +272,7 @@ func (s *store) facet(ctx context.Context, ownerID uuid.UUID, f *field, where wh
 			counts = append(counts, seen[o.ID])
 		}
 	}
-	if f.desc.Key == "difficulty" || f.desc.Key == "question_type" || f.desc.Key == "source" {
+	if f.desc.Key == "source" {
 		for i, o := range opts {
 			for _, known := range f.desc.Options {
 				if known.ID == o.ID {
@@ -285,23 +305,6 @@ func (s *store) listLabels(ctx context.Context, ownerID uuid.UUID, includeArchiv
 			return nil, err
 		}
 		out = append(out, l)
-	}
-	return out, rows.Err()
-}
-
-func (s *store) listLevels(ctx context.Context) ([]NamedID, error) {
-	rows, err := s.db.Query(ctx, `SELECT id, name FROM public.levels ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []NamedID
-	for rows.Next() {
-		var n NamedID
-		if err := rows.Scan(&n.ID, &n.Name); err != nil {
-			return nil, err
-		}
-		out = append(out, n)
 	}
 	return out, rows.Err()
 }

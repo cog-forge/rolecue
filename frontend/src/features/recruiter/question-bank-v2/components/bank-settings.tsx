@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
@@ -8,13 +9,20 @@ import {
   Archive,
   ArchiveRestore,
   Calendar,
+  CircleDot,
+  FilePlus2,
   FolderTree,
+  Gauge,
+  GraduationCap,
   Hash,
   Link2,
   List,
   ListChecks,
   Pencil,
   Plus,
+  Shapes,
+  SlidersHorizontal,
+  Table2,
   Tags,
   ToggleLeft,
   Trash2,
@@ -58,15 +66,67 @@ import {
   updateCustomField,
   updateLabel,
 } from "../api/qbank2";
-import type { FieldDefinition, Label as LabelModel } from "../api/types";
+import {
+  OPTION_KINDS,
+  type FieldDefinition,
+  type Label as LabelModel,
+  type OptionKind,
+} from "../api/types";
+import {
+  ListViewPrefs,
+  NewQuestionPrefs,
+  FilterFieldsPrefs,
+} from "./bank-preferences";
+import { OptionsManager } from "./options-manager";
 import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
 import { LabelChip } from "./label-chip";
 import { UsageBanner } from "./usage-banner";
 
-// Labels and custom fields management (spec §3). The same panels are reused by the Admin console for system items.
+// Everything about how the bank is organised and behaves, grouped: the lists questions are filed under, the values
+// each question can take, and the account preferences. The Admin console reuses the label and field panels.
+const GROUPS = [
+  { id: "organise", tabs: ["topics", "labels", "fields"] },
+  {
+    id: "values",
+    tabs: [
+      "status",
+      "difficulty",
+      "question_type",
+      "seniority",
+      "archive_reason",
+    ],
+  },
+  { id: "preferences", tabs: ["new", "view", "filters"] },
+] as const;
+type SettingsTab = (typeof GROUPS)[number]["tabs"][number];
+const ALL_TABS: SettingsTab[] = GROUPS.flatMap((g) => [...g.tabs]);
+const TAB_ICON: Record<SettingsTab, LucideIcon> = {
+  topics: FolderTree,
+  labels: Tags,
+  fields: ListChecks,
+  status: CircleDot,
+  difficulty: Gauge,
+  question_type: Shapes,
+  seniority: GraduationCap,
+  archive_reason: Archive,
+  new: FilePlus2,
+  view: Table2,
+  filters: SlidersHorizontal,
+};
+const isOptionKind = (tab: SettingsTab): tab is OptionKind =>
+  (OPTION_KINDS as readonly string[]).includes(tab);
+
 export function BankSettings() {
   const t = useTranslations("qbank.settings");
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const requested = params.get("tab") as SettingsTab | null;
+  const tab: SettingsTab =
+    requested && ALL_TABS.includes(requested) ? requested : "topics";
+  const setTab = (next: string) =>
+    router.replace(`${pathname}?tab=${next}`, { scroll: false });
   return (
     <div className="space-y-6">
       <PageHeader
@@ -75,39 +135,65 @@ export function BankSettings() {
         description={t("description")}
       />
       <UsageBanner />
-      <Tabs defaultValue="topics" className="gap-4">
-        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit">
-          <TabsTrigger
-            value="topics"
-            className="cursor-pointer gap-1.5 px-4 py-2"
-          >
-            <FolderTree className="size-4" aria-hidden />
-            {t("tabTopics")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="labels"
-            className="cursor-pointer gap-1.5 px-4 py-2"
-          >
-            <Tags className="size-4" aria-hidden />
-            {t("tabLabels")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="fields"
-            className="cursor-pointer gap-1.5 px-4 py-2"
-          >
-            <ListChecks className="size-4" aria-hidden />
-            {t("tabFields")}
-          </TabsTrigger>
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        orientation="vertical"
+        className="flex-col gap-6 md:flex-row"
+      >
+        <TabsList
+          aria-label={t("title")}
+          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-4 overflow-x-auto rounded-xl bg-muted/50 p-2 md:w-60 md:flex-col md:self-start md:overflow-visible"
+        >
+          {GROUPS.map((g) => (
+            <div
+              key={g.id}
+              className="flex shrink-0 flex-row gap-1 md:w-full md:flex-col"
+            >
+              <span className="hidden px-3 pt-1 pb-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:block">
+                {t(`groups.${g.id}`)}
+              </span>
+              {g.tabs.map((id) => {
+                const Icon = TAB_ICON[id];
+                return (
+                  <TabsTrigger
+                    key={id}
+                    value={id}
+                    className="h-9 w-auto shrink-0 cursor-pointer justify-start gap-2 px-3 data-active:bg-violet-600 data-active:text-white data-active:shadow-sm md:w-full dark:data-active:bg-violet-600 dark:data-active:text-white"
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden />
+                    <span className="truncate">{t(`tabs.${id}`)}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </div>
+          ))}
         </TabsList>
-        <TabsContent value="topics">
-          <TopicsManager />
-        </TabsContent>
-        <TabsContent value="labels">
-          <LabelsManager scope="owner" />
-        </TabsContent>
-        <TabsContent value="fields">
-          <FieldsManager scope="owner" />
-        </TabsContent>
+        <div className="min-w-0 flex-1">
+          <TabsContent value="topics">
+            <TopicsManager />
+          </TabsContent>
+          <TabsContent value="labels">
+            <LabelsManager scope="owner" />
+          </TabsContent>
+          <TabsContent value="fields">
+            <FieldsManager scope="owner" />
+          </TabsContent>
+          {ALL_TABS.filter(isOptionKind).map((kind) => (
+            <TabsContent key={kind} value={kind}>
+              <OptionsManager kind={kind} />
+            </TabsContent>
+          ))}
+          <TabsContent value="new">
+            <NewQuestionPrefs />
+          </TabsContent>
+          <TabsContent value="view">
+            <ListViewPrefs />
+          </TabsContent>
+          <TabsContent value="filters">
+            <FilterFieldsPrefs />
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   );

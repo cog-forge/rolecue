@@ -4,19 +4,6 @@
     "ready": "Ready",
     "archived": "Archived"
   },
-  "difficulty": {
-    "easy": "Easy",
-    "medium": "Medium",
-    "hard": "Hard"
-  },
-  "questionType": {
-    "conceptual": "Conceptual",
-    "practical": "Practical",
-    "debugging": "Debugging",
-    "problem_solving": "Problem solving",
-    "system_design": "System design",
-    "behavioral": "Behavioral"
-  },
   "colors": {
     "gray": "Gray",
     "red": "Red",
@@ -63,20 +50,8 @@
       "active": "All active ({count})",
       "ready": "Ready ({count})",
       "draft": "Draft ({count})",
-      "archived": "Archived ({count})"
-    },
-    "modes": {
-      "basic": "Basic",
-      "rql": "RQL"
-    },
-    "saved": {
-      "title": "Saved filters",
-      "empty": "No saved filters yet.",
-      "namePlaceholder": "Name this filter",
-      "save": "Save",
-      "star": "Star filter",
-      "unstar": "Remove star",
-      "delete": "Delete filter"
+      "archived": "Archived ({count})",
+      "named": "{name} ({count})"
     },
     "columns": {
       "title": "Columns",
@@ -102,7 +77,11 @@
       "clearDifficulty": "Clear difficulty",
       "archive": "Archive",
       "restore": "Restore",
-      "clear": "Clear selection"
+      "clear": "Clear selection",
+      "setStatus": "Set status",
+      "autoStatus": "Back to automatic",
+      "setType": "Set type",
+      "clearType": "Clear type"
     },
     "bulkSomeFailed": "{count, plural, one {# question} other {# questions}} could not be changed. Reload and try again.",
     "restored": "{count, plural, one {# question restored} other {# questions restored}}",
@@ -207,13 +186,6 @@
     "needsAttention": "Needs attention",
     "archivedTitle": "This question is archived",
     "archivedBody": "Restore it to edit. Job postings that already use it are not affected.",
-    "archiveReasons": {
-      "outdated": "Archived as outdated",
-      "too_easy": "Archived as too easy",
-      "leaked": "Archived as leaked",
-      "duplicate": "Archived as duplicate",
-      "other": "Archived"
-    },
     "conflictTitle": "Changed in another tab",
     "conflictBody": "Someone changed {fields} while you were editing. Your change was not saved.",
     "useTheirs": "Show the latest version",
@@ -251,20 +223,17 @@
     "addItem": "Add an item",
     "remove": "Remove",
     "shortcuts": "Shortcuts: e edit · [ previous · ] next",
-    "noClassification": "Not classified yet"
+    "noClassification": "Not classified yet",
+    "archivedAs": "Archived as {reason}",
+    "status": "Status",
+    "statusAuto": "Automatic ({status})",
+    "addStatuses": "Add statuses"
   },
   "history": {
     "activity": "Activity",
     "versions": "Versions",
     "links": "Links",
     "usage": "Usage",
-    "reasons": {
-      "outdated": "outdated",
-      "too_easy": "too easy",
-      "leaked": "leaked",
-      "duplicate": "duplicate",
-      "other": "other"
-    },
     "events": {
       "created": "Question created",
       "archived": "Archived",
@@ -272,7 +241,22 @@
       "restored": "Restored",
       "labels": "Labels changed: {from} → {to}",
       "notes": "Private notes updated",
-      "field": "{field} changed: {from} → {to}"
+      "field": "{field} changed: {from} → {to}",
+      "automatic": "Automatic",
+      "fields": {
+        "content": "Question",
+        "expected_answer": "Reference answer",
+        "rubric_id": "Scoring guide",
+        "difficulty": "Difficulty",
+        "question_type": "Type",
+        "level_id": "Seniority",
+        "topic_id": "Topic",
+        "status_key": "Status",
+        "answer_time_seconds": "Answer time",
+        "follow_up_probes": "Follow-up probes",
+        "red_flags": "Red flags",
+        "custom_fields": "Custom fields"
+      }
     },
     "version": "Version {n}",
     "current": "current",
@@ -311,13 +295,6 @@
     "description": "Archived questions leave your active list and free a slot. You can restore them later.",
     "reason": "Reason (optional)",
     "noReason": "No reason",
-    "reasons": {
-      "outdated": "Outdated",
-      "too_easy": "Too easy",
-      "leaked": "Leaked",
-      "duplicate": "Duplicate",
-      "other": "Other"
-    },
     "note": "Note (optional)",
     "cancel": "Cancel",
     "confirm": "Archive",
@@ -370,7 +347,16 @@
     "checkQuestion": "Question written",
     "checkAnswer": "Reference answer (max 100 words)",
     "checkRubric": "Scoring guide chosen",
-    "checkTopic": "Topic chosen"
+    "checkTopic": "Topic chosen",
+    "required": "Required",
+    "missingRequired": "Still needed: {fields}",
+    "requiredFields": {
+      "difficulty": "difficulty",
+      "question_type": "type",
+      "level": "level",
+      "topic": "topic",
+      "labels": "labels"
+    }
   },
   "settings": {
     "title": "Topics, labels & custom fields",
@@ -388,18 +374,12 @@
       "archived": "Archived",
       "usage": "{count, plural, one {# question} other {# questions}}",
       "edit": "Edit",
-      "merge": "Merge",
       "archive": "Archive",
       "unarchive": "Unarchive",
       "editTitle": "Edit label",
       "renameHint": "The label keeps its identity, so questions stay tagged.",
-      "mergeTitle": "Merge “{name}” into…",
-      "mergeHint": "Every question with this label gets the target label instead, and this label is deleted.",
-      "mergeInto": "Target label",
-      "merged": "Labels merged",
       "cancel": "Cancel",
-      "save": "Save",
-      "preview": "Preview"
+      "save": "Save"
     },
     "fieldTypes": {
       "text": "Text",
@@ -442,9 +422,169 @@
       "deleteBody": "This permanently removes the field and its value from every question, and from filters. This cannot be undone.",
       "deleteConfirm": "Delete field"
     },
-    "tabTopics": "Topics",
-    "tabLabels": "Labels",
-    "tabFields": "Custom fields"
+    "options": {
+      "add": "Add value",
+      "addTitle": "Add a {noun}",
+      "editTitle": "Edit value",
+      "formHint": "Name it, pick a colour and say when to use it.",
+      "editBuiltInHint": "Built-in values keep their key; only what you see changes.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Expert",
+      "nameTaken": "Another value already has this name.",
+      "color": "Colour",
+      "preview": "Preview",
+      "defaultColor": "Use default colour",
+      "description": "Description",
+      "descriptionPlaceholder": "When should this be used? (optional)",
+      "hiddenLabel": "Hide from pickers",
+      "hiddenHint": "Questions that already have it keep it.",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "create": "Add value",
+      "saved": "Saved",
+      "created": "“{name}” added",
+      "builtIn": "Built-in",
+      "custom": "Custom",
+      "hiddenBadge": "Hidden",
+      "wasNamed": "Built-in name: {name}",
+      "usage": "{count, plural, =0 {Not used} one {# question} other {# questions}}",
+      "edit": "Edit",
+      "editAria": "Edit {name}",
+      "hide": "Hide",
+      "hideAria": "Hide {name}",
+      "hideHint": "Hide from pickers; questions keep it",
+      "show": "Show",
+      "showAria": "Show {name}",
+      "showHint": "Offer it in pickers again",
+      "hiddenDone": "“{name}” is hidden from pickers",
+      "shownDone": "“{name}” is back in the pickers",
+      "reset": "Reset",
+      "resetAria": "Reset {name} to its built-in name and colour",
+      "resetHint": "Back to the built-in name, colour and place",
+      "resetDone": "“{name}” reset",
+      "delete": "Delete",
+      "deleteAria": "Delete {name}",
+      "deleteTitle": "Delete “{name}”?",
+      "deleteUsed": "{count, plural, one {# question uses} other {# questions use}} this value.",
+      "deleteUnused": "No question uses this value, so nothing else changes.",
+      "moveTo": "Move those questions to",
+      "deleteConfirm": "Delete value",
+      "deleted": "“{name}” deleted. {count, plural, =0 {No questions changed.} one {# question updated.} other {# questions updated.}}",
+      "drag": "Reorder {name}",
+      "dragHint": "Drag, or press Space and use the arrow keys",
+      "limit": "{used} of {limit} custom",
+      "limitHint": "Custom values your plan allows in this list",
+      "limitReached": "You have reached your plan's limit of custom values for this list",
+      "kinds": {
+        "status": {
+          "title": "Statuses",
+          "description": "Name the stages a question goes through. Draft and Ready follow how complete a question is; a status you add takes over while you set it.",
+          "noun": "status",
+          "footnote": "Built-in statuses can be renamed and recoloured but not hidden or deleted. A custom status stays on the question until you clear it, and Archived always wins.",
+          "deleteBody": "Questions in this status go back to automatic (Draft or Ready), or move to the status you choose.",
+          "leaveEmpty": "Back to automatic"
+        },
+        "difficulty": {
+          "title": "Difficulty levels",
+          "description": "The scale you grade questions on. Rename the built-in levels, hide the ones you do not use, or add your own.",
+          "noun": "difficulty level",
+          "footnote": "Hidden values leave the pickers but stay on questions that already have them. AI classification still suggests Easy, Medium or Hard.",
+          "deleteBody": "Questions with this difficulty move to the value you choose, or lose their difficulty.",
+          "leaveEmpty": "No difficulty"
+        },
+        "question_type": {
+          "title": "Question types",
+          "description": "How a question assesses a candidate. Add types that fit your interviews, such as Case study or Live coding.",
+          "noun": "question type",
+          "footnote": "Hidden types leave the pickers but stay on questions that already have them. AI classification still picks from the built-in types.",
+          "deleteBody": "Questions of this type move to the type you choose, or lose their type.",
+          "leaveEmpty": "No type"
+        },
+        "seniority": {
+          "title": "Seniority levels",
+          "description": "Who a question is meant for. Levels you add are private to your account and never show on job postings.",
+          "noun": "seniority level",
+          "footnote": "Built-in levels are shared with job postings, so renaming one only changes what you see.",
+          "deleteBody": "Questions at this level move to the level you choose, or lose their level.",
+          "leaveEmpty": "No level"
+        },
+        "archive_reason": {
+          "title": "Archive reasons",
+          "description": "The reasons offered when you archive a question. They show up in its history so you know why it left the bank.",
+          "noun": "archive reason",
+          "footnote": "Hidden reasons leave the archive dialog but stay on questions that already carry them.",
+          "deleteBody": "Archived questions with this reason move to the reason you choose, or lose their reason.",
+          "leaveEmpty": "No reason"
+        }
+      }
+    },
+    "groups": {
+      "organise": "Organise",
+      "values": "Values",
+      "preferences": "Preferences"
+    },
+    "tabs": {
+      "topics": "Topics",
+      "labels": "Labels",
+      "fields": "Custom fields",
+      "status": "Statuses",
+      "difficulty": "Difficulty",
+      "question_type": "Question types",
+      "seniority": "Seniority",
+      "archive_reason": "Archive reasons",
+      "new": "New question",
+      "view": "List view",
+      "filters": "Filter fields"
+    },
+    "prefs": {
+      "saved": "Preferences saved",
+      "unsaved": "You have unsaved changes",
+      "upToDate": "All changes are saved",
+      "discard": "Discard",
+      "save": "Save changes",
+      "defaults": {
+        "title": "Start every new question with",
+        "description": "These values are filled in when you create a question. You can still change them for each question.",
+        "answerTime": "Answer time (seconds)",
+        "answerTimeHint": "30 to 600, leave empty for none",
+        "answerTimeRange": "Answer time must be between 30 and 600 seconds."
+      },
+      "required": {
+        "title": "Required fields",
+        "description": "A question cannot be created, and these fields cannot be emptied, without a value. Questions you import or generate with AI are not blocked."
+      },
+      "view": {
+        "title": "How the list opens",
+        "description": "Applies to every device you sign in on.",
+        "pageSize": "Questions per page",
+        "sortBy": "Sort by",
+        "sortFields": {
+          "updated": "Last updated",
+          "created": "Date created",
+          "key": "Key",
+          "used": "Times imported"
+        },
+        "direction": "Direction",
+        "asc": "Oldest first",
+        "desc": "Newest first",
+        "columnsTitle": "Columns",
+        "columnsDescription": "The columns the list shows. You can also change them from the list itself.",
+        "alwaysOn": "Always shown"
+      },
+      "filters": {
+        "title": "Filter fields",
+        "description": "Choose which fields the filter offers, the order they appear in, and which ones are on screen when you open it.",
+        "drag": "Reorder {name}",
+        "dragHint": "Drag, or press Space and use the arrow keys",
+        "custom": "Custom",
+        "available": "Available",
+        "availableAria": "Offer {name} in filters",
+        "pinned": "Show by default",
+        "pinnedAria": "Show {name} when the filter opens",
+        "pinNeedsAvailable": "Make the field available first",
+        "footnote": "A field you turn off here still works in saved filters and in RQL queries; it is only left out of the filter pickers."
+      }
+    }
   },
   "admin": {
     "setupTitle": "Question Bank setup",
@@ -500,8 +640,7 @@
   },
   "topics": {
     "title": "My topics",
-    "description": "Click Add on any row to create your own sub-topic.",
-    "mine": "Mine",
+    "description": "Use the + on any row to create your own sub-topic.",
     "expand": "Expand",
     "collapse": "Collapse",
     "addChild": "Add sub-topic",
@@ -522,5 +661,39 @@
     "asked": "Times asked",
     "avg": "Average score",
     "skip": "Skip rate"
+  },
+  "optionNames": {
+    "status": {
+      "draft": "Draft",
+      "ready": "Ready",
+      "archived": "Archived"
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "question_type": {
+      "conceptual": "Conceptual",
+      "practical": "Practical",
+      "debugging": "Debugging",
+      "problem_solving": "Problem solving",
+      "system_design": "System design",
+      "behavioral": "Behavioral"
+    },
+    "archive_reason": {
+      "outdated": "Outdated",
+      "too_easy": "Too easy",
+      "leaked": "Leaked",
+      "duplicate": "Duplicate",
+      "other": "Other"
+    },
+    "seniority": {
+      "intern": "Intern",
+      "junior": "Junior",
+      "mid": "Mid-level",
+      "senior": "Senior",
+      "lead": "Lead"
+    }
   }
 }

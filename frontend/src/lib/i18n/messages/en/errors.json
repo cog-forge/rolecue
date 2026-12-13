@@ -141,7 +141,7 @@
     "QUESTION_BANK_STALE": "This Question Bank item changed elsewhere. Reload it and try again.",
     "ENTITLEMENT_LIMIT_REACHED": "You have reached the limit of your plan for this feature. Ask your administrator to raise it.",
     "QUESTION_BANK_LABEL_EXISTS": "An item with this name already exists.",
-    "QUESTION_BANK_FIELD_INVALID": "A custom field value is not valid.",
+    "QUESTION_BANK_FIELD_INVALID": "A field value is not valid, or a required field is missing.",
     "QUESTION_BANK_FILTER_INVALID": "This filter is not valid.",
     "RQL_SYNTAX_ERROR": "The RQL query has a syntax error.",
     "QUESTION_BANK_PREVIEW_EXPIRED": "This save preview expired. Start the save again.",

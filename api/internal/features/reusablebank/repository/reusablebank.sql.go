@@ -1343,11 +1343,17 @@ func (q *Queries) InsertSystemTopic(ctx context.Context, arg InsertSystemTopicPa
 }
 
 const levelExists = `-- name: LevelExists :one
-SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = $1::uuid)::boolean
+SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = $1::uuid AND (owner_id IS NULL OR owner_id = $2::uuid))::boolean
 `
 
-func (q *Queries) LevelExists(ctx context.Context, id uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, levelExists, id)
+type LevelExistsParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+// A level is a system level (no owner) or one of the caller's own custom levels.
+func (q *Queries) LevelExists(ctx context.Context, arg LevelExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, levelExists, arg.ID, arg.OwnerID)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err

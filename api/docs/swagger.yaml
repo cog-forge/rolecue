@@ -1085,13 +1085,6 @@ definitions:
       match_reason:
         type: string
       question_type:
-        enum:
-        - conceptual
-        - practical
-        - debugging
-        - problem_solving
-        - system_design
-        - behavioral
         type: string
       rubric_id:
         format: uuid
@@ -2974,10 +2967,6 @@ definitions:
       created_at:
         type: string
       difficulty:
-        enum:
-        - easy
-        - medium
-        - hard
         type: string
       expected_answer:
         type: string
@@ -2996,13 +2985,6 @@ definitions:
       level_name:
         type: string
       question_type:
-        enum:
-        - conceptual
-        - practical
-        - debugging
-        - problem_solving
-        - system_design
-        - behavioral
         type: string
       ready_for_import:
         type: boolean
@@ -4677,10 +4659,6 @@ definitions:
           type: string
         type: array
       difficulty:
-        enum:
-        - easy
-        - medium
-        - hard
         type: string
       posting_id:
         format: uuid
@@ -5226,10 +5204,6 @@ definitions:
       content:
         type: string
       difficulty:
-        enum:
-        - easy
-        - medium
-        - hard
         type: string
       expected_answer:
         type: string
@@ -5237,13 +5211,6 @@ definitions:
         format: uuid
         type: string
       question_type:
-        enum:
-        - conceptual
-        - practical
-        - debugging
-        - problem_solving
-        - system_design
-        - behavioral
         type: string
       rubric_id:
         format: uuid

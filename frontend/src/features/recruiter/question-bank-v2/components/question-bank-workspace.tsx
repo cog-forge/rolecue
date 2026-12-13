@@ -23,7 +23,6 @@ import {
   Tag,
 } from "lucide-react";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -57,7 +56,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import { cn } from "@/lib/utils";
 import {
   bulkEdit,
   bulkRestore,
@@ -68,8 +66,11 @@ import {
   qbankKeys,
   searchQuestions,
   setPinnedFields,
+  setPreferences,
 } from "../api/qbank2";
 import type {
+  BankOption,
+  BankPrefs,
   FieldDescriptor,
   FilterNode,
   PatchBody,
@@ -88,46 +89,28 @@ import {
   getClause,
   isBasic,
   removeClause,
+  selectableFields,
   setClause,
   toRql,
 } from "../filters/ast";
 import { ActiveFilterBar } from "../filters/active-filter-bar";
 import { FilterPanel } from "../filters/filter-panel";
-import { STATUS_CLASS } from "../utils/colors";
-
-const DIFFICULTY_TEXT: Record<string, string> = {
-  easy: "text-emerald-600 dark:text-emerald-400",
-  medium: "text-amber-600 dark:text-amber-400",
-  hard: "text-red-600 dark:text-red-400",
-};
+import { useBankOptions, useBankPrefs } from "../hooks/use-bank-options";
+import { dotStyle } from "../utils/colors";
+import {
+  DEFAULT_COLUMNS,
+  listColumns,
+  OPTIONAL_COLUMNS,
+  sameColumns,
+  type ColumnKey,
+} from "../utils/columns";
 import { ArchiveDialog } from "./archive-dialog";
+import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { QuestionPeek } from "./question-peek";
 import { UsageBanner, useBankUsage } from "./usage-banner";
 
-type ColumnKey =
-  | "key"
-  | "summary"
-  | "status"
-  | "labels"
-  | "difficulty"
-  | "level"
-  | "type"
-  | "used"
-  | "updated";
-const OPTIONAL_COLUMNS: ColumnKey[] = [
-  "key",
-  "status",
-  "labels",
-  "difficulty",
-  "level",
-  "type",
-  "used",
-  "updated",
-];
-const DEFAULT_COLUMNS: ColumnKey[] = ["status", "difficulty", "updated"];
-const COLUMN_STORAGE = "qb2.columns.v3";
 const NONE = "__none__";
 const SORTABLE: Record<string, string> = {
   updated: "updated",
@@ -135,38 +118,13 @@ const SORTABLE: Record<string, string> = {
   key: "key",
   used: "used",
 };
-
-const sameColumns = (a: ColumnKey[], b: ColumnKey[]) =>
-  a.length === b.length && a.every((c) => b.includes(c));
-
-function useColumns() {
-  const [columns, setColumns] = useState<ColumnKey[]>(DEFAULT_COLUMNS);
-  useEffect(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(COLUMN_STORAGE) ?? "null") as
-        ColumnKey[] | null;
-      if (Array.isArray(raw))
-        setColumns(raw.filter((c) => OPTIONAL_COLUMNS.includes(c)));
-    } catch {
-      /* keep defaults */
-    }
-  }, []);
-  const update = (next: ColumnKey[]) => {
-    setColumns(next);
-    try {
-      localStorage.setItem(COLUMN_STORAGE, JSON.stringify(next));
-    } catch {
-      /* private mode */
-    }
-  };
-  return [columns, update] as const;
-}
+const LEGACY_COLUMN_STORAGE = "qb2.columns.v3";
+const LEGACY_PAGE_SIZE_STORAGE = "qb2.pageSize";
 
 export function QuestionBankWorkspace() {
   const t = useTranslations("qbank.list");
-  const tStatus = useTranslations("qbank.status");
-  const tDiff = useTranslations("qbank.difficulty");
-  const tType = useTranslations("qbank.questionType");
+  const bank = useBankOptions();
+  const { prefs, loaded: prefsLoaded } = useBankPrefs();
   const user = useSessionUser();
   const cache = useQueryClient();
   const router = useRouter();
@@ -179,7 +137,7 @@ export function QuestionBankWorkspace() {
 
   // ---- URL state: filters are shareable and survive reload ----
   const filter = useMemo(() => decodeAst(params.get("f")), [params]);
-  const sort = useMemo(() => decodeSort(params.get("sort")), [params]);
+  const urlSort = useMemo(() => decodeSort(params.get("sort")), [params]);
   const urlText = params.get("q") ?? "";
   const peek = params.get("peek");
 
@@ -250,22 +208,51 @@ export function QuestionBankWorkspace() {
   }, [unknownRule]);
 
   // ---- numbered pages: size is remembered, page lives in the URL, every visited page is cached ----
-  const [pageSize, setPageSizeState] = useState(25);
-  useEffect(() => {
-    const saved = Number(localStorage.getItem("qb2.pageSize"));
-    if ([10, 25, 50, 100].includes(saved)) setPageSizeState(saved);
-  }, []);
+  const pageSize = prefs.view.page_size;
+  const savePrefs = useMutation({
+    mutationFn: (next: BankPrefs) => setPreferences(next),
+    onMutate: (next) => {
+      cache.setQueryData(qbankKeys.prefs(user.id), next);
+    },
+    onError: (e) => {
+      gooeyToast.error(errorMessage(e));
+      void cache.invalidateQueries({ queryKey: qbankKeys.prefs(user.id) });
+    },
+  });
   const setPageSize = (n: number) => {
-    setPageSizeState(n);
-    try {
-      localStorage.setItem("qb2.pageSize", String(n));
-    } catch {
-      /* private mode */
-    }
+    savePrefs.mutate({ ...prefs, view: { ...prefs.view, page_size: n } });
     replace({ page: null });
   };
+  // One-time move of the columns and page size this browser remembered into the account's preferences.
+  useEffect(() => {
+    if (!prefsLoaded) return;
+    try {
+      const rawColumns = localStorage.getItem(LEGACY_COLUMN_STORAGE);
+      const rawSize = Number(localStorage.getItem(LEGACY_PAGE_SIZE_STORAGE));
+      if (rawColumns === null && !rawSize) return;
+      localStorage.removeItem(LEGACY_COLUMN_STORAGE);
+      localStorage.removeItem(LEGACY_PAGE_SIZE_STORAGE);
+      const columns = JSON.parse(rawColumns ?? "null") as string[] | null;
+      const view = { ...prefs.view };
+      if (Array.isArray(columns)) view.columns = listColumns(columns);
+      if ([10, 25, 50, 100].includes(rawSize)) view.page_size = rawSize;
+      savePrefs.mutate({ ...prefs, view });
+    } catch {
+      /* unreadable storage: keep the account's preferences */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsLoaded]);
   const page = Math.max(1, Number(params.get("page")) || 1);
 
+  // The account's default sort applies until a column header is clicked.
+  const sort: SortSpec | undefined = useMemo(
+    () =>
+      urlSort ??
+      (prefs.view.sort_field === "updated" && prefs.view.sort_dir === "desc"
+        ? undefined
+        : { field: prefs.view.sort_field, dir: prefs.view.sort_dir }),
+    [urlSort, prefs.view.sort_field, prefs.view.sort_dir],
+  );
   const request: SearchRequest = useMemo(
     () => ({
       filter,
@@ -287,6 +274,7 @@ export function QuestionBankWorkspace() {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     gcTime: 10 * 60_000,
+    enabled: prefsLoaded,
   });
   const items = useMemo(() => results.data?.items ?? [], [results.data]);
   const total = results.data?.total ?? 0;
@@ -333,7 +321,12 @@ export function QuestionBankWorkspace() {
   const allSelected =
     items.length > 0 && items.every((i) => selected.has(i.id));
 
-  const [columns, setColumns] = useColumns();
+  const columns = useMemo(
+    () => listColumns(prefs.view.columns),
+    [prefs.view.columns],
+  );
+  const setColumns = (next: ColumnKey[]) =>
+    savePrefs.mutate({ ...prefs, view: { ...prefs.view, columns: next } });
   const showColumn = (c: ColumnKey) => columns.includes(c);
 
   // ---- basic panel or RQL ----
@@ -341,11 +334,6 @@ export function QuestionBankWorkspace() {
   const [rql, setRql] = useState("");
   const [rqlError, setRqlError] = useState<string | null>(null);
 
-  const levelOptions = useQuery({
-    queryKey: qbankKeys.options(user.id, "level", {}, ""),
-    queryFn: ({ signal }) => getFieldOptions("level", {}, "", signal),
-    staleTime: 300_000,
-  });
   const labelNames = useQuery({
     queryKey: qbankKeys.options(user.id, "labels", {}, ""),
     queryFn: ({ signal }) => getFieldOptions("labels", {}, "", signal),
@@ -355,11 +343,15 @@ export function QuestionBankWorkspace() {
     (field: string, value: string) => {
       if (field === "labels")
         return labelNames.data?.find((o) => o.id === value)?.label ?? value;
-      if (field === "level")
-        return levelOptions.data?.find((o) => o.id === value)?.label ?? value;
+      if (field === "level") return bank.label("seniority", value) || value;
+      if (field === "difficulty")
+        return bank.label("difficulty", value) || value;
+      if (field === "question_type")
+        return bank.label("question_type", value) || value;
+      if (field === "status") return bank.label("status", value) || value;
       return value;
     },
-    [labelNames.data, levelOptions.data],
+    [labelNames.data, bank],
   );
 
   const openRql = () => {
@@ -458,16 +450,24 @@ export function QuestionBankWorkspace() {
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
-  const bulkDifficulty = useMutation({
-    mutationFn: (difficulty: string | null) =>
+  const bulkSet = useMutation({
+    mutationFn: (v: {
+      difficulty?: string | null;
+      question_type?: string | null;
+      status_key?: string | null;
+    }) =>
       bulkEdit({
         items: selectedItems.map((i) => ({
           id: i.id,
           updated_at: i.updated_at,
         })),
-        difficulty,
+        ...v,
       }),
-    onSuccess: () => void refresh(),
+    onSuccess: (res) => {
+      void refresh();
+      const failed = res.items.filter((o) => o.outcome !== "updated").length;
+      if (failed) gooeyToast.error(t("bulkSomeFailed", { count: failed }));
+    },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
 
@@ -526,19 +526,27 @@ export function QuestionBankWorkspace() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="active">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+            <TabsTrigger value="active" className="cursor-pointer">
               {t("tabs.active", { count: counts?.active ?? 0 })}
             </TabsTrigger>
-            <TabsTrigger value="ready">
-              {t("tabs.ready", { count: counts?.ready ?? 0 })}
-            </TabsTrigger>
-            <TabsTrigger value="draft">
-              {t("tabs.draft", { count: counts?.draft ?? 0 })}
-            </TabsTrigger>
-            <TabsTrigger value="archived">
-              {t("tabs.archived", { count: counts?.archived ?? 0 })}
-            </TabsTrigger>
+            {bank.list("status").map((o) => (
+              <TabsTrigger
+                key={o.key}
+                value={o.key}
+                className="cursor-pointer gap-1.5"
+              >
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={dotStyle(o.color)}
+                  aria-hidden
+                />
+                {t("tabs.named", {
+                  name: bank.nameOf(o),
+                  count: counts?.[o.key] ?? 0,
+                })}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
         <div className="relative min-w-56 flex-1 sm:max-w-sm">
@@ -559,7 +567,7 @@ export function QuestionBankWorkspace() {
         {fields.length > 0 && (
           <FilterPanel
             variant="dialog"
-            fields={fields}
+            fields={selectableFields(fields, filter)}
             filter={filter}
             onChange={setFilter}
             onTogglePin={togglePin}
@@ -653,25 +661,30 @@ export function QuestionBankWorkspace() {
               {t("bulk.removeLabel")}
             </Button>
           </LabelPicker>
-          <Select
-            onValueChange={(v) => bulkDifficulty.mutate(v === NONE ? null : v)}
-          >
-            <SelectTrigger
-              size="sm"
-              className="w-40"
-              aria-label={t("bulk.setDifficulty")}
-            >
-              <SelectValue placeholder={t("bulk.setDifficulty")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>{t("bulk.clearDifficulty")}</SelectItem>
-              {(["easy", "medium", "hard"] as const).map((d) => (
-                <SelectItem key={d} value={d}>
-                  {tDiff(d)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {tab !== "archived" &&
+            bank.pickable("status").some((o) => !o.system) && (
+              <BulkSelect
+                label={t("bulk.setStatus")}
+                clearLabel={t("bulk.autoStatus")}
+                options={bank.pickable("status").filter((o) => !o.system)}
+                nameOf={bank.nameOf}
+                onPick={(v) => bulkSet.mutate({ status_key: v })}
+              />
+            )}
+          <BulkSelect
+            label={t("bulk.setDifficulty")}
+            clearLabel={t("bulk.clearDifficulty")}
+            options={bank.pickable("difficulty")}
+            nameOf={bank.nameOf}
+            onPick={(v) => bulkSet.mutate({ difficulty: v })}
+          />
+          <BulkSelect
+            label={t("bulk.setType")}
+            clearLabel={t("bulk.clearType")}
+            options={bank.pickable("question_type")}
+            nameOf={bank.nameOf}
+            onPick={(v) => bulkSet.mutate({ question_type: v })}
+          />
           {tab === "archived" ? (
             <Button
               size="sm"
@@ -861,11 +874,10 @@ export function QuestionBankWorkspace() {
                     </TableCell>
                     {showColumn("status") && (
                       <TableCell>
-                        <Badge
-                          className={cn("border-0", STATUS_CLASS[item.status])}
-                        >
-                          {tStatus(item.status)}
-                        </Badge>
+                        <OptionChip
+                          name={bank.label("status", item.status)}
+                          color={bank.color("status", item.status)}
+                        />
                       </TableCell>
                     )}
                     {showColumn("labels") && (
@@ -889,14 +901,10 @@ export function QuestionBankWorkspace() {
                     {showColumn("difficulty") && (
                       <TableCell className="text-sm">
                         {item.difficulty ? (
-                          <span
-                            className={cn(
-                              "font-medium",
-                              DIFFICULTY_TEXT[item.difficulty],
-                            )}
-                          >
-                            {tDiff(item.difficulty as "easy")}
-                          </span>
+                          <OptionChip
+                            name={bank.label("difficulty", item.difficulty)}
+                            color={bank.color("difficulty", item.difficulty)}
+                          />
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -905,9 +913,13 @@ export function QuestionBankWorkspace() {
                     {showColumn("level") && (
                       <TableCell className="truncate text-sm">
                         {item.level_id ? (
-                          (levelOptions.data?.find(
-                            (l) => l.id === item.level_id,
-                          )?.label ?? "—")
+                          <OptionChip
+                            name={
+                              item.level_name ??
+                              bank.label("seniority", item.level_id)
+                            }
+                            color={bank.color("seniority", item.level_id)}
+                          />
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -915,9 +927,20 @@ export function QuestionBankWorkspace() {
                     )}
                     {showColumn("type") && (
                       <TableCell className="text-sm">
-                        {item.question_type
-                          ? tType(item.question_type as "conceptual")
-                          : "—"}
+                        {item.question_type ? (
+                          <OptionChip
+                            name={bank.label(
+                              "question_type",
+                              item.question_type,
+                            )}
+                            color={bank.color(
+                              "question_type",
+                              item.question_type,
+                            )}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                     )}
                     {showColumn("used") && (
@@ -980,5 +1003,47 @@ export function QuestionBankWorkspace() {
         onClose={() => replace({ peek: null })}
       />
     </div>
+  );
+}
+
+// A "set this value for every selected question" picker. Choosing a value applies it at once; the first entry clears it.
+function BulkSelect({
+  label,
+  clearLabel,
+  options,
+  nameOf,
+  onPick,
+}: {
+  label: string;
+  clearLabel: string;
+  options: BankOption[];
+  nameOf: (o: BankOption) => string;
+  onPick: (value: string | null) => void;
+}) {
+  return (
+    <Select onValueChange={(v) => onPick(v === NONE ? null : v)} value="">
+      <SelectTrigger
+        size="sm"
+        className="w-40 cursor-pointer"
+        aria-label={label}
+      >
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE}>{clearLabel}</SelectItem>
+        {options.map((o) => (
+          <SelectItem key={o.key} value={o.key}>
+            <span className="flex items-center gap-2">
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={dotStyle(o.color)}
+                aria-hidden
+              />
+              {nameOf(o)}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

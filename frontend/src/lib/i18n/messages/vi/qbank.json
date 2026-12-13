@@ -4,19 +4,6 @@
     "ready": "Sẵn sàng",
     "archived": "Đã lưu trữ"
   },
-  "difficulty": {
-    "easy": "Dễ",
-    "medium": "Trung bình",
-    "hard": "Khó"
-  },
-  "questionType": {
-    "conceptual": "Khái niệm",
-    "practical": "Thực hành",
-    "debugging": "Gỡ lỗi",
-    "problem_solving": "Giải quyết vấn đề",
-    "system_design": "Thiết kế hệ thống",
-    "behavioral": "Hành vi"
-  },
   "colors": {
     "gray": "Xám",
     "red": "Đỏ",
@@ -63,20 +50,8 @@
       "active": "Đang dùng ({count})",
       "ready": "Sẵn sàng ({count})",
       "draft": "Nháp ({count})",
-      "archived": "Đã lưu trữ ({count})"
-    },
-    "modes": {
-      "basic": "Cơ bản",
-      "rql": "RQL"
-    },
-    "saved": {
-      "title": "Bộ lọc đã lưu",
-      "empty": "Chưa có bộ lọc nào.",
-      "namePlaceholder": "Đặt tên bộ lọc",
-      "save": "Lưu",
-      "star": "Gắn sao",
-      "unstar": "Bỏ sao",
-      "delete": "Xoá bộ lọc"
+      "archived": "Đã lưu trữ ({count})",
+      "named": "{name} ({count})"
     },
     "columns": {
       "title": "Cột",
@@ -102,7 +77,11 @@
       "clearDifficulty": "Xoá độ khó",
       "archive": "Lưu trữ",
       "restore": "Khôi phục",
-      "clear": "Bỏ chọn"
+      "clear": "Bỏ chọn",
+      "setStatus": "Đặt trạng thái",
+      "autoStatus": "Quay về tự động",
+      "setType": "Đặt loại",
+      "clearType": "Xoá loại"
     },
     "bulkSomeFailed": "{count} câu hỏi không thể thay đổi. Hãy tải lại và thử lại.",
     "restored": "Đã khôi phục {count} câu hỏi",
@@ -207,13 +186,6 @@
     "needsAttention": "Cần xử lý",
     "archivedTitle": "Câu hỏi này đã được lưu trữ",
     "archivedBody": "Hãy khôi phục để chỉnh sửa. Các tin tuyển dụng đang dùng câu hỏi này không bị ảnh hưởng.",
-    "archiveReasons": {
-      "outdated": "Lưu trữ vì lỗi thời",
-      "too_easy": "Lưu trữ vì quá dễ",
-      "leaked": "Lưu trữ vì bị lộ",
-      "duplicate": "Lưu trữ vì trùng lặp",
-      "other": "Đã lưu trữ"
-    },
     "conflictTitle": "Đã thay đổi ở tab khác",
     "conflictBody": "Có người đã đổi {fields} trong lúc bạn chỉnh sửa. Thay đổi của bạn chưa được lưu.",
     "useTheirs": "Hiện bản mới nhất",
@@ -251,20 +223,17 @@
     "addItem": "Thêm một mục",
     "remove": "Gỡ",
     "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
-    "noClassification": "Chưa phân loại"
+    "noClassification": "Chưa phân loại",
+    "archivedAs": "Đã lưu trữ vì {reason}",
+    "status": "Trạng thái",
+    "statusAuto": "Tự động ({status})",
+    "addStatuses": "Thêm trạng thái"
   },
   "history": {
     "activity": "Hoạt động",
     "versions": "Phiên bản",
     "links": "Liên kết",
     "usage": "Mức sử dụng",
-    "reasons": {
-      "outdated": "lỗi thời",
-      "too_easy": "quá dễ",
-      "leaked": "bị lộ",
-      "duplicate": "trùng lặp",
-      "other": "khác"
-    },
     "events": {
       "created": "Đã tạo câu hỏi",
       "archived": "Đã lưu trữ",
@@ -272,7 +241,22 @@
       "restored": "Đã khôi phục",
       "labels": "Đổi nhãn: {from} → {to}",
       "notes": "Đã cập nhật ghi chú riêng",
-      "field": "Đổi {field}: {from} → {to}"
+      "field": "Đổi {field}: {from} → {to}",
+      "automatic": "Tự động",
+      "fields": {
+        "content": "Câu hỏi",
+        "expected_answer": "Đáp án tham chiếu",
+        "rubric_id": "Thang chấm điểm",
+        "difficulty": "Độ khó",
+        "question_type": "Loại",
+        "level_id": "Cấp bậc",
+        "topic_id": "Chủ đề",
+        "status_key": "Trạng thái",
+        "answer_time_seconds": "Thời gian trả lời",
+        "follow_up_probes": "Câu hỏi đào sâu",
+        "red_flags": "Dấu hiệu cảnh báo",
+        "custom_fields": "Trường tuỳ chỉnh"
+      }
     },
     "version": "Phiên bản {n}",
     "current": "hiện tại",
@@ -311,13 +295,6 @@
     "description": "Câu hỏi đã lưu trữ rời khỏi danh sách đang dùng và giải phóng chỗ. Bạn có thể khôi phục sau.",
     "reason": "Lý do (tuỳ chọn)",
     "noReason": "Không có lý do",
-    "reasons": {
-      "outdated": "Lỗi thời",
-      "too_easy": "Quá dễ",
-      "leaked": "Bị lộ",
-      "duplicate": "Trùng lặp",
-      "other": "Khác"
-    },
     "note": "Ghi chú (tuỳ chọn)",
     "cancel": "Huỷ",
     "confirm": "Lưu trữ",
@@ -370,7 +347,16 @@
     "checkQuestion": "Đã viết câu hỏi",
     "checkAnswer": "Có đáp án tham khảo (tối đa 100 từ)",
     "checkRubric": "Đã chọn thang chấm",
-    "checkTopic": "Đã chọn chủ đề"
+    "checkTopic": "Đã chọn chủ đề",
+    "required": "Bắt buộc",
+    "missingRequired": "Còn thiếu: {fields}",
+    "requiredFields": {
+      "difficulty": "độ khó",
+      "question_type": "loại",
+      "level": "cấp độ",
+      "topic": "chủ đề",
+      "labels": "nhãn"
+    }
   },
   "settings": {
     "title": "Chủ đề, nhãn & trường tùy chỉnh",
@@ -388,18 +374,12 @@
       "archived": "Đã lưu trữ",
       "usage": "{count} câu hỏi",
       "edit": "Sửa",
-      "merge": "Gộp",
       "archive": "Lưu trữ",
       "unarchive": "Bỏ lưu trữ",
       "editTitle": "Sửa nhãn",
       "renameHint": "Nhãn giữ nguyên danh tính nên các câu hỏi vẫn được gắn nhãn.",
-      "mergeTitle": "Gộp “{name}” vào…",
-      "mergeHint": "Mọi câu hỏi có nhãn này sẽ chuyển sang nhãn đích, và nhãn này bị xoá.",
-      "mergeInto": "Nhãn đích",
-      "merged": "Đã gộp nhãn",
       "cancel": "Huỷ",
-      "save": "Lưu",
-      "preview": "Xem trước"
+      "save": "Lưu"
     },
     "fieldTypes": {
       "text": "Văn bản",
@@ -442,9 +422,169 @@
       "deleteBody": "Trường và giá trị của nó sẽ bị xóa vĩnh viễn khỏi mọi câu hỏi và bộ lọc. Không thể hoàn tác.",
       "deleteConfirm": "Xóa trường"
     },
-    "tabTopics": "Chủ đề",
-    "tabLabels": "Nhãn",
-    "tabFields": "Trường tùy chỉnh"
+    "options": {
+      "add": "Thêm giá trị",
+      "addTitle": "Thêm {noun}",
+      "editTitle": "Sửa giá trị",
+      "formHint": "Đặt tên, chọn màu và mô tả khi nào nên dùng.",
+      "editBuiltInHint": "Giá trị có sẵn giữ nguyên mã; chỉ thay đổi những gì bạn nhìn thấy.",
+      "name": "Tên",
+      "namePlaceholder": "ví dụ: Chuyên gia",
+      "nameTaken": "Đã có giá trị khác dùng tên này.",
+      "color": "Màu",
+      "preview": "Xem trước",
+      "defaultColor": "Dùng màu mặc định",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Khi nào nên dùng giá trị này? (không bắt buộc)",
+      "hiddenLabel": "Ẩn khỏi danh sách chọn",
+      "hiddenHint": "Câu hỏi đang dùng giá trị này vẫn giữ nguyên.",
+      "cancel": "Hủy",
+      "save": "Lưu thay đổi",
+      "create": "Thêm giá trị",
+      "saved": "Đã lưu",
+      "created": "Đã thêm “{name}”",
+      "builtIn": "Có sẵn",
+      "custom": "Tự thêm",
+      "hiddenBadge": "Đã ẩn",
+      "wasNamed": "Tên có sẵn: {name}",
+      "usage": "{count, plural, =0 {Chưa dùng} other {# câu hỏi}}",
+      "edit": "Sửa",
+      "editAria": "Sửa {name}",
+      "hide": "Ẩn",
+      "hideAria": "Ẩn {name}",
+      "hideHint": "Ẩn khỏi danh sách chọn; câu hỏi vẫn giữ giá trị",
+      "show": "Hiện",
+      "showAria": "Hiện {name}",
+      "showHint": "Cho phép chọn lại",
+      "hiddenDone": "Đã ẩn “{name}” khỏi danh sách chọn",
+      "shownDone": "“{name}” đã trở lại danh sách chọn",
+      "reset": "Đặt lại",
+      "resetAria": "Đặt lại {name} về tên và màu có sẵn",
+      "resetHint": "Về tên, màu và vị trí có sẵn",
+      "resetDone": "Đã đặt lại “{name}”",
+      "delete": "Xóa",
+      "deleteAria": "Xóa {name}",
+      "deleteTitle": "Xóa “{name}”?",
+      "deleteUsed": "{count, plural, other {# câu hỏi đang dùng}} giá trị này.",
+      "deleteUnused": "Chưa có câu hỏi nào dùng giá trị này nên không có gì khác thay đổi.",
+      "moveTo": "Chuyển các câu hỏi đó sang",
+      "deleteConfirm": "Xóa giá trị",
+      "deleted": "Đã xóa “{name}”. {count, plural, =0 {Không có câu hỏi nào thay đổi.} other {Đã cập nhật # câu hỏi.}}",
+      "drag": "Sắp xếp lại {name}",
+      "dragHint": "Kéo thả, hoặc nhấn Space rồi dùng phím mũi tên",
+      "limit": "{used}/{limit} tự thêm",
+      "limitHint": "Số giá trị tự thêm mà gói của bạn cho phép trong danh sách này",
+      "limitReached": "Bạn đã dùng hết số giá trị tự thêm của gói cho danh sách này",
+      "kinds": {
+        "status": {
+          "title": "Trạng thái",
+          "description": "Đặt tên các giai đoạn của một câu hỏi. Bản nháp và Sẵn sàng tự động theo mức độ hoàn thiện; trạng thái bạn thêm sẽ thay thế khi bạn chọn.",
+          "noun": "trạng thái",
+          "footnote": "Trạng thái có sẵn có thể đổi tên và màu nhưng không thể ẩn hay xóa. Trạng thái tự thêm giữ nguyên cho đến khi bạn bỏ chọn, và Đã lưu trữ luôn được ưu tiên.",
+          "deleteBody": "Câu hỏi đang ở trạng thái này sẽ trở về tự động (Bản nháp hoặc Sẵn sàng), hoặc chuyển sang trạng thái bạn chọn.",
+          "leaveEmpty": "Quay về tự động"
+        },
+        "difficulty": {
+          "title": "Mức độ khó",
+          "description": "Thang điểm bạn dùng để phân loại câu hỏi. Đổi tên mức có sẵn, ẩn mức không dùng hoặc thêm mức riêng.",
+          "noun": "mức độ khó",
+          "footnote": "Giá trị bị ẩn không còn xuất hiện trong danh sách chọn nhưng vẫn giữ trên các câu hỏi đang dùng. AI vẫn gợi ý Dễ, Trung bình hoặc Khó.",
+          "deleteBody": "Câu hỏi có mức này sẽ chuyển sang giá trị bạn chọn, hoặc mất mức độ khó.",
+          "leaveEmpty": "Không có mức độ"
+        },
+        "question_type": {
+          "title": "Loại câu hỏi",
+          "description": "Cách câu hỏi đánh giá ứng viên. Thêm loại phù hợp với buổi phỏng vấn của bạn, ví dụ Tình huống hoặc Live coding.",
+          "noun": "loại câu hỏi",
+          "footnote": "Loại bị ẩn không còn xuất hiện trong danh sách chọn nhưng vẫn giữ trên các câu hỏi đang dùng. AI vẫn chọn trong các loại có sẵn.",
+          "deleteBody": "Câu hỏi thuộc loại này sẽ chuyển sang loại bạn chọn, hoặc mất loại.",
+          "leaveEmpty": "Không có loại"
+        },
+        "seniority": {
+          "title": "Cấp bậc",
+          "description": "Câu hỏi dành cho ai. Cấp bậc bạn thêm là riêng của tài khoản và không bao giờ hiện trên tin tuyển dụng.",
+          "noun": "cấp bậc",
+          "footnote": "Cấp bậc có sẵn dùng chung với tin tuyển dụng, nên đổi tên chỉ thay đổi cách bạn nhìn thấy.",
+          "deleteBody": "Câu hỏi ở cấp bậc này sẽ chuyển sang cấp bậc bạn chọn, hoặc mất cấp bậc.",
+          "leaveEmpty": "Không có cấp bậc"
+        },
+        "archive_reason": {
+          "title": "Lý do lưu trữ",
+          "description": "Các lý do được đưa ra khi bạn lưu trữ câu hỏi. Chúng hiện trong lịch sử để bạn biết vì sao câu hỏi rời khỏi ngân hàng.",
+          "noun": "lý do lưu trữ",
+          "footnote": "Lý do bị ẩn không còn xuất hiện trong hộp thoại lưu trữ nhưng vẫn giữ trên các câu hỏi đang dùng.",
+          "deleteBody": "Câu hỏi đã lưu trữ với lý do này sẽ chuyển sang lý do bạn chọn, hoặc mất lý do.",
+          "leaveEmpty": "Không có lý do"
+        }
+      }
+    },
+    "groups": {
+      "organise": "Sắp xếp",
+      "values": "Giá trị",
+      "preferences": "Tuỳ chọn"
+    },
+    "tabs": {
+      "topics": "Chủ đề",
+      "labels": "Nhãn",
+      "fields": "Trường tuỳ chỉnh",
+      "status": "Trạng thái",
+      "difficulty": "Độ khó",
+      "question_type": "Loại câu hỏi",
+      "seniority": "Cấp bậc",
+      "archive_reason": "Lý do lưu trữ",
+      "new": "Câu hỏi mới",
+      "view": "Danh sách",
+      "filters": "Trường bộ lọc"
+    },
+    "prefs": {
+      "saved": "Đã lưu tuỳ chọn",
+      "unsaved": "Bạn có thay đổi chưa lưu",
+      "upToDate": "Mọi thay đổi đã được lưu",
+      "discard": "Bỏ thay đổi",
+      "save": "Lưu thay đổi",
+      "defaults": {
+        "title": "Mỗi câu hỏi mới bắt đầu với",
+        "description": "Các giá trị này được điền sẵn khi bạn tạo câu hỏi. Bạn vẫn có thể đổi cho từng câu hỏi.",
+        "answerTime": "Thời gian trả lời (giây)",
+        "answerTimeHint": "Từ 30 đến 600, để trống nếu không cần",
+        "answerTimeRange": "Thời gian trả lời phải từ 30 đến 600 giây."
+      },
+      "required": {
+        "title": "Trường bắt buộc",
+        "description": "Không thể tạo câu hỏi, và không thể xoá trống các trường này, nếu thiếu giá trị. Câu hỏi nhập từ nơi khác hoặc do AI tạo không bị chặn."
+      },
+      "view": {
+        "title": "Cách danh sách mở ra",
+        "description": "Áp dụng cho mọi thiết bị bạn đăng nhập.",
+        "pageSize": "Số câu hỏi mỗi trang",
+        "sortBy": "Sắp xếp theo",
+        "sortFields": {
+          "updated": "Cập nhật gần nhất",
+          "created": "Ngày tạo",
+          "key": "Mã",
+          "used": "Số lần nhập"
+        },
+        "direction": "Thứ tự",
+        "asc": "Cũ nhất trước",
+        "desc": "Mới nhất trước",
+        "columnsTitle": "Cột",
+        "columnsDescription": "Các cột hiển thị trong danh sách. Bạn cũng có thể đổi ngay trên danh sách.",
+        "alwaysOn": "Luôn hiện"
+      },
+      "filters": {
+        "title": "Trường bộ lọc",
+        "description": "Chọn trường nào xuất hiện trong bộ lọc, thứ tự của chúng và trường nào hiện sẵn khi mở bộ lọc.",
+        "drag": "Sắp xếp lại {name}",
+        "dragHint": "Kéo thả, hoặc nhấn Space rồi dùng phím mũi tên",
+        "custom": "Tuỳ chỉnh",
+        "available": "Cho phép dùng",
+        "availableAria": "Cho phép lọc theo {name}",
+        "pinned": "Hiện sẵn",
+        "pinnedAria": "Hiện {name} khi mở bộ lọc",
+        "pinNeedsAvailable": "Hãy cho phép dùng trường này trước",
+        "footnote": "Trường bạn tắt ở đây vẫn hoạt động trong bộ lọc đã lưu và truy vấn RQL; chỉ không xuất hiện trong danh sách chọn của bộ lọc."
+      }
+    }
   },
   "admin": {
     "setupTitle": "Thiết lập Ngân hàng câu hỏi",
@@ -500,8 +640,7 @@
   },
   "topics": {
     "title": "Chủ đề của tôi",
-    "description": "Bấm Thêm ở bất kỳ dòng nào để tạo chủ đề con của bạn.",
-    "mine": "Của tôi",
+    "description": "Bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con của riêng bạn.",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
     "addChild": "Thêm chủ đề con",
@@ -522,5 +661,39 @@
     "asked": "Số lần được hỏi",
     "avg": "Điểm trung bình",
     "skip": "Tỉ lệ bỏ qua"
+  },
+  "optionNames": {
+    "status": {
+      "draft": "Bản nháp",
+      "ready": "Sẵn sàng",
+      "archived": "Đã lưu trữ"
+    },
+    "difficulty": {
+      "easy": "Dễ",
+      "medium": "Trung bình",
+      "hard": "Khó"
+    },
+    "question_type": {
+      "conceptual": "Khái niệm",
+      "practical": "Thực hành",
+      "debugging": "Gỡ lỗi",
+      "problem_solving": "Giải quyết vấn đề",
+      "system_design": "Thiết kế hệ thống",
+      "behavioral": "Hành vi"
+    },
+    "archive_reason": {
+      "outdated": "Lỗi thời",
+      "too_easy": "Quá dễ",
+      "leaked": "Bị lộ",
+      "duplicate": "Trùng lặp",
+      "other": "Khác"
+    },
+    "seniority": {
+      "intern": "Thực tập sinh",
+      "junior": "Junior",
+      "mid": "Middle",
+      "senior": "Senior",
+      "lead": "Lead"
+    }
   }
 }

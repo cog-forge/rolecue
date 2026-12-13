@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -65,11 +66,11 @@ func (s *Service) registry(ctx context.Context, ownerID uuid.UUID) (*Registry, e
 	if err != nil {
 		return nil, err
 	}
-	levels, err := s.store.listLevels(ctx)
+	sets, err := s.loadOptionSets(ctx, s.pool, ownerID)
 	if err != nil {
 		return nil, err
 	}
-	return BuildRegistry(defs, labels, levels), nil
+	return BuildRegistry(defs, labels, sets), nil
 }
 
 // ---- reads ----
@@ -95,7 +96,44 @@ func (s *Service) Fields(ctx context.Context, ownerID uuid.UUID, role string) ([
 	if err != nil {
 		return nil, err
 	}
-	return reg.Descriptors(pinned), nil
+	prefs, err := s.store.loadPrefs(ctx, s.pool, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	return orderFields(reg.Descriptors(pinned), prefs.FilterFields.Order, prefs.FilterFields.Hidden), nil
+}
+
+// orderFields applies the account's filter-field order and hidden set. Fields missing from the saved order keep
+// their registry order after the ordered ones, so a field added later (a new custom field) still shows up.
+func orderFields(in []FieldDescriptor, order, hidden []string) []FieldDescriptor {
+	hide := make(map[string]struct{}, len(hidden))
+	for _, k := range hidden {
+		hide[k] = struct{}{}
+	}
+	pos := make(map[string]int, len(order))
+	for i, k := range order {
+		if _, dup := pos[k]; !dup {
+			pos[k] = i
+		}
+	}
+	out := make([]FieldDescriptor, len(in))
+	copy(out, in)
+	for i := range out {
+		_, out[i].Hidden = hide[out[i].Key]
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		pi, oki := pos[out[i].Key]
+		pj, okj := pos[out[j].Key]
+		switch {
+		case oki && okj:
+			return pi < pj
+		case oki:
+			return true
+		default:
+			return false
+		}
+	})
+	return out
 }
 
 // SetPinnedFields stores which fields the user keeps on the filter bar.
@@ -230,7 +268,7 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 		return WorkItem{}, invalid("expected_updated_at is required")
 	}
 
-	extras := in.SetLabels || in.SetAnswerTime || in.SetProbes || in.SetRedFlags || in.SetNotes || len(in.CustomFields) > 0
+	extras := in.SetLabels || in.SetAnswerTime || in.SetProbes || in.SetRedFlags || in.SetNotes || in.SetStatus || len(in.CustomFields) > 0
 	core := in.Content != nil || in.SetExpectedAnswer || in.SetRubric || in.SetTopic || in.SetLevel ||
 		in.SetDifficulty || in.SetQuestionType || in.IsActive != nil
 	if !extras && !core {
@@ -243,6 +281,10 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 			return WorkItem{}, invalid("archive a question on its own")
 		}
 		return s.archiveOne(ctx, ownerID, id, in.ExpectedUpdatedAt, in.ArchiveReason, in.ArchiveNote)
+	}
+
+	if err := s.checkRequiredOnPatch(ctx, ownerID, in); err != nil {
+		return WorkItem{}, err
 	}
 
 	// Validate every extra before the first write so a bad value cannot leave a half-applied edit.
@@ -320,6 +362,11 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 		}
 		p.notes = &n
 	}
+	if in.SetStatus && in.StatusKey != nil {
+		if err := s.statusKeyValid(ctx, ownerID, *in.StatusKey); err != nil {
+			return nil, err
+		}
+	}
 	if in.SetAnswerTime && in.AnswerTime != nil && (*in.AnswerTime < 30 || *in.AnswerTime > 600) {
 		return nil, invalid("answer time must be between 30 and 600 seconds")
 	}
@@ -393,6 +440,9 @@ func (s *Service) applyExtras(ctx context.Context, ownerID, id uuid.UUID, expect
 		if p.in.SetAnswerTime {
 			add("answer_time_seconds", p.in.AnswerTime)
 		}
+		if p.in.SetStatus {
+			add("status_key", p.in.StatusKey)
+		}
 		if p.in.SetProbes {
 			add("follow_up_probes", nonNil(p.probes))
 		}
@@ -424,9 +474,11 @@ func nonNil(in []string) []string {
 // archiveOne archives with a reason in a single statement (the history trigger records the reason).
 func (s *Service) archiveOne(ctx context.Context, ownerID, id uuid.UUID, expected time.Time, reason, note *string) (WorkItem, error) {
 	if reason != nil {
-		switch *reason {
-		case "outdated", "too_easy", "leaked", "duplicate", "other":
-		default:
+		allowed, err := s.Allowed(ctx, ownerID, KindArchiveReason)
+		if err != nil {
+			return WorkItem{}, err
+		}
+		if !allowed(*reason) {
 			return WorkItem{}, invalid("unknown archive reason")
 		}
 	}
@@ -573,13 +625,17 @@ func (s *Service) BulkRestore(ctx context.Context, ownerID uuid.UUID, role strin
 
 // BulkEditInput changes the same fields on many questions.
 type BulkEditInput struct {
-	Items         []BulkItem
-	AddLabels     []uuid.UUID
-	RemoveLabels  []uuid.UUID
-	SetDifficulty bool
-	Difficulty    *string
-	SetLevel      bool
-	LevelID       *uuid.UUID
+	Items           []BulkItem
+	AddLabels       []uuid.UUID
+	RemoveLabels    []uuid.UUID
+	SetDifficulty   bool
+	Difficulty      *string
+	SetLevel        bool
+	LevelID         *uuid.UUID
+	SetQuestionType bool
+	QuestionType    *string
+	SetStatus       bool
+	StatusKey       *string
 }
 
 // BulkEdit applies label add/remove and simple field sets to many questions.
@@ -600,7 +656,8 @@ func (s *Service) BulkEdit(ctx context.Context, ownerID uuid.UUID, role string, 
 			continue
 		}
 		out.Key = cur.Key
-		patch := PatchInput{ExpectedUpdatedAt: cur.UpdatedAt, SetDifficulty: in.SetDifficulty, Difficulty: in.Difficulty, SetLevel: in.SetLevel, LevelID: in.LevelID}
+		patch := PatchInput{ExpectedUpdatedAt: cur.UpdatedAt, SetDifficulty: in.SetDifficulty, Difficulty: in.Difficulty, SetLevel: in.SetLevel, LevelID: in.LevelID,
+			SetQuestionType: in.SetQuestionType, QuestionType: in.QuestionType, SetStatus: in.SetStatus, StatusKey: in.StatusKey}
 		if it.UpdatedAt != nil {
 			patch.ExpectedUpdatedAt = *it.UpdatedAt
 		}

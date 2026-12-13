@@ -15,7 +15,7 @@ import {
   setPinnedFields,
 } from "../api/qbank2";
 import type { FieldDescriptor, FilterNode } from "../api/types";
-import { countClauses } from "../filters/ast";
+import { countClauses, selectableFields } from "../filters/ast";
 import { ActiveFilterBar } from "../filters/active-filter-bar";
 import { FilterPanel } from "../filters/filter-panel";
 
@@ -75,7 +75,7 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
   return (
     <>
       <FilterPanel
-        fields={fields}
+        fields={selectableFields(fields, filter)}
         filter={filter}
         onChange={onFilterChange}
         onTogglePin={togglePin}

@@ -16,7 +16,8 @@ ORDER BY r.id
 FOR SHARE;
 
 -- name: LevelExists :one
-SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = @id::uuid)::boolean;
+-- A level is a system level (no owner) or one of the caller's own custom levels.
+SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = @id::uuid AND (owner_id IS NULL OR owner_id = @owner_id::uuid))::boolean;
 
 -- name: CountActiveByOwner :one
 SELECT count(*)::bigint

@@ -588,7 +588,7 @@ func (r *Repository) Create(ctx context.Context, ownerID uuid.UUID, in domain.Cr
 			}
 		}
 		if in.LevelID != nil {
-			exists, err := q.LevelExists(ctx, *in.LevelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: *in.LevelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}
@@ -714,7 +714,7 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 			}
 		}
 		if patch.SetLevel && patch.LevelID != nil {
-			exists, err := q.LevelExists(ctx, *patch.LevelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: *patch.LevelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}
@@ -1018,7 +1018,7 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 			}
 		}
 		for levelID := range levelSet {
-			exists, err := q.LevelExists(ctx, levelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: levelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}

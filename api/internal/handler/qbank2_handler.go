@@ -457,6 +457,7 @@ type patchBody struct {
 	LevelID           json.RawMessage `json:"level_id"`
 	Difficulty        json.RawMessage `json:"difficulty"`
 	QuestionType      json.RawMessage `json:"question_type"`
+	StatusKey         json.RawMessage `json:"status_key" swaggertype:"string"`
 	LabelIDs          json.RawMessage `json:"label_ids"`
 	AnswerTime        json.RawMessage `json:"answer_time_seconds"`
 	Probes            json.RawMessage `json:"follow_up_probes"`
@@ -490,6 +491,7 @@ func (b patchBody) input() (qbank2.PatchInput, string) {
 		dec(b.LevelID, &in.SetLevel, &in.LevelID, "level_id"),
 		dec(b.Difficulty, &in.SetDifficulty, &in.Difficulty, "difficulty"),
 		dec(b.QuestionType, &in.SetQuestionType, &in.QuestionType, "question_type"),
+		dec(b.StatusKey, &in.SetStatus, &in.StatusKey, "status_key"),
 		dec(b.LabelIDs, &in.SetLabels, &in.LabelIDs, "label_ids"),
 		dec(b.AnswerTime, &in.SetAnswerTime, &in.AnswerTime, "answer_time_seconds"),
 		dec(b.Probes, &in.SetProbes, &in.Probes, "follow_up_probes"),
@@ -683,6 +685,8 @@ type bulkBody struct {
 	RemoveLabels []uuid.UUID       `json:"remove_labels"`
 	Difficulty   json.RawMessage   `json:"difficulty"`
 	LevelID      json.RawMessage   `json:"level_id"`
+	QuestionType json.RawMessage   `json:"question_type"`
+	StatusKey    json.RawMessage   `json:"status_key"`
 }
 
 func (h *QBank2Handler) bulk(c *gin.Context, run func(ctx *gin.Context, userID uuid.UUID, role string, b bulkBody) (qbank2.BulkResult, error)) {
@@ -721,6 +725,18 @@ func (h *QBank2Handler) BulkEdit(c *gin.Context) {
 			in.SetDifficulty = true
 			if json.Unmarshal(b.Difficulty, &in.Difficulty) != nil {
 				return qbank2.BulkResult{}, apperror.New(apperror.CodeValidation, "invalid difficulty")
+			}
+		}
+		if b.QuestionType != nil {
+			in.SetQuestionType = true
+			if json.Unmarshal(b.QuestionType, &in.QuestionType) != nil {
+				return qbank2.BulkResult{}, apperror.New(apperror.CodeValidation, "invalid question_type")
+			}
+		}
+		if b.StatusKey != nil {
+			in.SetStatus = true
+			if json.Unmarshal(b.StatusKey, &in.StatusKey) != nil {
+				return qbank2.BulkResult{}, apperror.New(apperror.CodeValidation, "invalid status_key")
 			}
 		}
 		if b.LevelID != nil {
@@ -906,3 +922,158 @@ func (h *QBank2Handler) deleteField(c *gin.Context) {
 
 func (h *QBank2Handler) DeleteFieldDef(c *gin.Context)      { h.deleteField(c) }
 func (h *QBank2Handler) AdminDeleteFieldDef(c *gin.Context) { h.deleteField(c) }
+
+// ---- configurable option lists and preferences ----
+
+// OptionBody is the body of "add a value to a list".
+type OptionBody struct {
+	Name        string  `json:"name"`
+	Color       string  `json:"color"`
+	Description *string `json:"description"`
+}
+
+// OptionPatchBody edits a value; description null clears it, an absent field is left unchanged.
+type OptionPatchBody struct {
+	Name        *string         `json:"name"`
+	Color       *string         `json:"color"`
+	Description json.RawMessage `json:"description" swaggertype:"string"`
+	Hidden      *bool           `json:"hidden"`
+}
+
+// OptionOrderBody is the new order of one list.
+type OptionOrderBody struct {
+	Keys []string `json:"keys"`
+}
+
+func (h *QBank2Handler) ListOptions(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	sets, err := h.svc.ListOptionSets(c.Request.Context(), userID, role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"options": sets})
+}
+
+func (h *QBank2Handler) CreateOption(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var b OptionBody
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
+		return
+	}
+	o, err := h.svc.CreateOption(c.Request.Context(), userID, role, c.Param("kind"), qbank2.OptionInput{Name: b.Name, Color: b.Color, Description: b.Description})
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, o)
+}
+
+func (h *QBank2Handler) UpdateOption(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var b OptionPatchBody
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
+		return
+	}
+	in := qbank2.OptionPatch{Name: b.Name, Color: b.Color, Hidden: b.Hidden}
+	if b.Description != nil {
+		in.SetDescription = true
+		if json.Unmarshal(b.Description, &in.Description) != nil {
+			qb2Bad(c, "invalid description")
+			return
+		}
+	}
+	o, err := h.svc.UpdateOption(c.Request.Context(), userID, role, c.Param("kind"), c.Param("key"), in)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, o)
+}
+
+func (h *QBank2Handler) ResetOption(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	o, err := h.svc.ResetOption(c.Request.Context(), userID, role, c.Param("kind"), c.Param("key"))
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, o)
+}
+
+func (h *QBank2Handler) ReorderOptions(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var b OptionOrderBody
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
+		return
+	}
+	list, err := h.svc.ReorderOptions(c.Request.Context(), userID, role, c.Param("kind"), b.Keys)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"options": list})
+}
+
+// DeleteOption removes a custom value; ?replace_with=<key> moves its questions to another value first.
+func (h *QBank2Handler) DeleteOption(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var repl *string
+	if v := c.Query("replace_with"); v != "" {
+		repl = &v
+	}
+	moved, err := h.svc.DeleteOption(c.Request.Context(), userID, role, c.Param("kind"), c.Param("key"), repl)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"questions_updated": moved})
+}
+
+func (h *QBank2Handler) GetPreferences(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	p, err := h.svc.Preferences(c.Request.Context(), userID, role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, p)
+}
+
+func (h *QBank2Handler) SetPreferences(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	var p qbank2.Prefs
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &p) {
+		return
+	}
+	saved, err := h.svc.SetPreferences(c.Request.Context(), userID, role, p)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, saved)
+}

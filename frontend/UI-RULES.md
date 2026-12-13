@@ -115,3 +115,11 @@ Use the shared `EmptyState`, `ErrorState` and `Skeleton` components.
    text, 200 rows. Check hover, focus ring, keyboard, Escape, and **does it look beautiful** (rule 1b).
 3. If no browser was available, say "not visually verified" in the hand-off. Never imply it was.
 4. List what was checked in the hand-off, in one short line each.
+
+### 4d. Values the account can configure (owner rule, 2026-12-13)
+- Status, difficulty, question type, seniority and archive reason are lists the account owns (Question Bank settings).
+  Never hard-code them in a screen: read them from `useBankOptions()` and show the name and colour the account chose.
+- A picker offers only values that are not hidden, plus the one the record already holds. A value that no list knows
+  (deleted elsewhere) is shown readably, never as a crash or a blank.
+- Every list screen, filter, chip, dialog and history line that shows such a value must use the configured name, so a rename
+  is visible everywhere at once.

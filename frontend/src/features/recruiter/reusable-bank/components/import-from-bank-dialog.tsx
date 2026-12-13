@@ -47,16 +47,11 @@ import {
   type ReusableBankFilters,
 } from "../api/reusable-bank";
 import {
-  reusableBankDifficulties,
-  reusableBankQuestionTypes,
   SENIORITY_LEVEL_OPTIONS,
   toSenioritySlug,
-  type ReusableBankDifficulty,
-  type ReusableBankQuestionType,
 } from "../schemas/reusable-bank-schema";
+import { ClassificationBadges } from "./classification-badges";
 import {
-  DIFFICULTY_BADGE_CLASS,
-  QUESTION_TYPE_META,
   SENIORITY_BADGE_CLASS,
   TECH_TAG_BADGE_CLASS,
 } from "../utils/badge-styles";
@@ -122,7 +117,6 @@ function ImportFromBankDialogInner({
 }: Omit<ImportFromBankDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.importModal");
   const tp = useTranslations("recruiter.postings");
-  const tEditor = useTranslations("recruiter.reusableBank.editor");
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
 
@@ -157,11 +151,7 @@ function ImportFromBankDialogInner({
       limit: FETCH_LIMIT,
       offset: 0,
     }),
-    [
-      debouncedSearch,
-      filterMissingMetrics,
-      missingMetricIds,
-    ],
+    [debouncedSearch, filterMissingMetrics, missingMetricIds],
   );
 
   const bankQuery = useQuery({
@@ -227,7 +217,9 @@ function ImportFromBankDialogInner({
   };
 
   const sortedItems = useMemo(() => {
-    const rawItems = (bankQuery.data?.items ?? []).filter((i) => !matchingIds || matchingIds.has(i.id));
+    const rawItems = (bankQuery.data?.items ?? []).filter(
+      (i) => !matchingIds || matchingIds.has(i.id),
+    );
     const isExisting = (item: (typeof rawItems)[number]) =>
       existingSourceIds.has(item.id) ||
       existingCanonicalSet.has(canonicalText(item.content));
@@ -238,7 +230,12 @@ function ImportFromBankDialogInner({
       else available.push(item);
     }
     return [...available, ...existing];
-  }, [bankQuery.data?.items, existingSourceIds, existingCanonicalSet, matchingIds]);
+  }, [
+    bankQuery.data?.items,
+    existingSourceIds,
+    existingCanonicalSet,
+    matchingIds,
+  ]);
 
   const total = sortedItems.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -356,7 +353,14 @@ function ImportFromBankDialogInner({
               />
             </div>
 
-            <ImportFilter filter={panelFilter} onFilterChange={(f) => { setPanelFilter(f); setOffset(0); }} onMatchingIds={setMatchingIds} />
+            <ImportFilter
+              filter={panelFilter}
+              onFilterChange={(f) => {
+                setPanelFilter(f);
+                setOffset(0);
+              }}
+              onMatchingIds={setMatchingIds}
+            />
           </div>
 
           {missingMetricIds.length > 0 && (
@@ -466,24 +470,19 @@ function ImportFromBankDialogInner({
                             >
                               {tp(`level.${slug}`)}
                             </Badge>
+                          ) : item.level_name ? (
+                            <Badge
+                              variant="outline"
+                              className={`text-xs ${SENIORITY_BADGE_CLASS}`}
+                            >
+                              {item.level_name}
+                            </Badge>
                           ) : null;
                         })()}
-                        {item.question_type && (
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${QUESTION_TYPE_META[item.question_type].badgeClass}`}
-                          >
-                            {QUESTION_TYPE_META[item.question_type].shortLabel}
-                          </Badge>
-                        )}
-                        {item.difficulty && (
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${DIFFICULTY_BADGE_CLASS[item.difficulty]}`}
-                          >
-                            {tEditor(`difficulty.${item.difficulty}`)}
-                          </Badge>
-                        )}
+                        <ClassificationBadges
+                          questionType={item.question_type}
+                          difficulty={item.difficulty}
+                        />
                       </div>
                       <p className="text-sm leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">
                         {item.content}

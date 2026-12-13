@@ -48,7 +48,8 @@ const VALUELESS = new Set(["empty", "not_empty"]);
 /** Sets (or, when values are empty for a value operator, removes) the clause of a field. */
 export function setClause(f: FilterNode, clause: Clause): FilterNode {
   const rest = clausesOf(f).filter((c) => c.field !== clause.field);
-  if (!VALUELESS.has(clause.op) && clause.values.length === 0) return fromClauses(rest);
+  if (!VALUELESS.has(clause.op) && clause.values.length === 0)
+    return fromClauses(rest);
   return fromClauses([...rest, clause]);
 }
 
@@ -95,14 +96,17 @@ function sanitize(n: unknown, depth = 0): FilterNode {
   if (o.not) out.not = sanitize(o.not, depth + 1);
   if (typeof o.field === "string") out.field = o.field;
   if (typeof o.op === "string") out.op = o.op;
-  if (Array.isArray(o.values)) out.values = o.values.filter((v): v is string => typeof v === "string");
+  if (Array.isArray(o.values))
+    out.values = o.values.filter((v): v is string => typeof v === "string");
   return out;
 }
 
 export function encodeSort(s: SortSpec | undefined): string {
   return s ? `${s.field}:${s.dir}` : "";
 }
-export function decodeSort(raw: string | null | undefined): SortSpec | undefined {
+export function decodeSort(
+  raw: string | null | undefined,
+): SortSpec | undefined {
   if (!raw) return undefined;
   const [field, dir] = raw.split(":");
   if (!field || (dir !== "asc" && dir !== "desc")) return undefined;
@@ -153,7 +157,11 @@ export function clauseToRql(c: Clause, name: NameLookup): string {
 
 export function nodeToRql(f: FilterNode, name: NameLookup, top = true): string {
   if (isEmptyFilter(f)) return "";
-  if (f.field) return clauseToRql({ field: f.field, op: f.op ?? "in", values: f.values ?? [] }, name);
+  if (f.field)
+    return clauseToRql(
+      { field: f.field, op: f.op ?? "in", values: f.values ?? [] },
+      name,
+    );
   if (f.not) return `NOT (${nodeToRql(f.not, name, false)})`;
   const list = f.and ?? f.or ?? [];
   const sep = f.and ? " AND " : " OR ";
@@ -161,8 +169,24 @@ export function nodeToRql(f: FilterNode, name: NameLookup, top = true): string {
   return top || f.and?.length === 1 ? text : `(${text})`;
 }
 
-export function toRql(f: FilterNode, sort: SortSpec | undefined, name: NameLookup): string {
+export function toRql(
+  f: FilterNode,
+  sort: SortSpec | undefined,
+  name: NameLookup,
+): string {
   const where = nodeToRql(f, name);
   const order = sort ? ` ORDER BY ${sort.field} ${sort.dir.toUpperCase()}` : "";
   return `${where}${order}`.trim();
+}
+
+/**
+ * The fields a filter picker may offer: the ones the account did not hide, plus any hidden field that an active rule
+ * still uses, so a rule is never stranded without its field.
+ */
+export function selectableFields<T extends { key: string; hidden?: boolean }>(
+  fields: T[],
+  filter: FilterNode,
+): T[] {
+  const used = new Set(clausesOf(filter).map((c) => c.field));
+  return fields.filter((f) => !f.hidden || used.has(f.key));
 }
