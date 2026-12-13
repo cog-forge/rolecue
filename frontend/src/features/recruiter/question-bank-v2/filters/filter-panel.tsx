@@ -521,11 +521,7 @@ function AdvancedPane({
       <Button
         variant="outline"
         size="sm"
-        className={cn(
-          "cursor-pointer gap-1.5",
-          count > 0 &&
-            "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
-        )}
+        className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
         onClick={() => {
           const f = fields[0];
           if (!f) return;
