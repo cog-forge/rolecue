@@ -30,17 +30,15 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Rubric } from "@/features/rubrics/schemas/rubric-schema";
 import { apiError } from "@/features/recruiter/job-postings/utils/api-error";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { invalidateQuestionBankCaches } from "@/features/recruiter/question-bank-v2/api/invalidate";
 import {
   createReusableQuestion,
   extractDuplicateConflict,
-  reusableBankKeys,
   updateReusableQuestion,
   type ParsedDuplicateConflict,
 } from "../api/reusable-bank";
 import {
   createReusableQuestionFormSchema,
-  MAX_ANSWER_RUNES,
-  MAX_ANSWER_WORDS,
   MAX_QUESTION_RUNES,
   MAX_TAG_RUNES,
   MAX_TAGS,
@@ -147,12 +145,6 @@ function QuestionEditorDialogInner({
         contentMax: t("validation.contentMax", { max: MAX_QUESTION_RUNES }),
         tagLength: t("validation.tagLength", { max: MAX_TAG_RUNES }),
         tagsMax: t("validation.tagsMax", { max: MAX_TAGS }),
-        answerMaxChars: t("validation.answerMaxChars", {
-          max: MAX_ANSWER_RUNES,
-        }),
-        answerMaxWords: t("validation.answerMaxWords", {
-          max: MAX_ANSWER_WORDS,
-        }),
       }),
     [t],
   );
@@ -175,7 +167,7 @@ function QuestionEditorDialogInner({
   const tagsVal = useWatch({ control: form.control, name: "tags" });
 
   const invalidate = () => {
-    void cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) });
+    void invalidateQuestionBankCaches(cache, userId, "items");
   };
 
   const createMut = useMutation({
@@ -487,9 +479,7 @@ function QuestionEditorDialogInner({
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {t("wordCounter", {
                     words: wordCount(answerVal),
-                    maxWords: MAX_ANSWER_WORDS,
                     chars: runeLength(answerVal),
-                    maxChars: MAX_ANSWER_RUNES,
                   })}
                 </span>
               </div>

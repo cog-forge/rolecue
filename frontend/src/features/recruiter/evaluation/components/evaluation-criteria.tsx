@@ -99,18 +99,19 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
   const weights = useQuery({
     queryKey: weightsKey,
     queryFn: ({ signal }) => getWeights(postingId, signal),
-    refetchOnMount: "always",
+    staleTime: 15_000,
     retry: false,
   });
   const metrics = useQuery({
     queryKey: metricsKey,
     queryFn: ({ signal }) => getMetrics(signal),
+    staleTime: 10 * 60_000,
     retry: false,
   });
   const posting = useQuery({
     queryKey: jobPostingKeys.detail(user.id, postingId),
     queryFn: ({ signal }) => getPosting(postingId, signal),
-    staleTime: 30_000,
+    staleTime: 15_000,
     retry: false,
   });
   const error = weights.error ?? metrics.error;

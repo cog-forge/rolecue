@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -42,6 +43,16 @@ func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string
 	ctx, closes := domain.NewCloseLog(ctx)
 	if err := repository.DecideApplication(ctx, recruiterID, postingID, applicationID, decision, normalized); err != nil {
 		return domain.Detail{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSApplicationsOwner(recruiterID),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSRecruiterOverview(recruiterID),
+			cache.NSAdminOverview(),
+		)
 	}
 	logger.FromContext(ctx).Info("application decided", logger.Op("application.decide"),
 		zap.String("application_id", applicationID.String()), zap.String("posting_id", postingID.String()),

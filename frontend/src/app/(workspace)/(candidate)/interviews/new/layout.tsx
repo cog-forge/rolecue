@@ -1,4 +1,7 @@
-import { WizardNavigation } from "@/features/interview-setup/components/wizard-navigation";
+import {
+  WizardNavigation,
+  WizardStepTransition,
+} from "@/features/interview-setup/components/wizard-navigation";
 export default function WizardLayout({
   children,
 }: {
@@ -7,7 +10,7 @@ export default function WizardLayout({
   return (
     <div className="space-y-8">
       <WizardNavigation />
-      {children}
+      <WizardStepTransition>{children}</WizardStepTransition>
     </div>
   );
 }

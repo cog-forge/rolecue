@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobboard/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -28,6 +30,13 @@ type Repository interface {
 	GetOpen(ctx context.Context, candidateID, id uuid.UUID) (domain.BoardRecord, error)
 }
 
+// SharedRepository optionally splits the candidate-agnostic open posting body from the
+// per-candidate application lookup so the shared body can be cached safely across candidates.
+type SharedRepository interface {
+	GetOpenShared(ctx context.Context, id uuid.UUID) (domain.BoardRecord, error)
+	GetCandidateApplicationID(ctx context.Context, candidateID, postingID uuid.UUID) (*uuid.UUID, error)
+}
+
 // TextStore reads the JD of a posting created before PDF upload, kept as a plain-text object.
 type TextStore interface {
 	Download(ctx context.Context, key string) (storage.Object, error)
@@ -36,7 +45,11 @@ type TextStore interface {
 type Service struct {
 	repository Repository
 	texts      TextStore
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func New(repository Repository, texts TextStore) (*Service, error) {
 	if repository == nil || texts == nil {
@@ -52,6 +65,11 @@ func requireCandidate(role string) error {
 	return nil
 }
 
+type listResult struct {
+	items []domain.BoardPosting
+	total int64
+}
+
 // List returns open Job Postings, newest first.
 func (s *Service) List(ctx context.Context, role string, filter domain.BoardFilter) ([]domain.BoardPosting, int64, error) {
 	if err := requireCandidate(role); err != nil {
@@ -61,14 +79,28 @@ func (s *Service) List(ctx context.Context, role string, filter domain.BoardFilt
 	if err != nil {
 		return nil, 0, err
 	}
-	items, total, err := s.repository.ListOpen(ctx, filter)
+	load := func(loadCtx context.Context) (listResult, error) {
+		items, total, err := s.repository.ListOpen(loadCtx, filter)
+		if err != nil {
+			return listResult{}, err
+		}
+		if items == nil {
+			items = []domain.BoardPosting{}
+		}
+		return listResult{items: items, total: total}, nil
+	}
+	if s.cache == nil {
+		res, err := load(ctx)
+		return res.items, res.total, err
+	}
+	key := fmt.Sprintf("jb:list:e%d:%s", s.cache.Epoch(cache.NSJobBoard()), cache.HashKey(filter))
+	res, err := cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 	if err != nil {
 		return nil, 0, err
 	}
-	if items == nil {
-		items = []domain.BoardPosting{}
-	}
-	return items, total, nil
+	out := make([]domain.BoardPosting, len(res.items))
+	copy(out, res.items)
+	return out, res.total, nil
 }
 
 // Get returns an open Job Posting and whether this Candidate already applied to it.
@@ -76,10 +108,48 @@ func (s *Service) Get(ctx context.Context, candidateID uuid.UUID, role string, i
 	if err := requireCandidate(role); err != nil {
 		return domain.BoardPostingDetail{}, err
 	}
+	if sharedRepo, ok := s.repository.(SharedRepository); ok {
+		loadShared := func(loadCtx context.Context) (domain.BoardPostingDetail, error) {
+			record, err := sharedRepo.GetOpenShared(loadCtx, id)
+			if err != nil {
+				return domain.BoardPostingDetail{}, err
+			}
+			return s.hydrateDetail(loadCtx, record)
+		}
+		var detail domain.BoardPostingDetail
+		var err error
+		if s.cache != nil {
+			key := fmt.Sprintf("jb:detail:e%d:%s", s.cache.Epoch(cache.NSJobBoard()), id.String())
+			detail, err = cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, loadShared)
+		} else {
+			detail, err = loadShared(ctx)
+		}
+		if err != nil {
+			return domain.BoardPostingDetail{}, err
+		}
+		// Copy value and clear any candidate-specific fields before overlaying this candidate's status.
+		merged := detail
+		merged.AlreadyApplied = false
+		merged.ApplicationID = nil
+		appID, err := sharedRepo.GetCandidateApplicationID(ctx, candidateID, id)
+		if err != nil {
+			return domain.BoardPostingDetail{}, err
+		}
+		if appID != nil {
+			idCopy := *appID
+			merged.AlreadyApplied = true
+			merged.ApplicationID = &idCopy
+		}
+		return merged, nil
+	}
 	record, err := s.repository.GetOpen(ctx, candidateID, id)
 	if err != nil {
 		return domain.BoardPostingDetail{}, err
 	}
+	return s.hydrateDetail(ctx, record)
+}
+
+func (s *Service) hydrateDetail(ctx context.Context, record domain.BoardRecord) (domain.BoardPostingDetail, error) {
 	detail := record.BoardPostingDetail
 	if detail.Requirements == nil {
 		detail.Requirements = []domain.BoardRequirement{}
@@ -92,6 +162,7 @@ func (s *Service) Get(ctx context.Context, candidateID uuid.UUID, role string, i
 	if record.ContentPath == "" {
 		return detail, nil
 	}
+	var err error
 	if detail.RawText, err = s.readText(ctx, record.ContentPath); err != nil {
 		return domain.BoardPostingDetail{}, err
 	}

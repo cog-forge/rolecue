@@ -13,6 +13,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
@@ -54,7 +55,11 @@ type Scoring struct {
 	policy     domain.ScoringPolicy
 	retry      llmerr.Policy
 	graded     *gradeCache
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Scoring) SetCache(c cache.Store) { s.cache = c }
 
 // NewScoring builds the evaluation service around an interview repository and a rubric grader.
 func NewScoring(repository InterviewRepository, grader Grader) (*Scoring, error) {
@@ -135,6 +140,13 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 		// A failed save is marked failed too, so the report is honest and a repeated Complete can start the
 		// evaluation again (see interview service Complete); left pending it would look in flight forever.
 		return s.fail(ctx, interviewID, err)
+	}
+	if s.cache != nil {
+		ns := []string{cache.NSAdminOverview()}
+		if record.RecruiterID != nil && *record.RecruiterID != uuid.Nil {
+			ns = append(ns, cache.NSRecruiterOverview(*record.RecruiterID), cache.NSQBankPerf(*record.RecruiterID))
+		}
+		s.cache.Bump(ns...)
 	}
 	s.graded.forget(interviewID)
 	overall := ""

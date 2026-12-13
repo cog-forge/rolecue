@@ -1053,9 +1053,8 @@
       "answer": "Reference answer",
       "noAnswer": "No reference answer yet.",
       "noRubric": "No scoring guide · needs configuration",
-      "guidance": "Aim for {words} words: key points, valid alternatives and common misconceptions. Maximum {maxWords} words and {maxCharacters} characters.",
-      "counter": "{words}/{maxWords} words · {characters}/{maxCharacters} characters",
-      "tooLong": "Shorten the answer to fit both server limits.",
+      "guidance": "Aim for {words} words: key points, valid alternatives and common misconceptions. There is no length limit.",
+      "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
       "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",
       "confirmed": "I reviewed this answer against the selected rubric.",
@@ -1264,7 +1263,7 @@
       "archivedScoringGuideNotice": "The previous scoring guide was archived or removed. Choose an active scoring guide or leave unset.",
       "referenceAnswerLabel": "Reference answer",
       "referenceAnswerPlaceholder": "Key points, acceptable alternatives, and common misconceptions…",
-      "wordCounter": "{words}/{maxWords} words · {chars}/{maxChars} chars",
+      "wordCounter": "{words} words · {chars} chars",
       "tagsLabel": "Skills & tags",
       "tagsPlaceholder": "Type a tag and press Enter (e.g. go, sql)",
       "addTag": "Add",
@@ -1280,9 +1279,7 @@
         "contentRequired": "Question text is required.",
         "contentMax": "Keep the question to {max} characters or fewer.",
         "tagLength": "Each tag must be 1 to {max} characters.",
-        "tagsMax": "Use at most {max} tags.",
-        "answerMaxChars": "Keep the reference answer to {max} characters or fewer.",
-        "answerMaxWords": "Keep the reference answer to {max} words or fewer."
+        "tagsMax": "Use at most {max} tags."
       }
     },
     "conflict": {

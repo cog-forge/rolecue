@@ -181,6 +181,18 @@ export type Entitlement = {
   description: string;
   usage?: number;
   expires_at?: string | null;
+  /** Part of `value` bought with coins (the active-question limit only). */
+  purchased?: number;
+};
+
+export type CapacityPurchase = {
+  id: string;
+  coins: number;
+  questions: number;
+  questions_per_coin: number;
+  limit: number;
+  purchased_total: number;
+  replayed: boolean;
 };
 
 export type EntitlementDefinition = {
@@ -275,25 +287,4 @@ export type BankPrefs = {
     columns: string[];
   };
   filter_fields: { hidden: string[]; order: string[] };
-};
-
-export type LimitRequestStatus =
-  "pending" | "approved" | "rejected" | "cancelled";
-
-/** A recruiter's request to raise a Question Bank limit, and the Admin's decision on it. */
-export type LimitRequest = {
-  id: string;
-  owner_id: string;
-  owner_name?: string;
-  owner_email?: string;
-  key: string;
-  current_limit: number;
-  requested_value: number;
-  reason: string;
-  status: LimitRequestStatus;
-  granted_value: number | null;
-  decision_note: string | null;
-  decided_at: string | null;
-  created_at: string;
-  usage?: number;
 };

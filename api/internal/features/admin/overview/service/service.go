@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/overview/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -29,7 +30,11 @@ type Service struct {
 	repository Repository
 	finance    Finance
 	now        func() time.Time
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func New(repository Repository, finance Finance) (*Service, error) {
 	if repository == nil {
@@ -51,48 +56,55 @@ func (s *Service) Get(ctx context.Context, role string, days int) (domain.Overvi
 	if err != nil {
 		return domain.Overview{}, err
 	}
-	// Use one microsecond-precision cutoff for PostgreSQL and the serialized window bounds.
-	now := s.now().Truncate(time.Microsecond)
-	duration := time.Duration(windowDays) * 24 * time.Hour
-	window := domain.OverviewWindow{Days: windowDays, From: now.Add(-duration), To: now}
-	previous := domain.OverviewWindow{Days: windowDays, From: window.From.Add(-duration), To: window.From}
+	load := func(loadCtx context.Context) (domain.Overview, error) {
+		// Use one microsecond-precision cutoff for PostgreSQL and the serialized window bounds.
+		now := s.now().Truncate(time.Microsecond)
+		duration := time.Duration(windowDays) * 24 * time.Hour
+		window := domain.OverviewWindow{Days: windowDays, From: now.Add(-duration), To: now}
+		previous := domain.OverviewWindow{Days: windowDays, From: window.From.Add(-duration), To: window.From}
 
-	accounts, err := s.repository.Accounts(ctx, window, previous)
-	if err != nil {
-		return domain.Overview{}, err
+		accounts, err := s.repository.Accounts(loadCtx, window, previous)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		postings, err := s.repository.Postings(loadCtx)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		applications, err := s.repository.Applications(loadCtx, window, previous)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		interviews, activity, err := s.repository.Interviews(loadCtx, window, previous)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		finance, err := s.finance.Summary(loadCtx, window.From, window.To)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		previousFinance, err := s.finance.Summary(loadCtx, previous.From, previous.To)
+		if err != nil {
+			return domain.Overview{}, err
+		}
+		finance.PreviousRevenueVND = previousFinance.RevenueVND
+		return domain.Overview{
+			GeneratedAt:       now,
+			Window:            window,
+			PreviousWindow:    previous,
+			Accounts:          accounts,
+			JobPostings:       postings,
+			Applications:      applications,
+			Interviews:        interviews,
+			InterviewActivity: activity,
+			Finance:           finance,
+		}, nil
 	}
-	postings, err := s.repository.Postings(ctx)
-	if err != nil {
-		return domain.Overview{}, err
+	if s.cache == nil {
+		return load(ctx)
 	}
-	applications, err := s.repository.Applications(ctx, window, previous)
-	if err != nil {
-		return domain.Overview{}, err
-	}
-	interviews, activity, err := s.repository.Interviews(ctx, window, previous)
-	if err != nil {
-		return domain.Overview{}, err
-	}
-	finance, err := s.finance.Summary(ctx, window.From, window.To)
-	if err != nil {
-		return domain.Overview{}, err
-	}
-	previousFinance, err := s.finance.Summary(ctx, previous.From, previous.To)
-	if err != nil {
-		return domain.Overview{}, err
-	}
-	finance.PreviousRevenueVND = previousFinance.RevenueVND
-	return domain.Overview{
-		GeneratedAt:       now,
-		Window:            window,
-		PreviousWindow:    previous,
-		Accounts:          accounts,
-		JobPostings:       postings,
-		Applications:      applications,
-		Interviews:        interviews,
-		InterviewActivity: activity,
-		Finance:           finance,
-	}, nil
+	key := fmt.Sprintf("ao:get:e%d:d%d", s.cache.Epoch(cache.NSAdminOverview()), windowDays)
+	return cache.GetOrLoad(ctx, s.cache, key, 45*time.Second, load)
 }
 
 func resolveDays(days int) (int, error) {

@@ -44,6 +44,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
+import { invalidateQuestionBankCaches } from "@/features/recruiter/question-bank-v2/api/invalidate";
 import { cn } from "@/lib/utils";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import {
@@ -140,6 +141,10 @@ type BulkSaveDialogProps = {
   onClose: () => void;
 };
 
+// How many question rows are mounted first, and how many are added per step after that.
+const FIRST_ROWS = 4;
+const ROW_BATCH = 4;
+
 export function BulkSaveToBankDialog(props: BulkSaveDialogProps) {
   if (!props.open || props.coreQuestionIds.length === 0) return null;
   return (
@@ -233,12 +238,10 @@ function BulkSaveToBankDialogInner({
     retry: false,
   });
   const checkingMeaning = previewQuery.isSuccess && semanticQuery.isPending;
-  // No question is listed until every check (exact, lexical and same-meaning) has finished, so rows never change
-  // status or move after the reader has started to look at them. If the same-meaning check fails, the quick
-  // result is used on its own.
-  const preview = checkingMeaning
-    ? null
-    : (semanticQuery.data ?? previewQuery.data ?? null);
+  // The questions are listed as soon as the quick check (exact and lexical) is back, which is tens of
+  // milliseconds. The same-meaning check is an AI call that takes seconds, so waiting for it kept the dialog empty;
+  // it now upgrades the rows when it arrives, and "Confirm save" waits for it. If it fails, the quick result stands.
+  const preview = semanticQuery.data ?? previewQuery.data ?? null;
 
   const bankTagsQuery = useQuery({
     queryKey: reusableBankKeys.tags(userId),
@@ -277,7 +280,7 @@ function BulkSaveToBankDialogInner({
         queryKey: [...reusableBankKeys.all(userId), "bulk-classify"],
       });
       await Promise.all([
-        cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) }),
+        invalidateQuestionBankCaches(cache, userId, "items"),
         cache.invalidateQueries({
           queryKey: questionBankKeys.detail(userId, postingId),
         }),
@@ -474,6 +477,16 @@ function BulkSaveToBankDialogInner({
     return true;
   });
 
+  // Mounting 50 rows at once (each has several selects) blocks the page for about two seconds, so the first rows
+  // appear at once and the rest are added a few at a time, letting the browser paint and respond in between.
+  const [shownRows, setShownRows] = useState(FIRST_ROWS);
+  useEffect(() => {
+    if (shownRows >= visibleItems.length) return;
+    const id = window.setTimeout(() => setShownRows((n) => n + ROW_BATCH), 0);
+    return () => window.clearTimeout(id);
+  }, [shownRows, visibleItems.length]);
+  const renderedItems = visibleItems.slice(0, shownRows);
+
   const submitSave = (onlyClassified: boolean) => {
     if (!preview) return;
     const items: BulkSaveConfirmItemBody[] = preview.items.map((item) => {
@@ -589,11 +602,9 @@ function BulkSaveToBankDialogInner({
     (confirmResult?.outcomes ?? []).map((o) => [o.core_question_id, o]),
   );
 
+  // Row controls stay usable while the same-meaning check runs, so the questions can be classified meanwhile.
   const busy =
-    previewQuery.isPending ||
-    checkingMeaning ||
-    confirmMut.isPending ||
-    classifyMut.isPending;
+    previewQuery.isPending || confirmMut.isPending || classifyMut.isPending;
 
   return (
     <>
@@ -625,7 +636,7 @@ function BulkSaveToBankDialogInner({
           </DialogHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-            {(previewQuery.isPending || checkingMeaning) && (
+            {previewQuery.isPending && (
               <div className="space-y-2.5 py-2" aria-hidden>
                 {[0, 1, 2].map((i) => (
                   <Skeleton key={i} className="h-16 w-full rounded-lg" />
@@ -769,7 +780,7 @@ function BulkSaveToBankDialogInner({
                 ) : (
                   <TooltipProvider delayDuration={150}>
                     <div className="space-y-2.5">
-                      {visibleItems.map((item) => {
+                      {renderedItems.map((item) => {
                         const chosen =
                           actionOverrides[item.core_question_id] ??
                           defaultAction(item);
@@ -1380,7 +1391,12 @@ function BulkSaveToBankDialogInner({
                     {t("cancel")}
                   </Button>
                   <Button
-                    disabled={busy || !preview || activeSaveItems.length === 0}
+                    disabled={
+                      busy ||
+                      checkingMeaning ||
+                      !preview ||
+                      activeSaveItems.length === 0
+                    }
                     onClick={handleSaveClick}
                   >
                     {confirmMut.isPending

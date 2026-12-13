@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cloudwego/eino/components/model"
@@ -27,6 +28,9 @@ func NewBankClassifier(ctx context.Context, cfg *config.Config) (*BankClassifier
 	}
 	return &BankClassifier{adapter: adapter}, nil
 }
+
+// classifyParallelism is how many classification chunks run at the same time.
+const classifyParallelism = 4
 
 type BankClassifyCandidate struct {
 	CoreQuestionID uuid.UUID
@@ -98,21 +102,35 @@ func (c *BankClassifier) ClassifyAndCheck(
 		return out, nil
 	}
 
-	// Process in manageable chunks of 15 so large 40-50 question batches never truncate or time out.
+	// Chunks of 15 keep large 40-50 question batches from truncating or timing out. They are independent calls, so
+	// they run at the same time (up to classifyParallelism): the batch takes about as long as its slowest chunk
+	// instead of the sum of all of them.
 	const chunkSize = 15
+	var (
+		mu  sync.Mutex
+		wg  sync.WaitGroup
+		sem = make(chan struct{}, classifyParallelism)
+	)
 	for start := 0; start < len(candidates); start += chunkSize {
-		end := start + chunkSize
-		if end > len(candidates) {
-			end = len(candidates)
-		}
+		end := min(start+chunkSize, len(candidates))
 		chunk := candidates[start:end]
-		res, err := c.classifyChunk(ctx, chunk, topics, existing, framework, retrievedChunks)
-		if err == nil {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			res, err := c.classifyChunk(ctx, chunk, topics, existing, framework, retrievedChunks)
+			if err != nil {
+				return
+			}
+			mu.Lock()
 			for k, v := range res {
 				out[k] = v
 			}
-		}
+			mu.Unlock()
+		}()
 	}
+	wg.Wait()
 	return out, nil
 }
 

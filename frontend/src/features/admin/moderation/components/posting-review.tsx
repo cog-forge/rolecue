@@ -93,6 +93,7 @@ export function PostingReview({
       await cache.cancelQueries({ queryKey: key });
       cache.setQueryData(key, posting);
       void cache.invalidateQueries({ queryKey: moderationKeys.lists(user.id) });
+      void cache.invalidateQueries({ queryKey: ["admin", "overview"] });
       setDecision(null);
       setNotice(null);
       gooeyToast.success(

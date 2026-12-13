@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import {
   AlertCircle,
@@ -39,6 +44,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { evaluationKeys } from "@/features/recruiter/evaluation/api/evaluation";
+import { invalidateQuestionBankCaches } from "@/features/recruiter/question-bank-v2/api/invalidate";
 import {
   getRubricMetrics,
   listActiveRubrics,
@@ -151,6 +158,7 @@ export function ReusableBankLibrary() {
   const listQuery = useQuery({
     queryKey: reusableBankKeys.list(user.id, filters),
     queryFn: ({ signal }) => listReusableQuestions(filters, signal),
+    placeholderData: keepPreviousData,
     refetchOnMount: "always",
   });
 
@@ -162,16 +170,19 @@ export function ReusableBankLibrary() {
   const topicsQuery = useQuery({
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
+    staleTime: 5 * 60_000,
   });
 
   const rubricsQuery = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "active-all"],
+    queryKey: rubricKeys.active(user.id),
     queryFn: ({ signal }) => listActiveRubrics(signal),
+    staleTime: 5 * 60_000,
   });
 
   const metricsQuery = useQuery({
-    queryKey: ["evaluation-metrics"],
+    queryKey: evaluationKeys.metrics(user.id),
     queryFn: ({ signal }) => getRubricMetrics(signal),
+    staleTime: 10 * 60_000,
   });
 
   const toggleActiveMut = useMutation({
@@ -190,7 +201,7 @@ export function ReusableBankLibrary() {
       if (items.length <= 1 && offset > 0) {
         setOffset(Math.max(0, offset - PAGE_SIZE));
       }
-      void cache.invalidateQueries({ queryKey: reusableBankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items");
       gooeyToast.success(
         vars.nextActive ? t("toast.restored") : t("toast.archived"),
       );
@@ -207,7 +218,7 @@ export function ReusableBankLibrary() {
       if (items.length <= 1 && offset > 0) {
         setOffset(Math.max(0, offset - PAGE_SIZE));
       }
-      void cache.invalidateQueries({ queryKey: reusableBankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items");
       setDeleting(null);
       gooeyToast.success(t("toast.deleted"));
     },

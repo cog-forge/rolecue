@@ -23,8 +23,8 @@ func graded(content string, rubric *uuid.UUID, answer string) domain.GeneratedQu
 
 func TestValidateGradedCandidate(t *testing.T) {
 	allowed, foreign := uuid.New(), uuid.New()
-	long := strings.Repeat("界", domain.MaxExpectedAnswerRunes+1)
-	atLimit := strings.Repeat("界", domain.MaxExpectedAnswerRunes)
+	long := strings.Repeat("界", 20000)
+	atLimit := strings.Repeat("界", 1000)
 	for _, tc := range []struct {
 		name  string
 		in    domain.GenerationInput
@@ -37,10 +37,9 @@ func TestValidateGradedCandidate(t *testing.T) {
 		{"empty catalog, any id refused", gradedInput(), []domain.GeneratedQuestion{graded("A?", &allowed, "Key points.")}, false},
 		{"id outside the allowed set", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &foreign, "Key points.")}, false},
 		{"blank expected answer", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, "   ")}, false},
-		{"expected answer at the limit", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, atLimit)}, true},
-		{"expected answer at the word limit", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, strings.TrimSpace(strings.Repeat("word ", domain.MaxExpectedAnswerWords)))}, true},
-		{"expected answer over the word limit", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, strings.TrimSpace(strings.Repeat("word ", domain.MaxExpectedAnswerWords+1)))}, false},
-		{"expected answer too long", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, long)}, false},
+		{"a long expected answer", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, atLimit)}, true},
+		{"a very long expected answer in words", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, strings.TrimSpace(strings.Repeat("word ", 5000)))}, true},
+		{"a very long expected answer in characters", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, long)}, true},
 		{"NUL in expected answer", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, "a\x00b")}, false},
 		{"invalid UTF-8 in expected answer", gradedInput(allowed), []domain.GeneratedQuestion{graded("A?", &allowed, string([]byte{0xff, 0xfe}))}, false},
 	} {

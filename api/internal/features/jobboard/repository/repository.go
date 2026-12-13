@@ -13,10 +13,13 @@ import (
 )
 
 // Repository reads open Job Postings for the Candidate job board. It never writes.
-type Repository struct{ queries *Queries }
+type Repository struct {
+	db      DBTX
+	queries *Queries
+}
 
 func NewRepository(db DBTX) *Repository {
-	return &Repository{queries: New(db)}
+	return &Repository{db: db, queries: New(db)}
 }
 
 func (r *Repository) ListOpen(ctx context.Context, filter domain.BoardFilter) ([]domain.BoardPosting, int64, error) {
@@ -89,6 +92,34 @@ func (r *Repository) GetOpen(ctx context.Context, candidateID, id uuid.UUID) (do
 		}
 	}
 	return record, nil
+}
+
+// GetOpenShared returns an open posting without any candidate-specific application fields,
+// safe to cache and share across all candidates.
+func (r *Repository) GetOpenShared(ctx context.Context, id uuid.UUID) (domain.BoardRecord, error) {
+	record, err := r.GetOpen(ctx, uuid.Nil, id)
+	if err != nil {
+		return domain.BoardRecord{}, err
+	}
+	record.AlreadyApplied = false
+	record.ApplicationID = nil
+	return record, nil
+}
+
+// GetCandidateApplicationID checks whether a candidate already applied to the given posting.
+func (r *Repository) GetCandidateApplicationID(ctx context.Context, candidateID, postingID uuid.UUID) (*uuid.UUID, error) {
+	var appID uuid.UUID
+	err := r.db.QueryRow(ctx,
+		`SELECT id FROM public.applications WHERE job_posting_id = $1 AND candidate_id = $2 LIMIT 1`,
+		postingID, candidateID,
+	).Scan(&appID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	return &appID, nil
 }
 
 // persistenceError reports a missing or non-open posting as not found, with the same message either

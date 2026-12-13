@@ -222,11 +222,12 @@ function NewQuestionForm({ prefs }: { prefs: BankPrefs }) {
   const topics = useQuery({
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
+    staleTime: 5 * 60_000,
   });
   const labelsQuery = useQuery({
     queryKey: qbankKeys.labels(user.id),
     queryFn: () => listLabels(),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const [defaults, setDefaults] = useState(prefs.defaults);
@@ -621,6 +622,7 @@ export function FilterFieldsPrefs() {
   const fieldsQuery = useQuery({
     queryKey: qbankKeys.fields(user.id),
     queryFn: ({ signal }) => getFields(signal),
+    staleTime: 5 * 60_000,
   });
   const fromServer = useMemo<FieldRow[]>(
     () =>

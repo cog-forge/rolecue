@@ -34,7 +34,6 @@ const itemKeys = {
   "Question Taxonomy": "questionTaxonomy",
   "Question Bank Setup": "questionBankSetup",
   "Plans & Limits": "plansLimits",
-  "Limit Requests": "limitRequests",
   "Payment Transactions": "paymentTransactions",
   "Revenue Reports": "revenueReports",
   "AI Costs": "aiCosts",

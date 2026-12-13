@@ -8,6 +8,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/businesssettings/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -24,11 +25,24 @@ type Repository interface {
 // Applier receives the saved values so this instance serves them at once. The cached source implements it.
 type Applier interface{ Set(bizsettings.Values) }
 
-type Service struct {
-	repository Repository
-	defaults   bizsettings.Values
-	applier    Applier
+// EntitlementInvalidator drops cached entitlement values for one user (or all users when uuid.Nil).
+type EntitlementInvalidator interface {
+	Invalidate(userID uuid.UUID)
 }
+
+type Service struct {
+	repository   Repository
+	defaults     bizsettings.Values
+	applier      Applier
+	cache        cache.Store
+	entitlements EntitlementInvalidator
+}
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
+
+// SetEntitlementInvalidator installs the optional qbank2 entitlements invalidator.
+func (s *Service) SetEntitlementInvalidator(inv EntitlementInvalidator) { s.entitlements = inv }
 
 // New takes the values in force while nothing is saved (the startup config) and, optionally, the live source
 // to refresh after a save.
@@ -82,6 +96,12 @@ func (s *Service) Save(ctx context.Context, adminID uuid.UUID, role string, expe
 	}
 	if s.applier != nil {
 		s.applier.Set(saved.Values)
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	if s.entitlements != nil {
+		s.entitlements.Invalidate(uuid.Nil)
 	}
 	before := s.defaults
 	if found {

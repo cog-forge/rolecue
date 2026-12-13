@@ -78,10 +78,13 @@ function StatusBreakdown({
         {href && (
           <Link
             href={href}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex min-h-11 items-center gap-1 rounded-md text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {linkLabel}
-            <ArrowRight className="size-4" aria-hidden />
+            <ArrowRight
+              className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+              aria-hidden
+            />
           </Link>
         )}
       </div>
@@ -99,7 +102,7 @@ function StatusBreakdown({
                 className="absolute inset-x-0 bottom-0 block h-1.5 overflow-hidden rounded-full bg-muted"
               >
                 <span
-                  className="block h-full rounded-full bg-rolecue-brand/65"
+                  className="block h-full rounded-full bg-rolecue-brand/65 transition-[width] duration-500 ease-(--ease-smooth-out) motion-reduce:transition-none"
                   style={{ width: `${total ? (count / total) * 100 : 0}%` }}
                 />
               </span>

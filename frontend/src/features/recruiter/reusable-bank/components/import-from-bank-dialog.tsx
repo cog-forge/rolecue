@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import { Check, Filter, LoaderCircle, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +34,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { invalidateQuestionBankCaches } from "@/features/recruiter/question-bank-v2/api/invalidate";
 import { ImportFilter } from "@/features/recruiter/question-bank-v2/components/import-filter";
 import type { FilterNode } from "@/features/recruiter/question-bank-v2/api/types";
 import { jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
@@ -157,6 +163,7 @@ function ImportFromBankDialogInner({
   const bankQuery = useQuery({
     queryKey: reusableBankKeys.list(userId, filters),
     queryFn: ({ signal }) => listReusableQuestions(filters, signal),
+    placeholderData: keepPreviousData,
   });
 
   const existingSourceIds = useMemo(
@@ -187,7 +194,7 @@ function ImportFromBankDialogInner({
         queryKey: jobPostingKeys.detail(userId, postingId),
       });
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(userId) });
-      void cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) });
+      void invalidateQuestionBankCaches(cache, userId, "items");
       onImported(res);
       const totalSkipped =
         res.skipped_already_in_posting + res.skipped_not_ready;

@@ -48,6 +48,8 @@ type resolved struct {
 	value   any
 	source  string
 	expires *time.Time
+	// purchased is the part of value bought with coins (only the active-question limit has one).
+	purchased int64
 }
 
 type cacheEntry struct {
@@ -131,19 +133,30 @@ func (e *Entitlements) load(ctx context.Context, userID uuid.UUID) (map[string]r
 		}
 		switch {
 		case override != nil:
-			out[key] = resolved{decodeJSON(override), SourceOverride, expires}
+			out[key] = resolved{value: decodeJSON(override), source: SourceOverride, expires: expires}
 		case accountCfg != nil:
-			out[key] = resolved{decodeJSON(accountCfg), SourceAccountConfig, nil}
+			out[key] = resolved{value: decodeJSON(accountCfg), source: SourceAccountConfig, expires: nil}
 		case planValue != nil:
-			out[key] = resolved{decodeJSON(planValue), SourcePlan, nil}
+			out[key] = resolved{value: decodeJSON(planValue), source: SourcePlan, expires: nil}
 		case legacySys != nil:
-			out[key] = resolved{decodeJSON(legacySys), SourceSystem, nil}
+			out[key] = resolved{value: decodeJSON(legacySys), source: SourceSystem, expires: nil}
 		default:
-			out[key] = resolved{decodeJSON(sysDefault), SourceSystem, nil}
+			out[key] = resolved{value: decodeJSON(sysDefault), source: SourceSystem, expires: nil}
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	// Capacity bought with coins sits on top of whatever the chain above gave.
+	if base, ok := out[KeyMaxActive]; ok {
+		var bought int64
+		if err := e.db.QueryRow(ctx, `SELECT COALESCE(sum(questions), 0)::bigint FROM public.bank_capacity_purchases WHERE owner_id = $1`, userID).Scan(&bought); err != nil {
+			return nil, fmt.Errorf("purchased capacity: %w", err)
+		}
+		if n, isInt := base.value.(int64); isInt && bought > 0 {
+			base.value, base.purchased = n+bought, bought
+			out[KeyMaxActive] = base
+		}
 	}
 	e.mu.Lock()
 	e.cache[userID] = cacheEntry{at: time.Now(), values: out}
@@ -206,6 +219,10 @@ func (e *Entitlements) List(ctx context.Context, userID uuid.UUID, usage func(ke
 	for _, d := range defs {
 		r := all[d.Key]
 		item := Entitlement{Key: d.Key, Value: r.value, Source: r.source, Description: d.Description, ExpiresAt: r.expires}
+		if r.purchased > 0 {
+			p := r.purchased
+			item.Purchased = &p
+		}
 		if usage != nil {
 			item.Usage = usage(d.Key)
 		}

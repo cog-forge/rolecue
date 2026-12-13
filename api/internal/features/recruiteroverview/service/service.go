@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/recruiteroverview/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -26,7 +27,11 @@ type Repository interface {
 type Service struct {
 	repository Repository
 	now        func() time.Time
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func New(repository Repository) (*Service, error) {
 	if repository == nil {
@@ -45,39 +50,46 @@ func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, d
 	if err != nil {
 		return domain.RecruiterOverview{}, err
 	}
-	// One microsecond-precision cutoff for PostgreSQL and the serialized window bounds.
-	now := s.now().Truncate(time.Microsecond)
-	duration := time.Duration(windowDays) * 24 * time.Hour
-	window := domain.RecruiterOverviewWindow{Days: windowDays, From: now.Add(-duration), To: now}
-	previous := domain.RecruiterOverviewWindow{Days: windowDays, From: window.From.Add(-duration), To: window.From}
+	load := func(loadCtx context.Context) (domain.RecruiterOverview, error) {
+		// One microsecond-precision cutoff for PostgreSQL and the serialized window bounds.
+		now := s.now().Truncate(time.Microsecond)
+		duration := time.Duration(windowDays) * 24 * time.Hour
+		window := domain.RecruiterOverviewWindow{Days: windowDays, From: now.Add(-duration), To: now}
+		previous := domain.RecruiterOverviewWindow{Days: windowDays, From: window.From.Add(-duration), To: window.From}
 
-	applications, err := s.repository.Applications(ctx, recruiterID, window, previous)
-	if err != nil {
-		return domain.RecruiterOverview{}, err
+		applications, err := s.repository.Applications(loadCtx, recruiterID, window, previous)
+		if err != nil {
+			return domain.RecruiterOverview{}, err
+		}
+		interviews, err := s.repository.Interviews(loadCtx, recruiterID, window, previous)
+		if err != nil {
+			return domain.RecruiterOverview{}, err
+		}
+		postings, err := s.repository.Postings(loadCtx, recruiterID)
+		if err != nil {
+			return domain.RecruiterOverview{}, err
+		}
+		activity, err := s.repository.Activity(loadCtx, recruiterID, window, previous)
+		if err != nil {
+			return domain.RecruiterOverview{}, err
+		}
+		top, err := s.repository.TopPostings(loadCtx, recruiterID, window, previous)
+		if err != nil {
+			return domain.RecruiterOverview{}, err
+		}
+		if top == nil {
+			top = []domain.RecruiterTopPosting{}
+		}
+		return domain.RecruiterOverview{
+			GeneratedAt: now, Window: window, PreviousWindow: previous,
+			Applications: applications, Interviews: interviews, Postings: postings, Activity: activity, TopPostings: top,
+		}, nil
 	}
-	interviews, err := s.repository.Interviews(ctx, recruiterID, window, previous)
-	if err != nil {
-		return domain.RecruiterOverview{}, err
+	if s.cache == nil {
+		return load(ctx)
 	}
-	postings, err := s.repository.Postings(ctx, recruiterID)
-	if err != nil {
-		return domain.RecruiterOverview{}, err
-	}
-	activity, err := s.repository.Activity(ctx, recruiterID, window, previous)
-	if err != nil {
-		return domain.RecruiterOverview{}, err
-	}
-	top, err := s.repository.TopPostings(ctx, recruiterID, window, previous)
-	if err != nil {
-		return domain.RecruiterOverview{}, err
-	}
-	if top == nil {
-		top = []domain.RecruiterTopPosting{}
-	}
-	return domain.RecruiterOverview{
-		GeneratedAt: now, Window: window, PreviousWindow: previous,
-		Applications: applications, Interviews: interviews, Postings: postings, Activity: activity, TopPostings: top,
-	}, nil
+	key := fmt.Sprintf("ro:get:%s:e%d:d%d", recruiterID.String(), s.cache.Epoch(cache.NSRecruiterOverview(recruiterID)), windowDays)
+	return cache.GetOrLoad(ctx, s.cache, key, 45*time.Second, load)
 }
 
 func resolveDays(days int) (int, error) {

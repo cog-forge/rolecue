@@ -21,7 +21,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getRubric, rubricKeys } from "@/features/rubrics/api/rubrics";
 import type { Rubric } from "@/features/rubrics/schemas/rubric-schema";
 import { cn } from "@/lib/utils";
-import { searchQuestions } from "../api/qbank2";
+import { qbankKeys, searchQuestions } from "../api/qbank2";
 import type { WorkItem } from "../api/types";
 import { ScoringGuideEditor, type EditorTarget } from "./scoring-guide-editor";
 
@@ -42,13 +42,13 @@ export function ScoringSection({
   const rubricId = item.rubric_needs_update ? null : item.rubric_id;
 
   const guide = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "detail", rubricId],
+    queryKey: rubricKeys.detail(user.id, rubricId ?? ""),
     queryFn: ({ signal }) => getRubric(rubricId!, signal),
     enabled: !!rubricId,
   });
   // Other bank questions that share this guide: editing it changes how all of them are graded.
   const shared = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "shared", rubricId],
+    queryKey: qbankKeys.sharedByRubric(user.id, rubricId ?? ""),
     queryFn: ({ signal }) =>
       searchQuestions(
         {

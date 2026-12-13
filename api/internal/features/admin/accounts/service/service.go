@@ -8,6 +8,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -54,10 +55,23 @@ type AuthAdmin interface {
 	SetLock(context.Context, string, uuid.UUID, bool, bool, domain.LockRequest) (domain.Transition, error)
 }
 
-type Service struct {
-	repository Repository
-	auth       AuthAdmin
+// EntitlementInvalidator drops cached entitlement values for one user (or all users when uuid.Nil).
+type EntitlementInvalidator interface {
+	Invalidate(userID uuid.UUID)
 }
+
+type Service struct {
+	repository   Repository
+	auth         AuthAdmin
+	cache        cache.Store
+	entitlements EntitlementInvalidator
+}
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
+
+// SetEntitlementInvalidator installs the optional qbank2 entitlements invalidator.
+func (s *Service) SetEntitlementInvalidator(inv EntitlementInvalidator) { s.entitlements = inv }
 
 func New(repository Repository, auth AuthAdmin) *Service {
 	return &Service{repository: repository, auth: auth}
@@ -156,7 +170,20 @@ func (s *Service) UpdateConfig(ctx context.Context, actorAdminID, targetUserID u
 	if utf8.RuneCountInString(req.Reason) > 255 {
 		return domain.Account{}, apperror.New(apperror.CodeValidation, "reason must be 255 characters or fewer")
 	}
-	return s.repository.UpdateUserConfig(ctx, actorAdminID, targetUserID, req)
+	acc, err := s.repository.UpdateUserConfig(ctx, actorAdminID, targetUserID, req)
+	if err != nil {
+		return domain.Account{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSQBankOwner(targetUserID),
+			cache.NSJobPostingOwner(targetUserID),
+		)
+	}
+	if s.entitlements != nil {
+		s.entitlements.Invalidate(targetUserID)
+	}
+	return acc, nil
 }
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (domain.Account, error) {
@@ -201,6 +228,9 @@ func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, lock
 	})
 	if err != nil {
 		return result, err
+	}
+	if result.Changed && s.cache != nil {
+		s.cache.Bump(cache.NSJobBoard(), cache.NSAdminOverview())
 	}
 	logLockDecision(ctx, id, locking, result, request)
 	return result, nil

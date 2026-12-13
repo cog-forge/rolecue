@@ -58,8 +58,6 @@ export const bankSchema = z.object({
   questions: z.array(bankQuestionSchema),
   grading_ready: z.boolean().default(false),
   grading_incomplete_count: z.number().int().nonnegative().optional(),
-  max_expected_answer_length: z.number().int().positive().default(1000),
-  max_expected_answer_words: z.number().int().positive().default(100),
   expected_answer_guidance_words: z.number().int().positive().default(80),
   max_bulk_questions: z.number().int().positive().default(100),
   posting_status: postingStatusSchema,

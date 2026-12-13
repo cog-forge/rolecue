@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { MotionFade } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -116,7 +117,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
           isRetrying={query.isFetching}
         ></ErrorState>
       ) : (
-        <>
+        <MotionFade key={query.data.status} className="space-y-5">
           <ReportBody
             report={query.data}
             autoRefresh={autoRefreshes(query.data.status, pollState)}
@@ -128,7 +129,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
             !query.data.injection_flagged && (
               <SessionRoadmapResult sessionId={reportId} />
             )}
-        </>
+        </MotionFade>
       )}
     </section>
   );

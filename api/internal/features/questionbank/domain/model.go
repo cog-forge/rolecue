@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/google/uuid"
@@ -31,14 +31,13 @@ const (
 	DefaultTopUpCount   = 5
 )
 
-// Bounds on a generated expected answer. The prompt asks for at most ExpectedAnswerPromptWords words; the
-// server accepts up to MaxExpectedAnswerWords because models drift about a fifth over a word budget and every
-// rejection costs a retry. MaxExpectedAnswerRunes backs the word count for text without spaces (CJK) and
-// keeps a bank of 20 answers small.
+// An expected answer has no length limit. The prompt still asks the model for about ExpectedAnswerPromptWords
+// words, as guidance for generated answers. MaxExpectedAnswerWords and MaxExpectedAnswerRunes stay only because
+// the SQL readiness predicates take them as parameters: they are the largest int32, so they never reject.
 const (
 	ExpectedAnswerPromptWords = 80
-	MaxExpectedAnswerWords    = 100
-	MaxExpectedAnswerRunes    = 1000
+	MaxExpectedAnswerWords    = math.MaxInt32
+	MaxExpectedAnswerRunes    = math.MaxInt32
 )
 
 // Bounds on the rubric catalog placed in the generation prompt (KAN-329). The catalog is the allowed set the
@@ -125,10 +124,9 @@ type BankQuestion struct {
 	SavedInBank          bool       `json:"saved_in_bank"`
 }
 
-// ExpectedAnswerValid reports whether a stored expected answer is within the bounds a bank must meet.
+// ExpectedAnswerValid reports whether a stored expected answer is usable: it has any text at all.
 func ExpectedAnswerValid(answer string) bool {
-	text := strings.TrimSpace(answer)
-	return text != "" && utf8.RuneCountInString(answer) <= MaxExpectedAnswerRunes && len(strings.Fields(text)) <= MaxExpectedAnswerWords
+	return strings.TrimSpace(answer) != ""
 }
 
 // GradingIssuesOf derives the issues of a question in one place; the SQL readiness predicates of the posting

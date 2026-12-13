@@ -114,9 +114,9 @@ export function WorkspaceSidebar({
               href={workspaceHome(user.role)}
               onClick={onNavigate}
               aria-label={t("brandLink")}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+              className="group/brand flex min-w-0 flex-1 items-center gap-2 rounded-xl transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) focus-visible:outline-2 focus-visible:outline-ring motion-safe:active:scale-[0.98]"
             >
-              <RoleCueMark className="size-10 shrink-0 object-contain" />
+              <RoleCueMark className="size-10 shrink-0 object-contain transition-transform duration-200 ease-(--ease-smooth-out) motion-safe:group-hover/brand:scale-105" />
               <span className="min-w-0">
                 <span className="block text-lg font-bold tracking-tight">
                   RoleCue

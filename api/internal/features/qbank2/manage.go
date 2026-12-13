@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -61,7 +63,24 @@ func (s *Service) ListLabels(ctx context.Context, ownerID uuid.UUID, role string
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	return s.store.listLabels(ctx, ownerID, includeArchived)
+	if s.cache == nil {
+		return s.store.listLabels(ctx, ownerID, includeArchived)
+	}
+	key := fmt.Sprintf("qb2:labels:%s:o%d:g%d:a%t",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		includeArchived,
+	)
+	items, err := cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, func(loadCtx context.Context) ([]Label, error) {
+		return s.store.listLabels(loadCtx, ownerID, includeArchived)
+	})
+	if err != nil || items == nil {
+		return items, err
+	}
+	out := make([]Label, len(items))
+	copy(out, items)
+	return out, nil
 }
 
 // LabelInput is the body of label create / update.
@@ -122,6 +141,9 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
 	if isUniqueViolation(err) {
 		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
+	}
+	if err == nil {
+		s.bumpRoleScoped(role, userID)
 	}
 	return l, err
 }
@@ -189,6 +211,9 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 	if isUniqueViolation(err) {
 		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
 	}
+	if err == nil {
+		s.bumpRoleScoped(role, userID)
+	}
 	return l, err
 }
 
@@ -247,7 +272,24 @@ func (s *Service) ListFieldDefinitions(ctx context.Context, ownerID uuid.UUID, r
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	return s.store.listFieldDefs(ctx, ownerID, includeArchived)
+	if s.cache == nil {
+		return s.store.listFieldDefs(ctx, ownerID, includeArchived)
+	}
+	key := fmt.Sprintf("qb2:fdefs:%s:o%d:g%d:a%t",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		includeArchived,
+	)
+	items, err := cache.GetOrLoad(ctx, s.cache, key, 180*time.Second, func(loadCtx context.Context) ([]FieldDefinition, error) {
+		return s.store.listFieldDefs(loadCtx, ownerID, includeArchived)
+	})
+	if err != nil || items == nil {
+		return items, err
+	}
+	out := make([]FieldDefinition, len(items))
+	copy(out, items)
+	return out, nil
 }
 
 // CreateFieldDefinition creates a custom field (recruiter: entitlement gated; admin: system field).
@@ -294,6 +336,7 @@ func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 		return FieldDefinition{}, err
 	}
 	d.Options = opts
+	s.bumpRoleScoped(role, userID)
 	return d, nil
 }
 
@@ -364,6 +407,7 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 			return FieldDefinition{}, err
 		}
 	}
+	s.bumpRoleScoped(role, userID)
 	return d, nil
 }
 
@@ -523,7 +567,19 @@ func (s *Service) ListSavedFilters(ctx context.Context, ownerID uuid.UUID, role 
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	return s.store.savedFilters(ctx, ownerID)
+	if s.cache == nil {
+		return s.store.savedFilters(ctx, ownerID)
+	}
+	key := fmt.Sprintf("qb2:sfilt:%s:o%d", ownerID.String(), s.cache.Epoch(cache.NSQBankOwner(ownerID)))
+	items, err := cache.GetOrLoad(ctx, s.cache, key, 180*time.Second, func(loadCtx context.Context) ([]SavedFilter, error) {
+		return s.store.savedFilters(loadCtx, ownerID)
+	})
+	if err != nil || items == nil {
+		return items, err
+	}
+	out := make([]SavedFilter, len(items))
+	copy(out, items)
+	return out, nil
 }
 
 func (s *Service) validateFilterJSON(ctx context.Context, ownerID uuid.UUID, raw json.RawMessage) error {
@@ -568,6 +624,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	if err != nil {
 		return SavedFilter{}, err
 	}
+	s.bumpOwner(ownerID, false)
 	return s.savedFilter(ctx, ownerID, id)
 }
 
@@ -626,6 +683,7 @@ func (s *Service) UpdateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	if tag.RowsAffected() == 0 {
 		return SavedFilter{}, apperror.New(apperror.CodeReusableQuestionNotFound, "saved filter not found")
 	}
+	s.bumpOwner(ownerID, false)
 	return s.savedFilter(ctx, ownerID, id)
 }
 
@@ -635,6 +693,9 @@ func (s *Service) DeleteSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `DELETE FROM public.bank_saved_filters WHERE id=$1 AND owner_id=$2`, id, ownerID)
+	if err == nil {
+		s.bumpOwner(ownerID, false)
+	}
 	return err
 }
 
@@ -693,7 +754,13 @@ func (s *Service) AdminSetOverride(ctx context.Context, adminID uuid.UUID, role 
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.Ents.SetOverride(ctx, adminID, userID, key, value, reason, expires)
+	if err := s.Ents.SetOverride(ctx, adminID, userID, key, value, reason, expires); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal(), cache.NSQBankOwner(userID))
+	}
+	return nil
 }
 
 // AdminDefinitions lists definitions with system defaults.
@@ -709,7 +776,13 @@ func (s *Service) AdminSetDefault(ctx context.Context, adminID uuid.UUID, role, 
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.Ents.SetSystemDefault(ctx, adminID, key, value)
+	if err := s.Ents.SetSystemDefault(ctx, adminID, key, value); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return nil
 }
 
 // AdminPlans returns the plan matrix.
@@ -725,7 +798,13 @@ func (s *Service) AdminSetPlan(ctx context.Context, adminID uuid.UUID, role, tie
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.Ents.SetPlanValue(ctx, adminID, tier, key, value)
+	if err := s.Ents.SetPlanValue(ctx, adminID, tier, key, value); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return nil
 }
 
 // DeleteFieldDefinition permanently removes a custom field: the definition, its value on every question it was
@@ -780,7 +859,11 @@ func (s *Service) DeleteFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	if _, err := tx.Exec(ctx, `DELETE FROM public.bank_field_definitions WHERE id = $1`, id); err != nil {
 		return 0, err
 	}
-	return cleared, tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	s.bumpRoleScoped(role, userID)
+	return cleared, nil
 }
 
 // DeleteLabel permanently removes a label and detaches it from every question that carried it. The questions
@@ -813,7 +896,11 @@ func (s *Service) DeleteLabel(ctx context.Context, userID uuid.UUID, role string
 	if _, err := tx.Exec(ctx, "DELETE FROM public.bank_labels WHERE id = $1", id); err != nil {
 		return 0, err
 	}
-	return tag.RowsAffected(), tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	s.bumpRoleScoped(role, userID)
+	return tag.RowsAffected(), nil
 }
 
 // PrepareCreateCustom validates the custom field values sent with a new question and refuses the question

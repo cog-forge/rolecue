@@ -3,6 +3,7 @@ package qbank2
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	rbdomain "github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -30,11 +32,37 @@ type Service struct {
 	store *store
 	core  Core
 	Ents  *Entitlements
+	cache cache.Store
 }
 
 // NewService wires the service.
 func NewService(pool DB, core Core) *Service {
 	return &Service{pool: pool, store: &store{db: pool}, core: core, Ents: NewEntitlements(pool)}
+}
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
+
+func (s *Service) bumpOwner(ownerID uuid.UUID, includeRubrics bool) {
+	if s.cache == nil {
+		return
+	}
+	if includeRubrics {
+		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
+		return
+	}
+	s.cache.Bump(cache.NSQBankOwner(ownerID))
+}
+
+func (s *Service) bumpRoleScoped(role string, userID uuid.UUID) {
+	if s.cache == nil {
+		return
+	}
+	if role == "admin" {
+		s.cache.Bump(cache.NSQBankGlobal())
+		return
+	}
+	s.cache.Bump(cache.NSQBankOwner(userID))
 }
 
 func requireRecruiter(role string) error {
@@ -58,19 +86,30 @@ func notFound() error {
 }
 
 func (s *Service) registry(ctx context.Context, ownerID uuid.UUID) (*Registry, error) {
-	defs, err := s.store.listFieldDefs(ctx, ownerID, false)
-	if err != nil {
-		return nil, err
+	load := func(loadCtx context.Context) (*Registry, error) {
+		defs, err := s.store.listFieldDefs(loadCtx, ownerID, false)
+		if err != nil {
+			return nil, err
+		}
+		labels, err := s.store.listLabels(loadCtx, ownerID, false)
+		if err != nil {
+			return nil, err
+		}
+		sets, err := s.loadOptionSets(loadCtx, s.pool, ownerID)
+		if err != nil {
+			return nil, err
+		}
+		return BuildRegistry(defs, labels, sets), nil
 	}
-	labels, err := s.store.listLabels(ctx, ownerID, false)
-	if err != nil {
-		return nil, err
+	if s.cache == nil {
+		return load(ctx)
 	}
-	sets, err := s.loadOptionSets(ctx, s.pool, ownerID)
-	if err != nil {
-		return nil, err
-	}
-	return BuildRegistry(defs, labels, sets), nil
+	key := fmt.Sprintf("qb2:reg:%s:o%d:g%d",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, load)
 }
 
 // ---- reads ----
@@ -80,7 +119,21 @@ func (s *Service) Get(ctx context.Context, ownerID uuid.UUID, role, ref string) 
 	if err := requireRecruiter(role); err != nil {
 		return WorkItem{}, err
 	}
-	return s.store.getByRef(ctx, s.pool, ownerID, ref)
+	if s.cache == nil {
+		return s.store.getByRef(ctx, s.pool, ownerID, ref)
+	}
+	normRef := strings.ToLower(strings.TrimSpace(ref))
+	key := fmt.Sprintf("qb2:item:%s:o%d:g%d:rg%d:ro%d:%s",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(ownerID)),
+		normRef,
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, func(loadCtx context.Context) (WorkItem, error) {
+		return s.store.getByRef(loadCtx, s.pool, ownerID, ref)
+	})
 }
 
 // Fields returns the filter field registry with the user's pinned fields.
@@ -88,19 +141,36 @@ func (s *Service) Fields(ctx context.Context, ownerID uuid.UUID, role string) ([
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	reg, err := s.registry(ctx, ownerID)
-	if err != nil {
-		return nil, err
+	load := func(loadCtx context.Context) ([]FieldDescriptor, error) {
+		reg, err := s.registry(loadCtx, ownerID)
+		if err != nil {
+			return nil, err
+		}
+		pinned, err := s.store.pinnedFields(loadCtx, ownerID)
+		if err != nil {
+			return nil, err
+		}
+		prefs, err := s.store.loadPrefs(loadCtx, s.pool, ownerID)
+		if err != nil {
+			return nil, err
+		}
+		return orderFields(reg.Descriptors(pinned), prefs.FilterFields.Order, prefs.FilterFields.Hidden), nil
 	}
-	pinned, err := s.store.pinnedFields(ctx, ownerID)
-	if err != nil {
-		return nil, err
+	if s.cache == nil {
+		return load(ctx)
 	}
-	prefs, err := s.store.loadPrefs(ctx, s.pool, ownerID)
-	if err != nil {
-		return nil, err
+	key := fmt.Sprintf("qb2:fields:%s:o%d:g%d",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	items, err := cache.GetOrLoad(ctx, s.cache, key, 180*time.Second, load)
+	if err != nil || items == nil {
+		return items, err
 	}
-	return orderFields(reg.Descriptors(pinned), prefs.FilterFields.Order, prefs.FilterFields.Hidden), nil
+	out := make([]FieldDescriptor, len(items))
+	copy(out, items)
+	return out, nil
 }
 
 // orderFields applies the account's filter-field order and hidden set. Fields missing from the saved order keep
@@ -153,7 +223,11 @@ func (s *Service) SetPinnedFields(ctx context.Context, ownerID uuid.UUID, role s
 			return filterErr("unknown field " + k)
 		}
 	}
-	return s.store.setPinnedFields(ctx, ownerID, keys)
+	if err := s.store.setPinnedFields(ctx, ownerID, keys); err != nil {
+		return err
+	}
+	s.bumpOwner(ownerID, false)
+	return nil
 }
 
 // FacetResult is the response of the options endpoint.
@@ -175,27 +249,49 @@ func (s *Service) Options(ctx context.Context, ownerID uuid.UUID, role, key, sea
 	if err := requireRecruiter(role); err != nil {
 		return FacetResult{}, err
 	}
-	opts, counts, err := s.FieldOptions(ctx, ownerID, key, search, filter)
+	load := func(loadCtx context.Context) (FacetResult, error) {
+		opts, counts, err := s.FieldOptions(loadCtx, ownerID, key, search, filter)
+		if err != nil {
+			return FacetResult{}, err
+		}
+		out := FacetResult{Options: make([]FacetOption, 0, len(opts))}
+		var colors map[string]string
+		if key == "labels" {
+			labels, _ := s.store.listLabels(loadCtx, ownerID, false)
+			colors = map[string]string{}
+			for _, l := range labels {
+				colors[l.ID.String()] = l.Color
+			}
+		}
+		for i, o := range opts {
+			c := o.Color
+			if colors != nil {
+				c = colors[o.ID]
+			}
+			out.Options = append(out.Options, FacetOption{ID: o.ID, Label: o.Label, Color: c, Count: counts[i], Depth: o.Depth})
+		}
+		return out, nil
+	}
+	if s.cache == nil {
+		return load(ctx)
+	}
+	cacheKey := fmt.Sprintf("qb2:opts:%s:o%d:g%d:rg%d:ro%d:%s:%s:%s",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(ownerID)),
+		key,
+		cache.HashKey(filter),
+		search,
+	)
+	res, err := cache.GetOrLoad(ctx, s.cache, cacheKey, 60*time.Second, load)
 	if err != nil {
 		return FacetResult{}, err
 	}
-	out := FacetResult{Options: make([]FacetOption, 0, len(opts))}
-	var colors map[string]string
-	if key == "labels" {
-		labels, _ := s.store.listLabels(ctx, ownerID, false)
-		colors = map[string]string{}
-		for _, l := range labels {
-			colors[l.ID.String()] = l.Color
-		}
-	}
-	for i, o := range opts {
-		c := o.Color
-		if colors != nil {
-			c = colors[o.ID]
-		}
-		out.Options = append(out.Options, FacetOption{ID: o.ID, Label: o.Label, Color: c, Count: counts[i], Depth: o.Depth})
-	}
-	return out, nil
+	copied := make([]FacetOption, len(res.Options))
+	copy(copied, res.Options)
+	return FacetResult{Options: copied}, nil
 }
 
 // SearchItems is Search with the recruiter role check.
@@ -321,6 +417,7 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 			return WorkItem{}, err
 		}
 	}
+	s.bumpOwner(ownerID, true)
 	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
 }
 
@@ -514,6 +611,7 @@ func (s *Service) archiveOne(ctx context.Context, ownerID, id uuid.UUID, expecte
 	if err != nil {
 		return WorkItem{}, err
 	}
+	s.bumpOwner(ownerID, true)
 	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
 }
 
@@ -621,6 +719,7 @@ func (s *Service) BulkRestore(ctx context.Context, ownerID uuid.UUID, role strin
 		}
 		res.Items = append(res.Items, out)
 	}
+	s.bumpOwner(ownerID, true)
 	return res, nil
 }
 
@@ -761,6 +860,7 @@ func (s *Service) RestoreAsVariant(ctx context.Context, ownerID uuid.UUID, role 
 	if err != nil {
 		return WorkItem{}, err
 	}
+	s.bumpOwner(ownerID, true)
 	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
 }
 
@@ -807,7 +907,11 @@ func (s *Service) AddLink(ctx context.Context, ownerID uuid.UUID, role string, f
 		return err
 	}
 	_, err = s.pool.Exec(ctx, `INSERT INTO public.reusable_question_links (owner_id, from_id, to_id, type) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, ownerID, from, to.ID, typ)
-	return err
+	if err != nil {
+		return err
+	}
+	s.bumpOwner(ownerID, false)
+	return nil
 }
 
 // RemoveLink deletes one link.
@@ -816,7 +920,11 @@ func (s *Service) RemoveLink(ctx context.Context, ownerID uuid.UUID, role string
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `DELETE FROM public.reusable_question_links WHERE id=$1 AND owner_id=$2`, linkID, ownerID)
-	return err
+	if err != nil {
+		return err
+	}
+	s.bumpOwner(ownerID, false)
+	return nil
 }
 
 // Performance returns the interview statistics of one of the caller's bank questions.
@@ -824,5 +932,16 @@ func (s *Service) Performance(ctx context.Context, ownerID uuid.UUID, role strin
 	if err := requireRecruiter(role); err != nil {
 		return Performance{}, err
 	}
-	return s.store.performance(ctx, ownerID, id)
+	if s.cache == nil {
+		return s.store.performance(ctx, ownerID, id)
+	}
+	key := fmt.Sprintf("qb2:perf:%s:p%d:o%d:%s",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankPerf(ownerID)),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		id.String(),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, func(loadCtx context.Context) (Performance, error) {
+		return s.store.performance(loadCtx, ownerID, id)
+	})
 }

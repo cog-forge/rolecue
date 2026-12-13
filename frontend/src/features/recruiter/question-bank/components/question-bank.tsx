@@ -37,6 +37,7 @@ import { AiLoader } from "@/components/ui/ai-loader";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import {
   getPosting,
   jobPostingKeys,
@@ -136,7 +137,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getBank(postingId, signal),
-    refetchOnMount: "always",
+    staleTime: 15_000,
     retry: false,
   });
   const serverTargetText =
@@ -148,6 +149,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const posting = useQuery({
     queryKey: jobPostingKeys.detail(user.id, postingId),
     queryFn: ({ signal }) => getPosting(postingId, signal),
+    staleTime: 15_000,
     retry: false,
   });
   const patch = (update: (bank: Bank) => Bank) =>
@@ -244,6 +246,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       queryKey: jobPostingKeys.detail(user.id, postingId),
     });
     void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+    void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
   };
   const sendForReview = useMutation({
     mutationFn: (bank: Bank) =>
@@ -260,6 +263,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       }));
       cache.setQueryData(jobPostingKeys.detail(user.id, postingId), posting);
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
       setReviewOpen(false);
       gooeyToast.success(t("submit.toast"));
       router.push(routes.recruiter.jobPostings);
@@ -280,6 +284,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       setTargetError(null);
       cache.setQueryData(jobPostingKeys.detail(user.id, postingId), updated);
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
       gooeyToast.success(th("targetSaved"));
     },
     onError: (err) => {

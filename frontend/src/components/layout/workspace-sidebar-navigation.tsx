@@ -4,7 +4,9 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Collapsible } from "radix-ui";
+import { MOTION_SPRING } from "@/components/motion";
 import {
   getActiveNavigation,
   workspaceNavigation,
@@ -27,7 +29,7 @@ export type NavigationBadges = Readonly<
 type GroupId = NavigationGroup["id"];
 
 const rowClass =
-  "relative flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-sm text-sidebar-foreground transition-colors duration-(--duration-fast) hover:bg-sidebar-accent/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "relative isolate flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-sidebar-foreground transition-[background-color,color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:bg-sidebar-accent/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-[0.98] motion-reduce:transition-none";
 
 export function WorkspaceSidebarNavigation({
   role,
@@ -43,6 +45,7 @@ export function WorkspaceSidebarNavigation({
   onNavigate: () => void;
 }) {
   const t = useTranslations("common.shell");
+  const navGroupId = useId();
   const labels = useNavigationLabels();
   const { overview, groups, transactions } = workspaceNavigation[role];
   const active = getActiveNavigation(role, pathname);
@@ -74,53 +77,55 @@ export function WorkspaceSidebarNavigation({
   );
 
   return (
-    <nav
-      aria-label={t("roleNavigation", { role })}
-      className="sidebar-scroll -mr-2 min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-2.5"
-    >
-      <ul>{renderItem(overview)}</ul>
-      <ul className="space-y-1">
-        {groups.map((group) => (
-          <li
-            key={group.id}
-            className={
-              collapsed
-                ? "border-sidebar-border not-first:border-t not-first:pt-1"
-                : undefined
-            }
-          >
-            {collapsed ? (
-              <ul className="space-y-1">
-                {group.items.map((item) => renderItem(item))}
-              </ul>
-            ) : (
-              <NavigationDisclosure
-                group={group}
-                label={labels.group(group.id)}
-                open={disclosures.open.has(group.id)}
-                current={currentGroup === group}
-                badges={badges}
-                onOpenChange={(open) => {
-                  setDisclosures((previous) => {
-                    const openGroups = new Set(previous.open);
-                    if (open) openGroups.add(group.id);
-                    else openGroups.delete(group.id);
-                    return { ...previous, open: openGroups };
-                  });
-                }}
-              >
-                {group.items.map((item) => renderItem(item, true))}
-              </NavigationDisclosure>
-            )}
-          </li>
-        ))}
-      </ul>
-      {transactions && (
-        <ul className="border-t border-sidebar-border pt-2">
-          {renderItem(transactions)}
+    <LayoutGroup id={navGroupId}>
+      <nav
+        aria-label={t("roleNavigation", { role })}
+        className="sidebar-scroll -mr-2 min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-2.5"
+      >
+        <ul>{renderItem(overview)}</ul>
+        <ul className="space-y-1">
+          {groups.map((group) => (
+            <li
+              key={group.id}
+              className={
+                collapsed
+                  ? "border-sidebar-border not-first:border-t not-first:pt-1"
+                  : undefined
+              }
+            >
+              {collapsed ? (
+                <ul className="space-y-1">
+                  {group.items.map((item) => renderItem(item))}
+                </ul>
+              ) : (
+                <NavigationDisclosure
+                  group={group}
+                  label={labels.group(group.id)}
+                  open={disclosures.open.has(group.id)}
+                  current={currentGroup === group}
+                  badges={badges}
+                  onOpenChange={(open) => {
+                    setDisclosures((previous) => {
+                      const openGroups = new Set(previous.open);
+                      if (open) openGroups.add(group.id);
+                      else openGroups.delete(group.id);
+                      return { ...previous, open: openGroups };
+                    });
+                  }}
+                >
+                  {group.items.map((item) => renderItem(item, true))}
+                </NavigationDisclosure>
+              )}
+            </li>
+          ))}
         </ul>
-      )}
-    </nav>
+        {transactions && (
+          <ul className="border-t border-sidebar-border pt-2">
+            {renderItem(transactions)}
+          </ul>
+        )}
+      </nav>
+    </LayoutGroup>
   );
 }
 
@@ -223,6 +228,7 @@ function NavigationLink({
   onNavigate: () => void;
 }) {
   const badgeId = useId();
+  const reducedMotion = useReducedMotion();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const visibleBadge = badge && badge.count > 0 ? badge : undefined;
@@ -250,15 +256,22 @@ function NavigationLink({
             "font-medium text-muted-foreground",
             nested && "gap-2 pl-1",
             collapsed && "justify-center px-0",
-            selected &&
-              "bg-sidebar-accent font-semibold text-sidebar-foreground",
+            selected && "font-semibold text-sidebar-foreground",
             selected && collapsed && "bg-transparent",
           )}
         >
+          {selected && !collapsed && (
+            <motion.span
+              aria-hidden="true"
+              layoutId="sidebar-active-pill"
+              transition={reducedMotion ? { duration: 0 } : MOTION_SPRING}
+              className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-sidebar-accent"
+            />
+          )}
           <span
             className={cn(
-              "grid size-8 shrink-0 place-items-center rounded-lg",
-              selected && "bg-workspace-accent text-white",
+              "grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-(--duration-quick)",
+              selected && "bg-workspace-accent text-white shadow-xs",
             )}
           >
             <WorkspaceNavigationIcon

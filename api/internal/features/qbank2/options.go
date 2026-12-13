@@ -3,9 +3,12 @@ package qbank2
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -135,20 +138,41 @@ func (s *Service) ListOptionSets(ctx context.Context, owner uuid.UUID, role stri
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	sets, err := s.loadOptionSets(ctx, s.pool, owner)
-	if err != nil {
-		return nil, err
-	}
-	for kind, list := range sets {
-		usage, err := s.optionUsage(ctx, owner, kind)
+	load := func(loadCtx context.Context) (OptionSets, error) {
+		sets, err := s.loadOptionSets(loadCtx, s.pool, owner)
 		if err != nil {
 			return nil, err
 		}
-		for i := range list {
-			list[i].Usage = usage[list[i].Key]
+		for kind, list := range sets {
+			usage, err := s.optionUsage(loadCtx, owner, kind)
+			if err != nil {
+				return nil, err
+			}
+			for i := range list {
+				list[i].Usage = usage[list[i].Key]
+			}
 		}
+		return sets, nil
 	}
-	return sets, nil
+	if s.cache == nil {
+		return load(ctx)
+	}
+	key := fmt.Sprintf("qb2:optsets:%s:o%d:g%d",
+		owner.String(),
+		s.cache.Epoch(cache.NSQBankOwner(owner)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	sets, err := cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, load)
+	if err != nil || sets == nil {
+		return sets, err
+	}
+	out := make(OptionSets, len(sets))
+	for kind, list := range sets {
+		copied := make([]Option, len(list))
+		copy(copied, list)
+		out[kind] = copied
+	}
+	return out, nil
 }
 
 // Allowed reports which keys of a list the account may store on a question. Hidden system values stay valid:
@@ -250,6 +274,9 @@ func (s *Service) CreateOption(ctx context.Context, owner uuid.UUID, role, kind 
 			Description: desc, Position: maxPos + 10}
 		return nil
 	})
+	if err == nil {
+		s.bumpOwner(owner, false)
+	}
 	return created, err
 }
 
@@ -336,6 +363,9 @@ func (s *Service) UpdateOption(ctx context.Context, owner uuid.UUID, role, kind,
 		out = next
 		return nil
 	})
+	if err == nil {
+		s.bumpOwner(owner, false)
+	}
 	return out, err
 }
 
@@ -373,6 +403,9 @@ func (s *Service) ResetOption(ctx context.Context, owner uuid.UUID, role, kind, 
 		out, _ = findOption(sets[kind], key)
 		return nil
 	})
+	if err == nil {
+		s.bumpOwner(owner, false)
+	}
 	return out, err
 }
 
@@ -415,6 +448,9 @@ func (s *Service) ReorderOptions(ctx context.Context, owner uuid.UUID, role, kin
 		out = sets[kind]
 		return err
 	})
+	if err == nil {
+		s.bumpOwner(owner, false)
+	}
 	return out, err
 }
 
@@ -482,6 +518,9 @@ func (s *Service) DeleteOption(ctx context.Context, owner uuid.UUID, role, kind,
 		_, err = tx.Exec(ctx, `DELETE FROM public.bank_options WHERE owner_id = $1 AND kind = $2 AND key = $3`, owner, kind, key)
 		return err
 	})
+	if err == nil {
+		s.bumpOwner(owner, false)
+	}
 	return moved, err
 }
 

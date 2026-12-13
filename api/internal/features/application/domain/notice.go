@@ -6,6 +6,14 @@ import (
 	"github.com/google/uuid"
 )
 
+// ApplicationScope identifies the posting and owning recruiter for an application,
+// used by cache invalidation after cross-cutting transitions (expiry, interview completion).
+type ApplicationScope struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
 // NoticeContext is what an Application email needs: who receives it and which posting it is about.
 // It carries no CV, transcript, recording, evaluation or storage data (KAN-219).
 type NoticeContext struct {

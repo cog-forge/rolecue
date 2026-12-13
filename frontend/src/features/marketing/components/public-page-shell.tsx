@@ -44,7 +44,7 @@ export async function PublicPageShell({
               <Link
                 key={href}
                 href={href}
-                className="inline-flex min-h-11 items-center transition-colors hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:active:scale-[0.98] motion-reduce:transition-none"
               >
                 {label}
               </Link>
@@ -53,7 +53,12 @@ export async function PublicPageShell({
           </nav>
         </div>
       </header>
-      <main id="main-content">{children}</main>
+      <main
+        id="main-content"
+        className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-250"
+      >
+        {children}
+      </main>
       <footer className="border-t border-black/10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-neutral-600 sm:px-8">
           <span>© 2026 RoleCue</span>
@@ -61,7 +66,7 @@ export async function PublicPageShell({
             {links.map(([href, label]) => (
               <Link
                 key={href}
-                className="inline-flex min-h-11 items-center hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4"
+                className="inline-flex min-h-11 items-center transition-colors duration-(--duration-quick) hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4"
                 href={href}
               >
                 {label}

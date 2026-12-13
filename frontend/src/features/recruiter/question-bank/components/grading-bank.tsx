@@ -100,8 +100,9 @@ export function GradingBank({
   const user = useSessionUser();
   const errorMessage = useApiErrorMessage();
   const catalog = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "bank-options"],
+    queryKey: rubricKeys.active(user.id),
     queryFn: ({ signal }) => listActiveRubrics(signal),
+    staleTime: 5 * 60_000,
     retry: false,
   });
   const [selected, setSelected] = useState<string[]>([]);
@@ -739,7 +740,7 @@ function RubricGroupName({
 }) {
   const user = useSessionUser();
   const rubric = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "detail", id],
+    queryKey: rubricKeys.detail(user.id, id),
     queryFn: ({ signal }) => getRubric(id, signal),
     enabled: load,
     retry: false,

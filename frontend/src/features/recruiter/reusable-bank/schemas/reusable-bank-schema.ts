@@ -49,8 +49,6 @@ export function toSenioritySlug(name: string | null): SenioritySlug | null {
 }
 
 export const MAX_QUESTION_RUNES = 1000;
-export const MAX_ANSWER_RUNES = 1000;
-export const MAX_ANSWER_WORDS = 100;
 export const MAX_TAGS = 10;
 export const MAX_TAG_RUNES = 32;
 
@@ -301,8 +299,6 @@ export type ReusableQuestionValidationMessages = {
   contentMax: string;
   tagLength: string;
   tagsMax: string;
-  answerMaxChars: string;
-  answerMaxWords: string;
 };
 
 const defaultValidationMessages: ReusableQuestionValidationMessages = {
@@ -310,8 +306,6 @@ const defaultValidationMessages: ReusableQuestionValidationMessages = {
   contentMax: `Keep the question to ${MAX_QUESTION_RUNES} characters or fewer.`,
   tagLength: `Each tag must be 1 to ${MAX_TAG_RUNES} characters.`,
   tagsMax: `Use at most ${MAX_TAGS} tags.`,
-  answerMaxChars: `Keep the reference answer to ${MAX_ANSWER_RUNES} characters or fewer.`,
-  answerMaxWords: `Keep the reference answer to ${MAX_ANSWER_WORDS} words or fewer.`,
 };
 
 export function createReusableQuestionFormSchema(
@@ -339,16 +333,8 @@ export function createReusableQuestionFormSchema(
     difficulty: z.union([optionKeySchema, z.literal("")]),
     question_type: z.union([optionKeySchema, z.literal("")]),
     rubric_id: z.string(),
-    expected_answer: z
-      .string()
-      .refine(
-        (value) => runeLength(value) <= MAX_ANSWER_RUNES,
-        messages.answerMaxChars,
-      )
-      .refine(
-        (value) => wordCount(value) <= MAX_ANSWER_WORDS,
-        messages.answerMaxWords,
-      ),
+    // A reference answer has no length limit.
+    expected_answer: z.string(),
   });
 }
 

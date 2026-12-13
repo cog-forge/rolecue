@@ -38,6 +38,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import {
   capacityKeys,
   getCapacity,
@@ -112,7 +113,8 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getPosting(postingId, signal),
-    refetchOnMount: "always",
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
     retry: false,
   });
   const denied = isAccessDenied(query.error);
@@ -124,13 +126,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const capacity = useQuery({
     queryKey: capacityKeys.detail(user.id, postingId),
     queryFn: ({ signal }) => getCapacity(postingId, signal),
-    refetchOnMount: "always",
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
   const applySaved = (saved: JobPosting) => {
     cache.setQueryData(key, saved);
     void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+    void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
     setVersion((value) => value + 1);
   };
   const onStale = (error: unknown) => {

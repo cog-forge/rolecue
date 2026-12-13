@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -100,6 +101,7 @@ func (s *Service) RequestLimit(ctx context.Context, owner uuid.UUID, role, key s
 	if err != nil {
 		return LimitRequest{}, err
 	}
+	s.bumpOwner(owner, false)
 	return s.getLimitRequest(ctx, id)
 }
 
@@ -152,6 +154,7 @@ func (s *Service) CancelLimitRequest(ctx context.Context, owner uuid.UUID, role 
 	if tag.RowsAffected() == 0 {
 		return LimitRequest{}, apperror.New(apperror.CodeLimitRequestDecided, "this request has already been decided")
 	}
+	s.bumpOwner(owner, false)
 	return r, nil
 }
 
@@ -262,6 +265,9 @@ func (s *Service) DecideLimitRequest(ctx context.Context, adminID uuid.UUID, rol
 				decision_note = NULL, decided_by = NULL, decided_at = NULL WHERE id = $1`, id)
 			return LimitRequest{}, err
 		}
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal(), cache.NSQBankOwner(req.OwnerID))
 	}
 	return s.getLimitRequest(ctx, id)
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -70,6 +71,25 @@ func (s *Service) Apply(ctx context.Context, candidateID uuid.UUID, role string,
 		}
 		cancel()
 		return domain.Submission{}, err
+	}
+	if s.cache != nil {
+		ns := []string{
+			cache.NSJobBoardCandidate(candidateID),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSAdminOverview(),
+		}
+		if scopes, ok := s.repository.(CacheScopeRepository); ok {
+			lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+			recruiterID, err := scopes.PostingRecruiterID(lookupCtx, postingID)
+			cancel()
+			if err == nil && recruiterID != uuid.Nil {
+				ns = append(ns,
+					cache.NSApplicationsOwner(recruiterID),
+					cache.NSRecruiterOverview(recruiterID),
+				)
+			}
+		}
+		s.cache.Bump(ns...)
 	}
 	logger.FromContext(ctx).Info("application submitted", logger.Op("application.apply"),
 		zap.String("application_id", submission.ID.String()), zap.String("posting_id", postingID.String()),

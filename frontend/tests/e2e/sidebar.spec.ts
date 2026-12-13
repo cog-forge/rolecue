@@ -35,6 +35,8 @@ async function expectTheme(page: Page, theme: "Light" | "Dark" | "System") {
     page.getByRole("menuitemradio", { name: theme, exact: true }),
   ).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
+  // Let the exit animation finish so a later change of motion preference cannot cancel it.
+  await expect(page.getByRole("menu")).toBeHidden();
 }
 const home = {
   candidate: "/dashboard",

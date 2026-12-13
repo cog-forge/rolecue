@@ -24,6 +24,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { bulkArchive, bulkRestore, qbankKeys } from "../api/qbank2";
 import { useBankOptions } from "../hooks/use-bank-options";
 import { dotStyle } from "../utils/colors";
@@ -53,7 +54,20 @@ export function ArchiveDialog({
   const [note, setNote] = useState("");
 
   const refresh = () => {
-    void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+    void invalidateQuestionBankCaches(
+      cache,
+      user.id,
+      "items",
+      items.length === 1 ? { questionId: items[0].id } : undefined,
+    );
+    for (const item of items) {
+      void cache.invalidateQueries({
+        queryKey: qbankKeys.detail(user.id, item.id),
+      });
+      void cache.invalidateQueries({
+        queryKey: qbankKeys.detail(user.id, item.key),
+      });
+    }
   };
 
   const run = useMutation({

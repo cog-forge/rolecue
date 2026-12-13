@@ -45,6 +45,7 @@ import { ScoringSection } from "./scoring-section";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { getQuestion, listCustomFields, qbankKeys } from "../api/qbank2";
 import type { FieldDefinition, WorkItem } from "../api/types";
 import { FieldConflictError, saveFields } from "../utils/save";
@@ -121,16 +122,19 @@ function DetailBody({
   const restore = useRestore(item);
 
   const rubrics = useQuery({
-    queryKey: rubricKeys.all(user.id),
+    queryKey: rubricKeys.active(user.id),
     queryFn: ({ signal }) => listActiveRubrics(signal),
+    staleTime: 5 * 60_000,
   });
   const topics = useQuery({
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
+    staleTime: 5 * 60_000,
   });
   const customFields = useQuery({
     queryKey: qbankKeys.customFields(user.id),
     queryFn: () => listCustomFields(),
+    staleTime: 5 * 60_000,
   });
 
   const [conflict, setConflict] = useState<FieldConflictError | null>(null);
@@ -141,17 +145,8 @@ function DetailBody({
     onSuccess: (updated) => {
       cache.setQueryData(qbankKeys.detail(user.id, item.id), updated);
       cache.setQueryData(qbankKeys.detail(user.id, item.key), updated);
-      void cache.invalidateQueries({
-        queryKey: [...qbankKeys.all(user.id), "search"],
-      });
-      void cache.invalidateQueries({
-        queryKey: qbankKeys.events(user.id, item.id),
-      });
-      void cache.invalidateQueries({
-        queryKey: qbankKeys.versions(user.id, item.id),
-      });
-      void cache.invalidateQueries({
-        queryKey: qbankKeys.entitlements(user.id),
+      void invalidateQuestionBankCaches(cache, user.id, "items", {
+        questionId: item.id,
       });
     },
     onError: (e) => {
@@ -335,8 +330,6 @@ function DetailBody({
               hint={t("referenceHint")}
               value={item.expected_answer ?? ""}
               rows={4}
-              max={1000}
-              maxWords={100}
               disabled={archived}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
@@ -710,7 +703,6 @@ function TextBlock({
   value,
   rows,
   max,
-  maxWords,
   disabled,
   required,
   large,
@@ -722,8 +714,8 @@ function TextBlock({
   hint?: string;
   value: string;
   rows: number;
-  max: number;
-  maxWords?: number;
+  /** Character limit; none when left out (the reference answer has no limit). */
+  max?: number;
   disabled?: boolean;
   required?: boolean;
   large?: boolean;
@@ -738,7 +730,6 @@ function TextBlock({
   }
   const dirty = draft !== value;
   const words = wordCount(draft);
-  const tooLong = maxWords != null && words > maxWords;
   const empty = required && draft.trim() === "";
   return (
     <Panel
@@ -747,10 +738,10 @@ function TextBlock({
       title={label}
       hint={hint}
       right={
-        <span className={cn(tooLong && "font-semibold text-destructive")}>
-          {maxWords != null
-            ? t("words", { n: words, max: maxWords })
-            : `${Array.from(draft).length}/${max}`}
+        <span>
+          {max != null
+            ? `${Array.from(draft).length}/${max}`
+            : t("words", { n: words })}
         </span>
       }
     >
@@ -760,17 +751,11 @@ function TextBlock({
         maxLength={max}
         disabled={disabled}
         aria-label={label}
-        aria-invalid={tooLong || !!empty}
+        aria-invalid={!!empty}
         className={cn(large && "text-base")}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (
-            (e.ctrlKey || e.metaKey) &&
-            e.key === "Enter" &&
-            dirty &&
-            !tooLong &&
-            !empty
-          )
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && dirty && !empty)
             onSave(draft);
           if (e.key === "Escape") setDraft(value);
         }}
@@ -780,7 +765,7 @@ function TextBlock({
           <Button
             size="sm"
             className="bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
-            disabled={tooLong || !!empty}
+            disabled={!!empty}
             onClick={() => onSave(draft)}
           >
             {t("save")}

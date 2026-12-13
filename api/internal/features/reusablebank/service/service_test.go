@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -156,14 +157,13 @@ func TestCreateValidationAndInjectionGuards(t *testing.T) {
 		}
 	})
 
-	t.Run("expected answer over 100 words rejected", func(t *testing.T) {
-		longAns := strings.Repeat("word ", 101)
-		_, err := svc.Create(context.Background(), owner, "recruiter", domain.CreateInput{
-			Content:        "Explain PostgreSQL MVCC?",
+	t.Run("a long expected answer is accepted", func(t *testing.T) {
+		longAns := strings.Repeat("word ", 5000)
+		if _, err := svc.Create(context.Background(), owner, "recruiter", domain.CreateInput{
+			Content:        "Explain PostgreSQL MVCC at length?",
 			ExpectedAnswer: &longAns,
-		})
-		if !apperror.IsCode(err, apperror.CodeValidation) {
-			t.Fatalf("got %v, want VALIDATION_ERROR", err)
+		}); err != nil {
+			t.Fatalf("a long answer was refused: %v", err)
 		}
 	})
 
@@ -277,5 +277,68 @@ func TestBulkSaveConfirmRejectsDuplicateTargetID(t *testing.T) {
 	})
 	if !apperror.IsCode(err, apperror.CodeValidation) {
 		t.Fatalf("expected VALIDATION_ERROR for duplicate target_id, got %v", err)
+	}
+}
+
+// fakeDuplicateClassifier offers the light duplicate check. ClassifyAndCheck must not be used for a preview when it
+// exists: the preview only needs the matches, not a full classification of every question.
+type fakeDuplicateClassifier struct {
+	matches map[uuid.UUID]ai.BankClassifyResult
+	checked int
+	full    int
+}
+
+func (f *fakeDuplicateClassifier) CheckDuplicates(_ context.Context, _ []ai.BankClassifyCandidate, _ []domain.ExistingSummary) (map[uuid.UUID]ai.BankClassifyResult, error) {
+	f.checked++
+	return f.matches, nil
+}
+
+func (f *fakeDuplicateClassifier) ClassifyAndCheck(context.Context, []ai.BankClassifyCandidate, []domain.Topic, []domain.ExistingSummary, *domain.ClassificationFramework, []domain.FrameworkChunk) (map[uuid.UUID]ai.BankClassifyResult, error) {
+	f.full++
+	return nil, nil
+}
+
+func TestBulkSavePreviewUsesTheLightDuplicateCheckForSameMeaning(t *testing.T) {
+	owner, postingID, rubricID := uuid.New(), uuid.New(), uuid.New()
+	q1, q2 := uuid.New(), uuid.New()
+	existingID := uuid.New()
+	existing := domain.ExistingSummary{ID: existingID, Content: "Explain database transaction isolation levels"}
+	content1 := "What do the isolation levels of a SQL transaction guarantee?"
+	content2 := "Describe how a closure captures variables in JavaScript."
+	repo := &fakeRepo{
+		summary:   domain.Summary{ActiveCount: 1, MaxCapacity: domain.MaxActiveQuestions},
+		nearCands: []domain.NearDupCandidate{{Existing: existing, SearchTokens: questiontext.SortedTokens(existing.Content)}},
+		postingItems: map[uuid.UUID]domain.PostingSourceQuestion{
+			q1: {CoreQuestionID: q1, Content: content1, RubricID: &rubricID, RubricUsable: true, ExpectedAnswer: strPtr("ACID, anomalies.")},
+			q2: {CoreQuestionID: q2, Content: content2, RubricID: &rubricID, RubricUsable: true, ExpectedAnswer: strPtr("Lexical scope.")},
+		},
+	}
+	fc := &fakeDuplicateClassifier{matches: map[uuid.UUID]ai.BankClassifyResult{
+		q1: {CoreQuestionID: q1, SemanticMatchID: &existingID, SemanticScore: 0.93, SemanticReason: "same concept"},
+	}}
+	svc := NewService(repo)
+	svc.SetClassifier(fc)
+
+	res, err := svc.BulkSavePreview(context.Background(), owner, "recruiter", domain.BulkSavePreviewInput{PostingID: postingID, CoreQuestionIDs: []uuid.UUID{q1, q2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fc.checked != 1 || fc.full != 0 {
+		t.Fatalf("light check ran %d times, full classification %d times; want 1 and 0", fc.checked, fc.full)
+	}
+	if res.Items[0].Status != domain.MatchSemanticDuplicate || res.Items[0].MatchLayer != "semantic" {
+		t.Fatalf("item[0] = %+v, want a semantic duplicate", res.Items[0])
+	}
+	if res.Items[1].Status != domain.MatchNew {
+		t.Fatalf("item[1] = %+v, want new", res.Items[1])
+	}
+
+	// Asking to skip the AI check (the quick first call) must not call the classifier at all.
+	fc.checked = 0
+	if _, err := svc.BulkSavePreview(context.Background(), owner, "recruiter", domain.BulkSavePreviewInput{PostingID: postingID, CoreQuestionIDs: []uuid.UUID{q1, q2}, SkipSemantic: true}); err != nil {
+		t.Fatal(err)
+	}
+	if fc.checked != 0 {
+		t.Fatalf("the quick preview called the AI check %d times", fc.checked)
 	}
 }
