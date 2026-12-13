@@ -324,7 +324,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	adminAICostHandler := provider.ProvideAICostHandler(config, repository24, alerts)
 	repository25 := provider.ProvideReusableBankRepository(pool)
 	service23 := provider.ProvideReusableBankService(repository25, config)
-	reusableBankHandler := provider.ProvideReusableBankHandler(service23)
+	reusableBankHandler := provider.ProvideReusableBankHandler(service23, pool)
 	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)
 	tracer, cleanup4, err := provider.ProvideTracer(config, logger)

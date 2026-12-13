@@ -3,6 +3,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -28,6 +29,7 @@ const (
 
 // Repository owns transactional access to public.reusable_questions.
 type Repository struct {
+	lshOff  bool
 	pool    *pgxpool.Pool
 	queries *Queries
 }
@@ -301,13 +303,14 @@ func (r *Repository) CreateCustomSubtopic(ctx context.Context, ownerID, parentID
 	if err != nil {
 		return domain.Topic{}, persistenceError(err)
 	}
-	if parent.Depth != 3 {
-		return domain.Topic{}, apperror.New(apperror.CodeValidation, "custom subtopics can only be created under a Level 3 Technology topic")
+	if parent.Depth >= 8 {
+		return domain.Topic{}, apperror.New(apperror.CodeValidation, "topics can be nested at most 8 levels deep")
 	}
 	fullPath := parent.Path + "/" + slug
 	row, err := r.queries.InsertCustomSubtopic(ctx, InsertCustomSubtopicParams{
 		ParentID: parent.ID,
 		OwnerID:  ownerID,
+		Depth:    parent.Depth + 1,
 		Slug:     slug,
 		Name:     name,
 		Path:     fullPath,
@@ -585,7 +588,7 @@ func (r *Repository) Create(ctx context.Context, ownerID uuid.UUID, in domain.Cr
 			}
 		}
 		if in.LevelID != nil {
-			exists, err := q.LevelExists(ctx, *in.LevelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: *in.LevelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}
@@ -711,7 +714,7 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 			}
 		}
 		if patch.SetLevel && patch.LevelID != nil {
-			exists, err := q.LevelExists(ctx, *patch.LevelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: *patch.LevelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}
@@ -1016,7 +1019,7 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 			}
 		}
 		for levelID := range levelSet {
-			exists, err := q.LevelExists(ctx, levelID)
+			exists, err := q.LevelExists(ctx, LevelExistsParams{ID: levelID, OwnerID: ownerID})
 			if err != nil {
 				return err
 			}
@@ -1426,4 +1429,108 @@ func compareUUID(a, b uuid.UUID) int {
 		}
 	}
 	return 0
+}
+
+// FindExactActiveBatch resolves every normalized hash in one round trip and returns the active match per hash.
+func (r *Repository) FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error) {
+	out := make(map[string]domain.ExistingSummary, len(hashes))
+	if len(hashes) == 0 {
+		return out, nil
+	}
+	rows, err := r.queries.FindActiveByHashes(ctx, FindActiveByHashesParams{OwnerID: ownerID, Hashes: hashes})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	for _, row := range rows {
+		out[row.NormalizedHash] = domain.ExistingSummary{
+			ID:             row.ID,
+			Content:        row.Content,
+			RubricID:       row.RubricID,
+			ExpectedAnswer: row.ExpectedAnswer,
+			Tags:           nonNilStrings(row.Tags),
+			LevelID:        row.LevelID,
+			Difficulty:     row.Difficulty,
+			UpdatedAt:      row.UpdatedAt.Time,
+		}
+	}
+	return out, nil
+}
+
+// FindNearDuplicateCandidatesBatch returns, for each token set (same index), the top lexical candidates
+// from the owner's active Bank using a single round trip for the whole batch.
+func (r *Repository) FindNearDuplicateCandidatesBatch(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error) {
+	out := make([][]domain.NearDupCandidate, len(tokenSets))
+	if len(tokenSets) == 0 {
+		return out, nil
+	}
+	payload := make([][]string, len(tokenSets))
+	for i, tokens := range tokenSets {
+		payload[i] = nonNilStrings(tokens)
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	rows, err := r.queries.FindNearDuplicateCandidatesBatch(ctx, FindNearDuplicateCandidatesBatchParams{
+		OwnerID:        ownerID,
+		Items:          raw,
+		CandidateLimit: domain.MaxNearDupCandidates,
+	})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	for _, row := range rows {
+		idx := int(row.Idx)
+		if idx < 0 || idx >= len(out) {
+			continue
+		}
+		out[idx] = append(out[idx], domain.NearDupCandidate{
+			Existing: domain.ExistingSummary{
+				ID:             row.ID,
+				Content:        row.Content,
+				RubricID:       row.RubricID,
+				ExpectedAnswer: row.ExpectedAnswer,
+				Tags:           nonNilStrings(row.Tags),
+				LevelID:        row.LevelID,
+				Difficulty:     row.Difficulty,
+				UpdatedAt:      row.UpdatedAt.Time,
+			},
+			SearchTokens: nonNilStrings(row.SearchTokens),
+		})
+	}
+	return out, nil
+}
+
+// RenameCustomTopic renames one of the owner's own topics. The path (and so every child path) is unchanged.
+func (r *Repository) RenameCustomTopic(ctx context.Context, ownerID, id uuid.UUID, name string) (domain.Topic, error) {
+	row, err := r.queries.RenameCustomTopic(ctx, RenameCustomTopicParams{ID: id, OwnerID: ownerID, Name: name})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Topic{}, apperror.New(apperror.CodeValidation, "topic not found or not yours to change")
+	}
+	if err != nil {
+		return domain.Topic{}, persistenceError(err)
+	}
+	return domain.Topic{ID: row.ID, ParentID: row.ParentID, Depth: row.Depth, Slug: row.Slug, Name: row.Name, Path: row.Path, IsCustom: true}, nil
+}
+
+// DeleteCustomTopic removes one of the owner's own topics when nothing hangs under it.
+func (r *Repository) DeleteCustomTopic(ctx context.Context, ownerID, id uuid.UUID) error {
+	use, err := r.queries.CountCustomTopicUse(ctx, id)
+	if err != nil {
+		return persistenceError(err)
+	}
+	if use.Children > 0 {
+		return apperror.New(apperror.CodeValidation, "move or delete the sub-topics first")
+	}
+	if use.Questions > 0 {
+		return apperror.New(apperror.CodeValidation, "questions still use this topic; change their topic first")
+	}
+	n, err := r.queries.DeleteCustomTopic(ctx, DeleteCustomTopicParams{ID: id, OwnerID: ownerID})
+	if err != nil {
+		return persistenceError(err)
+	}
+	if n == 0 {
+		return apperror.New(apperror.CodeValidation, "topic not found or not yours to change")
+	}
+	return nil
 }

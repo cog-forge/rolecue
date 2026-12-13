@@ -14348,6 +14348,13 @@ const docTemplate = `{
                 "QUESTION_BANK_SIMILAR_FOUND",
                 "QUESTION_BANK_CAPACITY_REACHED",
                 "QUESTION_BANK_LIMIT_REACHED",
+                "ENTITLEMENT_LIMIT_REACHED",
+                "QUESTION_BANK_LABEL_EXISTS",
+                "QUESTION_BANK_FIELD_INVALID",
+                "QUESTION_BANK_FILTER_INVALID",
+                "RQL_SYNTAX_ERROR",
+                "QUESTION_BANK_PREVIEW_EXPIRED",
+                "QUESTION_BANK_RESTORE_CONFLICT",
                 "WALLET_NOT_FOUND",
                 "INSUFFICIENT_BALANCE",
                 "PACKAGE_NOT_FOUND",
@@ -14492,6 +14499,13 @@ const docTemplate = `{
                 "CodeQuestionBankSimilarFound",
                 "CodeQuestionBankCapacityReached",
                 "CodeQuestionBankLimitReached",
+                "CodeEntitlementLimitReached",
+                "CodeQuestionBankLabelExists",
+                "CodeQuestionBankFieldInvalid",
+                "CodeQuestionBankFilterInvalid",
+                "CodeRQLSyntaxError",
+                "CodeQuestionBankPreviewExpired",
+                "CodeQuestionBankRestoreConflict",
                 "CodeWalletNotFound",
                 "CodeInsufficientBalance",
                 "CodePackageNotFound",
@@ -15697,6 +15711,10 @@ const docTemplate = `{
                 "difficulty": {
                     "type": "string"
                 },
+                "duplicate_check_skipped": {
+                    "description": "DuplicateCheckSkipped is true when a detector failed, so this item was not checked for duplicates (N-6).",
+                    "type": "boolean"
+                },
                 "duplicate_of_core_question_id": {
                     "type": "string",
                     "format": "uuid"
@@ -15723,15 +15741,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "rubric_id": {
                     "type": "string",
@@ -15778,6 +15788,19 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.BulkSavePreviewItem"
                     }
+                },
+                "preview_id": {
+                    "description": "PreviewID names the stored snapshot (15 minutes); send it to confirm so changed sources are detected.",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "semantic_status": {
+                    "description": "SemanticStatus is skipped when the AI meaning check was not run yet (ask again without skip_semantic), else done.",
+                    "type": "string",
+                    "enum": [
+                        "skipped",
+                        "done"
+                    ]
                 },
                 "summary": {
                     "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_reusablebank_domain.Summary"
@@ -18445,12 +18468,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "expected_answer": {
                     "type": "string"
@@ -18476,15 +18494,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "ready_for_import": {
                     "type": "boolean"
@@ -20809,6 +20819,10 @@ const docTemplate = `{
                 "posting_id": {
                     "type": "string",
                     "format": "uuid"
+                },
+                "preview_id": {
+                    "type": "string",
+                    "format": "uuid"
                 }
             }
         },
@@ -20822,16 +20836,14 @@ const docTemplate = `{
                     }
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "posting_id": {
                     "type": "string",
                     "format": "uuid"
+                },
+                "skip_semantic": {
+                    "type": "boolean"
                 },
                 "tags": {
                     "type": "array",
@@ -21615,12 +21627,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "difficulty": {
-                    "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "type": "string"
                 },
                 "expected_answer": {
                     "type": "string"
@@ -21630,15 +21637,7 @@ const docTemplate = `{
                     "format": "uuid"
                 },
                 "question_type": {
-                    "type": "string",
-                    "enum": [
-                        "conceptual",
-                        "practical",
-                        "debugging",
-                        "problem_solving",
-                        "system_design",
-                        "behavioral"
-                    ]
+                    "type": "string"
                 },
                 "rubric_id": {
                     "type": "string",

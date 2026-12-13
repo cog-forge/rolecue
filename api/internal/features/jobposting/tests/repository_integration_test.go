@@ -612,3 +612,39 @@ func (s *seed) rubric(ownerID uuid.UUID) uuid.UUID {
 		SELECT $1, m.id, 'c', 3, '0 = no; 3 = yes', row_number() OVER (ORDER BY m.id) FROM public.metrics m`, id)
 	return id
 }
+
+// A level the recruiter added to their own account can be used on a posting; nobody else's can.
+func TestCustomSeniorityLevel(t *testing.T) {
+	ctx, f := newFixture(t)
+	other := f.seed.user("recruiter")
+	name := "Expert" + uuid.NewString()[:6]
+	f.seed.exec(`INSERT INTO public.levels (name, owner_id) VALUES ($1, $2)`, name, f.recruiter)
+	f.seed.later(`DELETE FROM public.levels WHERE name = $1`, name)
+	otherAvatar := f.seed.avatar(other)
+	create := func(owner, avatar uuid.UUID) (domain.Record, error) {
+		return f.repo.Create(ctx, owner, domain.NewPosting{ContentPath: f.grant(t, ctx, owner), CreateInput: domain.CreateInput{
+			Title: "Custom level", SeniorityLevel: domain.Level(name), RequiredAvatarID: avatar, RequiredVoiceID: f.voice,
+			Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
+		}})
+	}
+	rec, err := create(f.recruiter, f.avatar)
+	if err != nil {
+		t.Fatalf("owner could not use their own level: %v", err)
+	}
+	f.seed.track(rec.ID)
+	if string(rec.SeniorityLevel) != name {
+		t.Errorf("stored level = %q, want %q", rec.SeniorityLevel, name)
+	}
+	if _, err := create(other, otherAvatar); codeOf(err) != apperror.CodeValidation {
+		t.Errorf("another account used a private level: %v", err)
+	}
+	// And the built-in levels still resolve for everyone.
+	if built, err := f.repo.Create(ctx, other, domain.NewPosting{ContentPath: f.grant(t, ctx, other), CreateInput: domain.CreateInput{
+		Title: "Built-in", SeniorityLevel: domain.Senior, RequiredAvatarID: otherAvatar, RequiredVoiceID: f.voice,
+		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
+	}}); err != nil {
+		t.Errorf("built-in level broke: %v", err)
+	} else {
+		f.seed.track(built.ID)
+	}
+}

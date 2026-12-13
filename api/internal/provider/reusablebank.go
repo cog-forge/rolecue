@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
+	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
@@ -12,7 +13,10 @@ import (
 )
 
 func ProvideReusableBankRepository(pool *pgxpool.Pool) *repository.Repository {
-	return repository.NewRepository(pool)
+	repo := repository.NewRepository(pool)
+	// Signs questions that existed before the LSH index (and any left unsigned) in small batches, then exits.
+	go repo.RunMaintenance(context.Background())
+	return repo
 }
 
 func ProvideReusableBankService(repo *repository.Repository, cfg *config.Config) *service.Service {
@@ -23,6 +27,12 @@ func ProvideReusableBankService(repo *repository.Repository, cfg *config.Config)
 	return svc
 }
 
-func ProvideReusableBankHandler(svc *service.Service) *handler.ReusableBankHandler {
-	return handler.NewReusableBankHandler(svc)
+// ProvideReusableBankHandler also mounts the Question Bank 2.0 handler: it reuses the core service for every
+// rule that already lives there and adds work items, labels, filters and entitlements on top.
+func ProvideReusableBankHandler(svc *service.Service, pool *pgxpool.Pool) *handler.ReusableBankHandler {
+	h := handler.NewReusableBankHandler(svc)
+	qb := qbank2.NewService(pool, svc)
+	svc.SetOptionPolicy(qb) // difficulty and question types are the account's own lists
+	h.QB2 = handler.NewQBank2Handler(qb)
+	return h
 }

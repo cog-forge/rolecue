@@ -11,7 +11,219 @@ import vi_ from "@/lib/i18n/messages/vi";
 
 // Keys that are only built at run time in a way the scanner cannot follow. Each entry needs the
 // reason; prefer fixing the code so the key appears as a literal over adding one here.
-const allowedUnused: { key: string; reason: string }[] = [];
+const allowedUnused: { key: string; reason: string }[] = [
+  {
+    key: "qbank.usage.level.warning",
+    reason:
+      "chosen by the usage level at run time: t(`level.${level}`) in usage-banner",
+  },
+  {
+    key: "qbank.usage.level.critical",
+    reason:
+      "chosen by the usage level at run time: t(`level.${level}`) in usage-banner",
+  },
+  {
+    key: "qbank.optionNames.difficulty.easy",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.difficulty.medium",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.difficulty.hard",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.conceptual",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.practical",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.debugging",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.problem_solving",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.system_design",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.question_type.behavioral",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.archive_reason.outdated",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.archive_reason.too_easy",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.archive_reason.leaked",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.archive_reason.duplicate",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.seniority.intern",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.seniority.junior",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.seniority.mid",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.seniority.senior",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.optionNames.seniority.lead",
+    reason:
+      "looked up by the option kind and key of the account's own lists (tName.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.expected_answer",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.rubric_id",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.difficulty",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.question_type",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.level_id",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.topic_id",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.status_key",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.answer_time_seconds",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.follow_up_probes",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.red_flags",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.history.events.fields.custom_fields",
+    reason:
+      "chosen by the stored field name of an activity event (t.has at run time)",
+  },
+  {
+    key: "qbank.usage.source.override",
+    reason: "chosen by the entitlement source returned by the server",
+  },
+  {
+    key: "qbank.usage.source.account_config",
+    reason: "chosen by the entitlement source returned by the server",
+  },
+  {
+    key: "qbank.usage.source.system",
+    reason: "chosen by the entitlement source returned by the server",
+  },
+  {
+    key: "qbank.usage.source.fallback",
+    reason: "chosen by the entitlement source returned by the server",
+  },
+  {
+    key: "qbank.filters.numberOps.gt",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.filters.numberOps.gte",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.filters.numberOps.lt",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.filters.numberOps.lte",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.filters.opLabel.all",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.filters.opLabel.not_in",
+    reason: "chosen by the operator the field supports",
+  },
+  {
+    key: "qbank.history.linkTypes.incoming.variant_of",
+    reason: "chosen by the link type returned by the server",
+  },
+  {
+    key: "qbank.history.linkTypes.incoming.follow_up_of",
+    reason: "chosen by the link type returned by the server",
+  },
+  {
+    key: "qbank.history.linkTypes.incoming.duplicates",
+    reason: "chosen by the link type returned by the server",
+  },
+  {
+    key: "qbank.history.linkTypes.incoming.replaces",
+    reason: "chosen by the link type returned by the server",
+  },
+];
 
 const srcRoot = join(process.cwd(), "src");
 const catalogDir = join("src", "lib", "i18n", "messages");

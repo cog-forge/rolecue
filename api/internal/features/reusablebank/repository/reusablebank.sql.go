@@ -12,6 +12,50 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimSignQueue = `-- name: ClaimSignQueue :many
+SELECT rq.id, rq.owner_id, rq.search_tokens
+FROM public.reusable_questions rq
+WHERE rq.id IN (
+    SELECT q.question_id FROM public.reusable_question_sign_queue q
+    WHERE ($1::uuid IS NULL OR q.owner_id = $1::uuid)
+    LIMIT $2::int
+    FOR UPDATE SKIP LOCKED
+)
+`
+
+type ClaimSignQueueParams struct {
+	OwnerID    *uuid.UUID
+	BatchLimit int32
+}
+
+type ClaimSignQueueRow struct {
+	ID           uuid.UUID
+	OwnerID      uuid.UUID
+	SearchTokens []string
+}
+
+// Signature work queue: the next batch of questions waiting for LSH buckets. SKIP LOCKED lets two API
+// instances sign different batches. owner_id NULL = any owner (background backfill).
+func (q *Queries) ClaimSignQueue(ctx context.Context, arg ClaimSignQueueParams) ([]ClaimSignQueueRow, error) {
+	rows, err := q.db.Query(ctx, claimSignQueue, arg.OwnerID, arg.BatchLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimSignQueueRow
+	for rows.Next() {
+		var i ClaimSignQueueRow
+		if err := rows.Scan(&i.ID, &i.OwnerID, &i.SearchTokens); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const clearSystemDefaultFrameworks = `-- name: ClearSystemDefaultFrameworks :exec
 UPDATE public.classification_frameworks
 SET is_default = false, updated_at = now()
@@ -34,6 +78,24 @@ func (q *Queries) CountActiveByOwner(ctx context.Context, ownerID uuid.UUID) (in
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const countCustomTopicUse = `-- name: CountCustomTopicUse :one
+SELECT
+    (SELECT count(*) FROM public.question_topics c WHERE c.parent_id = $1::uuid)::bigint AS children,
+    (SELECT count(*) FROM public.reusable_questions rq WHERE rq.topic_id = $1::uuid)::bigint AS questions
+`
+
+type CountCustomTopicUseRow struct {
+	Children  int64
+	Questions int64
+}
+
+func (q *Queries) CountCustomTopicUse(ctx context.Context, id uuid.UUID) (CountCustomTopicUseRow, error) {
+	row := q.db.QueryRow(ctx, countCustomTopicUse, id)
+	var i CountCustomTopicUseRow
+	err := row.Scan(&i.Children, &i.Questions)
+	return i, err
 }
 
 const countReusableQuestions = `-- name: CountReusableQuestions :one
@@ -124,6 +186,17 @@ func (q *Queries) CountReusableQuestions(ctx context.Context, arg CountReusableQ
 	return column_1, err
 }
 
+const countSignQueue = `-- name: CountSignQueue :one
+SELECT count(*)::bigint FROM public.reusable_question_sign_queue WHERE owner_id = $1::uuid
+`
+
+func (q *Queries) CountSignQueue(ctx context.Context, ownerID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSignQueue, ownerID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteArchivedReusableQuestion = `-- name: DeleteArchivedReusableQuestion :execrows
 DELETE FROM public.reusable_questions
 WHERE id = $1::uuid AND owner_id = $2::uuid AND is_active = false
@@ -136,6 +209,23 @@ type DeleteArchivedReusableQuestionParams struct {
 
 func (q *Queries) DeleteArchivedReusableQuestion(ctx context.Context, arg DeleteArchivedReusableQuestionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteArchivedReusableQuestion, arg.ID, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteCustomTopic = `-- name: DeleteCustomTopic :execrows
+DELETE FROM public.question_topics WHERE id = $1::uuid AND owner_id = $2::uuid
+`
+
+type DeleteCustomTopicParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+func (q *Queries) DeleteCustomTopic(ctx context.Context, arg DeleteCustomTopicParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCustomTopic, arg.ID, arg.OwnerID)
 	if err != nil {
 		return 0, err
 	}
@@ -184,6 +274,131 @@ func (q *Queries) DeleteSystemTopicSubtree(ctx context.Context, arg DeleteSystem
 	return result.RowsAffected(), nil
 }
 
+const findActiveByHashes = `-- name: FindActiveByHashes :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.normalized_hash
+FROM public.reusable_questions rq
+WHERE rq.owner_id = $1::uuid
+  AND rq.is_active = true
+  AND rq.normalized_hash = ANY($2::text[])
+`
+
+type FindActiveByHashesParams struct {
+	OwnerID uuid.UUID
+	Hashes  []string
+}
+
+type FindActiveByHashesRow struct {
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	NormalizedHash string
+}
+
+// Batched exact check: one round trip for the whole save batch (served by the partial unique hash index).
+func (q *Queries) FindActiveByHashes(ctx context.Context, arg FindActiveByHashesParams) ([]FindActiveByHashesRow, error) {
+	rows, err := q.db.Query(ctx, findActiveByHashes, arg.OwnerID, arg.Hashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindActiveByHashesRow
+	for rows.Next() {
+		var i FindActiveByHashesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.NormalizedHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findLSHCandidatesBatch = `-- name: FindLSHCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e)::bigint) AS b
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_signatures s
+    JOIN public.reusable_questions rq ON rq.id = s.question_id
+    WHERE s.buckets && i.b AND rq.is_active AND rq.owner_id = $1::uuid
+    LIMIT $2::int
+) c
+`
+
+type FindLSHCandidatesBatchParams struct {
+	OwnerID        uuid.UUID
+	CandidateLimit int32
+	Items          []byte
+}
+
+type FindLSHCandidatesBatchRow struct {
+	Idx            int32
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	SearchTokens   []string
+}
+
+// LSH candidate lookup: every active question that shares a band bucket with an item (the owner is mixed into the
+// bucket values). @items is [[bucket x16], ...]; the result carries the item index.
+func (q *Queries) FindLSHCandidatesBatch(ctx context.Context, arg FindLSHCandidatesBatchParams) ([]FindLSHCandidatesBatchRow, error) {
+	rows, err := q.db.Query(ctx, findLSHCandidatesBatch, arg.OwnerID, arg.CandidateLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindLSHCandidatesBatchRow
+	for rows.Next() {
+		var i FindLSHCandidatesBatchRow
+		if err := rows.Scan(
+			&i.Idx,
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findNearDuplicateCandidates = `-- name: FindNearDuplicateCandidates :many
 SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
 FROM public.reusable_questions rq
@@ -227,6 +442,291 @@ func (q *Queries) FindNearDuplicateCandidates(ctx context.Context, arg FindNearD
 	for rows.Next() {
 		var i FindNearDuplicateCandidatesRow
 		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findNearDuplicateCandidatesBatch = `-- name: FindNearDuplicateCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = $1::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT $2::int
+) c
+`
+
+type FindNearDuplicateCandidatesBatchParams struct {
+	OwnerID        uuid.UUID
+	CandidateLimit int32
+	Items          []byte
+}
+
+type FindNearDuplicateCandidatesBatchRow struct {
+	Idx            int32
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	SearchTokens   []string
+}
+
+// Batched lexical candidates: @items is a JSON array of token arrays; each item gets its own top-N
+// by shared tokens, in a single round trip instead of one query per item.
+func (q *Queries) FindNearDuplicateCandidatesBatch(ctx context.Context, arg FindNearDuplicateCandidatesBatchParams) ([]FindNearDuplicateCandidatesBatchRow, error) {
+	rows, err := q.db.Query(ctx, findNearDuplicateCandidatesBatch, arg.OwnerID, arg.CandidateLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindNearDuplicateCandidatesBatchRow
+	for rows.Next() {
+		var i FindNearDuplicateCandidatesBatchRow
+		if err := rows.Scan(
+			&i.Idx,
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findShortQuestionCandidatesBatch = `-- name: FindShortQuestionCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = $1::uuid AND rq.is_active
+      AND rq.search_tokens @> i.tokens AND rq.search_tokens <@ i.tokens
+    LIMIT $2::int
+) c
+`
+
+type FindShortQuestionCandidatesBatchParams struct {
+	OwnerID        uuid.UUID
+	CandidateLimit int32
+	Items          []byte
+}
+
+type FindShortQuestionCandidatesBatchRow struct {
+	Idx            int32
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	SearchTokens   []string
+}
+
+// Short questions (fewer than 3 tokens) only match by identical token set (Jaccard >= 0.8 forces it).
+func (q *Queries) FindShortQuestionCandidatesBatch(ctx context.Context, arg FindShortQuestionCandidatesBatchParams) ([]FindShortQuestionCandidatesBatchRow, error) {
+	rows, err := q.db.Query(ctx, findShortQuestionCandidatesBatch, arg.OwnerID, arg.CandidateLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindShortQuestionCandidatesBatchRow
+	for rows.Next() {
+		var i FindShortQuestionCandidatesBatchRow
+		if err := rows.Scan(
+			&i.Idx,
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findSimilarClassifiedBatch = `-- name: FindSimilarClassifiedBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.topic_id, c.topic_name, c.topic_path, c.question_type, c.difficulty, c.tags, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.topic_id, qt.name AS topic_name, qt.path AS topic_path,
+           rq.question_type, rq.difficulty, rq.tags, rq.search_tokens
+    FROM public.reusable_questions rq
+    JOIN public.question_topics qt ON qt.id = rq.topic_id
+    WHERE rq.owner_id = $1::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT $2::int
+) c
+`
+
+type FindSimilarClassifiedBatchParams struct {
+	OwnerID        uuid.UUID
+	NeighbourLimit int32
+	Items          []byte
+}
+
+type FindSimilarClassifiedBatchRow struct {
+	Idx          int32
+	ID           uuid.UUID
+	Content      string
+	TopicID      *uuid.UUID
+	TopicName    string
+	TopicPath    string
+	QuestionType *string
+	Difficulty   *string
+	Tags         []string
+	SearchTokens []string
+}
+
+// Personal suggestions: for each item, the owner's most similar questions that already have a topic. The
+// recruiter's own classification choices are the examples a suggestion is built from.
+func (q *Queries) FindSimilarClassifiedBatch(ctx context.Context, arg FindSimilarClassifiedBatchParams) ([]FindSimilarClassifiedBatchRow, error) {
+	rows, err := q.db.Query(ctx, findSimilarClassifiedBatch, arg.OwnerID, arg.NeighbourLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindSimilarClassifiedBatchRow
+	for rows.Next() {
+		var i FindSimilarClassifiedBatchRow
+		if err := rows.Scan(
+			&i.Idx,
+			&i.ID,
+			&i.Content,
+			&i.TopicID,
+			&i.TopicName,
+			&i.TopicPath,
+			&i.QuestionType,
+			&i.Difficulty,
+			&i.Tags,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findUnsignedCandidatesBatch = `-- name: FindUnsignedCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_sign_queue q
+    JOIN public.reusable_questions rq ON rq.id = q.question_id
+    WHERE q.owner_id = $1::uuid AND rq.is_active AND rq.search_tokens && i.tokens
+    ORDER BY (SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY (i.tokens)) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT $2::int
+) c
+`
+
+type FindUnsignedCandidatesBatchParams struct {
+	OwnerID        uuid.UUID
+	CandidateLimit int32
+	Items          []byte
+}
+
+type FindUnsignedCandidatesBatchRow struct {
+	Idx            int32
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	SearchTokens   []string
+}
+
+// Transitional fallback for questions still waiting in the queue (same ranking as FindNearDuplicateCandidatesBatch).
+func (q *Queries) FindUnsignedCandidatesBatch(ctx context.Context, arg FindUnsignedCandidatesBatchParams) ([]FindUnsignedCandidatesBatchRow, error) {
+	rows, err := q.db.Query(ctx, findUnsignedCandidatesBatch, arg.OwnerID, arg.CandidateLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindUnsignedCandidatesBatchRow
+	for rows.Next() {
+		var i FindUnsignedCandidatesBatchRow
+		if err := rows.Scan(
+			&i.Idx,
 			&i.ID,
 			&i.Content,
 			&i.RubricID,
@@ -413,11 +913,7 @@ func (q *Queries) GetOwnedPostingJD(ctx context.Context, arg GetOwnedPostingJDPa
 }
 
 const getOwnerQuestionBankLimit = `-- name: GetOwnerQuestionBankLimit :one
-SELECT COALESCE(
-    (SELECT question_bank_limit FROM public.user_configs WHERE user_id = $1::uuid),
-    (SELECT reusable_question_bank_limit FROM public.business_settings ORDER BY version DESC LIMIT 1),
-    $2::int
-)::int
+SELECT public.resolve_entitlement_int($1::uuid, 'qbank.max_active_questions', $2::int)::int
 `
 
 type GetOwnerQuestionBankLimitParams struct {
@@ -652,7 +1148,7 @@ func (q *Queries) GetTopicForOwner(ctx context.Context, arg GetTopicForOwnerPara
 
 const insertCustomSubtopic = `-- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
-VALUES ($1::uuid, $2::uuid, 4, $3::text, $4::text, $5::text)
+VALUES ($1::uuid, $2::uuid, $3::smallint, $4::text, $5::text, $6::text)
 ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
 DO UPDATE SET name = EXCLUDED.name
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom
@@ -661,6 +1157,7 @@ RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolea
 type InsertCustomSubtopicParams struct {
 	ParentID uuid.UUID
 	OwnerID  uuid.UUID
+	Depth    int16
 	Slug     string
 	Name     string
 	Path     string
@@ -680,6 +1177,7 @@ func (q *Queries) InsertCustomSubtopic(ctx context.Context, arg InsertCustomSubt
 	row := q.db.QueryRow(ctx, insertCustomSubtopic,
 		arg.ParentID,
 		arg.OwnerID,
+		arg.Depth,
 		arg.Slug,
 		arg.Name,
 		arg.Path,
@@ -845,11 +1343,17 @@ func (q *Queries) InsertSystemTopic(ctx context.Context, arg InsertSystemTopicPa
 }
 
 const levelExists = `-- name: LevelExists :one
-SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = $1::uuid)::boolean
+SELECT EXISTS (SELECT 1 FROM public.levels WHERE id = $1::uuid AND (owner_id IS NULL OR owner_id = $2::uuid))::boolean
 `
 
-func (q *Queries) LevelExists(ctx context.Context, id uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, levelExists, id)
+type LevelExistsParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+// A level is a system level (no owner) or one of the caller's own custom levels.
+func (q *Queries) LevelExists(ctx context.Context, arg LevelExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, levelExists, arg.ID, arg.OwnerID)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -1634,6 +2138,43 @@ func (q *Queries) LockUsableRubrics(ctx context.Context, arg LockUsableRubricsPa
 	return items, nil
 }
 
+const renameCustomTopic = `-- name: RenameCustomTopic :one
+UPDATE public.question_topics SET name = $1::text
+WHERE id = $2::uuid AND owner_id = $3::uuid
+RETURNING id, parent_id, depth, slug, name, path, true::boolean AS is_custom
+`
+
+type RenameCustomTopicParams struct {
+	Name    string
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+type RenameCustomTopicRow struct {
+	ID       uuid.UUID
+	ParentID *uuid.UUID
+	Depth    int16
+	Slug     string
+	Name     string
+	Path     string
+	IsCustom bool
+}
+
+func (q *Queries) RenameCustomTopic(ctx context.Context, arg RenameCustomTopicParams) (RenameCustomTopicRow, error) {
+	row := q.db.QueryRow(ctx, renameCustomTopic, arg.Name, arg.ID, arg.OwnerID)
+	var i RenameCustomTopicRow
+	err := row.Scan(
+		&i.ID,
+		&i.ParentID,
+		&i.Depth,
+		&i.Slug,
+		&i.Name,
+		&i.Path,
+		&i.IsCustom,
+	)
+	return i, err
+}
+
 const retrieveFrameworkChunks = `-- name: RetrieveFrameworkChunks :many
 SELECT
     c.id, c.framework_id, c.chunk_index, c.section_title, c.content, c.difficulty_hint, c.keywords,
@@ -1704,6 +2245,27 @@ func (q *Queries) SetSystemFrameworkDefault(ctx context.Context, id uuid.UUID) (
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const storeSignatures = `-- name: StoreSignatures :exec
+WITH rows AS (
+    SELECT (e ->> 'id')::uuid AS id, (e ->> 'o')::uuid AS owner_id,
+           ARRAY(SELECT jsonb_array_elements_text(e -> 'b')::bigint) AS b
+    FROM jsonb_array_elements($1::jsonb) AS e
+), saved AS (
+    INSERT INTO public.reusable_question_signatures (question_id, owner_id, buckets)
+    SELECT id, owner_id, b FROM rows
+    ON CONFLICT (question_id) DO UPDATE SET buckets = EXCLUDED.buckets
+    RETURNING question_id
+)
+DELETE FROM public.reusable_question_sign_queue WHERE question_id IN (SELECT question_id FROM saved)
+`
+
+// @item_rows is [{"id": uuid, "o": uuid, "b": [bigint x16]}]. Stores the signatures and removes them from the queue
+// in one statement. A signature is not a user edit, so updated_at and the question row are untouched.
+func (q *Queries) StoreSignatures(ctx context.Context, itemRows []byte) error {
+	_, err := q.db.Exec(ctx, storeSignatures, itemRows)
+	return err
 }
 
 const updateReusableQuestion = `-- name: UpdateReusableQuestion :exec

@@ -53,10 +53,12 @@ function DialogContent({
   overlayClassName,
   children,
   showCloseButton = true,
+  closeClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   overlayClassName?: string;
   showCloseButton?: boolean;
+  closeClassName?: string;
 }) {
   const t = useTranslations("common");
   return (
@@ -75,7 +77,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 right-2"
+              className={cn("absolute top-2 right-2", closeClassName)}
               size="icon-sm"
             >
               <XIcon />

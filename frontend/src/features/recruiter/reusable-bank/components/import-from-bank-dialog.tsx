@@ -29,6 +29,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ImportFilter } from "@/features/recruiter/question-bank-v2/components/import-filter";
+import type { FilterNode } from "@/features/recruiter/question-bank-v2/api/types";
 import { jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
 import {
   importFromBank,
@@ -45,16 +47,11 @@ import {
   type ReusableBankFilters,
 } from "../api/reusable-bank";
 import {
-  reusableBankDifficulties,
-  reusableBankQuestionTypes,
   SENIORITY_LEVEL_OPTIONS,
   toSenioritySlug,
-  type ReusableBankDifficulty,
-  type ReusableBankQuestionType,
 } from "../schemas/reusable-bank-schema";
+import { ClassificationBadges } from "./classification-badges";
 import {
-  DIFFICULTY_BADGE_CLASS,
-  QUESTION_TYPE_META,
   SENIORITY_BADGE_CLASS,
   TECH_TAG_BADGE_CLASS,
 } from "../utils/badge-styles";
@@ -120,18 +117,14 @@ function ImportFromBankDialogInner({
 }: Omit<ImportFromBankDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.importModal");
   const tp = useTranslations("recruiter.postings");
-  const tEditor = useTranslations("recruiter.reusableBank.editor");
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [levelId, setLevelId] = useState("");
-  const [difficulty, setDifficulty] = useState<ReusableBankDifficulty | "">("");
-  const [questionType, setQuestionType] = useState<
-    ReusableBankQuestionType | ""
-  >("");
   const [filterMissingMetrics, setFilterMissingMetrics] = useState(false);
+  const [panelFilter, setPanelFilter] = useState<FilterNode>({});
+  const [matchingIds, setMatchingIds] = useState<Set<string> | null>(null);
   const [offset, setOffset] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -151,9 +144,6 @@ function ImportFromBankDialogInner({
       status: "active",
       ready_only: true,
       search: debouncedSearch || undefined,
-      level_id: levelId || undefined,
-      difficulty: difficulty || undefined,
-      question_type: questionType || undefined,
       metric_ids:
         filterMissingMetrics && missingMetricIds.length > 0
           ? missingMetricIds
@@ -161,14 +151,7 @@ function ImportFromBankDialogInner({
       limit: FETCH_LIMIT,
       offset: 0,
     }),
-    [
-      debouncedSearch,
-      levelId,
-      difficulty,
-      questionType,
-      filterMissingMetrics,
-      missingMetricIds,
-    ],
+    [debouncedSearch, filterMissingMetrics, missingMetricIds],
   );
 
   const bankQuery = useQuery({
@@ -234,7 +217,9 @@ function ImportFromBankDialogInner({
   };
 
   const sortedItems = useMemo(() => {
-    const rawItems = bankQuery.data?.items ?? [];
+    const rawItems = (bankQuery.data?.items ?? []).filter(
+      (i) => !matchingIds || matchingIds.has(i.id),
+    );
     const isExisting = (item: (typeof rawItems)[number]) =>
       existingSourceIds.has(item.id) ||
       existingCanonicalSet.has(canonicalText(item.content));
@@ -245,7 +230,12 @@ function ImportFromBankDialogInner({
       else available.push(item);
     }
     return [...available, ...existing];
-  }, [bankQuery.data?.items, existingSourceIds, existingCanonicalSet]);
+  }, [
+    bankQuery.data?.items,
+    existingSourceIds,
+    existingCanonicalSet,
+    matchingIds,
+  ]);
 
   const total = sortedItems.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -296,13 +286,16 @@ function ImportFromBankDialogInner({
       open
       onOpenChange={(isOpen) => !isOpen && !importMut.isPending && onClose()}
     >
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+      <DialogContent className="flex h-[min(46rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b px-5 py-3">
           <DialogTitle className="text-base font-semibold">
             {t("title")}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {t("description", { remaining: remainingSlots })}
+            {t("description", {
+              remaining: remainingSlots,
+              max: maxSelectable,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -363,78 +356,14 @@ function ImportFromBankDialogInner({
               />
             </div>
 
-            <Select
-              value={levelId || ALL_VALUE}
-              onValueChange={(v) => {
-                setLevelId(v === ALL_VALUE ? "" : v);
+            <ImportFilter
+              filter={panelFilter}
+              onFilterChange={(f) => {
+                setPanelFilter(f);
                 setOffset(0);
               }}
-            >
-              <SelectTrigger
-                aria-label={t("seniorityFilter")}
-                className="h-9 w-44 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder={t("seniorityFilter")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>{t("allSeniority")}</SelectItem>
-                {SENIORITY_LEVEL_OPTIONS.map((lvl) => (
-                  <SelectItem key={lvl.id} value={lvl.id}>
-                    {tp(`level.${lvl.slug}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={difficulty || ALL_VALUE}
-              onValueChange={(v) => {
-                setDifficulty(
-                  v === ALL_VALUE ? "" : (v as ReusableBankDifficulty),
-                );
-                setOffset(0);
-              }}
-            >
-              <SelectTrigger
-                aria-label={t("difficultyFilter")}
-                className="h-9 w-36 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder={t("difficultyFilter")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>{t("allDifficulty")}</SelectItem>
-                {reusableBankDifficulties.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {tEditor(`difficulty.${d}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={questionType || ALL_VALUE}
-              onValueChange={(v) => {
-                setQuestionType(
-                  v === ALL_VALUE ? "" : (v as ReusableBankQuestionType),
-                );
-                setOffset(0);
-              }}
-            >
-              <SelectTrigger
-                aria-label="Question type"
-                className="h-9 w-40 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder="All types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>All types</SelectItem>
-                {reusableBankQuestionTypes.map((qt) => (
-                  <SelectItem key={qt} value={qt}>
-                    {QUESTION_TYPE_META[qt].label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onMatchingIds={setMatchingIds}
+            />
           </div>
 
           {missingMetricIds.length > 0 && (
@@ -544,24 +473,19 @@ function ImportFromBankDialogInner({
                             >
                               {tp(`level.${slug}`)}
                             </Badge>
+                          ) : item.level_name ? (
+                            <Badge
+                              variant="outline"
+                              className={`text-xs ${SENIORITY_BADGE_CLASS}`}
+                            >
+                              {item.level_name}
+                            </Badge>
                           ) : null;
                         })()}
-                        {item.question_type && (
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${QUESTION_TYPE_META[item.question_type].badgeClass}`}
-                          >
-                            {QUESTION_TYPE_META[item.question_type].shortLabel}
-                          </Badge>
-                        )}
-                        {item.difficulty && (
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${DIFFICULTY_BADGE_CLASS[item.difficulty]}`}
-                          >
-                            {tEditor(`difficulty.${item.difficulty}`)}
-                          </Badge>
-                        )}
+                        <ClassificationBadges
+                          questionType={item.question_type}
+                          difficulty={item.difficulty}
+                        />
                       </div>
                       <p className="text-sm leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">
                         {item.content}

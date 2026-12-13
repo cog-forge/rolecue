@@ -7,7 +7,9 @@ export type JobBoardTranslator = ReturnType<
 >;
 
 export function levelText(level: Level, t: JobBoardTranslator) {
-  return t(`level.${level}`);
+  // A level a recruiter added has no translation: show the name as written.
+  const key = `level.${level}` as Parameters<JobBoardTranslator["has"]>[0];
+  return t.has(key) ? t(key as Parameters<JobBoardTranslator>[0]) : level;
 }
 
 // Several API targets share one label; anything else is shown as words.

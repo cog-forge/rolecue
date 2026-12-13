@@ -32,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/account/user-avatar";
+import { AccountLimitsPanel } from "./account-limits-panel";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -52,7 +53,7 @@ import { accountDate, accountName } from "./accounts-table";
 import { useAccountClock } from "../hooks/use-account-clock";
 import { isAccountLocked } from "../schemas/account-state";
 
-type DetailTab = "overview" | "coins" | "config" | "history";
+type DetailTab = "overview" | "coins" | "config" | "history" | "limits";
 
 const COIN_PRESETS = [50, 100, 500, 1000] as const;
 const QUOTA_PRESETS = [50, 100, 250, 500, 1000] as const;
@@ -210,7 +211,7 @@ export function AccountDetailPage({
   const resolvedDefaultTab: DetailTab =
     initialTab === "coins" && !canManageCoins
       ? "overview"
-      : (initialTab === "config" || initialTab === "history") &&
+      : (initialTab === "config" || initialTab === "history" || initialTab === "limits") &&
           !canManageConfig
         ? "overview"
         : initialTab;
@@ -412,6 +413,7 @@ export function AccountDetailPage({
               {canManageConfig && (
                 <TabsTrigger value="config">Configuration</TabsTrigger>
               )}
+              {canManageConfig && user.role === "recruiter" && <TabsTrigger value="limits">Limits</TabsTrigger>}
               {canManageConfig && (
                 <TabsTrigger value="history" className="gap-1.5">
                   <History className="size-3.5" aria-hidden />
@@ -518,6 +520,12 @@ export function AccountDetailPage({
                   errorsT={errorsT}
                   onUpdated={syncUpdatedAccount}
                 />
+              </TabsContent>
+            )}
+
+            {canManageConfig && user.role === "recruiter" && (
+              <TabsContent value="limits">
+                <AccountLimitsPanel userId={user.id} />
               </TabsContent>
             )}
 

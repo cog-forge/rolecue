@@ -1,5 +1,6 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
+import { levelLabel } from "@/features/recruiter/job-postings/utils/levels";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -76,7 +77,9 @@ export function ReviewSubmissionDialog({
             </div>
             <div>
               <dt className="text-muted-foreground">{t("seniority")}</dt>
-              <dd className="mt-1">{tp(`level.${posting.seniority_level}`)}</dd>
+              <dd className="mt-1">
+                {levelLabel(tp, posting.seniority_level)}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">{t("bank")}</dt>

@@ -1,0 +1,10 @@
+=== RUN   TestBulkSavePreviewAtScale
+    perf_test.go:49: bank size: 1000000 questions
+    perf_test.go:54: backfill (sign every existing question): 4m15.82s
+    perf_test.go:64: build GIN index + analyze: 31.962s
+    perf_test.go:138: preview of 50 into 1000000: p50=2.1354ms p95=2.4951994s max=57.1007051s
+    perf_test.go:140: 40 items were not checked
+--- FAIL: TestBulkSavePreviewAtScale (385.03s)
+FAIL
+FAIL	github.com/cog-forge/rolecue/api/internal/features/reusablebank/tests	390.718s
+FAIL

@@ -148,15 +148,22 @@ func (q *Queries) GetJDRefinementNote(ctx context.Context, id uuid.UUID) (string
 const getLevelIDByName = `-- name: GetLevelIDByName :one
 
 SELECT id FROM public.levels
-WHERE lower(name) = $1::text
-ORDER BY id
+WHERE lower(name) = lower($1::text)
+  AND (owner_id IS NULL OR owner_id = $2::uuid)
+ORDER BY (owner_id IS NULL) DESC, id
 LIMIT 1
 `
 
+type GetLevelIDByNameParams struct {
+	Name    string
+	OwnerID uuid.UUID
+}
+
 // A Job Posting is the Recruiter's company JD: job_descriptions has no owner column, so every
 // read and write goes through job_postings.recruiter_id. Another Recruiter's posting is not found.
-func (q *Queries) GetLevelIDByName(ctx context.Context, name string) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, getLevelIDByName, name)
+// The built-in levels, or one the recruiter added to their own account (never another account's).
+func (q *Queries) GetLevelIDByName(ctx context.Context, arg GetLevelIDByNameParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getLevelIDByName, arg.Name, arg.OwnerID)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

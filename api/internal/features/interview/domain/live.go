@@ -68,6 +68,10 @@ type FollowUpContext struct {
 	// Exchanges is the core question's answer, then each earlier follow-up and its answer, in order.
 	Exchanges    []Exchange
 	Requirements []Requirement
+	// ProbeIdeas and RedFlags come from the Question Bank question the core question was copied from. They are
+	// recruiter-written hints for the interviewer model only and are never spoken or shown to the Candidate.
+	ProbeIdeas []string
+	RedFlags   []string
 	// Guideline is the Interview Behavior Guideline the session started under (KAN-276); the defaults when
 	// the session has none. The decider words and decides the follow-up within it.
 	Guideline BehaviorGuideline

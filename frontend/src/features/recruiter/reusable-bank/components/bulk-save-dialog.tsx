@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -14,12 +14,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  DIFFICULTY_BADGE_CLASS,
-  QUESTION_TYPE_META,
-  READY_BADGE_CLASS,
-  TECH_TAG_BADGE_CLASS,
-} from "../utils/badge-styles";
+import { useBankOptions } from "@/features/recruiter/question-bank-v2/hooks/use-bank-options";
+import { chipStyle } from "@/features/recruiter/question-bank-v2/utils/colors";
+import { READY_BADGE_CLASS, TECH_TAG_BADGE_CLASS } from "../utils/badge-styles";
 import { TopicPicker } from "./topic-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -46,6 +44,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
+import { cn } from "@/lib/utils";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import {
   classifyBulkSave,
@@ -58,8 +57,6 @@ import {
 import {
   MAX_TAG_RUNES,
   MAX_TAGS,
-  reusableBankDifficulties,
-  reusableBankQuestionTypes,
   runeLength,
   type BulkSaveConfirmResult,
   type BulkSavePreviewItem,
@@ -163,6 +160,7 @@ function BulkSaveToBankDialogInner({
   onClose,
 }: Omit<BulkSaveDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.bulkSave");
+  const bank = useBankOptions();
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
 
@@ -195,24 +193,52 @@ function BulkSaveToBankDialogInner({
 
   const previewQuery = useQuery({
     queryKey: [
-      "reusable-question-bank-bulk-preview",
-      userId,
+      ...reusableBankKeys.all(userId),
+      "bulk-preview",
       postingId,
       coreQuestionIds,
     ],
+    // Step 1: exact + lexical duplicate check. Returns in tens of milliseconds, so the dialog opens at once.
     queryFn: ({ signal }) =>
       previewBulkSave(
         {
           posting_id: postingId,
           core_question_ids: coreQuestionIds,
+          skip_semantic: true,
         },
         signal,
       ),
-    staleTime: 0,
-    gcTime: 0,
+    // Closing and reopening the dialog reuses the last result instead of recalculating. Any change to the bank
+    // (which invalidates reusableBankKeys.all) or a confirmed save drops it.
+    staleTime: 2 * 60_000,
+    gcTime: 10 * 60_000,
     retry: false,
   });
-  const preview = previewQuery.data ?? null;
+  // Step 2: the AI "same meaning" check runs in the background and upgrades the rows when it arrives.
+  const semanticQuery = useQuery({
+    queryKey: [
+      ...reusableBankKeys.all(userId),
+      "bulk-preview-semantic",
+      postingId,
+      coreQuestionIds,
+    ],
+    queryFn: ({ signal }) =>
+      previewBulkSave(
+        { posting_id: postingId, core_question_ids: coreQuestionIds },
+        signal,
+      ),
+    enabled: previewQuery.isSuccess,
+    staleTime: 2 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: false,
+  });
+  const checkingMeaning = previewQuery.isSuccess && semanticQuery.isPending;
+  // No question is listed until every check (exact, lexical and same-meaning) has finished, so rows never change
+  // status or move after the reader has started to look at them. If the same-meaning check fails, the quick
+  // result is used on its own.
+  const preview = checkingMeaning
+    ? null
+    : (semanticQuery.data ?? previewQuery.data ?? null);
 
   const bankTagsQuery = useQuery({
     queryKey: reusableBankKeys.tags(userId),
@@ -229,10 +255,27 @@ function BulkSaveToBankDialogInner({
     ]),
   );
 
+  // One key per confirm attempt: a double click or a retry returns the first result instead of saving twice.
+  const idempotencyKeyRef = useRef<string | null>(null);
   const confirmMut = useMutation({
-    mutationFn: confirmBulkSave,
+    mutationFn: (body: Parameters<typeof confirmBulkSave>[0]) => {
+      idempotencyKeyRef.current ??= crypto.randomUUID();
+      return confirmBulkSave(body, idempotencyKeyRef.current);
+    },
+    onSettled: () => {
+      idempotencyKeyRef.current = null;
+    },
     onSuccess: async (res) => {
       setConfirmPromptMode(null);
+      cache.removeQueries({
+        queryKey: [...reusableBankKeys.all(userId), "bulk-preview"],
+      });
+      cache.removeQueries({
+        queryKey: [...reusableBankKeys.all(userId), "bulk-preview-semantic"],
+      });
+      cache.removeQueries({
+        queryKey: [...reusableBankKeys.all(userId), "bulk-classify"],
+      });
       await Promise.all([
         cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) }),
         cache.invalidateQueries({
@@ -292,48 +335,76 @@ function BulkSaveToBankDialogInner({
   const isItemClassified = (item: BulkSavePreviewItem) =>
     Boolean(getItemTopic(item) && getItemType(item) && getItemDifficulty(item));
 
+  const classifyKey = [
+    ...reusableBankKeys.all(userId),
+    "bulk-classify",
+    postingId,
+    coreQuestionIds,
+  ];
+  const applyClassify = (res: Awaited<ReturnType<typeof classifyBulkSave>>) => {
+    setTopicOverrides((prev) => {
+      const next = { ...prev };
+      for (const it of res.items) {
+        if (next[it.core_question_id] == null && it.topic_id) {
+          next[it.core_question_id] = it.topic_id;
+        }
+      }
+      return next;
+    });
+    setTypeOverrides((prev) => {
+      const next = { ...prev };
+      for (const it of res.items) {
+        if (next[it.core_question_id] == null && it.question_type) {
+          next[it.core_question_id] = it.question_type;
+        }
+      }
+      return next;
+    });
+    setDifficultyOverrides((prev) => {
+      const next = { ...prev };
+      for (const it of res.items) {
+        if (next[it.core_question_id] == null && it.difficulty) {
+          next[it.core_question_id] = it.difficulty;
+        }
+      }
+      return next;
+    });
+    setTagOverrides((prev) => {
+      const next = { ...prev };
+      for (const it of res.items) {
+        if (
+          (next[it.core_question_id]?.length ?? 0) === 0 &&
+          it.tags.length > 0
+        ) {
+          next[it.core_question_id] = it.tags;
+        }
+      }
+      return next;
+    });
+  };
+  // Reopening the dialog restores the AI suggestions from the last run instead of asking again.
+  useEffect(() => {
+    const cached =
+      cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(
+        classifyKey,
+      );
+    if (cached) applyClassify(cached);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,
     onSuccess: (res) => {
-      setTopicOverrides((prev) => {
-        const next = { ...prev };
-        for (const it of res.items) {
-          if (next[it.core_question_id] == null && it.topic_id) {
-            next[it.core_question_id] = it.topic_id;
-          }
-        }
-        return next;
-      });
-      setTypeOverrides((prev) => {
-        const next = { ...prev };
-        for (const it of res.items) {
-          if (next[it.core_question_id] == null && it.question_type) {
-            next[it.core_question_id] = it.question_type;
-          }
-        }
-        return next;
-      });
-      setDifficultyOverrides((prev) => {
-        const next = { ...prev };
-        for (const it of res.items) {
-          if (next[it.core_question_id] == null && it.difficulty) {
-            next[it.core_question_id] = it.difficulty;
-          }
-        }
-        return next;
-      });
-      setTagOverrides((prev) => {
-        const next = { ...prev };
-        for (const it of res.items) {
-          if (
-            (next[it.core_question_id]?.length ?? 0) === 0 &&
-            it.tags.length > 0
-          ) {
-            next[it.core_question_id] = it.tags;
-          }
-        }
-        return next;
-      });
+      cache.setQueryData(classifyKey, res);
+      applyClassify(res);
+      const fromBank = res.items.filter(
+        (it) => it.basis === "your_bank",
+      ).length;
+      if (fromBank > 0) {
+        gooeyToast.success(
+          `${fromBank} of ${res.items.length} suggestions follow how you classified similar questions in your own bank.`,
+        );
+      }
       gooeyToast.success(
         `AI categorized ${res.items.length} ${res.items.length === 1 ? "question" : "questions"}. Please review before saving.`,
       );
@@ -438,7 +509,11 @@ function BulkSaveToBankDialogInner({
       }
       return base;
     });
-    confirmMut.mutate({ posting_id: postingId, items });
+    confirmMut.mutate({
+      posting_id: postingId,
+      preview_id: preview?.preview_id,
+      items,
+    });
   };
 
   const activeCount = preview?.summary.active_count ?? 0;
@@ -514,26 +589,46 @@ function BulkSaveToBankDialogInner({
   );
 
   const busy =
-    previewQuery.isPending || confirmMut.isPending || classifyMut.isPending;
+    previewQuery.isPending ||
+    checkingMeaning ||
+    confirmMut.isPending ||
+    classifyMut.isPending;
 
   return (
     <>
-      <Dialog open onOpenChange={(isOpen) => !isOpen && !busy && onClose()}>
+      <Dialog
+        open
+        onOpenChange={(isOpen) => !isOpen && !confirmMut.isPending && onClose()}
+      >
         <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="border-b px-6 py-4">
-            <DialogTitle className="text-xl font-bold tracking-tight">
-              Save Questions to Bank
-            </DialogTitle>
+          <DialogHeader className="border-b px-6 py-4 pr-14">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <DialogTitle className="text-xl font-bold tracking-tight">
+                Save Questions to Bank
+              </DialogTitle>
+              {(previewQuery.isPending || checkingMeaning) && (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-primary/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-brand-primary-ink"
+                  role="status"
+                >
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+                  {previewQuery.isPending
+                    ? t("loadingPreview")
+                    : t("checkingMeaning")}
+                </span>
+              )}
+            </div>
             <DialogDescription className="sr-only">
               Save selected questions to your private Question Bank.
             </DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-            {previewQuery.isPending && (
-              <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-                <LoaderCircle className="size-4 animate-spin" />
-                {t("loadingPreview")}
+            {(previewQuery.isPending || checkingMeaning) && (
+              <div className="space-y-2.5 py-2" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-16 w-full rounded-lg" />
+                ))}
               </div>
             )}
 
@@ -649,7 +744,15 @@ function BulkSaveToBankDialogInner({
                           max: preview.summary.max_capacity,
                         })}{" "}
                         ·{" "}
-                        <span className="font-medium text-foreground">
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-sm font-bold",
+                            remainingSlots <=
+                              Math.max(5, preview.summary.max_capacity * 0.1)
+                              ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                              : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300",
+                          )}
+                        >
                           {remainingSlots} free
                         </span>
                       </span>
@@ -896,10 +999,19 @@ function BulkSaveToBankDialogInner({
                                       aria-label="Question type"
                                       className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
                                         currentType
-                                          ? QUESTION_TYPE_META[currentType]
-                                              .badgeClass
+                                          ? "border-0 font-medium"
                                           : "border-dashed text-muted-foreground"
                                       }`}
+                                      style={
+                                        currentType
+                                          ? chipStyle(
+                                              bank.color(
+                                                "question_type",
+                                                currentType,
+                                              ),
+                                            )
+                                          : undefined
+                                      }
                                     >
                                       <SelectValue placeholder="Type" />
                                     </SelectTrigger>
@@ -907,11 +1019,13 @@ function BulkSaveToBankDialogInner({
                                       <SelectItem value={NONE_VALUE}>
                                         No type
                                       </SelectItem>
-                                      {reusableBankQuestionTypes.map((qt) => (
-                                        <SelectItem key={qt} value={qt}>
-                                          {QUESTION_TYPE_META[qt].label}
-                                        </SelectItem>
-                                      ))}
+                                      {bank
+                                        .pickable("question_type", currentType)
+                                        .map((o) => (
+                                          <SelectItem key={o.key} value={o.key}>
+                                            {bank.nameOf(o)}
+                                          </SelectItem>
+                                        ))}
                                     </SelectContent>
                                   </Select>
 
@@ -932,11 +1046,19 @@ function BulkSaveToBankDialogInner({
                                       aria-label="Difficulty"
                                       className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
                                         currentDifficulty
-                                          ? DIFFICULTY_BADGE_CLASS[
-                                              currentDifficulty
-                                            ]
+                                          ? "border-0 font-medium"
                                           : "border-dashed text-muted-foreground"
                                       }`}
+                                      style={
+                                        currentDifficulty
+                                          ? chipStyle(
+                                              bank.color(
+                                                "difficulty",
+                                                currentDifficulty,
+                                              ),
+                                            )
+                                          : undefined
+                                      }
                                     >
                                       <SelectValue placeholder="Difficulty" />
                                     </SelectTrigger>
@@ -944,11 +1066,16 @@ function BulkSaveToBankDialogInner({
                                       <SelectItem value={NONE_VALUE}>
                                         No difficulty
                                       </SelectItem>
-                                      {reusableBankDifficulties.map((d) => (
-                                        <SelectItem key={d} value={d}>
-                                          {t(`difficulty.${d}`)}
-                                        </SelectItem>
-                                      ))}
+                                      {bank
+                                        .pickable(
+                                          "difficulty",
+                                          currentDifficulty,
+                                        )
+                                        .map((o) => (
+                                          <SelectItem key={o.key} value={o.key}>
+                                            {bank.nameOf(o)}
+                                          </SelectItem>
+                                        ))}
                                     </SelectContent>
                                   </Select>
 
@@ -1244,7 +1371,11 @@ function BulkSaveToBankDialogInner({
                 <Button onClick={onClose}>{t("close")}</Button>
               ) : (
                 <>
-                  <Button variant="outline" disabled={busy} onClick={onClose}>
+                  <Button
+                    variant="outline"
+                    disabled={confirmMut.isPending}
+                    onClick={onClose}
+                  >
                     {t("cancel")}
                   </Button>
                   <Button
