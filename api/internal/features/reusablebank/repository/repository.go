@@ -303,13 +303,14 @@ func (r *Repository) CreateCustomSubtopic(ctx context.Context, ownerID, parentID
 	if err != nil {
 		return domain.Topic{}, persistenceError(err)
 	}
-	if parent.Depth != 3 {
-		return domain.Topic{}, apperror.New(apperror.CodeValidation, "custom subtopics can only be created under a Level 3 Technology topic")
+	if parent.Depth >= 8 {
+		return domain.Topic{}, apperror.New(apperror.CodeValidation, "topics can be nested at most 8 levels deep")
 	}
 	fullPath := parent.Path + "/" + slug
 	row, err := r.queries.InsertCustomSubtopic(ctx, InsertCustomSubtopicParams{
 		ParentID: parent.ID,
 		OwnerID:  ownerID,
+		Depth:    parent.Depth + 1,
 		Slug:     slug,
 		Name:     name,
 		Path:     fullPath,
@@ -1497,4 +1498,38 @@ func (r *Repository) FindNearDuplicateCandidatesBatch(ctx context.Context, owner
 		})
 	}
 	return out, nil
+}
+
+// RenameCustomTopic renames one of the owner's own topics. The path (and so every child path) is unchanged.
+func (r *Repository) RenameCustomTopic(ctx context.Context, ownerID, id uuid.UUID, name string) (domain.Topic, error) {
+	row, err := r.queries.RenameCustomTopic(ctx, RenameCustomTopicParams{ID: id, OwnerID: ownerID, Name: name})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Topic{}, apperror.New(apperror.CodeValidation, "topic not found or not yours to change")
+	}
+	if err != nil {
+		return domain.Topic{}, persistenceError(err)
+	}
+	return domain.Topic{ID: row.ID, ParentID: row.ParentID, Depth: row.Depth, Slug: row.Slug, Name: row.Name, Path: row.Path, IsCustom: true}, nil
+}
+
+// DeleteCustomTopic removes one of the owner's own topics when nothing hangs under it.
+func (r *Repository) DeleteCustomTopic(ctx context.Context, ownerID, id uuid.UUID) error {
+	use, err := r.queries.CountCustomTopicUse(ctx, id)
+	if err != nil {
+		return persistenceError(err)
+	}
+	if use.Children > 0 {
+		return apperror.New(apperror.CodeValidation, "move or delete the sub-topics first")
+	}
+	if use.Questions > 0 {
+		return apperror.New(apperror.CodeValidation, "questions still use this topic; change their topic first")
+	}
+	n, err := r.queries.DeleteCustomTopic(ctx, DeleteCustomTopicParams{ID: id, OwnerID: ownerID})
+	if err != nil {
+		return persistenceError(err)
+	}
+	if n == 0 {
+		return apperror.New(apperror.CodeValidation, "topic not found or not yours to change")
+	}
+	return nil
 }

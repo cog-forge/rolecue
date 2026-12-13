@@ -350,7 +350,7 @@
     "full": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt câu hỏi hoặc nhờ quản trị viên nâng giới hạn."
   },
   "settings": {
-    "title": "Nhãn & trường tuỳ chỉnh",
+    "title": "Chủ đề, nhãn & trường tùy chỉnh",
     "description": "Sắp xếp câu hỏi và thêm các trường mà nhóm của bạn cần.",
     "back": "Ngân hàng câu hỏi",
     "labels": {
@@ -458,5 +458,22 @@
       "saved": "Đã lưu ngoại lệ",
       "downgradeNote": "Hạ giới hạn xuống dưới mức đang dùng sẽ không xoá gì: tài khoản giữ nguyên câu hỏi nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn."
     }
+  },
+  "topics": {
+    "title": "Chủ đề của tôi",
+    "description": "Tự xây cây phân cấp dưới bất kỳ chủ đề nào, ví dụ Backend → Go → Mảng. Rê chuột vào một dòng để thêm chủ đề con. Chủ đề do bạn tạo có thể đổi tên hoặc xóa khi trống; chủ đề chung chỉ để xem. Con số là số câu hỏi dùng chủ đề đó.",
+    "mine": "Của tôi",
+    "expand": "Mở rộng",
+    "collapse": "Thu gọn",
+    "addChild": "Thêm chủ đề con",
+    "rename": "Đổi tên",
+    "delete": "Xóa",
+    "deleted": "Đã xóa chủ đề.",
+    "name": "Tên chủ đề",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "add": "Thêm",
+    "newPlaceholder": "Chủ đề mới trong {parent}",
+    "empty": "Chưa có chủ đề."
   }
 }

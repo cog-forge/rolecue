@@ -319,28 +319,26 @@ export function GradingBank({
           if (!bulkDeleting) setConfirmBulkDelete(open);
         }}
       >
-        <DialogContent className="gap-5 rounded-2xl border-destructive/20 p-6 sm:max-w-md">
-          <DialogHeader className="gap-3">
-            <div className="flex items-start gap-3.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/12 text-destructive ring-1 ring-destructive/20">
-                <Trash2 className="size-5" aria-hidden />
-              </div>
-              <div className="space-y-1.5 text-left">
-                <DialogTitle className="text-base leading-snug font-semibold">
-                  {t("bulkDeleteTitle", { count: selected.length })}
-                </DialogTitle>
-                <DialogDescription className="text-sm leading-relaxed">
-                  {t("bulkDeleteDescription")}
-                </DialogDescription>
-              </div>
+        <DialogContent showCloseButton={false} className="gap-6 rounded-2xl p-7 sm:max-w-sm">
+          <DialogHeader className="items-center gap-4 text-center">
+            <div className="flex size-14 items-center justify-center rounded-full bg-destructive/12 text-destructive ring-1 ring-destructive/25">
+              <Trash2 className="size-6" aria-hidden />
+            </div>
+            <div className="space-y-2">
+              <DialogTitle className="text-lg leading-snug font-semibold">
+                {t("bulkDeleteTitle", { count: selected.length })}
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed">
+                {t("bulkDeleteDescription")}
+              </DialogDescription>
             </div>
           </DialogHeader>
-          <DialogFooter className="gap-2 pt-1 sm:justify-end">
+          <DialogFooter className="mx-0 mb-0 grid grid-cols-2 gap-3 border-0 bg-transparent p-0">
             <Button
               type="button"
               variant="outline"
               disabled={bulkDeleting}
-              className="h-10 rounded-full px-5"
+              className="h-11 w-full rounded-full"
               onClick={() => setConfirmBulkDelete(false)}
             >
               {common("actions.cancel")}
@@ -349,7 +347,7 @@ export function GradingBank({
               type="button"
               variant="destructive"
               disabled={bulkDeleting}
-              className="h-10 rounded-full px-5"
+              className="h-11 w-full rounded-full"
               onClick={async () => {
                 if (!onBulkDelete) return;
                 const ok = await onBulkDelete(selected);

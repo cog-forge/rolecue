@@ -29,6 +29,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ImportFilter } from "@/features/recruiter/question-bank-v2/components/import-filter";
+import type { FilterNode } from "@/features/recruiter/question-bank-v2/api/types";
 import { jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
 import {
   importFromBank,
@@ -132,6 +134,8 @@ function ImportFromBankDialogInner({
     ReusableBankQuestionType | ""
   >("");
   const [filterMissingMetrics, setFilterMissingMetrics] = useState(false);
+  const [panelFilter, setPanelFilter] = useState<FilterNode>({});
+  const [matchingIds, setMatchingIds] = useState<Set<string> | null>(null);
   const [offset, setOffset] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -234,7 +238,7 @@ function ImportFromBankDialogInner({
   };
 
   const sortedItems = useMemo(() => {
-    const rawItems = bankQuery.data?.items ?? [];
+    const rawItems = (bankQuery.data?.items ?? []).filter((i) => !matchingIds || matchingIds.has(i.id));
     const isExisting = (item: (typeof rawItems)[number]) =>
       existingSourceIds.has(item.id) ||
       existingCanonicalSet.has(canonicalText(item.content));
@@ -245,7 +249,7 @@ function ImportFromBankDialogInner({
       else available.push(item);
     }
     return [...available, ...existing];
-  }, [bankQuery.data?.items, existingSourceIds, existingCanonicalSet]);
+  }, [bankQuery.data?.items, existingSourceIds, existingCanonicalSet, matchingIds]);
 
   const total = sortedItems.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -362,6 +366,8 @@ function ImportFromBankDialogInner({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+
+            <ImportFilter filter={panelFilter} onFilterChange={(f) => { setPanelFilter(f); setOffset(0); }} onMatchingIds={setMatchingIds} />
 
             <Select
               value={levelId || ALL_VALUE}

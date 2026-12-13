@@ -61,7 +61,7 @@ export const wordCount = (value: string) => {
 export const questionTopicSchema = z.object({
   id: z.uuid(),
   parent_id: z.uuid().nullable(),
-  depth: z.number().int().min(1).max(6),
+  depth: z.number().int().min(1).max(8),
   slug: z.string(),
   name: z.string(),
   path: z.string(),
@@ -283,6 +283,8 @@ export const bulkClassifyItemSchema = z.object({
     .default(null),
   difficulty_reason: z.string().optional().default(""),
   tags: z.array(z.string()).default([]),
+  basis: z.enum(["your_bank", "ai", "rules"]).optional().default("rules"),
+  similar_count: z.number().int().optional().default(0),
 });
 export const bulkClassifyResultSchema = z.object({
   framework_id: z.uuid().nullable().optional().default(null),

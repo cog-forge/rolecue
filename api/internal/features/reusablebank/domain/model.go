@@ -341,6 +341,10 @@ type BulkClassifyItem struct {
 	Difficulty       *string    `json:"difficulty" enums:"easy,medium,hard"`
 	DifficultyReason string     `json:"difficulty_reason,omitempty"`
 	Tags             []string   `json:"tags"`
+	// Basis says where the suggestion came from: your_bank (similar questions you already classified), ai or rules.
+	Basis string `json:"basis" enums:"your_bank,ai,rules"`
+	// SimilarCount is how many of your own questions the suggestion was built from (0 unless basis is your_bank).
+	SimilarCount int `json:"similar_count"`
 }
 
 // BulkClassifyResult is returned by POST /recruiter/question-bank/bulk-save/classify.
@@ -373,7 +377,7 @@ type BulkSaveConfirmInput struct {
 	PostingID uuid.UUID
 	// IdempotencyKey (optional, 8-100 chars): a repeat of the same key by the same owner returns the first response.
 	IdempotencyKey string
-	Items     []BulkSaveConfirmItem
+	Items          []BulkSaveConfirmItem
 }
 
 // BulkSaveOutcome reports the atomic outcome for one item in bulk-save confirm.
@@ -403,4 +407,18 @@ func ExpectedAnswerValid(answer *string) bool {
 	return trimmed != "" &&
 		utf8.RuneCountInString(*answer) <= MaxExpectedAnswerRunes &&
 		len(strings.Fields(trimmed)) <= MaxExpectedAnswerWords
+}
+
+// Neighbour is one of the owner's own classified questions that resembles a question being classified.
+type Neighbour struct {
+	ID           uuid.UUID
+	Content      string
+	TopicID      uuid.UUID
+	TopicName    string
+	TopicPath    string
+	QuestionType *string
+	Difficulty   *string
+	Tags         []string
+	Tokens       []string
+	Similarity   float64 // Jaccard of the token sets, 0..1
 }

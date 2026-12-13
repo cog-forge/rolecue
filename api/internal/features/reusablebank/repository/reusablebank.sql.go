@@ -80,6 +80,24 @@ func (q *Queries) CountActiveByOwner(ctx context.Context, ownerID uuid.UUID) (in
 	return column_1, err
 }
 
+const countCustomTopicUse = `-- name: CountCustomTopicUse :one
+SELECT
+    (SELECT count(*) FROM public.question_topics c WHERE c.parent_id = $1::uuid)::bigint AS children,
+    (SELECT count(*) FROM public.reusable_questions rq WHERE rq.topic_id = $1::uuid)::bigint AS questions
+`
+
+type CountCustomTopicUseRow struct {
+	Children  int64
+	Questions int64
+}
+
+func (q *Queries) CountCustomTopicUse(ctx context.Context, id uuid.UUID) (CountCustomTopicUseRow, error) {
+	row := q.db.QueryRow(ctx, countCustomTopicUse, id)
+	var i CountCustomTopicUseRow
+	err := row.Scan(&i.Children, &i.Questions)
+	return i, err
+}
+
 const countReusableQuestions = `-- name: CountReusableQuestions :one
 SELECT count(*)::bigint
 FROM public.reusable_questions rq
@@ -191,6 +209,23 @@ type DeleteArchivedReusableQuestionParams struct {
 
 func (q *Queries) DeleteArchivedReusableQuestion(ctx context.Context, arg DeleteArchivedReusableQuestionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteArchivedReusableQuestion, arg.ID, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteCustomTopic = `-- name: DeleteCustomTopic :execrows
+DELETE FROM public.question_topics WHERE id = $1::uuid AND owner_id = $2::uuid
+`
+
+type DeleteCustomTopicParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+func (q *Queries) DeleteCustomTopic(ctx context.Context, arg DeleteCustomTopicParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCustomTopic, arg.ID, arg.OwnerID)
 	if err != nil {
 		return 0, err
 	}
@@ -556,6 +591,81 @@ func (q *Queries) FindShortQuestionCandidatesBatch(ctx context.Context, arg Find
 			&i.LevelID,
 			&i.Difficulty,
 			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findSimilarClassifiedBatch = `-- name: FindSimilarClassifiedBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.topic_id, c.topic_name, c.topic_path, c.question_type, c.difficulty, c.tags, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.topic_id, qt.name AS topic_name, qt.path AS topic_path,
+           rq.question_type, rq.difficulty, rq.tags, rq.search_tokens
+    FROM public.reusable_questions rq
+    JOIN public.question_topics qt ON qt.id = rq.topic_id
+    WHERE rq.owner_id = $1::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT $2::int
+) c
+`
+
+type FindSimilarClassifiedBatchParams struct {
+	OwnerID        uuid.UUID
+	NeighbourLimit int32
+	Items          []byte
+}
+
+type FindSimilarClassifiedBatchRow struct {
+	Idx          int32
+	ID           uuid.UUID
+	Content      string
+	TopicID      *uuid.UUID
+	TopicName    string
+	TopicPath    string
+	QuestionType *string
+	Difficulty   *string
+	Tags         []string
+	SearchTokens []string
+}
+
+// Personal suggestions: for each item, the owner's most similar questions that already have a topic. The
+// recruiter's own classification choices are the examples a suggestion is built from.
+func (q *Queries) FindSimilarClassifiedBatch(ctx context.Context, arg FindSimilarClassifiedBatchParams) ([]FindSimilarClassifiedBatchRow, error) {
+	rows, err := q.db.Query(ctx, findSimilarClassifiedBatch, arg.OwnerID, arg.NeighbourLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindSimilarClassifiedBatchRow
+	for rows.Next() {
+		var i FindSimilarClassifiedBatchRow
+		if err := rows.Scan(
+			&i.Idx,
+			&i.ID,
+			&i.Content,
+			&i.TopicID,
+			&i.TopicName,
+			&i.TopicPath,
+			&i.QuestionType,
+			&i.Difficulty,
+			&i.Tags,
 			&i.SearchTokens,
 		); err != nil {
 			return nil, err
@@ -1038,7 +1148,7 @@ func (q *Queries) GetTopicForOwner(ctx context.Context, arg GetTopicForOwnerPara
 
 const insertCustomSubtopic = `-- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
-VALUES ($1::uuid, $2::uuid, 4, $3::text, $4::text, $5::text)
+VALUES ($1::uuid, $2::uuid, $3::smallint, $4::text, $5::text, $6::text)
 ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
 DO UPDATE SET name = EXCLUDED.name
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom
@@ -1047,6 +1157,7 @@ RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolea
 type InsertCustomSubtopicParams struct {
 	ParentID uuid.UUID
 	OwnerID  uuid.UUID
+	Depth    int16
 	Slug     string
 	Name     string
 	Path     string
@@ -1066,6 +1177,7 @@ func (q *Queries) InsertCustomSubtopic(ctx context.Context, arg InsertCustomSubt
 	row := q.db.QueryRow(ctx, insertCustomSubtopic,
 		arg.ParentID,
 		arg.OwnerID,
+		arg.Depth,
 		arg.Slug,
 		arg.Name,
 		arg.Path,
@@ -2016,6 +2128,43 @@ func (q *Queries) LockUsableRubrics(ctx context.Context, arg LockUsableRubricsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const renameCustomTopic = `-- name: RenameCustomTopic :one
+UPDATE public.question_topics SET name = $1::text
+WHERE id = $2::uuid AND owner_id = $3::uuid
+RETURNING id, parent_id, depth, slug, name, path, true::boolean AS is_custom
+`
+
+type RenameCustomTopicParams struct {
+	Name    string
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+type RenameCustomTopicRow struct {
+	ID       uuid.UUID
+	ParentID *uuid.UUID
+	Depth    int16
+	Slug     string
+	Name     string
+	Path     string
+	IsCustom bool
+}
+
+func (q *Queries) RenameCustomTopic(ctx context.Context, arg RenameCustomTopicParams) (RenameCustomTopicRow, error) {
+	row := q.db.QueryRow(ctx, renameCustomTopic, arg.Name, arg.ID, arg.OwnerID)
+	var i RenameCustomTopicRow
+	err := row.Scan(
+		&i.ID,
+		&i.ParentID,
+		&i.Depth,
+		&i.Slug,
+		&i.Name,
+		&i.Path,
+		&i.IsCustom,
+	)
+	return i, err
 }
 
 const retrieveFrameworkChunks = `-- name: RetrieveFrameworkChunks :many

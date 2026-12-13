@@ -210,3 +210,11 @@ func TestReusableBankHandlerPatchNullVsOmitted(t *testing.T) {
 		t.Fatalf("expected difficulty=hard, got %+v", svc.updateIn.Difficulty)
 	}
 }
+
+func (f *fakeReusableBankService) RenameCustomTopic(context.Context, uuid.UUID, string, uuid.UUID, string) (domain.Topic, error) {
+	return domain.Topic{}, nil
+}
+
+func (f *fakeReusableBankService) DeleteCustomTopic(context.Context, uuid.UUID, string, uuid.UUID) error {
+	return nil
+}

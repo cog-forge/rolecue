@@ -143,7 +143,7 @@ func (c *BankClassifier) classifyChunk(
 		fmt.Fprintf(&b, "- %s | %s | %s\n", t.ID.String(), t.Path, t.Name)
 	}
 	if len(existing) > 0 {
-		b.WriteString("\nExisting Active Question Bank Items (id | topic_path | content):\n")
+		b.WriteString("\nExisting Active Question Bank Items (id | topic_path | question_type | difficulty | tags | content). These are this recruiter's own questions: when a candidate resembles them, follow the way the recruiter classified and tagged them (same topic, type, difficulty scale and tag vocabulary):\n")
 		limit := len(existing)
 		if limit > 30 {
 			limit = 30
@@ -158,7 +158,11 @@ func (c *BankClassifier) classifyChunk(
 			if e.QuestionType != nil && *e.QuestionType != "" {
 				qt = *e.QuestionType
 			}
-			fmt.Fprintf(&b, "- %s | %s | %s | %s\n", e.ID.String(), tp, qt, strings.TrimSpace(e.Content))
+			diff := "unknown"
+			if e.Difficulty != nil && *e.Difficulty != "" {
+				diff = *e.Difficulty
+			}
+			fmt.Fprintf(&b, "- %s | %s | %s | %s | tags: %s | %s\n", e.ID.String(), tp, qt, diff, strings.Join(e.Tags, ","), strings.TrimSpace(e.Content))
 		}
 	}
 	b.WriteString("\nCandidate Questions to Classify & Check:\n")

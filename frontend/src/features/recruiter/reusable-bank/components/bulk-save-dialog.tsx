@@ -46,6 +46,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
+import { cn } from "@/lib/utils";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import {
   classifyBulkSave,
@@ -330,6 +331,10 @@ function BulkSaveToBankDialogInner({
         }
         return next;
       });
+      const fromBank = res.items.filter((it) => it.basis === "your_bank").length;
+      if (fromBank > 0) {
+        gooeyToast.success(`${fromBank} of ${res.items.length} suggestions follow how you classified similar questions in your own bank.`);
+      }
       setTagOverrides((prev) => {
         const next = { ...prev };
         for (const it of res.items) {
@@ -657,7 +662,14 @@ function BulkSaveToBankDialogInner({
                           max: preview.summary.max_capacity,
                         })}{" "}
                         ·{" "}
-                        <span className="font-medium text-foreground">
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-sm font-bold",
+                            remainingSlots <= Math.max(5, preview.summary.max_capacity * 0.1)
+                              ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                              : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300",
+                          )}
+                        >
                           {remainingSlots} free
                         </span>
                       </span>

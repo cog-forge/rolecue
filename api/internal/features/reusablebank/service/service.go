@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +23,16 @@ import (
 type idempotencyStore interface {
 	LoadIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string) (domain.BulkSaveConfirmResult, bool, error)
 	StoreIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string, result domain.BulkSaveConfirmResult) error
+}
+
+// personalStore is implemented by the Postgres repository; fakes may omit it (suggestions then use AI and rules only).
+type personalStore interface {
+	FindSimilarClassified(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string, limit int) ([][]domain.Neighbour, error)
+}
+
+type topicEditor interface {
+	RenameCustomTopic(ctx context.Context, ownerID, id uuid.UUID, name string) (domain.Topic, error)
+	DeleteCustomTopic(ctx context.Context, ownerID, id uuid.UUID) error
 }
 
 type Repository interface {
@@ -550,6 +561,36 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 		topicMap[t.ID] = t
 	}
 	reasons := make(map[uuid.UUID]string, len(items))
+
+	// The recruiter's own bank is the first source: their most similar, already classified questions vote on the
+	// topic, type, difficulty and tags, and are also handed to the AI as examples of how they classify.
+	suggestions := make([]PersonalSuggestion, len(items))
+	var examples []domain.ExistingSummary
+	if ps, ok := s.repo.(personalStore); ok && len(items) > 0 {
+		tokenSets := make([][]string, len(items))
+		for i, it := range items {
+			tokenSets[i] = questiontext.SortedTokens(it.Content)
+		}
+		if found, err := ps.FindSimilarClassified(ctx, ownerID, tokenSets, 5); err == nil {
+			seen := map[uuid.UUID]struct{}{}
+			for i := range items {
+				suggestions[i] = SuggestFromNeighbours(found[i])
+				for _, n := range found[i] {
+					if _, dup := seen[n.ID]; dup || n.Similarity < minNeighbourSimilarity || len(examples) >= 30 {
+						continue
+					}
+					seen[n.ID] = struct{}{}
+					tid, tname, tpath := n.TopicID, n.TopicName, n.TopicPath
+					examples = append(examples, domain.ExistingSummary{
+						ID: n.ID, Content: n.Content, Tags: n.Tags, TopicID: &tid, TopicName: &tname, TopicPath: &tpath,
+						Difficulty: n.Difficulty, QuestionType: n.QuestionType,
+					})
+				}
+			}
+		}
+	}
+	basis := make(map[uuid.UUID]string, len(items))
+
 	if s.classifier != nil && len(items) > 0 && len(topics) > 0 {
 		aiCandidates := make([]ai.BankClassifyCandidate, 0, len(items))
 		for _, item := range items {
@@ -558,7 +599,7 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, nil, framework, retrievedChunks); err == nil {
+		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, examples, framework, retrievedChunks); err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {
@@ -584,7 +625,39 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 				if len(res.Tags) > 0 {
 					items[i].Tags = questiontext.MergeTags(items[i].Tags, res.Tags)
 				}
+				if items[i].TopicID != nil || items[i].Difficulty != nil {
+					basis[items[i].CoreQuestionID] = "ai"
+				}
 			}
+		}
+	}
+
+	// Personal suggestions win over the AI when the neighbours agree strongly, and fill gaps otherwise.
+	for i := range items {
+		sg := suggestions[i]
+		used := false
+		if sg.Topic != nil && (sg.Strong || items[i].TopicID == nil) {
+			if t, exists := topicMap[sg.Topic.TopicID]; exists {
+				tid, tname, tpath := t.ID, t.Name, t.Path
+				items[i].TopicID, items[i].TopicName, items[i].TopicPath = &tid, &tname, &tpath
+				used = true
+			}
+		}
+		if sg.QuestionType != nil && (sg.Strong || items[i].QuestionType == nil) {
+			items[i].QuestionType = sg.QuestionType
+			used = true
+		}
+		if sg.Difficulty != nil && (sg.Strong || items[i].Difficulty == nil) {
+			items[i].Difficulty = sg.Difficulty
+			reasons[items[i].CoreQuestionID] = "Matches how you classified " + strconv.Itoa(sg.Count) + " similar question(s) in your bank"
+			used = true
+		}
+		if len(sg.Tags) > 0 {
+			items[i].Tags = questiontext.MergeTags(sg.Tags, items[i].Tags)
+			used = true
+		}
+		if used {
+			basis[items[i].CoreQuestionID] = "your_bank"
 		}
 	}
 
@@ -606,6 +679,8 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 			Difficulty:       it.Difficulty,
 			DifficultyReason: reasons[it.CoreQuestionID],
 			Tags:             it.Tags,
+			Basis:            basisOrRules(basis[it.CoreQuestionID]),
+			SimilarCount:     similarCount(basis[it.CoreQuestionID], suggestions, items, it.CoreQuestionID),
 		})
 	}
 	var fwID *uuid.UUID
@@ -992,4 +1067,51 @@ func normalizeListQuery(q domain.ListQuery) (domain.ListQuery, error) {
 		return domain.ListQuery{}, invalid("invalid pagination parameters")
 	}
 	return q, nil
+}
+
+func basisOrRules(b string) string {
+	if b == "" {
+		return "rules"
+	}
+	return b
+}
+
+func similarCount(b string, sg []PersonalSuggestion, items []domain.BulkSavePreviewItem, id uuid.UUID) int {
+	if b != "your_bank" {
+		return 0
+	}
+	for i := range items {
+		if items[i].CoreQuestionID == id {
+			return sg[i].Count
+		}
+	}
+	return 0
+}
+
+// RenameCustomTopic renames a topic the recruiter created.
+func (s *Service) RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, name string) (domain.Topic, error) {
+	if err := requireRecruiter(role); err != nil {
+		return domain.Topic{}, err
+	}
+	clean := strings.TrimSpace(textsafe.SanitizeOutput(name))
+	if clean == "" || utf8.RuneCountInString(clean) > 80 {
+		return domain.Topic{}, invalid("topic name must be 1 to 80 characters")
+	}
+	ed, ok := s.repo.(topicEditor)
+	if !ok {
+		return domain.Topic{}, invalid("topic editing is not available")
+	}
+	return ed.RenameCustomTopic(ctx, ownerID, id, clean)
+}
+
+// DeleteCustomTopic deletes a topic the recruiter created, when it is empty.
+func (s *Service) DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error {
+	if err := requireRecruiter(role); err != nil {
+		return err
+	}
+	ed, ok := s.repo.(topicEditor)
+	if !ok {
+		return invalid("topic editing is not available")
+	}
+	return ed.DeleteCustomTopic(ctx, ownerID, id)
 }

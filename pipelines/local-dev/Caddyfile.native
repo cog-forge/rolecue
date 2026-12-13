@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+	log default {
+		exclude http.log.error
+	}
+}
+
+:3000 {
+	bind 0.0.0.0
+	handle /_dev/health {
+		respond 200
+	}
+
+	# Keep Better Auth same-origin while forwarding to the native host auth service (:3001).
+	handle /api/auth/* {
+		reverse_proxy host.docker.internal:3001 {
+			header_up -X-RoleCue-Admin-Secret
+			header_up -X-RoleCue-Account-Notification
+			header_up -Forwarded
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+
+	# Forward all web/Next.js traffic (including HMR websockets) to the native host frontend (:3002).
+	handle {
+		reverse_proxy host.docker.internal:3002
+	}
+
+	handle_errors 502 504 {
+		header Content-Type application/json
+		header Cache-Control no-store
+		respond `{"error":"Upstream native service starting or unavailable"}` 503
+	}
+}

@@ -350,7 +350,7 @@
     "full": "Your Question Bank is full. Archive a question or ask your administrator to raise the limit."
   },
   "settings": {
-    "title": "Labels & custom fields",
+    "title": "Topics, labels & custom fields",
     "description": "Organise your questions and add the fields your team needs.",
     "back": "Question Bank",
     "labels": {
@@ -458,5 +458,22 @@
       "saved": "Override saved",
       "downgradeNote": "Lowering a limit below current usage never deletes anything: the account keeps its questions but cannot add or restore until it is under the limit."
     }
+  },
+  "topics": {
+    "title": "My topics",
+    "description": "Build your own hierarchy under any topic, for example Backend → Go → Arrays. Hover a row to add a sub-topic. Topics you create can be renamed or deleted when empty; shared topics are read-only. The number is how many questions use the topic.",
+    "mine": "Mine",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "addChild": "Add sub-topic",
+    "rename": "Rename",
+    "delete": "Delete",
+    "deleted": "Topic deleted.",
+    "name": "Topic name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "add": "Add",
+    "newPlaceholder": "New topic under {parent}",
+    "empty": "No topics yet."
   }
 }

@@ -364,6 +364,8 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.GET("/question-bank/tags", r.reusableBankHandler.ListTags)
 		recruiter.GET("/question-bank/topics", r.reusableBankHandler.ListTopics)
 		recruiter.POST("/question-bank/topics", r.reusableBankHandler.CreateTopic)
+		recruiter.PATCH("/question-bank/topics/:id", r.reusableBankHandler.RenameTopic)
+		recruiter.DELETE("/question-bank/topics/:id", r.reusableBankHandler.DeleteTopic)
 		recruiter.POST("/question-bank", r.reusableBankHandler.Create)
 		recruiter.PATCH("/question-bank/:id", r.reusableBankHandler.Update)
 		recruiter.DELETE("/question-bank/:id", r.reusableBankHandler.Delete)

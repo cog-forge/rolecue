@@ -80,7 +80,7 @@ WHERE id = @id::uuid AND (owner_id IS NULL OR owner_id = @owner_id::uuid);
 
 -- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
-VALUES (@parent_id::uuid, @owner_id::uuid, 4, @slug::text, @name::text, @path::text)
+VALUES (@parent_id::uuid, @owner_id::uuid, @depth::smallint, @slug::text, @name::text, @path::text)
 ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
 DO UPDATE SET name = EXCLUDED.name
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom;
@@ -570,3 +570,40 @@ CROSS JOIN LATERAL (
     ORDER BY (SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY (i.tokens)) DESC, rq.updated_at DESC, rq.id DESC
     LIMIT @candidate_limit::int
 ) c;
+
+-- Personal suggestions: for each item, the owner's most similar questions that already have a topic. The
+-- recruiter's own classification choices are the examples a suggestion is built from.
+-- name: FindSimilarClassifiedBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.topic_id, c.topic_name, c.topic_path, c.question_type, c.difficulty, c.tags, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.topic_id, qt.name AS topic_name, qt.path AS topic_path,
+           rq.question_type, rq.difficulty, rq.tags, rq.search_tokens
+    FROM public.reusable_questions rq
+    JOIN public.question_topics qt ON qt.id = rq.topic_id
+    WHERE rq.owner_id = @owner_id::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @neighbour_limit::int
+) c;
+
+-- name: RenameCustomTopic :one
+UPDATE public.question_topics SET name = @name::text
+WHERE id = @id::uuid AND owner_id = @owner_id::uuid
+RETURNING id, parent_id, depth, slug, name, path, true::boolean AS is_custom;
+
+-- name: CountCustomTopicUse :one
+SELECT
+    (SELECT count(*) FROM public.question_topics c WHERE c.parent_id = @id::uuid)::bigint AS children,
+    (SELECT count(*) FROM public.reusable_questions rq WHERE rq.topic_id = @id::uuid)::bigint AS questions;
+
+-- name: DeleteCustomTopic :execrows
+DELETE FROM public.question_topics WHERE id = @id::uuid AND owner_id = @owner_id::uuid;

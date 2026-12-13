@@ -36,6 +36,7 @@ import {
 } from "../api/qbank2";
 import type { FieldDefinition, Label as LabelModel } from "../api/types";
 import { dotClass, LABEL_COLORS } from "../utils/colors";
+import { TopicsManager } from "./topics-manager";
 import { LabelChip } from "./label-chip";
 import { UsageBanner } from "./usage-banner";
 
@@ -46,6 +47,7 @@ export function BankSettings() {
     <div className="space-y-6">
       <PageHeader back={{ href: "/recruiter/question-bank", label: t("back") }} title={t("title")} description={t("description")} />
       <UsageBanner />
+      <TopicsManager />
       <LabelsManager scope="owner" />
       <FieldsManager scope="owner" />
     </div>

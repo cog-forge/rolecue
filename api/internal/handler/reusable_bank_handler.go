@@ -29,6 +29,8 @@ type ReusableBankService interface {
 	ListTags(ctx context.Context, ownerID uuid.UUID, role string) ([]string, error)
 	ListTopics(ctx context.Context, ownerID uuid.UUID, role string) ([]domain.Topic, error)
 	CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID uuid.UUID, name string) (domain.Topic, error)
+	RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, name string) (domain.Topic, error)
+	DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error
 	AdminListTopics(ctx context.Context, role string) ([]domain.Topic, error)
 	AdminCreateTopic(ctx context.Context, role string, parentID *uuid.UUID, name string) (domain.Topic, error)
 	AdminUpdateTopic(ctx context.Context, role string, id uuid.UUID, name string) (domain.Topic, error)
@@ -384,6 +386,47 @@ func (h *ReusableBankHandler) CreateTopic(c *gin.Context) {
 		return
 	}
 	response.Created(c, created)
+}
+
+// RenameTopic renames one of the recruiter's own topics.
+func (h *ReusableBankHandler) RenameTopic(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid topic id"))
+		return
+	}
+	var req AdminUpdateTopicRequest
+	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &req) {
+		return
+	}
+	updated, err := h.service.RenameCustomTopic(c.Request.Context(), userID, role, id, req.Name)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, updated)
+}
+
+// DeleteTopic deletes one of the recruiter's own, empty topics.
+func (h *ReusableBankHandler) DeleteTopic(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid topic id"))
+		return
+	}
+	if err := h.service.DeleteCustomTopic(c.Request.Context(), userID, role, id); err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
 }
 
 func (h *ReusableBankHandler) AdminListTopics(c *gin.Context) {

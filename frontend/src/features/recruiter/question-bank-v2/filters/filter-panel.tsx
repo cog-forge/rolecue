@@ -20,13 +20,15 @@ type Props = {
   onChange: (next: FilterNode) => void;
   onTogglePin: (key: string, pinned: boolean) => void;
   /** The "Saved filters" menu, shown at the top right of the panel. */
-  savedFilters: ReactNode;
-  rql: string;
-  onRqlChange: (v: string) => void;
-  onRqlRun: () => void;
-  onOpenRql: () => void;
-  rqlError: string | null;
-  rqlRunning: boolean;
+  savedFilters?: ReactNode;
+  rql?: string;
+  onRqlChange?: (v: string) => void;
+  onRqlRun?: () => void;
+  onOpenRql?: () => void;
+  rqlError?: string | null;
+  rqlRunning?: boolean;
+  /** Pickers hide the RQL tab. */
+  hideRql?: boolean;
 };
 
 // One Filter button that opens a Jira-style panel: Basic (field list + values), Advanced (rules joined by
@@ -38,7 +40,7 @@ export function FilterPanel(p: Props) {
   const count = countClauses(p.filter);
 
   const switchMode = (m: Mode) => {
-    if (m === "rql") p.onOpenRql();
+    if (m === "rql") p.onOpenRql?.();
     setMode(m);
   };
 
@@ -57,7 +59,7 @@ export function FilterPanel(p: Props) {
             <TabsList>
               <TabsTrigger value="basic">{t("modes.basic")}</TabsTrigger>
               <TabsTrigger value="advanced">{t("modes.advanced")}</TabsTrigger>
-              <TabsTrigger value="rql">{t("modes.rql")}</TabsTrigger>
+              {!p.hideRql && <TabsTrigger value="rql">{t("modes.rql")}</TabsTrigger>}
             </TabsList>
           </Tabs>
           {p.savedFilters}
@@ -77,7 +79,7 @@ export function FilterPanel(p: Props) {
         {mode === "advanced" && <AdvancedPane fields={p.fields} filter={p.filter} onChange={p.onChange} />}
         {mode === "rql" && (
           <div className="p-3">
-            <RqlEditor value={p.rql} onChange={p.onRqlChange} onRun={p.onRqlRun} error={p.rqlError} running={p.rqlRunning} />
+            <RqlEditor value={p.rql ?? ""} onChange={p.onRqlChange ?? (() => {})} onRun={p.onRqlRun ?? (() => {})} error={p.rqlError ?? null} running={p.rqlRunning ?? false} />
           </div>
         )}
 
