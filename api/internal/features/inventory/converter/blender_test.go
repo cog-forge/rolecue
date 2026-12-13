@@ -37,6 +37,7 @@ func TestRealConversion(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := asset.Name()
+	checkExpressionExport(t, f, asset)
 	if err = asset.Close(); err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,8 @@ import bpy
 
 ADDON = "bl_ext.user_default.vrm"
 VERSION = "4.10.2"
-BONES = json.loads(Path(__file__).with_name("avaturn_profile.json").read_text())["bones"]
+PROFILE = json.loads(Path(__file__).with_name("avaturn_profile.json").read_text())
+BONES = PROFILE["bones"]
 
 VOWELS = {"aa": "viseme_aa", "ih": "viseme_I", "ou": "viseme_U",
           "ee": "viseme_E", "oh": "viseme_O"}
@@ -24,7 +25,7 @@ def human_bone(bones, name):
     return getattr(bones, re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower())
 
 
-def bind(expression, meshes, target):
+def bind(expression, meshes, target, weight=1.0):
     count = 0
     for mesh in meshes:
         keys = mesh.data.shape_keys
@@ -33,9 +34,54 @@ def bind(expression, meshes, target):
         item = expression.morph_target_binds.add()
         item.node.mesh_object_name = mesh.name
         item.index = target
-        item.weight = 1.0
+        item.weight = weight
         count += 1
     return count
+
+
+def surface_role(mesh_name):
+    if mesh_name.startswith("avaturn_hair_"):
+        return "hair"
+    return {
+        "Head_Mesh": "skin", "Body_Mesh": "skin", "Eye_Mesh": "eyes",
+        "Teeth_Mesh": "teeth", "Tongue_Mesh": "tongue",
+    }.get(mesh_name)
+
+
+def finish_surfaces(path):
+    """Tune the exported PBR factors without rebaking textures or touching sparse data."""
+    from bl_ext.user_default.vrm.common.gltf import pack_glb, parse_glb
+
+    document, binary = parse_glb(path.read_bytes())
+    # Use mesh identity, not material order or names (Tongue can use Teeth.001).
+    # A shared material with conflicting roles must retain the source settings.
+    roles = {}
+    for mesh in document["meshes"]:
+        role = surface_role(mesh.get("name", ""))
+        for primitive in mesh["primitives"]:
+            if "material" in primitive:
+                roles.setdefault(primitive["material"], set()).add(role)
+
+    for index, uses in roles.items():
+        if len(uses) != 1 or None in uses:
+            continue
+        role = next(iter(uses))
+        material = document["materials"][index]
+        # Avaturn also exports hair on alpha cards. Preserve their opacity and
+        # double-sided settings. The renderer excludes them from the shadow map.
+        if role != "hair" and material.get("alphaMode") == "BLEND":
+            continue
+        if "KHR_materials_unlit" in material.get("extensions", {}):
+            continue
+        settings = PROFILE["surfaces"][role]
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        pbr["metallicFactor"] = 0
+        pbr["roughnessFactor"] = pbr.get("roughnessFactor", 1) * settings["roughness"]
+        if "normalTexture" in material:
+            normal = material["normalTexture"]
+            normal["scale"] = normal.get("scale", 1) * settings["normal"]
+        material.setdefault("extras", {})["roleCueSurface"] = "v1:" + role
+    path.write_bytes(pack_glb(document, binary))
 
 
 def convert(args):
@@ -79,13 +125,28 @@ def convert(args):
     meta.modification = "allowModification"
     meta.other_license_url = metadata.get("license_url", "")
 
+    # The add-on can infer presets on import. Replace those binds rather than
+    # stacking a second copy. Optional facial channels vary by Avaturn export.
     expressions = vrm.expressions
+    for name, weights in PROFILE["presets"].items():
+        preset = getattr(expressions.preset, name)
+        preset.morph_target_binds.clear()
+        for source, weight in weights.items():
+            bind(preset, meshes, source, weight)
     for target, source in VOWELS.items():
-        if not bind(getattr(expressions.preset, target), meshes, source):
+        preset = getattr(expressions.preset, target)
+        preset.morph_target_binds.clear()
+        if not bind(preset, meshes, source):
             raise ValueError(f"missing lip-sync morph: {source}")
-    for target, source in (("blink_left", "eyeBlinkLeft"),
-                           ("blink_right", "eyeBlinkRight"), ("blink", "eyesClosed")):
-        bind(getattr(expressions.preset, target), meshes, source)
+
+    # As in AvatarDirector, one full expression weight at 30 degrees.
+    look = vrm.look_at
+    look.type = "expression"
+    for axis in (look.range_map_horizontal_inner, look.range_map_horizontal_outer,
+                 look.range_map_vertical_down, look.range_map_vertical_up):
+        axis.input_max_value = 30.0
+        axis.output_scale = 1.0
+
     # Preserve every source facial channel, including the full phoneme set.
     targets = sorted({key.name for mesh in meshes if mesh.data.shape_keys
                       for key in list(mesh.data.shape_keys.key_blocks)[1:]})
@@ -99,10 +160,11 @@ def convert(args):
         use_addon_preferences=False, export_invisibles=False,
         export_only_selections=False, export_gltf_animations=False,
         export_all_influences=True, enable_advanced_preferences=True,
-        export_try_sparse_sk=False, ignore_warning=False,
+        export_try_sparse_sk=not args.dense_morphs, ignore_warning=False,
     )
     if result != {"FINISHED"} or not Path(args.output).is_file():
         raise RuntimeError("VRM export failed")
+    finish_surfaces(Path(args.output))
 
 
 if __name__ == "__main__":
@@ -110,4 +172,6 @@ if __name__ == "__main__":
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--metadata")
+    parser.add_argument("--dense-morphs", action="store_true",
+                        help="Export dense shape keys for A/B verification")
     convert(parser.parse_args(sys.argv[sys.argv.index("--") + 1:]))
