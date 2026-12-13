@@ -88,7 +88,8 @@
       "level": "Cấp độ",
       "type": "Loại",
       "used": "Đã nhập",
-      "updated": "Cập nhật"
+      "updated": "Cập nhật",
+      "reset": "Đặt lại mặc định"
     },
     "advancedNotice": "Bộ lọc này dùng OR / NOT / nhóm nên bảng lọc đơn giản bị ẩn.",
     "editInRql": "Sửa bằng RQL",

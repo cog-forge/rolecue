@@ -88,7 +88,8 @@
       "level": "Level",
       "type": "Type",
       "used": "Imported",
-      "updated": "Updated"
+      "updated": "Updated",
+      "reset": "Reset to defaults"
     },
     "advancedNotice": "This filter uses OR / NOT / grouping, so the simple panel is hidden.",
     "editInRql": "Edit in RQL",

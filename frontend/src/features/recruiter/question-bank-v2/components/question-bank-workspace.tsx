@@ -15,6 +15,7 @@ import {
   Archive,
   ArchiveRestore,
   Columns3,
+  RotateCcw,
   Plus,
   Search,
   Settings2,
@@ -28,6 +29,8 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -122,13 +125,8 @@ const OPTIONAL_COLUMNS: ColumnKey[] = [
   "used",
   "updated",
 ];
-const DEFAULT_COLUMNS: ColumnKey[] = [
-  "status",
-  "difficulty",
-  "level",
-  "updated",
-];
-const COLUMN_STORAGE = "qb2.columns.v2";
+const DEFAULT_COLUMNS: ColumnKey[] = ["status", "difficulty", "updated"];
+const COLUMN_STORAGE = "qb2.columns.v3";
 const NONE = "__none__";
 const SORTABLE: Record<string, string> = {
   updated: "updated",
@@ -136,6 +134,9 @@ const SORTABLE: Record<string, string> = {
   key: "key",
   used: "used",
 };
+
+const sameColumns = (a: ColumnKey[], b: ColumnKey[]) =>
+  a.length === b.length && a.every((c) => b.includes(c));
 
 function useColumns() {
   const [columns, setColumns] = useState<ColumnKey[]>(DEFAULT_COLUMNS);
@@ -230,11 +231,18 @@ export function QuestionBankWorkspace() {
   const fields = fieldsQuery.data ?? [];
 
   // A custom field that was deleted may still be in a bookmarked URL: drop those rules instead of failing the search.
-  const unknownRule = fieldsQuery.isSuccess && clausesOf(filter).some((c) => !fields.some((f) => f.key === c.field));
+  const unknownRule =
+    fieldsQuery.isSuccess &&
+    clausesOf(filter).some((c) => !fields.some((f) => f.key === c.field));
   useEffect(() => {
     if (!unknownRule) return;
     const known = new Set(fields.map((f) => f.key));
-    replace({ f: encodeAst(fromClauses(clausesOf(filter).filter((c) => known.has(c.field)))) || null });
+    replace({
+      f:
+        encodeAst(
+          fromClauses(clausesOf(filter).filter((c) => known.has(c.field))),
+        ) || null,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unknownRule]);
 
@@ -556,6 +564,15 @@ export function QuestionBankWorkspace() {
                   {t(`columns.${c}` as "columns.key")}
                 </DropdownMenuCheckboxItem>
               ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="cursor-pointer gap-2 font-semibold text-violet-700 focus:bg-violet-600 focus:text-white dark:text-violet-300"
+                disabled={sameColumns(columns, DEFAULT_COLUMNS)}
+                onSelect={() => setColumns(DEFAULT_COLUMNS)}
+              >
+                <RotateCcw className="size-4" aria-hidden />
+                {t("columns.reset")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -647,7 +664,9 @@ export function QuestionBankWorkspace() {
         </div>
       )}
 
-      {clauseCount > 0 && <ActiveFilterBar fields={fields} filter={filter} onChange={setFilter} />}
+      {clauseCount > 0 && (
+        <ActiveFilterBar fields={fields} filter={filter} onChange={setFilter} />
+      )}
 
       <div
         className="flex items-center justify-between text-sm text-muted-foreground"

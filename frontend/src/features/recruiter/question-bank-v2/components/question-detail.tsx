@@ -221,7 +221,7 @@ function DetailBody({
               size="sm"
               className="cursor-pointer gap-1.5"
             >
-              <Link href={`/recruiter/question-bank/${item.key}`}>
+              <Link href={`/recruiter/question-bank/${item.key}`} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="size-4" aria-hidden />
                 {t("openFull")}
               </Link>
