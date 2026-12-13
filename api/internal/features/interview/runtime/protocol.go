@@ -213,7 +213,9 @@ type Cue struct {
 // InterviewerTurn is one question as the interviewer performs it. Position is its place in the
 // conversation (the number its answer names); QuestionNumber the core question it belongs to, 1..
 // QuestionCount, which a follow-up shares with its core question. The opening greeting is kind greeting
-// at position 0 and question number 0: it takes no answer and ends with a ready command. The arrays are always present, empty
+// at position 0 and question number 0: it takes no answer and ends with a ready command. The closing line (KAN-415) is
+// kind closing at position answered turns + 1 and question number 0: it takes no answer and is sent just
+// before the end of the session (see closing.go). The arrays are always present, empty
 // when there is nothing to perform, so the client schema never changes shape.
 type InterviewerTurn struct {
 	Position       int32             `json:"position"`

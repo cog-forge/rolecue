@@ -518,6 +518,9 @@
       "clarify": "Clarify the question",
       "stop": "Stop"
     },
+    "closing": {
+      "skip": "Skip"
+    },
     "greeting": {
       "label": "Introduction",
       "ready": "I'm ready"

@@ -68,7 +68,8 @@ const stateChangeSchema = z.object({
 export const interviewerTurnSchema = z.object({
   position: turnPosition,
   question_number: turnPosition,
-  kind: z.enum(["greeting", "core", "follow_up"]),
+  // "closing" (§4.4, KAN-415) is the line said just before the session ends; it takes no answer.
+  kind: z.enum(["greeting", "core", "follow_up", "closing"]),
   question_count: count,
   text: z.string(),
   audio: z

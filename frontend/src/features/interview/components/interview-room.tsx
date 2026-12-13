@@ -41,6 +41,7 @@ import { useCamera } from "../video/use-camera";
 import { InterviewerAvatar } from "./interviewer-avatar";
 import { RoomTranscript } from "./room-transcript";
 import { RoomAnswer } from "./room-answer";
+import { RoomClosingSkip } from "./room-closing-skip";
 import { RoomStatus } from "./room-status";
 import { RoomTimer } from "./room-timer";
 import { RoomDock } from "./room-controls";
@@ -230,8 +231,11 @@ function LiveRoom({
     if (recordingOn && interrupted) pauseRecording();
   }, [recordingOn, interrupted, pauseRecording]);
   // A recruitment report opens once its recording is uploaded; until then the room shows the upload.
+  // The closing line is heard (or skipped, or capped) before the room leaves (KAN-415).
   const leaveForReport =
-    completed && (!recordingOn || recording.upload.status === "ready");
+    completed &&
+    view.closing !== "playing" &&
+    (!recordingOn || recording.upload.status === "ready");
   useEffect(() => {
     if (!leaveForReport) return;
     const timer = window.setTimeout(
@@ -394,6 +398,9 @@ function LiveRoom({
                         onResume={recording.retryCamera}
                       />
                     )}
+                  {view.closing === "playing" && (
+                    <RoomClosingSkip session={session} />
+                  )}
                   {validId && !introducing && (
                     <RoomStatus
                       view={

@@ -112,7 +112,7 @@ connect ─► session.sync(interviewer_speaking, position 0) ─► interviewer
         ─► client: answer.audio … final ─► state(processing) ─► answer.draft ─► state(listening)
         ─► client: answer.confirm ─► state(processing) ─► answer.accepted
         ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn   (next position)
-        … last answer ─► state(transitioning) ─► state(completed) ─► session.completed ─► close 1000
+        … last answer ─► state(transitioning) ─► [interviewer.turn (kind closing), §4.4] ─► state(completed) ─► session.completed ─► close 1000
 ```
 
 A session with a stored answer skips the greeting lines (§4.3). The next position is a core question or
@@ -208,9 +208,9 @@ and at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups after each of them.
 
 | Field | Meaning |
 |---|---|
-| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
-| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting has 0. |
-| `kind` | `greeting`, `core` or `follow_up`. |
+| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3); stored turns + 1 for the closing line (§4.4). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
+| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting and the closing line have 0. |
+| `kind` | `greeting`, `core`, `follow_up` or `closing`. |
 | `question_count` | The number of core questions. Follow-ups never change it. |
 | `answered_count` | The number of stored answers, follow-ups included, which is also the last answered position. Use it for the idempotency rules, not for progress. |
 
@@ -270,6 +270,12 @@ short spoken reaction, so the interviewer does not move straight to the next que
   reconnect re-sends the turn without the reaction (§8). The last answer completes the session, so it gets
   no reaction.
 - The same line is never spoken twice in a row within a session stream.
+- **Transition (KAN-415).** When the next turn is a core question on a different topic than the last core
+  question, or when either topic is unknown, the lead is a fixed transition line ("Alright, let's move on to the
+  next area.") instead of the reaction: one lead-in per turn, same `interviewer.turn`, same rules (never stored,
+  never replayed on reconnect, never twice in a row). The topic of a practice question is its Roadmap topic, that
+  of a recruitment question the Question Bank topic it was copied from. A follow-up and a restored question
+  never get one, and the line never names the topic.
 
 ### 4.3 Opening greeting
 
@@ -287,6 +293,22 @@ question the moment the room opens (UX feedback 2026-12-01):
 - The server remembers the `ready` for the session's stream (§6, 30 minutes after the last socket). A
   reconnect before `ready` greets again. Once the first core question is delivered, a reconnect restores
   it even after an API restart. The interview time limit starts with that first core question.
+
+### 4.4 Closing line
+
+When an answer ends the session as `completed`, `timed_out` or `stopped_early` (KAN-415), the server first
+says a short fixed closing line, chosen by `end_reason` (neutral: no praise, score, report or outcome):
+
+- It is an `interviewer.turn` with `kind: closing`, `position` = stored turns + 1, `question_number: 0`, spoken
+  and cued like any turn, or text only when speech fails. It is sent right before `state(completed)` and
+  `session.completed`; the session is already ended and its evaluation started, so the line is presentation only.
+- It takes no answer and is never stored, scored or counted in `question_count` or `answered_count`. The socket
+  closes with `1000` right after `session.completed`, so nothing can target it.
+- The client keeps playing it through `session.completed`, offers a Skip control, and leaves for the report when
+  it ends, is skipped or after 15 seconds.
+- It is said only by the socket that ended the session after an answer. A `left` or `abandoned` session has no
+  closing line, and a connection to a session that already ended (or one that ends it by connecting) gets
+  `session.sync(completed)`, `session.completed` and `1000` only: a line is never replayed.
 
 ### `session.sync`
 First message of every connection.
@@ -336,7 +358,7 @@ same text, because the text is frozen when it is first delivered.
 
 - `deadline`: the time limit deadline as in `session.sync` (§3.2), `null` without one. The first core
   question starts the clock, so its turn is the first message that carries it.
-- `kind`: `greeting` (§4.3), `core` or `follow_up` (§4.1). A follow-up is spoken like a core turn: the same voice, visemes,
+- `kind`: `greeting` (§4.3), `core`, `follow_up` (§4.1) or `closing` (§4.4). A follow-up is spoken like a core turn: the same voice, visemes,
   blend shapes and synthesis cache.
 - `question_number`: the core question this turn belongs to; show progress with it (§4.1).
 - `audio`: `null` when `audio_status` is not `ready`.
@@ -456,7 +478,8 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
 - `skipped: true` (omitted otherwise) answers an `answer.skip`; it carries no transcript.
 
 ### `session.completed`
-`{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. It
+`{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. A closing
+line (§4.4) comes before it when an answer ended the session. It
 follows the last answer, or a `session.sync` in state `completed` when the session ended outside the
 socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `abandoned`, `timed_out` or `stopped_early`
 (`null` only for sessions ended before reasons were recorded); `GET /interviews/{id}` returns the same.
@@ -645,6 +668,8 @@ session without activity for 15 minutes is still abandoned (§3.1).
 - On recruitment timeout, the server stores any open draft, clears the open follow-up, and sends the
   final stored answer count without another question. A recording that stayed only in the browser
   cannot be submitted after that end. Confirmations of an already stored position are idempotent.
+- A transition or closing line is never replayed: a reconnect re-sends the open turn without its transition, and a
+  connection to an ended session gets no closing line (§4.2.1, §4.4).
 - A session whose answers are all stored but which was not completed completes on the next connection.
   Reconnecting is free while the session remains open (§3.1).
 

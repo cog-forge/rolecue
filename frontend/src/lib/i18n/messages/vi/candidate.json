@@ -518,6 +518,9 @@
       "clarify": "Giải thích câu hỏi",
       "stop": "Dừng phát"
     },
+    "closing": {
+      "skip": "Bỏ qua"
+    },
     "greeting": {
       "label": "Giới thiệu",
       "ready": "Tôi đã sẵn sàng"
