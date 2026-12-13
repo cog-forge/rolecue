@@ -17,9 +17,11 @@ const (
 	TaskBank       Task = "question_bank"
 	TaskFollowUp   Task = "follow_up"
 	TaskEvaluation Task = "evaluation"
+	// TaskReverseAnswer answers a Candidate's reverse question at the end of a session (KAN-416).
+	TaskReverseAnswer Task = "reverse_answer"
 )
 
-var AITasks = []Task{TaskJD, TaskBank, TaskFollowUp, TaskEvaluation}
+var AITasks = []Task{TaskJD, TaskBank, TaskFollowUp, TaskEvaluation, TaskReverseAnswer}
 
 type TaskRoute struct {
 	Provider   string        `mapstructure:"provider"`
@@ -43,6 +45,7 @@ type AIConfig struct {
 	Bank                 TaskRoute `mapstructure:"question_bank"`
 	FollowUp             TaskRoute `mapstructure:"follow_up"`
 	Evaluation           TaskRoute `mapstructure:"evaluation"`
+	ReverseAnswer        TaskRoute `mapstructure:"reverse_answer"`
 	// Cloudflare Workers AI credentials for the Clef decision model (KAN-274). Env only, never YAML.
 	CloudflareAccountID string `mapstructure:"cloudflare_account_id"`
 	CloudflareAPIToken  string `mapstructure:"cloudflare_api_token"`
@@ -174,6 +177,8 @@ func (c AIConfig) Route(task Task) TaskRoute {
 		return c.FollowUp
 	case TaskEvaluation:
 		return c.Evaluation
+	case TaskReverseAnswer:
+		return c.ReverseAnswer
 	}
 	return TaskRoute{}
 }

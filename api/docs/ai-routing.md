@@ -12,6 +12,7 @@ What each attempt costs is recorded in the usage ledger: see [AI cost management
 | Question bank / `AI_QUESTION_BANK` | Groq `openai/gpt-oss-120b` | Cloudflare, then Gemini |
 | Live follow-up decision + text / `AI_FOLLOW_UP` | Groq `openai/gpt-oss-20b` | Gemini, then Cloudflare, if budget remains |
 | Evaluation / `AI_EVALUATION` | Groq `openai/gpt-oss-120b` | Cloudflare, then Gemini |
+| Reverse-question answer / `AI_REVERSE_ANSWER` (KAN-416) | Azure Foundry `gpt-5.4-mini` | Groq, then Cloudflare, then Gemini |
 
 Since KAN-386 the fallback list may be longer (Bedrock and OpenRouter can be appended); the order above is the
 measured one, see "Chains and the bake-off" below.
@@ -36,6 +37,13 @@ bank generation, 5s for follow-ups, zero retries, Cloudflare and Gemini fallback
 `ai.<task>` sections; credentials must stay in env. Bedrock, Cloudflare chat and
 OpenRouter arrived with KAN-386 (below). Jev is not used; Clef (below) took its place for the
 follow-up decision.
+
+The reverse-question answer writes one short reply from the Recruiter's approved passages (or a general one in
+practice) and returns `{"answerable","answer","citations"}`; the knowledge service rejects any reply that is not
+grounded and says a fixed line instead (`spec/SPEC-KAN-416-reverse-questions.md`). Its 5 s budget is set by the
+service. The embedding model of the same feature is not a routed task: `AI_EMBEDDING_MODEL` names one Azure
+Foundry deployment, called on the resource host (`/openai/v1/embeddings`), with **no fallback**, because vectors
+from another model cannot be compared with the stored ones.
 
 ## Providers, chains and cooldown (KAN-386)
 

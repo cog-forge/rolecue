@@ -1,0 +1,45 @@
+package domain
+
+import "github.com/google/uuid"
+
+// Where a spoken reply came from (interview_reverse_exchanges.reply_source).
+const (
+	SourceGrounded = "grounded"
+	SourceGeneral  = "general"
+	SourceFixed    = "fixed"
+)
+
+// Why the fixed line was spoken (interview_reverse_exchanges.fixed_reason).
+const (
+	FixedRedirect      = "redirect"
+	FixedLowRelevance  = "low_relevance"
+	FixedNotAnswerable = "not_answerable"
+	FixedInvalidOutput = "invalid_output"
+	FixedProviderError = "provider_error"
+	FixedBudget        = "budget"
+)
+
+// ModelInput is what the answer model reads. No passages means practice: a general answer about the role.
+type ModelInput struct {
+	Question  string
+	RoleTitle string
+	Passages  []Hit
+}
+
+// Answer is what the interviewer says to a reverse question, with where it came from. Citations are the passages
+// a grounded reply used; the other sources have none.
+type Answer struct {
+	Text        string
+	Source      string
+	FixedReason string
+	Citations   []uuid.UUID
+}
+
+// Fixed is the fixed line of the session type, with its reason.
+func Fixed(practice bool, reason string) Answer {
+	text := FixedRecruitment
+	if practice {
+		text = FixedPractice
+	}
+	return Answer{Text: text, Source: SourceFixed, FixedReason: reason}
+}

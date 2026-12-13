@@ -63,6 +63,7 @@ type Service struct {
 	repo     Repository
 	store    Store
 	ingest   *ingestion
+	answer   *answering
 	reranker Reranker
 }
 

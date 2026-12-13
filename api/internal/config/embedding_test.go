@@ -56,3 +56,26 @@ func TestEmbeddingConfigDefaults(t *testing.T) {
 		t.Fatalf("%+v", e)
 	}
 }
+
+func TestReverseAnswerTaskRoute(t *testing.T) {
+	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
+	t.Setenv("PAYOS_API_KEY", "test-api-key")
+	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
+	t.Setenv("GROQ_API_KEY", "groq-key")
+	t.Setenv("AI_REVERSE_ANSWER_PROVIDER", "groq")
+	t.Setenv("AI_REVERSE_ANSWER_TIMEOUT", "4s")
+	cfg, err := Load(writeConfig(t, minimalYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := cfg.AI.Route(TaskReverseAnswer); r.Provider != "groq" || r.Timeout != 4*time.Second {
+		t.Fatalf("route = %+v", r)
+	}
+	found := false
+	for _, task := range AITasks {
+		found = found || task == TaskReverseAnswer
+	}
+	if !found {
+		t.Fatal("reverse_answer is not an AI task")
+	}
+}
