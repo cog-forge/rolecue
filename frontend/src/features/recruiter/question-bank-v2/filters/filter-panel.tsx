@@ -152,7 +152,7 @@ export function FilterPanel(props: Props) {
           </div>
           <Button
             size="sm"
-            className="min-w-24 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500"
+            className="min-w-24 bg-violet-600 text-white shadow-sm hover:bg-violet-500"
             onClick={() => {
               flush();
               setOpen(false);
