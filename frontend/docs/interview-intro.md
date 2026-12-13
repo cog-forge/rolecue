@@ -6,15 +6,15 @@ Mở [Executive Prestige](/dev/room) trong môi trường phát triển, chọn 
 
 Ứng viên đã ngồi khi cảnh bắt đầu. Di chuột trong cảnh để nhìn quanh, đưa chuột ra ngoài hoặc ngừng di chuột 2,6 giây để trở về góc tự động. Chọn **Storyboard** để dừng ở một trong bảy mốc dưới đây hoặc tua theo bước 0,1 giây. Tua chỉ đặt tư thế, không phát bù âm thanh. **Phát lại** chạy từ đầu. **Bỏ qua** hoặc Esc đưa cả cảnh về giây 16. **Ghi chú** cho xem thử cảnh viết hai dòng sau khi ngồi.
 
-| Giây | Kiểm tra |
-| --- | --- |
-| 1,4 | Mắt nhìn xuống sổ. Tắt **Tay và sổ** để so sánh. |
-| 3,2 | Tiếng chốt cửa xuất hiện trước khi mắt và đầu xoay sang phải. |
-| 6,4 | Camera dõi theo mặt. Tiếng giày đi từ cửa về bàn. |
-| 10,1 | Người phỏng vấn vẫy tay, cười và nói “Hello!” trong lúc đứng. |
-| 12,3 | Liếc xuống ghế, giữ thẳng cổ và đỡ hồ sơ trước thân áo. |
-| 13,3 | Hạ người ở tốc độ gốc của clip, không xoắn cổ hay đẩy hồ sơ vào ngực. |
-| 16 | Ghế đã ổn định, cửa đóng, camera nhìn đối diện. Sau đó phát “It's nice to meet you. Let's get started.” |
+| Giây | Kiểm tra                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------- |
+| 1,4  | Mắt nhìn xuống sổ. Tắt **Tay và sổ** để so sánh.                                                        |
+| 3,2  | Tiếng chốt cửa xuất hiện trước khi mắt và đầu xoay sang phải.                                           |
+| 6,4  | Camera dõi theo mặt. Tiếng giày đi từ cửa về bàn.                                                       |
+| 10,1 | Người phỏng vấn vẫy tay, cười và nói “Hello!” trong lúc đứng.                                           |
+| 12,3 | Liếc xuống ghế, giữ thẳng cổ và đỡ hồ sơ trước thân áo.                                                 |
+| 13,3 | Hạ người ở tốc độ gốc của clip, không xoắn cổ hay đẩy hồ sơ vào ngực.                                   |
+| 16   | Ghế đã ổn định, cửa đóng, camera nhìn đối diện. Sau đó phát “It's nice to meet you. Let's get started.” |
 
 **Tiêu chuẩn** dùng bóng động và ánh sáng HDR. **Tiết kiệm** hạ độ phân giải, tắt khử răng cưa và bản đồ bóng động. **Cao** thêm hiệu ứng độ sâu trường ảnh. Cả ba dùng bóng tiếp xúc tĩnh đã có trong phòng. Chế độ giảm chuyển động mặc định theo hệ điều hành, đi thẳng đến góc ngồi cố định, bỏ DOF, hô hấp, di chuột và chuyển sáng. Chuyển tab tạm dừng cảnh. Nhấn **Tiếp tục** khi quay lại.
 

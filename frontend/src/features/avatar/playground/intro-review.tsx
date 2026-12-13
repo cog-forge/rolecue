@@ -17,7 +17,10 @@ import {
   storyboard,
 } from "@/components/avatar-viewer/intro/timeline";
 import { Focus } from "@/components/avatar-viewer/intro/focus";
-import { EntranceScene, type Preview } from "@/components/avatar-viewer/intro/entrance-scene";
+import {
+  EntranceScene,
+  type Preview,
+} from "@/components/avatar-viewer/intro/entrance-scene";
 import { Boundary } from "./stage";
 
 function Progress({

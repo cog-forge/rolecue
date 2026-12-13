@@ -54,7 +54,9 @@ func TestSetupNeverDebitsCoinsUsesSlotsOrCreatesInterviews(t *testing.T) {
 			_, _ = s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{Environment: str("moon")})
 		},
 		func() { _, _ = s.svc.Practice(s.ctx, f.candidate, "candidate", profile) },
-		func() { _, _ = s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d")) },
+		func() {
+			_, _ = s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d"))
+		},
 		func() { _, _ = s.svc.Recruitment(s.ctx, f.candidate, "candidate", f.application) },
 	}
 	for _, call := range calls {

@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
 
-test.use({launchOptions:{args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]}});
+test.use({
+  launchOptions: {
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  },
+});
 for (const recruitment of [false, true]) {
   test(`a resumed ${recruitment ? "recruitment" : "practice"} session opens directly in Executive Prestige`, async ({
     page,

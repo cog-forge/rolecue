@@ -30,18 +30,18 @@ blender -b --factory-startup -P scripts/rooms/executive.py
 
 Dùng mét, trục +Y hướng lên sau khi xuất glTF. Đoạn chuyển động hiện có đi theo +Z và ngồi quay mặt về +X. Dùng các Empty sau, giữ nguyên tên khi xuất. Đặt các điểm trong hệ tọa độ phòng, không xoay hoặc đổi tỷ lệ node gốc. Cửa có pivot thẳng đứng, không xoay khi đóng.
 
-| Node | Vị trí |
-| --- | --- |
-| Spawn | Điểm bắt đầu đường đi trên sàn |
-| Door | Bản lề, cha của cánh cửa và Lever |
-| Lever | Trục tay nắm trong hệ tọa độ của Door, xoay quanh +Z |
-| Handle | Điểm đặt khớp ngón trỏ trong hệ tọa độ của Lever |
-| Seat | Tâm mặt đệm |
-| ArmLeft, ArmRight | Mặt trên tay vịn tại điểm đặt cổ tay, theo phía của interviewer |
-| Candidate, Focus | Mắt ứng viên và mục tiêu camera |
-| Chair | Nhóm ghế di động, gốc ở (0, 0, 0), giữ Seat và hai mốc tay vịn ở vị trí cuối |
-| DeskFocus | Điểm nhìn trên sổ cá nhân, cách mặt bàn 21 mm |
-| Window | Nguồn âm thành phố và hướng đo sáng |
+| Node              | Vị trí                                                                       |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Spawn             | Điểm bắt đầu đường đi trên sàn                                               |
+| Door              | Bản lề, cha của cánh cửa và Lever                                            |
+| Lever             | Trục tay nắm trong hệ tọa độ của Door, xoay quanh +Z                         |
+| Handle            | Điểm đặt khớp ngón trỏ trong hệ tọa độ của Lever                             |
+| Seat              | Tâm mặt đệm                                                                  |
+| ArmLeft, ArmRight | Mặt trên tay vịn tại điểm đặt cổ tay, theo phía của interviewer              |
+| Candidate, Focus  | Mắt ứng viên và mục tiêu camera                                              |
+| Chair             | Nhóm ghế di động, gốc ở (0, 0, 0), giữ Seat và hai mốc tay vịn ở vị trí cuối |
+| DeskFocus         | Điểm nhìn trên sổ cá nhân, cách mặt bàn 21 mm                                |
+| Window            | Nguồn âm thành phố và hướng đo sáng                                          |
 
 Tạo cấu hình RoomPack và truyền vào EntranceScene. Các điểm gắn điều chỉnh đường đi, IK và độ cao ngồi. Giữ lối đi thông thoáng và kiểm tra tầm với trên nhiều rig. Phòng có đường đi rẽ khác hoặc ghế thiếu tay vịn cần motion tương ứng. Hệ thống hiện chưa tự tìm đường hoặc giải va chạm tổng quát.
 
