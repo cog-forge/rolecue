@@ -36,6 +36,7 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     timeLimitSeconds: 30 * 60,
     deadlineAt: start + 30 * 60 * 1000,
     leaving: "idle",
+    closing: null,
     ...patch,
   };
 }

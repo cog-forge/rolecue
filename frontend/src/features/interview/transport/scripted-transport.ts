@@ -124,6 +124,18 @@ export function createScriptedTransport({
       setState("transitioning");
       later(() => {
         if (position === scriptedQuestions.length) {
+          // The closing line comes first, as the real server sends it (protocol §4.4).
+          emit({
+            type: "interviewer.turn",
+            data: {
+              ...turnData(
+                "That was my last question. Thank you for your time today.",
+              ),
+              position: position + 1,
+              question_number: 0,
+              kind: "closing" as const,
+            },
+          });
           setState("completed");
           emit({
             type: "session.completed",

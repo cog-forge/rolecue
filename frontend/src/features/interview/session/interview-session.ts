@@ -83,6 +83,9 @@ export interface InterviewSessionView {
   /** Leave ends the interview (no pause): submitting while the end request runs, failed when it did
    * not reach the server and the Candidate may try again. */
   leaving: "idle" | "submitting" | "failed";
+  /** §4.4: the closing line the interviewer says as the session ends. It plays through `session.completed`;
+   * `done` once it ended, was skipped or hit the cap; null when the session had none. */
+  closing: "playing" | "done" | null;
 }
 interface PlaybackPort {
   play(turn: InterviewerTurn, onDone: () => void): void;
@@ -106,6 +109,8 @@ type PendingAnswer = {
   | { kind: "confirm"; take: number; transcript: string }
   | { kind: "skip" }
 );
+/** The room never holds the report back longer than this for the closing line (spec KAN-415). */
+export const CLOSING_CAP_MS = 15_000;
 /** Errors after which the Candidate answers again; the server is back in listening. */
 const answerAgainCodes = new Set([
   "STT_NO_SPEECH",
@@ -143,6 +148,7 @@ const INITIAL: InterviewSessionView = {
   timeLimitSeconds: null,
   deadlineAt: null,
   leaving: "idle",
+  closing: null,
 };
 
 /** Identifies the question across reconnects, including when an older server reuses a position. */
@@ -239,6 +245,41 @@ export function createInterviewSession({
     cancelRepeat();
     cancelNudge();
   }
+  let closingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Silences playback, except the closing line: the end of the session (state, session.completed and the
+   * close that follow it at once) must not cut it. Skip and the cap end it through finishClosing. */
+  function stopPlayback() {
+    if (view.closing === "playing") return;
+    playback.stop();
+  }
+  function finishClosing() {
+    if (closingTimer !== null) {
+      clearTimeout(closingTimer);
+      closingTimer = null;
+    }
+    if (view.closing === "playing") publish({ closing: "done" });
+  }
+  function startClosing(turn: InterviewerTurn) {
+    cancelAside();
+    addEntry({
+      id: `question-${turnKey(turn)}`,
+      speaker: "interviewer",
+      text: turn.text,
+    });
+    publish({
+      turn,
+      draft: null,
+      nudgeLine: null,
+      closing: "playing",
+      phase: transition(view.phase, "ASSETS_READY"),
+    });
+    closingTimer = setTimeout(() => {
+      playback.stop();
+      finishClosing();
+    }, CLOSING_CAP_MS);
+    // It takes no answer, so there is no turn.played: the end of the speech only ends the closing.
+    playback.play(turn, finishClosing);
+  }
   /** The interviewer finished (or was stopped): an open turn not yet reported as played is now. */
   function finishSpeaking() {
     cancelAside();
@@ -285,7 +326,7 @@ export function createInterviewSession({
     position: number | null,
   ) {
     const phase = reconcile(view.phase, state);
-    if (state !== "interviewer_speaking") playback.stop();
+    if (state !== "interviewer_speaking") stopPlayback();
     // A repeat asked as the first play ended is still on its way when the server starts listening.
     if (state !== "interviewer_speaking" && state !== "listening")
       cancelAside();
@@ -346,6 +387,10 @@ export function createInterviewSession({
         return;
       case "interviewer.turn": {
         const turn = message.data;
+        if (turn.kind === "closing") {
+          startClosing(turn);
+          return;
+        }
         // Reconcile the question before any pending answer can be sent again.
         if (pending && pending.turn !== turnKey(turn)) {
           clearPending();
@@ -450,7 +495,7 @@ export function createInterviewSession({
         return;
       }
       case "session.completed":
-        playback.stop();
+        stopPlayback();
         cancelAside();
         if (pending) clearPending();
         publish({
@@ -506,13 +551,13 @@ export function createInterviewSession({
     const lost = view.connection === "connected" && connection !== "connected";
     publish({ connection });
     if (!lost) return;
-    playback.stop();
+    stopPlayback();
     cancelAside();
     if (pending) unconfirmed = true;
     publish({ phase: transition(view.phase, "CONNECTION_LOST") });
   }
   function onEnd(end: TransportEnd) {
-    playback.stop();
+    stopPlayback();
     cancelAside();
     const phase =
       end.reason === "completed"
@@ -759,6 +804,13 @@ export function createInterviewSession({
     stopSpeaking() {
       playback.stop();
       finishSpeaking();
+      finishClosing();
+    },
+    /** Skips the closing line: it stops at once and the room may open the report. */
+    skipClosing() {
+      if (view.closing !== "playing") return;
+      playback.stop();
+      finishClosing();
     },
     /** Sends the failed answer again with the same id (allowed: failed commands are not remembered). */
     resend() {
@@ -766,6 +818,10 @@ export function createInterviewSession({
         sendPending();
     },
     stop() {
+      if (closingTimer !== null) {
+        clearTimeout(closingTimer);
+        closingTimer = null;
+      }
       unsubscribe?.();
       unsubscribe = null;
       transport.disconnect();
