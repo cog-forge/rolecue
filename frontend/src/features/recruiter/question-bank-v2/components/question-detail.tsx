@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -731,7 +731,11 @@ function TextBlock({
 }) {
   const t = useTranslations("qbank.detail");
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [savedValue, setSavedValue] = useState(value);
+  if (savedValue !== value) {
+    setSavedValue(value);
+    setDraft(value);
+  }
   const dirty = draft !== value;
   const words = wordCount(draft);
   const tooLong = maxWords != null && words > maxWords;
@@ -883,7 +887,11 @@ export function CustomFieldEditor({
   const str =
     typeof value === "string" ? value : value == null ? "" : String(value);
   const [draft, setDraft] = useState(str);
-  useEffect(() => setDraft(str), [str]);
+  const [savedStr, setSavedStr] = useState(str);
+  if (savedStr !== str) {
+    setSavedStr(str);
+    setDraft(str);
+  }
   const options = useMemo(() => def.options ?? [], [def.options]);
 
   if (def.type === "select") {

@@ -10,6 +10,7 @@ import {
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import { ArrowRight, Check, Inbox, X } from "lucide-react";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import { PageHeader } from "@/components/layout/page-header";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Badge } from "@/components/ui/badge";
@@ -160,7 +161,8 @@ function RequestRow({
   onDecide: (approve: boolean) => void;
 }) {
   const t = useTranslations("qbank.limitRequests");
-  const date = new Date(r.created_at).toLocaleDateString();
+  const fmt = useFormatters();
+  const date = fmt.date(r.created_at);
   return (
     <li className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">

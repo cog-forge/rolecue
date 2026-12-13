@@ -157,8 +157,14 @@ export function QuestionBankWorkspace() {
   );
   const setFilter = (f: FilterNode) => replace({ f: encodeAst(f) || null });
 
+  // The box follows the URL when it changes elsewhere (back button, saved filter): reset during render,
+  // not in an effect, so there is no extra render with the stale text.
   const [textInput, setTextInput] = useState(urlText);
-  useEffect(() => setTextInput(urlText), [urlText]);
+  const [syncedText, setSyncedText] = useState(urlText);
+  if (syncedText !== urlText) {
+    setSyncedText(urlText);
+    setTextInput(urlText);
+  }
   useEffect(() => {
     const id = setTimeout(() => {
       if (textInput.trim() !== urlText)
@@ -315,8 +321,13 @@ export function QuestionBankWorkspace() {
     );
 
   // ---- selection ----
+  // A new page, filter or sort clears the selection.
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  useEffect(() => setSelected(new Set()), [pageRequest]);
+  const [selectionFor, setSelectionFor] = useState(pageRequest);
+  if (selectionFor !== pageRequest) {
+    setSelectionFor(pageRequest);
+    setSelected(new Set());
+  }
   const selectedItems = items.filter((i) => selected.has(i.id));
   const allSelected =
     items.length > 0 && items.every((i) => selected.has(i.id));

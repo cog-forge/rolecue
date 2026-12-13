@@ -68,11 +68,13 @@ export function FilterPanel(props: Props) {
   useEffect(() => {
     latest.current = props.onChange;
   });
+  // A filter changed outside the panel (URL, saved filter) replaces the draft, reset during render.
   const external = JSON.stringify(props.filter);
-  useEffect(() => {
+  const [syncedExternal, setSyncedExternal] = useState(external);
+  if (syncedExternal !== external) {
+    setSyncedExternal(external);
     setDraft(props.filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [external]);
+  }
   const isDialog = props.variant === "dialog";
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
   const setFilterDraft = (next: FilterNode) => {
@@ -89,7 +91,7 @@ export function FilterPanel(props: Props) {
   const count = countClauses(draft);
 
   const switchMode = (m: Mode) => {
-    if (m === "rql") p.onOpenRql?.();
+    if (m === "rql") props.onOpenRql?.();
     setMode(m);
   };
 
@@ -104,7 +106,7 @@ export function FilterPanel(props: Props) {
             <TabsTrigger value="advanced" className={TAB_ON}>
               {t("modes.advanced")}
             </TabsTrigger>
-            {!p.hideRql && (
+            {!props.hideRql && (
               <TabsTrigger value="rql" className={TAB_ON}>
                 {t("modes.rql")}
               </TabsTrigger>
@@ -114,7 +116,7 @@ export function FilterPanel(props: Props) {
       </div>
 
       {mode === "basic" &&
-        (isBasic(p.filter) ? (
+        (isBasic(draft) ? (
           <BasicPane {...p} />
         ) : (
           <p className="p-4 text-sm text-muted-foreground">
@@ -130,18 +132,18 @@ export function FilterPanel(props: Props) {
         ))}
       {mode === "advanced" && (
         <AdvancedPane
-          fields={p.fields}
-          filter={p.filter}
-          onChange={p.onChange}
+          fields={props.fields}
+          filter={draft}
+          onChange={setFilterDraft}
           paneClass={paneClass}
         />
       )}
       {mode === "rql" && (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <RqlEditor
-            value={p.rql ?? ""}
-            onChange={p.onRqlChange ?? (() => {})}
-            error={p.rqlError ?? null}
+            value={props.rql ?? ""}
+            onChange={props.onRqlChange ?? (() => {})}
+            error={props.rqlError ?? null}
           />
         </div>
       )}

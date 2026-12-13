@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -383,14 +383,16 @@ function BulkSaveToBankDialogInner({
     });
   };
   // Reopening the dialog restores the AI suggestions from the last run instead of asking again.
-  useEffect(() => {
+  // Done once on the first render, not in an effect, so the restored values show without a second render.
+  const [restoredClassify, setRestoredClassify] = useState(false);
+  if (!restoredClassify) {
+    setRestoredClassify(true);
     const cached =
       cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(
         classifyKey,
       );
     if (cached) applyClassify(cached);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,
