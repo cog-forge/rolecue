@@ -126,6 +126,7 @@ type Service struct {
 	evaluator           Evaluator
 	decider             FollowUpDecider
 	signaler            Signaler
+	clarifier           Clarifier
 	llmBudget           llmbudget.Guard
 	notifier            EndNotifier
 	applicationNotifier ApplicationNotifier

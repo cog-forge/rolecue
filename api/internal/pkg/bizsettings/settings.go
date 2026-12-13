@@ -27,6 +27,10 @@ const (
 	DefaultReusableQuestionBankLimit  int32 = 100
 	DefaultMaxActiveJobPostings       int32 = 20
 	DefaultDailyAIActionsLimit        int32 = 100
+	// DefaultClarificationsPerQuestion and DefaultClarificationsPerSession cap the model rephrasings of a practice
+	// session (KAN-414).
+	DefaultClarificationsPerQuestion int32 = 2
+	DefaultClarificationsPerSession  int32 = 8
 )
 
 // Bound is the inclusive range one setting accepts.
@@ -47,6 +51,8 @@ var (
 	ReusableQuestionBankLimitBound = Bound{Min: 1, Max: 50_000}
 	MaxActiveJobPostingsBound      = Bound{Min: 1, Max: 1_000}
 	DailyAIActionsLimitBound       = Bound{Min: 1, Max: 10_000}
+	ClarificationsPerQuestionBound = Bound{Min: 0, Max: 5}  // 0 switches model rephrasing off
+	ClarificationsPerSessionBound  = Bound{Min: 0, Max: 50} // 0 switches model rephrasing off
 )
 
 // Values is the complete set of business settings. Every field is a whole number except AdaptiveInterview;
@@ -66,6 +72,10 @@ type Values struct {
 	ReusableQuestionBankLimit  int32 `json:"reusable_question_bank_limit"`
 	MaxActiveJobPostings       int32 `json:"max_active_job_postings"`
 	DailyAIActionsLimit        int32 `json:"daily_ai_actions_limit"`
+	// ClarificationsPerQuestion and ClarificationsPerSession cap the model rephrasings a practice Candidate can ask
+	// of one question and of one session (KAN-414). Beyond a cap Clarify replays the last rephrasing.
+	ClarificationsPerQuestion int32 `json:"clarifications_per_question"`
+	ClarificationsPerSession  int32 `json:"clarifications_per_session"`
 	// AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session
 	// asks every core question whatever its steering signals say. The signals are stored either way.
 	AdaptiveInterview bool `json:"adaptive_interview"`
@@ -101,6 +111,8 @@ func Defaults(cfg *config.Config) Values {
 		ReusableQuestionBankLimit:  DefaultReusableQuestionBankLimit,
 		MaxActiveJobPostings:       DefaultMaxActiveJobPostings,
 		DailyAIActionsLimit:        DefaultDailyAIActionsLimit,
+		ClarificationsPerQuestion:  DefaultClarificationsPerQuestion,
+		ClarificationsPerSession:   DefaultClarificationsPerSession,
 		AdaptiveInterview:          true,
 	}
 	if cfg == nil {
@@ -153,6 +165,8 @@ func Fields() []Field {
 		{"reusable_question_bank_limit", ReusableQuestionBankLimitBound, func(v Values) int32 { return v.ReusableQuestionBankLimit }},
 		{"max_active_job_postings", MaxActiveJobPostingsBound, func(v Values) int32 { return v.MaxActiveJobPostings }},
 		{"daily_ai_actions_limit", DailyAIActionsLimitBound, func(v Values) int32 { return v.DailyAIActionsLimit }},
+		{"clarifications_per_question", ClarificationsPerQuestionBound, func(v Values) int32 { return v.ClarificationsPerQuestion }},
+		{"clarifications_per_session", ClarificationsPerSessionBound, func(v Values) int32 { return v.ClarificationsPerSession }},
 	}
 }
 
