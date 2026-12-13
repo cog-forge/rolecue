@@ -214,6 +214,23 @@ func (a *TaskAdapter) Signal(ctx context.Context, in id.SignalContext) (id.Signa
 	})
 }
 
+// Clarify rephrases an open practice question (KAN-414) on the follow-up route. Its usage is counted as its own
+// task, apart from the follow-up decisions and the steering signal. The reply is decoded and guarded inside every
+// provider attempt, so a rephrasing that leaks or repeats the question falls back to the next provider.
+func (a *TaskAdapter) Clarify(ctx context.Context, in id.ClarifyInput) (string, error) {
+	return Run(aiusage.WithTask(ctx, "interview_clarify"), a.route, func(ctx context.Context, m model.BaseChatModel) (string, error) {
+		c, err := ip.NewClarifier(m)
+		if err != nil {
+			return "", err
+		}
+		text, err := c.Clarify(ctx, in)
+		if a.route.legacy {
+			return text, err
+		}
+		return text, outputError(err)
+	})
+}
+
 // GradeQuestion grades one core question against its rubric (KAN-334). Each question is its own routed call:
 // the reply is decoded and validated inside every provider attempt, so an unusable reply is retried or falls
 // back, and one bad question never reruns the others.

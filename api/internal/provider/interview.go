@@ -63,6 +63,8 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	// skips count toward the early stop.
 	if signaler, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskFollowUp); err == nil {
 		svc.SetSignaler(signaler)
+		// A practice Candidate's request to have a question explained uses the same live route (KAN-414).
+		svc.SetClarifier(signaler)
 	}
 	return svc, nil
 }
