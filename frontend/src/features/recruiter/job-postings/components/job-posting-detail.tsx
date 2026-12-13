@@ -65,6 +65,7 @@ import { PostingStatus } from "./posting-status";
 import { PostingTabs } from "./posting-tabs";
 import { WithdrawReviewDialog } from "./withdraw-review-dialog";
 import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/recruiter-goal-intelligence-panel";
+import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 
@@ -514,6 +515,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           );
         }}
       />
+
+      {(posting.status === "pending" || posting.status === "rejected") && (
+        <PreFlightReadinessCard jobPostingId={posting.id} />
+      )}
 
       <RecruiterGoalIntelligencePanel jobPostingId={posting.id} />
 

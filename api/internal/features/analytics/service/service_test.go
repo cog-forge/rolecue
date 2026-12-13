@@ -119,6 +119,64 @@ func (f *fakeStore) AdminAnomaliesData(_ context.Context, _ time.Time) ([]domain
 func (f *fakeStore) AdminVoiceHealthData(_ context.Context, windowDays int) (domain.AdminVoiceHealth, error) {
 	return domain.AdminVoiceHealth{WindowDays: windowDays}, nil
 }
+func (f *fakeStore) CandidateDepthAndTraps(_ context.Context, _ uuid.UUID) (repository.FollowUpRecoveryRaw, []domain.ZeroPointTrap, error) {
+	return repository.FollowUpRecoveryRaw{}, nil, nil
+}
+func (f *fakeStore) JobPostingPreFlightRaw(_ context.Context, _, _ uuid.UUID) (repository.PreFlightRaw, error) {
+	return repository.PreFlightRaw{}, nil
+}
+func (f *fakeStore) ApplicationVideoTimelineData(_ context.Context, _, _, _ uuid.UUID) (repository.VideoTimelineRaw, error) {
+	return repository.VideoTimelineRaw{}, nil
+}
+
+func TestPhase3FollowUpRecoveryPreFlightAndVideoTimeline(t *testing.T) {
+	// 1. Follow-up Recovery diagnosis
+	rec := computeFollowUpRecovery(repository.FollowUpRecoveryRaw{FollowUpQuestionCount: 5, RecoveredCount: 4})
+	if rec == nil || rec.Diagnosis != "structuring_gap" {
+		t.Fatalf("expected structuring_gap, got %+v", rec)
+	}
+	recDepth := computeFollowUpRecovery(repository.FollowUpRecoveryRaw{FollowUpQuestionCount: 5, RecoveredCount: 1})
+	if recDepth == nil || recDepth.Diagnosis != "depth_gap" {
+		t.Fatalf("expected depth_gap, got %+v", recDepth)
+	}
+
+	// 2. Pre-Flight Moderation Readiness + JD Inflation Detector
+	pf := evaluatePreFlight(repository.PreFlightRaw{
+		JobPostingID:       uuid.New(),
+		SeniorityLevel:     "Junior",
+		RequiredSkillCount: 11, // > 8 recommended for Junior
+		TotalQuestionCount: 6,
+		IncompleteGrading:  1,
+		DistinctDifficulty: 1,
+	})
+	if pf.ReadyToSubmit || pf.RecommendedMaxRequired != 8 {
+		t.Fatalf("expected not ready and maxReq=8 for Junior, got %+v", pf)
+	}
+
+	// 3. Multimodal Video Question-Timeline Overlay
+	t0 := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	q1At := t0.Add(10 * time.Second)
+	q2At := t0.Add(70 * time.Second)
+	compAt := t0.Add(150 * time.Second)
+	tl := buildVideoTimeline(repository.VideoTimelineRaw{
+		ApplicationID:      uuid.New(),
+		InterviewID:        uuid.New(),
+		StartedAt:          t0,
+		RecordingStartedAt: &t0,
+		CompletedAt:        &compAt,
+		AnalysisStatus:     "succeeded",
+		Questions: []repository.VideoTimelineQuestionRaw{
+			{Position: 1, CoreQuestionID: uuid.New(), QuestionText: "Q1", Difficulty: "easy", AskedAt: &q1At},
+			{Position: 2, CoreQuestionID: uuid.New(), QuestionText: "Q2", Difficulty: "hard", AskedAt: &q2At},
+		},
+		Events: []domain.VideoTimelineEvent{
+			{Type: "LOOKING_AWAY", StartMs: 85000, EndMs: 92000, Evidence: "Looked right"},
+		},
+	})
+	if !tl.ClockExact || len(tl.Chapters) != 2 || len(tl.Chapters[1].Events) != 1 {
+		t.Fatalf("expected exact clock and 1 event on Q2, got %+v", tl)
+	}
+}
 
 func TestReusableQuestionCalibrationGuardrails(t *testing.T) {
 	lowScore := 40.0

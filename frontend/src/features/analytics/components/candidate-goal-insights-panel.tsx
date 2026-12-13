@@ -412,6 +412,70 @@ export function CandidateGoalInsightsPanel({
         </div>
       )}
 
+      {/* Tier 1+ Follow-up Recovery & Recurring Rubric "Zero-Point Traps" */}
+      {data.tier >= 1 &&
+        (data.follow_up_recovery ||
+          (Array.isArray(data.zero_point_traps) &&
+            data.zero_point_traps.length > 0)) && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {data.follow_up_recovery && (
+              <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold tracking-wide text-muted-foreground uppercase">
+                    Follow-up Recovery Rate
+                  </h3>
+                  <Badge variant="outline" className="capitalize">
+                    {data.follow_up_recovery.diagnosis.replaceAll("_", " ")}
+                  </Badge>
+                </div>
+                <p className="text-lg font-bold tabular-nums">
+                  {Math.round(data.follow_up_recovery.recovery_rate * 100)}%{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    ({data.follow_up_recovery.recovered_count} /{" "}
+                    {data.follow_up_recovery.follow_up_question_count} probed questions)
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
+                  {data.follow_up_recovery.diagnosis === "structuring_gap"
+                    ? "You recover well when probed — you know the material, so focus on structuring your initial answer."
+                    : data.follow_up_recovery.diagnosis === "depth_gap"
+                      ? "Follow-up probing rarely lifts scores — strengthen foundational depth and concrete trade-offs."
+                      : "Keep practicing core answers with clear examples and edge cases."}
+                </p>
+              </div>
+            )}
+
+            {Array.isArray(data.zero_point_traps) &&
+              data.zero_point_traps.length > 0 && (
+                <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
+                  <h3 className="font-semibold tracking-wide text-muted-foreground uppercase">
+                    Recurring Rubric Traps (n ≥ 5)
+                  </h3>
+                  <div className="space-y-1.5">
+                    {data.zero_point_traps.map((trap) => (
+                      <div
+                        key={`${trap.metric_name}-${trap.criterion_name}`}
+                        className="flex items-center justify-between gap-2 rounded-lg border bg-background px-3 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">
+                            {trap.criterion_name}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {trap.metric_name} · n={trap.attempts}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+                          {Math.round(trap.zero_rate * 100)}% zero
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </div>
+        )}
+
       {/* Tier 2 Charts: Metric Trend + Score vs Thinking Time Quadrant */}
       {data.tier >= 2 &&
         (data.metric_trend.length > 0 || data.turn_scatter.length > 0) && (

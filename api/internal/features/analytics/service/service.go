@@ -42,6 +42,10 @@ type Store interface {
 	AdminUnitEconomicsData(ctx context.Context, windowDays int) (domain.AdminUnitEconomics, error)
 	AdminAnomaliesData(ctx context.Context, now time.Time) ([]domain.OperationalAnomaly, error)
 	AdminVoiceHealthData(ctx context.Context, windowDays int) (domain.AdminVoiceHealth, error)
+
+	CandidateDepthAndTraps(ctx context.Context, roleProfileID uuid.UUID) (repository.FollowUpRecoveryRaw, []domain.ZeroPointTrap, error)
+	JobPostingPreFlightRaw(ctx context.Context, postingID, recruiterID uuid.UUID) (repository.PreFlightRaw, error)
+	ApplicationVideoTimelineData(ctx context.Context, postingID, applicationID, recruiterID uuid.UUID) (repository.VideoTimelineRaw, error)
 }
 
 type Service struct {
@@ -160,6 +164,10 @@ func (s *Service) buildCandidateInsights(ctx context.Context, meta repository.Ro
 	if err != nil {
 		return domain.CandidateRoleInsights{}, err
 	}
+	fuRaw, traps, err := s.store.CandidateDepthAndTraps(ctx, meta.ID)
+	if err != nil {
+		return domain.CandidateRoleInsights{}, err
+	}
 
 	tier := computeCandidateTier(snap.CompletedSessions, snap.Reflex.VoiceTurnCount)
 	pacing := computeCandidatePacing(goal, snap, s.now())
@@ -178,6 +186,8 @@ func (s *Service) buildCandidateInsights(ctx context.Context, meta repository.Ro
 		QuestionTypes:       nonNilSlice(snap.QuestionTypeStats),
 		MetricTrend:         []domain.MetricTrendPoint{},
 		TurnScatter:         []domain.TurnScatterPoint{},
+		FollowUpRecovery:    computeFollowUpRecovery(fuRaw),
+		ZeroPointTraps:      nonNilSlice(traps),
 		Recommendations:     nonNilSlice(recs),
 	}
 	// Cold-start guardrail: only expose longitudinal trend, scatter & reflex summary at Tier 2.

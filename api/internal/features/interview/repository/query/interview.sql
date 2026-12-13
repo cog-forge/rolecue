@@ -68,10 +68,14 @@ LIMIT 1;
 -- The session records the Interview Behavior Guideline version current when it starts (KAN-276); NULL when
 -- none was ever saved, which means the defaults. A later save never changes it.
 -- name: InsertInterview :one
-INSERT INTO public.interviews (role_profile_id, type, application_id, avatar_id, voice_id, start_key, focus_item_id, behavior_guideline_id)
+INSERT INTO public.interviews (role_profile_id, type, application_id, avatar_id, voice_id, start_key, focus_item_id, behavior_guideline_id, environment)
 VALUES (@role_profile_id, sqlc.arg(interview_type)::text::public.interview_type,
         sqlc.narg(application_id), sqlc.narg(avatar_id), sqlc.narg(voice_id), sqlc.narg(start_key), sqlc.narg(focus_item_id),
-        (SELECT g.id FROM public.interview_behavior_guidelines g ORDER BY g.version DESC LIMIT 1))
+        (SELECT g.id FROM public.interview_behavior_guidelines g ORDER BY g.version DESC LIMIT 1),
+        (SELECT s.environment FROM public.interview_setups s
+          WHERE (sqlc.narg(application_id)::uuid IS NOT NULL AND s.application_id = sqlc.narg(application_id)::uuid)
+             OR (sqlc.narg(application_id)::uuid IS NULL AND s.role_profile_id = @role_profile_id)
+          LIMIT 1))
 RETURNING id;
 
 -- The guideline the session started under. No row means the session has none: the defaults apply.

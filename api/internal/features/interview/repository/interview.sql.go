@@ -504,10 +504,14 @@ func (q *Queries) GetOwnedRoleProfile(ctx context.Context, arg GetOwnedRoleProfi
 }
 
 const insertInterview = `-- name: InsertInterview :one
-INSERT INTO public.interviews (role_profile_id, type, application_id, avatar_id, voice_id, start_key, focus_item_id, behavior_guideline_id)
+INSERT INTO public.interviews (role_profile_id, type, application_id, avatar_id, voice_id, start_key, focus_item_id, behavior_guideline_id, environment)
 VALUES ($1, $2::text::public.interview_type,
         $3, $4, $5, $6, $7,
-        (SELECT g.id FROM public.interview_behavior_guidelines g ORDER BY g.version DESC LIMIT 1))
+        (SELECT g.id FROM public.interview_behavior_guidelines g ORDER BY g.version DESC LIMIT 1),
+        (SELECT s.environment FROM public.interview_setups s
+          WHERE ($3::uuid IS NOT NULL AND s.application_id = $3::uuid)
+             OR ($3::uuid IS NULL AND s.role_profile_id = $1)
+          LIMIT 1))
 RETURNING id
 `
 

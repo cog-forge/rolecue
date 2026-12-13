@@ -136,6 +136,8 @@ type CandidateRoleInsights struct {
 	MetricTrend         []MetricTrendPoint        `json:"metric_trend"`
 	TurnScatter         []TurnScatterPoint        `json:"turn_scatter"`
 	Reflex              *ReflexSummary            `json:"reflex,omitempty"`
+	FollowUpRecovery    *FollowUpRecovery         `json:"follow_up_recovery,omitempty"`
+	ZeroPointTraps      []ZeroPointTrap           `json:"zero_point_traps"`
 	Recommendations     []CandidateRecommendation `json:"recommendations"`
 }
 

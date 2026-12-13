@@ -1,0 +1,119 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Clock, Film, Play } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { getApplicationVideoTimeline } from "../api/analytics";
+
+interface VideoQuestionTimelineCardProps {
+  postingId: string;
+  applicationId: string;
+  onSeek?: (ms: number) => void;
+}
+
+function formatOffset(ms: number) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+export function VideoQuestionTimelineCard({
+  postingId,
+  applicationId,
+  onSeek,
+}: VideoQuestionTimelineCardProps) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["analytics", "video-timeline", postingId, applicationId],
+    queryFn: () => getApplicationVideoTimeline(postingId, applicationId),
+    retry: false,
+  });
+
+  if (
+    isLoading ||
+    isError ||
+    !data ||
+    !Array.isArray(data.chapters) ||
+    data.chapters.length === 0
+  ) {
+    return null;
+  }
+
+  return (
+    <section className="space-y-3 rounded-2xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Film className="size-4 text-primary" aria-hidden />
+          <h3 className="text-sm font-semibold">
+            Question-Aligned Video Timeline
+          </h3>
+          {!data.clock_exact && (
+            <Badge variant="outline" className="text-[10px]">
+              Estimated timestamps
+            </Badge>
+          )}
+        </div>
+        <span className="text-[11px] text-muted-foreground">
+          Observations only — never a verdict
+        </span>
+      </div>
+
+      <div className="divide-y rounded-xl border text-xs">
+        {data.chapters.map((ch) => (
+          <div key={ch.question_number} className="space-y-2 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-6 shrink-0 gap-1 px-2 font-mono text-[11px]"
+                  onClick={() => onSeek?.(ch.start_ms)}
+                >
+                  <Play className="size-2.5" aria-hidden />
+                  {formatOffset(ch.start_ms)}
+                </Button>
+                <span className="font-semibold">Q{ch.question_number}</span>
+                <Badge variant="outline" className="h-5 px-1.5 text-[10px] capitalize">
+                  {ch.difficulty}
+                </Badge>
+                <p className="truncate text-muted-foreground">{ch.question_text}</p>
+              </div>
+              <div className="flex items-center gap-2 tabular-nums">
+                {ch.score !== null && (
+                  <span className="font-semibold">{Math.round(ch.score)}/100</span>
+                )}
+                {ch.events.length > 0 && (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  >
+                    {ch.events.length} obs
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {ch.events.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pl-14">
+                {ch.events.map((ev, idx) => (
+                  <button
+                    key={`${ev.type}-${ev.start_ms}-${idx}`}
+                    type="button"
+                    onClick={() => onSeek?.(ev.start_ms)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                    title={ev.evidence}
+                  >
+                    <Clock className="size-2.5" aria-hidden />
+                    {formatOffset(ev.start_ms)} · {ev.type.replaceAll("_", " ")}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

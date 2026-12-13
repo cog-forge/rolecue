@@ -37,6 +37,9 @@ type Service interface {
 	AdminUnitEconomics(ctx context.Context, windowDays int) (domain.AdminUnitEconomics, error)
 	AdminAnomalies(ctx context.Context) (domain.AdminAnomalyFeed, error)
 	AdminVoiceHealth(ctx context.Context, windowDays int) (domain.AdminVoiceHealth, error)
+
+	JobPostingPreFlight(ctx context.Context, postingID, recruiterID uuid.UUID) (domain.PreFlightReadiness, error)
+	ApplicationVideoTimeline(ctx context.Context, postingID, applicationID, recruiterID uuid.UUID) (domain.VideoQuestionTimeline, error)
 }
 
 type Handler struct {
@@ -314,6 +317,49 @@ func (h *Handler) AdminAnomalies(c *gin.Context) {
 func (h *Handler) AdminVoiceHealth(c *gin.Context) {
 	windowDays := parseWindowDays(c.Query("window"))
 	data, err := h.service.AdminVoiceHealth(c.Request.Context(), windowDays)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) JobPostingPreFlight(c *gin.Context) {
+	userID, ok := middleware.CurrentUserID(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	postingID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid job posting id"))
+		return
+	}
+	data, err := h.service.JobPostingPreFlight(c.Request.Context(), postingID, userID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) ApplicationVideoTimeline(c *gin.Context) {
+	userID, ok := middleware.CurrentUserID(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	postingID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid job posting id"))
+		return
+	}
+	applicationID, err := uuid.Parse(c.Param("applicationId"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid application id"))
+		return
+	}
+	data, err := h.service.ApplicationVideoTimeline(c.Request.Context(), postingID, applicationID, userID)
 	if err != nil {
 		response.Error(c, err)
 		return

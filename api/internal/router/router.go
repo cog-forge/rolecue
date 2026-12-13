@@ -375,6 +375,8 @@ func (r *Router) Setup() *gin.Engine {
 		jobPostings.PUT("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.PutRecruiterGoal)
 		jobPostings.DELETE("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.DeleteRecruiterGoal)
 		jobPostings.GET("/:id/intelligence", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingIntelligence)
+		jobPostings.GET("/:id/preflight", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingPreFlight)
+		jobPostings.GET("/:id/applications/:applicationId/video-timeline", middleware.RequireRole("recruiter"), r.analyticsHandler.ApplicationVideoTimeline)
 	}
 
 	// The Recruiter's Applications across all of their postings. /applications stays free for the

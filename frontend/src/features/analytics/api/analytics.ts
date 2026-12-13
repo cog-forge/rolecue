@@ -90,6 +90,22 @@ export interface CandidateRecommendation {
   focus_item_id?: string | null;
 }
 
+export interface FollowUpRecovery {
+  follow_up_question_count: number;
+  recovered_count: number;
+  recovery_rate: number;
+  diagnosis: "structuring_gap" | "depth_gap" | "balanced" | "insufficient_data";
+}
+
+export interface ZeroPointTrap {
+  criterion_name: string;
+  metric_name: string;
+  attempts: number;
+  zero_count: number;
+  zero_rate: number;
+  avg_ratio: number;
+}
+
 export interface CandidateRoleInsights {
   role_profile_id: string;
   role_profile_title: string;
@@ -104,6 +120,8 @@ export interface CandidateRoleInsights {
   metric_trend: MetricTrendPoint[];
   turn_scatter: TurnScatterPoint[];
   reflex?: ReflexSummary | null;
+  follow_up_recovery?: FollowUpRecovery | null;
+  zero_point_traps?: ZeroPointTrap[];
   recommendations: CandidateRecommendation[];
 }
 
@@ -493,6 +511,72 @@ export async function getAdminVoiceHealth(
   const res = await apiClient.get<ApiEnvelope<AdminVoiceHealth>>(
     "/admin/analytics/voice-health",
     { params: { window: `${windowDays}d` } },
+  );
+  return res.data.data;
+}
+
+export interface PreFlightCheck {
+  code: string;
+  status: "pass" | "warn" | "fail";
+  title: string;
+  detail: string;
+}
+
+export interface PreFlightReadiness {
+  job_posting_id: string;
+  readiness_score: number;
+  ready_to_submit: boolean;
+  submission_count: number;
+  last_reject_reason?: string | null;
+  seniority_level: string;
+  required_skill_count: number;
+  recommended_max_required: number;
+  checks: PreFlightCheck[];
+}
+
+export interface VideoTimelineEvent {
+  type: string;
+  start_ms: number;
+  end_ms: number;
+  evidence: string;
+}
+
+export interface VideoTimelineChapter {
+  question_number: number;
+  core_question_id: string;
+  question_text: string;
+  difficulty: string;
+  score: number | null;
+  start_ms: number;
+  end_ms?: number | null;
+  events: VideoTimelineEvent[];
+}
+
+export interface VideoQuestionTimeline {
+  application_id: string;
+  interview_id: string;
+  clock_exact: boolean;
+  analysis_status: string;
+  summary?: string | null;
+  chapters: VideoTimelineChapter[];
+  unaligned_events: VideoTimelineEvent[];
+}
+
+export async function getJobPostingPreFlight(
+  jobPostingId: string,
+): Promise<PreFlightReadiness> {
+  const res = await apiClient.get<ApiEnvelope<PreFlightReadiness>>(
+    `/job-postings/${jobPostingId}/preflight`,
+  );
+  return res.data.data;
+}
+
+export async function getApplicationVideoTimeline(
+  jobPostingId: string,
+  applicationId: string,
+): Promise<VideoQuestionTimeline> {
+  const res = await apiClient.get<ApiEnvelope<VideoQuestionTimeline>>(
+    `/job-postings/${jobPostingId}/applications/${applicationId}/video-timeline`,
   );
   return res.data.data;
 }
