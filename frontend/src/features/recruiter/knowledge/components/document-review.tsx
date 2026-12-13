@@ -41,7 +41,10 @@ export function DocumentReview({
     staleTime: 60_000,
   });
   return (
-    <Dialog open={document !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={document !== null}
+      onOpenChange={(open) => !open && onClose()}
+    >
       <DialogContent className="flex h-[min(42rem,88dvh)] w-[min(48rem,92vw)] max-w-none flex-col gap-0 p-0 sm:max-w-none">
         <DialogHeader className="space-y-2 border-b px-6 py-4">
           <div className="flex flex-wrap items-center gap-2 pr-8">
@@ -58,17 +61,28 @@ export function DocumentReview({
               ))}
             </div>
           )}
-          {passages.data?.length === 0 && <p className="text-muted-foreground text-sm">{t("empty")}</p>}
+          {passages.data?.length === 0 && (
+            <p className="text-muted-foreground text-sm">{t("empty")}</p>
+          )}
           {passages.data?.map((p) => (
-            <section key={p.id} className="bg-card rounded-xl border p-4 shadow-sm">
+            <section
+              key={p.id}
+              className="bg-card rounded-xl border p-4 shadow-sm"
+            >
               <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
                 <span className="bg-brand-primary/10 text-brand-primary-ink inline-flex size-6 items-center justify-center rounded-md">
                   <TextQuote aria-hidden className="size-3.5" />
                 </span>
-                <span className="tabular-nums text-muted-foreground">#{p.ordinal}</span>
-                {p.section_title && <span className="truncate">{p.section_title}</span>}
+                <span className="tabular-nums text-muted-foreground">
+                  #{p.ordinal}
+                </span>
+                {p.section_title && (
+                  <span className="truncate">{p.section_title}</span>
+                )}
               </h3>
-              <p className="text-sm leading-relaxed whitespace-pre-line">{p.content}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-line">
+                {p.content}
+              </p>
             </section>
           ))}
         </div>
@@ -79,9 +93,16 @@ export function DocumentReview({
             </Button>
           </DialogClose>
           {document?.status === "review" && (
-            <Button className="cursor-pointer" disabled={approving} onClick={() => onApprove(document)}>
+            <Button
+              className="cursor-pointer"
+              disabled={approving}
+              onClick={() => onApprove(document)}
+            >
               {approving ? (
-                <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
               ) : (
                 <CheckCircle2 aria-hidden className="size-4" />
               )}

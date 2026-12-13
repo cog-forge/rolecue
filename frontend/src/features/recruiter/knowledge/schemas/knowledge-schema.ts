@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 // Mirrors the Go KAN-416 knowledge contract (snake_case).
-export const documentStatusSchema = z.enum(["processing", "review", "active", "failed"]);
+export const documentStatusSchema = z.enum([
+  "processing",
+  "review",
+  "active",
+  "failed",
+]);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
 
 export const failureReasonSchema = z.enum([
@@ -42,7 +47,11 @@ export const previewSchema = z.object({
   source: z.enum(["grounded", "general", "fixed"]),
   fixed_reason: z.string().optional(),
   citations: z.array(
-    z.object({ document_title: z.string(), section_title: z.string(), content: z.string() }),
+    z.object({
+      document_title: z.string(),
+      section_title: z.string(),
+      content: z.string(),
+    }),
   ),
 });
 export type ReversePreview = z.infer<typeof previewSchema>;
@@ -57,11 +66,15 @@ export const candidateQuestionSchema = z.object({
 export type CandidateQuestion = z.infer<typeof candidateQuestionSchema>;
 
 const envelope = <T extends z.ZodTypeAny>(data: T) => z.object({ data });
-export const documentsEnvelopeSchema = envelope(z.array(knowledgeDocumentSchema));
+export const documentsEnvelopeSchema = envelope(
+  z.array(knowledgeDocumentSchema),
+);
 export const documentEnvelopeSchema = envelope(knowledgeDocumentSchema);
 export const passagesEnvelopeSchema = envelope(z.array(passageSchema));
 export const previewEnvelopeSchema = envelope(previewSchema);
-export const candidateQuestionsEnvelopeSchema = envelope(z.array(candidateQuestionSchema));
+export const candidateQuestionsEnvelopeSchema = envelope(
+  z.array(candidateQuestionSchema),
+);
 
 // Library limits (spec: Recruiter documents).
 export const MAX_DOCUMENTS = 50;

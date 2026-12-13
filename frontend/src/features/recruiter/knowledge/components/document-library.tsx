@@ -4,7 +4,14 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Eye, FileText, LoaderCircle, RotateCcw, Trash2, Upload } from "lucide-react";
+import {
+  Eye,
+  FileText,
+  LoaderCircle,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,7 +70,8 @@ export function DocumentLibrary() {
     refetchInterval: (query) =>
       query.state.data?.some((d) => d.status === "processing") ? 4_000 : false,
   });
-  const refresh = () => void cache.invalidateQueries({ queryKey: knowledgeKeys.all(user.id) });
+  const refresh = () =>
+    void cache.invalidateQueries({ queryKey: knowledgeKeys.all(user.id) });
   const fail = (fallback: string) => (error: unknown) =>
     gooeyToast.error(apiErrorMessage(errorsT, error, fallback));
 
@@ -121,7 +129,10 @@ export function DocumentLibrary() {
       onClick={() => input.current?.click()}
     >
       {upload.isPending ? (
-        <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+        <LoaderCircle
+          aria-hidden
+          className="size-4 animate-spin motion-reduce:animate-none"
+        />
       ) : (
         <Upload aria-hidden className="size-4" />
       )}
@@ -156,7 +167,9 @@ export function DocumentLibrary() {
       <div className="bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed p-5">
         <div className="space-y-1">
           <p className="font-medium">{t("upload.title")}</p>
-          <p className="text-muted-foreground text-sm">{full ? t("upload.full") : t("upload.description")}</p>
+          <p className="text-muted-foreground text-sm">
+            {full ? t("upload.full") : t("upload.description")}
+          </p>
         </div>
         {uploadButton}
       </div>
@@ -181,7 +194,11 @@ export function DocumentLibrary() {
           icons={[FileText]}
           title={t("empty.title")}
           description={t("empty.description")}
-          action={{ label: t("upload.browse"), icon: Upload, onClick: () => input.current?.click() }}
+          action={{
+            label: t("upload.browse"),
+            icon: Upload,
+            onClick: () => input.current?.click(),
+          }}
         />
       )}
       {documents.data && documents.data.length > 0 && (
@@ -201,14 +218,21 @@ export function DocumentLibrary() {
                   </p>
                   <StatusBadge status={doc.status} />
                 </div>
-                <p className="text-muted-foreground truncate text-xs tabular-nums" title={doc.file_name}>
+                <p
+                  className="text-muted-foreground truncate text-xs tabular-nums"
+                  title={doc.file_name}
+                >
                   {doc.file_name}
-                  {doc.status !== "failed" && doc.status !== "processing" && <> · {t("passages", { count: doc.passage_count })}</>}
+                  {doc.status !== "failed" && doc.status !== "processing" && (
+                    <> · {t("passages", { count: doc.passage_count })}</>
+                  )}
                   {" · "}
                   {t("postings", { count: doc.posting_count })}
                 </p>
                 {doc.status === "failed" && isFailure(doc.failure_reason) && (
-                  <p className="text-destructive text-sm">{t(`failure.${doc.failure_reason}`)}</p>
+                  <p className="text-destructive text-sm">
+                    {t(`failure.${doc.failure_reason}`)}
+                  </p>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -216,19 +240,30 @@ export function DocumentLibrary() {
                   <Button
                     size="sm"
                     variant={doc.status === "review" ? "default" : "outline"}
-                    className={cn("cursor-pointer", doc.status === "active" && "text-brand-primary-ink border-brand-primary/30")}
+                    className={cn(
+                      "cursor-pointer",
+                      doc.status === "active" &&
+                        "text-brand-primary-ink border-brand-primary/30",
+                    )}
                     onClick={() => setReviewing(doc)}
                   >
                     <Eye aria-hidden className="size-4" />
                     {t("actions.review")}
                   </Button>
                 )}
-                {doc.status === "failed" && doc.failure_reason === "provider_error" && (
-                  <Button size="sm" variant="outline" className="cursor-pointer" disabled={retry.isPending} onClick={() => retry.mutate(doc)}>
-                    <RotateCcw aria-hidden className="size-4" />
-                    {t("actions.retry")}
-                  </Button>
-                )}
+                {doc.status === "failed" &&
+                  doc.failure_reason === "provider_error" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer"
+                      disabled={retry.isPending}
+                      onClick={() => retry.mutate(doc)}
+                    >
+                      <RotateCcw aria-hidden className="size-4" />
+                      {t("actions.retry")}
+                    </Button>
+                  )}
                 <Button
                   size="sm"
                   variant="outline"
@@ -250,15 +285,24 @@ export function DocumentLibrary() {
         onApprove={(doc) => approve.mutate(doc)}
         approving={approve.isPending}
       />
-      <Dialog open={deleting !== null} onOpenChange={(open) => !open && !remove.isPending && setDeleting(null)}>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && !remove.isPending && setDeleting(null)}
+      >
         <DialogContent className="w-[min(30rem,92vw)]">
           <DialogHeader>
             <DialogTitle>{t("deleteDialog.title")}</DialogTitle>
-            <DialogDescription>{t("deleteDialog.description", { title: deleting?.title ?? "" })}</DialogDescription>
+            <DialogDescription>
+              {t("deleteDialog.description", { title: deleting?.title ?? "" })}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" className="cursor-pointer" disabled={remove.isPending}>
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                disabled={remove.isPending}
+              >
                 {t("deleteDialog.cancel")}
               </Button>
             </DialogClose>
@@ -269,7 +313,10 @@ export function DocumentLibrary() {
               onClick={() => deleting && remove.mutate(deleting)}
             >
               {remove.isPending ? (
-                <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
               ) : (
                 <Trash2 aria-hidden className="size-4" />
               )}

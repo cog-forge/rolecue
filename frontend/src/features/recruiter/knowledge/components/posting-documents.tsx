@@ -18,7 +18,12 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
 import { cn } from "@/lib/utils";
-import { getPostingDocuments, knowledgeKeys, listDocuments, setPostingDocuments } from "../api/knowledge";
+import {
+  getPostingDocuments,
+  knowledgeKeys,
+  listDocuments,
+  setPostingDocuments,
+} from "../api/knowledge";
 
 // The documents one posting answers reverse questions from. Selection is explicit: a document added to the library
 // later is never used by a posting until it is ticked here.
@@ -27,7 +32,10 @@ export function PostingDocuments({ postingId }: { postingId: string }) {
   const errorsT = useTranslations("errors");
   const user = useSessionUser();
   const cache = useQueryClient();
-  const library = useQuery({ queryKey: knowledgeKeys.documents(user.id), queryFn: ({ signal }) => listDocuments(signal) });
+  const library = useQuery({
+    queryKey: knowledgeKeys.documents(user.id),
+    queryFn: ({ signal }) => listDocuments(signal),
+  });
   const linked = useQuery({
     queryKey: knowledgeKeys.posting(user.id, postingId),
     queryFn: ({ signal }) => getPostingDocuments(postingId, signal),
@@ -42,14 +50,19 @@ export function PostingDocuments({ postingId }: { postingId: string }) {
       gooeyToast.success(t("saved"));
       cache.setQueryData(knowledgeKeys.posting(user.id, postingId), docs);
       setDraft(null);
-      void cache.invalidateQueries({ queryKey: knowledgeKeys.documents(user.id) });
+      void cache.invalidateQueries({
+        queryKey: knowledgeKeys.documents(user.id),
+      });
     },
-    onError: (error) => gooeyToast.error(apiErrorMessage(errorsT, error, t("loadError"))),
+    onError: (error) =>
+      gooeyToast.error(apiErrorMessage(errorsT, error, t("loadError"))),
   });
 
   const active = (library.data ?? []).filter((d) => d.status === "active");
   const chosen = draft ?? saved ?? [];
-  const dirty = saved !== undefined && [...chosen].sort().join() !== [...saved].sort().join();
+  const dirty =
+    saved !== undefined &&
+    [...chosen].sort().join() !== [...saved].sort().join();
   const toggle = (id: string, on: boolean) => {
     const list = chosen.filter((x) => x !== id);
     setDraft(on ? [...list, id] : list);
@@ -93,7 +106,10 @@ export function PostingDocuments({ postingId }: { postingId: string }) {
             variant="dashed"
             icons={[FileText]}
             title={t("none")}
-            action={{ label: t("openLibrary"), href: routes.recruiter.knowledge }}
+            action={{
+              label: t("openLibrary"),
+              href: routes.recruiter.knowledge,
+            }}
           />
         )}
         {library.data && linked.data && active.length > 0 && (
@@ -110,22 +126,44 @@ export function PostingDocuments({ postingId }: { postingId: string }) {
                       on ? "bg-brand-primary/10" : "hover:bg-muted/50",
                     )}
                   >
-                    <Checkbox id={id} checked={on} onCheckedChange={(value) => toggle(doc.id, value === true)} />
-                    <Label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate py-3" title={doc.title}>
+                    <Checkbox
+                      id={id}
+                      checked={on}
+                      onCheckedChange={(value) =>
+                        toggle(doc.id, value === true)
+                      }
+                    />
+                    <Label
+                      htmlFor={id}
+                      className="min-w-0 flex-1 cursor-pointer truncate py-3"
+                      title={doc.title}
+                    >
                       {doc.title}
                     </Label>
                   </li>
                 );
               })}
             </ul>
-            {chosen.length === 0 && <Notice tone="warning">{t("noneSelected")}</Notice>}
+            {chosen.length === 0 && (
+              <Notice tone="warning">{t("noneSelected")}</Notice>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Link href={routes.recruiter.knowledge} className="text-brand-primary-ink text-sm underline-offset-4 hover:underline">
+              <Link
+                href={routes.recruiter.knowledge}
+                className="text-brand-primary-ink text-sm underline-offset-4 hover:underline"
+              >
                 {t("openLibrary")}
               </Link>
-              <Button className="cursor-pointer" disabled={!dirty || save.isPending} onClick={() => save.mutate(chosen)}>
+              <Button
+                className="cursor-pointer"
+                disabled={!dirty || save.isPending}
+                onClick={() => save.mutate(chosen)}
+              >
                 {save.isPending ? (
-                  <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+                  <LoaderCircle
+                    aria-hidden
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                  />
                 ) : (
                   <Save aria-hidden className="size-4" />
                 )}

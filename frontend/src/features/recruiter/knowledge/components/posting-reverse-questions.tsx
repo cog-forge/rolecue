@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { getPosting, jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
+import {
+  getPosting,
+  jobPostingKeys,
+} from "@/features/recruiter/job-postings/api/job-postings";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
 import { PostingTabs } from "@/features/recruiter/job-postings/components/posting-tabs";
 import { AnswerPreview } from "./answer-preview";
@@ -25,12 +28,21 @@ export function PostingReverseQuestions({ postingId }: { postingId: string }) {
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
-        back={{ href: routes.recruiter.jobPostings, label: navT("myJobPostings") }}
+        back={{
+          href: routes.recruiter.jobPostings,
+          label: navT("myJobPostings"),
+        }}
         title={t("title")}
         description={t("description")}
       />
       {posting.data && <PostingProgress posting={posting.data} />}
-      {posting.data && <PostingTabs postingId={postingId} active="reverse-questions" status={posting.data.status} />}
+      {posting.data && (
+        <PostingTabs
+          postingId={postingId}
+          active="reverse-questions"
+          status={posting.data.status}
+        />
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <PostingDocuments postingId={postingId} />
         <AnswerPreview postingId={postingId} />

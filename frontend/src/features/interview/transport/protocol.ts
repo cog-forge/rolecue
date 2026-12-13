@@ -69,7 +69,8 @@ export const interviewerTurnSchema = z.object({
   position: turnPosition,
   question_number: turnPosition,
   // "closing" (§4.4, KAN-415) is the line said just before the session ends; it takes no answer.
-  kind: z.enum(["greeting", "core", "follow_up", "closing"]),
+  // "reverse" (§4.5, KAN-416) is the interviewer's turn in the reverse-question phase.
+  kind: z.enum(["greeting", "core", "follow_up", "closing", "reverse"]),
   question_count: count,
   text: z.string(),
   audio: z
@@ -92,6 +93,10 @@ export const interviewerTurnSchema = z.object({
     }),
   ),
   deadline,
+  // §4.4 (KAN-416): set on a `reverse` turn. `final` is the last reply: the session completes once it is played.
+  reverse: z
+    .object({ index: count, limit: count, final: z.boolean() })
+    .optional(),
 });
 const answerAcceptedSchema = z.object({
   position,
@@ -100,6 +105,8 @@ const answerAcceptedSchema = z.object({
   transcript: z.string().optional(),
   /** The acknowledged command was `answer.skip`. */
   skipped: z.boolean().optional(),
+  /** The acknowledged answer was a reverse question (KAN-416): `answered_count` does not move. */
+  reverse: z.boolean().optional(),
 });
 /** What speech-to-text heard, before the Candidate confirms it (KAN-389). */
 const answerDraftSchema = z.object({
@@ -220,6 +227,7 @@ export type ClientMessage =
   | { id: string; type: "repeat"; data: { position: number } }
   | { id: string; type: "nudge"; data: { position: number } }
   | { id: string; type: "clarify"; data: { position: number } }
+  | { id: string; type: "reverse.done"; data: { position: number } }
   | { id?: string; type: "ping"; data: Record<string, never> };
 
 /** Decodes one text frame. Anything that is not JSON or not a v1 server message is rejected. */

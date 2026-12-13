@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CheckCircle2, CircleAlert, Clock3, LoaderCircle, Quote } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  LoaderCircle,
+  Quote,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DocumentStatus } from "../schemas/knowledge-schema";
 
@@ -11,9 +17,15 @@ const statusTone: Record<DocumentStatus, string> = {
   active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   failed: "bg-destructive/10 text-destructive",
 };
-const statusIcon = { processing: LoaderCircle, review: Clock3, active: CheckCircle2, failed: CircleAlert };
+const statusIcon = {
+  processing: LoaderCircle,
+  review: Clock3,
+  active: CheckCircle2,
+  failed: CircleAlert,
+};
 
-const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium";
+const chip =
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium";
 
 // The lifecycle of a library document, as a tinted chip. Processing announces itself to screen readers when it
 // changes, without moving focus.
@@ -21,8 +33,17 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
   const t = useTranslations("recruiter.knowledge.library.status");
   const Icon = statusIcon[status];
   return (
-    <span className={cn(chip, statusTone[status])} role={status === "processing" ? "status" : undefined}>
-      <Icon aria-hidden className={cn("size-3.5", status === "processing" && "animate-spin motion-reduce:animate-none")} />
+    <span
+      className={cn(chip, statusTone[status])}
+      role={status === "processing" ? "status" : undefined}
+    >
+      <Icon
+        aria-hidden
+        className={cn(
+          "size-3.5",
+          status === "processing" && "animate-spin motion-reduce:animate-none",
+        )}
+      />
       {t(status)}
     </span>
   );

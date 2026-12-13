@@ -277,12 +277,14 @@ function LiveRoom({
             <span>{t(`type.${sessionType ?? "unknown"}`)}</span>
             {view.questionNumber !== null && view.questionCount !== null && (
               <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-white/80 tabular-nums">
-                {view.questionNumber === 0
-                  ? t("greeting.label")
-                  : t("progress", {
-                      position: view.questionNumber,
-                      count: view.questionCount,
-                    })}
+                {view.turn?.kind === "reverse"
+                  ? t("reverse.label")
+                  : view.questionNumber === 0
+                    ? t("greeting.label")
+                    : t("progress", {
+                        position: view.questionNumber,
+                        count: view.questionCount,
+                      })}
               </span>
             )}
             <RoomTimer view={view} />

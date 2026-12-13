@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FlaskConical, LoaderCircle, MessageSquareQuote, Send } from "lucide-react";
+import {
+  FlaskConical,
+  LoaderCircle,
+  MessageSquareQuote,
+  Send,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,9 +17,17 @@ import { previewAnswer } from "../api/knowledge";
 import { MAX_QUESTION_CHARS } from "../schemas/knowledge-schema";
 import { SourceBadge } from "./knowledge-badges";
 
-const reasons = ["redirect", "low_relevance", "not_answerable", "invalid_output", "provider_error", "budget"] as const;
+const reasons = [
+  "redirect",
+  "low_relevance",
+  "not_answerable",
+  "invalid_output",
+  "provider_error",
+  "budget",
+] as const;
 type Reason = (typeof reasons)[number];
-const isReason = (value: string | undefined): value is Reason => reasons.includes(value as Reason);
+const isReason = (value: string | undefined): value is Reason =>
+  reasons.includes(value as Reason);
 
 // The Recruiter's "Test it" box: the same pipeline a recruitment session runs, on this posting's documents. It shows
 // what a Candidate would hear, where it came from and the passages it cited. Nothing is stored.
@@ -23,7 +36,9 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
   const reasonT = useTranslations("recruiter.knowledge.reason");
   const errorsT = useTranslations("errors");
   const [question, setQuestion] = useState("");
-  const ask = useMutation({ mutationFn: (q: string) => previewAnswer(postingId, q) });
+  const ask = useMutation({
+    mutationFn: (q: string) => previewAnswer(postingId, q),
+  });
   const trimmed = question.trim();
   const result = ask.data;
 
@@ -58,9 +73,16 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
             <span className="text-muted-foreground text-xs tabular-nums">
               {question.length}/{MAX_QUESTION_CHARS}
             </span>
-            <Button type="submit" className="cursor-pointer" disabled={!trimmed || ask.isPending}>
+            <Button
+              type="submit"
+              className="cursor-pointer"
+              disabled={!trimmed || ask.isPending}
+            >
               {ask.isPending ? (
-                <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
               ) : (
                 <Send aria-hidden className="size-4" />
               )}
@@ -69,29 +91,45 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
           </div>
         </form>
         <div aria-live="polite" className="min-h-24">
-          {ask.isError && <p className="text-destructive text-sm">{apiErrorMessage(errorsT, ask.error, t("error"))}</p>}
+          {ask.isError && (
+            <p className="text-destructive text-sm">
+              {apiErrorMessage(errorsT, ask.error, t("error"))}
+            </p>
+          )}
           {result && (
             <div className="space-y-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <SourceBadge source={result.source} />
                 {isReason(result.fixed_reason) && (
-                  <span className="text-muted-foreground text-xs">{reasonT(result.fixed_reason)}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {reasonT(result.fixed_reason)}
+                  </span>
                 )}
               </div>
               <p className="flex gap-2 text-sm leading-relaxed">
-                <MessageSquareQuote aria-hidden className="text-brand-primary-ink mt-0.5 size-4 shrink-0" />
+                <MessageSquareQuote
+                  aria-hidden
+                  className="text-brand-primary-ink mt-0.5 size-4 shrink-0"
+                />
                 <span>{result.text}</span>
               </p>
               {result.citations.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-muted-foreground text-xs font-medium">{t("citations")}</p>
+                  <p className="text-muted-foreground text-xs font-medium">
+                    {t("citations")}
+                  </p>
                   {result.citations.map((c, i) => (
-                    <blockquote key={i} className="bg-muted/40 rounded-lg p-3 text-xs leading-relaxed">
+                    <blockquote
+                      key={i}
+                      className="bg-muted/40 rounded-lg p-3 text-xs leading-relaxed"
+                    >
                       <p className="mb-1 font-medium">
                         {c.document_title}
                         {c.section_title && <> · {c.section_title}</>}
                       </p>
-                      <p className="text-muted-foreground line-clamp-4">{c.content}</p>
+                      <p className="text-muted-foreground line-clamp-4">
+                        {c.content}
+                      </p>
                     </blockquote>
                   ))}
                 </div>

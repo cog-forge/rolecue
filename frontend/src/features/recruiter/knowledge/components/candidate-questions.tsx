@@ -10,12 +10,19 @@ import { SourceBadge } from "./knowledge-badges";
 
 // What the Candidate asked at the end of the interview, for the Recruiter only. Never scored. Hidden when the
 // interview had no reverse-question phase, and when the read fails (it is supplementary to the result).
-export function CandidateQuestions({ postingId, applicationId }: { postingId: string; applicationId: string }) {
+export function CandidateQuestions({
+  postingId,
+  applicationId,
+}: {
+  postingId: string;
+  applicationId: string;
+}) {
   const t = useTranslations("recruiter.knowledge.results");
   const user = useSessionUser();
   const questions = useQuery({
     queryKey: knowledgeKeys.questions(user.id, postingId, applicationId),
-    queryFn: ({ signal }) => getCandidateQuestions(postingId, applicationId, signal),
+    queryFn: ({ signal }) =>
+      getCandidateQuestions(postingId, applicationId, signal),
     staleTime: 60_000,
   });
   if (!questions.data || questions.data.length === 0) return null;
@@ -37,11 +44,16 @@ export function CandidateQuestions({ postingId, applicationId }: { postingId: st
           {questions.data.map((q, i) => (
             <li key={i} className="space-y-2 rounded-xl border p-4">
               <p className="font-medium">{q.question}</p>
-              <p className="text-muted-foreground text-sm leading-relaxed">{q.reply}</p>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                {q.reply}
+              </p>
               <div className="flex flex-wrap items-center gap-2">
                 <SourceBadge source={q.source} />
                 {q.documents.map((title) => (
-                  <span key={title} className="bg-muted inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs">
+                  <span
+                    key={title}
+                    className="bg-muted inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs"
+                  >
                     <FileText aria-hidden className="size-3" />
                     {title}
                   </span>

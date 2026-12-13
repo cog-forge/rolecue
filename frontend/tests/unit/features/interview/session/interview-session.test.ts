@@ -1346,3 +1346,59 @@ describe("closing line (KAN-415)", () => {
     expect(t.view().closing).toBe("done");
   });
 });
+
+describe("reverse questions (KAN-416)", () => {
+  const reverseTurn = (position: number, final = false) =>
+    textTurn(position, {
+      kind: "reverse",
+      question_number: 0,
+      text: "Before we finish, do you have any questions for me?",
+      reverse: { index: 1, limit: 2, final },
+    });
+
+  function toReverse() {
+    t.transport.status("connected");
+    t.transport.emit(
+      "session.sync",
+      syncData({ answered_count: 1, position: 2 }),
+    );
+    t.transport.emit("interviewer.turn", reverseTurn(2));
+    t.done.at(-1)?.();
+    t.transport.emit("state", { state: "listening", position: 2 });
+  }
+
+  it("ends the phase with reverse.done and never skips a reverse question", () => {
+    toReverse();
+    expect(t.view().turn?.kind).toBe("reverse");
+    expect(t.session.skipQuestion()).toBe(false);
+    expect(t.session.clarifyQuestion()).toBe(false);
+    expect(t.session.finishReverse()).toBe(true);
+    expect(sentOf(t.transport.sent, "reverse.done")).toEqual([
+      { id: expect.any(String), type: "reverse.done", data: { position: 2 } },
+    ]);
+  });
+
+  it("has nothing to finish outside the reverse phase", () => {
+    t.toListening();
+    expect(t.session.finishReverse()).toBe(false);
+    expect(sentOf(t.transport.sent, "reverse.done")).toEqual([]);
+  });
+
+  it("accepts a reverse question without counting it as an answer", () => {
+    toReverse();
+    expect(t.session.submitText("What does the team do?")).toBe(true);
+    const sent = sentOf(t.transport.sent, "answer.text").at(-1)!;
+    t.transport.emit(
+      "answer.accepted",
+      {
+        position: 2,
+        answered_count: 1,
+        duplicate: false,
+        transcript: "What does the team do?",
+        reverse: true,
+      },
+      sent.id,
+    );
+    expect(t.view()).toMatchObject({ sending: false, answeredCount: 1 });
+  });
+});

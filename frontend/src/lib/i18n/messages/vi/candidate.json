@@ -761,6 +761,12 @@
       "discards": "Phần bạn đã ghi âm cho câu này sẽ bị bỏ.",
       "stay": "Tiếp tục trả lời",
       "confirm": "Bỏ qua câu hỏi"
+    },
+    "reverse": {
+      "label": "Câu hỏi của bạn",
+      "noteRecruitment": "Không tính điểm. Câu hỏi của bạn được chia sẻ với recruiter.",
+      "notePractice": "Không tính điểm.",
+      "done": "Không còn câu hỏi"
     }
   },
   "avatars": {
