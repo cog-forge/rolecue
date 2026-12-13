@@ -174,7 +174,9 @@
     "removeRule": "Remove rule",
     "addRule": "Add rule",
     "saveFilter": "Save filter",
-    "filterName": "Filter name"
+    "filterName": "Filter name",
+    "matching": "{count} matching",
+    "removeFilter": "Remove filter {name}"
   },
   "rql": {
     "label": "RQL query",
@@ -351,7 +353,13 @@
     "createAnother": "Create another",
     "cancel": "Cancel",
     "created": "Question created",
-    "full": "Your Question Bank is full. Archive a question or ask your administrator to raise the limit."
+    "full": "Your Question Bank is full. Archive a question or ask your administrator to raise the limit.",
+    "classify": "Classification",
+    "readiness": "Ready to use",
+    "checkQuestion": "Question written",
+    "checkAnswer": "Reference answer (max 100 words)",
+    "checkRubric": "Scoring guide chosen",
+    "checkTopic": "Topic chosen"
   },
   "settings": {
     "title": "Topics, labels & custom fields",
@@ -379,7 +387,8 @@
       "mergeInto": "Target label",
       "merged": "Labels merged",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "preview": "Preview"
     },
     "fieldTypes": {
       "text": "Text",
@@ -409,7 +418,10 @@
       "required": "Required on every question",
       "cancel": "Cancel",
       "createConfirm": "Create field"
-    }
+    },
+    "tabTopics": "Topics",
+    "tabLabels": "Labels",
+    "tabFields": "Custom fields"
   },
   "admin": {
     "setupTitle": "Question Bank setup",

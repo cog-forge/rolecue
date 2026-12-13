@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Archive, ArchiveRestore, GitMerge, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, FolderTree, GitMerge, ListChecks, Pencil, Plus, Tags } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
@@ -48,9 +49,31 @@ export function BankSettings() {
     <div className="space-y-6">
       <PageHeader back={{ href: "/recruiter/question-bank", label: t("back") }} title={t("title")} description={t("description")} />
       <UsageBanner />
-      <TopicsManager />
-      <LabelsManager scope="owner" />
-      <FieldsManager scope="owner" />
+      <Tabs defaultValue="topics" className="gap-4">
+        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit">
+          <TabsTrigger value="topics" className="cursor-pointer gap-1.5 px-4 py-2">
+            <FolderTree className="size-4" aria-hidden />
+            {t("tabTopics")}
+          </TabsTrigger>
+          <TabsTrigger value="labels" className="cursor-pointer gap-1.5 px-4 py-2">
+            <Tags className="size-4" aria-hidden />
+            {t("tabLabels")}
+          </TabsTrigger>
+          <TabsTrigger value="fields" className="cursor-pointer gap-1.5 px-4 py-2">
+            <ListChecks className="size-4" aria-hidden />
+            {t("tabFields")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="topics">
+          <TopicsManager />
+        </TabsContent>
+        <TabsContent value="labels">
+          <LabelsManager scope="owner" />
+        </TabsContent>
+        <TabsContent value="fields">
+          <FieldsManager scope="owner" />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -106,7 +129,7 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
         <p className="text-sm text-muted-foreground">{scope === "owner" ? t("description") : t("systemDescription")}</p>
       </div>
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="flex flex-wrap items-end gap-2 rounded-xl bg-muted/40 p-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) create.mutate();
@@ -117,10 +140,16 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
           <Input id="qb-label-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} className="w-56" />
         </div>
         <ColorField value={color} onChange={setColor} label={t("color")} />
-        <Button type="submit" disabled={!name.trim() || create.isPending} className="gap-1.5">
+        <Button type="submit" disabled={!name.trim() || create.isPending} className="gap-1.5 bg-violet-600 text-white hover:bg-violet-500">
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </Button>
+        {name.trim() && (
+          <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
+            {t("preview")}
+            <LabelChip name={name.trim()} color={color} />
+          </div>
+        )}
       </form>
 
       {labels.isLoading ? (
@@ -130,7 +159,7 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
       ) : (
         <ul className="divide-y rounded-lg border">
           {rows.map((l) => (
-            <li key={l.id} className={cn("flex flex-wrap items-center gap-3 px-3 py-2", l.archived_at && "opacity-60")}>
+            <li key={l.id} className={cn("flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50", l.archived_at && "opacity-60")}>
               <LabelChip name={l.name} color={l.color} />
               {l.system && scope === "owner" && <Badge variant="outline">{t("system")}</Badge>}
               {l.archived_at && <Badge variant="outline">{t("archived")}</Badge>}
@@ -138,7 +167,8 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
               <div className="ml-auto flex gap-1">
                 {(!l.system || scope === "system") && (
                   <>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(l)}>
+                    <Button size="sm" variant="outline" className="cursor-pointer gap-1" onClick={() => setEditing(l)}>
+                      <Pencil className="size-3.5" aria-hidden />
                       {t("edit")}
                     </Button>
                     {scope === "owner" && (

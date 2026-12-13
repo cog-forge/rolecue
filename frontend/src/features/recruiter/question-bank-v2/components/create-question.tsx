@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Tag } from "lucide-react";
+import { CheckCircle2, Circle, Tag } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -123,24 +123,25 @@ export function CreateQuestion() {
   const full = usage.level === "full";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader back={{ href: "/recruiter/question-bank", label: t("back") }} title={t("title")} description={t("description")} />
       <UsageBanner />
       <form
-        className="space-y-5"
+        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           if (!invalid && !full) create.mutate(false);
         }}
       >
+        <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm">
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <Label htmlFor="qb-new-content">{t("summary")}</Label>
+            <Label htmlFor="qb-new-content" className="text-base font-semibold">{t("summary")}</Label>
             <span className="text-xs text-muted-foreground tabular-nums">{Array.from(draft.content).length}/1000</span>
           </div>
           <Textarea
             id="qb-new-content"
-            rows={3}
+            rows={5}
             maxLength={1000}
             value={draft.content}
             onChange={(e) => set("content", e.target.value)}
@@ -158,8 +159,12 @@ export function CreateQuestion() {
           <Textarea id="qb-new-answer" rows={4} maxLength={1000} value={draft.answer} onChange={(e) => set("answer", e.target.value)} />
           <p className="text-xs text-muted-foreground">{t("draftHint")}</p>
         </div>
+        </section>
+        <aside className="space-y-4 lg:sticky lg:top-4">
+        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+          <h2 className="text-sm font-semibold">{t("classify")}</h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <Field label={t("scoringGuide")}>
             <Select value={draft.rubricId || NONE} onValueChange={(v) => set("rubricId", v === NONE ? "" : v)}>
               <SelectTrigger>
@@ -251,19 +256,37 @@ export function CreateQuestion() {
           </Field>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 border-t pt-4">
-          <Button type="submit" disabled={invalid || full || create.isPending}>
+        </section>
+        <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-sm">
+          <h2 className="text-sm font-semibold">{t("readiness")}</h2>
+          <ul className="space-y-1.5 text-sm">
+            {[
+              [draft.content.trim() !== "", t("checkQuestion")],
+              [draft.answer.trim() !== "" && words <= 100, t("checkAnswer")],
+              [!!draft.rubricId, t("checkRubric")],
+              [!!draft.topicId, t("checkTopic")],
+            ].map(([ok, text]) => (
+              <li key={String(text)} className={ok ? "flex items-center gap-2 text-emerald-700 dark:text-emerald-300" : "flex items-center gap-2 text-muted-foreground"}>
+                {ok ? <CheckCircle2 className="size-4" aria-hidden /> : <Circle className="size-4" aria-hidden />}
+                {String(text)}
+              </li>
+            ))}
+          </ul>
+          <Button type="submit" size="lg" className="w-full bg-violet-600 text-white shadow-sm hover:bg-violet-500" disabled={invalid || full || create.isPending}>
             {draft.answer.trim() && draft.rubricId ? t("createReady") : t("createDraft")}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => router.push("/recruiter/question-bank")}>
-            {t("cancel")}
-          </Button>
-          <label className="ml-auto flex items-center gap-2 text-sm">
-            <Checkbox checked={another} onCheckedChange={(c) => setAnother(c === true)} />
-            {t("createAnother")}
-          </label>
-        </div>
-        {full && <p className="text-sm text-destructive">{t("full")}</p>}
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox checked={another} onCheckedChange={(c) => setAnother(c === true)} />
+              {t("createAnother")}
+            </label>
+            <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/recruiter/question-bank")}>
+              {t("cancel")}
+            </Button>
+          </div>
+          {full && <p className="text-sm text-destructive">{t("full")}</p>}
+        </section>
+        </aside>
       </form>
 
       <DuplicateConflictDialog

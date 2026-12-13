@@ -174,7 +174,9 @@
     "removeRule": "Xóa quy tắc",
     "addRule": "Thêm quy tắc",
     "saveFilter": "Lưu bộ lọc",
-    "filterName": "Tên bộ lọc"
+    "filterName": "Tên bộ lọc",
+    "matching": "{count} kết quả",
+    "removeFilter": "Bỏ bộ lọc {name}"
   },
   "rql": {
     "label": "Truy vấn RQL",
@@ -351,7 +353,13 @@
     "createAnother": "Tạo tiếp câu khác",
     "cancel": "Huỷ",
     "created": "Đã tạo câu hỏi",
-    "full": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt câu hỏi hoặc nhờ quản trị viên nâng giới hạn."
+    "full": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt câu hỏi hoặc nhờ quản trị viên nâng giới hạn.",
+    "classify": "Phân loại",
+    "readiness": "Mức sẵn sàng",
+    "checkQuestion": "Đã viết câu hỏi",
+    "checkAnswer": "Có đáp án tham khảo (tối đa 100 từ)",
+    "checkRubric": "Đã chọn thang chấm",
+    "checkTopic": "Đã chọn chủ đề"
   },
   "settings": {
     "title": "Chủ đề, nhãn & trường tùy chỉnh",
@@ -379,7 +387,8 @@
       "mergeInto": "Nhãn đích",
       "merged": "Đã gộp nhãn",
       "cancel": "Huỷ",
-      "save": "Lưu"
+      "save": "Lưu",
+      "preview": "Xem trước"
     },
     "fieldTypes": {
       "text": "Văn bản",
@@ -409,7 +418,10 @@
       "required": "Bắt buộc trên mọi câu hỏi",
       "cancel": "Huỷ",
       "createConfirm": "Tạo trường"
-    }
+    },
+    "tabTopics": "Chủ đề",
+    "tabLabels": "Nhãn",
+    "tabFields": "Trường tùy chỉnh"
   },
   "admin": {
     "setupTitle": "Thiết lập Ngân hàng câu hỏi",
