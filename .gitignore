@@ -19,3 +19,6 @@ CLAUDE.md
 /.docker/deploy.env
 *.deploy.env
 /api/tests/promptfoo/results.json
+
+# Local env backups (contain real secrets)
+/.env.bak*
