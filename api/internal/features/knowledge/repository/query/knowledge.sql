@@ -1,0 +1,63 @@
+-- Recruiter knowledge documents behind reverse questions (KAN-416).
+
+-- name: CountDocuments :one
+SELECT count(*)::int FROM public.recruiter_documents WHERE recruiter_id = $1 AND deleted_at IS NULL;
+
+-- name: CreateDocument :one
+INSERT INTO public.recruiter_documents (recruiter_id, title, file_name, mime_type, size_bytes, object_key, replaces_id)
+VALUES (@recruiter_id, @title, @file_name, @mime_type, @size_bytes, @object_key, sqlc.narg('replaces_id'))
+RETURNING id, recruiter_id, title, file_name, mime_type, size_bytes, object_key, status, failure_reason, replaces_id,
+    created_at, updated_at;
+
+-- name: ListDocuments :many
+SELECT d.id, d.recruiter_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.object_key, d.status, d.failure_reason,
+    d.replaces_id, d.created_at, d.updated_at,
+    (SELECT count(*) FROM public.recruiter_document_passages p WHERE p.document_id = d.id)::int AS passage_count,
+    (SELECT count(*) FROM public.job_posting_documents l WHERE l.document_id = d.id)::int AS posting_count
+FROM public.recruiter_documents d
+WHERE d.recruiter_id = $1 AND d.deleted_at IS NULL
+ORDER BY d.created_at DESC, d.id;
+
+-- name: GetDocument :one
+SELECT d.id, d.recruiter_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.object_key, d.status, d.failure_reason,
+    d.replaces_id, d.created_at, d.updated_at,
+    (SELECT count(*) FROM public.recruiter_document_passages p WHERE p.document_id = d.id)::int AS passage_count,
+    (SELECT count(*) FROM public.job_posting_documents l WHERE l.document_id = d.id)::int AS posting_count
+FROM public.recruiter_documents d
+WHERE d.id = @id AND d.recruiter_id = @recruiter_id AND d.deleted_at IS NULL;
+
+-- name: ListPassages :many
+SELECT id, ordinal, section_title, content
+FROM public.recruiter_document_passages
+WHERE document_id = $1
+ORDER BY ordinal;
+
+-- name: ActivateDocument :one
+UPDATE public.recruiter_documents
+SET status = 'active', updated_at = statement_timestamp()
+WHERE id = @id AND recruiter_id = @recruiter_id AND deleted_at IS NULL AND status = 'review'
+RETURNING replaces_id;
+
+-- name: CopyLinks :exec
+INSERT INTO public.job_posting_documents (job_posting_id, document_id)
+SELECT job_posting_id, @new_id::uuid FROM public.job_posting_documents WHERE document_id = @old_id::uuid
+ON CONFLICT DO NOTHING;
+
+-- name: RetireDocument :one
+UPDATE public.recruiter_documents
+SET deleted_at = statement_timestamp(), updated_at = statement_timestamp()
+WHERE id = @id AND recruiter_id = @recruiter_id AND deleted_at IS NULL
+RETURNING object_key;
+
+-- name: DeleteDocumentPassages :exec
+DELETE FROM public.recruiter_document_passages WHERE document_id = $1;
+
+-- name: DeleteDocumentLinks :exec
+DELETE FROM public.job_posting_documents WHERE document_id = $1;
+
+-- name: RetryDocument :one
+UPDATE public.recruiter_documents
+SET status = 'processing', failure_reason = NULL, processing_started_at = NULL, updated_at = statement_timestamp()
+WHERE id = @id AND recruiter_id = @recruiter_id AND deleted_at IS NULL AND status = 'failed'
+    AND failure_reason = 'provider_error'
+RETURNING id;
