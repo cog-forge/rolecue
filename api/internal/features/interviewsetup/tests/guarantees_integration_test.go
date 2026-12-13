@@ -48,13 +48,13 @@ func TestSetupNeverDebitsCoinsUsesSlotsOrCreatesInterviews(t *testing.T) {
 
 	calls := []func(){
 		func() {
-			_, _ = s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("cafe")})
+			_, _ = s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")})
 		},
 		func() {
 			_, _ = s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{Environment: str("moon")})
 		},
 		func() { _, _ = s.svc.Practice(s.ctx, f.candidate, "candidate", profile) },
-		func() { _, _ = s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("office")) },
+		func() { _, _ = s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d")) },
 		func() { _, _ = s.svc.Recruitment(s.ctx, f.candidate, "candidate", f.application) },
 	}
 	for _, call := range calls {
@@ -107,16 +107,16 @@ func TestAccountErasureLeavesNoSetups(t *testing.T) {
 	f := s.recruitment()
 	profile := s.confirmedProfile(f.candidate)
 	avatar, voice := s.avatarOf(f.candidate, "Minh"), s.voice(true)
-	if _, err := s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("cafe")}); err != nil {
+	if _, err := s.svc.SavePractice(s.ctx, f.candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("office")); err != nil {
+	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d")); err != nil {
 		t.Fatal(err)
 	}
 	// Another Candidate's setup on the same voice must survive.
 	bystander := s.user("candidate")
 	bystanderProfile := s.confirmedProfile(bystander)
-	if _, err := s.svc.SavePractice(s.ctx, bystander, "candidate", bystanderProfile, domain.PracticeInput{VoiceID: &voice, Environment: str("cafe")}); err != nil {
+	if _, err := s.svc.SavePractice(s.ctx, bystander, "candidate", bystanderProfile, domain.PracticeInput{VoiceID: &voice, Environment: str("executive-3d")}); err != nil {
 		t.Fatal(err)
 	}
 

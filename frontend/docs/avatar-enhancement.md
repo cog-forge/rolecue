@@ -20,10 +20,10 @@ Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái
 
 ## Kiểm tra Phase 5
 
-Triển khai API chấp nhận `executive-3d` cùng frontend. Chọn Executive Prestige ở bước chuẩn bị. Các phòng đã lưu và mặc định Café giữ nguyên.
+Triển khai migration `000077_executive_room` cùng API và frontend. Executive Prestige là phòng duy nhất. Migration thay sáu mã phòng cũ bằng `executive-3d` và giữ nguyên các thiết lập chưa chọn phòng. Khi rollback, mã Executive được đổi thành mặc định cũ `cafe-3d`. Muốn khôi phục từng lựa chọn cũ cần có bản sao dữ liệu trước migration.
 
 1. Tạo phiên luyện tập mới. Kiểm tra intro phát một lần. Khi ngồi ổn định mới mở WebSocket và nhận lời chào của phiên. Bản live không tải hai câu MP3 mẫu. Chỉ sau thao tác sẵn sàng mới sang câu hỏi đầu.
 2. Thử nút bỏ qua và Esc trong khi tải, đi bộ và ngồi xuống. Kiểm tra lời chào chỉ phát một lần và thời gian trả lời chưa chạy trong intro.
 3. Thử tuyển dụng với camera cấp quyền chậm. Cần thấy thông báo ghi hình trước khi intro chạy. Kiểm tra bản ghi tải lên có cả đoạn mở đầu.
-4. Tải lại, tiếp tục phiên cũ, ngắt rồi nối lại mạng. Đối chiếu trạng thái với máy chủ. Không phát lại cảnh vào phòng. Chuyển phòng trong phiên chỉ áp dụng cho lần xem hiện tại.
+4. Tải lại, tiếp tục phiên cũ, ngắt rồi nối lại mạng. Đối chiếu trạng thái với máy chủ. Không phát lại cảnh vào phòng. Phòng phỏng vấn không có nút đổi bối cảnh.
 5. Kiểm tra thiết bị giảm chuyển động, trình duyệt thiếu WebGL, VRM lỗi và mạng chậm. Có giới hạn chờ 26 giây tính cả tải tài nguyên sau khi đủ điều kiện bắt đầu. Kiểm tra trình duyệt chặn tự phát âm thanh riêng với lời chào thật.

@@ -50,136 +50,23 @@ async function disableWebGL(page: Page) {
   });
 }
 
-// The interviewer's model download is held open: the canvas (and its 3D room) mount while it loads.
-async function holdInterviewerModel(page: Page) {
-  await page.route("https://s3.test/**", () => {});
-}
-
-function trackEnvironmentFiles(page: Page) {
-  const files: string[] = [];
-  page.on("request", (request) => {
-    const path = new URL(request.url()).pathname;
-    if (path.startsWith("/environments/")) files.push(path);
-  });
-  return files;
-}
-
 const stage = (page: Page) =>
   page.getByRole("region", { name: "Interview room", exact: true });
 const backdrop = (page: Page) =>
   page.locator('[data-slot="studio-backdrop"] img');
 
-async function choose(page: Page, name: string) {
-  await page.getByRole("button", { name: "Choose background" }).click();
-  await page.getByRole("radio", { name, exact: true }).click();
-  await page.keyboard.press("Escape");
-}
-
-test("the room loads only the chosen 3D room, over its still, and serves it again from cache", async ({
-  page,
-}) => {
-  // Uploading 4K textures through SwiftShader is slow when the suite runs in parallel.
-  test.slow();
-  await reportHardwareGpu(page);
-  const calls = await mockRoomPreview(page, { avatar: true });
-  await holdInterviewerModel(page);
-  const files = trackEnvironmentFiles(page);
-  await page.goto(room);
-  await expect(page.getByText("Practice room")).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(stage(page)).toHaveAttribute("data-background", "cafe-3d");
-  await expect(backdrop(page)).toHaveAttribute("src", /cafe%2Fstill\.webp/);
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
-    timeout: 30_000,
-  });
-  expect(files.sort()).toEqual([
-    "/environments/cafe/backplate.webp",
-    "/environments/cafe/lighting.hdr",
-    "/environments/cafe/props.glb",
-  ]);
-
-  await choose(page, "Office (3D room)");
-  await expect(backdrop(page)).toHaveAttribute("src", /office%2Fstill\.webp/);
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
-    timeout: 30_000,
-  });
-  expect(files.filter((file) => file.includes("/office/"))).toHaveLength(3);
-  expect(files.some((file) => file.includes("/meeting/"))).toBe(false);
-
-  await choose(page, "Café (3D room)");
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
-    timeout: 30_000,
-  });
-  expect(files.filter((file) => file.includes("/cafe/"))).toHaveLength(3);
-
-  await choose(page, "Balcony");
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "off");
-  await expect(backdrop(page)).toHaveAttribute("src", /balcony\.webp/);
-  expect(calls.writes).toEqual([]);
-});
-
-test("without WebGL the room keeps the scene's still and explains it", async ({
+test("a missing WebGL context keeps Executive Prestige visible and allows the first turn", async ({
   page,
 }) => {
   await disableWebGL(page);
   await mockRoomPreview(page, { avatar: true });
-  const files = trackEnvironmentFiles(page);
   await page.goto(room);
-  await expect(
-    page.getByText("3D preview isn't available on this device or browser."),
-  ).toBeVisible({ timeout: 15_000 });
   await expect(stage(page)).toHaveAttribute("data-scene-status", "fallback");
-  await expect(backdrop(page)).toHaveAttribute("src", /cafe%2Fstill\.webp/);
-  await page.getByRole("button", { name: "Choose background" }).click();
-  await expect(page.getByRole("status").last()).toHaveText(
-    "This device shows a photo of the room instead of 3D.",
+  await expect(backdrop(page)).toHaveAttribute(
+    "src",
+    /executive%2Fstill\.webp/,
   );
-  expect(files).toEqual([]);
-});
-
-test("a software renderer draws the interviewer but keeps the room as a still", async ({
-  page,
-}) => {
-  await mockRoomPreview(page, { avatar: true });
-  await holdInterviewerModel(page);
-  const files = trackEnvironmentFiles(page);
-  await page.goto(room);
-  // The 3D chunk and a SwiftShader context take a few seconds on CI-class machines.
-  await expect(page.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "fallback");
-  await expect(backdrop(page)).toHaveAttribute("src", /cafe%2Fstill\.webp/);
-  expect(files).toEqual([]);
-});
-
-test("a 3D room that fails to load falls back to its still without breaking the room", async ({
-  page,
-}) => {
-  // Uploading 4K textures through SwiftShader is slow when the suite runs in parallel.
-  test.slow();
-  await reportHardwareGpu(page);
-  await mockRoomPreview(page, { avatar: true });
-  await holdInterviewerModel(page);
-  await page.route("**/environments/cafe/props.glb", (route) =>
-    route.fulfill({ status: 503, body: "unavailable" }),
-  );
-  await page.goto(room);
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "fallback", {
-    timeout: 30_000,
-  });
-  await expect(backdrop(page)).toHaveAttribute("src", /cafe%2Fstill\.webp/);
-  await expect(page.locator("canvas")).toHaveCount(1);
-  await expect(
-    page.getByRole("button", { name: "Enable microphone" }),
-  ).toBeEnabled();
-  await page.getByRole("button", { name: "Choose background" }).click();
-  await expect(page.getByRole("status").last()).toHaveText(
-    "The 3D room couldn't load, so a photo is shown instead.",
-  );
-  await page.getByRole("radio", { name: "Meeting room (3D room)" }).click();
-  await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
-    timeout: 30_000,
-  });
+  await expect(page.getByText("Your turn to answer")).toBeVisible();
 });
 
 test.describe("with a real interviewer", () => {
@@ -220,10 +107,6 @@ test.describe("with a real interviewer", () => {
       await expect(stage(page)).toHaveAttribute("data-scene-status", "ready");
       await expect(page.locator("canvas")).toHaveCount(1);
     }
-    await choose(page, "Meeting room (3D room)");
-    await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
-      timeout: 30_000,
-    });
     await expect(
       page.getByText(/3D rendering stopped|couldn't start on this device/),
     ).toHaveCount(0);

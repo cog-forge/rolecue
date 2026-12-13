@@ -5138,14 +5138,8 @@ definitions:
         type: string
       environment:
         enum:
-        - cafe-3d
-        - office-3d
-        - meeting-3d
         - executive-3d
-        - office
-        - balcony
-        - cafe
-        example: office-3d
+        example: executive-3d
         type: string
       voice_id:
         format: uuid
@@ -5211,14 +5205,8 @@ definitions:
     properties:
       environment:
         enum:
-        - cafe-3d
-        - office-3d
-        - meeting-3d
         - executive-3d
-        - office
-        - balcony
-        - cafe
-        example: office-3d
+        example: executive-3d
         type: string
     type: object
   handler.RejectCVRequest:

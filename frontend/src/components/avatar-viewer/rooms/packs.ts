@@ -25,7 +25,7 @@ export type RoomPack = {
 
 export const executive: RoomPack = {
   asset: "/rooms/executive/room.glb",
-  environment: "/environments/office/lighting.hdr",
+  environment: "/rooms/executive/lighting.hdr",
   sky: "Skyline",
   unshadowed: ["Skyline", "Linen", "Crystal", "Warm strip"],
   reflection: 0.28,

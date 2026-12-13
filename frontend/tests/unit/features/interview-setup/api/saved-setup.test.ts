@@ -39,18 +39,18 @@ it("reads the practice and recruitment views by their own paths", async () => {
 });
 
 it("sends the full replace for practice and only the environment for recruitment", async () => {
-  const draft = { avatarId: miaId, voiceId: null, environment: "office-3d" };
+  const draft = { avatarId: miaId, voiceId: null, environment: "executive-3d" };
   expect(saveBody(practice, draft)).toEqual({
     avatar_id: miaId,
     voice_id: null,
-    environment: "office-3d",
+    environment: "executive-3d",
   });
-  expect(saveBody(recruitment, draft)).toEqual({ environment: "office-3d" });
+  expect(saveBody(recruitment, draft)).toEqual({ environment: "executive-3d" });
   mocks.put.mockResolvedValue(envelope(recruitmentView()));
   await putSavedSetup(recruitment, draft);
   expect(mocks.put).toHaveBeenCalledWith(
     `/interview-setups/recruitment/${applicationId}`,
-    { environment: "office-3d" },
+    { environment: "executive-3d" },
   );
 });
 
@@ -60,13 +60,5 @@ it("rejects an answer that is not a setup view", async () => {
 });
 
 it("offers the same room ids as the backend catalog", () => {
-  expect(roomBackgrounds.map((room) => room.id)).toEqual([
-    "cafe-3d",
-    "office-3d",
-    "meeting-3d",
-    "executive-3d",
-    "office",
-    "balcony",
-    "cafe",
-  ]);
+  expect(roomBackgrounds.map((room) => room.id)).toEqual(["executive-3d"]);
 });

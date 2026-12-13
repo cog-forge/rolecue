@@ -9,7 +9,6 @@ import {
 import axios from "axios";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { markRoomStart } from "@/features/interview/session/room-entrance";
-import { savedSetupKeys } from "@/features/interview-setup/api/saved-setup";
 import { InterviewRoom } from "@/features/interview/components/interview-room";
 import { IntlWrapper } from "@tests/helpers/intl";
 import { deferred } from "../audio/media-fakes";
@@ -77,13 +76,6 @@ function mount(fresh = false) {
   });
   if (fresh) {
     markRoomStart(client, "candidate-1", id, true);
-    client.setQueryData(
-      savedSetupKeys.detail("candidate-1", {
-        mode: "recruitment",
-        applicationId: id,
-      }),
-      { environment: "executive-3d" },
-    );
     mocks.get.mockResolvedValue(
       ok({ ...session("recruitment"), application_id: id }),
     );

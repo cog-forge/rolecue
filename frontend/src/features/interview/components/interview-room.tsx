@@ -10,13 +10,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { INTERVIEW_REST } from "@/components/avatar-viewer/motions/presets";
 import { StudioBackdrop } from "@/components/avatar-viewer/studio-backdrop";
 import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
-import { environmentScenes } from "@/components/avatar-viewer/environment/scenes";
 import { routes } from "@/config/routes";
 import type { TransportEnd } from "../transport/interview-transport";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { interviewKeys } from "../api/keys";
 import { getRoomDetails } from "../api/room-details";
-import { useSavedRoom } from "../api/saved-room";
 import { useMicrophone } from "../audio/use-microphone";
 import type {
   AvatarPerformance,
@@ -55,11 +53,7 @@ import {
   RecordingNotice,
   RecordingUploadPanel,
 } from "./room-recording";
-import {
-  defaultRoomBackground,
-  roomBackgrounds,
-  type RoomBackgroundId,
-} from "./room-backgrounds";
+import { defaultRoom } from "./room-backgrounds";
 import type { CameraView } from "./room-audio-settings";
 
 /** Ends after which the session may still be running on the server, so Leave can still end it. A
@@ -155,11 +149,6 @@ function LiveRoom({
   });
   const [transcriptOpen, setTranscriptOpen] = useState(true);
   const [expanded, setExpanded] = useState(false);
-  // The room the candidate picked in this visit; until then the one saved in the setup, then the
-  // default. A pick is not written back to the setup.
-  const [picked, setBackground] = useState<RoomBackgroundId | null>(null);
-  const saved = useSavedRoom(userId, details.data);
-  const background = picked ?? saved.background ?? defaultRoomBackground;
   const [sceneStatus, setSceneStatus] = useState<EnvironmentStatus>({
     state: "loading",
     progress: 0,
@@ -187,15 +176,17 @@ function LiveRoom({
     validId &&
     details.data !== undefined &&
     (recordingMode !== "live" || recording.recorder.started);
-  const executive = background === "executive-3d";
   const entrance = useRoomEntrance(
     userId,
     interviewId,
     canStart,
-    executive && details.data?.completed_at === null && !details.isError,
-    saved.pending,
+    details.data?.completed_at === null && !details.isError,
   );
   const introducing = entrance.pending && canStart;
+  const executive = useMemo(
+    () => ({ entering: introducing, finish: entrance.finish }),
+    [introducing, entrance.finish],
+  );
   const { view, session } = useInterviewSession(
     interviewId,
     canStart && !entrance.pending,
@@ -250,37 +241,28 @@ function LiveRoom({
     return () => window.clearTimeout(timer);
   }, [leaveForReport, interviewId, router]);
   const sessionType = view.sessionType ?? details.data?.type ?? null;
-  const selectedBackground =
-    roomBackgrounds.find((option) => option.id === background) ??
-    roomBackgrounds[0];
   const available = validId && details.data !== undefined && !details.isError;
-  // Until the saved room is known the stage stays plain, so the default room never flashes first.
-  const choosingRoom =
+  // Wait for the session context and any required recording before mounting the intro.
+  const waitingForStage =
     validId &&
     !details.isError &&
-    (details.isPending || saved.pending || (entrance.pending && !canStart));
+    (details.isPending || (entrance.pending && !canStart));
   const canLeave =
     available &&
     details.data.completed_at === null &&
     !completed &&
     (view.end === null || leavableEnds.has(view.end.reason));
-  const environment =
-    selectedBackground.scene && selectedBackground.scene !== "executive"
-      ? environmentScenes[selectedBackground.scene]
-      : undefined;
   // Without an interviewer canvas a 3D room can't render, so its still stays.
-  const roomSceneStatus: EnvironmentStatus = !selectedBackground.scene
-    ? { state: "off" }
-    : available
-      ? sceneStatus
-      : !validId || details.isError
-        ? { state: "fallback", reason: "unsupported" }
-        : { state: "loading", progress: 0 };
+  const roomSceneStatus: EnvironmentStatus = available
+    ? sceneStatus
+    : !validId || details.isError
+      ? { state: "fallback", reason: "unsupported" }
+      : { state: "loading", progress: 0 };
   return (
     <TooltipProvider delayDuration={250}>
       <section
         aria-label={t("label")}
-        data-background={background}
+        data-background={defaultRoom.id}
         data-scene-status={roomSceneStatus.state}
         data-performance-state={performance.state}
         className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-neutral-950 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-white lg:gap-3 lg:p-4 xl:p-6"
@@ -342,15 +324,11 @@ function LiveRoom({
               aria-label={t("stage")}
               className="relative min-h-0 flex-1 overflow-hidden rounded-2xl lg:rounded-[inherit]"
             >
-              {choosingRoom ? (
+              {waitingForStage ? (
                 <div aria-hidden className="absolute inset-0 bg-neutral-900" />
               ) : available ? (
                 <InterviewerAvatar
-                  executive={
-                    executive
-                      ? { entering: introducing, finish: entrance.finish }
-                      : undefined
-                  }
+                  executive={executive}
                   performance={performance}
                   onDirectorReady={onDirectorReady}
                   userId={userId}
@@ -359,12 +337,11 @@ function LiveRoom({
                   cameraView={cameraView}
                   viewResetSignal={reset}
                   onReadyChange={setSceneReady}
-                  backgroundSrc={selectedBackground.image}
-                  environment={environment}
+                  backgroundSrc={defaultRoom.image}
                   onEnvironmentStatusChange={setSceneStatus}
                 />
               ) : (
-                <StudioBackdrop immersive src={selectedBackground.image} />
+                <StudioBackdrop immersive src={defaultRoom.image} />
               )}
               {introducing && (
                 <Button
@@ -458,12 +435,6 @@ function LiveRoom({
               transcriptOpen={transcriptOpen}
               onTranscriptToggle={() => setTranscriptOpen((value) => !value)}
               camera={camera}
-              background={background}
-              onBackgroundChange={(next) => {
-                if (next !== background) entrance.finish();
-                setBackground(next);
-              }}
-              sceneStatus={roomSceneStatus}
               cameraView={cameraView}
               onCameraViewChange={setCameraView}
               sceneReady={available && sceneReady}

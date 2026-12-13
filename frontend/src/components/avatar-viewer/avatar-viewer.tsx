@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
 import type { AvatarPerformance, AvatarDirector } from "./avatar-director";
 import type { CanvasStatus } from "./avatar-canvas";
 import type { EnvironmentStatus } from "./environment/environment-state";
-import type { EnvironmentScene } from "./environment/scenes";
 import { StudioBackdrop } from "./studio-backdrop";
 import { canRenderEnvironments, isWebGLAvailable } from "./webgl";
 
@@ -73,7 +72,6 @@ export function AvatarViewer({
   viewResetSignal = 0,
   onReadyChange,
   backgroundSrc,
-  environment,
   onEnvironmentStatusChange,
   posterSrc,
   previewCopy,
@@ -95,8 +93,6 @@ export function AvatarViewer({
   onReadyChange?: (ready: boolean) => void;
   /** Still image of the room; it stays on screen while a 3D `environment` loads or if it can't. */
   backgroundSrc?: string;
-  /** A photographic 3D room around the interviewer (interview presentation). */
-  environment?: EnvironmentScene;
   onEnvironmentStatusChange?: (status: EnvironmentStatus) => void;
   posterSrc?: string;
   previewCopy?: Partial<typeof defaultCopy>;
@@ -114,7 +110,7 @@ export function AvatarViewer({
     () => null,
   );
   const [reported, setReported] = useState<{
-    scene: EnvironmentScene | "executive";
+    scene: "executive";
     status: EnvironmentStatus;
   } | null>(null);
   const [status, setStatus] = useState<CanvasStatus>({ state: "loading" });
@@ -173,7 +169,7 @@ export function AvatarViewer({
     fallbackReason,
     status.state,
   ]);
-  const scene = executive ? "executive" : environment;
+  const scene = executive ? "executive" : undefined;
   const sceneEnabled = !!scene && environmentCapable === true;
   const environmentStatus: EnvironmentStatus = !scene
     ? { state: "off" }
@@ -299,7 +295,6 @@ export function AvatarViewer({
                   cameraView={cameraView}
                   atmosphere={atmosphere}
                   onStatus={handleStatus}
-                  environment={sceneEnabled ? environment : undefined}
                   onEnvironmentStatus={handleEnvironmentStatus}
                   keyboardLabel={keyboardLabel}
                 />

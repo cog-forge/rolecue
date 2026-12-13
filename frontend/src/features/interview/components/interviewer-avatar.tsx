@@ -17,7 +17,6 @@ import type {
   AvatarDirector,
 } from "@/components/avatar-viewer/avatar-director";
 import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
-import type { EnvironmentScene } from "@/components/avatar-viewer/environment/scenes";
 import type { RoomDetails } from "../api/room-details";
 
 export const InterviewerAvatar = memo(function InterviewerAvatar({
@@ -31,7 +30,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal,
   onReadyChange,
   backgroundSrc,
-  environment,
   onEnvironmentStatusChange,
 }: {
   executive?: ExecutiveScene;
@@ -44,7 +42,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal: number;
   onReadyChange: (ready: boolean) => void;
   backgroundSrc: string;
-  environment?: EnvironmentScene;
   onEnvironmentStatusChange: (status: EnvironmentStatus) => void;
 }) {
   const t = useTranslations("candidate.applications.interviewer");
@@ -115,7 +112,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
       }}
       fallbackReason={fallbackReason}
       backgroundSrc={backgroundSrc}
-      environment={environment}
       onEnvironmentStatusChange={onEnvironmentStatusChange}
       presentation="interview"
       cameraView={cameraView}

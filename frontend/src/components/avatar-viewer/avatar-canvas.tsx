@@ -3,7 +3,6 @@
 import {
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -22,9 +21,7 @@ import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
 import type { AvatarModelSource, ExecutiveScene } from "./avatar-viewer";
-import { EnvironmentLayer } from "./environment/environment-layer";
 import type { EnvironmentStatus } from "./environment/environment-state";
-import type { EnvironmentScene } from "./environment/scenes";
 
 const LiveExecutive = lazy(() => import("./intro/live-executive"));
 export type CanvasStatus =
@@ -44,7 +41,6 @@ export default function AvatarCanvas({
   presentation = "preview",
   cameraView = "conversation",
   atmosphere = "warm",
-  environment,
   onEnvironmentStatus,
   keyboardLabel,
 }: {
@@ -57,24 +53,11 @@ export default function AvatarCanvas({
   atmosphere?: "warm" | "daylight" | "evening";
   resetSignal: number;
   onStatus: (status: CanvasStatus) => void;
-  /** A photographic room to stand the interviewer in; the backdrop behind the canvas shows until it's ready. */
-  environment?: EnvironmentScene;
   onEnvironmentStatus?: (status: EnvironmentStatus) => void;
   keyboardLabel?: string;
 }) {
   const reducedMotion = useReducedMotion() ?? true;
   const [vrm, setVrm] = useState<VRM | null>(null);
-  const [litScene, setLitScene] = useState<EnvironmentScene | null>(null);
-  const handleEnvironmentStatus = useCallback(
-    (status: EnvironmentStatus) => {
-      setLitScene(status.state === "ready" ? (environment ?? null) : null);
-      onEnvironmentStatus?.(status);
-    },
-    [environment, onEnvironmentStatus],
-  );
-  // The room's own light rig replaces the studio lights once its photo is on screen.
-  const light = litScene === environment ? litScene?.light : undefined;
-
   useEffect(() => {
     const abort = new AbortController();
     let loaded: VRM | null = null;
@@ -140,16 +123,8 @@ export default function AvatarCanvas({
       fallback={null}
     >
       <ContextLifecycle onStatus={onStatus} />
-      {environment && (
-        <EnvironmentLayer
-          key={environment.backplate}
-          scene={environment}
-          onStatus={handleEnvironmentStatus}
-        />
-      )}
       {portrait ? (
         <PortraitLights
-          light={light}
           focusY={1.45}
           studio={{
             fill: atmosphere === "evening" ? 1.1 : 1.6,
@@ -157,20 +132,6 @@ export default function AvatarCanvas({
             rim: 1.5,
           }}
         />
-      ) : light ? (
-        <>
-          <hemisphereLight args={[light.sky, light.ground, light.ambient]} />
-          <directionalLight
-            position={[1.5, 3, 2.5]}
-            color={light.key}
-            intensity={light.keyIntensity}
-          />
-          <directionalLight
-            position={[-3, 2, -2]}
-            color={light.rim}
-            intensity={light.rimIntensity}
-          />
-        </>
       ) : (
         <>
           <hemisphereLight

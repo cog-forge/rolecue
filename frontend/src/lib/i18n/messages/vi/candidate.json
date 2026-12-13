@@ -744,13 +744,7 @@
       "badge": "3D",
       "sceneLabel": "{name} (phòng 3D)",
       "options": {
-        "cafe-3d": "Quán cà phê",
-        "office-3d": "Văn phòng",
-        "executive-3d": "Executive Prestige",
-        "meeting-3d": "Phòng họp",
-        "office": "Văn phòng",
-        "balcony": "Ban công",
-        "cafe": "Quán cà phê"
+        "executive-3d": "Executive Prestige"
       },
       "loading": "Đang tải phòng 3D… {percent}",
       "fallback": {
@@ -1921,7 +1915,7 @@
     },
     "environment": {
       "title": "Phòng phỏng vấn",
-      "description": "Nơi cuộc phỏng vấn diễn ra. Phòng 3D cần thiết bị đủ mạnh; ảnh nhẹ hơn.",
+      "description": "Executive Prestige dùng ảnh tĩnh trên thiết bị không hỗ trợ phòng 3D.",
       "group": "Phòng phỏng vấn"
     },
     "saveStatus": {

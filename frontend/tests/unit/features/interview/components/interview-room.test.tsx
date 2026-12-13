@@ -10,7 +10,6 @@ import {
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { AvatarPerformance } from "@/components/avatar-viewer/avatar-director";
 import { markRoomStart } from "@/features/interview/session/room-entrance";
-import { savedSetupKeys } from "@/features/interview-setup/api/saved-setup";
 import { InterviewRoom } from "@/features/interview/components/interview-room";
 import type { AppLocale } from "@/lib/i18n/config";
 import { IntlWrapper } from "@tests/helpers/intl";
@@ -62,13 +61,6 @@ function mount(locale: AppLocale = "en", fresh = false) {
   });
   if (fresh) {
     markRoomStart(client, "candidate-1", id, true);
-    client.setQueryData(
-      savedSetupKeys.detail("candidate-1", {
-        mode: "practice",
-        roleProfileId: id,
-      }),
-      { environment: "executive-3d" },
-    );
     mocks.get.mockResolvedValue(
       ok({ ...details, role_profile_id: id, avatar_id: id }),
     );

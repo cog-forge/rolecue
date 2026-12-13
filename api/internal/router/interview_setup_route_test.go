@@ -49,9 +49,9 @@ func TestInterviewSetupRoutesAreCandidateOnly(t *testing.T) {
 	id := uuid.NewString()
 	routes := []struct{ method, path, body string }{
 		{http.MethodGet, "/interview-setups/practice/" + id, ""},
-		{http.MethodPut, "/interview-setups/practice/" + id, `{"environment":"office-3d"}`},
+		{http.MethodPut, "/interview-setups/practice/" + id, `{"environment":"executive-3d"}`},
 		{http.MethodGet, "/interview-setups/recruitment/" + id, ""},
-		{http.MethodPut, "/interview-setups/recruitment/" + id, `{"environment":"office-3d"}`},
+		{http.MethodPut, "/interview-setups/recruitment/" + id, `{"environment":"executive-3d"}`},
 	}
 	for _, tc := range []struct {
 		name       string

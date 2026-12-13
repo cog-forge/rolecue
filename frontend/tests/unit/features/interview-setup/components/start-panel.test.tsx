@@ -630,7 +630,7 @@ describe("the start bar", () => {
 it.each([
   [201, "executive-3d", true],
   [200, "executive-3d", false],
-  [201, "office-3d", false],
+  [201, "unknown", false],
 ] as const)(
   "arms the entrance once for %s in %s",
   async (status, room, expected) => {
@@ -644,16 +644,11 @@ it.each([
     fireEvent.click(startButton());
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     const visit = () =>
-      renderHook(
-        () => useRoomEntrance(mocks.user.id, sessionId, true, true, false),
-        {
-          wrapper: ({ children }) => (
-            <QueryClientProvider client={client}>
-              {children}
-            </QueryClientProvider>
-          ),
-        },
-      );
+      renderHook(() => useRoomEntrance(mocks.user.id, sessionId, true, true), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      });
     const first = visit();
     expect(first.result.current.pending).toBe(expected);
     first.unmount();

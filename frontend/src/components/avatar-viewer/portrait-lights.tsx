@@ -1,15 +1,10 @@
 import { useMemo } from "react";
 import { Object3D } from "three";
-import type { EnvironmentScene } from "./environment/scenes";
 
-// One shadow map covers the head and upper torso. Keep the photographic room's
-// palette and HDR; the standalone studio has no environment light.
 export function PortraitLights({
-  light,
   focusY,
   studio,
 }: {
-  light?: EnvironmentScene["light"];
   focusY: number;
   studio?: { key: number; fill: number; rim: number };
 }) {
@@ -18,23 +13,17 @@ export function PortraitLights({
     point.position.y = focusY;
     return point;
   }, [focusY]);
-  const fill = light?.ambient ?? studio?.fill ?? 1.6;
-  const key = light?.keyIntensity ?? studio?.key ?? 1.8;
-  const rim = light?.rimIntensity ?? studio?.rim ?? 1.5;
+  const fill = studio?.fill ?? 1.6;
+  const key = studio?.key ?? 1.8;
+  const rim = studio?.rim ?? 1.5;
   return (
     <>
       <primitive object={target} />
-      <hemisphereLight
-        args={[
-          light?.sky ?? "#fff9f4",
-          light?.ground ?? "#aa918b",
-          fill * 0.65,
-        ]}
-      />
+      <hemisphereLight args={["#fff9f4", "#aa918b", fill * 0.65]} />
       <directionalLight
         target={target}
         position={[-2, focusY + 1.65, 3.2]}
-        color={light?.key ?? "#fff4e7"}
+        color={"#fff4e7"}
         intensity={key * 1.34}
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -58,7 +47,7 @@ export function PortraitLights({
       <directionalLight
         target={target}
         position={[1.4, focusY + 1.5, -2]}
-        color={light?.rim ?? "#dbeaff"}
+        color={"#dbeaff"}
         intensity={rim * 1.53}
       />
     </>

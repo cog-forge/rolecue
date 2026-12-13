@@ -744,13 +744,7 @@
       "badge": "3D",
       "sceneLabel": "{name} (3D room)",
       "options": {
-        "cafe-3d": "Café",
-        "office-3d": "Office",
-        "executive-3d": "Executive Prestige",
-        "meeting-3d": "Meeting room",
-        "office": "Office",
-        "balcony": "Balcony",
-        "cafe": "Café"
+        "executive-3d": "Executive Prestige"
       },
       "loading": "Loading the 3D room… {percent}",
       "fallback": {
@@ -1921,7 +1915,7 @@
     },
     "environment": {
       "title": "Interview room",
-      "description": "Where your interview takes place. 3D rooms need a capable device; photos are lighter.",
+      "description": "Executive Prestige uses a still image on devices without 3D support.",
       "group": "Interview room"
     },
     "saveStatus": {

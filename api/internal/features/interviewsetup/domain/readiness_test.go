@@ -12,7 +12,7 @@ func ref(name string, usable bool) *Choice {
 }
 
 func readyPractice() PracticeFacts {
-	env := "office-3d"
+	env := "executive-3d"
 	return PracticeFacts{
 		Title: "Backend Engineer", Confirmed: true, BankReady: true,
 		Avatar: ref("Minh", true), Voice: ref("Lan", true), Environment: &env, Saved: true,
@@ -74,7 +74,7 @@ func TestPracticeBlockersNamesTheField(t *testing.T) {
 }
 
 func readyRecruitment() RecruitmentFacts {
-	env := "meeting-3d"
+	env := "executive-3d"
 	return RecruitmentFacts{
 		Title: "Posting", Status: ApplicationInterviewEligible, WithinDeadline: true, PostingAccepting: true,
 		Avatar: ref("Recruiter avatar", true), Voice: ref("Recruiter voice", true), Environment: &env,
@@ -164,7 +164,7 @@ func TestEnvironmentCatalog(t *testing.T) {
 			t.Fatalf("%q is in the catalog but not valid", id)
 		}
 	}
-	for _, id := range []string{"", " office-3d", "OFFICE-3D", "tropical-beach"} {
+	for _, id := range []string{"", " executive-3d", "EXECUTIVE-3D", "office-3d", "tropical-beach"} {
 		if ValidEnvironment(id) {
 			t.Fatalf("%q must not be valid", id)
 		}

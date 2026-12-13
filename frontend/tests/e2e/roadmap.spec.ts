@@ -401,7 +401,7 @@ for (const language of ["en", "vi"] as const) {
     await tabs.nth(1).click();
     await page.getByRole("radio", { name: /Ava/ }).click();
     await tabs.nth(2).click();
-    await page.locator('button[role="radio"][value="office-3d"]').click();
+    await page.locator('button[role="radio"][value="executive-3d"]').click();
     await page
       .getByRole("button", {
         name:

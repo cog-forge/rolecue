@@ -390,7 +390,7 @@ test("camera permission errors are visible and retryable", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("generated backgrounds are selectable from the dock without a tool rail or writes", async ({
+test("Executive Prestige stays visible without an interviewer or room switcher", async ({
   page,
 }) => {
   const calls = await mockRoomPreview(page);
@@ -403,24 +403,13 @@ test("generated backgrounds are selectable from the dock without a tool rail or 
     name: "Interview room",
     exact: true,
   });
-  // The café 3D room is the default; without an interviewer it keeps its still.
-  await expect(stage).toHaveAttribute("data-background", "cafe-3d");
+  await expect(stage).toHaveAttribute("data-background", "executive-3d");
   await expect(
     page.locator('[data-slot="studio-backdrop"] img'),
-  ).toHaveAttribute("src", /cafe%2Fstill\.webp/);
-  for (const [label, file] of [
-    ["Balcony", "balcony"],
-    ["Café", "cafe"],
-    ["Office", "office"],
-  ]) {
-    await page.getByRole("button", { name: "Choose background" }).click();
-    await page.getByRole("radio", { name: label, exact: true }).click();
-    await expect(
-      page.locator('[data-slot="studio-backdrop"] img'),
-    ).toHaveAttribute("src", new RegExp(`${file}\\.webp`));
-    await expect(stage).toHaveAttribute("data-scene-status", "off");
-    await page.keyboard.press("Escape");
-  }
+  ).toHaveAttribute("src", /executive%2Fstill\.webp/);
+  await expect(
+    page.getByRole("button", { name: "Choose background" }),
+  ).toHaveCount(0);
   expect(calls.writes).toEqual([]);
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });

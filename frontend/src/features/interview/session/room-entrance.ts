@@ -19,7 +19,6 @@ export function useRoomEntrance(
   id: string,
   canStart: boolean,
   selected: boolean,
-  waiting: boolean,
 ) {
   const client = useQueryClient();
   const [pending, setPending] = useState(() => {
@@ -31,7 +30,7 @@ export function useRoomEntrance(
     const start = starts.get(client);
     if (start?.owner === owner && start.id === id) starts.delete(client);
   }, [owner, id, client]);
-  if (pending && canStart && !waiting && !selected) setPending(false);
+  if (pending && canStart && !selected) setPending(false);
   useEffect(() => {
     if (!pending || !canStart) return;
     // Includes asset loading. A suspended renderer must never strand a session.

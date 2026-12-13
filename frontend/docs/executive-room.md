@@ -10,7 +10,7 @@ Chọn **Qua cửa** để xem lại đoạn sau khi nhả tay nắm. Từ frame
 
 Chu kỳ 18 giây sau khi ngồi chỉ dùng để duyệt chuyển động. Các nét bút mô phỏng không chứa thông tin ứng viên.
 
-Hai trang duyệt này trả 404 trên bản production. Chế độ **Theo chuyển động** là góc máy kiểm tra. [Intro góc nhìn thứ nhất](interview-intro.md) dùng camera riêng của Phase 4. Xem [luồng phiên thật ở Phase 5](avatar-enhancement.md). Các phòng ảnh HDR hiện có tiếp tục dùng cấu hình riêng.
+Hai trang duyệt này trả 404 trên bản production. Chế độ **Theo chuyển động** là góc máy kiểm tra. [Intro góc nhìn thứ nhất](interview-intro.md) dùng camera riêng của Phase 4. Xem [luồng phiên thật ở Phase 5](avatar-enhancement.md).
 
 ## Tạo lại phòng
 
@@ -48,7 +48,7 @@ Tạo cấu hình RoomPack và truyền vào EntranceScene. Các điểm gắn �
 ## Nguồn
 
 - Gỗ và bản đồ pháp tuyến OpenGL 1K từ [Walnut Veneer](https://polyhaven.com/a/walnut_veneer), bản đồ pháp tuyến da từ [Brown Leather](https://polyhaven.com/a/brown_leather), theo [CC0 của Poly Haven](https://polyhaven.com/license). Các tệp nguồn dùng khi dựng nằm trong `scripts/rooms/source`.
-- HDR phản xạ dùng lại [Poly Haven Studio](https://polyhaven.com/a/poly_haven_studio) trong [gói văn phòng](interview-environments.md).
+- HDR phản xạ dùng lại [Poly Haven Studio](https://polyhaven.com/a/poly_haven_studio) theo giấy phép CC0. Bản dùng trong phòng nằm tại `public/rooms/executive/lighting.hdr`.
 - Cảnh thành phố ngoài cửa sổ là ảnh nền do ImageGen tạo riêng. Cảnh này không có hình học từng tòa nhà.
 
 ## Kiểm thử

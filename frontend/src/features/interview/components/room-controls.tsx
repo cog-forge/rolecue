@@ -15,19 +15,13 @@ import { useMicrophone } from "../audio/use-microphone";
 import type { SessionRecorderSnapshot } from "../recording/session-recorder";
 import type { useCamera } from "../video/use-camera";
 import { RoomControlButton, roomGlass } from "./room-control-button";
-import { RoomBackgroundPicker } from "./room-background-picker";
 import { RoomAudioSettings, type CameraView } from "./room-audio-settings";
-import type { RoomBackgroundId } from "./room-backgrounds";
-import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
 
 export function RoomDock({
   microphone,
   transcriptOpen,
   onTranscriptToggle,
   camera,
-  background,
-  onBackgroundChange,
-  sceneStatus,
   cameraView,
   onCameraViewChange,
   sceneReady,
@@ -40,9 +34,6 @@ export function RoomDock({
   transcriptOpen: boolean;
   onTranscriptToggle: () => void;
   camera: ReturnType<typeof useCamera>;
-  background: RoomBackgroundId;
-  onBackgroundChange: (id: RoomBackgroundId) => void;
-  sceneStatus: EnvironmentStatus;
   cameraView: CameraView;
   onCameraViewChange: (view: CameraView) => void;
   sceneReady: boolean;
@@ -202,11 +193,6 @@ export function RoomDock({
                     : t("micStatus.off")}
             </span>
           </div>
-          <RoomBackgroundPicker
-            value={background}
-            onChange={onBackgroundChange}
-            sceneStatus={sceneStatus}
-          />
           <RoomAudioSettings
             microphone={microphone}
             cameraView={cameraView}
