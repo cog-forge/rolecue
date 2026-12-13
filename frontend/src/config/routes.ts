@@ -45,6 +45,8 @@ export const routes = {
   reports: { detail: (id: string) => `/reports/${segment(id)}` },
   recruiter: {
     questionBank: "/recruiter/question-bank",
+    questionBankNew: "/recruiter/question-bank/new",
+    questionBankSettings: "/recruiter/question-bank/settings",
     rubrics: "/recruiter/rubrics",
     dashboard: "/recruiter/dashboard",
     jobPostings: "/recruiter/job-postings",

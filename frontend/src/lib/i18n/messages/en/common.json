@@ -149,7 +149,8 @@
         "recruitment": "Recruitment",
         "governance": "Governance & moderation",
         "operations": "Interview operations",
-        "finance": "Finance"
+        "finance": "Finance",
+        "questionBank": "Question Bank"
       },
       "items": {
         "dashboard": "Dashboard",
@@ -180,7 +181,10 @@
         "businessSettings": "Business settings",
         "questionTaxonomy": "Question taxonomy",
         "questionBankSetup": "Question Bank setup",
-        "plansLimits": "Plans & limits"
+        "plansLimits": "Plans & limits",
+        "myQuestions": "My questions",
+        "newQuestion": "New question",
+        "questionBankManage": "Topics, labels & fields"
       }
     },
     "badges": {

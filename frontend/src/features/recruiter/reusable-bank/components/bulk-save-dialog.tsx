@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -195,12 +195,7 @@ function BulkSaveToBankDialogInner({
     useState<BulkSaveConfirmResult | null>(null);
 
   const previewQuery = useQuery({
-    queryKey: [
-      "reusable-question-bank-bulk-preview",
-      userId,
-      postingId,
-      coreQuestionIds,
-    ],
+    queryKey: [...reusableBankKeys.all(userId), "bulk-preview", postingId, coreQuestionIds],
     queryFn: ({ signal }) =>
       previewBulkSave(
         {
@@ -209,8 +204,10 @@ function BulkSaveToBankDialogInner({
         },
         signal,
       ),
-    staleTime: 0,
-    gcTime: 0,
+    // Closing and reopening the dialog reuses the last result instead of recalculating. Any change to the bank
+    // (which invalidates reusableBankKeys.all) or a confirmed save drops it.
+    staleTime: 2 * 60_000,
+    gcTime: 10 * 60_000,
     retry: false,
   });
   const preview = previewQuery.data ?? null;
@@ -242,6 +239,8 @@ function BulkSaveToBankDialogInner({
     },
     onSuccess: async (res) => {
       setConfirmPromptMode(null);
+      cache.removeQueries({ queryKey: [...reusableBankKeys.all(userId), "bulk-preview"] });
+      cache.removeQueries({ queryKey: [...reusableBankKeys.all(userId), "bulk-classify"] });
       await Promise.all([
         cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) }),
         cache.invalidateQueries({
@@ -301,9 +300,8 @@ function BulkSaveToBankDialogInner({
   const isItemClassified = (item: BulkSavePreviewItem) =>
     Boolean(getItemTopic(item) && getItemType(item) && getItemDifficulty(item));
 
-  const classifyMut = useMutation({
-    mutationFn: classifyBulkSave,
-    onSuccess: (res) => {
+  const classifyKey = [...reusableBankKeys.all(userId), "bulk-classify", postingId, coreQuestionIds];
+  const applyClassify = (res: Awaited<ReturnType<typeof classifyBulkSave>>) => {
       setTopicOverrides((prev) => {
         const next = { ...prev };
         for (const it of res.items) {
@@ -331,10 +329,6 @@ function BulkSaveToBankDialogInner({
         }
         return next;
       });
-      const fromBank = res.items.filter((it) => it.basis === "your_bank").length;
-      if (fromBank > 0) {
-        gooeyToast.success(`${fromBank} of ${res.items.length} suggestions follow how you classified similar questions in your own bank.`);
-      }
       setTagOverrides((prev) => {
         const next = { ...prev };
         for (const it of res.items) {
@@ -347,6 +341,23 @@ function BulkSaveToBankDialogInner({
         }
         return next;
       });
+  };
+  // Reopening the dialog restores the AI suggestions from the last run instead of asking again.
+  useEffect(() => {
+    const cached = cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(classifyKey);
+    if (cached) applyClassify(cached);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const classifyMut = useMutation({
+    mutationFn: classifyBulkSave,
+    onSuccess: (res) => {
+      cache.setQueryData(classifyKey, res);
+      applyClassify(res);
+      const fromBank = res.items.filter((it) => it.basis === "your_bank").length;
+      if (fromBank > 0) {
+        gooeyToast.success(`${fromBank} of ${res.items.length} suggestions follow how you classified similar questions in your own bank.`);
+      }
       gooeyToast.success(
         `AI categorized ${res.items.length} ${res.items.length === 1 ? "question" : "questions"}. Please review before saving.`,
       );
@@ -531,7 +542,7 @@ function BulkSaveToBankDialogInner({
 
   return (
     <>
-      <Dialog open onOpenChange={(isOpen) => !isOpen && !busy && onClose()}>
+      <Dialog open onOpenChange={(isOpen) => !isOpen && !confirmMut.isPending && onClose()}>
         <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
           <DialogHeader className="border-b px-6 py-4">
             <DialogTitle className="text-xl font-bold tracking-tight">
@@ -1264,7 +1275,7 @@ function BulkSaveToBankDialogInner({
                 <Button onClick={onClose}>{t("close")}</Button>
               ) : (
                 <>
-                  <Button variant="outline" disabled={busy} onClick={onClose}>
+                  <Button variant="outline" disabled={confirmMut.isPending} onClick={onClose}>
                     {t("cancel")}
                   </Button>
                   <Button

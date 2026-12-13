@@ -149,7 +149,8 @@
         "recruitment": "Tuyển dụng",
         "governance": "Quản trị & kiểm duyệt",
         "operations": "Vận hành phỏng vấn",
-        "finance": "Tài chính"
+        "finance": "Tài chính",
+        "questionBank": "Ngân hàng câu hỏi"
       },
       "items": {
         "dashboard": "Tổng quan",
@@ -180,7 +181,10 @@
         "businessSettings": "Cấu hình nghiệp vụ",
         "questionTaxonomy": "Danh mục câu hỏi",
         "questionBankSetup": "Thiết lập Ngân hàng câu hỏi",
-        "plansLimits": "Gói & giới hạn"
+        "plansLimits": "Gói & giới hạn",
+        "myQuestions": "Câu hỏi của tôi",
+        "newQuestion": "Tạo câu hỏi",
+        "questionBankManage": "Chủ đề, nhãn & trường"
       }
     },
     "badges": {

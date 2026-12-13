@@ -29,6 +29,7 @@ import {
   ScrollText,
   SlidersHorizontal,
   ListChecks,
+  FilePlus2,
   type LucideIcon,
 } from "lucide-react";
 import type { ProductRole } from "./permissions";
@@ -50,6 +51,7 @@ export interface NavigationGroup {
     | "career"
     | "avatar"
     | "recruitment"
+    | "questionBank"
     | "governance"
     | "operations"
     | "finance";
@@ -150,14 +152,31 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             icon: Video,
           },
           {
-            label: "Question Bank",
-            href: routes.recruiter.questionBank,
-            icon: BookOpen,
-          },
-          {
             label: "Scoring Guides",
             href: routes.recruiter.rubrics,
             icon: ListChecks,
+          },
+        ],
+      },
+      {
+        id: "questionBank",
+        icon: BookOpen,
+        items: [
+          {
+            label: "My Questions",
+            href: routes.recruiter.questionBank,
+            icon: BookOpen,
+            match: [routes.recruiter.questionBank],
+          },
+          {
+            label: "New Question",
+            href: routes.recruiter.questionBankNew,
+            icon: FilePlus2,
+          },
+          {
+            label: "Topics, Labels & Fields",
+            href: routes.recruiter.questionBankSettings,
+            icon: FolderTree,
           },
         ],
       },
