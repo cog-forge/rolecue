@@ -7,10 +7,8 @@ import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
-  Archive,
   Calendar,
   CircleDot,
-  FilePlus2,
   FolderTree,
   Gauge,
   GraduationCap,
@@ -21,8 +19,6 @@ import {
   Pencil,
   Plus,
   Shapes,
-  SlidersHorizontal,
-  Table2,
   Tags,
   ToggleLeft,
   Trash2,
@@ -73,11 +69,6 @@ import {
   type Label as LabelModel,
   type OptionKind,
 } from "../api/types";
-import {
-  ListViewPrefs,
-  NewQuestionPrefs,
-  FilterFieldsPrefs,
-} from "./bank-preferences";
 import { OptionsManager } from "./options-manager";
 import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
@@ -90,15 +81,8 @@ const GROUPS = [
   { id: "organise", tabs: ["topics", "labels", "fields"] },
   {
     id: "values",
-    tabs: [
-      "status",
-      "difficulty",
-      "question_type",
-      "seniority",
-      "archive_reason",
-    ],
+    tabs: ["status", "difficulty", "question_type", "seniority"],
   },
-  { id: "preferences", tabs: ["new", "view", "filters"] },
 ] as const;
 // Each panel eases in when its tab opens (tw-animate-css); users who prefer less motion get none.
 const PANEL =
@@ -113,12 +97,10 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,
-  archive_reason: Archive,
-  new: FilePlus2,
-  view: Table2,
-  filters: SlidersHorizontal,
 };
-const isOptionKind = (tab: SettingsTab): tab is OptionKind =>
+const isOptionKind = (
+  tab: SettingsTab,
+): tab is Extract<SettingsTab, OptionKind> =>
   (OPTION_KINDS as readonly string[]).includes(tab);
 
 export function BankSettings() {
@@ -148,7 +130,7 @@ export function BankSettings() {
       >
         <TabsList
           aria-label={t("title")}
-          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-4 overflow-x-auto rounded-xl bg-brand-secondary/40 p-2 md:w-60 md:flex-col md:self-start md:overflow-visible"
+          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-5 overflow-x-auto rounded-xl bg-brand-secondary/40 p-3 md:w-60 md:flex-col md:self-start md:overflow-visible"
         >
           {GROUPS.map((g) => (
             <div
@@ -164,7 +146,7 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="group/tab relative h-9 w-auto shrink-0 cursor-pointer justify-start gap-2 bg-transparent px-3 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
+                    className="group/tab relative h-10 w-auto shrink-0 cursor-pointer justify-start gap-2.5 bg-transparent px-4 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
                   >
                     {tab === id && (
                       <motion.span
@@ -204,15 +186,6 @@ export function BankSettings() {
               <OptionsManager kind={kind} />
             </TabsContent>
           ))}
-          <TabsContent value="new" className={PANEL}>
-            <NewQuestionPrefs />
-          </TabsContent>
-          <TabsContent value="view" className={PANEL}>
-            <ListViewPrefs />
-          </TabsContent>
-          <TabsContent value="filters" className={PANEL}>
-            <FilterFieldsPrefs />
-          </TabsContent>
         </div>
       </Tabs>
     </div>

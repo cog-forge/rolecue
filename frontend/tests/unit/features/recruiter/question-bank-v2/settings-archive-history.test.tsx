@@ -113,19 +113,24 @@ describe("BankSettings navigation", () => {
       "Difficulty",
       "Question types",
       "Seniority",
+    ]) {
+      expect(screen.getByRole("tab", { name })).toBeInTheDocument();
+    }
+    // The preference panels and the archive-reason list are not in the menu.
+    for (const name of [
       "Archive reasons",
       "New question",
       "List view",
       "Filter fields",
-    ]) {
-      expect(screen.getByRole("tab", { name })).toBeInTheDocument();
-    }
+    ])
+      expect(screen.queryByRole("tab", { name })).toBeNull();
     expect(screen.getByRole("tab", { name: "Topics" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    for (const group of ["Organise", "Values", "Preferences"])
+    for (const group of ["Organise", "Values"])
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Preferences")).toBeNull();
   });
 
   it("opens the tab named in the URL", async () => {
@@ -164,7 +169,6 @@ describe("BankSettings navigation", () => {
       ["status", "Statuses"],
       ["question_type", "Question types"],
       ["seniority", "Seniority levels"],
-      ["archive_reason", "Archive reasons"],
     ] as const) {
       mocks.params = new URLSearchParams({ tab });
       const { unmount } = renderWithProviders(<BankSettings />);
@@ -175,21 +179,19 @@ describe("BankSettings navigation", () => {
     }
   });
 
-  it("renders the preference panels", async () => {
-    mocks.params = new URLSearchParams({ tab: "view" });
-    renderWithProviders(<BankSettings />);
-    expect(
-      await screen.findByRole("heading", { name: "How the list opens" }),
-    ).toBeInTheDocument();
+  it("an old link to a removed tab falls back to topics", async () => {
+    for (const tab of ["view", "new", "filters", "archive_reason"]) {
+      mocks.params = new URLSearchParams({ tab });
+      const { unmount } = renderWithProviders(<BankSettings />);
+      expect(await screen.findByText("topics panel")).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("is available in Vietnamese", async () => {
     renderWithProviders(<BankSettings />, { locale: "vi" });
     expect(
       await screen.findByRole("tab", { name: "Trạng thái" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Lý do lưu trữ" }),
     ).toBeInTheDocument();
   });
 });
