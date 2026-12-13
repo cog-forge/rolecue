@@ -44,6 +44,7 @@ import {
   submitPosting,
   updatePosting,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { QuestionPeek } from "@/features/recruiter/question-bank-v2/components/question-peek";
 import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/components/bulk-save-dialog";
 import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
@@ -110,6 +111,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const [showWriteFirst, setShowWriteFirst] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [saveToBankIds, setSaveToBankIds] = useState<string[]>([]);
+  const [peekBankId, setPeekBankId] = useState<string | null>(null);
   const [targetDraft, setTargetDraft] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1136,15 +1138,25 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 }
                 renderFooterMeta={(question) => (
                   <>
-                    {question.saved_in_bank && (
-                      <Badge
-                        variant="outline"
-                        className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
-                      >
-                        <BookmarkCheck className="size-3" aria-hidden />
-                        {th("savedInBankBadge")}
-                      </Badge>
-                    )}
+                    {question.saved_in_bank &&
+                      (question.source_bank_question_id ? (
+                        <button
+                          type="button"
+                          onClick={() => setPeekBankId(question.source_bank_question_id)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
+                        >
+                          <BookmarkCheck className="size-3" aria-hidden />
+                          {th("savedInBankBadge")}
+                        </button>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                        >
+                          <BookmarkCheck className="size-3" aria-hidden />
+                          {th("savedInBankBadge")}
+                        </Badge>
+                      ))}
                     {!question.grading_incomplete &&
                       !question.saved_in_bank && (
                         <Button
@@ -1324,6 +1336,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             onClose={() => setImportOpen(false)}
           />
 
+          <QuestionPeek questionRef={peekBankId} onClose={() => setPeekBankId(null)} />
           <BulkSaveToBankDialog
             open={saveToBankIds.length > 0}
             userId={user.id}
