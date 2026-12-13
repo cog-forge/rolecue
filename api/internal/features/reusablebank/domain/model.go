@@ -371,6 +371,8 @@ type BulkSaveConfirmItem struct {
 // BulkSaveConfirmInput is the normalized request for Step 2 bulk-save confirm.
 type BulkSaveConfirmInput struct {
 	PostingID uuid.UUID
+	// IdempotencyKey (optional, 8-100 chars): a repeat of the same key by the same owner returns the first response.
+	IdempotencyKey string
 	Items     []BulkSaveConfirmItem
 }
 

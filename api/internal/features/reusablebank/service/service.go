@@ -18,6 +18,12 @@ import (
 )
 
 // Repository is the persistence boundary required by Service.
+// idempotencyStore is implemented by the Postgres repository; test fakes may omit it.
+type idempotencyStore interface {
+	LoadIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string) (domain.BulkSaveConfirmResult, bool, error)
+	StoreIdempotentConfirm(ctx context.Context, ownerID uuid.UUID, key string, result domain.BulkSaveConfirmResult) error
+}
+
 type Repository interface {
 	List(ctx context.Context, ownerID uuid.UUID, query domain.ListQuery) (domain.ListResult, error)
 	ListTags(ctx context.Context, ownerID uuid.UUID) ([]string, error)
@@ -801,12 +807,29 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		}
 	}
 
+	idem, _ := s.repo.(idempotencyStore)
+	if in.IdempotencyKey != "" {
+		if n := len(in.IdempotencyKey); n < 8 || n > 100 {
+			return domain.BulkSaveConfirmResult{}, invalid("Idempotency-Key must be 8 to 100 characters")
+		}
+		if idem != nil {
+			if prior, found, err := idem.LoadIdempotentConfirm(ctx, ownerID, in.IdempotencyKey); err != nil {
+				return domain.BulkSaveConfirmResult{}, err
+			} else if found {
+				return prior, nil
+			}
+		}
+	}
 	result, err := s.repo.BulkSaveConfirm(ctx, ownerID, domain.BulkSaveConfirmInput{
 		PostingID: in.PostingID,
 		Items:     normalized,
 	})
 	if err != nil {
 		return domain.BulkSaveConfirmResult{}, err
+	}
+	if in.IdempotencyKey != "" && idem != nil {
+		// Best effort: a failed store only means a retry re-runs, and re-running is safe (duplicates are blocked).
+		_ = idem.StoreIdempotentConfirm(ctx, ownerID, in.IdempotencyKey, result)
 	}
 	logger.FromContext(ctx).Info("reusable questions bulk saved",
 		logger.Op("reusablebank.bulk_save_confirm"),

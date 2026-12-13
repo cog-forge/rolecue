@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
@@ -852,8 +853,9 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		items = append(items, item)
 	}
 	res, err := h.service.BulkSaveConfirm(c.Request.Context(), userID, role, domain.BulkSaveConfirmInput{
-		PostingID: req.PostingID,
-		Items:     items,
+		PostingID:      req.PostingID,
+		Items:          items,
+		IdempotencyKey: strings.TrimSpace(c.GetHeader("Idempotency-Key")),
 	})
 	if err != nil {
 		response.Error(c, err)

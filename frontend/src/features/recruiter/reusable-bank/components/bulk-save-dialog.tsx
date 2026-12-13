@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -229,8 +229,16 @@ function BulkSaveToBankDialogInner({
     ]),
   );
 
+  // One key per confirm attempt: a double click or a retry returns the first result instead of saving twice.
+  const idempotencyKeyRef = useRef<string | null>(null);
   const confirmMut = useMutation({
-    mutationFn: confirmBulkSave,
+    mutationFn: (body: Parameters<typeof confirmBulkSave>[0]) => {
+      idempotencyKeyRef.current ??= crypto.randomUUID();
+      return confirmBulkSave(body, idempotencyKeyRef.current);
+    },
+    onSettled: () => {
+      idempotencyKeyRef.current = null;
+    },
     onSuccess: async (res) => {
       setConfirmPromptMode(null);
       await Promise.all([

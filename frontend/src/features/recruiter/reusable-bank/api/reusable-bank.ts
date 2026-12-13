@@ -167,11 +167,16 @@ export type BulkSaveConfirmItemBody = {
   question_type?: ReusableBankQuestionType | null;
 };
 
-export async function confirmBulkSave(body: {
-  posting_id: string;
-  items: BulkSaveConfirmItemBody[];
-}) {
-  const res = await apiClient.post<unknown>(`${BASE}/bulk-save/confirm`, body);
+export async function confirmBulkSave(
+  body: {
+    posting_id: string;
+    items: BulkSaveConfirmItemBody[];
+  },
+  idempotencyKey?: string,
+) {
+  const res = await apiClient.post<unknown>(`${BASE}/bulk-save/confirm`, body, {
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
   return bulkSaveConfirmEnvelopeSchema.parse(res.data).data;
 }
 
