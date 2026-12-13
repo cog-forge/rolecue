@@ -158,7 +158,11 @@ export function QuestionBankWorkspace() {
   const setFilter = (f: FilterNode) => replace({ f: encodeAst(f) || null });
 
   const [textInput, setTextInput] = useState(urlText);
-  useEffect(() => setTextInput(urlText), [urlText]);
+  const [prevUrlText, setPrevUrlText] = useState(urlText);
+  if (prevUrlText !== urlText) {
+    setPrevUrlText(urlText);
+    setTextInput(urlText);
+  }
   useEffect(() => {
     const id = setTimeout(() => {
       if (textInput.trim() !== urlText)
@@ -316,7 +320,11 @@ export function QuestionBankWorkspace() {
 
   // ---- selection ----
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  useEffect(() => setSelected(new Set()), [pageRequest]);
+  const [prevPageRequest, setPrevPageRequest] = useState(pageRequest);
+  if (prevPageRequest !== pageRequest) {
+    setPrevPageRequest(pageRequest);
+    setSelected(new Set());
+  }
   const selectedItems = items.filter((i) => selected.has(i.id));
   const allSelected =
     items.length > 0 && items.every((i) => selected.has(i.id));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Filter, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,27 +63,33 @@ export function FilterPanel(props: Props) {
   // The panel edits a draft and applies it shortly after the last click, so ten clicks do not mean ten searches
   // and the list behind the panel does not flicker. "Apply" applies at once.
   const [draft, setDraft] = useState<FilterNode>(props.filter);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef(props.onChange);
+  const [pending, setPending] = useState<FilterNode | null>(null);
+  const applyChange = useEffectEvent((next: FilterNode) =>
+    props.onChange(next),
+  );
   useEffect(() => {
-    latest.current = props.onChange;
-  });
+    if (!pending) return;
+    const id = setTimeout(() => {
+      applyChange(pending);
+      setPending(null);
+    }, 350);
+    return () => clearTimeout(id);
+  }, [pending]);
   const external = JSON.stringify(props.filter);
-  useEffect(() => {
+  const [prevExternal, setPrevExternal] = useState(external);
+  if (prevExternal !== external) {
+    setPrevExternal(external);
     setDraft(props.filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [external]);
+  }
   const isDialog = props.variant === "dialog";
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
   const setFilterDraft = (next: FilterNode) => {
     setDraft(next);
-    if (isDialog) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => latest.current(next), 350);
+    if (!isDialog) setPending(next);
   };
   const flush = (next: FilterNode = draft) => {
-    if (timer.current) clearTimeout(timer.current);
-    latest.current(next);
+    setPending(null);
+    props.onChange(next);
   };
   const p = { ...props, filter: draft, onChange: setFilterDraft, paneClass };
   const count = countClauses(draft);
