@@ -310,6 +310,34 @@ says a short fixed closing line, chosen by `end_reason` (neutral: no praise, sco
   closing line, and a connection to a session that already ended (or one that ends it by connecting) gets
   `session.sync(completed)`, `session.completed` and `1000` only: a line is never replayed.
 
+### 4.5 Reverse questions (KAN-416)
+
+After the last core question and its follow-ups, a session may open a short reverse-question phase in which the
+Candidate asks the interviewer questions (`spec/SPEC-KAN-416-reverse-questions.md`). It is never stored as an
+answer and never scored.
+
+- **When.** Only when the session would end as `completed` (not after a leave, an abandonment, the time limit or
+  an early stop), `INTERVIEW_REVERSE_QUESTION_LIMIT` is above 0, and a recruitment posting has at least one active
+  document. Otherwise the session completes as before.
+- **The turns.** An `interviewer.turn` with `kind: "reverse"`, `question_number: 0` and
+  `reverse: { "index": 1, "limit": 2, "final": false }`. The first one is the fixed invite "Before we finish, do
+  you have any questions for me?". `position` is `answered_count + index`: the position the Candidate's next
+  question takes. `answered_count` and `question_count` never change during the phase.
+- **The Candidate's question** uses `answer.text`, or `answer.audio` then `answer.confirm`, on that position, with
+  the usual draft and `base_take` rules; the draft of a reverse question lives with the stream, not in the
+  database. It is 1 to 500 characters. `answer.accepted` carries `reverse: true` and the transcript;
+  `answered_count` is unchanged. A resend for an earlier reverse position is `duplicate: true`.
+- **The reply** is the next `kind: "reverse"` turn: the interviewer's answer followed by "Anything else?" while
+  questions remain. The reply is chosen once and frozen; a reconnect re-sends it without asking again.
+- **The end.** `reverse.done` (§5) ends the phase, or the last reply has `final: true` and the session completes
+  when its `turn.played` arrives. Then the usual completion, with the closing line of §4.4: `session.completed`,
+  close `1000`.
+- `answer.skip` on a reverse position is `INVALID_STATE`. `repeat` and `nudge` work on the open reverse turn;
+  `clarify` is `INVALID_STATE`.
+- **Time limit.** Past the deadline before the invite, the session ends `timed_out` as today. Once invited, no
+  answer is cut; the next turn boundary after the deadline completes the session with `end_reason: completed`,
+  because every core question was answered. The background time-limit and abandonment jobs do the same.
+
 ### `session.sync`
 First message of every connection.
 
@@ -358,7 +386,7 @@ same text, because the text is frozen when it is first delivered.
 
 - `deadline`: the time limit deadline as in `session.sync` (§3.2), `null` without one. The first core
   question starts the clock, so its turn is the first message that carries it.
-- `kind`: `greeting` (§4.3), `core`, `follow_up` (§4.1) or `closing` (§4.4). A follow-up is spoken like a core turn: the same voice, visemes,
+- `kind`: `greeting` (§4.3), `core`, `follow_up` (§4.1), `closing` (§4.4) or `reverse` (§4.5). A follow-up is spoken like a core turn: the same voice, visemes,
   blend shapes and synthesis cache.
 - `question_number`: the core question this turn belongs to; show progress with it (§4.1).
 - `audio`: `null` when `audio_status` is not `ready`.
@@ -608,6 +636,10 @@ without an open draft, at most 3 times per position; otherwise `INVALID_STATE`. 
 before the speech is ready, no reply follows. The count lives with the stream, so a reconnect does not start it over. It writes
 nothing and is not activity for the abandonment timeout (§3.1).
 
+### `reverse.done`
+`{ "position": 6 }`, with an `id`. The Candidate's "No more questions" in the reverse-question phase (§4.5), at
+the open reverse turn's position (else `INVALID_STATE`). The session completes: the closing line (§4.4), `session.completed`, close `1000`.
+
 ### `ping`
 `{}`. The server answers `pong` with `reply_to`. Optional: the server also sends WebSocket ping frames,
 which browsers answer automatically.
@@ -670,7 +702,8 @@ session without activity for 15 minutes is still abandoned (§3.1).
   cannot be submitted after that end. Confirmations of an already stored position are idempotent.
 - A transition or closing line is never replayed: a reconnect re-sends the open turn without its transition, and a
   connection to an ended session gets no closing line (§4.2.1, §4.4).
-- A session whose answers are all stored but which was not completed completes on the next connection.
+- A session whose answers are all stored but which was not completed completes on the next connection, unless it
+  is in the reverse-question phase (§4.5): then the open reverse turn is sent again, with its frozen text.
   Reconnecting is free while the session remains open (§3.1).
 
 ## 9. STT boundary (for KAN-55)
