@@ -1022,6 +1022,8 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	reaction := ""
 	if newAnswer && c.engine.reactions {
 		// The reaction is spoken with the turn, never stored: the turn the session keeps is the question.
+		// A change of topic says a transition line instead (KAN-415).
+		state = leadState(delivery, state)
 		if reaction = domain.PickReaction(state, c.stream.lastReaction, c.engine.intn); reaction != "" {
 			c.stream.lastReaction = reaction
 		}
