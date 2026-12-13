@@ -156,6 +156,7 @@ export type FieldDefBody = {
 };
 export const createCustomField = (body: FieldDefBody) =>
   send<FieldDefinition>("post", `${BASE}/custom-fields`, body);
+export const deleteCustomField = (id: string) => send<{ questions_cleared: number }>("delete", `${BASE}/custom-fields/${id}`);
 export const updateCustomField = (id: string, body: FieldDefBody) =>
   send<FieldDefinition>("patch", `${BASE}/custom-fields/${id}`, body);
 
@@ -223,5 +224,6 @@ export const adminListCustomFields = () =>
   get<{ fields: FieldDefinition[] }>("/admin/question-bank/custom-fields").then((d) => d.fields);
 export const adminCreateCustomField = (body: FieldDefBody) =>
   send<FieldDefinition>("post", "/admin/question-bank/custom-fields", body);
+export const adminDeleteCustomField = (id: string) => send<{ questions_cleared: number }>("delete", `/admin/question-bank/custom-fields/${id}`);
 export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
   send<FieldDefinition>("patch", `/admin/question-bank/custom-fields/${id}`, body);

@@ -75,7 +75,9 @@ import type {
 } from "../api/types";
 import {
   countClauses,
+  clausesOf,
   decodeAst,
+  fromClauses,
   decodeSort,
   encodeAst,
   encodeSort,
@@ -226,6 +228,15 @@ export function QuestionBankWorkspace() {
     queryFn: ({ signal }) => getFields(signal),
   });
   const fields = fieldsQuery.data ?? [];
+
+  // A custom field that was deleted may still be in a bookmarked URL: drop those rules instead of failing the search.
+  const unknownRule = fieldsQuery.isSuccess && clausesOf(filter).some((c) => !fields.some((f) => f.key === c.field));
+  useEffect(() => {
+    if (!unknownRule) return;
+    const known = new Set(fields.map((f) => f.key));
+    replace({ f: encodeAst(fromClauses(clausesOf(filter).filter((c) => known.has(c.field)))) || null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unknownRule]);
 
   const request: SearchRequest = useMemo(
     () => ({

@@ -71,6 +71,11 @@ const TYPES = [
   "system_design",
   "behavioral",
 ] as const;
+const DIFF_CHIP: Record<string, string> = {
+  easy: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  hard: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+};
 const wordCount = (v: string) => (v.trim() ? v.trim().split(/\s+/).length : 0);
 
 type Props = {
@@ -194,7 +199,9 @@ function DetailBody({
       <header
         className={cn(
           "flex flex-wrap items-center gap-2",
-          peek && "shrink-0 border-b bg-muted/30 py-3 pr-14 pl-6",
+          peek
+            ? "shrink-0 border-b bg-muted/30 py-3 pr-14 pl-6"
+            : "rounded-2xl border bg-card p-4 shadow-sm",
         )}
       >
         <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-sm font-semibold text-violet-700 dark:text-violet-300">
@@ -254,6 +261,48 @@ function DetailBody({
               {t("archive")}
             </Button>
           )}
+        </div>
+        <div className="mt-1 flex basis-full flex-col gap-2">
+          <h1
+            className={cn(
+              "line-clamp-2 font-semibold text-balance",
+              peek ? "text-lg" : "text-xl",
+            )}
+          >
+            {item.content}
+          </h1>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {item.difficulty && (
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                  DIFF_CHIP[item.difficulty],
+                )}
+              >
+                {tDiff(item.difficulty as "easy")}
+              </span>
+            )}
+            {item.question_type && (
+              <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                {tType(item.question_type as "conceptual")}
+              </span>
+            )}
+            {rubricName && !item.rubric_needs_update && (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                {rubricName}
+              </span>
+            )}
+            {item.labels.map((l) => (
+              <LabelChip key={l.id} name={l.name} color={l.color} />
+            ))}
+            {!item.difficulty &&
+              !item.question_type &&
+              item.labels.length === 0 && (
+                <span className="text-xs text-muted-foreground">
+                  {t("noClassification")}
+                </span>
+              )}
+          </div>
         </div>
       </header>
 

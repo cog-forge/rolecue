@@ -909,3 +909,23 @@ func (h *QBank2Handler) Performance(c *gin.Context) {
 	}
 	response.OK(c, p)
 }
+
+func (h *QBank2Handler) deleteField(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	id, ok := qb2UUID(c, "id")
+	if !ok {
+		return
+	}
+	cleared, err := h.svc.DeleteFieldDefinition(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"questions_cleared": cleared})
+}
+
+func (h *QBank2Handler) DeleteFieldDef(c *gin.Context)      { h.deleteField(c) }
+func (h *QBank2Handler) AdminDeleteFieldDef(c *gin.Context) { h.deleteField(c) }

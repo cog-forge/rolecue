@@ -247,7 +247,8 @@
     "add": "Thêm",
     "addItem": "Thêm một mục",
     "remove": "Gỡ",
-    "shortcuts": "Phím tắt: e sửa · [ trước · ] sau"
+    "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
+    "noClassification": "Chưa phân loại"
   },
   "history": {
     "activity": "Hoạt động",
@@ -412,8 +413,6 @@
       "create": "Trường mới",
       "empty": "Chưa có trường tuỳ chỉnh.",
       "system": "Hệ thống",
-      "archive": "Lưu trữ",
-      "unarchive": "Bỏ lưu trữ",
       "createTitle": "Trường tuỳ chỉnh mới",
       "createHint": "Không thể đổi loại và mã sau khi tạo.",
       "name": "Tên",
@@ -424,7 +423,21 @@
       "optionsHint": "Mỗi dòng một lựa chọn.",
       "required": "Bắt buộc trên mọi câu hỏi",
       "cancel": "Huỷ",
-      "createConfirm": "Tạo trường"
+      "createConfirm": "Tạo trường",
+      "edit": "Sửa",
+      "delete": "Xóa",
+      "saved": "Đã lưu trường",
+      "deleted": "Đã xóa trường. Gỡ khỏi {count} câu hỏi.",
+      "requiredBadge": "Bắt buộc",
+      "editTitle": "Sửa trường tùy chỉnh",
+      "editHint": "Không đổi được khóa và kiểu. Mọi câu hỏi đều hiện trường này.",
+      "addOption": "Thêm lựa chọn",
+      "removeOption": "Xóa lựa chọn",
+      "removeOptionHint": "Xóa một lựa chọn sẽ bỏ nó khỏi mọi câu hỏi đang dùng.",
+      "saveChanges": "Lưu thay đổi",
+      "deleteTitle": "Xóa {name}?",
+      "deleteBody": "Trường và giá trị của nó sẽ bị xóa vĩnh viễn khỏi mọi câu hỏi và bộ lọc. Không thể hoàn tác.",
+      "deleteConfirm": "Xóa trường"
     },
     "tabTopics": "Chủ đề",
     "tabLabels": "Nhãn",

@@ -361,13 +361,15 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	if role == "admin" {
 		scope, scopeArg = "owner_id IS NULL AND $2::uuid IS NOT NULL", any(userID)
 	}
-	var curType string
-	if err := s.pool.QueryRow(ctx, `SELECT type FROM public.bank_field_definitions WHERE id=$1 AND `+scope, id, scopeArg).Scan(&curType); err != nil {
+	var curType, curKey string
+	var curOptsRaw []byte
+	if err := s.pool.QueryRow(ctx, `SELECT type, key, options FROM public.bank_field_definitions WHERE id=$1 AND `+scope, id, scopeArg).Scan(&curType, &curKey, &curOptsRaw); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return FieldDefinition{}, apperror.New(apperror.CodeReusableQuestionNotFound, "field not found")
 		}
 		return FieldDefinition{}, err
 	}
+	var newOpts []FieldOption
 	sets, args := []string{}, []any{id, scopeArg}
 	add := func(col string, v any) {
 		args = append(args, v)
@@ -389,6 +391,7 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 			return FieldDefinition{}, err
 		}
 		add("options", mustJSON(opts))
+		newOpts = opts
 	}
 	if in.Position != nil {
 		add("position", *in.Position)
@@ -411,7 +414,49 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	}
 	d.Options = []FieldOption{}
 	_ = json.Unmarshal(raw, &d.Options)
+	if newOpts != nil {
+		if err := s.dropRemovedOptions(ctx, userID, role, curKey, curType, curOptsRaw, newOpts); err != nil {
+			return FieldDefinition{}, err
+		}
+	}
 	return d, nil
+}
+
+// dropRemovedOptions clears option ids that an edit removed from the values questions hold, so no question keeps
+// a value the field no longer offers (and filters never match a ghost option).
+func (s *Service) dropRemovedOptions(ctx context.Context, userID uuid.UUID, role, key, typ string, oldRaw []byte, now []FieldOption) error {
+	var old []FieldOption
+	_ = json.Unmarshal(oldRaw, &old)
+	keep := map[string]struct{}{}
+	for _, o := range now {
+		keep[o.ID] = struct{}{}
+	}
+	removed := []string{}
+	for _, o := range old {
+		if _, ok := keep[o.ID]; !ok {
+			removed = append(removed, o.ID)
+		}
+	}
+	if len(removed) == 0 {
+		return nil
+	}
+	owner := "AND q.owner_id = $3"
+	args := []any{key, removed, userID}
+	if role == "admin" {
+		owner, args = "", []any{key, removed}
+	}
+	if typ == "select" {
+		_, err := s.pool.Exec(ctx, `UPDATE public.reusable_questions q SET custom_fields = q.custom_fields - $1::text
+			WHERE q.custom_fields ->> $1::text = ANY($2::text[]) `+owner, args...)
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `UPDATE public.reusable_questions q SET custom_fields = CASE
+			WHEN jsonb_array_length(f.kept) = 0 THEN q.custom_fields - $1::text
+			ELSE jsonb_set(q.custom_fields, ARRAY[$1::text], f.kept) END
+		FROM (SELECT q2.id, COALESCE((SELECT jsonb_agg(e) FROM jsonb_array_elements_text(q2.custom_fields -> $1::text) e WHERE e <> ALL($2::text[])), '[]'::jsonb) AS kept
+		      FROM public.reusable_questions q2 WHERE jsonb_typeof(q2.custom_fields -> $1::text) = 'array') f
+		WHERE q.id = f.id `+owner, args...)
+	return err
 }
 
 // validateCustom checks values against definitions. A nil value clears the field.
@@ -739,4 +784,59 @@ func (s *Service) AdminSetPlan(ctx context.Context, adminID uuid.UUID, role, tie
 		return err
 	}
 	return s.Ents.SetPlanValue(ctx, adminID, tier, key, value)
+}
+
+// DeleteFieldDefinition permanently removes a custom field: the definition, its value on every question it was
+// set on, and its place in pinned filter fields. Recruiters delete their own fields; admins delete system fields.
+// Returns how many questions held a value.
+func (s *Service) DeleteFieldDefinition(ctx context.Context, userID uuid.UUID, role string, id uuid.UUID) (int64, error) {
+	if role != "recruiter" && role != "admin" {
+		return 0, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	scope := "owner_id = $2"
+	if role == "admin" {
+		scope = "owner_id IS NULL AND $2::uuid IS NOT NULL"
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var key string
+	if err := tx.QueryRow(ctx, `SELECT key FROM public.bank_field_definitions WHERE id=$1 AND `+scope+` FOR UPDATE`, id, userID).Scan(&key); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, apperror.New(apperror.CodeReusableQuestionNotFound, "field not found")
+		}
+		return 0, err
+	}
+	var cleared int64
+	if role == "admin" {
+		tag, err := tx.Exec(ctx, `UPDATE public.reusable_questions q SET custom_fields = q.custom_fields - $1::text
+			WHERE q.custom_fields ? $1::text
+			  AND NOT EXISTS (SELECT 1 FROM public.bank_field_definitions o WHERE o.owner_id = q.owner_id AND o.key = $1::text)`, key)
+		if err != nil {
+			return 0, err
+		}
+		cleared = tag.RowsAffected()
+	} else {
+		tag, err := tx.Exec(ctx, `UPDATE public.reusable_questions SET custom_fields = custom_fields - $1::text
+			WHERE owner_id = $2 AND custom_fields ? $1::text`, key, userID)
+		if err != nil {
+			return 0, err
+		}
+		cleared = tag.RowsAffected()
+	}
+	pinScope, pinArgs := "", []any{"cf." + key}
+	if role != "admin" {
+		pinScope, pinArgs = " AND user_id = $2", append(pinArgs, userID)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE public.user_configs SET feature_flags = jsonb_set(feature_flags, '{bank_pinned_fields}',
+			COALESCE((SELECT jsonb_agg(e) FROM jsonb_array_elements(feature_flags -> 'bank_pinned_fields') e WHERE e <> to_jsonb($1::text)), '[]'::jsonb))
+		WHERE jsonb_typeof(feature_flags -> 'bank_pinned_fields') = 'array'`+pinScope, pinArgs...); err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM public.bank_field_definitions WHERE id = $1`, id); err != nil {
+		return 0, err
+	}
+	return cleared, tx.Commit(ctx)
 }

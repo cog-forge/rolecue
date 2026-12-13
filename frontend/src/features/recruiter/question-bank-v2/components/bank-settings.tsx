@@ -4,7 +4,25 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Archive, ArchiveRestore, FolderTree, GitMerge, ListChecks, Pencil, Plus, Tags } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Calendar,
+  FolderTree,
+  GitMerge,
+  Hash,
+  Link2,
+  List,
+  ListChecks,
+  Pencil,
+  Plus,
+  Tags,
+  ToggleLeft,
+  Trash2,
+  Type as TypeIcon,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +37,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -28,6 +52,7 @@ import { cn } from "@/lib/utils";
 import {
   createCustomField,
   createLabel,
+  deleteCustomField,
   listCustomFields,
   listLabels,
   mergeLabel,
@@ -47,19 +72,32 @@ export function BankSettings() {
   const t = useTranslations("qbank.settings");
   return (
     <div className="space-y-6">
-      <PageHeader back={{ href: "/recruiter/question-bank", label: t("back") }} title={t("title")} description={t("description")} />
+      <PageHeader
+        back={{ href: "/recruiter/question-bank", label: t("back") }}
+        title={t("title")}
+        description={t("description")}
+      />
       <UsageBanner />
       <Tabs defaultValue="topics" className="gap-4">
         <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit">
-          <TabsTrigger value="topics" className="cursor-pointer gap-1.5 px-4 py-2">
+          <TabsTrigger
+            value="topics"
+            className="cursor-pointer gap-1.5 px-4 py-2"
+          >
             <FolderTree className="size-4" aria-hidden />
             {t("tabTopics")}
           </TabsTrigger>
-          <TabsTrigger value="labels" className="cursor-pointer gap-1.5 px-4 py-2">
+          <TabsTrigger
+            value="labels"
+            className="cursor-pointer gap-1.5 px-4 py-2"
+          >
             <Tags className="size-4" aria-hidden />
             {t("tabLabels")}
           </TabsTrigger>
-          <TabsTrigger value="fields" className="cursor-pointer gap-1.5 px-4 py-2">
+          <TabsTrigger
+            value="fields"
+            className="cursor-pointer gap-1.5 px-4 py-2"
+          >
             <ListChecks className="size-4" aria-hidden />
             {t("tabFields")}
           </TabsTrigger>
@@ -81,15 +119,28 @@ export function BankSettings() {
 type Api = {
   listLabels: () => Promise<LabelModel[]>;
   createLabel: (b: { name: string; color?: string }) => Promise<LabelModel>;
-  updateLabel: (id: string, b: { name?: string; color?: string; archived?: boolean }) => Promise<LabelModel>;
+  updateLabel: (
+    id: string,
+    b: { name?: string; color?: string; archived?: boolean },
+  ) => Promise<LabelModel>;
 };
 
-export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?: Api }) {
+export function LabelsManager({
+  scope,
+  api,
+}: {
+  scope: "owner" | "system";
+  api?: Api;
+}) {
   const t = useTranslations("qbank.settings.labels");
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
-  const a: Api = api ?? { listLabels: () => listLabels(true), createLabel, updateLabel };
+  const a: Api = api ?? {
+    listLabels: () => listLabels(true),
+    createLabel,
+    updateLabel,
+  };
   const key = [...qbankKeys.labels(user.id), scope] as const;
   const labels = useQuery({ queryKey: key, queryFn: () => a.listLabels() });
   const refresh = () => {
@@ -111,7 +162,10 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
   const update = useMutation({
-    mutationFn: (v: { id: string; body: { name?: string; color?: string; archived?: boolean } }) => a.updateLabel(v.id, v.body),
+    mutationFn: (v: {
+      id: string;
+      body: { name?: string; color?: string; archived?: boolean };
+    }) => a.updateLabel(v.id, v.body),
     onSuccess: () => {
       setEditing(null);
       refresh();
@@ -119,14 +173,21 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
 
-  const rows = (labels.data ?? []).filter((l) => (scope === "owner" ? true : l.system));
+  const rows = (labels.data ?? []).filter((l) =>
+    scope === "owner" ? true : l.system,
+  );
   return (
-    <section className="space-y-3 rounded-xl border p-4" aria-labelledby="qb-labels-h">
+    <section
+      className="space-y-3 rounded-xl border p-4"
+      aria-labelledby="qb-labels-h"
+    >
       <div>
         <h2 id="qb-labels-h" className="text-base font-semibold">
           {t("title")}
         </h2>
-        <p className="text-sm text-muted-foreground">{scope === "owner" ? t("description") : t("systemDescription")}</p>
+        <p className="text-sm text-muted-foreground">
+          {scope === "owner" ? t("description") : t("systemDescription")}
+        </p>
       </div>
       <form
         className="flex flex-wrap items-end gap-2 rounded-xl bg-muted/40 p-3"
@@ -137,10 +198,20 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
       >
         <div className="space-y-1">
           <Label htmlFor="qb-label-name">{t("name")}</Label>
-          <Input id="qb-label-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} className="w-56" />
+          <Input
+            id="qb-label-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={32}
+            className="w-56"
+          />
         </div>
         <ColorField value={color} onChange={setColor} label={t("color")} />
-        <Button type="submit" disabled={!name.trim() || create.isPending} className="gap-1.5 bg-violet-600 text-white hover:bg-violet-500">
+        <Button
+          type="submit"
+          disabled={!name.trim() || create.isPending}
+          className="gap-1.5 bg-violet-600 text-white hover:bg-violet-500"
+        >
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </Button>
@@ -159,20 +230,42 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
       ) : (
         <ul className="divide-y rounded-lg border">
           {rows.map((l) => (
-            <li key={l.id} className={cn("flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50", l.archived_at && "opacity-60")}>
+            <li
+              key={l.id}
+              className={cn(
+                "flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/50",
+                l.archived_at && "opacity-60",
+              )}
+            >
               <LabelChip name={l.name} color={l.color} />
-              {l.system && scope === "owner" && <Badge variant="outline">{t("system")}</Badge>}
-              {l.archived_at && <Badge variant="outline">{t("archived")}</Badge>}
-              <span className="text-xs text-muted-foreground tabular-nums">{t("usage", { count: l.usage_count })}</span>
+              {l.system && scope === "owner" && (
+                <Badge variant="outline">{t("system")}</Badge>
+              )}
+              {l.archived_at && (
+                <Badge variant="outline">{t("archived")}</Badge>
+              )}
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t("usage", { count: l.usage_count })}
+              </span>
               <div className="ml-auto flex gap-1">
                 {(!l.system || scope === "system") && (
                   <>
-                    <Button size="sm" variant="outline" className="cursor-pointer gap-1" onClick={() => setEditing(l)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer gap-1"
+                      onClick={() => setEditing(l)}
+                    >
                       <Pencil className="size-3.5" aria-hidden />
                       {t("edit")}
                     </Button>
                     {scope === "owner" && (
-                      <Button size="sm" variant="ghost" className="gap-1" onClick={() => setMerging(l)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="gap-1"
+                        onClick={() => setMerging(l)}
+                      >
                         <GitMerge className="size-4" aria-hidden />
                         {t("merge")}
                       </Button>
@@ -181,9 +274,18 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
                       size="sm"
                       variant="ghost"
                       className="gap-1"
-                      onClick={() => update.mutate({ id: l.id, body: { archived: !l.archived_at } })}
+                      onClick={() =>
+                        update.mutate({
+                          id: l.id,
+                          body: { archived: !l.archived_at },
+                        })
+                      }
                     >
-                      {l.archived_at ? <ArchiveRestore className="size-4" aria-hidden /> : <Archive className="size-4" aria-hidden />}
+                      {l.archived_at ? (
+                        <ArchiveRestore className="size-4" aria-hidden />
+                      ) : (
+                        <Archive className="size-4" aria-hidden />
+                      )}
                       {l.archived_at ? t("unarchive") : t("archive")}
                     </Button>
                   </>
@@ -194,7 +296,12 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
         </ul>
       )}
 
-      <EditLabelDialog label={editing} onClose={() => setEditing(null)} onSave={(body) => editing && update.mutate({ id: editing.id, body })} busy={update.isPending} />
+      <EditLabelDialog
+        label={editing}
+        onClose={() => setEditing(null)}
+        onSave={(body) => editing && update.mutate({ id: editing.id, body })}
+        busy={update.isPending}
+      />
       <MergeDialog
         source={merging}
         targets={(labels.data ?? []).filter((l) => !l.archived_at)}
@@ -222,7 +329,18 @@ function EditLabelDialog({
   const t = useTranslations("qbank.settings.labels");
   return (
     <Dialog open={!!label} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>{label && <EditLabelForm key={label.id} label={label} onClose={onClose} onSave={onSave} busy={busy} title={t("editTitle")} />}</DialogContent>
+      <DialogContent>
+        {label && (
+          <EditLabelForm
+            key={label.id}
+            label={label}
+            onClose={onClose}
+            onSave={onSave}
+            busy={busy}
+            title={t("editTitle")}
+          />
+        )}
+      </DialogContent>
     </Dialog>
   );
 }
@@ -252,7 +370,12 @@ function EditLabelForm({
       <div className="space-y-3">
         <div className="space-y-1">
           <Label htmlFor="qb-label-edit">{t("name")}</Label>
-          <Input id="qb-label-edit" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} />
+          <Input
+            id="qb-label-edit"
+            value={name}
+            maxLength={32}
+            onChange={(e) => setName(e.target.value)}
+          />
         </div>
         <ColorField value={color} onChange={setColor} label={t("color")} />
       </div>
@@ -260,7 +383,10 @@ function EditLabelForm({
         <Button variant="outline" onClick={onClose}>
           {t("cancel")}
         </Button>
-        <Button disabled={busy || !name.trim()} onClick={() => onSave({ name: name.trim(), color })}>
+        <Button
+          disabled={busy || !name.trim()}
+          onClick={() => onSave({ name: name.trim(), color })}
+        >
           {t("save")}
         </Button>
       </DialogFooter>
@@ -295,7 +421,9 @@ function MergeDialog({
     <Dialog open={!!source} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("mergeTitle", { name: source?.name ?? "" })}</DialogTitle>
+          <DialogTitle>
+            {t("mergeTitle", { name: source?.name ?? "" })}
+          </DialogTitle>
           <DialogDescription>{t("mergeHint")}</DialogDescription>
         </DialogHeader>
         <Select value={into} onValueChange={setInto}>
@@ -316,7 +444,10 @@ function MergeDialog({
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button disabled={!into || merge.isPending} onClick={() => merge.mutate()}>
+          <Button
+            disabled={!into || merge.isPending}
+            onClick={() => merge.mutate()}
+          >
             {t("merge")}
           </Button>
         </DialogFooter>
@@ -331,24 +462,61 @@ type FieldApi = {
   list: () => Promise<FieldDefinition[]>;
   create: typeof createCustomField;
   update: typeof updateCustomField;
+  remove?: typeof deleteCustomField;
 };
 
-const FIELD_TYPES = ["text", "number", "select", "multi_select", "date", "boolean", "url"] as const;
+const TYPE_ICON: Record<string, LucideIcon> = {
+  text: TypeIcon,
+  number: Hash,
+  select: List,
+  multi_select: ListChecks,
+  date: Calendar,
+  boolean: ToggleLeft,
+  url: Link2,
+};
 
-export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?: FieldApi }) {
+const FIELD_TYPES = [
+  "text",
+  "number",
+  "select",
+  "multi_select",
+  "date",
+  "boolean",
+  "url",
+] as const;
+
+export function FieldsManager({
+  scope,
+  api,
+}: {
+  scope: "owner" | "system";
+  api?: FieldApi;
+}) {
   const t = useTranslations("qbank.settings.fields");
   const tType = useTranslations("qbank.settings.fieldTypes");
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
-  const a: FieldApi = api ?? { list: () => listCustomFields(true), create: createCustomField, update: updateCustomField };
-  const fields = useQuery({ queryKey: [...qbankKeys.customFields(user.id), scope], queryFn: () => a.list() });
+  const a: FieldApi = api ?? {
+    list: () => listCustomFields(true),
+    create: createCustomField,
+    update: updateCustomField,
+    remove: deleteCustomField,
+  };
+  const fields = useQuery({
+    queryKey: [...qbankKeys.customFields(user.id), scope],
+    queryFn: () => a.list(),
+  });
   const refresh = () => {
     void cache.invalidateQueries({ queryKey: qbankKeys.customFields(user.id) });
     void cache.invalidateQueries({ queryKey: qbankKeys.fields(user.id) });
+    // Every question shows the field and values change on edit or delete, so open questions and lists reload too.
+    void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
   };
 
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<FieldDefinition | null>(null);
+  const [deleting, setDeleting] = useState<FieldDefinition | null>(null);
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
   const [type, setType] = useState<(typeof FIELD_TYPES)[number]>("select");
@@ -381,15 +549,37 @@ export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?:
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
-  const toggle = useMutation({
-    mutationFn: (f: FieldDefinition) => a.update(f.id, { archived: !f.archived_at, required: f.required }),
-    onSuccess: refresh,
+  const edit = useMutation({
+    mutationFn: (v: {
+      id: string;
+      body: Parameters<typeof updateCustomField>[1];
+    }) => a.update(v.id, v.body),
+    onSuccess: () => {
+      setEditing(null);
+      refresh();
+      gooeyToast.success(t("saved"));
+    },
+    onError: (e) => gooeyToast.error(errorMessage(e)),
+  });
+  const remove = useMutation({
+    mutationFn: (f: FieldDefinition) =>
+      a.remove ? a.remove(f.id) : Promise.reject(new Error("unsupported")),
+    onSuccess: (r) => {
+      setDeleting(null);
+      refresh();
+      gooeyToast.success(t("deleted", { count: r?.questions_cleared ?? 0 }));
+    },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
 
-  const rows = (fields.data ?? []).filter((f) => (scope === "owner" ? true : f.system));
+  const rows = (fields.data ?? []).filter((f) =>
+    scope === "owner" ? true : f.system,
+  );
   return (
-    <section className="space-y-3 rounded-xl border p-4" aria-labelledby="qb-fields-h">
+    <section
+      className="space-y-3 rounded-xl border p-4"
+      aria-labelledby="qb-fields-h"
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id="qb-fields-h" className="text-base font-semibold">
@@ -409,16 +599,73 @@ export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?:
       ) : (
         <ul className="divide-y rounded-lg border">
           {rows.map((f) => (
-            <li key={f.id} className={cn("flex flex-wrap items-center gap-3 px-3 py-2", f.archived_at && "opacity-60")}>
-              <span className="font-medium">{f.name}</span>
-              <code className="rounded bg-muted px-1.5 py-0.5 text-xs">cf.{f.key}</code>
-              <Badge variant="outline">{tType(f.type)}</Badge>
-              {f.system && scope === "owner" && <Badge variant="outline">{t("system")}</Badge>}
-              {f.options.length > 0 && <span className="text-xs text-muted-foreground">{f.options.map((o) => o.label).join(", ")}</span>}
+            <li
+              key={f.id}
+              className="flex flex-wrap items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/50"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                {(() => {
+                  const Icon = TYPE_ICON[f.type] ?? TypeIcon;
+                  return <Icon className="size-4" aria-hidden />;
+                })()}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{f.name}</span>
+                  <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                    cf.{f.key}
+                  </code>
+                  <Badge variant="outline">{tType(f.type)}</Badge>
+                  {f.required && (
+                    <Badge className="border-0 bg-amber-500/15 text-amber-800 dark:text-amber-200">
+                      {t("requiredBadge")}
+                    </Badge>
+                  )}
+                  {f.system && scope === "owner" && (
+                    <Badge variant="outline">{t("system")}</Badge>
+                  )}
+                </div>
+                {f.options.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {f.options.slice(0, 6).map((o) => (
+                      <span
+                        key={o.id}
+                        className="rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-800 dark:text-violet-200"
+                      >
+                        {o.label}
+                      </span>
+                    ))}
+                    {f.options.length > 6 && (
+                      <span className="text-xs text-muted-foreground">
+                        +{f.options.length - 6}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
               {(!f.system || scope === "system") && (
-                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => toggle.mutate(f)}>
-                  {f.archived_at ? t("unarchive") : t("archive")}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+                    onClick={() => setEditing(f)}
+                  >
+                    <Pencil className="size-3.5" aria-hidden />
+                    {t("edit")}
+                  </Button>
+                  {a.remove && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer gap-1.5 border-rose-500/50 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+                      onClick={() => setDeleting(f)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      {t("delete")}
+                    </Button>
+                  )}
+                </div>
               )}
             </li>
           ))}
@@ -446,12 +693,23 @@ export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?:
             </div>
             <div className="space-y-1">
               <Label htmlFor="qb-field-key">{t("key")}</Label>
-              <Input id="qb-field-key" value={key} maxLength={32} onChange={(e) => setKey(e.target.value)} className="font-mono" />
+              <Input
+                id="qb-field-key"
+                value={key}
+                maxLength={32}
+                onChange={(e) => setKey(e.target.value)}
+                className="font-mono"
+              />
               <p className="text-xs text-muted-foreground">{t("keyHint")}</p>
             </div>
             <div className="space-y-1">
               <Label>{t("type")}</Label>
-              <Select value={type} onValueChange={(v) => setType(v as (typeof FIELD_TYPES)[number])}>
+              <Select
+                value={type}
+                onValueChange={(v) =>
+                  setType(v as (typeof FIELD_TYPES)[number])
+                }
+              >
                 <SelectTrigger aria-label={t("type")}>
                   <SelectValue />
                 </SelectTrigger>
@@ -474,11 +732,16 @@ export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?:
                   onChange={(e) => setOptionsText(e.target.value)}
                   className="w-full rounded-md border bg-background p-2 text-sm"
                 />
-                <p className="text-xs text-muted-foreground">{t("optionsHint")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("optionsHint")}
+                </p>
               </div>
             )}
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={required} onCheckedChange={(c) => setRequired(c === true)} />
+              <Checkbox
+                checked={required}
+                onCheckedChange={(c) => setRequired(c === true)}
+              />
               {t("required")}
             </label>
           </div>
@@ -486,13 +749,219 @@ export function FieldsManager({ scope, api }: { scope: "owner" | "system"; api?:
             <Button variant="outline" onClick={() => setOpen(false)}>
               {t("cancel")}
             </Button>
-            <Button disabled={!name.trim() || !key.trim() || create.isPending} onClick={() => create.mutate()}>
+            <Button
+              disabled={!name.trim() || !key.trim() || create.isPending}
+              onClick={() => create.mutate()}
+            >
               {t("createConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EditFieldDialog
+        field={editing}
+        busy={edit.isPending}
+        onClose={() => setEditing(null)}
+        onSave={(body) => editing && edit.mutate({ id: editing.id, body })}
+      />
+      <Dialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
+      >
+        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+              <Trash2 className="size-5" aria-hidden />
+              {t("deleteTitle", { name: deleting?.name ?? "" })}
+            </DialogTitle>
+            <DialogDescription>{t("deleteBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleting(null)}
+              disabled={remove.isPending}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              disabled={remove.isPending}
+              onClick={() => deleting && remove.mutate(deleting)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {t("deleteConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
+  );
+}
+
+function EditFieldDialog({
+  field,
+  busy,
+  onClose,
+  onSave,
+}: {
+  field: FieldDefinition | null;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (b: {
+    name: string;
+    required: boolean;
+    options?: { id: string; label: string; color?: string }[];
+  }) => void;
+}) {
+  return (
+    <Dialog open={!!field} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+        {field && (
+          <EditFieldForm
+            key={field.id}
+            field={field}
+            busy={busy}
+            onClose={onClose}
+            onSave={onSave}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditFieldForm({
+  field,
+  busy,
+  onClose,
+  onSave,
+}: {
+  field: FieldDefinition;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (b: {
+    name: string;
+    required: boolean;
+    options?: { id: string; label: string; color?: string }[];
+  }) => void;
+}) {
+  const t = useTranslations("qbank.settings.fields");
+  const tType = useTranslations("qbank.settings.fieldTypes");
+  const [name, setName] = useState(field.name);
+  const [required, setRequired] = useState(field.required);
+  const [options, setOptions] = useState(field.options.map((o) => ({ ...o })));
+  const isSelect = field.type === "select" || field.type === "multi_select";
+  const valid =
+    name.trim() !== "" &&
+    (!isSelect || options.every((o) => o.label.trim() !== ""));
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t("editTitle")}</DialogTitle>
+        <DialogDescription>{t("editHint")}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <Label htmlFor="qb-field-edit-name">{t("name")}</Label>
+          <Input
+            id="qb-field-edit-name"
+            value={name}
+            maxLength={40}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+            cf.{field.key}
+          </code>
+          <Badge variant="outline">{tType(field.type)}</Badge>
+        </div>
+        {isSelect && (
+          <div className="space-y-2">
+            <Label>{t("options")}</Label>
+            <ul className="max-h-60 space-y-1.5 overflow-y-auto">
+              {options.map((o, i) => (
+                <li key={o.id || i} className="flex items-center gap-2">
+                  <Input
+                    value={o.label}
+                    maxLength={40}
+                    aria-label={t("options")}
+                    onChange={(e) =>
+                      setOptions((all) =>
+                        all.map((x, k) =>
+                          k === i ? { ...x, label: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className="cursor-pointer text-rose-600 hover:bg-rose-500/15"
+                    aria-label={t("removeOption")}
+                    title={t("removeOption")}
+                    onClick={() =>
+                      setOptions((all) => all.filter((_, k) => k !== i))
+                    }
+                  >
+                    <X className="size-4" aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
+              onClick={() =>
+                setOptions((all) => [...all, { id: "", label: "" }])
+              }
+            >
+              <Plus className="size-4" aria-hidden />
+              {t("addOption")}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t("removeOptionHint")}
+            </p>
+          </div>
+        )}
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <Checkbox
+            checked={required}
+            onCheckedChange={(c) => setRequired(c === true)}
+          />
+          {t("required")}
+        </label>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose} disabled={busy}>
+          {t("cancel")}
+        </Button>
+        <Button
+          className="bg-violet-600 text-white hover:bg-violet-500"
+          disabled={!valid || busy}
+          onClick={() =>
+            onSave({
+              name: name.trim(),
+              required,
+              options: isSelect
+                ? (options.map((o) => ({
+                    id: o.id || undefined,
+                    label: o.label.trim(),
+                    color: o.color,
+                  })) as never)
+                : undefined,
+            })
+          }
+        >
+          {t("saveChanges")}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 

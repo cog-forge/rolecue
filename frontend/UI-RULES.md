@@ -61,6 +61,15 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
 - Anything clickable in a row (the whole row, its text button) shows a pointer cursor; buttons do not inherit it by
   default in this stack, so set `cursor-pointer` on them.
 
+### 4c. Row actions must be recognisable (owner rule, 2026-12-13)
+- Actions on a list row (Edit, Delete, and so on) are buttons with an icon, a text label and a colour that says what
+  they do: violet for edit, red for delete. Never a bare grey word or an unlabeled icon.
+- Destructive actions ask for confirmation in a dialog that says what will be lost.
+- Do not offer Archive where the product does not need it; offer Edit and Delete only.
+- When a setting changes data that other screens use (custom fields appear on every question and in filters), the
+  change must reach all of them: refresh every related query, remove values and filters that point at deleted
+  items, and never leave a ghost option or a broken bookmarked filter.
+
 ## 5. Responsive
 - Design and check at 360 px, 768 px and 1280 px wide. Use `min(…, 92vw)` / `dvh` for overlays.
 - Side panels and peeks have a sensible default width (at least 480 px on desktop), can be widened, and become a

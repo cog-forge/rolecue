@@ -392,6 +392,7 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.GET("/question-bank/custom-fields", qb.ListFieldDefs)
 		recruiter.POST("/question-bank/custom-fields", qb.CreateFieldDef)
 		recruiter.PATCH("/question-bank/custom-fields/:id", qb.UpdateFieldDef)
+		recruiter.DELETE("/question-bank/custom-fields/:id", qb.DeleteFieldDef)
 		recruiter.POST("/question-bank/bulk/archive", with(limits.expensive, qb.BulkArchive)...)
 		recruiter.POST("/question-bank/bulk/restore", with(limits.expensive, qb.BulkRestore)...)
 		recruiter.POST("/question-bank/bulk/edit", with(limits.expensive, qb.BulkEdit)...)
@@ -493,6 +494,7 @@ func (r *Router) Setup() *gin.Engine {
 		admin.GET("/question-bank/custom-fields", qb.AdminListFieldDefs)
 		admin.POST("/question-bank/custom-fields", qb.AdminCreateFieldDef)
 		admin.PATCH("/question-bank/custom-fields/:id", qb.AdminUpdateFieldDef)
+		admin.DELETE("/question-bank/custom-fields/:id", qb.AdminDeleteFieldDef)
 	}
 	if r.reusableBankHandler != nil {
 		admin.GET("/question-topics", r.reusableBankHandler.AdminListTopics)

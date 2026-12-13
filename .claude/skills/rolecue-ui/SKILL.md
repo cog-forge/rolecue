@@ -34,6 +34,9 @@ Highlight important information and important functions with colour: primary and
 ## Record detail rule
 A record opened from a list is a centred popup (Jira-style) with clearly separated, titled, colour-coded sections and a distinct Details panel, never a side drawer or one undifferentiated form. See `frontend/UI-RULES.md` 4b. Check that clickable rows and buttons show a pointer cursor.
 
+## Row action rule
+List-row actions are icon + label + colour buttons (violet edit, red delete with confirmation); no unlabeled grey actions. Settings that feed other screens (custom fields into question detail and filters) must propagate everywhere and clean up on delete. See `frontend/UI-RULES.md` 4c.
+
 ## Conflict order
 RoleCue `UI-RULES.md` > `rolecue-frontend` > impeccable (direction) > ui-ux-pro-max (data). If two engines disagree, pick the one that keeps the layout stable and accessible, and note it.
 

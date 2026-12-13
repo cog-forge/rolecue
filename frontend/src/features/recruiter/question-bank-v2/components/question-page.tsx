@@ -20,17 +20,30 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(el?.tagName ?? "") || el?.isContentEditable || e.metaKey || e.ctrlKey) return;
+      if (
+        ["INPUT", "TEXTAREA", "SELECT"].includes(el?.tagName ?? "") ||
+        el?.isContentEditable ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return;
       if (e.key === "e") {
         e.preventDefault();
-        document.querySelector<HTMLTextAreaElement>("main textarea:not([disabled])")?.focus();
+        document
+          .querySelector<HTMLTextAreaElement>("main textarea:not([disabled])")
+          ?.focus();
         return;
       }
       if (e.key !== "[" && e.key !== "]") return;
-      const lists = cache.getQueriesData<InfiniteData<SearchResult>>({ queryKey: [...qbankKeys.all(user.id), "search"] });
+      const lists = cache.getQueriesData<InfiniteData<SearchResult>>({
+        queryKey: [...qbankKeys.all(user.id), "search"],
+      });
       for (const [, data] of lists) {
-        const keys = data?.pages.flatMap((p) => p.items.map((i) => i.key)) ?? [];
-        const at = keys.findIndex((k) => k.toLowerCase() === questionRef.toLowerCase());
+        const keys =
+          data?.pages.flatMap((p) => p.items.map((i) => i.key)) ?? [];
+        const at = keys.findIndex(
+          (k) => k.toLowerCase() === questionRef.toLowerCase(),
+        );
         if (at === -1) continue;
         const next = keys[at + (e.key === "]" ? 1 : -1)];
         if (next) router.push(`/recruiter/question-bank/${next}`);
@@ -42,10 +55,19 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   }, [cache, questionRef, router, user.id]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader back={{ href: "/recruiter/question-bank", label: t("back") }} title={questionRef.toUpperCase().startsWith("QB-") ? questionRef.toUpperCase() : t("title")} />
+    <div className="mx-auto max-w-7xl space-y-5">
+      <PageHeader
+        back={{ href: "/recruiter/question-bank", label: t("back") }}
+        title={
+          questionRef.toUpperCase().startsWith("QB-")
+            ? questionRef.toUpperCase()
+            : t("title")
+        }
+      />
       <QuestionDetail questionRef={questionRef} mode="page" />
-      <p className="text-xs text-muted-foreground">{t("shortcuts")}</p>
+      <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        {t("shortcuts")}
+      </p>
     </div>
   );
 }

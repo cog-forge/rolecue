@@ -7,7 +7,7 @@ import {
   adminCreateLabel,
   adminListCustomFields,
   adminListLabels,
-  adminUpdateCustomField,
+  adminUpdateCustomField, adminDeleteCustomField,
   adminUpdateLabel,
 } from "@/features/recruiter/question-bank-v2/api/qbank2";
 import { FieldsManager, LabelsManager } from "@/features/recruiter/question-bank-v2/components/bank-settings";
@@ -19,7 +19,7 @@ export function AdminQuestionBankSetup() {
     <div className="space-y-6">
       <PageHeader title={t("setupTitle")} description={t("setupDescription")} />
       <LabelsManager scope="system" api={{ listLabels: adminListLabels, createLabel: adminCreateLabel, updateLabel: adminUpdateLabel }} />
-      <FieldsManager scope="system" api={{ list: adminListCustomFields, create: adminCreateCustomField, update: adminUpdateCustomField }} />
+      <FieldsManager scope="system" api={{ list: adminListCustomFields, create: adminCreateCustomField, update: adminUpdateCustomField, remove: adminDeleteCustomField }} />
     </div>
   );
 }

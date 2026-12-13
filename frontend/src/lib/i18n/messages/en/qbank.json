@@ -247,7 +247,8 @@
     "add": "Add",
     "addItem": "Add an item",
     "remove": "Remove",
-    "shortcuts": "Shortcuts: e edit · [ previous · ] next"
+    "shortcuts": "Shortcuts: e edit · [ previous · ] next",
+    "noClassification": "Not classified yet"
   },
   "history": {
     "activity": "Activity",
@@ -412,8 +413,6 @@
       "create": "New field",
       "empty": "No custom fields yet.",
       "system": "System",
-      "archive": "Archive",
-      "unarchive": "Unarchive",
       "createTitle": "New custom field",
       "createHint": "The type and key cannot be changed later.",
       "name": "Name",
@@ -424,7 +423,21 @@
       "optionsHint": "One option per line.",
       "required": "Required on every question",
       "cancel": "Cancel",
-      "createConfirm": "Create field"
+      "createConfirm": "Create field",
+      "edit": "Edit",
+      "delete": "Delete",
+      "saved": "Field saved",
+      "deleted": "Field deleted. Removed from {count} questions.",
+      "requiredBadge": "Required",
+      "editTitle": "Edit custom field",
+      "editHint": "The key and type cannot be changed. Every question shows this field.",
+      "addOption": "Add option",
+      "removeOption": "Remove option",
+      "removeOptionHint": "Removing an option clears it from every question that uses it.",
+      "saveChanges": "Save changes",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "This permanently removes the field and its value from every question, and from filters. This cannot be undone.",
+      "deleteConfirm": "Delete field"
     },
     "tabTopics": "Topics",
     "tabLabels": "Labels",
