@@ -57,10 +57,17 @@ func normalizeExpectedAnswer(raw string) (answer *string, err error) {
 }
 
 func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error) {
-	if p.Content == nil && !p.SetRubric && !p.SetExpectedAnswer {
+	if p.Content == nil && p.Difficulty == nil && !p.SetRubric && !p.SetExpectedAnswer {
 		return p, invalid("at least one field is required")
 	}
 	var err error
+	if p.Difficulty != nil {
+		step, ok := domain.ParseDifficulty(*p.Difficulty)
+		if !ok {
+			return p, invalid("difficulty must be easy, medium or hard")
+		}
+		p.Difficulty = &step
+	}
 	if p.Content != nil {
 		text, e := normalizeContent(*p.Content)
 		if e != nil {
@@ -136,7 +143,7 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 		}
 		seen[key] = struct{}{}
 		kept = append(kept, tokens)
-		item := domain.GeneratedQuestion{Content: q}
+		item := domain.GeneratedQuestion{Content: q, Difficulty: domain.DifficultyOrMedium(raw.Difficulty)}
 		if len(topics) > 0 {
 			// Every question of a Roadmap bank names exactly one of the topics the backend allowed.
 			if raw.TopicID == nil {

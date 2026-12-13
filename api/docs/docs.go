@@ -8759,7 +8759,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Candidates never receive the bank. Each question carries its rubric_id, expected_answer (both null until set) and grading_incomplete, which is true until the question has both. Also returns whether the bank can still change (while a confirmed bank is pending or rejected), the server limits and the metric coverage of the bank (passes, covered of total, missing metrics with the system rubrics that would cover them): a posting is submitted and approved only when it passes.",
+                "description": "Recruiter only. Candidates never receive the bank. Each question carries its difficulty (easy, medium or hard), rubric_id, expected_answer (both null until set) and grading_incomplete, which is true until the question has both. Also returns whether the bank can still change (while a confirmed bank is pending or rejected), the server limits and the metric coverage of the bank (passes, covered of total, missing metrics with the system rubrics that would cover them): a posting is submitted and approved only when it passes. difficulty_gaps lists the active metrics the bank covers without every difficulty step, as a hint only.",
                 "produces": [
                     "application/json"
                 ],
@@ -9047,7 +9047,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body ` + "`" + `count` + "`" + ` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.",
+                "description": "Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body ` + "`" + `count` + "`" + ` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. The model proposes a difficulty for each question. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -9165,7 +9165,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Trusted Origin required; body limit 64 KiB.",
+                "description": "Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Each snapshot keeps the Bank question's difficulty, or medium when it has none. Trusted Origin required; body limit 64 KiB.",
                 "consumes": [
                     "application/json"
                 ],
@@ -15216,6 +15216,13 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "difficulty_gaps": {
+                    "description": "DifficultyGaps are the active metrics the bank covers but not at every difficulty step (KAN-412). It is\na hint, never a gate: the adaptive interview (KAN-394) can only move to a step the bank has.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.DifficultyGap"
+                    }
+                },
                 "editable": {
                     "type": "boolean"
                 },
@@ -15301,6 +15308,14 @@ const docTemplate = `{
                 },
                 "content": {
                     "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
                 },
                 "expected_answer": {
                     "type": "string"
@@ -16438,6 +16453,29 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                }
+            }
+        },
+        "domain.DifficultyGap": {
+            "type": "object",
+            "properties": {
+                "metric_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "metric_name": {
+                    "type": "string"
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "easy",
+                            "medium",
+                            "hard"
+                        ]
+                    }
                 }
             }
         },
@@ -18501,6 +18539,14 @@ const docTemplate = `{
                 },
                 "coverage": {
                     "$ref": "#/definitions/domain.CoverageReport"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
                 },
                 "expected_answer": {
                     "type": "string"
@@ -21465,6 +21511,15 @@ const docTemplate = `{
             "properties": {
                 "content": {
                     "type": "string"
+                },
+                "difficulty": {
+                    "description": "Difficulty is easy, medium or hard (KAN-412); omitted keeps the stored step, a new question starts at medium.",
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
                 },
                 "expected_answer": {
                     "type": "string"

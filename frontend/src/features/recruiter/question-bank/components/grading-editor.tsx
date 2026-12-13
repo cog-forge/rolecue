@@ -9,13 +9,25 @@ import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { RubricCriteria } from "@/features/rubrics/components/rubric-criteria";
 import { cn } from "@/lib/utils";
 import { RubricPicker } from "@/features/rubrics/components/rubric-picker";
 import type { Rubric } from "@/features/rubrics/schemas/rubric-schema";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { getBank, saveGrading } from "../api/question-bank";
-import type { Bank, BankQuestion } from "../schemas/question-bank-schema";
+import {
+  difficulties,
+  type Bank,
+  type BankQuestion,
+  type Difficulty,
+} from "../schemas/question-bank-schema";
 import {
   answerWordCount,
   createGradingSchema,
@@ -24,6 +36,7 @@ import {
 import { apiError } from "../utils/api-error";
 
 const valuesOf = (question: BankQuestion): GradingValues => ({
+  difficulty: question.difficulty,
   rubric_id: question.rubric_id ?? "",
   expected_answer: question.expected_answer ?? "",
   reviewed: false,
@@ -54,6 +67,7 @@ export function GradingEditor({
   onPendingChange: (id: string, pending: boolean) => void;
 }) {
   const t = useTranslations("recruiter.questionBank.grading");
+  const tDifficulty = useTranslations("recruiter.questionBank.difficulty");
   const common = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const [open, setOpen] = useState(false);
@@ -86,6 +100,7 @@ export function GradingEditor({
   const save = useMutation({
     mutationFn: (draft: GradingValues) =>
       saveGrading(postingId, question.id, {
+        difficulty: draft.difficulty,
         rubric_id: draft.rubric_id || null,
         expected_answer: draft.expected_answer.trim() || null,
         previous_revision: baseline.revision,
@@ -163,6 +178,10 @@ export function GradingEditor({
       >
         {!bank.editable ? (
           <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("difficulty")}
+            </p>
+            <p className="text-sm">{tDifficulty(question.difficulty)}</p>
             <p className="text-xs font-medium text-muted-foreground">
               {t("answer")}
             </p>
@@ -246,6 +265,45 @@ export function GradingEditor({
               {values.rubric_id && (
                 <RubricCriteria rubricId={values.rubric_id} />
               )}
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor={`${id}-difficulty`}
+                className="text-sm font-medium"
+              >
+                {t("difficulty")}
+              </label>
+              <Select
+                value={values.difficulty ?? baseline.difficulty}
+                onValueChange={(value) =>
+                  form.setValue("difficulty", value as Difficulty, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+                disabled={save.isPending || disabled}
+              >
+                <SelectTrigger
+                  id={`${id}-difficulty`}
+                  className="min-h-11 w-full rounded-xl sm:w-56"
+                  aria-describedby={`${id}-difficulty-hint`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {difficulties.map((step) => (
+                    <SelectItem key={step} value={step}>
+                      {tDifficulty(step)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p
+                id={`${id}-difficulty-hint`}
+                className="text-xs leading-relaxed text-muted-foreground"
+              >
+                {t("difficultyHint")}
+              </p>
             </div>
             <div className="space-y-2">
               <label htmlFor={`${id}-answer`} className="text-sm font-medium">
@@ -337,6 +395,7 @@ export function GradingEditor({
                     <div className="space-y-2 text-sm">
                       <p className="font-medium">{t("current")}</p>
                       <p className="wrap-anywhere">{current.content}</p>
+                      <p>{tDifficulty(current.difficulty)}</p>
                       <p className="wrap-anywhere">
                         {rubrics.find((r) => r.id === current.rubric_id)
                           ?.name ?? t("noRubric")}

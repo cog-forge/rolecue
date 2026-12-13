@@ -48,6 +48,7 @@ import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/compone
 import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
+import { DifficultyGaps } from "./difficulty-gaps";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
@@ -97,6 +98,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
   const tCoverage = useTranslations("common.coverage");
+  const tDifficulty = useTranslations("recruiter.questionBank.difficulty");
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -157,7 +159,8 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         grading_ready: next.questions.length > 0 && count === 0,
       };
     });
-  // Refresh server-computed coverage and submission/withdrawal state after any bank mutation.
+  // Refresh server-computed coverage, difficulty gaps and submission/withdrawal state after any bank
+  // mutation. Write responses carry no difficulty gaps (KAN-412), so this runs after every write.
   const refreshCoverage = useCallback(() => {
     const detail = questionBankKeys.detail(user.id, postingId);
     getBank(postingId).then(
@@ -167,6 +170,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             ? {
                 ...bank,
                 coverage: fresh.coverage,
+                difficulty_gaps: fresh.difficulty_gaps,
                 review_submitted: fresh.review_submitted,
                 review_withdrawn_at: fresh.review_withdrawn_at ?? null,
               }
@@ -218,7 +222,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       void cache.invalidateQueries({
         queryKey: jobPostingKeys.detail(user.id, postingId),
       });
-      if (!meta?.coverage) refreshCoverage();
+      refreshCoverage();
     },
     [cache, user.id, postingId, refreshCoverage],
   );
@@ -296,6 +300,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             : bank.review_withdrawn_at,
         editable: true,
       }));
+      refreshCoverage();
       refreshPosting();
       setNotice(null);
       gooeyToast.success(tp("toast.bankGenerated"), {
@@ -323,7 +328,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       setAddDirty(false);
       setShowWriteFirst(false);
       refreshPosting();
-      if (!question.coverage) refreshCoverage();
+      refreshCoverage();
     },
     onError: onStale,
   });
@@ -357,7 +362,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
       setEditingId(null);
       setEditDirty(false);
       refreshPosting();
-      if (!question.coverage) refreshCoverage();
+      refreshCoverage();
     },
     onError: onStale,
   });
@@ -668,6 +673,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             status={query.data.posting_status}
           />
           <MetricCoverage coverage={query.data.coverage} audience="recruiter" />
+          <DifficultyGaps gaps={query.data.difficulty_gaps} />
 
           {query.data.review_withdrawn_at &&
             !query.data.review_submitted &&
@@ -1136,6 +1142,11 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 }
                 renderFooterMeta={(question) => (
                   <>
+                    <Badge variant="outline" className="text-xs font-medium">
+                      {tDifficulty("badge", {
+                        level: tDifficulty(question.difficulty),
+                      })}
+                    </Badge>
                     {question.saved_in_bank && (
                       <Badge
                         variant="outline"
@@ -1320,6 +1331,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 review_submitted: res.review_submitted,
                 review_withdrawn_at: res.review_withdrawn_at ?? null,
               }));
+              refreshCoverage();
             }}
             onClose={() => setImportOpen(false)}
           />

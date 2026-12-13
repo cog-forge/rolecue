@@ -17,7 +17,7 @@ ORDER BY id;
 -- be used (KAN-329, KAN-331). The interview runtime keeps using ListCoreQuestions, which never selects
 -- rubric_id or expected_answer. A rubric is permitted when it is a system rubric or one the Recruiter owns.
 -- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -26,7 +26,7 @@ WHERE cq.jd_id = @jd_id
 ORDER BY cq.id;
 
 -- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -164,17 +164,19 @@ ORDER BY r.id
 FOR SHARE;
 
 -- A generated Recruiter bank: each question with its rubric (NULL when none was chosen or it stopped being
--- usable) and expected answer (NULL when none). The arrays are parallel; an empty rubric id means none.
+-- usable), expected answer (NULL when none) and difficulty (an empty one is medium, KAN-412). The arrays are
+-- parallel; an empty rubric id means none.
 -- A Roadmap practice bank also carries each question's topic in the parallel item_ids array (an empty id, or no
 -- array at all, means no topic); the database checks that the topic belongs to the profile of the job
 -- description (migration 000035).
 -- name: InsertGradedCoreQuestions :many
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, roadmap_item_id)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, roadmap_item_id, difficulty)
 SELECT @jd_id::uuid, (@contents::text[])[i],
        (SELECT r.id FROM public.rubrics r
         WHERE r.id = NULLIF((@rubric_ids::text[])[i], '')::uuid AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)),
        NULLIF((@expected_answers::text[])[i], ''),
-       NULLIF((@item_ids::text[])[i], '')::uuid
+       NULLIF((@item_ids::text[])[i], '')::uuid,
+       COALESCE(NULLIF((@difficulties::text[])[i], ''), 'medium')
 FROM generate_series(1, cardinality(@contents::text[])) AS i
 ORDER BY i
 RETURNING id, content, rubric_id, expected_answer;
@@ -204,6 +206,7 @@ SELECT EXISTS (SELECT 1 FROM public.interview_questions WHERE core_question_id =
 -- name: WriteQuestionGrading :exec
 UPDATE public.core_questions
 SET content = @content::text,
+    difficulty = @difficulty::text,
     rubric_id = sqlc.narg(rubric_id)::uuid,
     expected_answer = sqlc.narg(expected_answer)::text,
     source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END
@@ -220,7 +223,7 @@ ORDER BY rubric_id;
 
 -- Step 4 of Global Lock Hierarchy: FOR NO KEY UPDATE does not block FK FOR KEY SHARE on reusable_questions.
 -- name: LockImportBankQuestions :many
-SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.is_active,
+SELECT rq.id, rq.content, rq.difficulty, rq.rubric_id, rq.expected_answer, rq.is_active,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))::boolean AS rubric_usable
 FROM public.reusable_questions rq
 LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
@@ -235,13 +238,15 @@ FROM public.core_questions
 WHERE jd_id = @jd_id::uuid
 ORDER BY id;
 
+-- A Bank question without a difficulty is snapshotted as medium (KAN-412).
 -- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty)
 SELECT @jd_id::uuid,
        (@contents::text[])[i],
        NULLIF((@rubric_ids::text[])[i], '')::uuid,
        NULLIF((@expected_answers::text[])[i], ''),
-       NULLIF((@source_bank_ids::text[])[i], '')::uuid
+       NULLIF((@source_bank_ids::text[])[i], '')::uuid,
+       COALESCE(NULLIF((@difficulties::text[])[i], ''), 'medium')
 FROM generate_series(1, cardinality(@contents::text[])) AS i
 ORDER BY i;
 
@@ -252,3 +257,15 @@ SET import_count = import_count + 1,
     last_imported_at = statement_timestamp()
 WHERE owner_id = @owner_id::uuid
   AND id = ANY(@ids::uuid[]);
+
+-- The difficulty steps the bank has per metric, through each question's rubric criteria (KAN-412): the input
+-- of the "no hard question for metric X" hint. Like the coverage bank it joins the rubric as it is.
+-- name: ListMetricDifficulties :many
+SELECT m.id AS metric_id, m.name AS metric_name,
+       array_agg(DISTINCT cq.difficulty ORDER BY cq.difficulty)::text[] AS difficulties
+FROM public.core_questions cq
+JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
+JOIN public.metrics m ON m.id = rc.metric_id
+WHERE cq.jd_id = @jd_id
+GROUP BY m.id, m.name
+ORDER BY m.name, m.id;

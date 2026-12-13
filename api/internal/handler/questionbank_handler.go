@@ -45,7 +45,9 @@ func NewQuestionBankHandler(service QuestionBankService, generationBudget time.D
 
 // QuestionRequest is the body of add and edit. Content is a pointer so a missing field differs from "".
 type QuestionRequest struct {
-	Content          *string         `json:"content"`
+	Content *string `json:"content"`
+	// Difficulty is easy, medium or hard (KAN-412); omitted keeps the stored step, a new question starts at medium.
+	Difficulty       *string         `json:"difficulty,omitempty" enums:"easy,medium,hard"`
 	RubricID         json.RawMessage `json:"rubric_id" swaggertype:"string" format:"uuid"`
 	ExpectedAnswer   json.RawMessage `json:"expected_answer" swaggertype:"string"`
 	PreviousRevision string          `json:"previous_revision,omitempty"`
@@ -133,7 +135,7 @@ func questionBankPatch(c *gin.Context) (domain.QuestionPatch, bool) {
 	if !questionBankJSON(c, &req) {
 		return domain.QuestionPatch{}, false
 	}
-	p := domain.QuestionPatch{Content: req.Content, SetRubric: req.RubricID != nil, SetExpectedAnswer: req.ExpectedAnswer != nil, PreviousRevision: req.PreviousRevision}
+	p := domain.QuestionPatch{Content: req.Content, Difficulty: req.Difficulty, SetRubric: req.RubricID != nil, SetExpectedAnswer: req.ExpectedAnswer != nil, PreviousRevision: req.PreviousRevision}
 	if (p.SetRubric && json.Unmarshal(req.RubricID, &p.RubricID) != nil) || (p.SetExpectedAnswer && json.Unmarshal(req.ExpectedAnswer, &p.ExpectedAnswer) != nil) {
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid grading fields"))
 		return p, false
@@ -143,7 +145,7 @@ func questionBankPatch(c *gin.Context) (domain.QuestionPatch, bool) {
 
 // List godoc
 // @Summary List the core-question bank of your own job posting
-// @Description Recruiter only. Candidates never receive the bank. Each question carries its rubric_id, expected_answer (both null until set) and grading_incomplete, which is true until the question has both. Also returns whether the bank can still change (while a confirmed bank is pending or rejected), the server limits and the metric coverage of the bank (passes, covered of total, missing metrics with the system rubrics that would cover them): a posting is submitted and approved only when it passes.
+// @Description Recruiter only. Candidates never receive the bank. Each question carries its difficulty (easy, medium or hard), rubric_id, expected_answer (both null until set) and grading_incomplete, which is true until the question has both. Also returns whether the bank can still change (while a confirmed bank is pending or rejected), the server limits and the metric coverage of the bank (passes, covered of total, missing metrics with the system rubrics that would cover them): a posting is submitted and approved only when it passes. difficulty_gaps lists the active metrics the bank covers without every difficulty step, as a hint only.
 // @Tags job-posting-questions
 // @Produce json
 // @Security SessionCookie
@@ -175,7 +177,7 @@ func (h *QuestionBankHandler) List(c *gin.Context) {
 
 // Generate godoc
 // @Summary Generate or append core questions for your own job posting
-// @Description Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body `count` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.
+// @Description Recruiter only. Appends AI-generated questions (defaulting to the configured batch size, or the optional body `count` clamped to remaining room up to 100) while avoiding duplicates against existing posting questions. The model proposes a difficulty for each question. Only while the posting is pending or rejected. Requires confirmed requirements. Generating never submits the posting for review. Trusted Origin required.
 // @Tags job-posting-questions
 // @Accept json
 // @Produce json
@@ -222,7 +224,7 @@ func (h *QuestionBankHandler) Generate(c *gin.Context) {
 
 // Import godoc
 // @Summary Import ready questions from your private Question Bank into a job posting
-// @Description Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Trusted Origin required; body limit 64 KiB.
+// @Description Recruiter only, while the posting is pending or rejected. Snapshots up to 50 ready Bank questions into core_questions with non-cascading source_bank_question_id provenance, skipping items already in the posting or not ready. Each snapshot keeps the Bank question's difficulty, or medium when it has none. Trusted Origin required; body limit 64 KiB.
 // @Tags job-posting-questions
 // @Accept json
 // @Produce json
