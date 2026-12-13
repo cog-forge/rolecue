@@ -77,6 +77,9 @@ type Settings struct {
 	// Reactions makes the interviewer say a short fixed line (domain.PickReaction) before the turn that
 	// follows a new answer.
 	Reactions bool
+	// Closing makes the interviewer say a closing line (KAN-415) when an answer ends the session as completed,
+	// timed_out or stopped_early, before session.completed.
+	Closing bool
 }
 
 // Engine runs live interview sockets. One Engine serves every session of the process.
@@ -94,6 +97,7 @@ type Engine struct {
 	messageBurst    int
 	greeting        bool
 	reactions       bool
+	closing         bool
 	// intn is the random source of the reaction lines; tests replace it.
 	intn func(n int) int
 	now  func() time.Time
@@ -123,7 +127,7 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 		sessions: sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
 		sttConfidenceThreshold: settings.STTConfidenceThreshold,
-		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, intn: rand.IntN, now: time.Now,
+		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, closing: settings.Closing, intn: rand.IntN, now: time.Now,
 	}, nil
 }
 
@@ -390,14 +394,14 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 	if delivery.Question == nil {
 		c.state = StateTransitioning
 		c.sendSync(replyTo, nil)
-		return c.complete(ctx)
+		return c.complete(ctx, false)
 	}
 	if greeting, ok := c.greeting(delivery); ok {
 		// The first question waits for the Candidate's ready; the delivery is read again then.
 		delivery.Question, c.current = &greeting, &greeting
 	}
 	turn := c.performTurn(ctx, delivery, "", "")
-	if c.timeRanOut(ctx) && c.endTimedOut(ctx, replyTo) {
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, replyTo, false) {
 		return true
 	}
 	c.state = StateInterviewerSpeaking
@@ -416,7 +420,9 @@ func (c *conn) timeRanOut(ctx context.Context) bool {
 
 // endTimedOut ends a session whose time ran out before its prepared turn was sent and reports the end. It
 // reports whether the socket was closed; false means the service found time left and the turn goes out.
-func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
+// The closing line is said only when the end follows an answer stored on this socket (closing true): a
+// connection that finds the session already ended, or ends it by connecting, just reports the end.
+func (c *conn) endTimedOut(ctx context.Context, replyTo string, closing bool) bool {
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
 	ended, err := c.engine.sessions.EndIfTimeUp(work, c.p.CandidateID, c.p.Role, c.p.SessionID)
@@ -426,7 +432,7 @@ func (c *conn) endTimedOut(ctx context.Context, replyTo string) bool {
 	if !ended {
 		return false
 	}
-	return c.finishCompleted(work, replyTo)
+	return c.finishEnded(work, replyTo, closing)
 }
 
 // greeting is the opening line a session gets before its first question: only with the greeting on, while
@@ -1011,13 +1017,13 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	}
 	if err != nil {
 		if codeOf(err) == apperror.CodeInterviewCompleted {
-			return c.finishCompleted(ctx, "")
+			return c.finishEnded(ctx, "", true)
 		}
 		return c.fatal(err, "")
 	}
 	c.apply(delivery)
 	if delivery.Question == nil {
-		return c.complete(ctx)
+		return c.complete(ctx, true)
 	}
 	reaction := ""
 	if newAnswer && c.engine.reactions {
@@ -1029,7 +1035,7 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 		}
 	}
 	turn := c.performTurn(ctx, delivery, reaction, state)
-	if c.timeRanOut(ctx) && c.endTimedOut(ctx, "") {
+	if c.timeRanOut(ctx) && c.endTimedOut(ctx, "", true) {
 		return true
 	}
 	c.setState(StateInterviewerSpeaking, "")
@@ -1040,12 +1046,15 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 
 // complete completes the session after its last answer and closes the socket with 1000. The service
 // starts the evaluation once.
-func (c *conn) complete(ctx context.Context) bool {
+func (c *conn) complete(ctx context.Context, closing bool) bool {
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
 	session, err := c.engine.sessions.Complete(work, c.p.CandidateID, c.p.Role, c.p.SessionID)
 	if err != nil {
 		return c.fatal(err, "")
+	}
+	if closing {
+		c.sayClosing(work, session)
 	}
 	c.current = nil
 	c.setState(StateCompleted, "")
@@ -1064,9 +1073,18 @@ func (c *conn) endedElsewhere(ctx context.Context) {
 
 // finishCompleted reports a session that is already completed and closes with 1000.
 func (c *conn) finishCompleted(ctx context.Context, replyTo string) bool {
+	return c.finishEnded(ctx, replyTo, false)
+}
+
+// finishEnded is finishCompleted; with closing it first says the closing line of the stored end reason
+// (KAN-415).
+func (c *conn) finishEnded(ctx context.Context, replyTo string, closing bool) bool {
 	session, err := c.engine.sessions.Get(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID)
 	if err != nil {
 		return c.fatal(err, replyTo)
+	}
+	if closing {
+		c.sayClosing(ctx, session)
 	}
 	status := string(session.EvaluationStatus)
 	c.state, c.current = StateCompleted, nil

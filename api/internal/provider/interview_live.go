@@ -74,6 +74,8 @@ func ProvideInterviewLiveEngine(svc *service.Service, synthesizer tts.Synthesize
 		Greeting: true,
 		// The interviewer acknowledges each answer in a short fixed line before the next turn (domain/reaction.go).
 		Reactions: true,
+		// An answer that ends the session is followed by a closing line that fits the end (domain/closing.go).
+		Closing: true,
 	})
 	if err != nil {
 		return nil, err
