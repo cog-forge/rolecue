@@ -997,3 +997,51 @@ describe("metric coverage of the bank", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("difficulty of the bank (KAN-412)", () => {
+  const gap = {
+    metric_id: "77777777-7777-4777-8777-777777777777",
+    metric_name: "Technical correctness",
+    missing: ["hard"],
+  };
+  it("shows each question's difficulty and rereads the gaps after a write that carries coverage", async () => {
+    mocks.get
+      .mockResolvedValueOnce(
+        envelope(
+          bank({
+            questions: [{ ...q1, difficulty: "easy" }, q2],
+            difficulty_gaps: [gap],
+          }),
+        ),
+      )
+      .mockResolvedValue(envelope(bank({ difficulty_gaps: [] })));
+    // The write reply has coverage but never gaps: the page must still reread the bank.
+    mocks.patch.mockResolvedValue(
+      envelope({
+        ...q1,
+        content: "Explain buffered channels.",
+        coverage: passingCoverage,
+      }),
+    );
+    mount();
+
+    expect(await screen.findByText("Difficulty: Easy")).toBeInTheDocument();
+    expect(screen.getByText("Difficulty: Medium")).toBeInTheDocument();
+    expect(
+      screen.getByText("Technical correctness: no Hard question"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit question 1" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Edit question 1" }), {
+      target: { value: "Explain buffered channels." },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save question" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Technical correctness: no Hard question"),
+      ).not.toBeInTheDocument(),
+    );
+  });
+});

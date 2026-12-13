@@ -246,6 +246,8 @@ type PostingSourceQuestion struct {
 	RubricUsable   bool
 	ExpectedAnswer *string
 	LevelID        *uuid.UUID
+	// Difficulty is the posting question's step (KAN-412); the preview offers it when the request names none.
+	Difficulty string
 }
 
 // BulkSavePreviewInput is the normalized request for Step 1 bulk-save preview.

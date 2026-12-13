@@ -176,7 +176,8 @@ Four planned core questions, planned difficulty `medium` throughout, follow-up l
 - `core_questions.difficulty` (`easy`, `medium`, `hard`), matching `reusable_questions.difficulty`. Practice
   generated questions get it too. (KAN-412)
 - Per core position: label, label source (model or skip), planned question, asked question, step, reason
-  (`harder`, `easier`, `hold`, `no_variant`, `no_label`). (KAN-392 for the label, KAN-394 for the rest)
+  (`harder`, `easier`, `hold`, `no_variant`, `no_label`). (KAN-392 for the label, KAN-394 for the rest: columns, rules and the
+  recruitment gate are in [SPEC-KAN-394-adaptive-questions.md](SPEC-KAN-394-adaptive-questions.md))
 - `end_reason` gains `stopped_early`. (KAN-392)
 - Business setting `adaptive_interview` (boolean, default on), the one Admin switch. Off: the plan is asked as
   sampled, nothing stops early, labels are still stored. It is stored in the database, so it takes effect

@@ -566,8 +566,8 @@ func (q *Queries) InsertInterview(ctx context.Context, arg InsertInterviewParams
 }
 
 const insertInterviewQuestion = `-- name: InsertInterviewQuestion :exec
-INSERT INTO public.interview_questions (interview_id, position, core_question_id)
-VALUES ($1, $2, $3)
+INSERT INTO public.interview_questions (interview_id, position, core_question_id, planned_core_question_id)
+VALUES ($1, $2, $3, $3)
 `
 
 type InsertInterviewQuestionParams struct {

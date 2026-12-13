@@ -49,7 +49,9 @@ func (s *Service) settleSkip(ctx context.Context, candidateID, id uuid.UUID, que
 	if question.Kind == domain.TurnFollowUp {
 		err = s.settleCoreQuestion(ctx, candidateID, id)
 	} else {
-		err = s.stopEarlyIfDue(ctx, candidateID, id)
+		if err = s.stopEarlyIfDue(ctx, candidateID, id); err == nil {
+			s.chooseNextQuestion(ctx, candidateID, id)
+		}
 	}
 	if !errors.Is(err, domain.ErrInterviewCompleted) {
 		return session, err

@@ -18,7 +18,21 @@ export const coreQuestionSchema = z.object({
 });
 export type CoreQuestion = z.infer<typeof coreQuestionSchema>;
 
+// Difficulty step of a core question (KAN-412); a question without one is medium.
+export const difficulties = ["easy", "medium", "hard"] as const;
+export const difficultySchema = z.enum(difficulties);
+export type Difficulty = z.infer<typeof difficultySchema>;
+
+// A metric the bank covers but not at every step: a hint, never a submit gate.
+export const difficultyGapSchema = z.object({
+  metric_id: z.uuid(),
+  metric_name: z.string(),
+  missing: z.array(difficultySchema),
+});
+export type DifficultyGap = z.infer<typeof difficultyGapSchema>;
+
 export const bankQuestionSchema = coreQuestionSchema.extend({
+  difficulty: difficultySchema.default("medium"),
   rubric_id: z.uuid().nullable().default(null),
   expected_answer: z.string().nullable().default(null),
   grading_incomplete: z.boolean().default(true),
@@ -72,6 +86,7 @@ export const bankSchema = z.object({
   // Whether the bank measures every metric the posting is scored on (KAN-377); the server recomputes it
   // after every change, and the bank is refetched after each one.
   coverage: coverageSchema.nullable().optional(),
+  difficulty_gaps: z.array(difficultyGapSchema).optional().default([]),
 });
 export type Bank = z.infer<typeof bankSchema>;
 

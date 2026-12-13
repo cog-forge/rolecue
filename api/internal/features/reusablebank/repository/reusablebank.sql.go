@@ -1559,7 +1559,7 @@ func (q *Queries) ListOwnerTags(ctx context.Context, ownerID uuid.UUID) ([]strin
 
 const listPostingCoreQuestionsByIDs = `-- name: ListPostingCoreQuestionsByIDs :many
 SELECT
-    cq.id, cq.content, cq.rubric_id, r.name AS rubric_name, cq.expected_answer,
+    cq.id, cq.content, cq.difficulty, cq.rubric_id, r.name AS rubric_name, cq.expected_answer,
     (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_usable
 FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
@@ -1575,6 +1575,7 @@ type ListPostingCoreQuestionsByIDsParams struct {
 type ListPostingCoreQuestionsByIDsRow struct {
 	ID             uuid.UUID
 	Content        string
+	Difficulty     string
 	RubricID       *uuid.UUID
 	RubricName     *string
 	ExpectedAnswer *string
@@ -1593,6 +1594,7 @@ func (q *Queries) ListPostingCoreQuestionsByIDs(ctx context.Context, arg ListPos
 		if err := rows.Scan(
 			&i.ID,
 			&i.Content,
+			&i.Difficulty,
 			&i.RubricID,
 			&i.RubricName,
 			&i.ExpectedAnswer,

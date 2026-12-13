@@ -160,7 +160,7 @@ func (q *Queries) DeleteJDCoreQuestions(ctx context.Context, jdID uuid.UUID) err
 }
 
 const getBankQuestion = `-- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -176,6 +176,7 @@ type GetBankQuestionParams struct {
 type GetBankQuestionRow struct {
 	ID                   uuid.UUID
 	Content              string
+	Difficulty           string
 	RubricID             *uuid.UUID
 	ExpectedAnswer       *string
 	SourceBankQuestionID *uuid.UUID
@@ -190,6 +191,7 @@ func (q *Queries) GetBankQuestion(ctx context.Context, arg GetBankQuestionParams
 	err := row.Scan(
 		&i.ID,
 		&i.Content,
+		&i.Difficulty,
 		&i.RubricID,
 		&i.ExpectedAnswer,
 		&i.SourceBankQuestionID,
@@ -312,12 +314,13 @@ func (q *Queries) InsertCoreQuestions(ctx context.Context, arg InsertCoreQuestio
 }
 
 const insertGradedCoreQuestions = `-- name: InsertGradedCoreQuestions :many
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, roadmap_item_id)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, roadmap_item_id, difficulty)
 SELECT $1::uuid, ($2::text[])[i],
        (SELECT r.id FROM public.rubrics r
         WHERE r.id = NULLIF(($3::text[])[i], '')::uuid AND r.is_active AND (r.scope = 'system' OR r.owner_id = $4::uuid)),
        NULLIF(($5::text[])[i], ''),
-       NULLIF(($6::text[])[i], '')::uuid
+       NULLIF(($6::text[])[i], '')::uuid,
+       COALESCE(NULLIF(($7::text[])[i], ''), 'medium')
 FROM generate_series(1, cardinality($2::text[])) AS i
 ORDER BY i
 RETURNING id, content, rubric_id, expected_answer
@@ -330,6 +333,7 @@ type InsertGradedCoreQuestionsParams struct {
 	RecruiterID     uuid.UUID
 	ExpectedAnswers []string
 	ItemIds         []string
+	Difficulties    []string
 }
 
 type InsertGradedCoreQuestionsRow struct {
@@ -340,7 +344,8 @@ type InsertGradedCoreQuestionsRow struct {
 }
 
 // A generated Recruiter bank: each question with its rubric (NULL when none was chosen or it stopped being
-// usable) and expected answer (NULL when none). The arrays are parallel; an empty rubric id means none.
+// usable), expected answer (NULL when none) and difficulty (an empty one is medium, KAN-412). The arrays are
+// parallel; an empty rubric id means none.
 // A Roadmap practice bank also carries each question's topic in the parallel item_ids array (an empty id, or no
 // array at all, means no topic); the database checks that the topic belongs to the profile of the job
 // description (migration 000035).
@@ -352,6 +357,7 @@ func (q *Queries) InsertGradedCoreQuestions(ctx context.Context, arg InsertGrade
 		arg.RecruiterID,
 		arg.ExpectedAnswers,
 		arg.ItemIds,
+		arg.Difficulties,
 	)
 	if err != nil {
 		return nil, err
@@ -377,12 +383,13 @@ func (q *Queries) InsertGradedCoreQuestions(ctx context.Context, arg InsertGrade
 }
 
 const insertImportedCoreQuestions = `-- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty)
 SELECT $1::uuid,
        ($2::text[])[i],
        NULLIF(($3::text[])[i], '')::uuid,
        NULLIF(($4::text[])[i], ''),
-       NULLIF(($5::text[])[i], '')::uuid
+       NULLIF(($5::text[])[i], '')::uuid,
+       COALESCE(NULLIF(($6::text[])[i], ''), 'medium')
 FROM generate_series(1, cardinality($2::text[])) AS i
 ORDER BY i
 `
@@ -393,8 +400,10 @@ type InsertImportedCoreQuestionsParams struct {
 	RubricIds       []string
 	ExpectedAnswers []string
 	SourceBankIds   []string
+	Difficulties    []string
 }
 
+// A Bank question without a difficulty is snapshotted as medium (KAN-412).
 func (q *Queries) InsertImportedCoreQuestions(ctx context.Context, arg InsertImportedCoreQuestionsParams) error {
 	_, err := q.db.Exec(ctx, insertImportedCoreQuestions,
 		arg.JdID,
@@ -402,6 +411,7 @@ func (q *Queries) InsertImportedCoreQuestions(ctx context.Context, arg InsertImp
 		arg.RubricIds,
 		arg.ExpectedAnswers,
 		arg.SourceBankIds,
+		arg.Difficulties,
 	)
 	return err
 }
@@ -455,7 +465,7 @@ func (q *Queries) ListActiveBankHashesByOwner(ctx context.Context, arg ListActiv
 }
 
 const listBankQuestions = `-- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -472,6 +482,7 @@ type ListBankQuestionsParams struct {
 type ListBankQuestionsRow struct {
 	ID                   uuid.UUID
 	Content              string
+	Difficulty           string
 	RubricID             *uuid.UUID
 	ExpectedAnswer       *string
 	SourceBankQuestionID *uuid.UUID
@@ -495,6 +506,7 @@ func (q *Queries) ListBankQuestions(ctx context.Context, arg ListBankQuestionsPa
 		if err := rows.Scan(
 			&i.ID,
 			&i.Content,
+			&i.Difficulty,
 			&i.RubricID,
 			&i.ExpectedAnswer,
 			&i.SourceBankQuestionID,
@@ -704,6 +716,45 @@ func (q *Queries) ListGenerationRubrics(ctx context.Context, arg ListGenerationR
 	return items, nil
 }
 
+const listMetricDifficulties = `-- name: ListMetricDifficulties :many
+SELECT m.id AS metric_id, m.name AS metric_name,
+       array_agg(DISTINCT cq.difficulty ORDER BY cq.difficulty)::text[] AS difficulties
+FROM public.core_questions cq
+JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
+JOIN public.metrics m ON m.id = rc.metric_id
+WHERE cq.jd_id = $1
+GROUP BY m.id, m.name
+ORDER BY m.name, m.id
+`
+
+type ListMetricDifficultiesRow struct {
+	MetricID     uuid.UUID
+	MetricName   string
+	Difficulties []string
+}
+
+// The difficulty steps the bank has per metric, through each question's rubric criteria (KAN-412): the input
+// of the "no hard question for metric X" hint. Like the coverage bank it joins the rubric as it is.
+func (q *Queries) ListMetricDifficulties(ctx context.Context, jdID uuid.UUID) ([]ListMetricDifficultiesRow, error) {
+	rows, err := q.db.Query(ctx, listMetricDifficulties, jdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMetricDifficultiesRow
+	for rows.Next() {
+		var i ListMetricDifficultiesRow
+		if err := rows.Scan(&i.MetricID, &i.MetricName, &i.Difficulties); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRequirementsForJD = `-- name: ListRequirementsForJD :many
 SELECT name, target, COALESCE(type::text, '')::text AS type, evidence_text
 FROM public.requirements
@@ -782,7 +833,7 @@ func (q *Queries) LockEditablePosting(ctx context.Context, arg LockEditablePosti
 }
 
 const lockImportBankQuestions = `-- name: LockImportBankQuestions :many
-SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.is_active,
+SELECT rq.id, rq.content, rq.difficulty, rq.rubric_id, rq.expected_answer, rq.is_active,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_usable
 FROM public.reusable_questions rq
 LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
@@ -800,6 +851,7 @@ type LockImportBankQuestionsParams struct {
 type LockImportBankQuestionsRow struct {
 	ID             uuid.UUID
 	Content        string
+	Difficulty     *string
 	RubricID       *uuid.UUID
 	ExpectedAnswer *string
 	IsActive       bool
@@ -819,6 +871,7 @@ func (q *Queries) LockImportBankQuestions(ctx context.Context, arg LockImportBan
 		if err := rows.Scan(
 			&i.ID,
 			&i.Content,
+			&i.Difficulty,
 			&i.RubricID,
 			&i.ExpectedAnswer,
 			&i.IsActive,
@@ -981,14 +1034,16 @@ func (q *Queries) WithdrawSubmission(ctx context.Context, id uuid.UUID) error {
 const writeQuestionGrading = `-- name: WriteQuestionGrading :exec
 UPDATE public.core_questions
 SET content = $1::text,
-    rubric_id = $2::uuid,
-    expected_answer = $3::text,
-    source_bank_question_id = CASE WHEN $4::boolean THEN NULL ELSE source_bank_question_id END
-WHERE id = $5
+    difficulty = $2::text,
+    rubric_id = $3::uuid,
+    expected_answer = $4::text,
+    source_bank_question_id = CASE WHEN $5::boolean THEN NULL ELSE source_bank_question_id END
+WHERE id = $6
 `
 
 type WriteQuestionGradingParams struct {
 	Content             string
+	Difficulty          string
 	RubricID            *uuid.UUID
 	ExpectedAnswer      *string
 	ClearSourceBankLink bool
@@ -998,6 +1053,7 @@ type WriteQuestionGradingParams struct {
 func (q *Queries) WriteQuestionGrading(ctx context.Context, arg WriteQuestionGradingParams) error {
 	_, err := q.db.Exec(ctx, writeQuestionGrading,
 		arg.Content,
+		arg.Difficulty,
 		arg.RubricID,
 		arg.ExpectedAnswer,
 		arg.ClearSourceBankLink,

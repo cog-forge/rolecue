@@ -498,6 +498,13 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
+		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
+		difficulty := defaultDifficulty
+		if difficulty == nil && src.Difficulty != "" {
+			own := src.Difficulty
+			difficulty = &own
+		}
+
 		preview := domain.BulkSavePreviewItem{
 			CoreQuestionID: src.CoreQuestionID,
 			Content:        src.Content,
@@ -506,7 +513,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 			ExpectedAnswer: src.ExpectedAnswer,
 			LevelID:        src.LevelID,
 			Tags:           append([]string{}, defaultTags...),
-			Difficulty:     defaultDifficulty,
+			Difficulty:     difficulty,
 			Status:         domain.MatchNew,
 		}
 		if m, ok := outcome.ByRef[id]; ok {

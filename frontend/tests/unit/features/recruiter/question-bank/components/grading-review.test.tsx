@@ -144,6 +144,7 @@ describe("grading review", () => {
     expect(api.patch).toHaveBeenCalledWith(
       `/job-postings/${postingId}/questions/${id}`,
       {
+        difficulty: "medium",
         rubric_id: rid,
         expected_answer: "Key points",
         previous_revision: question.revision,

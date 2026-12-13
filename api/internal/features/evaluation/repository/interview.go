@@ -142,7 +142,7 @@ func (r *Repository) InterviewResults(ctx context.Context, interviewID uuid.UUID
 	for _, q := range questions {
 		results.Questions = append(results.Questions, domain.StoredQuestion{
 			Position: q.Position, Score: dbnum.Float(q.Score), HasRubric: q.RubricID.Valid, RubricName: q.RubricName,
-			SystemRubric: q.RubricScope != nil && *q.RubricScope == "system",
+			SystemRubric: q.RubricScope != nil && *q.RubricScope == "system", Difficulty: q.Difficulty,
 		})
 	}
 	for _, c := range criteria {

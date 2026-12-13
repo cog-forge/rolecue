@@ -86,8 +86,8 @@ WHERE i.id = @interview_id;
 SELECT id FROM public.interviews WHERE start_key = @start_key;
 
 -- name: InsertInterviewQuestion :exec
-INSERT INTO public.interview_questions (interview_id, position, core_question_id)
-VALUES (@interview_id, @position, @core_question_id);
+INSERT INTO public.interview_questions (interview_id, position, core_question_id, planned_core_question_id)
+VALUES (@interview_id, @position, @core_question_id, @core_question_id);
 
 -- The question at one position of a session: the text the interviewer spoke once it was delivered live,
 -- otherwise the bank text as it is now. asked_at is NULL until the live delivery.

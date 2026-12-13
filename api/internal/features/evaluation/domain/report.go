@@ -111,6 +111,9 @@ type ReportGradedQuestion struct {
 	// RubricName is the rubric the question was graded with. Null when it has none, and for a Candidate when
 	// the rubric is not a system template.
 	RubricName *string `json:"rubric_name"`
+	// Difficulty is the difficulty of the question that was asked at this position (KAN-394). A position that
+	// was never asked shows the question that was planned for it.
+	Difficulty string `json:"difficulty" enums:"easy,medium,hard"`
 	// Total is 100 x earned / max over all criteria of the question, for reading only. Null unless graded.
 	Total  *float64 `json:"total"`
 	Earned int32    `json:"earned"`
@@ -200,6 +203,9 @@ type StoredQuestion struct {
 	HasRubric    bool
 	RubricName   *string
 	SystemRubric bool
+	// Difficulty is the difficulty of the question that was asked at the position (KAN-394: it can be a variant
+	// of the planned one). Empty counts as medium.
+	Difficulty string
 }
 
 // StoredCriterion is one interview_criterion_scores row with its criterion.

@@ -203,6 +203,25 @@ describe("ReportOverview", () => {
     });
   });
 
+  it("labels each question of the practice report with the difficulty it was asked at (KAN-394)", async () => {
+    const base = report();
+    mocks.get.mockResolvedValue(
+      envelope(
+        report({
+          graded_questions: base.graded_questions.map((item, index) => ({
+            ...item,
+            difficulty: index === 0 ? "hard" : "easy",
+          })),
+        }),
+      ),
+    );
+    renderReport();
+    await screen.findByRole("heading", { name: "Practice interview" });
+    expect(
+      screen.getAllByTestId("question-difficulty").map((el) => el.textContent),
+    ).toEqual(["Difficulty: Hard", "Difficulty: Easy"]);
+  });
+
   it("warns about a flagged practice session while still showing its score", async () => {
     mocks.get.mockResolvedValue(envelope(report({ injection_flagged: true })));
     renderReport();

@@ -529,9 +529,15 @@ func TestRecruitmentReportExplainsTheOverallToItsRecruiterOnly(t *testing.T) {
 	if err := scoring.Evaluate(ctx, iv); err != nil {
 		t.Fatal(err)
 	}
+	// KAN-394: the report says how hard each asked question is; a bank question has medium unless it was set.
+	sc.exec(`UPDATE public.core_questions SET difficulty = 'hard'
+		WHERE id = (SELECT core_question_id FROM public.interview_questions WHERE interview_id = $1 AND position = 1)`, iv)
 	full, err := scoring.Report(ctx, recruiter, "recruiter", iv)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(full.GradedQuestions) < 2 || full.GradedQuestions[0].Difficulty != "hard" || full.GradedQuestions[1].Difficulty != "medium" {
+		t.Fatalf("difficulties = %+v, want hard then medium", full.GradedQuestions)
 	}
 	if full.OverallScore == nil || *full.OverallScore != 62 || full.Scoring == nil || *full.Scoring.Outcome != "complete" ||
 		full.Scoring.WeightTotal != 100 || full.Scoring.GradedQuestions != 2 || len(full.Breakdown) != 2 || len(full.GradedQuestions) != 2 {

@@ -42,6 +42,7 @@ type fakeRepository struct {
 	coverage      evaluationdomain.CoverageReport
 	coverageErr   error
 	coverageCalls int
+	gaps          []domain.DifficultyGap
 	existingCov   []evaluationdomain.CoverageQuestion
 	importResult  domain.ImportFromBankResult
 	importErr     error
@@ -51,6 +52,10 @@ type fakeRepository struct {
 func (f *fakeRepository) Coverage(context.Context, uuid.UUID) (evaluationdomain.CoverageReport, error) {
 	f.coverageCalls++
 	return f.coverage, f.coverageErr
+}
+
+func (f *fakeRepository) DifficultyGaps(context.Context, uuid.UUID, uuid.UUID) ([]domain.DifficultyGap, error) {
+	return f.gaps, nil
 }
 
 func (f *fakeRepository) ActiveMetrics(_ context.Context, postingID *uuid.UUID) ([]uuid.UUID, error) {
@@ -77,7 +82,7 @@ func (f *fakeRepository) ListBank(context.Context, uuid.UUID, uuid.UUID) ([]doma
 	f.listCalls++
 	out := make([]domain.BankQuestion, 0, len(f.existing))
 	for _, q := range f.existing {
-		out = append(out, domain.NewBankQuestion(q.ID, q.Content, nil, domain.RubricState{}, nil))
+		out = append(out, domain.NewBankQuestion(q.ID, q.Content, domain.DifficultyMedium, nil, domain.RubricState{}, nil))
 	}
 	return out, nil
 }
@@ -96,13 +101,13 @@ func (f *fakeRepository) GenerationInput(context.Context, uuid.UUID) (domain.Gen
 func (f *fakeRepository) Add(_ context.Context, recruiterID, _ uuid.UUID, content string) (domain.BankQuestion, error) {
 	f.opCalls++
 	f.gotRecruit, f.gotContent = recruiterID, content
-	return domain.NewBankQuestion(uuid.New(), content, nil, domain.RubricState{}, nil), f.opErr
+	return domain.NewBankQuestion(uuid.New(), content, domain.DifficultyMedium, nil, domain.RubricState{}, nil), f.opErr
 }
 
 func (f *fakeRepository) Update(_ context.Context, recruiterID, _, questionID uuid.UUID, content string) (domain.BankQuestion, error) {
 	f.opCalls++
 	f.gotRecruit, f.gotQuestion, f.gotContent = recruiterID, questionID, content
-	return domain.NewBankQuestion(questionID, content, nil, domain.RubricState{}, nil), f.opErr
+	return domain.NewBankQuestion(questionID, content, domain.DifficultyMedium, nil, domain.RubricState{}, nil), f.opErr
 }
 
 func (f *fakeRepository) Delete(_ context.Context, recruiterID, _, questionID uuid.UUID) error {
@@ -117,7 +122,7 @@ func (f *fakeRepository) SaveForPosting(_ context.Context, recruiterID, _ uuid.U
 	out := make([]domain.BankQuestion, 0, len(questions))
 	for _, q := range questions {
 		contents = append(contents, q.Content)
-		out = append(out, domain.NewBankQuestion(uuid.New(), q.Content, q.RubricID, domain.RubricState{Active: true, Permitted: true}, q.ExpectedAnswer))
+		out = append(out, domain.NewBankQuestion(uuid.New(), q.Content, q.Difficulty, q.RubricID, domain.RubricState{Active: true, Permitted: true}, q.ExpectedAnswer))
 	}
 	f.gotRecruit, f.saved, f.savedGraded, f.savedFor = recruiterID, contents, questions, "posting"
 	return out, f.saveErr
@@ -129,7 +134,7 @@ func (f *fakeRepository) AppendForPosting(_ context.Context, recruiterID, _ uuid
 	out := make([]domain.BankQuestion, 0, len(questions))
 	for _, q := range questions {
 		contents = append(contents, q.Content)
-		out = append(out, domain.NewBankQuestion(uuid.New(), q.Content, q.RubricID, domain.RubricState{Active: true, Permitted: true}, q.ExpectedAnswer))
+		out = append(out, domain.NewBankQuestion(uuid.New(), q.Content, q.Difficulty, q.RubricID, domain.RubricState{Active: true, Permitted: true}, q.ExpectedAnswer))
 	}
 	f.gotRecruit, f.saved, f.savedGraded, f.savedFor = recruiterID, contents, questions, "posting"
 	return out, f.saveErr

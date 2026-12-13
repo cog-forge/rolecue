@@ -8,11 +8,16 @@ describe("expected answer draft", () => {
     expect(answerWordCount(" one\n two\tthree ")).toBe(3);
     const schema = createGradingSchema(10, 3, "Too long");
     expect(
-      schema.safeParse({ rubric_id: "", expected_answer: "", reviewed: false })
-        .success,
+      schema.safeParse({
+        difficulty: "medium",
+        rubric_id: "",
+        expected_answer: "",
+        reviewed: false,
+      }).success,
     ).toBe(true);
     expect(
       schema.safeParse({
+        difficulty: "medium",
         rubric_id: "",
         expected_answer: "😀".repeat(10),
         reviewed: true,
@@ -20,6 +25,7 @@ describe("expected answer draft", () => {
     ).toBe(true);
     expect(
       schema.safeParse({
+        difficulty: "medium",
         rubric_id: "",
         expected_answer: "a b c d",
         reviewed: true,
@@ -27,6 +33,7 @@ describe("expected answer draft", () => {
     ).toBe(false);
     expect(
       schema.safeParse({
+        difficulty: "medium",
         rubric_id: "",
         expected_answer: "界".repeat(11),
         reviewed: true,
