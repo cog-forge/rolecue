@@ -745,6 +745,19 @@ export function FieldsManager({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                {
+                  {
+                    text: t("typeHints.text"),
+                    number: t("typeHints.number"),
+                    select: t("typeHints.select"),
+                    multi_select: t("typeHints.multi_select"),
+                    date: t("typeHints.date"),
+                    boolean: t("typeHints.boolean"),
+                    url: t("typeHints.url"),
+                  }[type]
+                }
+              </p>
             </div>
             {(type === "select" || type === "multi_select") && (
               <div className="space-y-1">

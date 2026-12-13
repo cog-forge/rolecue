@@ -1328,7 +1328,7 @@
     },
     "importModal": {
       "title": "Thêm từ Ngân hàng câu hỏi",
-      "description": "Chỉ hiển thị các câu đang hoạt động đã có hướng dẫn chấm điểm và đáp án tham khảo. Bạn có thể thêm tối đa {remaining} câu nữa vào tin này.",
+      "description": "Chỉ hiển thị các câu đang hoạt động đã có hướng dẫn chấm điểm và đáp án tham khảo. Tin này còn chỗ cho {remaining} câu nữa; mỗi lần nhập tối đa {max} câu.",
       "searchPlaceholder": "Tìm trong Ngân hàng câu hỏi…",
       "missingCoverageHint": "Còn {count} mảng đánh giá chưa được phủ.",
       "filterMissingAreas": "Lọc Ngân hàng theo mảng còn thiếu",
@@ -1343,7 +1343,7 @@
       "alreadyInPosting": "Đã có trong tin này",
       "selectAllPage": "Chọn tất cả trang này",
       "deselectPage": "Bỏ chọn trang này",
-      "selectedCount": "Đã chọn {selected} / {max}",
+      "selectedCount": "Đã chọn {selected} (tối đa {max} mỗi lần nhập)",
       "cancel": "Hủy",
       "importing": "Đang nhập…",
       "importAction": "Nhập {count} câu hỏi",

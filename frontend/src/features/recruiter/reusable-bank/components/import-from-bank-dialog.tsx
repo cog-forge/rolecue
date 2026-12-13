@@ -292,7 +292,7 @@ function ImportFromBankDialogInner({
             {t("title")}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {t("description", { remaining: remainingSlots })}
+            {t("description", { remaining: remainingSlots, max: maxSelectable })}
           </DialogDescription>
         </DialogHeader>
 

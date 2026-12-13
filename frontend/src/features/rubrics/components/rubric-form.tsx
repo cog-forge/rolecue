@@ -51,6 +51,7 @@ import {
 export function RubricForm({
   rubric,
   metrics,
+  defaultQuestionType,
   pending,
   error,
   conflict,
@@ -61,6 +62,8 @@ export function RubricForm({
 }: {
   rubric: Rubric | null;
   metrics: { id: string; name: string }[];
+  /** First question type offered for a new guide; defaults to concept_explanation. */
+  defaultQuestionType?: string;
   pending: boolean;
   error: string | null;
   conflict: boolean;
@@ -95,7 +98,7 @@ export function RubricForm({
       : {
           name: "",
           description: "",
-          question_type: "concept_explanation",
+          question_type: defaultQuestionType ?? "concept_explanation",
           criteria: [emptyCriterion()],
         },
   });

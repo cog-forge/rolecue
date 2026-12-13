@@ -186,7 +186,7 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {limit !== null && (
+          {limit !== null && !bank.isError && (
             <span
               className={cn(
                 "rounded-full px-2.5 py-1 text-xs font-medium tabular-nums",
@@ -220,7 +220,12 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
           ))}
         </ul>
       ) : bank.isError ? (
-        <ErrorState variant="compact" onRetry={() => void bank.refresh()} />
+        <ErrorState
+          variant="compact"
+          title={t("loadFailedTitle", { name: t(`kinds.${kind}.title`) })}
+          description={t("loadFailedBody")}
+          onRetry={() => void bank.refresh()}
+        />
       ) : (
         <DndContext
           sensors={sensors}

@@ -423,7 +423,16 @@
       "saveChanges": "Lưu thay đổi",
       "deleteTitle": "Xóa {name}?",
       "deleteBody": "Trường và giá trị của nó sẽ bị xóa vĩnh viễn khỏi mọi câu hỏi và bộ lọc. Không thể hoàn tác.",
-      "deleteConfirm": "Xóa trường"
+      "deleteConfirm": "Xóa trường",
+      "typeHints": {
+        "text": "Văn bản tự do, ví dụ tên khách hàng hoặc ghi chú.",
+        "number": "Một con số, ví dụ số năm kinh nghiệm.",
+        "select": "Chọn một: bạn tạo danh sách lựa chọn và mỗi câu hỏi chọn đúng một (ví dụ Nhóm: Backend, Frontend, Data).",
+        "multi_select": "Chọn nhiều: mỗi câu hỏi có thể chọn nhiều mục trong danh sách (ví dụ Kỹ năng: Go, SQL, Docker).",
+        "date": "Một ngày, ví dụ ngày xem lại câu hỏi gần nhất.",
+        "boolean": "Công tắc có / không, ví dụ Đã được kỹ sư kiểm tra.",
+        "url": "Một đường dẫn, ví dụ bài viết nguồn."
+      }
     },
     "options": {
       "add": "Thêm giá trị",
@@ -519,7 +528,9 @@
           "deleteBody": "Câu hỏi đã lưu trữ với lý do này sẽ chuyển sang lý do bạn chọn, hoặc mất lý do.",
           "leaveEmpty": "Không có lý do"
         }
-      }
+      },
+      "loadFailedTitle": "Không tải được {name}",
+      "loadFailedBody": "Cài đặt của bạn vẫn an toàn. Kiểm tra kết nối và thử lại."
     },
     "groups": {
       "organise": "Sắp xếp",
@@ -698,5 +709,28 @@
       "senior": "Senior",
       "lead": "Lead"
     }
+  },
+  "scoring": {
+    "title": "Chấm điểm",
+    "checkAnswer": "Đáp án tham khảo",
+    "checkGuide": "Hướng dẫn chấm điểm",
+    "system": "Có sẵn",
+    "yours": "Của bạn",
+    "points": "{count} điểm",
+    "pointsShort": "{count} đ",
+    "locked": "Đang dùng bởi {count} câu trong tin tuyển dụng",
+    "empty": "Chưa có hướng dẫn chấm điểm. Hãy tạo một hướng dẫn cho câu hỏi này, hoặc chọn hướng dẫn có sẵn ở bảng chi tiết.",
+    "loadFailed": "Không tải được hướng dẫn chấm điểm này.",
+    "sharedWarning": "Còn {count} câu khác trong ngân hàng dùng hướng dẫn này. Sửa sẽ đổi cách chấm của cả các câu đó. Dùng “Tùy chỉnh bản sao” để chỉ đổi câu hỏi này.",
+    "edit": "Sửa hướng dẫn",
+    "customise": "Tùy chỉnh bản sao",
+    "copyWhyLocked": "Hướng dẫn này đang được dùng trong tin tuyển dụng nên không sửa được nữa. Bản sao thì bạn sửa tùy ý.",
+    "copyWhySystem": "Hướng dẫn có sẵn không sửa được. Bản sao thì bạn sửa tùy ý.",
+    "create": "Hướng dẫn mới",
+    "detach": "Gỡ",
+    "copyName": "{name} (bản sao)",
+    "editorNew": "Hướng dẫn chấm điểm mới",
+    "editorEdit": "Sửa hướng dẫn chấm điểm",
+    "retry": "Thử lại"
   }
 }

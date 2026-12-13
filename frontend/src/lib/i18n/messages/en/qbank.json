@@ -423,7 +423,16 @@
       "saveChanges": "Save changes",
       "deleteTitle": "Delete {name}?",
       "deleteBody": "This permanently removes the field and its value from every question, and from filters. This cannot be undone.",
-      "deleteConfirm": "Delete field"
+      "deleteConfirm": "Delete field",
+      "typeHints": {
+        "text": "Free text, for example a client name or a note.",
+        "number": "A number, for example years of experience.",
+        "select": "Single choice: you define a list of options and each question picks exactly one (for example Team: Backend, Frontend, Data).",
+        "multi_select": "Multiple choice: each question can pick several options from your list (for example Skills: Go, SQL, Docker).",
+        "date": "A date, for example when the question was last reviewed.",
+        "boolean": "A yes / no switch, for example Reviewed by an engineer.",
+        "url": "A link, for example the source article."
+      }
     },
     "options": {
       "add": "Add value",
@@ -519,7 +528,9 @@
           "deleteBody": "Archived questions with this reason move to the reason you choose, or lose their reason.",
           "leaveEmpty": "No reason"
         }
-      }
+      },
+      "loadFailedTitle": "Could not load {name}",
+      "loadFailedBody": "Your settings are safe. Check the connection and try again."
     },
     "groups": {
       "organise": "Organise",
@@ -698,5 +709,28 @@
       "senior": "Senior",
       "lead": "Lead"
     }
+  },
+  "scoring": {
+    "title": "Scoring",
+    "checkAnswer": "Reference answer",
+    "checkGuide": "Scoring guide",
+    "system": "Built-in",
+    "yours": "Yours",
+    "points": "{count} points",
+    "pointsShort": "{count} pts",
+    "locked": "Used by {count, plural, one {# posting question} other {# posting questions}}",
+    "empty": "No scoring guide yet. Create one for this question, or pick an existing guide in the details panel.",
+    "loadFailed": "Could not load this scoring guide.",
+    "sharedWarning": "{count, plural, one {1 other bank question uses} other {# other bank questions use}} this guide. Editing it changes how they are graded too. Use “Customise a copy” to change only this question.",
+    "edit": "Edit guide",
+    "customise": "Customise a copy",
+    "copyWhyLocked": "This guide is used by posting questions, so it can no longer be edited. A copy is yours to change.",
+    "copyWhySystem": "Built-in guides cannot be edited. A copy is yours to change.",
+    "create": "New guide",
+    "detach": "Remove",
+    "copyName": "{name} (copy)",
+    "editorNew": "New scoring guide",
+    "editorEdit": "Edit scoring guide",
+    "retry": "Try again"
   }
 }

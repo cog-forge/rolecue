@@ -41,6 +41,7 @@ import {
   reusableBankKeys,
 } from "@/features/recruiter/reusable-bank/api/reusable-bank";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
+import { ScoringSection } from "./scoring-section";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
@@ -371,6 +372,11 @@ function DetailBody({
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
               }
+            />
+            <ScoringSection
+              item={item}
+              disabled={archived}
+              onAssign={(id) => save({ rubric_id: id })}
             />
             <ListBlock
               icon={ListChecks}

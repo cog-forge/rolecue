@@ -220,11 +220,21 @@ func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
 	owner := seedUser(t, ctx, pool, "recruiter")
 	admin := seedUser(t, ctx, pool, "admin")
 
-	// System default: custom fields are off.
-	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "client", Name: "Client", Type: "select", Options: []qbank2.FieldOption{{Label: "Acme"}}}); !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
-		t.Fatalf("want limit reached on the system default, got %v", err)
+	// An Admin can turn custom fields off for one account.
+	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxCustomFields, float64(0), "test: custom fields off", nil); err != nil {
+		t.Fatal(err)
 	}
-	// Plan grants five.
+	if _, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "client", Name: "Client", Type: "select", Options: []qbank2.FieldOption{{Label: "Acme"}}}); !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
+		t.Fatalf("want limit reached with the override at 0, got %v", err)
+	}
+	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxCustomFields, nil, "test: back to plan", nil); err != nil {
+		t.Fatal(err)
+	}
+	// The system default now allows a few fields out of the box.
+	if n, _, _ := svc.Ents.Int(ctx, owner, qbank2.KeyMaxCustomFields); n < 1 {
+		t.Fatalf("custom fields should be usable by default, limit %d", n)
+	}
+	// The growth plan grants more.
 	if _, err := pool.Exec(ctx, `INSERT INTO public.user_configs (user_id, plan_tier) VALUES ($1,'growth') ON CONFLICT (user_id) DO UPDATE SET plan_tier='growth'`, owner); err != nil {
 		t.Fatal(err)
 	}
