@@ -49,14 +49,14 @@ const bankClassifierSystemPrompt = `You are a technical interview taxonomy and d
 
 For each candidate interview question:
 1. Classify it into the single best Topic from the provided Taxonomy tree (prefer the most specific matching node). Return its exact UUID as "topic_id" (or null if none fits).
-2. Assign "question_type" — MUST be one of these 6 controlled values:
+2. Assign "question_type" — MUST be one of these 6 controlled values (unless the user prompt lists ALLOWED QUESTION TYPE VALUES: then use only those keys):
    - "conceptual": Theory, definitions, fundamentals, internal mechanics (e.g., ACID, GC, event loop).
    - "practical": Hands-on implementation, configuration, best practices, real-world usage.
    - "debugging": Incident triage, troubleshooting slow queries, memory leaks, rollbacks, root-cause analysis.
    - "problem_solving": Algorithms, logic, data structures, complexity, edge-case reasoning.
    - "system_design": Architecture, scalability, distributed trade-offs, high-level design.
    - "behavioral": Teamwork, leadership, conflict resolution, communication, STAR situational stories.
-3. Assign "difficulty" ("easy", "medium", or "hard") STRICTLY grounded in the RETRIEVED CLASSIFICATION FRAMEWORK knowledge chunks supplied in the user prompt.
+3. Assign "difficulty" ("easy", "medium", or "hard", unless the user prompt lists ALLOWED DIFFICULTY VALUES: then use only those keys, judging by their meaning) STRICTLY grounded in the RETRIEVED CLASSIFICATION FRAMEWORK knowledge chunks supplied in the user prompt.
    - Also return a concise 1-sentence "difficulty_reason" citing the exact level/criterion from the retrieved framework (e.g., "Bloom's Analyze — requires diagnosing root cause of a latency spike").
 4. Suggest 2 to 5 concise lowercase kebab-case multi-facet tags:
    - Include cross-cutting scope tags when applicable (e.g., an Auth/JWT/CORS question should carry BOTH "backend" and "frontend").
@@ -165,6 +165,8 @@ func (c *BankClassifier) classifyChunk(
 			fmt.Fprintf(&b, "- %s | %s | %s | %s | tags: %s | %s\n", e.ID.String(), tp, qt, diff, strings.Join(e.Tags, ","), strings.TrimSpace(e.Content))
 		}
 	}
+	opts := classifyOptionsFrom(ctx)
+	b.WriteString(opts.prompt())
 	b.WriteString("\nCandidate Questions to Classify & Check:\n")
 	for i, cand := range candidates {
 		fmt.Fprintf(&b, "%d. [%s] %s\n", i+1, cand.CoreQuestionID.String(), strings.TrimSpace(cand.Content))
@@ -181,11 +183,11 @@ func (c *BankClassifier) classifyChunk(
 		if reply == nil || strings.TrimSpace(reply.Content) == "" {
 			return nil, fmt.Errorf("empty bank classifier response")
 		}
-		return parseBankClassifierJSON(reply.Content, topics, existing)
+		return parseBankClassifierJSON(reply.Content, topics, existing, opts)
 	})
 }
 
-func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domain.ExistingSummary) (map[uuid.UUID]BankClassifyResult, error) {
+func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domain.ExistingSummary, allowed ...ClassifyOptions) (map[uuid.UUID]BankClassifyResult, error) {
 	cleaned := strings.TrimSpace(raw)
 	if strings.HasPrefix(cleaned, "```") {
 		if idx := strings.Index(cleaned, "\n"); idx >= 0 {
@@ -216,6 +218,10 @@ func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domai
 		return nil, fmt.Errorf("invalid bank classifier JSON: %w", err)
 	}
 
+	var opts ClassifyOptions
+	if len(allowed) > 0 {
+		opts = allowed[0]
+	}
 	validTopics := make(map[uuid.UUID]struct{}, len(topics))
 	for _, t := range topics {
 		validTopics[t.ID] = struct{}{}
@@ -246,12 +252,23 @@ func parseBankClassifierJSON(raw string, topics []domain.Topic, existing []domai
 		}
 		if item.Difficulty != nil {
 			d := strings.ToLower(strings.TrimSpace(*item.Difficulty))
-			if d == domain.DifficultyEasy || d == domain.DifficultyMedium || d == domain.DifficultyHard {
+			if len(opts.Difficulties) > 0 {
+				if opts.allows(opts.Difficulties, d) {
+					res.Difficulty = &d
+				}
+			} else if d == domain.DifficultyEasy || d == domain.DifficultyMedium || d == domain.DifficultyHard {
 				res.Difficulty = &d
 			}
 		}
 		if item.QuestionType != nil {
 			qt := strings.ToLower(strings.TrimSpace(*item.QuestionType))
+			if len(opts.QuestionTypes) > 0 {
+				if opts.allows(opts.QuestionTypes, qt) {
+					chosen := qt
+					res.QuestionType = &chosen
+				}
+				qt = ""
+			}
 			switch qt {
 			case domain.QuestionTypeConceptual, domain.QuestionTypePractical, domain.QuestionTypeDebugging,
 				domain.QuestionTypeProblemSolving, domain.QuestionTypeSystemDesign, domain.QuestionTypeBehavioral:

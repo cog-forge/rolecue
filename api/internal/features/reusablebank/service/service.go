@@ -113,6 +113,21 @@ func (s *Service) SetClassifier(c BankClassifier) { s.classifier = c }
 // SetOptionPolicy lets accounts define their own difficulty and question-type values.
 func (s *Service) SetOptionPolicy(p OptionPolicy) { s.options = p }
 
+// classifyChoices is implemented by the Question Bank 2.0 service: the account's own difficulty levels and
+// question types, so a value the recruiter added is one the AI can assign.
+type classifyChoices interface {
+	ClassifyChoices(ctx context.Context, ownerID uuid.UUID) (ai.ClassifyOptions, error)
+}
+
+func (s *Service) withClassifyChoices(ctx context.Context, ownerID uuid.UUID) context.Context {
+	if src, ok := s.options.(classifyChoices); ok {
+		if o, err := src.ClassifyChoices(ctx, ownerID); err == nil {
+			return ai.WithClassifyOptions(ctx, o)
+		}
+	}
+	return ctx
+}
+
 func builtinAllowed(kind string) func(string) bool {
 	return func(k string) bool {
 		if kind == KindDifficulty {
@@ -538,7 +553,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, existingForSemantic, nil, nil); err == nil {
+		if aiRes, err := s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), aiCandidates, topics, existingForSemantic, nil, nil); err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {
@@ -695,7 +710,7 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(ctx, aiCandidates, topics, examples, framework, retrievedChunks); err == nil {
+		if aiRes, err := s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), aiCandidates, topics, examples, framework, retrievedChunks); err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {

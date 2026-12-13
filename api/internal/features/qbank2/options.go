@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -501,3 +502,27 @@ func (s *Service) statusKeyValid(ctx context.Context, owner uuid.UUID, key strin
 }
 
 var _ = errors.New
+
+// ClassifyChoices lists the difficulty levels and question types the AI may assign for this account: the
+// visible built-in values plus the ones the recruiter added, with their descriptions as the meaning.
+func (s *Service) ClassifyChoices(ctx context.Context, owner uuid.UUID) (ai.ClassifyOptions, error) {
+	sets, err := s.loadOptionSets(ctx, s.pool, owner)
+	if err != nil {
+		return ai.ClassifyOptions{}, err
+	}
+	pick := func(kind string) []ai.ClassifyChoice {
+		var out []ai.ClassifyChoice
+		for _, o := range sets[kind] {
+			if o.Hidden {
+				continue
+			}
+			c := ai.ClassifyChoice{Key: o.Key, Name: o.Name}
+			if o.Description != nil {
+				c.Description = *o.Description
+			}
+			out = append(out, c)
+		}
+		return out
+	}
+	return ai.ClassifyOptions{Difficulties: pick(KindDifficulty), QuestionTypes: pick(KindQuestionType)}, nil
+}

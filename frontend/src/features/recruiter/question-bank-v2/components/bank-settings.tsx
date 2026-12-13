@@ -8,7 +8,6 @@ import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
   Calendar,
-  CircleDot,
   FolderTree,
   Gauge,
   GraduationCap,
@@ -81,7 +80,7 @@ const GROUPS = [
   { id: "organise", tabs: ["topics", "labels", "fields"] },
   {
     id: "values",
-    tabs: ["status", "difficulty", "question_type", "seniority"],
+    tabs: ["difficulty", "question_type", "seniority"],
   },
 ] as const;
 // Each panel eases in when its tab opens (tw-animate-css); users who prefer less motion get none.
@@ -93,7 +92,6 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   topics: FolderTree,
   labels: Tags,
   fields: ListChecks,
-  status: CircleDot,
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,

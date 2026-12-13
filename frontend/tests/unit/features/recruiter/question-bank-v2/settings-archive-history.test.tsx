@@ -109,7 +109,6 @@ describe("BankSettings navigation", () => {
       "Topics",
       "Labels",
       "Custom fields",
-      "Statuses",
       "Difficulty",
       "Question types",
       "Seniority",
@@ -118,6 +117,7 @@ describe("BankSettings navigation", () => {
     }
     // The preference panels and the archive-reason list are not in the menu.
     for (const name of [
+      "Statuses",
       "Archive reasons",
       "New question",
       "List view",
@@ -153,12 +153,12 @@ describe("BankSettings navigation", () => {
 
   it("puts the chosen tab in the URL so it can be shared and survives a reload", async () => {
     renderWithProviders(<BankSettings />);
-    const tab = await screen.findByRole("tab", { name: "Statuses" });
+    const tab = await screen.findByRole("tab", { name: "Seniority" });
     fireEvent.mouseDown(tab);
     fireEvent.click(tab);
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith(
-        "/recruiter/question-bank/settings?tab=status",
+        "/recruiter/question-bank/settings?tab=seniority",
         { scroll: false },
       ),
     );
@@ -166,7 +166,6 @@ describe("BankSettings navigation", () => {
 
   it("shows one panel for every value list", async () => {
     for (const [tab, heading] of [
-      ["status", "Statuses"],
       ["question_type", "Question types"],
       ["seniority", "Seniority levels"],
     ] as const) {
@@ -180,7 +179,7 @@ describe("BankSettings navigation", () => {
   });
 
   it("an old link to a removed tab falls back to topics", async () => {
-    for (const tab of ["view", "new", "filters", "archive_reason"]) {
+    for (const tab of ["view", "new", "filters", "archive_reason", "status"]) {
       mocks.params = new URLSearchParams({ tab });
       const { unmount } = renderWithProviders(<BankSettings />);
       expect(await screen.findByText("topics panel")).toBeInTheDocument();
@@ -191,7 +190,7 @@ describe("BankSettings navigation", () => {
   it("is available in Vietnamese", async () => {
     renderWithProviders(<BankSettings />, { locale: "vi" });
     expect(
-      await screen.findByRole("tab", { name: "Trạng thái" }),
+      await screen.findByRole("tab", { name: "Độ khó" }),
     ).toBeInTheDocument();
   });
 });
