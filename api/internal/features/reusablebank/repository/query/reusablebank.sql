@@ -170,6 +170,36 @@ ORDER BY (
 ) DESC, rq.updated_at DESC, rq.id DESC
 LIMIT @candidate_limit::int;
 
+-- Batched exact check: one round trip for the whole save batch (served by the partial unique hash index).
+-- name: FindActiveByHashes :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.normalized_hash
+FROM public.reusable_questions rq
+WHERE rq.owner_id = @owner_id::uuid
+  AND rq.is_active = true
+  AND rq.normalized_hash = ANY(@hashes::text[]);
+
+-- Batched lexical candidates: @items is a JSON array of token arrays; each item gets its own top-N
+-- by shared tokens, in a single round trip instead of one query per item.
+-- name: FindNearDuplicateCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = @owner_id::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @candidate_limit::int
+) c;
+
 -- name: GetReusableQuestionByID :one
 SELECT
     rq.id, rq.source_type, rq.content, rq.tags, rq.topic_id, qt.name AS topic_name, qt.path AS topic_path,

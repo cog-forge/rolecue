@@ -18,6 +18,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -293,5 +294,58 @@ func TestReusableBankConcurrentCapacityLimit(t *testing.T) {
 	}
 	if succeeded != 1 || capReached != workers-1 {
 		t.Fatalf("expected exactly 1 success and %d capacity refusals, got succeeded=%d capReached=%d", workers-1, succeeded, capReached)
+	}
+}
+
+// QB2-I01: the batched exact and lexical queries return per-item results in one round trip each.
+func TestReusableBankBatchedDuplicateQueries(t *testing.T) {
+	ctx, pool := openPool(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	other := seedUser(t, ctx, pool, "recruiter")
+	repo := repository.NewRepository(pool)
+	svc := service.NewService(repo)
+
+	goQ, err := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: "How would you detect a goroutine leak in a Go service?"})
+	if err != nil {
+		t.Fatalf("create go question: %v", err)
+	}
+	if _, err := svc.Create(ctx, owner, "recruiter", domain.CreateInput{Content: "Explain database transaction isolation levels"}); err != nil {
+		t.Fatalf("create db question: %v", err)
+	}
+	// Same text under another owner must never leak across tenants.
+	if _, err := svc.Create(ctx, other, "recruiter", domain.CreateInput{Content: "Describe kubernetes pod scheduling"}); err != nil {
+		t.Fatalf("create other-owner question: %v", err)
+	}
+
+	hash := questiontext.NormalizedHash("how would you detect a goroutine leak in a go service")
+	exact, err := repo.FindExactActiveBatch(ctx, owner, []string{hash, "no-such-hash"})
+	if err != nil {
+		t.Fatalf("exact batch: %v", err)
+	}
+	if got, ok := exact[hash]; !ok || got.ID != goQ.ID || len(exact) != 1 {
+		t.Fatalf("expected exactly the go question, got %+v", exact)
+	}
+
+	sets := [][]string{
+		questiontext.SortedTokens("How do you find a goroutine leak in a Go service?"),
+		questiontext.SortedTokens("Explain transaction isolation in databases"),
+		questiontext.SortedTokens("Describe kubernetes pod scheduling"), // only exists for the other owner
+		{},
+	}
+	near, err := repo.FindNearDuplicateCandidatesBatch(ctx, owner, sets)
+	if err != nil {
+		t.Fatalf("near batch: %v", err)
+	}
+	if len(near) != len(sets) {
+		t.Fatalf("want one result slot per item, got %d", len(near))
+	}
+	if len(near[0]) == 0 || near[0][0].Existing.ID != goQ.ID {
+		t.Fatalf("item 0 should find the go question first, got %+v", near[0])
+	}
+	if len(near[1]) == 0 {
+		t.Fatalf("item 1 should find the database question")
+	}
+	if len(near[2]) != 0 || len(near[3]) != 0 {
+		t.Fatalf("cross-owner or empty token set must return nothing, got %d / %d", len(near[2]), len(near[3]))
 	}
 }

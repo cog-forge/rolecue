@@ -276,6 +276,8 @@ type BulkSavePreviewItem struct {
 	SimilarityScore           float64          `json:"similarity_score,omitempty"`
 	Existing                  *ExistingSummary `json:"existing,omitempty"`
 	DuplicateOfCoreQuestionID *uuid.UUID       `json:"duplicate_of_core_question_id,omitempty" format:"uuid"`
+	// DuplicateCheckSkipped is true when a detector failed, so this item was not checked for duplicates (N-6).
+	DuplicateCheckSkipped bool `json:"duplicate_check_skipped,omitempty"`
 }
 
 // BulkSavePreviewResult is returned by POST /recruiter/question-bank/bulk-save/preview.

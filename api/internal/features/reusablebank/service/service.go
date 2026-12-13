@@ -37,8 +37,8 @@ type Repository interface {
 	SetSystemFrameworkDefault(ctx context.Context, id uuid.UUID) error
 	DeleteSystemFramework(ctx context.Context, id uuid.UUID) error
 	Summary(ctx context.Context, ownerID uuid.UUID) (domain.Summary, error)
-	FindExactActive(ctx context.Context, ownerID uuid.UUID, normalizedHash string) (*domain.ExistingSummary, error)
-	FindNearDuplicateCandidates(ctx context.Context, ownerID uuid.UUID, tokens []string) ([]domain.NearDupCandidate, error)
+	FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error)
+	FindNearDuplicateCandidatesBatch(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
 	Create(ctx context.Context, ownerID uuid.UUID, in domain.CreateInput) (domain.Question, error)
 	Update(ctx context.Context, ownerID, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error)
 	DeleteArchived(ctx context.Context, ownerID, id uuid.UUID) error
@@ -60,6 +60,11 @@ func NewService(repo Repository) *Service {
 }
 
 func (s *Service) SetClassifier(c BankClassifier) { s.classifier = c }
+
+// detectors is the ordered blocking duplicate-detection chain: exact first, then lexical.
+func (s *Service) detectors() []Detector {
+	return []Detector{ExactDetector{repo: s.repo}, LexicalDetector{repo: s.repo}}
+}
 
 func invalid(msg string) error {
 	return apperror.New(apperror.CodeValidation, msg)
@@ -370,20 +375,15 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		}
 	}
 
-	type batchEntry struct {
-		coreID uuid.UUID
-		hash   string
-		tokens map[string]struct{}
+	candidates := make([]Candidate, 0, len(in.CoreQuestionIDs))
+	for _, id := range in.CoreQuestionIDs {
+		candidates = append(candidates, newCandidate(id, sources[id].Content))
 	}
-	seenBatch := make([]batchEntry, 0, len(in.CoreQuestionIDs))
-	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
+	outcome := RunDetectors(ctx, ownerID, candidates, s.detectors())
 
+	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
-		hash := questiontext.NormalizedHash(src.Content)
-		sortedTokens := questiontext.SortedTokens(src.Content)
-		tokenSet := questiontext.TokenSet(sortedTokens)
-
 		preview := domain.BulkSavePreviewItem{
 			CoreQuestionID: src.CoreQuestionID,
 			Content:        src.Content,
@@ -395,82 +395,37 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 			Difficulty:     defaultDifficulty,
 			Status:         domain.MatchNew,
 		}
-
-		// 1. Check active Bank exact match first (O(1) hash lookup).
-		exact, err := s.repo.FindExactActive(ctx, ownerID, hash)
-		if err != nil {
-			return domain.BulkSavePreviewResult{}, err
+		if m, ok := outcome.ByRef[id]; ok {
+			preview.Status = m.Status
+			preview.MatchLayer = m.Layer
+			preview.SimilarityScore = m.Score
+			preview.Existing = m.Existing
+			preview.DuplicateOfCoreQuestionID = m.BatchRef
+		} else if _, skipped := outcome.Skipped[id]; skipped {
+			preview.DuplicateCheckSkipped = true
 		}
-		if exact != nil {
-			preview.Status = domain.MatchExactDuplicate
-			preview.MatchLayer = "exact"
-			preview.SimilarityScore = 1.0
-			preview.Existing = exact
-		} else {
-			// 2. Check earlier items in the same batch for exact hash match.
-			batchExactFound := false
-			for _, earlier := range seenBatch {
-				if earlier.hash == hash {
-					earlierID := earlier.coreID
-					preview.Status = domain.MatchExactDuplicate
-					preview.MatchLayer = "exact"
-					preview.SimilarityScore = 1.0
-					preview.DuplicateOfCoreQuestionID = &earlierID
-					batchExactFound = true
-					break
-				}
-			}
-			if !batchExactFound {
-				// 3. Check active Bank ranked GIN candidates + Go Jaccard.
-				var bestScore float64
-				var bestBank *domain.ExistingSummary
-				var bestBatchID *uuid.UUID
-
-				candidates, err := s.repo.FindNearDuplicateCandidates(ctx, ownerID, sortedTokens)
-				if err != nil {
-					return domain.BulkSavePreviewResult{}, err
-				}
-				for _, cand := range candidates {
-					ok, score := questiontext.NearDuplicate(tokenSet, questiontext.TokenSet(cand.SearchTokens), questiontext.DefaultNearDupThreshold)
-					if ok && score > bestScore {
-						bestScore = score
-						existingCopy := cand.Existing
-						bestBank = &existingCopy
-					}
-				}
-				// 4. Also check earlier items in the same batch for near duplicates.
-				for _, earlier := range seenBatch {
-					ok, score := questiontext.NearDuplicate(tokenSet, earlier.tokens, questiontext.DefaultNearDupThreshold)
-					if ok && score > bestScore {
-						bestScore = score
-						bestBank = nil
-						earlierID := earlier.coreID
-						bestBatchID = &earlierID
-					}
-				}
-				if bestBank != nil {
-					preview.Status = domain.MatchSimilar
-					preview.MatchLayer = "lexical"
-					preview.SimilarityScore = bestScore
-					preview.Existing = bestBank
-				} else if bestBatchID != nil {
-					preview.Status = domain.MatchSimilar
-					preview.MatchLayer = "lexical"
-					preview.SimilarityScore = bestScore
-					preview.DuplicateOfCoreQuestionID = bestBatchID
-				}
-			}
-		}
-
-		seenBatch = append(seenBatch, batchEntry{coreID: id, hash: hash, tokens: tokenSet})
 		items = append(items, preview)
 	}
 
 	// Layer 4: Scoped Semantic Duplicate Check only (Topic, Question Type, and Difficulty remain manual so Recruiters classify intentionally).
+	// The AI reads the closest lexical neighbours of each item (bounded), not the newest rows, so it stays correct at any bank size.
 	// Degrades gracefully on AI errors/timeouts per BR-10.
 	topics, _ := s.repo.ListTopics(ctx, ownerID)
 	if s.classifier != nil && len(items) > 0 {
-		existingForSemantic, _ := s.repo.ListActiveForSemanticCheck(ctx, ownerID, 40)
+		existingForSemantic := semanticReference(outcome.Neighbours, in.CoreQuestionIDs)
+		if len(existingForSemantic) < semanticMinExisting {
+			if recent, err := s.repo.ListActiveForSemanticCheck(ctx, ownerID, semanticMinExisting); err == nil {
+				seen := make(map[uuid.UUID]struct{}, len(existingForSemantic))
+				for _, e := range existingForSemantic {
+					seen[e.ID] = struct{}{}
+				}
+				for _, e := range recent {
+					if _, dup := seen[e.ID]; !dup {
+						existingForSemantic = append(existingForSemantic, e)
+					}
+				}
+			}
+		}
 		existingMap := make(map[uuid.UUID]domain.ExistingSummary, len(existingForSemantic))
 		for _, e := range existingForSemantic {
 			existingMap[e.ID] = e

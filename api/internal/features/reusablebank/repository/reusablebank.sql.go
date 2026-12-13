@@ -184,6 +184,62 @@ func (q *Queries) DeleteSystemTopicSubtree(ctx context.Context, arg DeleteSystem
 	return result.RowsAffected(), nil
 }
 
+const findActiveByHashes = `-- name: FindActiveByHashes :many
+SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.normalized_hash
+FROM public.reusable_questions rq
+WHERE rq.owner_id = $1::uuid
+  AND rq.is_active = true
+  AND rq.normalized_hash = ANY($2::text[])
+`
+
+type FindActiveByHashesParams struct {
+	OwnerID uuid.UUID
+	Hashes  []string
+}
+
+type FindActiveByHashesRow struct {
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	NormalizedHash string
+}
+
+// Batched exact check: one round trip for the whole save batch (served by the partial unique hash index).
+func (q *Queries) FindActiveByHashes(ctx context.Context, arg FindActiveByHashesParams) ([]FindActiveByHashesRow, error) {
+	rows, err := q.db.Query(ctx, findActiveByHashes, arg.OwnerID, arg.Hashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindActiveByHashesRow
+	for rows.Next() {
+		var i FindActiveByHashesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.NormalizedHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findNearDuplicateCandidates = `-- name: FindNearDuplicateCandidates :many
 SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
 FROM public.reusable_questions rq
@@ -227,6 +283,79 @@ func (q *Queries) FindNearDuplicateCandidates(ctx context.Context, arg FindNearD
 	for rows.Next() {
 		var i FindNearDuplicateCandidatesRow
 		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.RubricID,
+			&i.ExpectedAnswer,
+			&i.Tags,
+			&i.LevelID,
+			&i.Difficulty,
+			&i.UpdatedAt,
+			&i.SearchTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findNearDuplicateCandidatesBatch = `-- name: FindNearDuplicateCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements($3::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = $1::uuid
+      AND rq.is_active = true
+      AND rq.search_tokens && i.tokens
+    ORDER BY (
+        SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY(i.tokens)
+    ) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT $2::int
+) c
+`
+
+type FindNearDuplicateCandidatesBatchParams struct {
+	OwnerID        uuid.UUID
+	CandidateLimit int32
+	Items          []byte
+}
+
+type FindNearDuplicateCandidatesBatchRow struct {
+	Idx            int32
+	ID             uuid.UUID
+	Content        string
+	RubricID       *uuid.UUID
+	ExpectedAnswer *string
+	Tags           []string
+	LevelID        *uuid.UUID
+	Difficulty     *string
+	UpdatedAt      pgtype.Timestamptz
+	SearchTokens   []string
+}
+
+// Batched lexical candidates: @items is a JSON array of token arrays; each item gets its own top-N
+// by shared tokens, in a single round trip instead of one query per item.
+func (q *Queries) FindNearDuplicateCandidatesBatch(ctx context.Context, arg FindNearDuplicateCandidatesBatchParams) ([]FindNearDuplicateCandidatesBatchRow, error) {
+	rows, err := q.db.Query(ctx, findNearDuplicateCandidatesBatch, arg.OwnerID, arg.CandidateLimit, arg.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindNearDuplicateCandidatesBatchRow
+	for rows.Next() {
+		var i FindNearDuplicateCandidatesBatchRow
+		if err := rows.Scan(
+			&i.Idx,
 			&i.ID,
 			&i.Content,
 			&i.RubricID,

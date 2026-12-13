@@ -3,6 +3,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -1425,4 +1426,74 @@ func compareUUID(a, b uuid.UUID) int {
 		}
 	}
 	return 0
+}
+
+// FindExactActiveBatch resolves every normalized hash in one round trip and returns the active match per hash.
+func (r *Repository) FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error) {
+	out := make(map[string]domain.ExistingSummary, len(hashes))
+	if len(hashes) == 0 {
+		return out, nil
+	}
+	rows, err := r.queries.FindActiveByHashes(ctx, FindActiveByHashesParams{OwnerID: ownerID, Hashes: hashes})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	for _, row := range rows {
+		out[row.NormalizedHash] = domain.ExistingSummary{
+			ID:             row.ID,
+			Content:        row.Content,
+			RubricID:       row.RubricID,
+			ExpectedAnswer: row.ExpectedAnswer,
+			Tags:           nonNilStrings(row.Tags),
+			LevelID:        row.LevelID,
+			Difficulty:     row.Difficulty,
+			UpdatedAt:      row.UpdatedAt.Time,
+		}
+	}
+	return out, nil
+}
+
+// FindNearDuplicateCandidatesBatch returns, for each token set (same index), the top lexical candidates
+// from the owner's active Bank using a single round trip for the whole batch.
+func (r *Repository) FindNearDuplicateCandidatesBatch(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error) {
+	out := make([][]domain.NearDupCandidate, len(tokenSets))
+	if len(tokenSets) == 0 {
+		return out, nil
+	}
+	payload := make([][]string, len(tokenSets))
+	for i, tokens := range tokenSets {
+		payload[i] = nonNilStrings(tokens)
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	rows, err := r.queries.FindNearDuplicateCandidatesBatch(ctx, FindNearDuplicateCandidatesBatchParams{
+		OwnerID:        ownerID,
+		Items:          raw,
+		CandidateLimit: domain.MaxNearDupCandidates,
+	})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	for _, row := range rows {
+		idx := int(row.Idx)
+		if idx < 0 || idx >= len(out) {
+			continue
+		}
+		out[idx] = append(out[idx], domain.NearDupCandidate{
+			Existing: domain.ExistingSummary{
+				ID:             row.ID,
+				Content:        row.Content,
+				RubricID:       row.RubricID,
+				ExpectedAnswer: row.ExpectedAnswer,
+				Tags:           nonNilStrings(row.Tags),
+				LevelID:        row.LevelID,
+				Difficulty:     row.Difficulty,
+				UpdatedAt:      row.UpdatedAt.Time,
+			},
+			SearchTokens: nonNilStrings(row.SearchTokens),
+		})
+	}
+	return out, nil
 }

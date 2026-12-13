@@ -82,14 +82,21 @@ func (f *fakeRepo) DeleteSystemFramework(context.Context, uuid.UUID) error {
 func (f *fakeRepo) Summary(context.Context, uuid.UUID) (domain.Summary, error) {
 	return f.summary, nil
 }
-func (f *fakeRepo) FindExactActive(_ context.Context, _ uuid.UUID, hash string) (*domain.ExistingSummary, error) {
-	if f.exactByHash != nil {
-		return f.exactByHash[hash], nil
+func (f *fakeRepo) FindExactActiveBatch(_ context.Context, _ uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error) {
+	out := map[string]domain.ExistingSummary{}
+	for _, h := range hashes {
+		if ex := f.exactByHash[h]; ex != nil {
+			out[h] = *ex
+		}
 	}
-	return nil, nil
+	return out, nil
 }
-func (f *fakeRepo) FindNearDuplicateCandidates(context.Context, uuid.UUID, []string) ([]domain.NearDupCandidate, error) {
-	return f.nearCands, nil
+func (f *fakeRepo) FindNearDuplicateCandidatesBatch(_ context.Context, _ uuid.UUID, sets [][]string) ([][]domain.NearDupCandidate, error) {
+	out := make([][]domain.NearDupCandidate, len(sets))
+	for i := range out {
+		out[i] = f.nearCands
+	}
+	return out, nil
 }
 func (f *fakeRepo) Create(_ context.Context, _ uuid.UUID, in domain.CreateInput) (domain.Question, error) {
 	f.createdIn = in
