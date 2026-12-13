@@ -85,12 +85,15 @@ func TestRubricSchemaHasTwoConfigurationTablesAndOneResultTable(t *testing.T) {
 	}
 	defer rows.Close()
 	allowed := map[string]bool{"rubrics": true, "rubric_criteria": true, "interview_criterion_scores": true}
+	// Tables from other features whose names match the broad filter above. They are not rubric
+	// snapshots: reusable_question_versions is the Question Bank edit history (migration 000069).
+	unrelated := map[string]bool{"reusable_question_versions": true}
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
 			t.Fatal(err)
 		}
-		if !allowed[name] {
+		if !allowed[name] && !unrelated[name] {
 			t.Errorf("unexpected table %s: only rubrics, rubric_criteria and interview_criterion_scores are allowed", name)
 		}
 	}
