@@ -551,7 +551,7 @@ right rows at any Bank size and the prompt stays bounded.
 | FR-S03, NFR-S02, NFR-S03, NFR-S04 | QB2-U05, U06 (done), QB2-B03 (done) |
 | FR-S12, NFR-S05 | QB2-B04 (done) |
 | NFR-S01 | QB2-B01, B02 (done) |
-| FR-S07..S10, AC-S2.* | QB2-I08, I09 (open: snapshot and idempotent confirm) |
+| FR-S07..S10, AC-S2.* | QB2-I08, I09 (idempotent confirm done via `Idempotency-Key`; preview snapshot still open) |
 | FR-S06, AC-S1.4 | QB2-E02 (open: asynchronous AI row update) |
 
 ### 5.13 Performance verification
@@ -860,12 +860,12 @@ Each phase is one PR, opened as a draft so CI runs integration and E2E (local ru
 
 | Phase | Status |
 |---|---|
-| P1 Fast save | Detector chain, batched exact + LSH lexical, bounded semantic neighbours, signature queue and backfill, benchmarks: **done** (§5.13). Preview snapshot, idempotent confirm and async AI row update (FR-S07..S09, FR-S06): **open** (tables exist in migration 000068) |
+| P1 Fast save | Detector chain, batched exact + LSH lexical, bounded semantic neighbours, signature queue and backfill, benchmarks: **done** (§5.13). Idempotent confirm (FR-S08, `Idempotency-Key`, front end sends it): **done**. Preview snapshot and async AI row update (FR-S07, FR-S09, FR-S06): **open** (table exists in migration 000068) |
 | P2 Work item core | Keys, status, history, versions, links, archive with reason / bulk / undo / restore-as-variant, question page, side peek: **done** (back end and UI). Posting-view badge link and import-popup peek: **open** |
 | P3 Labels + dynamic filters | Labels, registry, AST search with keyset paging, facets, saved filters, pinned fields, Basic panel: **done** |
 | P4 Entitlements | Resolver (Go and SQL), plan matrix, overrides with expiry and audit, Admin screens, usage banner: **done** |
-| P5 Extensibility | Custom fields, links, RQL with autocomplete: **done**. Probes / red flags reaching the interviewer prompt: **open** |
-| P6 Insight | Retention job and WS-1B performance statistics: **open** |
+| P5 Extensibility | Custom fields, links, RQL with autocomplete: **done**. Probes / red flags reaching the interviewer prompt (follow-up decider, hidden from the candidate): **done** |
+| P6 Insight | Retention job (hourly purge of expired previews and old idempotency keys, plus the 10-second signing worker): **done**. WS-1B performance statistics: **open** |
 
 ---
 

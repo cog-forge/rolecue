@@ -218,3 +218,42 @@ func (r *Repository) FindLexicalCandidates(ctx context.Context, ownerID uuid.UUI
 	}
 	return r.FindNearDuplicateCandidatesLSH(ctx, ownerID, tokenSets)
 }
+
+// RunMaintenance keeps the bank's background work going until ctx ends: it signs newly saved questions every few
+// seconds (the signing queue is filled by a trigger, so a save never waits for it) and removes expired save
+// previews and old idempotency records once an hour.
+func (r *Repository) RunMaintenance(ctx context.Context) {
+	r.RunLSHBackfill(ctx)
+	sign := time.NewTicker(10 * time.Second)
+	retain := time.NewTicker(time.Hour)
+	defer sign.Stop()
+	defer retain.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-sign.C:
+			r.RunLSHBackfill(ctx)
+		case <-retain.C:
+			r.PurgeExpiredSaveState(ctx)
+		}
+	}
+}
+
+// PurgeExpiredSaveState deletes save previews past their expiry and idempotency records older than a day.
+func (r *Repository) PurgeExpiredSaveState(ctx context.Context) {
+	log := logger.FromContext(ctx)
+	prev, err := r.pool.Exec(ctx, `DELETE FROM public.bank_save_previews WHERE expires_at < now()`)
+	if err != nil {
+		log.Warn("question bank retention failed", logger.Op("reusablebank.retention"), logger.String("error", err.Error()))
+		return
+	}
+	idem, err := r.pool.Exec(ctx, `DELETE FROM public.bank_save_idempotency WHERE created_at < now() - interval '24 hours'`)
+	if err != nil {
+		log.Warn("question bank retention failed", logger.Op("reusablebank.retention"), logger.String("error", err.Error()))
+		return
+	}
+	if n := prev.RowsAffected() + idem.RowsAffected(); n > 0 {
+		log.Info("question bank retention finished", logger.Op("reusablebank.retention"), logger.String("deleted", itoa(int(n))))
+	}
+}
