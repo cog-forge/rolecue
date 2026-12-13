@@ -1,0 +1,89 @@
+# Frontend UI/UX hard rules (function AND beauty)
+
+Binding for every frontend change, next to `AGENTS.md` and `SKILL.md`. They exist because past screens shipped with
+avoidable bugs (text overlapping, popups that resize, rows that look unclickable). The product must be **beautiful, modern and polished**, not just correct: working but ugly is a failed task.
+If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
+
+## 1. Library first
+- Before writing any widget, look for a maintained library. Do not reinvent the wheel.
+- Already in the project: shadcn/Radix (`components/ui`), `cmdk` (command lists, comboboxes), TanStack Query,
+  React Hook Form + Zod, `lucide-react`, `goey-toast`, `recharts`, `motion`.
+- Preferred when a need appears: `react-colorful` (colour picker), `@tanstack/react-table` (tables),
+  `@tanstack/react-virtual` (long lists), `@dnd-kit` (drag and drop), `react-day-picker` (dates), `date-fns`.
+- Write custom UI only for a documented reason, and say which libraries were considered.
+
+## 1b. Visual design: it must look beautiful and fancy
+- Follow the RoleCue `DESIGN.md` (cog-forge/role-cue-design) first. Where it is silent, aim for the polish of Linear,
+  Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md.
+- **Rhythm**: spacing on a 4/8 px scale, generous whitespace, one consistent corner radius family (cards `rounded-xl`,
+  controls `rounded-md`/`rounded-full` for pills), consistent paddings between sibling components.
+- **Typography**: clear hierarchy (page title, section title, body, caption). Max two weights per block. Numbers use
+  `tabular-nums`. Never more than ~70 characters per line of prose.
+- **Colour**: a restrained neutral base plus one accent. Tinted backgrounds for chips and statuses (for example
+  `bg-emerald-500/15 text-emerald-600`), soft borders, subtle elevation (`shadow-sm`), at most one gradient per screen
+  and only on the primary action or a hero. Dark and light themes are both polished.
+- **Depth and detail**: cards with soft borders, hover lift or background change, sticky table headers, zebra or hover
+  rows, avatars or icons next to names, icons beside every primary label, tabular data aligned.
+- **Motion**: 150-200 ms transitions on hover, focus, open and close; skeleton shimmer while loading; gentle enter
+  animations with `motion` where it helps. Always respect `prefers-reduced-motion`. No motion that delays the user.
+- **Empty and first-use screens** get a friendly illustration or icon, one line of copy and a highlighted action.
+- **Consistency beats novelty**: reuse the same patterns, components and icon set (lucide) across portals.
+- Beauty check before hand-off: squint test (is the main action the first thing you see?), alignment check (do edges
+  line up?), and compare side by side with the best similar screen already in the app.
+
+## 2. Things that can be clicked must look and act clickable
+- Clickable rows, cards and chips: `cursor-pointer`, a hover background, a `focus-visible` ring, keyboard
+  support (Enter/Space), and a real link or button element (so middle-click and screen readers work).
+- Disabled controls: `cursor-not-allowed` plus a visible reason (tooltip or helper text).
+- Icon-only buttons always have an `aria-label` and a tooltip.
+
+## 3. Layout stays put
+- A dialog or panel never changes size because its content changed (empty, loading, filtered). Give it a fixed or
+  `min-h` height per size class (for example `h-[min(46rem,88dvh)]`) and let the body scroll.
+- Loading skeletons and empty states occupy the same space as the real content.
+- Tables: `table-fixed` with explicit column widths, `truncate` plus `title` for long text. Text must never
+  overlap another cell. Check with the longest realistic value.
+- Nothing may cause layout shift on hover, selection or data arrival.
+
+## 4. Overlays and busy states
+- The user can always leave: Escape, the X button and Cancel work while data is loading or calculating.
+  Only a write that is in flight may block closing, and then the button shows a spinner and says why.
+- Opening an overlay again must not repeat work. Cache with TanStack Query (`staleTime`), keep the result,
+  and invalidate on real changes.
+- Slow work (AI, big queries) never blocks the first paint: show the fast result first, enrich it afterwards.
+
+## 5. Responsive
+- Design and check at 360 px, 768 px and 1280 px wide. Use `min(…, 92vw)` / `dvh` for overlays.
+- Side panels and peeks have a sensible default width (at least 480 px on desktop), can be widened, and become a
+  full-screen sheet on mobile.
+- Toolbars wrap or collapse. No horizontal scroll except inside data tables.
+
+## 6. Make the next action obvious (hierarchy, not paragraphs)
+- Each screen has one primary action, highlighted. Secondary actions are quieter, destructive ones are red and
+  confirmed.
+- Colour carries meaning: primary = main action, green = success or free capacity, amber = warning or nearly full,
+  red = destructive or error. Important numbers (counts, free slots) are highlighted, not buried in sentences.
+- Prefer short labels, icons and tooltips over explanatory text. Help text is one line. Show actions where the
+  data is (row hover actions, inline buttons) instead of describing them.
+- Empty states say what to do and offer the button.
+
+## 7. Every data view has five states
+Loading, empty, error (with retry), partial/slow, and normal. Forms also have invalid, saving and saved.
+Use the shared `EmptyState`, `ErrorState` and `Skeleton` components.
+
+## 8. Colour and theme
+- Colour inputs accept hex (`#fff`, `#ffffff`) through a library colour picker, are validated, and stored as
+  normalised 6-digit hex. Never limit users to a fixed palette unless the product requires it.
+- Text contrast is at least 4.5:1 (WCAG AA) in both light and dark themes. Pick text colour from the background.
+- Use design tokens (`bg-primary`, `text-muted-foreground`). Hard-coded colours only for user-chosen colours.
+
+## 9. Text and i18n
+- No hard-coded user-visible strings. Add keys to both `en` and `vi` catalogs.
+- Pluralisation and dates go through `next-intl`.
+
+## 10. Verification before saying "done"
+1. `tsc --noEmit` and the touched tests pass.
+2. Look at it in a browser at the three widths, in dark and light, with: empty, loading, error, a very long
+   text, 200 rows. Check hover, focus ring, keyboard, Escape, and **does it look beautiful** (rule 1b).
+3. If no browser was available, say "not visually verified" in the hand-off. Never imply it was.
+4. List what was checked in the hand-off, in one short line each.

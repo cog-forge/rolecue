@@ -428,7 +428,9 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	// The AI reads the closest lexical neighbours of each item (bounded), not the newest rows, so it stays correct at any bank size.
 	// Degrades gracefully on AI errors/timeouts per BR-10.
 	topics, _ := s.repo.ListTopics(ctx, ownerID)
-	if s.classifier != nil && len(items) > 0 {
+	semanticStatus := "skipped"
+	if s.classifier != nil && len(items) > 0 && !in.SkipSemantic {
+		semanticStatus = "done"
 		existingForSemantic := semanticReference(outcome.Neighbours, in.CoreQuestionIDs)
 		if len(existingForSemantic) < semanticMinExisting {
 			if recent, err := s.repo.ListActiveForSemanticCheck(ctx, ownerID, semanticMinExisting); err == nil {
@@ -495,9 +497,10 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		return domain.BulkSavePreviewResult{}, err
 	}
 	return domain.BulkSavePreviewResult{
-		Items:   items,
-		Summary: summary,
-		Topics:  topics,
+		SemanticStatus: semanticStatus,
+		Items:          items,
+		Summary:        summary,
+		Topics:         topics,
 	}, nil
 }
 

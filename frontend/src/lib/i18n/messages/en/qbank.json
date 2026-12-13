@@ -26,7 +26,9 @@
     "teal": "Teal",
     "blue": "Blue",
     "purple": "Purple",
-    "pink": "Pink"
+    "pink": "Pink",
+    "hex": "Hex colour",
+    "presets": "Preset colours"
   },
   "labels": {
     "searchPlaceholder": "Search or create a label…",
@@ -170,7 +172,9 @@
     "field": "Field",
     "chooseValues": "Choose values",
     "removeRule": "Remove rule",
-    "addRule": "Add rule"
+    "addRule": "Add rule",
+    "saveFilter": "Save filter",
+    "filterName": "Filter name"
   },
   "rql": {
     "label": "RQL query",
@@ -461,7 +465,7 @@
   },
   "topics": {
     "title": "My topics",
-    "description": "Build your own hierarchy under any topic, for example Backend → Go → Arrays. Hover a row to add a sub-topic. Topics you create can be renamed or deleted when empty; shared topics are read-only. The number is how many questions use the topic.",
+    "description": "Click Add on any row to create your own sub-topic.",
     "mine": "Mine",
     "expand": "Expand",
     "collapse": "Collapse",
@@ -474,6 +478,7 @@
     "cancel": "Cancel",
     "add": "Add",
     "newPlaceholder": "New topic under {parent}",
-    "empty": "No topics yet."
+    "empty": "No topics yet.",
+    "questionsUsing": "Questions using this topic"
   }
 }

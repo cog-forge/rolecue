@@ -128,11 +128,6 @@ function ImportFromBankDialogInner({
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [levelId, setLevelId] = useState("");
-  const [difficulty, setDifficulty] = useState<ReusableBankDifficulty | "">("");
-  const [questionType, setQuestionType] = useState<
-    ReusableBankQuestionType | ""
-  >("");
   const [filterMissingMetrics, setFilterMissingMetrics] = useState(false);
   const [panelFilter, setPanelFilter] = useState<FilterNode>({});
   const [matchingIds, setMatchingIds] = useState<Set<string> | null>(null);
@@ -155,9 +150,6 @@ function ImportFromBankDialogInner({
       status: "active",
       ready_only: true,
       search: debouncedSearch || undefined,
-      level_id: levelId || undefined,
-      difficulty: difficulty || undefined,
-      question_type: questionType || undefined,
       metric_ids:
         filterMissingMetrics && missingMetricIds.length > 0
           ? missingMetricIds
@@ -167,9 +159,6 @@ function ImportFromBankDialogInner({
     }),
     [
       debouncedSearch,
-      levelId,
-      difficulty,
-      questionType,
       filterMissingMetrics,
       missingMetricIds,
     ],
@@ -300,7 +289,7 @@ function ImportFromBankDialogInner({
       open
       onOpenChange={(isOpen) => !isOpen && !importMut.isPending && onClose()}
     >
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+      <DialogContent className="flex h-[min(46rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b px-5 py-3">
           <DialogTitle className="text-base font-semibold">
             {t("title")}
@@ -368,79 +357,6 @@ function ImportFromBankDialogInner({
             </div>
 
             <ImportFilter filter={panelFilter} onFilterChange={(f) => { setPanelFilter(f); setOffset(0); }} onMatchingIds={setMatchingIds} />
-
-            <Select
-              value={levelId || ALL_VALUE}
-              onValueChange={(v) => {
-                setLevelId(v === ALL_VALUE ? "" : v);
-                setOffset(0);
-              }}
-            >
-              <SelectTrigger
-                aria-label={t("seniorityFilter")}
-                className="h-9 w-44 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder={t("seniorityFilter")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>{t("allSeniority")}</SelectItem>
-                {SENIORITY_LEVEL_OPTIONS.map((lvl) => (
-                  <SelectItem key={lvl.id} value={lvl.id}>
-                    {tp(`level.${lvl.slug}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={difficulty || ALL_VALUE}
-              onValueChange={(v) => {
-                setDifficulty(
-                  v === ALL_VALUE ? "" : (v as ReusableBankDifficulty),
-                );
-                setOffset(0);
-              }}
-            >
-              <SelectTrigger
-                aria-label={t("difficultyFilter")}
-                className="h-9 w-36 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder={t("difficultyFilter")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>{t("allDifficulty")}</SelectItem>
-                {reusableBankDifficulties.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {tEditor(`difficulty.${d}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={questionType || ALL_VALUE}
-              onValueChange={(v) => {
-                setQuestionType(
-                  v === ALL_VALUE ? "" : (v as ReusableBankQuestionType),
-                );
-                setOffset(0);
-              }}
-            >
-              <SelectTrigger
-                aria-label="Question type"
-                className="h-9 w-40 bg-background text-xs data-[size=default]:h-9"
-              >
-                <SelectValue placeholder="All types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_VALUE}>All types</SelectItem>
-                {reusableBankQuestionTypes.map((qt) => (
-                  <SelectItem key={qt} value={qt}>
-                    {QUESTION_TYPE_META[qt].label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           {missingMetricIds.length > 0 && (

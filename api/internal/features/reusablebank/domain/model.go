@@ -254,6 +254,8 @@ type BulkSavePreviewInput struct {
 	CoreQuestionIDs []uuid.UUID
 	Tags            []string
 	Difficulty      *string
+	// SkipSemantic returns the fast duplicate check (exact + lexical) without waiting for the AI meaning check.
+	SkipSemantic bool
 }
 
 // BulkSavePreviewItem describes one candidate posting question and its duplicate classification.
@@ -282,9 +284,11 @@ type BulkSavePreviewItem struct {
 
 // BulkSavePreviewResult is returned by POST /recruiter/question-bank/bulk-save/preview.
 type BulkSavePreviewResult struct {
-	Items   []BulkSavePreviewItem `json:"items"`
-	Summary Summary               `json:"summary"`
-	Topics  []Topic               `json:"topics,omitempty"`
+	// SemanticStatus is skipped when the AI meaning check was not run yet (ask again without skip_semantic), else done.
+	SemanticStatus string                `json:"semantic_status" enums:"skipped,done"`
+	Items          []BulkSavePreviewItem `json:"items"`
+	Summary        Summary               `json:"summary"`
+	Topics         []Topic               `json:"topics,omitempty"`
 }
 
 // FrameworkChunk is one indexed RAG knowledge chunk inside a ClassificationFramework.

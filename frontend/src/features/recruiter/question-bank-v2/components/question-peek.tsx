@@ -9,7 +9,7 @@ export function QuestionPeek({ questionRef, onClose }: { questionRef: string | n
   const t = useTranslations("qbank.detail");
   return (
     <Sheet open={!!questionRef} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+      <SheetContent side="right" className="w-full overflow-y-auto sm:w-[min(60rem,90vw)] sm:max-w-none">
         <SheetHeader>
           <SheetTitle>{t("peekTitle")}</SheetTitle>
           <SheetDescription className="sr-only">{t("peekDescription")}</SheetDescription>

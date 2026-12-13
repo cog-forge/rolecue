@@ -42,6 +42,7 @@
     "next-intl": "4.14.9",
     "radix-ui": "1.6.7",
     "react": "19.2.8",
+    "react-colorful": "^5.9.0",
     "react-dom": "19.2.8",
     "react-hook-form": "7.87.0",
     "react-qr-code": "2.2.0",

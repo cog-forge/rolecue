@@ -196,11 +196,13 @@ function BulkSaveToBankDialogInner({
 
   const previewQuery = useQuery({
     queryKey: [...reusableBankKeys.all(userId), "bulk-preview", postingId, coreQuestionIds],
+    // Step 1: exact + lexical duplicate check. Returns in tens of milliseconds, so the dialog opens at once.
     queryFn: ({ signal }) =>
       previewBulkSave(
         {
           posting_id: postingId,
           core_question_ids: coreQuestionIds,
+          skip_semantic: true,
         },
         signal,
       ),
@@ -210,7 +212,18 @@ function BulkSaveToBankDialogInner({
     gcTime: 10 * 60_000,
     retry: false,
   });
-  const preview = previewQuery.data ?? null;
+  // Step 2: the AI "same meaning" check runs in the background and upgrades the rows when it arrives.
+  const semanticQuery = useQuery({
+    queryKey: [...reusableBankKeys.all(userId), "bulk-preview-semantic", postingId, coreQuestionIds],
+    queryFn: ({ signal }) =>
+      previewBulkSave({ posting_id: postingId, core_question_ids: coreQuestionIds }, signal),
+    enabled: previewQuery.isSuccess,
+    staleTime: 2 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: false,
+  });
+  const preview = semanticQuery.data ?? previewQuery.data ?? null;
+  const checkingMeaning = previewQuery.isSuccess && semanticQuery.isPending;
 
   const bankTagsQuery = useQuery({
     queryKey: reusableBankKeys.tags(userId),
@@ -240,6 +253,7 @@ function BulkSaveToBankDialogInner({
     onSuccess: async (res) => {
       setConfirmPromptMode(null);
       cache.removeQueries({ queryKey: [...reusableBankKeys.all(userId), "bulk-preview"] });
+      cache.removeQueries({ queryKey: [...reusableBankKeys.all(userId), "bulk-preview-semantic"] });
       cache.removeQueries({ queryKey: [...reusableBankKeys.all(userId), "bulk-classify"] });
       await Promise.all([
         cache.invalidateQueries({ queryKey: reusableBankKeys.all(userId) }),
@@ -658,6 +672,12 @@ function BulkSaveToBankDialogInner({
                   </div>
 
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {checkingMeaning && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-2.5 py-1 text-violet-700 dark:text-violet-300" role="status">
+                        <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+                        {t("checkingMeaning")}
+                      </span>
+                    )}
                     {isCapacityExceeded ? (
                       <Badge
                         variant="outline"

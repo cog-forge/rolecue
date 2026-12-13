@@ -146,6 +146,8 @@ export async function previewBulkSave(
     core_question_ids: string[];
     tags?: string[];
     difficulty?: ReusableBankDifficulty | null;
+    /** Fast duplicate check only; the AI meaning check runs in a second call. */
+    skip_semantic?: boolean;
   },
   signal?: AbortSignal,
 ) {

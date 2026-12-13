@@ -37,6 +37,7 @@ import {
 import type { FieldDefinition, Label as LabelModel } from "../api/types";
 import { dotClass, LABEL_COLORS } from "../utils/colors";
 import { TopicsManager } from "./topics-manager";
+import { ColorField } from "./color-field";
 import { LabelChip } from "./label-chip";
 import { UsageBanner } from "./usage-banner";
 
@@ -115,7 +116,7 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
           <Label htmlFor="qb-label-name">{t("name")}</Label>
           <Input id="qb-label-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} className="w-56" />
         </div>
-        <ColorSelect value={color} onChange={setColor} label={t("color")} />
+        <ColorField value={color} onChange={setColor} label={t("color")} />
         <Button type="submit" disabled={!name.trim() || create.isPending} className="gap-1.5">
           <Plus className="size-4" aria-hidden />
           {t("create")}
@@ -177,30 +178,6 @@ export function LabelsManager({ scope, api }: { scope: "owner" | "system"; api?:
   );
 }
 
-function ColorSelect({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const t = useTranslations("qbank.colors");
-  return (
-    <div className="space-y-1">
-      <Label>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-36" aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {LABEL_COLORS.map((c) => (
-            <SelectItem key={c} value={c}>
-              <span className="flex items-center gap-2">
-                <span className={cn("size-2.5 rounded-full", dotClass(c))} aria-hidden />
-                {t(c)}
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
 function EditLabelDialog({
   label,
   onClose,
@@ -247,7 +224,7 @@ function EditLabelForm({
           <Label htmlFor="qb-label-edit">{t("name")}</Label>
           <Input id="qb-label-edit" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} />
         </div>
-        <ColorSelect value={color} onChange={setColor} label={t("color")} />
+        <ColorField value={color} onChange={setColor} label={t("color")} />
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>

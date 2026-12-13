@@ -1323,7 +1323,8 @@
       "cancel": "Hủy",
       "saving": "Đang lưu…",
       "confirmAction": "Xác nhận lưu",
-      "savedToast": "Đã lưu {saved}, thay thế {replaced}, bỏ qua {skipped}."
+      "savedToast": "Đã lưu {saved}, thay thế {replaced}, bỏ qua {skipped}.",
+      "checkingMeaning": "Đang kiểm tra câu hỏi có ý nghĩa tương tự…"
     },
     "importModal": {
       "title": "Thêm từ Ngân hàng câu hỏi",

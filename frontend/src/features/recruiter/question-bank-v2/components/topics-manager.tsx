@@ -94,7 +94,13 @@ export function TopicsManager() {
     const isOpen = open.has(n.id);
     return (
       <li key={n.id}>
-        <div className="group flex items-center gap-1 rounded-md py-1 pr-1 hover:bg-muted/60" style={{ paddingLeft: level * 20 + 4 }}>
+        <div
+          className={cn(
+            "group flex items-center gap-1 rounded-lg border-l-2 py-1 pr-1 transition-colors hover:bg-muted/60",
+            n.is_custom ? "border-violet-500 bg-violet-500/5" : "border-transparent",
+          )}
+          style={{ marginLeft: level * 20, paddingLeft: 4 }}
+        >
           <Button
             variant="ghost"
             size="icon-sm"
@@ -122,13 +128,19 @@ export function TopicsManager() {
             </form>
           ) : (
             <>
-              <span className={cn("flex-1 truncate text-sm", !n.is_custom && "text-muted-foreground")}>{n.name}</span>
-              {n.is_custom && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{t("mine")}</span>}
-              <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{n.question_count}</span>
-              <div className="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+              <span className={cn("flex-1 truncate text-sm", n.is_custom ? "font-semibold" : "text-foreground/80")}>{n.name}</span>
+              {n.is_custom && <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:text-violet-300">{t("mine")}</span>}
+              <span
+                className={cn("min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums", n.question_count > 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground")}
+                title={t("questionsUsing")}
+              >
+                {n.question_count}
+              </span>
+              <div className="flex items-center gap-1">
                 <Button
-                  variant="ghost"
-                  size="icon-sm"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 cursor-pointer gap-1 border-violet-400/60 bg-violet-500/10 px-2 text-xs font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
                   aria-label={t("addChild")}
                   onClick={() => {
                     setAdding(n.id);
@@ -136,7 +148,8 @@ export function TopicsManager() {
                     setOpen((s) => new Set(s).add(n.id));
                   }}
                 >
-                  <Plus className="size-4" />
+                  <Plus className="size-3.5" />
+                  {t("add")}
                 </Button>
                 {n.is_custom && (
                   <>
@@ -151,7 +164,7 @@ export function TopicsManager() {
                     >
                       <Pencil className="size-4" />
                     </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t("delete")} onClick={() => remove.mutate(n.id)}>
+                    <Button variant="ghost" size="icon-sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={t("delete")} onClick={() => remove.mutate(n.id)}>
                       <Trash2 className="size-4" />
                     </Button>
                   </>

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { chipClass } from "../utils/colors";
+import { chipClass, chipStyle, isHexColor } from "../utils/colors";
 
 export function LabelChip({
   name,
@@ -19,9 +19,10 @@ export function LabelChip({
     <span
       className={cn(
         "inline-flex max-w-40 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium",
-        chipClass(color),
+        !isHexColor(color) && chipClass(color),
         className,
       )}
+      style={chipStyle(color)}
     >
       <span className="truncate">{name}</span>
       {onRemove && (

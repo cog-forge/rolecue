@@ -43,3 +43,31 @@ export const STATUS_CLASS = {
   ready: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
   archived: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
 } as const;
+
+export const isHexColor = (c: string | undefined): c is string => !!c && /^#[0-9a-f]{6}$/i.test(c);
+
+/** Inline style for a user-chosen hex colour: a soft tint of the colour as background, readable text in light and dark. */
+export const chipStyle = (c: string | undefined) =>
+  isHexColor(c)
+    ? {
+        backgroundColor: `color-mix(in srgb, ${c} 20%, transparent)`,
+        color: `color-mix(in srgb, ${c} 55%, var(--foreground))`,
+        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${c} 35%, transparent)`,
+      }
+    : undefined;
+
+export const dotStyle = (c: string | undefined) => (isHexColor(c) ? { backgroundColor: c } : undefined);
+
+/** Hex of a palette name, so the colour picker can start from the current colour. */
+export const PALETTE_HEX: Record<LabelColor, string> = {
+  gray: "#94a3b8",
+  red: "#ef4444",
+  orange: "#f97316",
+  yellow: "#eab308",
+  green: "#22c55e",
+  teal: "#14b8a6",
+  blue: "#3b82f6",
+  purple: "#a855f7",
+  pink: "#ec4899",
+};
+export const toHex = (c: string | undefined) => (isHexColor(c) ? c : (PALETTE_HEX[(c ?? "gray") as LabelColor] ?? PALETTE_HEX.gray));

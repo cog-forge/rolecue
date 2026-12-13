@@ -216,12 +216,13 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
     apply([...next]);
   };
 
-  const list = options.data ?? [];
+  // Counts change after every click; the order must not, or the list jumps under the pointer.
+  const list = [...(options.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
   const total = list.length;
   const chosen = list.filter((o) => selected.has(o.id)).length;
 
   return (
-    <div className="space-y-2 p-2">
+    <div className="flex h-full min-h-0 flex-col gap-2 p-2">
       <Input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -250,7 +251,7 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
           ))}
         </div>
       )}
-      <ul className="max-h-60 space-y-0.5 overflow-y-auto" aria-busy={options.isFetching}>
+      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto" aria-busy={options.isFetching}>
         {list.map((o) => (
           <li key={o.id}>
             <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">

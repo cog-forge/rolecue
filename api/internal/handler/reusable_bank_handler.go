@@ -90,6 +90,7 @@ type BulkSavePreviewRequest struct {
 	CoreQuestionIDs []uuid.UUID `json:"core_question_ids"`
 	Tags            []string    `json:"tags,omitempty"`
 	Difficulty      *string     `json:"difficulty,omitempty" enums:"easy,medium,hard"`
+	SkipSemantic    bool        `json:"skip_semantic,omitempty"`
 }
 
 type BulkClassifyRequest struct {
@@ -805,6 +806,7 @@ func (h *ReusableBankHandler) BulkSavePreview(c *gin.Context) {
 		CoreQuestionIDs: req.CoreQuestionIDs,
 		Tags:            req.Tags,
 		Difficulty:      req.Difficulty,
+		SkipSemantic:    req.SkipSemantic,
 	})
 	if err != nil {
 		response.Error(c, err)

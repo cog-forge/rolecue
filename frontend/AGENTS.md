@@ -3,6 +3,7 @@
 - Work only inside `frontend/` unless the task explicitly authorizes another repository or a temporary external reference checkout.
 - Preserve existing work; never initialize `frontend/frontend`.
 - Read `SKILL.md` for the detailed frontend engineering playbook.
+- **Read `UI-RULES.md` before any UI work. Its rules are hard rules** (library first, clickable affordance, stable layout, closable overlays, responsive, obvious primary action, five data states, hex colours, i18n, browser verification).
 - Keep App Router pages focused on composition; Server Components are the default.
 - Own business/product code inside `features/`; shared UI must not import feature internals.
 - TanStack Query owns remote async state; React Hook Form + Zod own forms; Zustand is only for genuine cross-route client state.

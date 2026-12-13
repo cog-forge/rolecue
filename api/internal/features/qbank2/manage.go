@@ -34,6 +34,26 @@ func isUniqueViolation(err error) bool {
 
 var validColors = map[string]struct{}{"gray": {}, "red": {}, "orange": {}, "yellow": {}, "green": {}, "teal": {}, "blue": {}, "purple": {}, "pink": {}}
 
+var hexColor = regexp.MustCompile("^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+
+// normalizeColor accepts a palette name or a hex colour (fff, #fff, ffffff, #FFFFFF) and returns the stored form:
+// the palette name, or lower-case #rrggbb.
+func normalizeColor(c string) (string, bool) {
+	c = strings.TrimSpace(c)
+	if _, ok := validColors[c]; ok {
+		return c, true
+	}
+	m := hexColor.FindStringSubmatch(c)
+	if m == nil {
+		return "", false
+	}
+	h := strings.ToLower(m[1])
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	return "#" + h, true
+}
+
 // ---- labels ----
 
 // ListLabels returns the owner's and the system labels with usage counts.
@@ -77,9 +97,11 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 	if color == "" {
 		color = "gray"
 	}
-	if _, ok := validColors[color]; !ok {
-		return Label{}, invalid("unknown colour")
+	normalized, ok := normalizeColor(color)
+	if !ok {
+		return Label{}, invalid("colour must be a palette name or a hex colour such as #fff or #3366ff")
 	}
+	color = normalized
 	var owner *uuid.UUID
 	if role == "recruiter" {
 		owner = &userID
@@ -129,10 +151,11 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 		add("name", display)
 	}
 	if in.Color != nil {
-		if _, ok := validColors[*in.Color]; !ok {
-			return Label{}, invalid("unknown colour")
+		normalized, ok := normalizeColor(*in.Color)
+		if !ok {
+			return Label{}, invalid("colour must be a palette name or a hex colour such as #fff or #3366ff")
 		}
-		add("color", *in.Color)
+		add("color", normalized)
 	}
 	if in.SetDesc {
 		var d *string
@@ -258,7 +281,7 @@ func cleanOptions(in []FieldOption) ([]FieldOption, error) {
 		seen[id] = struct{}{}
 		color := o.Color
 		if color != "" {
-			if _, ok := validColors[color]; !ok {
+			if _, ok := normalizeColor(color); !ok {
 				return nil, invalid("unknown option colour")
 			}
 		}

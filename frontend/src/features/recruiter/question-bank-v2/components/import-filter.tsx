@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getFields, qbankKeys, searchQuestions, setPinnedFields } from "../api/qbank2";
 import type { FieldDescriptor, FilterNode } from "../api/types";
@@ -28,9 +28,11 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
     queryKey: [...qbankKeys.all(user.id), "import-ids", filter],
     queryFn: ({ signal }) => searchQuestions({ filter, page: { limit: 200 } }, signal),
     enabled: active,
+    placeholderData: keepPreviousData,
   });
   useEffect(() => {
-    onMatchingIds(!active ? null : matches.data ? new Set(matches.data.items.map((i) => i.id)) : new Set());
+    if (!active) onMatchingIds(null);
+    else if (matches.data) onMatchingIds(new Set(matches.data.items.map((i) => i.id)));
   }, [active, matches.data, onMatchingIds]);
 
   const pin = useMutation({

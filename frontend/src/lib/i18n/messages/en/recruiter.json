@@ -1323,7 +1323,8 @@
       "cancel": "Cancel",
       "saving": "Saving…",
       "confirmAction": "Confirm save",
-      "savedToast": "Saved {saved}, replaced {replaced}, skipped {skipped}."
+      "savedToast": "Saved {saved}, replaced {replaced}, skipped {skipped}.",
+      "checkingMeaning": "Checking for similar meaning…"
     },
     "importModal": {
       "title": "Add from Question Bank",

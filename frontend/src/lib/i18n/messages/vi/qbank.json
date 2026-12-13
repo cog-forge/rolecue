@@ -26,7 +26,9 @@
     "teal": "Xanh ngọc",
     "blue": "Xanh dương",
     "purple": "Tím",
-    "pink": "Hồng"
+    "pink": "Hồng",
+    "hex": "Mã màu hex",
+    "presets": "Màu có sẵn"
   },
   "labels": {
     "searchPlaceholder": "Tìm hoặc tạo nhãn…",
@@ -170,7 +172,9 @@
     "field": "Trường",
     "chooseValues": "Chọn giá trị",
     "removeRule": "Xóa quy tắc",
-    "addRule": "Thêm quy tắc"
+    "addRule": "Thêm quy tắc",
+    "saveFilter": "Lưu bộ lọc",
+    "filterName": "Tên bộ lọc"
   },
   "rql": {
     "label": "Truy vấn RQL",
@@ -461,7 +465,7 @@
   },
   "topics": {
     "title": "Chủ đề của tôi",
-    "description": "Tự xây cây phân cấp dưới bất kỳ chủ đề nào, ví dụ Backend → Go → Mảng. Rê chuột vào một dòng để thêm chủ đề con. Chủ đề do bạn tạo có thể đổi tên hoặc xóa khi trống; chủ đề chung chỉ để xem. Con số là số câu hỏi dùng chủ đề đó.",
+    "description": "Bấm Thêm ở bất kỳ dòng nào để tạo chủ đề con của bạn.",
     "mine": "Của tôi",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
@@ -474,6 +478,7 @@
     "cancel": "Hủy",
     "add": "Thêm",
     "newPlaceholder": "Chủ đề mới trong {parent}",
-    "empty": "Chưa có chủ đề."
+    "empty": "Chưa có chủ đề.",
+    "questionsUsing": "Số câu hỏi dùng chủ đề này"
   }
 }

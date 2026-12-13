@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Filter, Pin, PinOff, Plus, Trash2 } from "lucide-react";
+import { Bookmark, Check, Filter, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -29,15 +30,41 @@ type Props = {
   rqlRunning?: boolean;
   /** Pickers hide the RQL tab. */
   hideRql?: boolean;
+  /** When set, the footer offers "Save filter". */
+  onSaveFilter?: (name: string, filter: FilterNode) => void;
 };
 
 // One Filter button that opens a Jira-style panel: Basic (field list + values), Advanced (rules joined by
 // AND / OR) and RQL (text query). Saved filters sit at the top right. Fields can be pinned to the list.
-export function FilterPanel(p: Props) {
+export function FilterPanel(props: Props) {
   const t = useTranslations("qbank.filters");
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("basic");
-  const count = countClauses(p.filter);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState("");
+
+  // The panel edits a draft and applies it shortly after the last click, so ten clicks do not mean ten searches
+  // and the list behind the panel does not flicker. "Apply" applies at once.
+  const [draft, setDraft] = useState<FilterNode>(props.filter);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(props.onChange);
+  latest.current = props.onChange;
+  const external = JSON.stringify(props.filter);
+  useEffect(() => {
+    setDraft(props.filter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [external]);
+  const setFilterDraft = (next: FilterNode) => {
+    setDraft(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(next), 350);
+  };
+  const flush = (next: FilterNode = draft) => {
+    if (timer.current) clearTimeout(timer.current);
+    latest.current(next);
+  };
+  const p = { ...props, filter: draft, onChange: setFilterDraft };
+  const count = countClauses(draft);
 
   const switchMode = (m: Mode) => {
     if (m === "rql") p.onOpenRql?.();
@@ -53,7 +80,7 @@ export function FilterPanel(p: Props) {
           {count > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{count}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(46rem,92vw)] p-0">
+      <PopoverContent align="start" className="w-[min(46rem,92vw)] overflow-hidden p-0">
         <div className="flex items-center justify-between gap-2 border-b p-3">
           <Tabs value={mode} onValueChange={(v) => switchMode(v as Mode)}>
             <TabsList>
@@ -83,12 +110,55 @@ export function FilterPanel(p: Props) {
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t px-3 py-2">
-          <Button variant="ghost" size="sm" onClick={() => p.onChange({})} disabled={count === 0}>
-            {t("clearAll")}
-          </Button>
-          <Button size="sm" onClick={() => setOpen(false)}>
-            {t("done")}
+        <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              onClick={() => {
+                setFilterDraft({});
+                flush({});
+              }}
+              disabled={count === 0}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {t("clearAll")}
+            </Button>
+            {props.onSaveFilter &&
+              (saving ? (
+                <form
+                  className="flex items-center gap-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!name.trim()) return;
+                    props.onSaveFilter?.(name.trim(), draft);
+                    setName("");
+                    setSaving(false);
+                  }}
+                >
+                  <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("filterName")} className="h-8 w-44" maxLength={60} aria-label={t("filterName")} />
+                  <Button size="sm" type="submit" disabled={!name.trim()}>
+                    <Check className="size-4" aria-hidden />
+                    {t("saveFilter")}
+                  </Button>
+                </form>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => setSaving(true)} disabled={count === 0}>
+                  <Bookmark className="size-4" aria-hidden />
+                  {t("saveFilter")}
+                </Button>
+              ))}
+          </div>
+          <Button
+            size="sm"
+            className="min-w-24 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500"
+            onClick={() => {
+              flush();
+              setOpen(false);
+            }}
+          >
+            {t("apply")}
           </Button>
         </div>
       </PopoverContent>
@@ -107,7 +177,7 @@ function BasicPane({ fields, filter, onChange, onTogglePin }: Props) {
   const clause = current ? clausesOf(filter).find((c) => c.field === current.key) : undefined;
 
   return (
-    <div className="grid min-h-72 grid-cols-[13rem_1fr]">
+    <div className="grid h-[22rem] grid-cols-[13rem_1fr]">
       <nav className="flex flex-col gap-0.5 overflow-y-auto border-r p-2" aria-label={t("barLabel")}>
         {shown.map((f) => (
           <div key={f.key} className={cn("group flex items-center rounded-md border-l-2 border-transparent", f.key === current?.key && "border-primary bg-primary/10")}>
@@ -158,7 +228,7 @@ function BasicPane({ fields, filter, onChange, onTogglePin }: Props) {
           </>
         )}
       </nav>
-      <div className="min-w-0 p-1">
+      <div className="min-h-0 min-w-0 p-1">
         {current ? (
           <FieldEditor
             key={current.key}
@@ -185,7 +255,7 @@ function AdvancedPane({ fields, filter, onChange }: { fields: FieldDescriptor[];
   const emit = (list: FilterNode[], j = joiner) => onChange(list.length === 0 ? {} : { [j]: list });
 
   return (
-    <div className="max-h-96 space-y-2 overflow-y-auto p-3">
+    <div className="h-[22rem] space-y-2 overflow-y-auto p-3">
       <div className="flex items-center gap-2 text-sm">
         <span>{t("matchRules")}</span>
         <Tabs value={joiner} onValueChange={(v) => emit(nodes, v as "and" | "or")}>

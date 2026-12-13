@@ -62,6 +62,12 @@ import {
 import { FilterPanel } from "../filters/filter-panel";
 import { RqlEditor } from "../filters/rql-editor";
 import { STATUS_CLASS } from "../utils/colors";
+
+const DIFFICULTY_TEXT: Record<string, string> = {
+  easy: "text-emerald-600 dark:text-emerald-400",
+  medium: "text-amber-600 dark:text-amber-400",
+  hard: "text-red-600 dark:text-red-400",
+};
 import { ArchiveDialog } from "./archive-dialog";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
@@ -70,8 +76,8 @@ import { UsageBanner, useBankUsage } from "./usage-banner";
 
 type ColumnKey = "key" | "summary" | "status" | "labels" | "difficulty" | "level" | "type" | "used" | "updated";
 const OPTIONAL_COLUMNS: ColumnKey[] = ["key", "status", "labels", "difficulty", "level", "type", "used", "updated"];
-const DEFAULT_COLUMNS: ColumnKey[] = ["key", "status", "labels", "difficulty", "level", "updated"];
-const COLUMN_STORAGE = "qb2.columns";
+const DEFAULT_COLUMNS: ColumnKey[] = ["status", "difficulty", "level", "updated"];
+const COLUMN_STORAGE = "qb2.columns.v2";
 const NONE = "__none__";
 const SORTABLE: Record<string, string> = { updated: "updated", created: "created", key: "key", used: "used" };
 
@@ -296,7 +302,8 @@ export function QuestionBankWorkspace() {
   const saved = useQuery({ queryKey: qbankKeys.saved(user.id), queryFn: () => listSavedFilters() });
   const [saveName, setSaveName] = useState("");
   const saveFilter = useMutation({
-    mutationFn: () => createSavedFilter({ name: saveName.trim(), filter, sort: sort ? [sort] : [], columns }),
+    mutationFn: (arg?: { name: string; filter: FilterNode }) =>
+      createSavedFilter({ name: (arg?.name ?? saveName).trim(), filter: arg?.filter ?? filter, sort: sort ? [sort] : [], columns }),
     onSuccess: () => {
       setSaveName("");
       void cache.invalidateQueries({ queryKey: qbankKeys.saved(user.id) });
@@ -384,6 +391,7 @@ export function QuestionBankWorkspace() {
             filter={filter}
             onChange={setFilter}
             onTogglePin={togglePin}
+            onSaveFilter={(name, f) => saveFilter.mutate({ name, filter: f })}
             savedFilters={(
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -552,7 +560,7 @@ export function QuestionBankWorkspace() {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border">
-          <Table>
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
@@ -563,27 +571,27 @@ export function QuestionBankWorkspace() {
                   />
                 </TableHead>
                 {showColumn("key") && (
-                  <TableHead aria-sort={ariaSort("key")}>
+                  <TableHead className="w-24" aria-sort={ariaSort("key")}>
                     <button type="button" className="font-medium hover:underline" onClick={() => toggleSort("key")}>
                       {t("columns.key")}
                     </button>
                   </TableHead>
                 )}
                 <TableHead>{t("columns.summary")}</TableHead>
-                {showColumn("status") && <TableHead>{t("columns.status")}</TableHead>}
-                {showColumn("labels") && <TableHead>{t("columns.labels")}</TableHead>}
-                {showColumn("difficulty") && <TableHead>{t("columns.difficulty")}</TableHead>}
-                {showColumn("level") && <TableHead>{t("columns.level")}</TableHead>}
-                {showColumn("type") && <TableHead>{t("columns.type")}</TableHead>}
+                {showColumn("status") && <TableHead className="w-28">{t("columns.status")}</TableHead>}
+                {showColumn("labels") && <TableHead className="w-56">{t("columns.labels")}</TableHead>}
+                {showColumn("difficulty") && <TableHead className="w-28">{t("columns.difficulty")}</TableHead>}
+                {showColumn("level") && <TableHead className="w-28">{t("columns.level")}</TableHead>}
+                {showColumn("type") && <TableHead className="w-36">{t("columns.type")}</TableHead>}
                 {showColumn("used") && (
-                  <TableHead aria-sort={ariaSort("used")}>
+                  <TableHead className="w-20" aria-sort={ariaSort("used")}>
                     <button type="button" className="font-medium hover:underline" onClick={() => toggleSort("used")}>
                       {t("columns.used")}
                     </button>
                   </TableHead>
                 )}
                 {showColumn("updated") && (
-                  <TableHead aria-sort={ariaSort("updated")}>
+                  <TableHead className="w-44" aria-sort={ariaSort("updated")}>
                     <button type="button" className="font-medium hover:underline" onClick={() => toggleSort("updated")}>
                       {t("columns.updated")}
                     </button>
@@ -595,8 +603,13 @@ export function QuestionBankWorkspace() {
               {items.map((item) => {
                 const archived = item.status === "archived";
                 return (
-                  <TableRow key={item.id} data-state={selected.has(item.id) ? "selected" : undefined}>
-                    <TableCell>
+                  <TableRow
+                    key={item.id}
+                    data-state={selected.has(item.id) ? "selected" : undefined}
+                    className="cursor-pointer"
+                    onClick={() => replace({ peek: item.key })}
+                  >
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         aria-label={t("selectRow", { key: item.key })}
                         checked={selected.has(item.id)}
@@ -610,13 +623,13 @@ export function QuestionBankWorkspace() {
                     </TableCell>
                     {showColumn("key") && (
                       <TableCell>
-                        <Link href={`/recruiter/question-bank/${item.key}`} className="font-mono text-xs underline-offset-2 hover:underline">
+                        <Link href={`/recruiter/question-bank/${item.key}`} onClick={(e) => e.stopPropagation()} className="font-mono text-xs underline-offset-2 hover:underline">
                           {item.key}
                         </Link>
                       </TableCell>
                     )}
-                    <TableCell className="max-w-md min-w-60">
-                      <button type="button" className="line-clamp-2 text-left text-sm hover:underline" onClick={() => replace({ peek: item.key })}>
+                    <TableCell className="overflow-hidden">
+                      <button type="button" title={item.content} className="line-clamp-2 w-full text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={(e) => { e.stopPropagation(); replace({ peek: item.key }); }}>
                         {item.content}
                       </button>
                     </TableCell>
@@ -627,61 +640,22 @@ export function QuestionBankWorkspace() {
                     )}
                     {showColumn("labels") && (
                       <TableCell>
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1 overflow-hidden">
                           {item.labels.slice(0, 3).map((l) => (
                             <LabelChip key={l.id} name={l.name} color={l.color} />
                           ))}
                           {item.labels.length > 3 && <span className="text-xs text-muted-foreground">+{item.labels.length - 3}</span>}
-                          {!archived && (
-                            <LabelPicker value={item.labels} onChange={(ids) => inline.mutate({ item, body: { label_ids: ids } })}>
-                              <Button variant="ghost" size="icon-sm" aria-label={t("editLabels", { key: item.key })}>
-                                <Tag className="size-3.5" />
-                              </Button>
-                            </LabelPicker>
-                          )}
                         </div>
                       </TableCell>
                     )}
                     {showColumn("difficulty") && (
-                      <TableCell>
-                        <Select
-                          value={item.difficulty ?? NONE}
-                          disabled={archived}
-                          onValueChange={(v) => inline.mutate({ item, body: { difficulty: v === NONE ? null : v } })}
-                        >
-                          <SelectTrigger size="sm" className="h-7 w-28" aria-label={t("columns.difficulty")}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={NONE}>—</SelectItem>
-                            {(["easy", "medium", "hard"] as const).map((d) => (
-                              <SelectItem key={d} value={d}>
-                                {tDiff(d)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <TableCell className="text-sm">
+                        {item.difficulty ? <span className={cn("font-medium", DIFFICULTY_TEXT[item.difficulty])}>{tDiff(item.difficulty as "easy")}</span> : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                     )}
                     {showColumn("level") && (
-                      <TableCell>
-                        <Select
-                          value={item.level_id ?? NONE}
-                          disabled={archived}
-                          onValueChange={(v) => inline.mutate({ item, body: { level_id: v === NONE ? null : v } })}
-                        >
-                          <SelectTrigger size="sm" className="h-7 w-28" aria-label={t("columns.level")}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={NONE}>—</SelectItem>
-                            {(levelOptions.data ?? []).map((l) => (
-                              <SelectItem key={l.id} value={l.id}>
-                                {l.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <TableCell className="truncate text-sm">
+                        {item.level_id ? (levelOptions.data?.find((l) => l.id === item.level_id)?.label ?? "—") : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                     )}
                     {showColumn("type") && (
