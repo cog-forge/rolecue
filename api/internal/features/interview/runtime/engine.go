@@ -50,6 +50,13 @@ type Sessions interface {
 	AppendFollowUp(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, followUp domain.AskedQuestion, answer string) (domain.Session, error)
 }
 
+// Clarifier is the optional part of the sessions service that answers a clarify command (KAN-414). It is a
+// separate interface so that Sessions, and the fakes of the other lanes, keep their shape. Sessions that do not
+// implement it answer every clarify with the original question.
+type Clarifier interface {
+	Clarify(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion) (domain.Clarification, error)
+}
+
 // Participant is the authenticated Candidate and the session one socket is bound to.
 type Participant struct {
 	CandidateID uuid.UUID
@@ -82,6 +89,7 @@ type Settings struct {
 // Engine runs live interview sockets. One Engine serves every session of the process.
 type Engine struct {
 	sessions               Sessions
+	clarifier              Clarifier
 	synthesizer            tts.Synthesizer
 	transcriber            Transcriber
 	hub                    *Hub
@@ -119,8 +127,10 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 	if burst <= 0 {
 		burst = defaultMessageBurst
 	}
+	clarifier, _ := sessions.(Clarifier)
 	return &Engine{
-		sessions: sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
+		clarifier: clarifier,
+		sessions:  sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
 		sttConfidenceThreshold: settings.STTConfidenceThreshold,
 		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, intn: rand.IntN, now: time.Now,
@@ -219,6 +229,8 @@ type conn struct {
 	workers *sync.WaitGroup
 	// repeating is the repeat whose speech is being synthesized, nil without one.
 	repeating *pendingRepeat
+	// clarifying is the clarification being made (the model call and its speech), nil without one.
+	clarifying *pendingRepeat
 }
 
 // pendingRepeat is one repeat waiting for its speech; replyTo is the newest command it answers.
@@ -590,7 +602,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat, TypeNudge:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat, TypeNudge, TypeClarify:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -620,6 +632,13 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 			return c.protocolError(msg.ID, "invalid nudge data")
 		}
 		c.nudge(ctx, msg.ID, asked)
+		return false
+	case TypeClarify:
+		var asked Clarify
+		if decodeStrict(msg.Data, &asked) != nil {
+			return c.protocolError(msg.ID, "invalid clarify data")
+		}
+		c.clarify(ctx, msg.ID, asked)
 		return false
 	case TypeRepeat:
 		var asked Repeat

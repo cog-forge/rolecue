@@ -47,6 +47,8 @@ type sessionStream struct {
 	lastReaction string
 	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
 	repeats int
+	// clarifies counts the clarifications asked on this stream, under turn: it picks the next lead-in line.
+	clarifies int
 	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
 	nudges map[int32]int
 	// nudgeTurns counts the nudges said per attempt, under turn: it picks the next line of that group.
