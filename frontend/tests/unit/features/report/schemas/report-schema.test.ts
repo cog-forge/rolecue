@@ -87,6 +87,27 @@ describe("reportEnvelopeSchema", () => {
     expect(parsed.data.breakdown?.[0].name).toBe("Communication");
   });
 
+  it("reads the difficulty of each graded question and accepts an older response without it (KAN-394)", () => {
+    const [first] = completedPractice.graded_questions ?? [];
+    const withLevel = reportEnvelopeSchema.parse(
+      envelope({
+        ...completedPractice,
+        graded_questions: [{ ...first, difficulty: "hard" }],
+      }),
+    );
+    expect(withLevel.data.graded_questions?.[0].difficulty).toBe("hard");
+    const without = reportEnvelopeSchema.parse(envelope(completedPractice));
+    expect(without.data.graded_questions?.[0].difficulty ?? null).toBeNull();
+    expect(
+      reportEnvelopeSchema.safeParse(
+        envelope({
+          ...completedPractice,
+          graded_questions: [{ ...first, difficulty: "extreme" }],
+        }),
+      ).success,
+    ).toBe(false);
+  });
+
   it("reads the end reason, and treats a report without one as null", () => {
     const left = reportEnvelopeSchema.parse(
       envelope({ ...completedPractice, end_reason: "left", question_count: 4 }),

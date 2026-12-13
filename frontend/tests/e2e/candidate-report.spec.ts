@@ -74,6 +74,7 @@ function report(over: Record<string, unknown>) {
         question_number: 1,
         status: "graded",
         rubric_name: "Diagnose and resolve a scenario",
+        difficulty: "hard",
         total: 70,
         earned: 7,
         max: 10,
@@ -234,6 +235,10 @@ test("a completed practice report shows the score, the breakdown and each questi
   await expect(
     page.getByText(/Question totals are for reference only/),
   ).toBeVisible();
+  // KAN-394: the report says how hard the question that was asked is.
+  await expect(page.getByTestId("question-difficulty")).toHaveText(
+    "Difficulty: Hard",
+  );
   // The criteria of question 1 open from the keyboard (native disclosure), with points, quote and why.
   const grading = page.getByTestId("question-grading");
   await expect(grading).toContainText("7 / 10 points");

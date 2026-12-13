@@ -474,6 +474,12 @@
       "notGradable": "Câu này không có barem chấm điểm nên chưa được chấm.",
       "byQuestion": "Chấm điểm theo từng câu",
       "questionLabel": "Câu {number}.",
+      "difficulty": "Độ khó: {level}",
+      "difficultyLevel": {
+        "easy": "Dễ",
+        "medium": "Trung bình",
+        "hard": "Khó"
+      },
       "skipped": "Đã bỏ qua: tính 0 điểm.",
       "skippedUnscored": "Đã bỏ qua. Câu này không có barem nên không được chấm.",
       "unanswered": {

@@ -19091,6 +19091,15 @@
                         "$ref": "#/definitions/domain.ReportCriterion"
                     }
                 },
+                "difficulty": {
+                    "description": "Difficulty is the difficulty of the question that was asked at this position (KAN-394). A position that\nwas never asked shows the question that was planned for it.",
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
                 "earned": {
                     "type": "integer"
                 },

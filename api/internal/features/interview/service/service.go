@@ -55,6 +55,9 @@ type Repository interface {
 	SignalContext(ctx context.Context, candidateID, id uuid.UUID) (*domain.SignalContext, error)
 	SaveSignal(ctx context.Context, candidateID, id uuid.UUID, questionNumber int32, signal domain.Signal, source domain.SignalSource) error
 	Signals(ctx context.Context, id uuid.UUID) ([]domain.Signal, error)
+	// ChooseNext decides the question of the position after the core question that just ended (KAN-394). It
+	// reports whether it decided one; a position decided or delivered before is left alone.
+	ChooseNext(ctx context.Context, candidateID, id uuid.UUID) (bool, error)
 	// SaveDraft, ConfirmDraft and DeleteStaleDrafts keep the unconfirmed spoken answer (KAN-389).
 	SaveDraft(ctx context.Context, candidateID, id uuid.UUID, question domain.AskedQuestion, take domain.Take) (domain.AnswerDraft, error)
 	ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error)

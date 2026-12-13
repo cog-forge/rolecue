@@ -120,7 +120,7 @@ ORDER BY m.name, m.id;
 -- Every assigned core question with its total (null when it was not graded) and its rubric. rubric_scope tells
 -- a system template, whose text any reader may see, from a Recruiter's private rubric.
 -- name: ListQuestionScores :many
-SELECT iq.position, iq.score, cq.rubric_id, r.name AS rubric_name, r.scope AS rubric_scope
+SELECT iq.position, iq.score, cq.rubric_id, r.name AS rubric_name, r.scope AS rubric_scope, cq.difficulty
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id

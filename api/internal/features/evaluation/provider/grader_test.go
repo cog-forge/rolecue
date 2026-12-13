@@ -182,3 +182,17 @@ func TestGradingInstructionForbidsOverallAndExpectedAnswerDisclosure(t *testing.
 		}
 	}
 }
+
+// KAN-394: the grader never hears how hard a question is, so the same answer is graded by the same words on every
+// variant of a question (the comparability gate, spec/SPEC-KAN-394-adaptive-questions.md).
+func TestGradingPromptNeverCarriesADifficulty(t *testing.T) {
+	prompt, err := marshalGradingPrompt(buildGradingPrompt(gradingInput()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{prompt, gradingInstruction} {
+		if strings.Contains(strings.ToLower(text), "difficult") {
+			t.Fatalf("the grading text mentions a difficulty: %.200s", text)
+		}
+	}
+}
