@@ -127,6 +127,32 @@ describe("practice PDF", () => {
     ).toBe("Design a queue?");
     expect(doc.title).toBe("rolecue-practice-report-2026-11-03.pdf");
   });
+  it("prints the difficulty of each question when the report has it (KAN-394)", () => {
+    const withLevels: Report = {
+      ...report,
+      graded_questions: (report.graded_questions ?? []).map((item) => ({
+        ...item,
+        difficulty: "hard" as const,
+      })),
+    };
+    const html = reportPrintDocument(
+      withLevels,
+      t,
+      "en",
+      "data:font/ttf;base64,TEST",
+      formattersFor("en").number,
+      scoringT,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const first = doc.querySelectorAll("ol > li")[0];
+    expect(first.querySelector(".difficulty")?.textContent).toBe(
+      "Difficulty: Hard",
+    );
+    // The second core question has no grading entry, so it prints no level.
+    expect(
+      doc.querySelectorAll("ol > li")[1].querySelector(".difficulty"),
+    ).toBe(null);
+  });
   it.each([
     "recruitment",
     "pending",

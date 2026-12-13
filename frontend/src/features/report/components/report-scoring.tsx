@@ -501,6 +501,16 @@ export function GradedQuestionList({
                   : unanswered?.question_number === item.question_number
                     ? ` ${unanswered.question}`
                     : null}
+                {item.difficulty ? (
+                  <span
+                    className="ml-2 rounded-md bg-muted px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground"
+                    data-testid="question-difficulty"
+                  >
+                    {t("difficulty", {
+                      level: t(`difficultyLevel.${item.difficulty}`),
+                    })}
+                  </span>
+                ) : null}
               </p>
               <QuestionGrading question={item} unanswered={unanswered} />
             </li>

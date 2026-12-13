@@ -83,6 +83,8 @@ export const gradedQuestionSchema = z.object({
   question_number: z.number().int().min(1),
   status: z.enum(["graded", "not_answered", "not_gradable", "skipped"]),
   rubric_name: z.string().nullable(),
+  // How hard the question that was asked is (KAN-394). Older responses do not carry it.
+  difficulty: z.enum(["easy", "medium", "hard"]).nullish(),
   total: scoreSchema.nullable(),
   earned: z.number().int().nonnegative(),
   max: z.number().int().nonnegative(),

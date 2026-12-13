@@ -474,6 +474,12 @@
       "notGradable": "This question has no grading rubric, so it was not graded.",
       "byQuestion": "Grading by question",
       "questionLabel": "Question {number}.",
+      "difficulty": "Difficulty: {level}",
+      "difficultyLevel": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
       "skipped": "Skipped: counted as 0 points.",
       "skippedUnscored": "Skipped. This question has no grading rubric, so it was not scored.",
       "unanswered": {
