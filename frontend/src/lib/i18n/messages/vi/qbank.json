@@ -1,6 +1,14 @@
 {
-  "status": { "draft": "Bản nháp", "ready": "Sẵn sàng", "archived": "Đã lưu trữ" },
-  "difficulty": { "easy": "Dễ", "medium": "Trung bình", "hard": "Khó" },
+  "status": {
+    "draft": "Bản nháp",
+    "ready": "Sẵn sàng",
+    "archived": "Đã lưu trữ"
+  },
+  "difficulty": {
+    "easy": "Dễ",
+    "medium": "Trung bình",
+    "hard": "Khó"
+  },
   "questionType": {
     "conceptual": "Khái niệm",
     "practical": "Thực hành",
@@ -10,8 +18,15 @@
     "behavioral": "Hành vi"
   },
   "colors": {
-    "gray": "Xám", "red": "Đỏ", "orange": "Cam", "yellow": "Vàng", "green": "Xanh lá",
-    "teal": "Xanh ngọc", "blue": "Xanh dương", "purple": "Tím", "pink": "Hồng"
+    "gray": "Xám",
+    "red": "Đỏ",
+    "orange": "Cam",
+    "yellow": "Vàng",
+    "green": "Xanh lá",
+    "teal": "Xanh ngọc",
+    "blue": "Xanh dương",
+    "purple": "Tím",
+    "pink": "Hồng"
   },
   "labels": {
     "searchPlaceholder": "Tìm hoặc tạo nhãn…",
@@ -48,7 +63,10 @@
       "draft": "Nháp ({count})",
       "archived": "Đã lưu trữ ({count})"
     },
-    "modes": { "basic": "Cơ bản", "rql": "RQL" },
+    "modes": {
+      "basic": "Cơ bản",
+      "rql": "RQL"
+    },
     "saved": {
       "title": "Bộ lọc đã lưu",
       "empty": "Chưa có bộ lọc nào.",
@@ -118,16 +136,41 @@
     "noOptions": "Không có giá trị.",
     "ofCount": "{n} trên {m}",
     "not": "không",
-    "ops": { "empty": "trống", "notEmpty": "không trống" },
+    "ops": {
+      "empty": "trống",
+      "notEmpty": "không trống"
+    },
     "withinLast": "{n} gần nhất",
     "from": "Từ",
     "to": "Đến",
     "apply": "Áp dụng",
     "operator": "Toán tử",
-    "numberOps": { "eq": "bằng", "gt": "lớn hơn", "gte": "ít nhất", "lt": "nhỏ hơn", "lte": "nhiều nhất" },
+    "numberOps": {
+      "eq": "bằng",
+      "gt": "lớn hơn",
+      "gte": "ít nhất",
+      "lt": "nhỏ hơn",
+      "lte": "nhiều nhất"
+    },
     "yes": "Có",
     "no": "Không",
-    "contains": "Chứa…"
+    "contains": "Chứa…",
+    "button": "Bộ lọc",
+    "modes": {
+      "basic": "Cơ bản",
+      "advanced": "Nâng cao",
+      "rql": "RQL"
+    },
+    "advancedNotice": "Bộ lọc này dùng quy tắc OR / NOT nên được hiển thị ở tab Nâng cao.",
+    "done": "Xong",
+    "active": "Đang lọc",
+    "matchRules": "Khớp",
+    "joinAnd": "Tất cả quy tắc",
+    "joinOr": "Một trong các quy tắc",
+    "field": "Trường",
+    "chooseValues": "Chọn giá trị",
+    "removeRule": "Xóa quy tắc",
+    "addRule": "Thêm quy tắc"
   },
   "rql": {
     "label": "Truy vấn RQL",
@@ -198,7 +241,13 @@
     "versions": "Phiên bản",
     "links": "Liên kết",
     "usage": "Mức sử dụng",
-    "reasons": { "outdated": "lỗi thời", "too_easy": "quá dễ", "leaked": "bị lộ", "duplicate": "trùng lặp", "other": "khác" },
+    "reasons": {
+      "outdated": "lỗi thời",
+      "too_easy": "quá dễ",
+      "leaked": "bị lộ",
+      "duplicate": "trùng lặp",
+      "other": "khác"
+    },
     "events": {
       "created": "Đã tạo câu hỏi",
       "archived": "Đã lưu trữ",
@@ -245,7 +294,13 @@
     "description": "Câu hỏi đã lưu trữ rời khỏi danh sách đang dùng và giải phóng chỗ. Bạn có thể khôi phục sau.",
     "reason": "Lý do (tuỳ chọn)",
     "noReason": "Không có lý do",
-    "reasons": { "outdated": "Lỗi thời", "too_easy": "Quá dễ", "leaked": "Bị lộ", "duplicate": "Trùng lặp", "other": "Khác" },
+    "reasons": {
+      "outdated": "Lỗi thời",
+      "too_easy": "Quá dễ",
+      "leaked": "Bị lộ",
+      "duplicate": "Trùng lặp",
+      "other": "Khác"
+    },
     "note": "Ghi chú (tuỳ chọn)",
     "cancel": "Huỷ",
     "confirm": "Lưu trữ",
@@ -323,8 +378,13 @@
       "save": "Lưu"
     },
     "fieldTypes": {
-      "text": "Văn bản", "number": "Số", "select": "Chọn một", "multi_select": "Chọn nhiều",
-      "date": "Ngày", "boolean": "Có / không", "url": "Liên kết"
+      "text": "Văn bản",
+      "number": "Số",
+      "select": "Chọn một",
+      "multi_select": "Chọn nhiều",
+      "date": "Ngày",
+      "boolean": "Có / không",
+      "url": "Liên kết"
     },
     "fields": {
       "title": "Trường tuỳ chỉnh",
@@ -362,7 +422,13 @@
     "on": "Bật",
     "off": "Tắt",
     "inherit": "Dùng mặc định",
-    "tiers": { "starter": "Starter", "growth": "Growth", "enterprise": "Enterprise", "scholarship": "Học bổng", "vip": "VIP" },
+    "tiers": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "enterprise": "Enterprise",
+      "scholarship": "Học bổng",
+      "vip": "VIP"
+    },
     "limits": {
       "title": "Giới hạn Ngân hàng câu hỏi",
       "description": "Giá trị đang áp dụng cho tài khoản này và nguồn của từng giá trị.",

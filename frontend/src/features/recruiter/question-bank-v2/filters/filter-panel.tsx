@@ -1,0 +1,258 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Filter, Pin, PinOff, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import type { FieldDescriptor, FilterNode } from "../api/types";
+import { clausesOf, countClauses, isBasic, removeClause } from "./ast";
+import { FieldEditor } from "./filter-bar";
+import { RqlEditor } from "./rql-editor";
+
+type Mode = "basic" | "advanced" | "rql";
+
+type Props = {
+  fields: FieldDescriptor[];
+  filter: FilterNode;
+  onChange: (next: FilterNode) => void;
+  onTogglePin: (key: string, pinned: boolean) => void;
+  /** The "Saved filters" menu, shown at the top right of the panel. */
+  savedFilters: ReactNode;
+  rql: string;
+  onRqlChange: (v: string) => void;
+  onRqlRun: () => void;
+  onOpenRql: () => void;
+  rqlError: string | null;
+  rqlRunning: boolean;
+};
+
+// One Filter button that opens a Jira-style panel: Basic (field list + values), Advanced (rules joined by
+// AND / OR) and RQL (text query). Saved filters sit at the top right. Fields can be pinned to the list.
+export function FilterPanel(p: Props) {
+  const t = useTranslations("qbank.filters");
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>("basic");
+  const count = countClauses(p.filter);
+
+  const switchMode = (m: Mode) => {
+    if (m === "rql") p.onOpenRql();
+    setMode(m);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant={count > 0 ? "secondary" : "outline"} size="sm" className="gap-1.5">
+          <Filter className="size-4" aria-hidden />
+          {t("button")}
+          {count > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{count}</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(46rem,92vw)] p-0">
+        <div className="flex items-center justify-between gap-2 border-b p-3">
+          <Tabs value={mode} onValueChange={(v) => switchMode(v as Mode)}>
+            <TabsList>
+              <TabsTrigger value="basic">{t("modes.basic")}</TabsTrigger>
+              <TabsTrigger value="advanced">{t("modes.advanced")}</TabsTrigger>
+              <TabsTrigger value="rql">{t("modes.rql")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {p.savedFilters}
+        </div>
+
+        {mode === "basic" &&
+          (isBasic(p.filter) ? (
+            <BasicPane {...p} />
+          ) : (
+            <p className="p-4 text-sm text-muted-foreground">
+              {t("advancedNotice")}{" "}
+              <Button variant="link" className="h-auto p-0" onClick={() => switchMode("advanced")}>
+                {t("modes.advanced")}
+              </Button>
+            </p>
+          ))}
+        {mode === "advanced" && <AdvancedPane fields={p.fields} filter={p.filter} onChange={p.onChange} />}
+        {mode === "rql" && (
+          <div className="p-3">
+            <RqlEditor value={p.rql} onChange={p.onRqlChange} onRun={p.onRqlRun} error={p.rqlError} running={p.rqlRunning} />
+          </div>
+        )}
+
+        <div className="flex items-center justify-between border-t px-3 py-2">
+          <Button variant="ghost" size="sm" onClick={() => p.onChange({})} disabled={count === 0}>
+            {t("clearAll")}
+          </Button>
+          <Button size="sm" onClick={() => setOpen(false)}>
+            {t("done")}
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function BasicPane({ fields, filter, onChange, onTogglePin }: Props) {
+  const t = useTranslations("qbank.filters");
+  const active = new Set(clausesOf(filter).map((c) => c.field));
+  const shown = fields.filter((f) => f.pinned || active.has(f.key));
+  const rest = fields.filter((f) => !shown.includes(f));
+  const [selectedKey, setSelectedKey] = useState(shown[0]?.key ?? fields[0]?.key);
+  const [adding, setAdding] = useState(false);
+  const current = fields.find((f) => f.key === selectedKey) ?? shown[0];
+  const clause = current ? clausesOf(filter).find((c) => c.field === current.key) : undefined;
+
+  return (
+    <div className="grid min-h-72 grid-cols-[13rem_1fr]">
+      <nav className="flex flex-col gap-0.5 overflow-y-auto border-r p-2" aria-label={t("barLabel")}>
+        {shown.map((f) => (
+          <div key={f.key} className={cn("group flex items-center rounded-md border-l-2 border-transparent", f.key === current?.key && "border-primary bg-primary/10")}>
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm"
+              onClick={() => setSelectedKey(f.key)}
+            >
+              <span className="truncate">{f.name}</span>
+              {active.has(f.key) && <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label={t("active")} />}
+            </button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+              aria-label={f.pinned ? t("unpin") : t("pin")}
+              onClick={() => onTogglePin(f.key, !f.pinned)}
+            >
+              {f.pinned ? <Pin className="size-3.5 fill-current" /> : <PinOff className="size-3.5" />}
+            </Button>
+          </div>
+        ))}
+        {rest.length > 0 && (
+          <>
+            <Button variant="outline" size="sm" className="mt-2 justify-start gap-1.5" onClick={() => setAdding((v) => !v)}>
+              <Plus className="size-4" aria-hidden />
+              {t("addField")}
+            </Button>
+            {adding && (
+              <ul className="mt-1 max-h-48 overflow-y-auto rounded-md border">
+                {rest.map((f) => (
+                  <li key={f.key}>
+                    <button
+                      type="button"
+                      className="w-full px-2 py-1.5 text-left text-sm hover:bg-muted"
+                      onClick={() => {
+                        onTogglePin(f.key, true);
+                        setSelectedKey(f.key);
+                        setAdding(false);
+                      }}
+                    >
+                      {f.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </nav>
+      <div className="min-w-0 p-1">
+        {current ? (
+          <FieldEditor
+            key={current.key}
+            field={current}
+            filter={filter}
+            clause={clause}
+            onChange={(n) => onChange(n)}
+          />
+        ) : (
+          <p className="p-4 text-sm text-muted-foreground">{t("noFields")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Advanced: any number of rules, joined by AND or OR. Each rule edits one field with the same editors as Basic.
+function AdvancedPane({ fields, filter, onChange }: { fields: FieldDescriptor[]; filter: FilterNode; onChange: (n: FilterNode) => void }) {
+  const t = useTranslations("qbank.filters");
+  const joiner: "and" | "or" = filter.or ? "or" : "and";
+  const nodes: FilterNode[] = filter.or ?? filter.and ?? (filter.field ? [filter] : []);
+  const [openRule, setOpenRule] = useState<number | null>(null);
+
+  const emit = (list: FilterNode[], j = joiner) => onChange(list.length === 0 ? {} : { [j]: list });
+
+  return (
+    <div className="max-h-96 space-y-2 overflow-y-auto p-3">
+      <div className="flex items-center gap-2 text-sm">
+        <span>{t("matchRules")}</span>
+        <Tabs value={joiner} onValueChange={(v) => emit(nodes, v as "and" | "or")}>
+          <TabsList>
+            <TabsTrigger value="and">{t("joinAnd")}</TabsTrigger>
+            <TabsTrigger value="or">{t("joinOr")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+      {nodes.map((node, i) => {
+        const field = fields.find((f) => f.key === node.field);
+        if (!field) return null;
+        const single: FilterNode = { and: [node] };
+        return (
+          <div key={i} className="rounded-lg border">
+            <div className="flex items-center gap-2 p-2">
+              <select
+                aria-label={t("field")}
+                value={node.field}
+                onChange={(e) => emit(nodes.map((n, k) => (k === i ? { field: e.target.value, op: "in", values: [] } : n)))}
+                className="h-8 rounded-md border bg-background px-2 text-sm"
+              >
+                {fields.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+              <Button variant="ghost" size="sm" className="min-w-0 flex-1 justify-start truncate" onClick={() => setOpenRule(openRule === i ? null : i)}>
+                {node.op === "empty" || node.op === "not_empty"
+                  ? t(node.op === "empty" ? "ops.empty" : "ops.notEmpty")
+                  : (node.values?.length ?? 0) > 0
+                    ? `${node.op}: ${node.values?.join(", ")}`
+                    : t("chooseValues")}
+              </Button>
+              <Button variant="ghost" size="icon-sm" aria-label={t("removeRule")} onClick={() => emit(nodes.filter((_, k) => k !== i))}>
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+            {openRule === i && (
+              <div className="border-t">
+                <FieldEditor
+                  field={field}
+                  filter={single}
+                  clause={clausesOf(single)[0]}
+                  onChange={(n) => {
+                    const next = clausesOf(n).length ? (n.and?.[0] ?? n) : removeClause(single, field.key);
+                    emit(nodes.map((x, k) => (k === i ? (next.field ? next : { field: field.key, op: "in", values: [] }) : x)));
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5"
+        onClick={() => {
+          const f = fields[0];
+          if (!f) return;
+          emit([...nodes, { field: f.key, op: "in", values: [] }]);
+          setOpenRule(nodes.length);
+        }}
+      >
+        <Plus className="size-4" aria-hidden />
+        {t("addRule")}
+      </Button>
+    </div>
+  );
+}

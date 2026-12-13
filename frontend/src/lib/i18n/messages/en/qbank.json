@@ -1,6 +1,14 @@
 {
-  "status": { "draft": "Draft", "ready": "Ready", "archived": "Archived" },
-  "difficulty": { "easy": "Easy", "medium": "Medium", "hard": "Hard" },
+  "status": {
+    "draft": "Draft",
+    "ready": "Ready",
+    "archived": "Archived"
+  },
+  "difficulty": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
   "questionType": {
     "conceptual": "Conceptual",
     "practical": "Practical",
@@ -10,8 +18,15 @@
     "behavioral": "Behavioral"
   },
   "colors": {
-    "gray": "Gray", "red": "Red", "orange": "Orange", "yellow": "Yellow", "green": "Green",
-    "teal": "Teal", "blue": "Blue", "purple": "Purple", "pink": "Pink"
+    "gray": "Gray",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink"
   },
   "labels": {
     "searchPlaceholder": "Search or create a label…",
@@ -48,7 +63,10 @@
       "draft": "Draft ({count})",
       "archived": "Archived ({count})"
     },
-    "modes": { "basic": "Basic", "rql": "RQL" },
+    "modes": {
+      "basic": "Basic",
+      "rql": "RQL"
+    },
     "saved": {
       "title": "Saved filters",
       "empty": "No saved filters yet.",
@@ -118,16 +136,41 @@
     "noOptions": "No values.",
     "ofCount": "{n} of {m}",
     "not": "not",
-    "ops": { "empty": "empty", "notEmpty": "not empty" },
+    "ops": {
+      "empty": "empty",
+      "notEmpty": "not empty"
+    },
     "withinLast": "last {n}",
     "from": "From",
     "to": "To",
     "apply": "Apply",
     "operator": "Operator",
-    "numberOps": { "eq": "equals", "gt": "more than", "gte": "at least", "lt": "less than", "lte": "at most" },
+    "numberOps": {
+      "eq": "equals",
+      "gt": "more than",
+      "gte": "at least",
+      "lt": "less than",
+      "lte": "at most"
+    },
     "yes": "Yes",
     "no": "No",
-    "contains": "Contains…"
+    "contains": "Contains…",
+    "button": "Filter",
+    "modes": {
+      "basic": "Basic",
+      "advanced": "Advanced",
+      "rql": "RQL"
+    },
+    "advancedNotice": "This filter uses OR / NOT rules, so it is shown in the Advanced tab.",
+    "done": "Done",
+    "active": "Filtering",
+    "matchRules": "Match",
+    "joinAnd": "All rules",
+    "joinOr": "Any rule",
+    "field": "Field",
+    "chooseValues": "Choose values",
+    "removeRule": "Remove rule",
+    "addRule": "Add rule"
   },
   "rql": {
     "label": "RQL query",
@@ -198,7 +241,13 @@
     "versions": "Versions",
     "links": "Links",
     "usage": "Usage",
-    "reasons": { "outdated": "outdated", "too_easy": "too easy", "leaked": "leaked", "duplicate": "duplicate", "other": "other" },
+    "reasons": {
+      "outdated": "outdated",
+      "too_easy": "too easy",
+      "leaked": "leaked",
+      "duplicate": "duplicate",
+      "other": "other"
+    },
     "events": {
       "created": "Question created",
       "archived": "Archived",
@@ -245,7 +294,13 @@
     "description": "Archived questions leave your active list and free a slot. You can restore them later.",
     "reason": "Reason (optional)",
     "noReason": "No reason",
-    "reasons": { "outdated": "Outdated", "too_easy": "Too easy", "leaked": "Leaked", "duplicate": "Duplicate", "other": "Other" },
+    "reasons": {
+      "outdated": "Outdated",
+      "too_easy": "Too easy",
+      "leaked": "Leaked",
+      "duplicate": "Duplicate",
+      "other": "Other"
+    },
     "note": "Note (optional)",
     "cancel": "Cancel",
     "confirm": "Archive",
@@ -323,8 +378,13 @@
       "save": "Save"
     },
     "fieldTypes": {
-      "text": "Text", "number": "Number", "select": "Single choice", "multi_select": "Multiple choice",
-      "date": "Date", "boolean": "Yes / no", "url": "Link"
+      "text": "Text",
+      "number": "Number",
+      "select": "Single choice",
+      "multi_select": "Multiple choice",
+      "date": "Date",
+      "boolean": "Yes / no",
+      "url": "Link"
     },
     "fields": {
       "title": "Custom fields",
@@ -362,7 +422,13 @@
     "on": "On",
     "off": "Off",
     "inherit": "Inherit default",
-    "tiers": { "starter": "Starter", "growth": "Growth", "enterprise": "Enterprise", "scholarship": "Scholarship", "vip": "VIP" },
+    "tiers": {
+      "starter": "Starter",
+      "growth": "Growth",
+      "enterprise": "Enterprise",
+      "scholarship": "Scholarship",
+      "vip": "VIP"
+    },
     "limits": {
       "title": "Question Bank limits",
       "description": "Effective values for this account and where each one comes from.",

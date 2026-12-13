@@ -59,7 +59,7 @@ import {
   setClause,
   toRql,
 } from "../filters/ast";
-import { FilterBar } from "../filters/filter-bar";
+import { FilterPanel } from "../filters/filter-panel";
 import { RqlEditor } from "../filters/rql-editor";
 import { STATUS_CLASS } from "../utils/colors";
 import { ArchiveDialog } from "./archive-dialog";
@@ -378,71 +378,81 @@ export function QuestionBankWorkspace() {
             maxLength={200}
           />
         </div>
+        {fields.length > 0 && (
+          <FilterPanel
+            fields={fields}
+            filter={filter}
+            onChange={setFilter}
+            onTogglePin={togglePin}
+            savedFilters={(
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-1.5">
+                    <Bookmark className="size-4" aria-hidden />
+                    {t("saved.title")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel>{t("saved.title")}</DropdownMenuLabel>
+                  {(saved.data ?? []).length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("saved.empty")}</p>}
+                  {(saved.data ?? []).map((f) => (
+                    <div key={f.id} className="flex items-center gap-1 px-1">
+                      <DropdownMenuItem
+                        className="min-w-0 flex-1"
+                        onSelect={() => replace({ f: encodeAst(f.filter) || null, sort: f.sort?.[0] ? encodeSort(f.sort[0]) : null })}
+                      >
+                        <span className="truncate">
+                          {f.is_starred ? "★ " : ""}
+                          {f.name}
+                        </span>
+                      </DropdownMenuItem>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={f.is_starred ? t("saved.unstar") : t("saved.star")}
+                        onClick={() => starSaved.mutate({ id: f.id, star: !f.is_starred })}
+                      >
+                        ★
+                      </Button>
+                      <Button size="icon-sm" variant="ghost" aria-label={t("saved.delete")} onClick={() => removeSaved.mutate(f.id)}>
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <form
+                    className="flex gap-1.5 p-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (saveName.trim()) saveFilter.mutate();
+                    }}
+                  >
+                    <Input
+                      value={saveName}
+                      onChange={(e) => setSaveName(e.target.value)}
+                      placeholder={t("saved.namePlaceholder")}
+                      className="h-8"
+                      maxLength={60}
+                      aria-label={t("saved.namePlaceholder")}
+                    />
+                    <Button size="sm" type="submit" disabled={!saveName.trim() || saveFilter.isPending}>
+                      {t("saved.save")}
+                    </Button>
+                  </form>
+                </DropdownMenuContent>
+              </DropdownMenu>
+                          )}
+            rql={rql}
+            onRqlChange={setRql}
+            onRqlRun={() => runRql.mutate()}
+            onOpenRql={openRql}
+            rqlError={rqlError}
+            rqlRunning={runRql.isPending}
+          />
+        )}
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Tabs value={mode} onValueChange={(v) => (v === "rql" ? openRql() : setMode("basic"))}>
-            <TabsList>
-              <TabsTrigger value="basic">{t("modes.basic")}</TabsTrigger>
-              <TabsTrigger value="rql">{t("modes.rql")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <Bookmark className="size-4" aria-hidden />
-                {t("saved.title")}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel>{t("saved.title")}</DropdownMenuLabel>
-              {(saved.data ?? []).length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("saved.empty")}</p>}
-              {(saved.data ?? []).map((f) => (
-                <div key={f.id} className="flex items-center gap-1 px-1">
-                  <DropdownMenuItem
-                    className="min-w-0 flex-1"
-                    onSelect={() => replace({ f: encodeAst(f.filter) || null, sort: f.sort?.[0] ? encodeSort(f.sort[0]) : null })}
-                  >
-                    <span className="truncate">
-                      {f.is_starred ? "★ " : ""}
-                      {f.name}
-                    </span>
-                  </DropdownMenuItem>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={f.is_starred ? t("saved.unstar") : t("saved.star")}
-                    onClick={() => starSaved.mutate({ id: f.id, star: !f.is_starred })}
-                  >
-                    ★
-                  </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label={t("saved.delete")} onClick={() => removeSaved.mutate(f.id)}>
-                    ×
-                  </Button>
-                </div>
-              ))}
-              <DropdownMenuSeparator />
-              <form
-                className="flex gap-1.5 p-1.5"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (saveName.trim()) saveFilter.mutate();
-                }}
-              >
-                <Input
-                  value={saveName}
-                  onChange={(e) => setSaveName(e.target.value)}
-                  placeholder={t("saved.namePlaceholder")}
-                  className="h-8"
-                  maxLength={60}
-                  aria-label={t("saved.namePlaceholder")}
-                />
-                <Button size="sm" type="submit" disabled={!saveName.trim() || saveFilter.isPending}>
-                  {t("saved.save")}
-                </Button>
-              </form>
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -467,20 +477,10 @@ export function QuestionBankWorkspace() {
         </div>
       </div>
 
-      {mode === "basic" ? (
-        <>
-          {!basic && (
-            <p role="status" className="rounded-md border border-dashed p-2 text-sm text-muted-foreground">
-              {t("advancedNotice")}{" "}
-              <Button variant="link" className="h-auto p-0" onClick={openRql}>
-                {t("editInRql")}
-              </Button>
-            </p>
-          )}
-          {basic && fields.length > 0 && <FilterBar fields={fields} filter={filter} onChange={setFilter} onTogglePin={togglePin} />}
-        </>
-      ) : (
-        <RqlEditor value={rql} onChange={setRql} onRun={() => runRql.mutate()} error={rqlError} running={runRql.isPending} />
+      {!basic && (
+        <p role="status" className="rounded-md border border-dashed p-2 text-sm text-muted-foreground">
+          {t("advancedNotice")}
+        </p>
       )}
 
       {selected.size > 0 && (

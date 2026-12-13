@@ -179,7 +179,7 @@ function FieldPill({
   );
 }
 
-type EditorProps = {
+export type EditorProps = {
   field: FieldDescriptor;
   filter: FilterNode;
   clause?: Clause;
@@ -391,4 +391,14 @@ function TextEditor({ field, filter, clause, onChange }: EditorProps) {
       </Button>
     </div>
   );
+}
+
+/** The right-hand pane of the filter panel: the editor that fits the field type. */
+export function FieldEditor(props: EditorProps) {
+  const { field } = props;
+  if (LIST_TYPES.has(field.type)) return <ListEditor {...props} />;
+  if (field.type === "date") return <DateEditor {...props} />;
+  if (field.type === "number") return <NumberEditor {...props} />;
+  if (field.type === "boolean") return <BooleanEditor {...props} />;
+  return <TextEditor {...props} />;
 }
