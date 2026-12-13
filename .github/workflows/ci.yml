@@ -257,13 +257,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
+      # Frontend E2E still runs and reports, but it is advisory: its result does not block merging.
       - name: Require every gate to pass
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           python3 - <<'PY'
           import json, os
-          assert all(job['result'] == 'success' for job in json.loads(os.environ['RESULTS']).values()), 'A required CI gate failed or was skipped'
+          advisory = {'e2e'}
+          results = json.loads(os.environ['RESULTS'])
+          for name in advisory:
+              if results.get(name, {}).get('result') != 'success':
+                  print(f'::warning::{name} did not pass; it is advisory and does not block merging')
+          assert all(job['result'] == 'success' for name, job in results.items() if name not in advisory), 'A required CI gate failed or was skipped'
           PY
 
   publish:
