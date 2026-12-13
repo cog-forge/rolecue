@@ -21,6 +21,8 @@ It orchestrates 9 external skills plus the in-repo `rolecue-ui` and [layout-desi
 | P7 | [Review gate](phases/P7-review-gate.md) | Is it good and safe to ship? | web-design-guidelines, hallmark slop test, gate script, Playwright | `gate-report.md` |
 | P8 | [Hand-off and loop](phases/P8-handoff.md) | What changed, what is next? | templates | `handoff.md`, updated backlog |
 
+> Need to question the structure itself (page set, navigation, templates, design language)? Use the sibling pipeline [`../ui-redesign`](../ui-redesign/README.md). This one fixes the screens we have.
+
 Work is done **portal by portal in batches** (Candidate, Recruiter, Admin, Public/Auth), never the whole app in one PR.
 Each batch runs P1 → P7 again on its own screens; P2 and P3 run once per run.
 
