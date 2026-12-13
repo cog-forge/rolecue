@@ -89,3 +89,28 @@ func TestKnowledgeMinSimilarity(t *testing.T) {
 		t.Fatal("1.5 accepted")
 	}
 }
+
+func TestInterviewReverseQuestionLimit(t *testing.T) {
+	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
+	t.Setenv("PAYOS_API_KEY", "test-api-key")
+	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
+	t.Setenv("INTERVIEW_REVERSE_QUESTION_LIMIT", "")
+	if err := os.Unsetenv("INTERVIEW_REVERSE_QUESTION_LIMIT"); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(writeConfig(t, minimalYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Interview.ReverseQuestionLimit != 2 {
+		t.Fatalf("default = %d, want 2", cfg.Interview.ReverseQuestionLimit)
+	}
+	t.Setenv("INTERVIEW_REVERSE_QUESTION_LIMIT", "0")
+	if cfg, err = Load(writeConfig(t, minimalYAML)); err != nil || cfg.Interview.ReverseQuestionLimit != 0 {
+		t.Fatalf("0 turns the phase off: %v, %v", cfg.Interview.ReverseQuestionLimit, err)
+	}
+	t.Setenv("INTERVIEW_REVERSE_QUESTION_LIMIT", "6")
+	if _, err := Load(writeConfig(t, minimalYAML)); err == nil {
+		t.Fatal("6 accepted")
+	}
+}
