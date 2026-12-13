@@ -303,9 +303,9 @@ function BasicPane({
           <div
             key={f.key}
             className={cn(
-              "group flex items-center rounded-md border-l-2 border-transparent",
+              "group flex items-center rounded-lg",
               f.key === current?.key &&
-                "border-violet-500 bg-violet-500/10 font-semibold text-violet-900 dark:text-violet-100",
+                "bg-violet-500/15 font-semibold text-violet-900 ring-1 ring-violet-500/40 dark:text-violet-100",
             )}
           >
             <button
@@ -316,7 +316,7 @@ function BasicPane({
               <span className="truncate">{f.name}</span>
               {active.has(f.key) && (
                 <span
-                  className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] leading-5 font-semibold text-white tabular-nums"
+                  className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] leading-none font-semibold text-white tabular-nums"
                   aria-label={t("active")}
                 >
                   {clausesOf(filter).find((c) => c.field === f.key)?.values

@@ -750,7 +750,7 @@ export function QuestionBankWorkspace() {
                   <TableRow
                     key={item.id}
                     data-state={selected.has(item.id) ? "selected" : undefined}
-                    className="cursor-pointer"
+                    className="cursor-pointer [&_td]:cursor-pointer"
                     onClick={() => replace({ peek: item.key })}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -780,7 +780,7 @@ export function QuestionBankWorkspace() {
                       <button
                         type="button"
                         title={item.content}
-                        className="line-clamp-2 w-full text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="line-clamp-2 w-full cursor-pointer text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         onClick={(e) => {
                           e.stopPropagation();
                           replace({ peek: item.key });

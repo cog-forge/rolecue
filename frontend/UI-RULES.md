@@ -52,6 +52,15 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   and invalidate on real changes.
 - Slow work (AI, big queries) never blocks the first paint: show the fast result first, enrich it afterwards.
 
+### 4b. Record details open as a centred popup (owner rule, 2026-12-13)
+- Opening one record (a question, a posting item) from a list shows a centred popup like a Jira issue: fixed header
+  (key, status, actions), scrolling body, tinted close button. Not a side drawer. A full page also exists for deep links.
+- Inside, every part is its own titled section with a coloured icon chip (question, answer, probes, red flags,
+  notes), and the metadata sits in a separate Details panel with the label above each control. A reader must be
+  able to tell the parts apart at a glance.
+- Anything clickable in a row (the whole row, its text button) shows a pointer cursor; buttons do not inherit it by
+  default in this stack, so set `cursor-pointer` on them.
+
 ## 5. Responsive
 - Design and check at 360 px, 768 px and 1280 px wide. Use `min(…, 92vw)` / `dvh` for overlays.
 - Side panels and peeks have a sensible default width (at least 480 px on desktop), can be widened, and become a

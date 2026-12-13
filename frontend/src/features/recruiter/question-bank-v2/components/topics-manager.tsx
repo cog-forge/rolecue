@@ -96,8 +96,8 @@ export function TopicsManager() {
       <li key={n.id}>
         <div
           className={cn(
-            "group flex items-center gap-1 rounded-lg border-l-2 py-1 pr-1 transition-colors hover:bg-muted/60",
-            n.is_custom ? "border-violet-500 bg-violet-500/5" : "border-transparent",
+            "group flex items-center gap-1 rounded-lg py-1 pr-1 transition-colors hover:bg-muted/60",
+            n.is_custom && "bg-violet-500/8 ring-1 ring-violet-500/25",
           )}
           style={{ marginLeft: level * 20, paddingLeft: 4 }}
         >
