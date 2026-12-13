@@ -2,15 +2,15 @@
 
 Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái phát hành và phê duyệt theo dõi riêng trên [Jira](https://sp26-sep490.atlassian.net/browse/KAN-425).
 
-| Phase | Hạng mục | Kết quả |
-| --- | --- | --- |
-| 0 · KAN-426 | [Playground](avatar-playground.md) | Có công cụ so sánh hai VRM cùng chuyển động, biểu cảm, khẩu hình và số liệu render. |
-| 1 · KAN-427 | [Avaturn → VRM](../../api/docs/KAN-427-avaturn-vrm.md) | Có profile chuyển đổi, kiểm tra đầu ra và tối ưu dữ liệu morph. Một GLB đối chứng cho VRM nhỏ hơn 20,32%. |
-| 2 · KAN-428 | Motion | VRMA dùng lại theo bộ xương humanoid. Có hiệu chỉnh tay theo tay nắm, chân trụ, tư thế ngồi và hồ sơ. |
-| 3 · KAN-429 | [Executive Prestige](executive-room.md) | Phòng GLB độc lập với avatar. Có bộ dựng Blender, ánh sáng và mốc tương tác. |
-| 4 · KAN-430 | [Intro](interview-intro.md) | Đã duyệt hình ảnh trên trang mẫu. Có camera ứng viên, tay và sổ, âm thanh định vị, bỏ qua và giảm chuyển động. |
-| 5 · [KAN-431](https://sp26-sep490.atlassian.net/browse/KAN-431) | Phiên phỏng vấn | Đã nối luồng vào phòng. Còn kiểm chứng trọn phiên với dịch vụ thật và thiết bị ghi hình. |
-| 6 · KAN-432 | Hiệu năng | Chưa đánh giá mục tiêu 60 FPS trên GPU desktop. |
+| Phase                                                           | Hạng mục                                               | Kết quả                                                                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| 0 · KAN-426                                                     | [Playground](avatar-playground.md)                     | Có công cụ so sánh hai VRM cùng chuyển động, biểu cảm, khẩu hình và số liệu render.                            |
+| 1 · KAN-427                                                     | [Avaturn → VRM](../../api/docs/KAN-427-avaturn-vrm.md) | Có profile chuyển đổi, kiểm tra đầu ra và tối ưu dữ liệu morph. Một GLB đối chứng cho VRM nhỏ hơn 20,32%.      |
+| 2 · KAN-428                                                     | Motion                                                 | VRMA dùng lại theo bộ xương humanoid. Có hiệu chỉnh tay theo tay nắm, chân trụ, tư thế ngồi và hồ sơ.          |
+| 3 · KAN-429                                                     | [Executive Prestige](executive-room.md)                | Phòng GLB độc lập với avatar. Có bộ dựng Blender, ánh sáng và mốc tương tác.                                   |
+| 4 · KAN-430                                                     | [Intro](interview-intro.md)                            | Đã duyệt hình ảnh trên trang mẫu. Có camera ứng viên, tay và sổ, âm thanh định vị, bỏ qua và giảm chuyển động. |
+| 5 · [KAN-431](https://sp26-sep490.atlassian.net/browse/KAN-431) | Phiên phỏng vấn                                        | Đã nối luồng vào phòng. Còn kiểm chứng trọn phiên với dịch vụ thật và thiết bị ghi hình.                       |
+| 6 · KAN-432                                                     | Hiệu năng                                              | Chưa đánh giá mục tiêu 60 FPS trên GPU desktop.                                                                |
 
 ## Thay avatar hoặc thêm phòng
 
@@ -20,7 +20,7 @@ Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái
 
 ## Kiểm tra Phase 5
 
-Triển khai migration `000077_executive_room` cùng API và frontend. Executive Prestige là phòng duy nhất. Migration thay sáu mã phòng cũ bằng `executive-3d` và giữ nguyên các thiết lập chưa chọn phòng. Khi rollback, mã Executive được đổi thành mặc định cũ `cafe-3d`. Muốn khôi phục từng lựa chọn cũ cần có bản sao dữ liệu trước migration.
+Triển khai migration `000080_executive_room` cùng API và frontend. Executive Prestige là phòng duy nhất. Migration thay sáu mã phòng cũ bằng `executive-3d` và giữ nguyên các thiết lập chưa chọn phòng. Khi rollback, mã Executive được đổi thành mặc định cũ `cafe-3d`. Muốn khôi phục từng lựa chọn cũ cần có bản sao dữ liệu trước migration.
 
 1. Tạo phiên luyện tập mới. Kiểm tra intro phát một lần. Khi ngồi ổn định mới mở WebSocket và nhận lời chào của phiên. Bản live không tải hai câu MP3 mẫu. Chỉ sau thao tác sẵn sàng mới sang câu hỏi đầu.
 2. Thử nút bỏ qua và Esc trong khi tải, đi bộ và ngồi xuống. Kiểm tra lời chào chỉ phát một lần và thời gian trả lời chưa chạy trong intro.
