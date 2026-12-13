@@ -176,12 +176,16 @@
     "saveFilter": "Save filter",
     "filterName": "Filter name",
     "matching": "{count} matching",
-    "removeFilter": "Remove filter {name}"
+    "removeFilter": "Remove filter {name}",
+    "opLabel": {
+      "in": "is any of",
+      "all": "has all of",
+      "not_in": "is none of"
+    }
   },
   "rql": {
     "label": "RQL query",
-    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC",
-    "run": "Run (Ctrl+Enter)"
+    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC"
   },
   "detail": {
     "title": "Question",

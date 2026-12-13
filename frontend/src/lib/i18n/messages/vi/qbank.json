@@ -176,12 +176,16 @@
     "saveFilter": "Lưu bộ lọc",
     "filterName": "Tên bộ lọc",
     "matching": "{count} kết quả",
-    "removeFilter": "Bỏ bộ lọc {name}"
+    "removeFilter": "Bỏ bộ lọc {name}",
+    "opLabel": {
+      "in": "là một trong",
+      "all": "có tất cả",
+      "not_in": "không có"
+    }
   },
   "rql": {
     "label": "Truy vấn RQL",
-    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC",
-    "run": "Chạy (Ctrl+Enter)"
+    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC"
   },
   "detail": {
     "title": "Câu hỏi",

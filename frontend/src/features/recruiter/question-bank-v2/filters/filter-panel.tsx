@@ -12,6 +12,7 @@ import type { FieldDescriptor, FilterNode } from "../api/types";
 import { clausesOf, countClauses, isBasic, removeClause } from "./ast";
 import { FieldEditor } from "./filter-bar";
 import { RqlEditor } from "./rql-editor";
+import { useValueNames } from "./use-value-names";
 
 type Mode = "basic" | "advanced" | "rql";
 
@@ -24,7 +25,8 @@ type Props = {
   savedFilters?: ReactNode;
   rql?: string;
   onRqlChange?: (v: string) => void;
-  onRqlRun?: () => void;
+  /** Runs the RQL text; resolves false when it has an error (the panel then stays open). */
+  onRqlRun?: () => Promise<boolean> | void;
   onOpenRql?: () => void;
   rqlError?: string | null;
   rqlRunning?: boolean;
@@ -80,8 +82,8 @@ export function FilterPanel(props: Props) {
           {count > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{count}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(46rem,92vw)] overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-2 border-b p-3">
+      <PopoverContent align="start" className="flex max-h-[min(40rem,var(--radix-popover-content-available-height))] w-[min(46rem,92vw)] flex-col overflow-hidden p-0">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b p-3">
           <Tabs value={mode} onValueChange={(v) => switchMode(v as Mode)}>
             <TabsList>
               <TabsTrigger value="basic">{t("modes.basic")}</TabsTrigger>
@@ -105,12 +107,12 @@ export function FilterPanel(props: Props) {
           ))}
         {mode === "advanced" && <AdvancedPane fields={p.fields} filter={p.filter} onChange={p.onChange} />}
         {mode === "rql" && (
-          <div className="p-3">
-            <RqlEditor value={p.rql ?? ""} onChange={p.onRqlChange ?? (() => {})} onRun={p.onRqlRun ?? (() => {})} error={p.rqlError ?? null} running={p.rqlRunning ?? false} />
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <RqlEditor value={p.rql ?? ""} onChange={p.onRqlChange ?? (() => {})} error={p.rqlError ?? null} />
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -153,7 +155,13 @@ export function FilterPanel(props: Props) {
           <Button
             size="sm"
             className="min-w-24 bg-violet-600 text-white shadow-sm hover:bg-violet-500"
-            onClick={() => {
+            disabled={mode === "rql" && (props.rqlRunning ?? false)}
+            onClick={async () => {
+              if (mode === "rql") {
+                const ok = await props.onRqlRun?.();
+                if (ok !== false) setOpen(false);
+                return;
+              }
               flush();
               setOpen(false);
             }}
@@ -177,7 +185,7 @@ function BasicPane({ fields, filter, onChange, onTogglePin }: Props) {
   const clause = current ? clausesOf(filter).find((c) => c.field === current.key) : undefined;
 
   return (
-    <div className="grid h-[22rem] grid-cols-[13rem_1fr]">
+    <div className="grid h-[22rem] min-h-0 shrink grid-cols-[13rem_1fr]">
       <nav className="flex flex-col gap-0.5 overflow-y-auto border-r p-2" aria-label={t("barLabel")}>
         {shown.map((f) => (
           <div key={f.key} className={cn("group flex items-center rounded-md border-l-2 border-transparent", f.key === current?.key && "border-primary bg-primary/10")}>
@@ -251,11 +259,12 @@ function AdvancedPane({ fields, filter, onChange }: { fields: FieldDescriptor[];
   const joiner: "and" | "or" = filter.or ? "or" : "and";
   const nodes: FilterNode[] = filter.or ?? filter.and ?? (filter.field ? [filter] : []);
   const [openRule, setOpenRule] = useState<number | null>(null);
+  const nameOf = useValueNames(fields, nodes.map((n) => n.field ?? ""));
 
   const emit = (list: FilterNode[], j = joiner) => onChange(list.length === 0 ? {} : { [j]: list });
 
   return (
-    <div className="h-[22rem] space-y-2 overflow-y-auto p-3">
+    <div className="h-[22rem] min-h-0 shrink space-y-2 overflow-y-auto p-3">
       <div className="flex items-center gap-2 text-sm">
         <span>{t("matchRules")}</span>
         <Tabs value={joiner} onValueChange={(v) => emit(nodes, v as "and" | "or")}>
@@ -288,7 +297,7 @@ function AdvancedPane({ fields, filter, onChange }: { fields: FieldDescriptor[];
                 {node.op === "empty" || node.op === "not_empty"
                   ? t(node.op === "empty" ? "ops.empty" : "ops.notEmpty")
                   : (node.values?.length ?? 0) > 0
-                    ? `${node.op}: ${node.values?.join(", ")}`
+                    ? `${t(`opLabel.${node.op}` as "opLabel.in")} ${node.values?.map((v) => nameOf(node.field ?? "", v)).join(", ")}`
                     : t("chooseValues")}
               </Button>
               <Button variant="ghost" size="icon-sm" aria-label={t("removeRule")} onClick={() => emit(nodes.filter((_, k) => k !== i))}>
@@ -296,7 +305,7 @@ function AdvancedPane({ fields, filter, onChange }: { fields: FieldDescriptor[];
               </Button>
             </div>
             {openRule === i && (
-              <div className="border-t">
+              <div className="h-72 border-t">
                 <FieldEditor
                   field={field}
                   filter={single}

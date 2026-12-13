@@ -3,12 +3,12 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getFields, qbankKeys, searchQuestions, setPinnedFields } from "../api/qbank2";
 import type { FieldDescriptor, FilterNode } from "../api/types";
-import { clausesOf, countClauses, getClause, removeClause, setClause } from "../filters/ast";
+import { clausesOf, countClauses, removeClause } from "../filters/ast";
+import { useValueNames } from "../filters/use-value-names";
 import { FilterPanel } from "../filters/filter-panel";
 
 type Props = {
@@ -51,39 +51,13 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
   };
 
   const t = useTranslations("qbank.filters");
-  const tDiff = useTranslations("qbank.difficulty");
+  const nameOf = useValueNames(fields, clausesOf(filter).map((c) => c.field));
   if (fields.length === 0) return null;
 
-  const diff = getClause(filter, "difficulty");
-  const toggleDiff = (d: string) => {
-    const cur = diff?.values ?? [];
-    const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
-    onFilterChange(next.length ? setClause(filter, { field: "difficulty", op: "in", values: next }) : removeClause(filter, "difficulty"));
-  };
-  const nameOf = (field: string, v: string) => fields.find((f) => f.key === field)?.options?.find((o) => o.id === v)?.label ?? v;
   const clauses = clausesOf(filter);
 
   return (
     <>
-      <div className="flex items-center gap-1" role="group" aria-label={tDiff("easy") + " / " + tDiff("medium") + " / " + tDiff("hard")}>
-        {(["easy", "medium", "hard"] as const).map((d) => {
-          const on = diff?.values.includes(d) ?? false;
-          return (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggleDiff(d)}
-              className={cn(
-                "h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                on ? "border-violet-500 bg-violet-600 text-white" : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {tDiff(d)}
-            </button>
-          );
-        })}
-      </div>
       <FilterPanel fields={fields} filter={filter} onChange={onFilterChange} onTogglePin={togglePin} hideRql />
       {active && (
         <div className="flex basis-full flex-wrap items-center gap-1.5" aria-live="polite">

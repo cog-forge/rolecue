@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { suggestRql } from "../api/qbank2";
 
@@ -13,15 +11,11 @@ type Suggestion = { text: string; kind: string; detail?: string };
 export function RqlEditor({
   value,
   onChange,
-  onRun,
   error,
-  running,
 }: {
   value: string;
   onChange: (v: string) => void;
-  onRun: () => void;
   error: string | null;
-  running: boolean;
 }) {
   const t = useTranslations("qbank.rql");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -73,12 +67,6 @@ export function RqlEditor({
           setCaret(e.target.selectionStart);
         }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-            e.preventDefault();
-            onRun();
-          }
-        }}
       />
       <div className="flex flex-wrap items-center gap-1.5">
         {suggestions.slice(0, 12).map((s) => (
@@ -92,10 +80,6 @@ export function RqlEditor({
             {s.text}
           </button>
         ))}
-        <Button size="sm" className="ml-auto h-8 gap-1.5" onClick={onRun} disabled={running}>
-          <Play className="size-3.5" aria-hidden />
-          {t("run")}
-        </Button>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

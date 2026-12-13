@@ -452,7 +452,7 @@ export function QuestionBankWorkspace() {
                           )}
             rql={rql}
             onRqlChange={setRql}
-            onRqlRun={() => runRql.mutate()}
+            onRqlRun={() => runRql.mutateAsync().then(() => true, () => false)}
             onOpenRql={openRql}
             rqlError={rqlError}
             rqlRunning={runRql.isPending}
