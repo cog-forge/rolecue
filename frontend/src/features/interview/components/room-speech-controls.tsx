@@ -1,5 +1,10 @@
 "use client";
-import { CircleStop, Repeat2 } from "lucide-react";
+import {
+  CircleStop,
+  Loader2,
+  MessageCircleQuestionMark,
+  Repeat2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
@@ -43,6 +48,20 @@ export function RoomSpeechControls({
             view.connection !== "connected"
           }
           onClick={() => session.repeatQuestion()}
+        />
+      )}
+      {openQuestion && (
+        <RoomControlButton
+          icon={view.clarifying ? Loader2 : MessageCircleQuestionMark}
+          label={t("clarify")}
+          className={view.clarifying ? "[&_svg]:animate-spin" : undefined}
+          disabled={
+            view.repeat !== "idle" ||
+            view.sending ||
+            view.canResend ||
+            view.connection !== "connected"
+          }
+          onClick={() => session.clarifyQuestion()}
         />
       )}
       {speaking && (

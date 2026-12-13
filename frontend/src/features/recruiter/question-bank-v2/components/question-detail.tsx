@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Flag,
   ListChecks,
+  MessageCircleQuestionMark,
   MessageSquareText,
   Plus,
   StickyNote,
@@ -340,6 +341,19 @@ function DetailBody({
               disabled={archived}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
+              }
+            />
+            <TextBlock
+              icon={MessageCircleQuestionMark}
+              tone="sky"
+              label={t("clarification")}
+              hint={t("clarificationHint")}
+              value={item.clarification ?? ""}
+              rows={3}
+              max={600}
+              disabled={archived}
+              onSave={(v) =>
+                save({ clarification: v.trim() === "" ? null : v })
               }
             />
             <ScoringSection

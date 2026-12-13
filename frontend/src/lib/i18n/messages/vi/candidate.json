@@ -515,6 +515,7 @@
     "progress": "Câu {position}/{count}",
     "speech": {
       "repeat": "Nhắc lại câu hỏi",
+      "clarify": "Giải thích câu hỏi",
       "stop": "Dừng phát"
     },
     "greeting": {
@@ -575,6 +576,7 @@
     },
     "answer": {
       "yourTurn": "Đến lượt bạn trả lời",
+      "clarification": "Giải thích",
       "startVoice": "Trả lời bằng giọng nói",
       "done": "Trả lời xong",
       "recording": "Đang ghi âm câu trả lời",

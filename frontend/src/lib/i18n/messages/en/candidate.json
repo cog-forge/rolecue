@@ -515,6 +515,7 @@
     "progress": "Question {position} of {count}",
     "speech": {
       "repeat": "Repeat question",
+      "clarify": "Clarify the question",
       "stop": "Stop"
     },
     "greeting": {
@@ -575,6 +576,7 @@
     },
     "answer": {
       "yourTurn": "Your turn to answer",
+      "clarification": "Clarification",
       "startVoice": "Answer by voice",
       "done": "Done answering",
       "recording": "Recording your answer",

@@ -404,6 +404,11 @@ function AnswerTurn({
     !view.sending
       ? view.nudgeLine
       : null;
+  // The last clarification, as the interviewer said it; it never replaces the question.
+  const clarifyLine =
+    view.clarifyLine?.position === view.position && !draft && !view.sending
+      ? view.clarifyLine
+      : null;
   const micOff = recording && !micReady && mic.stream !== null;
   const trimmed = text.trim();
   const recovery =
@@ -425,6 +430,17 @@ function AnswerTurn({
         >
           {t("answer.yourTurn")}
         </p>
+      )}
+      {clarifyLine && (
+        <div
+          role="status"
+          className="max-w-full basis-full px-2 text-center text-sm text-white"
+        >
+          <p className="text-xs font-medium text-white/75">
+            {t("answer.clarification")}
+          </p>
+          <p>{clarifyLine.text}</p>
+        </div>
       )}
       {nudgeLine && (
         <div

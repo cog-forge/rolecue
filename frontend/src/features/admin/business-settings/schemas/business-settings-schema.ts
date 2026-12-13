@@ -17,6 +17,8 @@ export const settingKeys = [
   "reusable_question_bank_limit",
   "max_active_job_postings",
   "daily_ai_actions_limit",
+  "clarifications_per_question",
+  "clarifications_per_session",
 ] as const;
 export type SettingKey = (typeof settingKeys)[number];
 
@@ -39,6 +41,8 @@ export const settingGroups = [
       "follow_ups_per_question",
       "question_bank_size",
       "min_questions_per_topic",
+      "clarifications_per_question",
+      "clarifications_per_session",
     ],
   },
   {
@@ -61,7 +65,7 @@ export const settingGroups = [
 // What the number means, which picks the unit printed next to the input.
 export const settingUnits: Record<
   SettingKey,
-  "coins" | "count" | "followUps" | "minutes" | "postings" | "actions"
+  "coins" | "count" | "followUps" | "minutes" | "postings" | "actions" | "rephrasings"
 > = {
   practice_price_coins: "coins",
   inventory_slot_price_coins: "coins",
@@ -77,6 +81,8 @@ export const settingUnits: Record<
   reusable_question_bank_limit: "count",
   max_active_job_postings: "postings",
   daily_ai_actions_limit: "actions",
+  clarifications_per_question: "rephrasings",
+  clarifications_per_session: "rephrasings",
 };
 
 // The settings whose side effects the page spells out next to the input (admin.businessSettings.fields.<key>.warning).
@@ -111,6 +117,9 @@ export const settingValuesSchema = z.object({
   reusable_question_bank_limit: wholeNumber,
   max_active_job_postings: wholeNumber,
   daily_ai_actions_limit: wholeNumber,
+  // KAN-414: caps on the model rephrasings of a practice Candidate; an older API without them means the defaults.
+  clarifications_per_question: wholeNumber.default(2),
+  clarifications_per_session: wholeNumber.default(8),
   // KAN-392: the early stop switch. The one setting that is not a number; an older API without it means on.
   adaptive_interview: z.boolean().default(true),
 });
