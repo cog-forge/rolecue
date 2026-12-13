@@ -542,11 +542,7 @@ func (q *Queries) GetOwnedPostingJD(ctx context.Context, arg GetOwnedPostingJDPa
 }
 
 const getOwnerQuestionBankLimit = `-- name: GetOwnerQuestionBankLimit :one
-SELECT COALESCE(
-    (SELECT question_bank_limit FROM public.user_configs WHERE user_id = $1::uuid),
-    (SELECT reusable_question_bank_limit FROM public.business_settings ORDER BY version DESC LIMIT 1),
-    $2::int
-)::int
+SELECT public.resolve_entitlement_int($1::uuid, 'qbank.max_active_questions', $2::int)::int
 `
 
 type GetOwnerQuestionBankLimitParams struct {

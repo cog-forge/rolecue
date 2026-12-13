@@ -24,11 +24,7 @@ FROM public.reusable_questions
 WHERE owner_id = @owner_id::uuid AND is_active = true;
 
 -- name: GetOwnerQuestionBankLimit :one
-SELECT COALESCE(
-    (SELECT question_bank_limit FROM public.user_configs WHERE user_id = @owner_id::uuid),
-    (SELECT reusable_question_bank_limit FROM public.business_settings ORDER BY version DESC LIMIT 1),
-    @default_limit::int
-)::int;
+SELECT public.resolve_entitlement_int(@owner_id::uuid, 'qbank.max_active_questions', @default_limit::int)::int;
 
 -- name: GetOwnerSummary :one
 SELECT
