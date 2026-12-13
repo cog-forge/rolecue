@@ -41,6 +41,10 @@ type savedSignal struct {
 }
 
 type fakeRepository struct {
+	// KAN-394: how often ChooseNext was asked to decide the next position, and what it answers.
+	chooseCalls int
+	chooseErr   error
+
 	// KAN-392: the signal context SignalContext returns, the signals Signals returns and what SaveSignal got.
 	signalContext *domain.SignalContext
 	signals       []domain.Signal

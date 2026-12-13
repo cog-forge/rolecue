@@ -38,7 +38,7 @@ func (s *Service) earlyStopEnabled(ctx context.Context) bool {
 }
 
 // settleCoreQuestion runs when a core question ended on a model path: no follow-up is asked about it. It labels
-// the question and then decides the early stop. It never fails the interview on a signal problem: any failure
+// the question, decides the early stop and, when the session goes on, the question of the next position (KAN-394). It never fails the interview on a signal problem: any failure
 // leaves the question without a signal, which breaks a run of weak answers. The early stop ends the session
 // through the one end path and returns ErrInterviewCompleted, like the time limit, so the caller reports the
 // session as ended.
@@ -46,7 +46,11 @@ func (s *Service) settleCoreQuestion(ctx context.Context, candidateID, id uuid.U
 	if s.signaler != nil {
 		s.labelCoreQuestion(ctx, candidateID, id)
 	}
-	return s.stopEarlyIfDue(ctx, candidateID, id)
+	if err := s.stopEarlyIfDue(ctx, candidateID, id); err != nil {
+		return err
+	}
+	s.chooseNextQuestion(ctx, candidateID, id)
+	return nil
 }
 
 // labelCoreQuestion asks the signaler about the core question answered last and stores the settled signal.
