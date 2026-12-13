@@ -3445,6 +3445,15 @@ definitions:
         items:
           $ref: '#/definitions/domain.ReportCriterion'
         type: array
+      difficulty:
+        description: |-
+          Difficulty is the difficulty of the question that was asked at this position (KAN-394). A position that
+          was never asked shows the question that was planned for it.
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
       earned:
         type: integer
       max:

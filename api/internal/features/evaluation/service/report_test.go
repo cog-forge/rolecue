@@ -240,3 +240,28 @@ func TestReportNeverCarriesTheExpectedAnswer(t *testing.T) {
 		t.Fatalf("report %s carries grading-only data", body)
 	}
 }
+
+// KAN-394: each graded question says how hard the question that was asked is. A question stored without a
+// difficulty counts as medium, as the interview policy says.
+func TestReportCarriesTheDifficultyOfTheAskedQuestion(t *testing.T) {
+	for name, viewer := range map[string]struct {
+		record *domain.InterviewRecord
+		user   uuid.UUID
+		role   string
+	}{
+		"recruiter":          {evaluatedRecord(completedRecruitmentRecord(), ptr(62.0), "partial", nil), scoringRecruiterID, recruiterRole},
+		"practice candidate": {evaluatedRecord(completedPracticeRecord(), ptr(62.0), "complete", nil), scoringCandidateID, candidateRole},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo := evaluatedRepository(viewer.record)
+			repo.results.Questions[0].Difficulty = "easy"
+			repo.results.Questions[1].Difficulty = "hard"
+			report := reportFor(t, repo, viewer.user, viewer.role)
+
+			got := []string{report.GradedQuestions[0].Difficulty, report.GradedQuestions[1].Difficulty, report.GradedQuestions[2].Difficulty}
+			if want := []string{"easy", "hard", "medium"}; got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+				t.Fatalf("difficulties = %v, want %v", got, want)
+			}
+		})
+	}
+}

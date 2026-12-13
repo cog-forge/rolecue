@@ -128,7 +128,7 @@ func (s *Scoring) explain(record domain.InterviewRecord, results domain.StoredRe
 	for _, q := range results.Questions {
 		visible := showPrivateRubrics || q.SystemRubric
 		item := domain.ReportGradedQuestion{
-			QuestionNumber: q.Position, Total: q.Score,
+			QuestionNumber: q.Position, Total: q.Score, Difficulty: difficultyOf(q),
 			Metrics: []domain.ReportQuestionMetric{}, Criteria: []domain.ReportCriterion{},
 		}
 		if visible {
@@ -212,4 +212,14 @@ func reportQuestions(turns []domain.TurnRecord) []domain.ReportQuestion {
 		questions = append(questions, domain.ReportQuestion(turn))
 	}
 	return questions
+}
+
+// difficultyOf is the difficulty the report shows for a question: the stored one, or medium for a question
+// stored without one (the interview policy's reading of "no difficulty").
+func difficultyOf(q domain.StoredQuestion) string {
+	switch q.Difficulty {
+	case "easy", "hard":
+		return q.Difficulty
+	}
+	return "medium"
 }
