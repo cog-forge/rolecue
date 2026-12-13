@@ -1,0 +1,58 @@
+package config
+
+import (
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestEmbeddingConfig(t *testing.T) {
+	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
+	t.Setenv("PAYOS_API_KEY", "test-api-key")
+	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
+	for _, key := range []string{"AI_EMBEDDING_MODEL", "AI_EMBEDDING_TIMEOUT", "AI_EMBEDDING_BATCH_SIZE", "AZURE_FOUNDRY_ENDPOINT", "AZURE_FOUNDRY_API_KEY"} {
+		t.Setenv(key, "")
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cfg, err := Load(writeConfig(t, minimalYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AI.EmbeddingEnabled() {
+		t.Fatal("embedding is on without a model")
+	}
+
+	t.Setenv("AI_EMBEDDING_MODEL", "text-embedding-3-small")
+	if _, err := Load(writeConfig(t, minimalYAML)); err == nil || !strings.Contains(err.Error(), "AZURE_FOUNDRY_ENDPOINT") {
+		t.Fatalf("a model without the Foundry resource: err = %v", err)
+	}
+
+	t.Setenv("AZURE_FOUNDRY_ENDPOINT", "https://example.services.ai.azure.com/api/projects/p/openai/v1/responses")
+	t.Setenv("AZURE_FOUNDRY_API_KEY", "key")
+	t.Setenv("AI_EMBEDDING_TIMEOUT", "3s")
+	t.Setenv("AI_EMBEDDING_BATCH_SIZE", "16")
+	cfg, err = Load(writeConfig(t, minimalYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := cfg.AI.Embedding.Resolved()
+	if !cfg.AI.EmbeddingEnabled() || e.Model != "text-embedding-3-small" || e.Timeout != 3*time.Second || e.BatchSize != 16 {
+		t.Fatalf("from the environment = %+v, enabled %v", e, cfg.AI.EmbeddingEnabled())
+	}
+
+	t.Setenv("AI_EMBEDDING_BATCH_SIZE", "5000")
+	if _, err := Load(writeConfig(t, minimalYAML)); err == nil {
+		t.Fatal("a batch of 5000 was accepted")
+	}
+}
+
+func TestEmbeddingConfigDefaults(t *testing.T) {
+	e := EmbeddingConfig{Model: " m "}.Resolved()
+	if e.Model != "m" || e.Timeout != 10*time.Second || e.BatchSize != 64 {
+		t.Fatalf("%+v", e)
+	}
+}

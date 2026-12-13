@@ -58,6 +58,8 @@ type AIConfig struct {
 	// VideoAnalysis is the analyzer behind the Recruiter's "Analyze video" button. Without an endpoint and a
 	// key the feature is off.
 	VideoAnalysis VideoAnalysisConfig `mapstructure:"video_analysis"`
+	// Embedding is the embedding deployment of the reverse-question knowledge base (KAN-416).
+	Embedding EmbeddingConfig `mapstructure:"embedding"`
 }
 
 // DecisionRoute configures a decision model. Zero fields take the defaults of FollowUpDecisionRoute.
@@ -313,6 +315,11 @@ func bindAI(v *viper.Viper) error {
 			return err
 		}
 	}
+	for key, env := range embeddingEnv {
+		if err := v.BindEnv(key, env); err != nil {
+			return err
+		}
+	}
 	for _, task := range AITasks {
 		for _, field := range []string{"provider", "model", "timeout", "max_retries", "fallback"} {
 			key := "ai." + string(task) + "." + field
@@ -331,6 +338,9 @@ func (c *Config) validateAI() error {
 		return err
 	}
 	if err := c.AI.VideoAnalysis.validate(); err != nil {
+		return err
+	}
+	if err := c.AI.validateEmbedding(); err != nil {
 		return err
 	}
 	for _, task := range AITasks {

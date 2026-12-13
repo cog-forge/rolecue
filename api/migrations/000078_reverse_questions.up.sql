@@ -80,3 +80,11 @@ CREATE TABLE public.interview_reverse_exchanges (
         AND (reply_source IS DISTINCT FROM 'fixed' OR fixed_reason IS NOT NULL)
     )
 );
+
+-- List price of the embedding model (Azure OpenAI text-embedding-3-small, USD 0.02 per million input tokens).
+INSERT INTO public.ai_price_rates (provider, model, meter, unit_size, usd, effective_from)
+SELECT 'azure_foundry', 'text-embedding-3-small', 'input_tokens', 1000000, 0.02, TIMESTAMPTZ '2026-01-01 00:00:00+00'
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.ai_price_rates
+    WHERE provider = 'azure_foundry' AND model = 'text-embedding-3-small' AND meter = 'input_tokens'
+);
