@@ -30,11 +30,14 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   listQuestionVersions: vi.fn(async () => []),
   listLinks: vi.fn(async () => []),
 }));
-vi.mock("@/features/recruiter/reusable-bank/api/reusable-bank", async (orig) => ({
-  ...(await orig<object>()),
-  listReusableBankRubrics: mocks.listRubrics,
-  listReusableBankTopics: mocks.listTopics,
-}));
+vi.mock(
+  "@/features/recruiter/reusable-bank/api/reusable-bank",
+  async (orig) => ({
+    ...(await orig<object>()),
+    listReusableBankRubrics: mocks.listRubrics,
+    listReusableBankTopics: mocks.listTopics,
+  }),
+);
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => USER,
 }));

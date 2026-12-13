@@ -19,7 +19,7 @@ it("answers clarify with an explanation of the open question", async () => {
   const reply = messages.at(-1);
   expect(reply?.type).toBe("interviewer.clarify");
   expect(reply?.reply_to).toBe("c1");
-  expect(
-    reply?.type === "interviewer.clarify" && reply.data.mode,
-  ).toBe("rephrased");
+  expect(reply?.type === "interviewer.clarify" && reply.data.mode).toBe(
+    "rephrased",
+  );
 });

@@ -65,7 +65,13 @@ export const settingGroups = [
 // What the number means, which picks the unit printed next to the input.
 export const settingUnits: Record<
   SettingKey,
-  "coins" | "count" | "followUps" | "minutes" | "postings" | "actions" | "rephrasings"
+  | "coins"
+  | "count"
+  | "followUps"
+  | "minutes"
+  | "postings"
+  | "actions"
+  | "rephrasings"
 > = {
   practice_price_coins: "coins",
   inventory_slot_price_coins: "coins",
