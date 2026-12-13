@@ -26,6 +26,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { FieldDescriptor, FilterNode } from "../api/types";
 import { clausesOf, countClauses, isBasic, removeClause } from "./ast";
@@ -299,13 +305,19 @@ function BasicPane({
     shown[0]?.key ?? fields[0]?.key,
   );
   const [adding, setAdding] = useState(false);
-  const current = fields.find((f) => f.key === selectedKey) ?? shown[0];
+  // A removed field leaves `shown`, so the editor falls back to the first field in the list.
+  const current = shown.find((f) => f.key === selectedKey) ?? shown[0];
   const clause = current
     ? clausesOf(filter).find((c) => c.field === current.key)
     : undefined;
 
   return (
-    <div className={cn("grid grid-cols-[13rem_1fr]", paneClass)}>
+    <div
+      className={cn(
+        "grid grid-cols-[13rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]",
+        paneClass,
+      )}
+    >
       <nav
         className="flex flex-col gap-0.5 overflow-y-auto border-r p-2"
         aria-label={t("barLabel")}
@@ -331,19 +343,28 @@ function BasicPane({
                 />
               )}
             </button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-              aria-label={f.pinned ? t("unpin") : t("pin")}
-              onClick={() => onTogglePin(f.key, !f.pinned)}
-            >
-              {f.pinned ? (
-                <Pin className="size-3.5 fill-current" />
-              ) : (
-                <PinOff className="size-3.5" />
-              )}
-            </Button>
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="cursor-pointer text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive [@media(hover:none)]:opacity-100"
+                    aria-label={t("removeField", { name: f.name })}
+                    onClick={() => {
+                      if (active.has(f.key))
+                        onChange(removeClause(filter, f.key));
+                      if (f.pinned) onTogglePin(f.key, false);
+                    }}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {t("removeFieldTip")}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ))}
         {rest.length > 0 && (
@@ -379,7 +400,7 @@ function BasicPane({
           </>
         )}
       </nav>
-      <div className="min-h-0 min-w-0 p-1">
+      <div className="h-full min-h-0 min-w-0 overflow-hidden p-1">
         {current ? (
           <FieldEditor
             key={current.key}

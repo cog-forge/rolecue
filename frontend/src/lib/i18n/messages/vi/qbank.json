@@ -182,7 +182,9 @@
       "all": "có tất cả",
       "not_in": "không có"
     },
-    "dialogDescription": "Chọn trường và giá trị, rồi bấm Áp dụng."
+    "dialogDescription": "Chọn trường và giá trị, rồi bấm Áp dụng.",
+    "removeField": "Xóa {name} khỏi danh sách",
+    "removeFieldTip": "Xóa trường (và bỏ các giá trị đã chọn)"
   },
   "rql": {
     "label": "Truy vấn RQL",
