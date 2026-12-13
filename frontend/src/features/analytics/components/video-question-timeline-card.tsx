@@ -114,6 +114,29 @@ export function VideoQuestionTimelineCard({
           </div>
         ))}
       </div>
+
+      {Array.isArray(data.unaligned_events) &&
+        data.unaligned_events.length > 0 && (
+          <div className="space-y-1.5 rounded-xl border bg-muted/20 p-3 text-xs">
+            <p className="font-semibold text-muted-foreground">
+              Other observations ({data.unaligned_events.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {data.unaligned_events.map((ev, idx) => (
+                <button
+                  key={`unaligned-${ev.type}-${ev.start_ms}-${idx}`}
+                  type="button"
+                  onClick={() => onSeek?.(ev.start_ms)}
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                  title={ev.evidence}
+                >
+                  <Clock className="size-2.5" aria-hidden />
+                  {formatOffset(ev.start_ms)} · {ev.type.replaceAll("_", " ")}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
     </section>
   );
 }

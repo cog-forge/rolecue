@@ -23,6 +23,7 @@ import {
   Tag,
 } from "lucide-react";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -523,6 +524,7 @@ export function QuestionBankWorkspace() {
       />
 
       <UsageBanner />
+      <ReusableBankCalibrationStrip />
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab}>
