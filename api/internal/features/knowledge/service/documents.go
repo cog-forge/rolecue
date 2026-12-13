@@ -52,8 +52,9 @@ type Repository interface {
 
 // Service is the Recruiter knowledge base.
 type Service struct {
-	repo  Repository
-	store Store
+	repo   Repository
+	store  Store
+	ingest *ingestion
 }
 
 func NewService(repo Repository, store Store) *Service {

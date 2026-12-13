@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	pgvector_go "github.com/pgvector/pgvector-go"
 )
 
 const activateDocument = `-- name: ActivateDocument :one
@@ -29,6 +30,60 @@ func (q *Queries) ActivateDocument(ctx context.Context, arg ActivateDocumentPara
 	var replaces_id *uuid.UUID
 	err := row.Scan(&replaces_id)
 	return replaces_id, err
+}
+
+const claimDocuments = `-- name: ClaimDocuments :many
+UPDATE public.recruiter_documents d
+SET processing_started_at = $1::timestamptz
+WHERE d.id IN (
+    SELECT c.id FROM public.recruiter_documents c
+    WHERE c.status = 'processing' AND c.deleted_at IS NULL
+        AND (c.processing_started_at IS NULL OR c.processing_started_at < $2::timestamptz)
+    ORDER BY c.created_at
+    LIMIT $3
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING d.id, d.recruiter_id, d.title, d.mime_type, d.object_key
+`
+
+type ClaimDocumentsParams struct {
+	Now         pgtype.Timestamptz
+	StaleBefore pgtype.Timestamptz
+	Batch       int32
+}
+
+type ClaimDocumentsRow struct {
+	ID          uuid.UUID
+	RecruiterID uuid.UUID
+	Title       string
+	MimeType    string
+	ObjectKey   string
+}
+
+func (q *Queries) ClaimDocuments(ctx context.Context, arg ClaimDocumentsParams) ([]ClaimDocumentsRow, error) {
+	rows, err := q.db.Query(ctx, claimDocuments, arg.Now, arg.StaleBefore, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimDocumentsRow
+	for rows.Next() {
+		var i ClaimDocumentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecruiterID,
+			&i.Title,
+			&i.MimeType,
+			&i.ObjectKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const copyLinks = `-- name: CopyLinks :exec
@@ -138,6 +193,33 @@ func (q *Queries) DeleteDocumentPassages(ctx context.Context, documentID uuid.UU
 	return err
 }
 
+const failProcessing = `-- name: FailProcessing :exec
+UPDATE public.recruiter_documents
+SET status = 'failed', failure_reason = $1, processing_started_at = NULL, updated_at = statement_timestamp()
+WHERE id = $2 AND status = 'processing' AND deleted_at IS NULL
+`
+
+type FailProcessingParams struct {
+	Reason *string
+	ID     uuid.UUID
+}
+
+func (q *Queries) FailProcessing(ctx context.Context, arg FailProcessingParams) error {
+	_, err := q.db.Exec(ctx, failProcessing, arg.Reason, arg.ID)
+	return err
+}
+
+const finishProcessing = `-- name: FinishProcessing :exec
+UPDATE public.recruiter_documents
+SET status = 'review', processing_started_at = NULL, updated_at = statement_timestamp()
+WHERE id = $1
+`
+
+func (q *Queries) FinishProcessing(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, finishProcessing, id)
+	return err
+}
+
 const getDocument = `-- name: GetDocument :one
 SELECT d.id, d.recruiter_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.object_key, d.status, d.failure_reason,
     d.replaces_id, d.created_at, d.updated_at,
@@ -189,6 +271,32 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.PostingCount,
 	)
 	return i, err
+}
+
+const insertPassage = `-- name: InsertPassage :exec
+INSERT INTO public.recruiter_document_passages (document_id, ordinal, section_title, content, embedding, embedding_model)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertPassageParams struct {
+	DocumentID     uuid.UUID
+	Ordinal        int32
+	SectionTitle   string
+	Content        string
+	Embedding      pgvector_go.Vector
+	EmbeddingModel string
+}
+
+func (q *Queries) InsertPassage(ctx context.Context, arg InsertPassageParams) error {
+	_, err := q.db.Exec(ctx, insertPassage,
+		arg.DocumentID,
+		arg.Ordinal,
+		arg.SectionTitle,
+		arg.Content,
+		arg.Embedding,
+		arg.EmbeddingModel,
+	)
+	return err
 }
 
 const listDocuments = `-- name: ListDocuments :many
@@ -290,6 +398,19 @@ func (q *Queries) ListPassages(ctx context.Context, documentID uuid.UUID) ([]Lis
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockProcessingDocument = `-- name: LockProcessingDocument :one
+SELECT id FROM public.recruiter_documents
+WHERE id = $1 AND status = 'processing' AND deleted_at IS NULL
+FOR UPDATE
+`
+
+func (q *Queries) LockProcessingDocument(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockProcessingDocument, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const retireDocument = `-- name: RetireDocument :one

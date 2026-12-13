@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
@@ -11,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/pgvector/pgvector-go"
 )
 
 // Repository stores the Recruiter knowledge base.
@@ -19,7 +21,10 @@ type Repository struct {
 	queries *Queries
 }
 
-var _ service.Repository = (*Repository)(nil)
+var (
+	_ service.Repository       = (*Repository)(nil)
+	_ service.IngestRepository = (*Repository)(nil)
+)
 
 func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool, queries: New(pool)}
@@ -187,4 +192,54 @@ func persistenceError(err error) error {
 		return err
 	}
 	return apperror.Wrap(apperror.CodeInternal, "knowledge persistence failed", err)
+}
+
+func (r *Repository) ClaimDocuments(ctx context.Context, now, staleBefore time.Time, limit int) ([]service.Claimed, error) {
+	rows, err := r.queries.ClaimDocuments(ctx, ClaimDocumentsParams{
+		Now: pgtype.Timestamptz{Time: now, Valid: true}, StaleBefore: pgtype.Timestamptz{Time: staleBefore, Valid: true}, Batch: int32(limit),
+	})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	out := make([]service.Claimed, len(rows))
+	for i, row := range rows {
+		out[i] = service.Claimed{ID: row.ID, RecruiterID: row.RecruiterID, Title: row.Title, MimeType: row.MimeType, ObjectKey: row.ObjectKey}
+	}
+	return out, nil
+}
+
+func (r *Repository) SavePassages(ctx context.Context, id uuid.UUID, model string, passages []service.PassageVector) error {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		if _, err := q.LockProcessingDocument(ctx, id); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil // deleted or retried meanwhile: nothing to save
+			}
+			return err
+		}
+		if err := q.DeleteDocumentPassages(ctx, id); err != nil {
+			return err
+		}
+		for _, p := range passages {
+			if err := q.InsertPassage(ctx, InsertPassageParams{
+				DocumentID: id, Ordinal: int32(p.Ordinal), SectionTitle: p.SectionTitle, Content: p.Content,
+				Embedding: pgvector.NewVector(p.Embedding), EmbeddingModel: model,
+			}); err != nil {
+				return err
+			}
+		}
+		return q.FinishProcessing(ctx, id)
+	})
+	return persistenceErrorOrNil(err)
+}
+
+func (r *Repository) FailDocument(ctx context.Context, id uuid.UUID, reason string) error {
+	return persistenceErrorOrNil(r.queries.FailProcessing(ctx, FailProcessingParams{ID: id, Reason: &reason}))
+}
+
+func persistenceErrorOrNil(err error) error {
+	if err == nil {
+		return nil
+	}
+	return persistenceError(err)
 }

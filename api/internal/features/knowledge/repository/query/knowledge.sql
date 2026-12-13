@@ -61,3 +61,35 @@ SET status = 'processing', failure_reason = NULL, processing_started_at = NULL, 
 WHERE id = @id AND recruiter_id = @recruiter_id AND deleted_at IS NULL AND status = 'failed'
     AND failure_reason = 'provider_error'
 RETURNING id;
+
+-- name: ClaimDocuments :many
+UPDATE public.recruiter_documents d
+SET processing_started_at = @now::timestamptz
+WHERE d.id IN (
+    SELECT c.id FROM public.recruiter_documents c
+    WHERE c.status = 'processing' AND c.deleted_at IS NULL
+        AND (c.processing_started_at IS NULL OR c.processing_started_at < @stale_before::timestamptz)
+    ORDER BY c.created_at
+    LIMIT @batch
+    FOR UPDATE SKIP LOCKED
+)
+RETURNING d.id, d.recruiter_id, d.title, d.mime_type, d.object_key;
+
+-- name: LockProcessingDocument :one
+SELECT id FROM public.recruiter_documents
+WHERE id = $1 AND status = 'processing' AND deleted_at IS NULL
+FOR UPDATE;
+
+-- name: InsertPassage :exec
+INSERT INTO public.recruiter_document_passages (document_id, ordinal, section_title, content, embedding, embedding_model)
+VALUES (@document_id, @ordinal, @section_title, @content, @embedding, @embedding_model);
+
+-- name: FinishProcessing :exec
+UPDATE public.recruiter_documents
+SET status = 'review', processing_started_at = NULL, updated_at = statement_timestamp()
+WHERE id = $1;
+
+-- name: FailProcessing :exec
+UPDATE public.recruiter_documents
+SET status = 'failed', failure_reason = @reason, processing_started_at = NULL, updated_at = statement_timestamp()
+WHERE id = @id AND status = 'processing' AND deleted_at IS NULL;
