@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -142,8 +143,9 @@ func TestAnswerRecruitment_RefusalsBecomeTheFixedLine(t *testing.T) {
 		"commitment": {reply: func(id uuid.UUID) domain.Reply {
 			return domain.Reply{Answerable: true, Answer: "You will get an offer.", Citations: []uuid.UUID{id}}
 		}, reason: domain.FixedInvalidOutput},
-		"model error": {reply: func(uuid.UUID) domain.Reply { return domain.Reply{} }, err: errors.New("503"), reason: domain.FixedProviderError},
-		"timeout":     {reply: func(uuid.UUID) domain.Reply { return domain.Reply{} }, delay: 2 * time.Second, reason: domain.FixedProviderError},
+		"unreadable reply": {reply: func(uuid.UUID) domain.Reply { return domain.Reply{} }, err: fmt.Errorf("decode: %w", domain.ErrInvalidReply), reason: domain.FixedInvalidOutput},
+		"model error":      {reply: func(uuid.UUID) domain.Reply { return domain.Reply{} }, err: errors.New("503"), reason: domain.FixedProviderError},
+		"timeout":          {reply: func(uuid.UUID) domain.Reply { return domain.Reply{} }, delay: 2 * time.Second, reason: domain.FixedProviderError},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := newAnswerTest()

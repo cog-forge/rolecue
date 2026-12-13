@@ -1,6 +1,14 @@
 package domain
 
-import "github.com/google/uuid"
+import (
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+// ErrInvalidReply marks a model reply that could not be read (not the JSON schema, an unknown citation). The
+// pipeline turns it into the fixed line with reason invalid_output rather than provider_error.
+var ErrInvalidReply = errors.New("the answer model's reply is not usable")
 
 // Where a spoken reply came from (interview_reverse_exchanges.reply_source).
 const (

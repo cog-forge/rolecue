@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -85,9 +86,18 @@ func TestAnswer_StrictDecoding(t *testing.T) {
 		"markdown fence": "```json\n{\"answerable\":true,\"answer\":\"x\",\"citations\":[\"p1\"]}\n```",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := NewAnswerer(&chatModel{reply: reply}).Answer(context.Background(), domain.ModelInput{Question: "q", Passages: passages()}); err == nil {
-				t.Fatal("accepted")
+			_, err := NewAnswerer(&chatModel{reply: reply}).Answer(context.Background(), domain.ModelInput{Question: "q", Passages: passages()})
+			if !errors.Is(err, domain.ErrInvalidReply) {
+				t.Fatalf("err = %v", err)
 			}
 		})
+	}
+}
+
+func TestAnswer_InstructionForbidsSidesteppingAndMechanics(t *testing.T) {
+	for _, want := range []string{"exact question", "Never mention the passages"} {
+		if !strings.Contains(groundedInstruction, want) {
+			t.Errorf("grounded instruction lacks %q", want)
+		}
 	}
 }

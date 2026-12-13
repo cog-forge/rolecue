@@ -38,7 +38,10 @@ var redirectPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\b(an|any|the|my|a job) offers?\b|\boffer letter\b`),
 	regexp.MustCompile(`\b(salary|salaries|pay|paid|payment|compensation|wage|wages|bonus|bonuses|equity|stock options?|benefits package)\b`),
 	regexp.MustCompile(`\bhow much (do|does|will|would|can) (you|they|i|the company|the role)\b`),
-	regexp.MustCompile(`\bwhen (do|will|would|can|could|should) i (start|begin|join|hear|know|get|receive)\b`),
+	regexp.MustCompile(`\bwhen (do|will|would|can|could|should) i (start|begin|hear|know|get|receive)\b`),
+	regexp.MustCompile(`\bwhen (do|will|would|can|could|should) i join( the (team|company)| you)?\s*[?.!]?\s*$`),
+	regexp.MustCompile(`\b(can|could|may) i (start|begin|join)\b`),
+	regexp.MustCompile(`\bhired\b`),
 	regexp.MustCompile(`\bstart(ing)? date\b`),
 	regexp.MustCompile(`\bnext (steps?|round|rounds|stage|interview)\b`),
 	regexp.MustCompile(`\bhear back\b|\bget back to me\b`),
@@ -60,7 +63,10 @@ func Redirects(question string) bool {
 var commitmentPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`[$€£¥₫]\s?\d|\d\s?(usd|vnd|dollars?|million|triệu|k\b)`),
 	regexp.MustCompile(`\b(salary|salaries|pay|paid|compensation|wage|wages|bonus|bonuses|equity|stock options?)\b`),
-	regexp.MustCompile(`\byou(\s|')?(can|will|could|would|ll|are going to|should) (start|begin|join|get|receive|be (offered|hired|selected|invited)|hear)\b`),
+	regexp.MustCompile(`\byou(\s|')?(can|will|could|would|ll|are going to|should) (start|begin) (on|next|in|by|from|this|tomorrow|soon|right away|immediately)\b`),
+	regexp.MustCompile(`\byou(\s|')?(will|ll|would|are going to) (get|receive) (an?|the|your) (offer|job|position|role|contract)\b`),
+	regexp.MustCompile(`\byou(\s|')?(will|ll|would|are going to) be (offered|hired|selected|invited|accepted)\b`),
+	regexp.MustCompile(`\byou(\s|')?(will|ll|would|are going to) hear (back|from)\b`),
 	regexp.MustCompile(`\byou (passed|failed|got the job|are hired|have been (selected|hired|chosen)|did (great|well|very well))\b`),
 	regexp.MustCompile(`\b(job )?offer (letter|you)\b|\boffer you\b`),
 }

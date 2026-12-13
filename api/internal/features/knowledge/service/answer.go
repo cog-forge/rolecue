@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -133,6 +134,10 @@ func (s *Service) callModel(ctx context.Context, payer uuid.UUID, in domain.Mode
 	modelCtx, cancel := context.WithTimeout(ctx, s.answer.timeout)
 	defer cancel()
 	reply, err := s.answer.model.Answer(modelCtx, in)
+	if errors.Is(err, domain.ErrInvalidReply) {
+		s.logFailure(ctx, "answer model reply", err)
+		return domain.Reply{}, domain.FixedInvalidOutput
+	}
 	if err != nil {
 		s.logFailure(ctx, "answer model", err)
 		return domain.Reply{}, domain.FixedProviderError
