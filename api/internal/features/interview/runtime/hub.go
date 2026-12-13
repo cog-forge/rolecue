@@ -47,6 +47,8 @@ type sessionStream struct {
 	lastReaction string
 	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
 	repeats int
+	// positionRepeats counts repeats per question position, under turn, for turn_telemetry.
+	positionRepeats map[int32]int
 	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
 	nudges map[int32]int
 	// nudgeTurns counts the nudges said per attempt, under turn: it picks the next line of that group.
@@ -119,7 +121,12 @@ func (h *Hub) attach(sessionID uuid.UUID) (*lease, error) {
 	}
 	stream, ok := h.streams[sessionID]
 	if !ok {
-		stream = &sessionStream{id: uuid.NewString(), seen: make(map[string]struct{}), nudges: make(map[int32]int)}
+		stream = &sessionStream{
+			id:              uuid.NewString(),
+			seen:            make(map[string]struct{}),
+			positionRepeats: make(map[int32]int),
+			nudges:          make(map[int32]int),
+		}
 		h.streams[sessionID] = stream
 	}
 	if stream.current != nil {

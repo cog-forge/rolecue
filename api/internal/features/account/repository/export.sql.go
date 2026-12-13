@@ -60,6 +60,51 @@ func (q *Queries) ExportApplications(ctx context.Context, id uuid.UUID) ([]Expor
 	return items, nil
 }
 
+const exportCandidateGoals = `-- name: ExportCandidateGoals :many
+SELECT role_profile_id, weekly_sessions_target, target_score, target_date, priority_item_ids, created_at, updated_at
+FROM public.candidate_goals
+WHERE candidate_id = $1
+ORDER BY created_at, role_profile_id
+`
+
+type ExportCandidateGoalsRow struct {
+	RoleProfileID        uuid.UUID
+	WeeklySessionsTarget int32
+	TargetScore          pgtype.Numeric
+	TargetDate           pgtype.Date
+	PriorityItemIds      []uuid.UUID
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+}
+
+func (q *Queries) ExportCandidateGoals(ctx context.Context, id uuid.UUID) ([]ExportCandidateGoalsRow, error) {
+	rows, err := q.db.Query(ctx, exportCandidateGoals, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportCandidateGoalsRow
+	for rows.Next() {
+		var i ExportCandidateGoalsRow
+		if err := rows.Scan(
+			&i.RoleProfileID,
+			&i.WeeklySessionsTarget,
+			&i.TargetScore,
+			&i.TargetDate,
+			&i.PriorityItemIds,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportCriteria = `-- name: ExportCriteria :many
 SELECT s.question_position, c.name AS criterion, m.name AS metric, s.points, c.max_points, s.evidence, s.feedback
 FROM public.interview_criterion_scores s
@@ -300,6 +345,56 @@ func (q *Queries) ExportProfile(ctx context.Context, id uuid.UUID) (ExportProfil
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const exportRecruiterGoals = `-- name: ExportRecruiterGoals :many
+SELECT job_posting_id, target_hires, target_deadline, min_score_threshold,
+       target_applications, target_interviewed, target_qualified, created_at, updated_at
+FROM public.recruiter_goals
+WHERE recruiter_id = $1
+ORDER BY created_at, job_posting_id
+`
+
+type ExportRecruiterGoalsRow struct {
+	JobPostingID       uuid.UUID
+	TargetHires        int32
+	TargetDeadline     pgtype.Date
+	MinScoreThreshold  pgtype.Numeric
+	TargetApplications *int32
+	TargetInterviewed  *int32
+	TargetQualified    *int32
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+func (q *Queries) ExportRecruiterGoals(ctx context.Context, id uuid.UUID) ([]ExportRecruiterGoalsRow, error) {
+	rows, err := q.db.Query(ctx, exportRecruiterGoals, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportRecruiterGoalsRow
+	for rows.Next() {
+		var i ExportRecruiterGoalsRow
+		if err := rows.Scan(
+			&i.JobPostingID,
+			&i.TargetHires,
+			&i.TargetDeadline,
+			&i.MinScoreThreshold,
+			&i.TargetApplications,
+			&i.TargetInterviewed,
+			&i.TargetQualified,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const exportReusableQuestions = `-- name: ExportReusableQuestions :many
@@ -569,20 +664,45 @@ func (q *Queries) ExportScores(ctx context.Context, interviewID uuid.UUID) ([]Ex
 }
 
 const exportTurns = `-- name: ExportTurns :many
-SELECT position, kind, question, answer, feedback, asked_at, answered_at
-FROM public.conversation_turns
-WHERE interview_id = $1
-ORDER BY position
+SELECT ct.position, ct.kind, ct.question, ct.answer, ct.feedback, ct.asked_at, ct.answered_at,
+       tt.input_mode AS telemetry_input_mode,
+       tt.speaking_duration_ms AS telemetry_speaking_duration_ms,
+       tt.client_thinking_ms AS telemetry_client_thinking_ms,
+       tt.retake_count AS telemetry_retake_count,
+       tt.replace_count AS telemetry_replace_count,
+       tt.append_count AS telemetry_append_count,
+       tt.repeat_count AS telemetry_repeat_count,
+       tt.nudge_count AS telemetry_nudge_count,
+       tt.low_confidence AS telemetry_low_confidence,
+       tt.was_held AS telemetry_was_held,
+       tt.had_reconnect AS telemetry_had_reconnect,
+       tt.word_count AS telemetry_word_count
+FROM public.conversation_turns ct
+LEFT JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.position
+WHERE ct.interview_id = $1
+ORDER BY ct.position
 `
 
 type ExportTurnsRow struct {
-	Position   int32
-	Kind       string
-	Question   string
-	Answer     *string
-	Feedback   *string
-	AskedAt    pgtype.Timestamptz
-	AnsweredAt pgtype.Timestamptz
+	Position                    int32
+	Kind                        string
+	Question                    string
+	Answer                      *string
+	Feedback                    *string
+	AskedAt                     pgtype.Timestamptz
+	AnsweredAt                  pgtype.Timestamptz
+	TelemetryInputMode          *string
+	TelemetrySpeakingDurationMs *int32
+	TelemetryClientThinkingMs   *int32
+	TelemetryRetakeCount        *int32
+	TelemetryReplaceCount       *int32
+	TelemetryAppendCount        *int32
+	TelemetryRepeatCount        *int32
+	TelemetryNudgeCount         *int32
+	TelemetryLowConfidence      *bool
+	TelemetryWasHeld            *bool
+	TelemetryHadReconnect       *bool
+	TelemetryWordCount          *int32
 }
 
 func (q *Queries) ExportTurns(ctx context.Context, interviewID uuid.UUID) ([]ExportTurnsRow, error) {
@@ -602,6 +722,18 @@ func (q *Queries) ExportTurns(ctx context.Context, interviewID uuid.UUID) ([]Exp
 			&i.Feedback,
 			&i.AskedAt,
 			&i.AnsweredAt,
+			&i.TelemetryInputMode,
+			&i.TelemetrySpeakingDurationMs,
+			&i.TelemetryClientThinkingMs,
+			&i.TelemetryRetakeCount,
+			&i.TelemetryReplaceCount,
+			&i.TelemetryAppendCount,
+			&i.TelemetryRepeatCount,
+			&i.TelemetryNudgeCount,
+			&i.TelemetryLowConfidence,
+			&i.TelemetryWasHeld,
+			&i.TelemetryHadReconnect,
+			&i.TelemetryWordCount,
 		); err != nil {
 			return nil, err
 		}

@@ -20,6 +20,7 @@ import { PracticeFocusCard } from "./practice-focus-card";
 import { NextStepCard } from "./next-step-card";
 import { RoleProfilesCard } from "./role-profiles-card";
 import { WalletCard } from "./wallet-card";
+import { AccountUsageCard } from "@/features/analytics/components/account-usage-card";
 
 export function DashboardOverview() {
   const t = useTranslations("candidate.dashboard");
@@ -64,6 +65,7 @@ export function DashboardOverview() {
         <RoleProfilesCard className="md:col-span-3 xl:col-span-5" />
         <ApplicationsCard className="md:col-span-3 xl:col-span-7" />
       </BentoGrid>
+      <AccountUsageCard />
     </div>
   );
 }

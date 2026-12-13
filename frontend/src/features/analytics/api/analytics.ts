@@ -1,0 +1,326 @@
+import { apiClient } from "@/lib/api/client";
+
+export interface CandidateGoal {
+  role_profile_id: string;
+  weekly_sessions_target: number;
+  target_score: number;
+  target_date?: string | null;
+  priority_item_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertCandidateGoalInput {
+  weekly_sessions_target: number;
+  target_score: number;
+  target_date?: string | null;
+  priority_item_ids: string[];
+}
+
+export interface DifficultyStat {
+  difficulty: string;
+  question_count: number;
+  avg_score: number | null;
+  skip_rate: number;
+}
+
+export interface QuestionTypeStat {
+  question_type: string;
+  question_count: number;
+  avg_score: number | null;
+  skip_rate: number;
+}
+
+export interface MetricTrendPoint {
+  interview_id: string;
+  completed_at: string;
+  metric_id: string;
+  metric_name: string;
+  score: number;
+}
+
+export interface RoadmapTopicGap {
+  item_id: string;
+  title: string;
+  priority: boolean;
+  status: string;
+  avg_score: number | null;
+  question_count: number;
+}
+
+export interface ReflexSummary {
+  voice_turn_count: number;
+  median_thinking_ms: number | null;
+  median_speaking_ms: number | null;
+  avg_retake_count: number;
+  total_nudges: number;
+  total_repeats: number;
+  low_confidence_rate: number;
+  stopped_early_sessions: number;
+  weak_signal_questions: number;
+  off_focus_questions: number;
+}
+
+export interface GoalPacing {
+  status: "on_track" | "at_risk" | "behind" | "achieved" | "no_goal";
+  sessions_this_week: number;
+  weekly_target: number;
+  achieved_topics: number;
+  total_topics: number;
+  latest_avg_score: number | null;
+  target_score: number;
+  days_remaining?: number | null;
+  readiness_percent: number;
+}
+
+export interface CandidateRecommendation {
+  code: string;
+  severity: "info" | "warning" | "action";
+  title: string;
+  detail: string;
+  action_type: "start_practice" | "focus_topic" | "review_strategy" | "set_goal";
+  focus_item_id?: string | null;
+}
+
+export interface CandidateRoleInsights {
+  role_profile_id: string;
+  role_profile_title: string;
+  tier: number;
+  completed_sessions: number;
+  voice_turn_count: number;
+  goal: CandidateGoal | null;
+  pacing: GoalPacing;
+  topic_gaps: RoadmapTopicGap[];
+  difficulty_breakdown: DifficultyStat[];
+  question_types: QuestionTypeStat[];
+  metric_trend: MetricTrendPoint[];
+  reflex?: ReflexSummary | null;
+  recommendations: CandidateRecommendation[];
+}
+
+export interface RecruiterGoal {
+  job_posting_id: string;
+  target_hires: number;
+  target_deadline: string;
+  min_score_threshold: number;
+  target_applications?: number | null;
+  target_interviewed?: number | null;
+  target_qualified?: number | null;
+  effective_applications: number;
+  effective_interviewed: number;
+  effective_qualified: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertRecruiterGoalInput {
+  target_hires: number;
+  target_deadline: string;
+  min_score_threshold: number;
+  target_applications?: number | null;
+  target_interviewed?: number | null;
+  target_qualified?: number | null;
+}
+
+export interface FunnelCounts {
+  applied: number;
+  cv_approved: number;
+  interviewed: number;
+  erased_interviews: number;
+  qualified: number;
+  hired: number;
+  pending_cv_over_48h: number;
+  timed_out_count: number;
+  stopped_early_count: number;
+  completed_count: number;
+  avg_score: number | null;
+  cv_pass_rate: number;
+  qualification_rate: number;
+}
+
+export interface RecruiterPacing {
+  status: "on_track" | "at_risk" | "behind" | "achieved" | "too_early" | "no_goal";
+  days_open: number;
+  days_remaining?: number | null;
+  hires_progress_pct: number;
+  time_elapsed_pct: number;
+}
+
+export interface SlotForecast {
+  total_slots: number;
+  consumed_slots: number;
+  remaining_slots: number;
+  estimated_slots_needed: number;
+  shortfall_slots: number;
+  used_qualification_rate: number;
+  using_default_rate: boolean;
+}
+
+export interface AnonymizedQuestionHealth {
+  core_question_id: string;
+  content: string;
+  difficulty: string;
+  sample_count: number;
+  avg_score: number | null;
+  skip_rate: number;
+  avg_repeats: number;
+}
+
+export interface RecruiterSuggestion {
+  code: string;
+  severity: "info" | "warning" | "critical";
+  title: string;
+  detail: string;
+  action_type:
+    | "review_cvs"
+    | "adjust_duration"
+    | "review_question_bank"
+    | "fund_slots"
+    | "review_qualified"
+    | "improve_jd"
+    | "set_goal";
+}
+
+export interface JobPostingIntelligence {
+  job_posting_id: string;
+  title: string;
+  status: string;
+  goal: RecruiterGoal | null;
+  funnel: FunnelCounts;
+  pacing: RecruiterPacing;
+  slot_forecast: SlotForecast;
+  question_health: AnonymizedQuestionHealth[];
+  suggestions: RecruiterSuggestion[];
+}
+
+export interface QuotaItem {
+  key: string;
+  label: string;
+  used: number;
+  limit: number;
+}
+
+export interface CandidateUsage {
+  practice_sessions_total: number;
+  practice_sessions_completed: number;
+  questions_answered: number;
+  total_speaking_ms: number;
+  active_days_in_window: number;
+  coins_spent_in_window: number;
+  role_profiles_count: number;
+  applications_count: number;
+}
+
+export interface RecruiterUsage {
+  active_postings_count: number;
+  total_postings_count: number;
+  reusable_questions_count: number;
+  applications_in_window: number;
+  interviews_consumed_in_window: number;
+  qualified_in_window: number;
+  coins_spent_in_window: number;
+  coins_per_qualified: number | null;
+}
+
+export interface AccountUsage {
+  window_days: number;
+  role: string;
+  quotas: QuotaItem[];
+  candidate?: CandidateUsage | null;
+  recruiter?: RecruiterUsage | null;
+}
+
+export interface AICostByTask {
+  task: string;
+  calls: number;
+  succeeded: number;
+  failed: number;
+  cost_usd: string;
+}
+
+export interface AdminAccountUsage {
+  user_id: string;
+  role: string;
+  plan_tier: string;
+  window_days: number;
+  billed_calls_in_window: number;
+  actor_calls_in_window: number;
+  billed_cost_usd_in_window: string;
+  all_time_billed_cost_usd: string;
+  coins_deposited_in_window: number;
+  coins_spent_in_window: number;
+  by_task: AICostByTask[];
+  quotas: QuotaItem[];
+  candidate?: CandidateUsage | null;
+  recruiter?: RecruiterUsage | null;
+}
+
+interface ApiEnvelope<T> {
+  data: T;
+}
+
+export async function getCandidateRoleInsights(
+  roleProfileId: string,
+): Promise<CandidateRoleInsights> {
+  const res = await apiClient.get<ApiEnvelope<CandidateRoleInsights>>(
+    `/role-profiles/${roleProfileId}/insights`,
+  );
+  return res.data.data;
+}
+
+export async function upsertCandidateGoal(
+  roleProfileId: string,
+  input: UpsertCandidateGoalInput,
+): Promise<CandidateGoal> {
+  const res = await apiClient.put<ApiEnvelope<CandidateGoal>>(
+    `/role-profiles/${roleProfileId}/goal`,
+    input,
+  );
+  return res.data.data;
+}
+
+export async function deleteCandidateGoal(roleProfileId: string): Promise<void> {
+  await apiClient.delete(`/role-profiles/${roleProfileId}/goal`);
+}
+
+export async function getJobPostingIntelligence(
+  jobPostingId: string,
+): Promise<JobPostingIntelligence> {
+  const res = await apiClient.get<ApiEnvelope<JobPostingIntelligence>>(
+    `/job-postings/${jobPostingId}/intelligence`,
+  );
+  return res.data.data;
+}
+
+export async function upsertRecruiterGoal(
+  jobPostingId: string,
+  input: UpsertRecruiterGoalInput,
+): Promise<RecruiterGoal> {
+  const res = await apiClient.put<ApiEnvelope<RecruiterGoal>>(
+    `/job-postings/${jobPostingId}/goal`,
+    input,
+  );
+  return res.data.data;
+}
+
+export async function deleteRecruiterGoal(jobPostingId: string): Promise<void> {
+  await apiClient.delete(`/job-postings/${jobPostingId}/goal`);
+}
+
+export async function getAccountUsage(windowDays = 30): Promise<AccountUsage> {
+  const res = await apiClient.get<ApiEnvelope<AccountUsage>>("/account/usage", {
+    params: { window: `${windowDays}d` },
+  });
+  return res.data.data;
+}
+
+export async function getAdminAccountUsage(
+  userId: string,
+  windowDays = 30,
+): Promise<AdminAccountUsage> {
+  const res = await apiClient.get<ApiEnvelope<AdminAccountUsage>>(
+    `/admin/users/${userId}/usage`,
+    { params: { window: `${windowDays}d` } },
+  );
+  return res.data.data;
+}

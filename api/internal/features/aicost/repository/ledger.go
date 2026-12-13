@@ -82,6 +82,12 @@ func (r *Repository) FindByRef(ctx context.Context, ref string) (aiusage.Call, b
 	if row.InterviewID != nil {
 		c.InterviewID = *row.InterviewID
 	}
+	if row.ActorUserID != nil {
+		c.ActorUserID = *row.ActorUserID
+	}
+	if row.BilledUserID != nil {
+		c.BilledUserID = *row.BilledUserID
+	}
 	return c, true, nil
 }
 
@@ -92,6 +98,12 @@ func insertParams(c aiusage.Call) InsertCallParams {
 	}
 	if c.InterviewID != uuid.Nil {
 		p.InterviewID = &c.InterviewID
+	}
+	if c.ActorUserID != uuid.Nil {
+		p.ActorUserID = &c.ActorUserID
+	}
+	if c.BilledUserID != uuid.Nil {
+		p.BilledUserID = &c.BilledUserID
 	}
 	return p
 }

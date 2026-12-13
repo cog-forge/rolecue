@@ -54,16 +54,20 @@ const (
 )
 
 // Call is one request to a provider. OperationID joins the attempts of one task (retries and fallback).
+// ActorUserID is the account that triggered the call; BilledUserID is the account financially responsible
+// for it (for example, the Recruiter on a recruitment interview, or uuid.Nil for system/admin operations).
 type Call struct {
-	ID          uuid.UUID
-	OperationID uuid.UUID
-	InterviewID uuid.UUID // uuid.Nil when the call belongs to no interview
-	Task        string
-	Provider    string
-	Model       string
-	Region      string
-	Ref         string
-	SentAt      time.Time
+	ID           uuid.UUID
+	OperationID  uuid.UUID
+	InterviewID  uuid.UUID // uuid.Nil when the call belongs to no interview
+	ActorUserID  uuid.UUID // uuid.Nil when no user triggered the call
+	BilledUserID uuid.UUID // uuid.Nil for system/admin operations
+	Task         string
+	Provider     string
+	Model        string
+	Region       string
+	Ref          string
+	SentAt       time.Time
 }
 
 // Result is what an adapter knows after the request. Quantities are only what the provider billed.

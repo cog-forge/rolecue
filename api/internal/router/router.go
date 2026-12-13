@@ -10,6 +10,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	accounthandler "github.com/cog-forge/rolecue/api/internal/features/account/handler"
+	analyticshandler "github.com/cog-forge/rolecue/api/internal/features/analytics/handler"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
@@ -60,6 +61,14 @@ type Router struct {
 	aiCostHandler *handler.AdminAICostHandler
 	// reusableBankHandler is set with WithReusableBankHandler (WS-1A). Without it /recruiter/question-bank routes are not registered.
 	reusableBankHandler *handler.ReusableBankHandler
+	// analyticsHandler is set with WithAnalyticsHandler (Phase 1 Data Utilization, Goals & Usage).
+	analyticsHandler *analyticshandler.Handler
+}
+
+// WithAnalyticsHandler adds Candidate/Recruiter goals, coaching insights, hiring intelligence, and per-account usage routes.
+func (r *Router) WithAnalyticsHandler(h *analyticshandler.Handler) *Router {
+	r.analyticsHandler = h
+	return r
 }
 
 // WithAICostHandler adds the Admin AI cost routes (KAN-396).
@@ -283,6 +292,17 @@ func (r *Router) Setup() *gin.Engine {
 		profilesJD.GET("/:id/roadmap", r.roadmapHandler.Get)
 		profilesJD.GET("/:id/roadmap/items/:item_id/history", r.roadmapHandler.History)
 	}
+	if r.analyticsHandler != nil {
+		profilesJD.GET("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.GetCandidateGoal)
+		profilesJD.PUT("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.PutCandidateGoal)
+		profilesJD.DELETE("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.DeleteCandidateGoal)
+		profilesJD.GET("/:id/insights", middleware.RequireRole("candidate"), r.analyticsHandler.CandidateRoleInsights)
+
+		candidateAnalytics := router.Group("/candidate", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
+		candidateAnalytics.GET("/overview/insights", r.analyticsHandler.CandidateOverviewInsights)
+
+		router.GET("/account/usage", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), r.analyticsHandler.AccountUsage)
+	}
 
 	// Pre-interview setup (KAN-231): Candidate only. It saves choices and reports readiness; it never starts an
 	// interview, debits coins or uses a recruitment slot.
@@ -350,6 +370,12 @@ func (r *Router) Setup() *gin.Engine {
 	}
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
+	if r.analyticsHandler != nil {
+		jobPostings.GET("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.GetRecruiterGoal)
+		jobPostings.PUT("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.PutRecruiterGoal)
+		jobPostings.DELETE("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.DeleteRecruiterGoal)
+		jobPostings.GET("/:id/intelligence", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingIntelligence)
+	}
 
 	// The Recruiter's Applications across all of their postings. /applications stays free for the
 	// Candidate's own list.
@@ -435,6 +461,9 @@ func (r *Router) Setup() *gin.Engine {
 	admin.POST("/users/:id/wallet/adjust", with(limits.expensive, r.accountsHandler.AdjustWallet)...)
 	admin.PATCH("/users/:id/config", r.accountsHandler.UpdateConfig)
 	admin.GET("/users/:id/audit-logs", r.accountsHandler.ListAuditLogs)
+	if r.analyticsHandler != nil {
+		admin.GET("/users/:id/usage", r.analyticsHandler.AdminAccountUsage)
+	}
 	admin.GET("/job-postings", r.moderationHandler.List)
 	admin.GET("/job-postings/:id", r.moderationHandler.Get)
 	admin.POST("/job-postings/:id/ai-review", r.moderationHandler.ReviewWithAI)

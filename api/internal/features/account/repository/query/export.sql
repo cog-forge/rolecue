@@ -40,10 +40,23 @@ WHERE a.candidate_id = @id OR rp.candidate_id = @id
 ORDER BY i.started_at, i.id;
 
 -- name: ExportTurns :many
-SELECT position, kind, question, answer, feedback, asked_at, answered_at
-FROM public.conversation_turns
-WHERE interview_id = @interview_id
-ORDER BY position;
+SELECT ct.position, ct.kind, ct.question, ct.answer, ct.feedback, ct.asked_at, ct.answered_at,
+       tt.input_mode AS telemetry_input_mode,
+       tt.speaking_duration_ms AS telemetry_speaking_duration_ms,
+       tt.client_thinking_ms AS telemetry_client_thinking_ms,
+       tt.retake_count AS telemetry_retake_count,
+       tt.replace_count AS telemetry_replace_count,
+       tt.append_count AS telemetry_append_count,
+       tt.repeat_count AS telemetry_repeat_count,
+       tt.nudge_count AS telemetry_nudge_count,
+       tt.low_confidence AS telemetry_low_confidence,
+       tt.was_held AS telemetry_was_held,
+       tt.had_reconnect AS telemetry_had_reconnect,
+       tt.word_count AS telemetry_word_count
+FROM public.conversation_turns ct
+LEFT JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.position
+WHERE ct.interview_id = @interview_id
+ORDER BY ct.position;
 
 -- name: ExportScores :many
 SELECT m.name AS metric, s.score, s.weight, s.evidence
@@ -104,3 +117,16 @@ JOIN public.interviews i ON i.id = ra.interview_id AND i.type = 'practice' AND i
 JOIN public.interview_questions iq ON iq.interview_id = ra.interview_id AND iq.position = ra.question_position
 WHERE rp.candidate_id = @id
 ORDER BY ri.roadmap_id, i.started_at, ra.interview_id, ra.question_position;
+
+-- name: ExportCandidateGoals :many
+SELECT role_profile_id, weekly_sessions_target, target_score, target_date, priority_item_ids, created_at, updated_at
+FROM public.candidate_goals
+WHERE candidate_id = @id
+ORDER BY created_at, role_profile_id;
+
+-- name: ExportRecruiterGoals :many
+SELECT job_posting_id, target_hires, target_deadline, min_score_threshold,
+       target_applications, target_interviewed, target_qualified, created_at, updated_at
+FROM public.recruiter_goals
+WHERE recruiter_id = @id
+ORDER BY created_at, job_posting_id;

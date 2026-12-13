@@ -43,7 +43,48 @@ func (r *Repository) ExportRoleProfiles(ctx context.Context, id uuid.UUID) ([]do
 	if err := r.attachRoadmaps(ctx, id, out); err != nil {
 		return nil, err
 	}
+	if err := r.attachCandidateGoals(ctx, id, out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+func (r *Repository) attachCandidateGoals(ctx context.Context, owner uuid.UUID, profiles []domain.ExportRoleProfile) error {
+	if len(profiles) == 0 {
+		return nil
+	}
+	rows, err := r.queries.ExportCandidateGoals(ctx, owner)
+	if err != nil {
+		return readFailed(err)
+	}
+	byProfile := make(map[uuid.UUID]*domain.ExportCandidateGoal, len(rows))
+	for _, row := range rows {
+		var targetDate *string
+		if row.TargetDate.Valid {
+			formatted := row.TargetDate.Time.Format("2006-01-02")
+			targetDate = &formatted
+		}
+		targetScore := 80.0
+		if f := dbnum.Float(row.TargetScore); f != nil {
+			targetScore = *f
+		}
+		priority := row.PriorityItemIds
+		if priority == nil {
+			priority = []uuid.UUID{}
+		}
+		byProfile[row.RoleProfileID] = &domain.ExportCandidateGoal{
+			WeeklySessionsTarget: row.WeeklySessionsTarget,
+			TargetScore:          targetScore,
+			TargetDate:           targetDate,
+			PriorityItemIDs:      priority,
+			CreatedAt:            row.CreatedAt.Time,
+			UpdatedAt:            row.UpdatedAt.Time,
+		}
+	}
+	for i := range profiles {
+		profiles[i].Goal = byProfile[profiles[i].ID]
+	}
+	return nil
 }
 
 // attachRoadmaps adds each Role Profile's Learning Roadmap: status, topics in display order and the practice
@@ -182,6 +223,21 @@ func (r *Repository) loadTurns(ctx context.Context, item *domain.ExportInterview
 		}
 		if item.Type != "practice" {
 			t.Feedback = nil
+		} else if row.TelemetryInputMode != nil {
+			t.Telemetry = &domain.ExportTurnTelemetry{
+				InputMode:          *row.TelemetryInputMode,
+				SpeakingDurationMs: row.TelemetrySpeakingDurationMs,
+				ClientThinkingMs:   row.TelemetryClientThinkingMs,
+				RetakeCount:        int32Val(row.TelemetryRetakeCount),
+				ReplaceCount:       int32Val(row.TelemetryReplaceCount),
+				AppendCount:        int32Val(row.TelemetryAppendCount),
+				RepeatCount:        int32Val(row.TelemetryRepeatCount),
+				NudgeCount:         int32Val(row.TelemetryNudgeCount),
+				LowConfidence:      boolVal(row.TelemetryLowConfidence),
+				WasHeld:            boolVal(row.TelemetryWasHeld),
+				HadReconnect:       boolVal(row.TelemetryHadReconnect),
+				WordCount:          int32Val(row.TelemetryWordCount),
+			}
 		}
 		item.Turns = append(item.Turns, t)
 	}
@@ -230,7 +286,55 @@ func (r *Repository) ExportPostings(ctx context.Context, id uuid.UUID) ([]domain
 			CreatedAt: row.CreatedAt.Time, PublishedAt: timePtr(row.PublishedAt),
 		})
 	}
+	if err := r.attachRecruiterGoals(ctx, id, out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+func (r *Repository) attachRecruiterGoals(ctx context.Context, owner uuid.UUID, postings []domain.ExportPosting) error {
+	if len(postings) == 0 {
+		return nil
+	}
+	rows, err := r.queries.ExportRecruiterGoals(ctx, owner)
+	if err != nil {
+		return readFailed(err)
+	}
+	byPosting := make(map[uuid.UUID]*domain.ExportRecruiterGoal, len(rows))
+	for _, row := range rows {
+		minScore := 75.0
+		if f := dbnum.Float(row.MinScoreThreshold); f != nil {
+			minScore = *f
+		}
+		byPosting[row.JobPostingID] = &domain.ExportRecruiterGoal{
+			TargetHires:        row.TargetHires,
+			TargetDeadline:     row.TargetDeadline.Time.Format("2006-01-02"),
+			MinScoreThreshold:  minScore,
+			TargetApplications: row.TargetApplications,
+			TargetInterviewed:  row.TargetInterviewed,
+			TargetQualified:    row.TargetQualified,
+			CreatedAt:          row.CreatedAt.Time,
+			UpdatedAt:          row.UpdatedAt.Time,
+		}
+	}
+	for i := range postings {
+		postings[i].Goal = byPosting[postings[i].ID]
+	}
+	return nil
+}
+
+func int32Val(p *int32) int32 {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+func boolVal(p *bool) bool {
+	if p == nil {
+		return false
+	}
+	return *p
 }
 
 // ExportRecruiterQuestionBank lists a Recruiter's private reusable Question Bank items, oldest first.

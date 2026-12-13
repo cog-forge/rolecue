@@ -187,7 +187,12 @@ export type ClientMessage =
   | {
       id: string;
       type: "answer.text";
-      data: { position: number; text: string };
+      data: {
+        position: number;
+        text: string;
+        client_thinking_ms?: number;
+        was_held?: boolean;
+      };
     }
   | {
       id: string;
@@ -199,6 +204,8 @@ export type ClientMessage =
         mime_type?: string;
         mode?: AnswerMode;
         base_take?: number;
+        client_thinking_ms?: number;
+        was_held?: boolean;
         audio: string;
       };
     }

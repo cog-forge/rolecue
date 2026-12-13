@@ -45,7 +45,12 @@ export function answerAudioMessages(
   id: string,
   position: number,
   answer: RecordedAnswer,
-  take: { mode: AnswerMode; base_take: number },
+  take: {
+    mode: AnswerMode;
+    base_take: number;
+    client_thinking_ms?: number;
+    was_held?: boolean;
+  },
 ): ClientMessage[] {
   return answer.chunks.map((audio, chunk) => ({
     id,

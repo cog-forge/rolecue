@@ -35,20 +35,25 @@ func (q *Queries) DeleteStaleAnswerDrafts(ctx context.Context, updatedBefore pgt
 }
 
 const getAnswerDraft = `-- name: GetAnswerDraft :one
-SELECT position, kind, question, asked_at, transcript, audio_ms, take, low_confidence
+SELECT position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+       replace_count, append_count, client_thinking_ms, was_held
 FROM public.answer_drafts
 WHERE interview_id = $1
 `
 
 type GetAnswerDraftRow struct {
-	Position      int32
-	Kind          string
-	Question      string
-	AskedAt       pgtype.Timestamptz
-	Transcript    string
-	AudioMs       int64
-	Take          int32
-	LowConfidence bool
+	Position         int32
+	Kind             string
+	Question         string
+	AskedAt          pgtype.Timestamptz
+	Transcript       string
+	AudioMs          int64
+	Take             int32
+	LowConfidence    bool
+	ReplaceCount     int32
+	AppendCount      int32
+	ClientThinkingMs *int32
+	WasHeld          bool
 }
 
 // The answer draft of an interview (KAN-389): the transcribed answer to the open question that the
@@ -65,30 +70,46 @@ func (q *Queries) GetAnswerDraft(ctx context.Context, interviewID uuid.UUID) (Ge
 		&i.AudioMs,
 		&i.Take,
 		&i.LowConfidence,
+		&i.ReplaceCount,
+		&i.AppendCount,
+		&i.ClientThinkingMs,
+		&i.WasHeld,
 	)
 	return i, err
 }
 
 const upsertAnswerDraft = `-- name: UpsertAnswerDraft :exec
-INSERT INTO public.answer_drafts (interview_id, position, kind, question, asked_at, transcript, audio_ms, take, low_confidence)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO public.answer_drafts (
+    interview_id, position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+    replace_count, append_count, client_thinking_ms, was_held
+)
+VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10, $11, $12, $13
+)
 ON CONFLICT (interview_id) DO UPDATE
 SET position = EXCLUDED.position, kind = EXCLUDED.kind, question = EXCLUDED.question, asked_at = EXCLUDED.asked_at,
     transcript = EXCLUDED.transcript, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
     low_confidence = EXCLUDED.low_confidence,
+    replace_count = EXCLUDED.replace_count, append_count = EXCLUDED.append_count,
+    client_thinking_ms = EXCLUDED.client_thinking_ms, was_held = EXCLUDED.was_held,
     updated_at = statement_timestamp()
 `
 
 type UpsertAnswerDraftParams struct {
-	InterviewID   uuid.UUID
-	Position      int32
-	Kind          string
-	Question      string
-	AskedAt       pgtype.Timestamptz
-	Transcript    string
-	AudioMs       int64
-	Take          int32
-	LowConfidence bool
+	InterviewID      uuid.UUID
+	Position         int32
+	Kind             string
+	Question         string
+	AskedAt          pgtype.Timestamptz
+	Transcript       string
+	AudioMs          int64
+	Take             int32
+	LowConfidence    bool
+	ReplaceCount     int32
+	AppendCount      int32
+	ClientThinkingMs *int32
+	WasHeld          bool
 }
 
 func (q *Queries) UpsertAnswerDraft(ctx context.Context, arg UpsertAnswerDraftParams) error {
@@ -102,6 +123,61 @@ func (q *Queries) UpsertAnswerDraft(ctx context.Context, arg UpsertAnswerDraftPa
 		arg.AudioMs,
 		arg.Take,
 		arg.LowConfidence,
+		arg.ReplaceCount,
+		arg.AppendCount,
+		arg.ClientThinkingMs,
+		arg.WasHeld,
+	)
+	return err
+}
+
+const upsertTurnTelemetry = `-- name: UpsertTurnTelemetry :exec
+INSERT INTO public.turn_telemetry (
+    interview_id, position, input_mode, speaking_duration_ms, client_thinking_ms,
+    retake_count, replace_count, append_count, repeat_count, nudge_count,
+    low_confidence, was_held, had_reconnect, word_count
+)
+VALUES (
+    $1, $2, $3, $4, $5,
+    $6, $7, $8, $9, $10,
+    $11, $12, $13, $14
+)
+ON CONFLICT (interview_id, position) DO NOTHING
+`
+
+type UpsertTurnTelemetryParams struct {
+	InterviewID        uuid.UUID
+	Position           int32
+	InputMode          string
+	SpeakingDurationMs *int32
+	ClientThinkingMs   *int32
+	RetakeCount        int32
+	ReplaceCount       int32
+	AppendCount        int32
+	RepeatCount        int32
+	NudgeCount         int32
+	LowConfidence      bool
+	WasHeld            bool
+	HadReconnect       bool
+	WordCount          int32
+}
+
+func (q *Queries) UpsertTurnTelemetry(ctx context.Context, arg UpsertTurnTelemetryParams) error {
+	_, err := q.db.Exec(ctx, upsertTurnTelemetry,
+		arg.InterviewID,
+		arg.Position,
+		arg.InputMode,
+		arg.SpeakingDurationMs,
+		arg.ClientThinkingMs,
+		arg.RetakeCount,
+		arg.ReplaceCount,
+		arg.AppendCount,
+		arg.RepeatCount,
+		arg.NudgeCount,
+		arg.LowConfidence,
+		arg.WasHeld,
+		arg.HadReconnect,
+		arg.WordCount,
 	)
 	return err
 }

@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminAccountUsageCard } from "@/features/analytics/components/admin-account-usage-card";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -408,6 +409,7 @@ export function AccountDetailPage({
           <Tabs defaultValue={resolvedDefaultTab} className="space-y-5">
             <TabsList className="w-full justify-start">
               <TabsTrigger value="overview">Account</TabsTrigger>
+              <TabsTrigger value="usage">Usage &amp; AI Cost</TabsTrigger>
               {canManageCoins && <TabsTrigger value="coins">Coins</TabsTrigger>}
               {canManageConfig && (
                 <TabsTrigger value="config">Configuration</TabsTrigger>
@@ -495,6 +497,10 @@ export function AccountDetailPage({
                   {t("details.adminReadOnly")}
                 </p>
               )}
+            </TabsContent>
+
+            <TabsContent value="usage">
+              <AdminAccountUsageCard userId={user.id} />
             </TabsContent>
 
             {/* Tab 2: Coins */}

@@ -47,8 +47,10 @@ type answerBuffer struct {
 	next      int
 	data      []byte
 	// appends and base are the recording's mode and base take (AnswerAudio).
-	appends bool
-	base    int32
+	appends          bool
+	base             int32
+	clientThinkingMs *int32
+	wasHeld          bool
 }
 
 // chunkResult is what adding a chunk did.

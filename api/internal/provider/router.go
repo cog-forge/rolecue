@@ -5,6 +5,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	accounthandler "github.com/cog-forge/rolecue/api/internal/features/account/handler"
+	analyticshandler "github.com/cog-forge/rolecue/api/internal/features/analytics/handler"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
@@ -47,9 +48,10 @@ func ProvideRouter(
 	businessSettingsHandler *handler.AdminBusinessSettingsHandler,
 	aiCostHandler *handler.AdminAICostHandler,
 	reusableBankHandler *handler.ReusableBankHandler,
+	analyticsHandler *analyticshandler.Handler,
 ) *gin.Engine {
 	appRouter := router.NewRouter(cfg, log, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers).WithLLMBudget(llmBudget)
-	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).WithAICostHandler(aiCostHandler).WithReusableBankHandler(reusableBankHandler).Setup()
+	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).WithAICostHandler(aiCostHandler).WithReusableBankHandler(reusableBankHandler).WithAnalyticsHandler(analyticsHandler).Setup()
 }
 
 func ProvideHTTPServer(
