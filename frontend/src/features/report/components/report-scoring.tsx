@@ -325,6 +325,26 @@ function MetricRow({
   );
 }
 
+/** How hard the question that was asked is (KAN-394). Nothing is shown for a report that does not carry it. */
+export function DifficultyBadge({
+  level,
+  className,
+}: {
+  level: GradedQuestion["difficulty"];
+  className?: string;
+}) {
+  const t = useTranslations("candidate.report.scoring");
+  if (!level) return null;
+  return (
+    <span
+      className={`rounded-md bg-muted px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground ${className ?? ""}`}
+      data-testid="question-difficulty"
+    >
+      {t("difficulty", { level: t(`difficultyLevel.${level}`) })}
+    </span>
+  );
+}
+
 /**
  * How one core question was graded, as a disclosure: closed it says the points and the reference total;
  * open it lists the question metrics and each criterion with its points, quote and feedback.
@@ -501,16 +521,7 @@ export function GradedQuestionList({
                   : unanswered?.question_number === item.question_number
                     ? ` ${unanswered.question}`
                     : null}
-                {item.difficulty ? (
-                  <span
-                    className="ml-2 rounded-md bg-muted px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground"
-                    data-testid="question-difficulty"
-                  >
-                    {t("difficulty", {
-                      level: t(`difficultyLevel.${item.difficulty}`),
-                    })}
-                  </span>
-                ) : null}
+                <DifficultyBadge level={item.difficulty} className="ml-2" />
               </p>
               <QuestionGrading question={item} unanswered={unanswered} />
             </li>
