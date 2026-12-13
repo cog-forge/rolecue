@@ -211,7 +211,9 @@ export function AccountDetailPage({
   const resolvedDefaultTab: DetailTab =
     initialTab === "coins" && !canManageCoins
       ? "overview"
-      : (initialTab === "config" || initialTab === "history" || initialTab === "limits") &&
+      : (initialTab === "config" ||
+            initialTab === "history" ||
+            initialTab === "limits") &&
           !canManageConfig
         ? "overview"
         : initialTab;
@@ -413,7 +415,9 @@ export function AccountDetailPage({
               {canManageConfig && (
                 <TabsTrigger value="config">Configuration</TabsTrigger>
               )}
-              {canManageConfig && user.role === "recruiter" && <TabsTrigger value="limits">Limits</TabsTrigger>}
+              {canManageConfig && user.role === "recruiter" && (
+                <TabsTrigger value="limits">Limits</TabsTrigger>
+              )}
               {canManageConfig && (
                 <TabsTrigger value="history" className="gap-1.5">
                   <History className="size-3.5" aria-hidden />
