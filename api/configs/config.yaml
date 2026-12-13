@@ -127,6 +127,10 @@ ai:
   question_bank: {}
   follow_up: {}
   evaluation: {}
+  # The reverse-question answer (KAN-416); grounded in the Recruiter's approved documents.
+  reverse_answer: {}
+  # The embedding deployment of the reverse-question knowledge base (KAN-416): model from AI_EMBEDDING_MODEL.
+  embedding: {}
   # Clef decides whether a follow-up is asked (KAN-274); credentials come from env only.
   follow_up_decision: {}
   # Clef decides hire or not behind the Recruiter's "Decide with AI" button; the evaluation chat route writes

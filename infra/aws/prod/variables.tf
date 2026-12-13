@@ -46,6 +46,12 @@ variable "azure_cu_endpoint" {
   default     = ""
 }
 
+variable "reverse_question_limit" {
+  description = "How many reverse questions a Candidate may ask at the end of an interview (KAN-416); 0 keeps the phase off. Raise to 2 after the frontend with the reverse-question room is deployed."
+  type        = string
+  default     = "0"
+}
+
 variable "alert_email" {
   description = "Receives the CloudWatch alarm emails (SNS) and the budget notifications. The repo is public, so there is no default: it comes from TF_VAR_alert_email in infra/aws/prod/ops.sops.env (exported by `sops exec-env`)."
   type        = string
