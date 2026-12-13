@@ -66,6 +66,15 @@ const (
 	CodeQuestionBankCapacityReached Code = "QUESTION_BANK_CAPACITY_REACHED"
 	CodeQuestionBankLimitReached    Code = "QUESTION_BANK_LIMIT_REACHED"
 
+	// Question Bank 2.0 (spec/SPEC-question-bank-v2.md §10).
+	CodeEntitlementLimitReached     Code = "ENTITLEMENT_LIMIT_REACHED"
+	CodeQuestionBankLabelExists     Code = "QUESTION_BANK_LABEL_EXISTS"
+	CodeQuestionBankFieldInvalid    Code = "QUESTION_BANK_FIELD_INVALID"
+	CodeQuestionBankFilterInvalid   Code = "QUESTION_BANK_FILTER_INVALID"
+	CodeRQLSyntaxError              Code = "RQL_SYNTAX_ERROR"
+	CodeQuestionBankPreviewExpired  Code = "QUESTION_BANK_PREVIEW_EXPIRED"
+	CodeQuestionBankRestoreConflict Code = "QUESTION_BANK_RESTORE_CONFLICT"
+
 	// Wallet / payment domain codes.
 	CodeWalletNotFound          Code = "WALLET_NOT_FOUND"
 	CodeInsufficientBalance     Code = "INSUFFICIENT_BALANCE"

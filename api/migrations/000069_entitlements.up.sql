@@ -67,3 +67,8 @@ LANGUAGE sql STABLE AS $$
         (SELECT (d.system_default #>> '{}')::int FROM public.entitlement_definitions d WHERE d.key = p_key),
         p_fallback)
 $$;
+
+-- Entitlement changes are Admin mutations too (spec §6.3): old value, new value and reason are audited.
+ALTER TABLE public.admin_audit_logs DROP CONSTRAINT admin_audit_logs_action_check;
+ALTER TABLE public.admin_audit_logs ADD CONSTRAINT admin_audit_logs_action_check
+    CHECK (action IN ('wallet_adjust', 'user_config_update', 'entitlement_override', 'entitlement_plan_update', 'entitlement_default_update'));
