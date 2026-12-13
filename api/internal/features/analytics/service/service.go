@@ -37,6 +37,11 @@ type Store interface {
 	CandidateUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.CandidateUsage, error)
 	RecruiterUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.RecruiterUsage, error)
 	AdminAICostStats(ctx context.Context, userID uuid.UUID, windowDays int) (repository.AdminAICostSnapshot, error)
+
+	ReusableBankCalibrationRaw(ctx context.Context, recruiterID uuid.UUID) ([]repository.ReusableQuestionRaw, error)
+	AdminUnitEconomicsData(ctx context.Context, windowDays int) (domain.AdminUnitEconomics, error)
+	AdminAnomaliesData(ctx context.Context, now time.Time) ([]domain.OperationalAnomaly, error)
+	AdminVoiceHealthData(ctx context.Context, windowDays int) (domain.AdminVoiceHealth, error)
 }
 
 type Service struct {
@@ -72,6 +77,17 @@ func (s *Service) UpsertCandidateGoal(ctx context.Context, roleProfileID, candid
 	}
 	if in.TargetScore < 1 || in.TargetScore > 100 {
 		return domain.CandidateGoal{}, apperror.New(apperror.CodeValidation, "target_score must be between 1 and 100")
+	}
+	if len(in.PriorityItemIDs) > 0 {
+		seen := make(map[uuid.UUID]struct{}, len(in.PriorityItemIDs))
+		deduped := make([]uuid.UUID, 0, len(in.PriorityItemIDs))
+		for _, id := range in.PriorityItemIDs {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				deduped = append(deduped, id)
+			}
+		}
+		in.PriorityItemIDs = deduped
 	}
 	if len(in.PriorityItemIDs) > domain.MaxPriorityRoadmapItems {
 		return domain.CandidateGoal{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("at most %d priority topics are allowed", domain.MaxPriorityRoadmapItems))

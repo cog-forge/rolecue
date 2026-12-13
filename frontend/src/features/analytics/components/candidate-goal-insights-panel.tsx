@@ -115,7 +115,7 @@ export function CandidateGoalInsightsPanel({
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data || !data.pacing || !Array.isArray(data.recommendations)) {
     return null;
   }
 
@@ -475,14 +475,20 @@ function CandidateTier2Charts({
     new Set(insights.metric_trend.map((p) => p.metric_name)),
   );
   const bySession = new Map<string, Record<string, string | number>>();
+  const dateCounts = new Map<string, number>();
   for (const pt of insights.metric_trend) {
-    const label = new Date(pt.completed_at).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    });
-    const row = bySession.get(pt.interview_id) ?? { session: label };
+    if (!bySession.has(pt.interview_id)) {
+      const base = new Date(pt.completed_at).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      });
+      const seen = (dateCounts.get(base) ?? 0) + 1;
+      dateCounts.set(base, seen);
+      const label = seen > 1 ? `${base} #${seen}` : base;
+      bySession.set(pt.interview_id, { session: label });
+    }
+    const row = bySession.get(pt.interview_id)!;
     row[pt.metric_name] = Math.round(pt.score);
-    bySession.set(pt.interview_id, row);
   }
   const trendData = Array.from(bySession.values());
 
@@ -491,6 +497,10 @@ function CandidateTier2Charts({
     score: Math.round(pt.score),
     label: `${pt.question_type} (${pt.difficulty})`,
   }));
+
+  if (trendData.length < 2 && scatterData.length < 3) {
+    return null;
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">

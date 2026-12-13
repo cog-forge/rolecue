@@ -15,22 +15,23 @@ interface PostSessionDeltaCardProps {
 function DeltaBadge({
   value,
   suffix = "",
-  invertGood = false,
+  neutral = false,
 }: {
   value: number | null;
   suffix?: string;
-  invertGood?: boolean;
+  neutral?: boolean;
 }) {
   if (value === null || Math.abs(value) < 0.05) return null;
   const positive = value > 0;
-  const good = invertGood ? !positive : positive;
   return (
     <Badge
       variant="outline"
       className={
-        good
-          ? "gap-0.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "gap-0.5 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+        neutral
+          ? "gap-0.5 border-border bg-muted text-muted-foreground"
+          : positive
+            ? "gap-0.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+            : "gap-0.5 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
       }
     >
       {positive ? (
@@ -118,7 +119,7 @@ export function PostSessionDeltaCard({
                 ? `${(data.current_thinking_ms / 1000).toFixed(1)}s`
                 : "—"}
             </span>
-            <DeltaBadge value={thinkingDeltaSec} suffix="s" invertGood />
+            <DeltaBadge value={thinkingDeltaSec} suffix="s" neutral />
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             Avg retakes: {(data.current_avg_retakes ?? 0).toFixed(1)}

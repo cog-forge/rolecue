@@ -81,6 +81,22 @@ export function RecruiterGoalIntelligencePanel({
     },
   });
 
+  const applyThresholdMutation = useMutation({
+    mutationFn: (threshold: number) =>
+      upsertRecruiterGoal(jobPostingId, {
+        target_hires: data!.goal!.target_hires,
+        target_deadline: data!.goal!.target_deadline,
+        min_score_threshold: threshold,
+        target_applications: data!.goal!.target_applications ?? null,
+        target_interviewed: data!.goal!.target_interviewed ?? null,
+        target_qualified: data!.goal!.target_qualified ?? null,
+      }),
+    onSuccess: () => {
+      setSimThreshold(null);
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => deleteRecruiterGoal(jobPostingId),
     onSuccess: () => {
@@ -118,7 +134,7 @@ export function RecruiterGoalIntelligencePanel({
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data || !data.pacing || !data.funnel || !data.slot_forecast) {
     return null;
   }
 
@@ -364,19 +380,24 @@ export function RecruiterGoalIntelligencePanel({
         )}
       </div>
 
-      {/* Interactive Threshold Simulator (Phase 2A — 0 API calls) */}
+      {/* Interactive Threshold Simulator (Phase 2A — 0 API calls, with n < 5 guardrail) */}
       {data.score_distribution.length > 0 && (() => {
         const activeThreshold =
           simThreshold ?? Math.round(data.goal?.min_score_threshold ?? 75);
+        const denom = Math.max(
+          data.funnel.completed_count,
+          data.score_distribution.length,
+        );
         const simQualified = data.score_distribution.filter(
           (s) => s >= activeThreshold,
         ).length;
-        const simRate = Math.round(
-          (simQualified / data.score_distribution.length) * 100,
-        );
+        const smallSample = data.score_distribution.length < 5;
+        const simRate = Math.round((simQualified / denom) * 100);
         const targetQual = data.goal?.effective_qualified ?? 5;
         const stillNeeded = Math.max(0, targetQual - simQualified);
-        const effRate = Math.max(simQualified / data.score_distribution.length, 0.05);
+        const effRate = smallSample
+          ? 0.35
+          : Math.max(simQualified / denom, 0.05);
         const simSlotsNeeded = stillNeeded > 0 ? Math.ceil(stillNeeded / effRate) : 0;
         const simShortfall = Math.max(
           0,
@@ -408,31 +429,19 @@ export function RecruiterGoalIntelligencePanel({
                 Qualified: <strong className="text-foreground">{simQualified}</strong> ({simRate}%) ·
                 Est. additional slots needed:{" "}
                 <strong className="text-foreground">{simShortfall}</strong>
+                {smallSample && " (35% default rate until n ≥ 5)"}
               </span>
               {data.goal && activeThreshold !== Math.round(data.goal.min_score_threshold) && (
                 <Button
                   size="sm"
                   variant="secondary"
                   className="h-7 text-xs"
-                  disabled={saveMutation.isPending}
-                  onClick={() => {
-                    setMinScore(activeThreshold);
-                    setTargetHires(data.goal!.target_hires);
-                    setTargetDeadline(data.goal!.target_deadline);
-                    void upsertRecruiterGoal(jobPostingId, {
-                      target_hires: data.goal!.target_hires,
-                      target_deadline: data.goal!.target_deadline,
-                      min_score_threshold: activeThreshold,
-                      target_applications: data.goal!.target_applications ?? null,
-                      target_interviewed: data.goal!.target_interviewed ?? null,
-                      target_qualified: data.goal!.target_qualified ?? null,
-                    }).then(() => {
-                      setSimThreshold(null);
-                      void queryClient.invalidateQueries({ queryKey });
-                    });
-                  }}
+                  disabled={applyThresholdMutation.isPending}
+                  onClick={() => applyThresholdMutation.mutate(activeThreshold)}
                 >
-                  Apply {activeThreshold} to Goal
+                  {applyThresholdMutation.isPending
+                    ? "Applying..."
+                    : `Apply ${activeThreshold} to Goal`}
                 </Button>
               )}
             </div>

@@ -31,7 +31,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data || !Array.isArray(data.quotas) || !Array.isArray(data.by_task)) {
     return (
       <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
         Could not load account usage telemetry.

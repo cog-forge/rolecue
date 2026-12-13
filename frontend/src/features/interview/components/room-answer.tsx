@@ -285,10 +285,11 @@ function AnswerTurn({
     }
   }, [speaking, text]);
   useEffect(() => {
-    if (listening && held) {
+    // Only flag deliberate pause or repeat as held — never !micReady, skipping, or nudge (avoids survivorship bias).
+    if (listening && (paused || repeating)) {
       wasHeldRef.current = true;
     }
-  }, [listening, held]);
+  }, [listening, paused, repeating]);
   // The Candidate is on a recording they could start talking into: only then is a nudge wanted.
   const silentTurn =
     listening &&

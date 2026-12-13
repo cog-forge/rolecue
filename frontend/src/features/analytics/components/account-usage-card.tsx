@@ -22,7 +22,7 @@ export function AccountUsageCard() {
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data || !Array.isArray(data.quotas)) {
     return null;
   }
 

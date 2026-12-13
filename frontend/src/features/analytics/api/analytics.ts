@@ -367,3 +367,132 @@ export async function getInterviewDelta(
   );
   return res.data.data;
 }
+
+export interface ReusableQuestionCalibration {
+  reusable_question_id: string;
+  difficulty: string;
+  sample_count: number;
+  status: "insufficient_data" | "ready";
+  avg_score: number | null;
+  score_stddev: number | null;
+  skip_rate: number | null;
+  repeat_rate: number | null;
+  avg_follow_ups: number | null;
+  p50_thinking_ms: number | null;
+  calibration_tags: string[];
+}
+
+export interface ReusableBankAnalytics {
+  summary: {
+    total_active: number;
+    with_data_count: number;
+    needs_attention_count: number;
+  };
+  items: ReusableQuestionCalibration[];
+}
+
+export interface InterviewTypeEconomics {
+  sessions: number;
+  total_ai_cost_usd: string;
+  avg_ai_cost_usd: string;
+}
+
+export interface PlanTierEconomics {
+  plan_tier: string;
+  role: string;
+  active_accounts: number;
+  coins_spent: number;
+  total_ai_cost_usd: string;
+  usd_per_100_coins: string | null;
+}
+
+export interface InefficientAccount {
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+  plan_tier: string;
+  total_ai_cost_usd: string;
+  coins_spent: number;
+  usd_per_100_coins: string | null;
+}
+
+export interface AdminUnitEconomics {
+  window_days: number;
+  by_interview_type: Record<string, InterviewTypeEconomics>;
+  non_interview_ai_cost_usd: string;
+  by_plan_tier: PlanTierEconomics[];
+  top_inefficient_accounts: InefficientAccount[];
+}
+
+export interface OperationalAnomaly {
+  code: string;
+  severity: "warning" | "critical";
+  detected_at: string;
+  params: Record<string, unknown>;
+  link_path: string;
+}
+
+export interface AdminAnomalyFeed {
+  generated_at: string;
+  anomalies: OperationalAnomaly[];
+}
+
+export interface VoiceCatalogHealth {
+  voice_id: string;
+  voice_name: string;
+  turn_count: number;
+  repeat_rate: number;
+  low_confidence_rate: number;
+  avg_retake_count: number;
+  reconnect_rate: number;
+}
+
+export interface AdminVoiceHealth {
+  window_days: number;
+  overall: {
+    total_turns: number;
+    voice_turns: number;
+    stt_failure_rate: number;
+    low_confidence_rate: number;
+    avg_retake_count: number;
+    text_fallback_rate: number;
+    reconnect_rate: number;
+    nudge_rate: number;
+  };
+  by_voice: VoiceCatalogHealth[];
+}
+
+export async function getReusableBankAnalytics(): Promise<ReusableBankAnalytics> {
+  const res = await apiClient.get<ApiEnvelope<ReusableBankAnalytics>>(
+    "/recruiter/question-bank/analytics",
+  );
+  return res.data.data;
+}
+
+export async function getAdminUnitEconomics(
+  windowDays = 30,
+): Promise<AdminUnitEconomics> {
+  const res = await apiClient.get<ApiEnvelope<AdminUnitEconomics>>(
+    "/admin/analytics/unit-economics",
+    { params: { window: `${windowDays}d` } },
+  );
+  return res.data.data;
+}
+
+export async function getAdminAnomalies(): Promise<AdminAnomalyFeed> {
+  const res = await apiClient.get<ApiEnvelope<AdminAnomalyFeed>>(
+    "/admin/analytics/anomalies",
+  );
+  return res.data.data;
+}
+
+export async function getAdminVoiceHealth(
+  windowDays = 30,
+): Promise<AdminVoiceHealth> {
+  const res = await apiClient.get<ApiEnvelope<AdminVoiceHealth>>(
+    "/admin/analytics/voice-health",
+    { params: { window: `${windowDays}d` } },
+  );
+  return res.data.data;
+}

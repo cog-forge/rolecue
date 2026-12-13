@@ -387,6 +387,9 @@ func (r *Router) Setup() *gin.Engine {
 	}
 	if r.reusableBankHandler != nil {
 		recruiter.GET("/question-bank", r.reusableBankHandler.List)
+		if r.analyticsHandler != nil {
+			recruiter.GET("/question-bank/analytics", r.analyticsHandler.ReusableBankAnalytics)
+		}
 		recruiter.GET("/question-bank/tags", r.reusableBankHandler.ListTags)
 		recruiter.GET("/question-bank/topics", r.reusableBankHandler.ListTopics)
 		recruiter.POST("/question-bank/topics", r.reusableBankHandler.CreateTopic)
@@ -466,6 +469,9 @@ func (r *Router) Setup() *gin.Engine {
 	admin.GET("/users/:id/audit-logs", r.accountsHandler.ListAuditLogs)
 	if r.analyticsHandler != nil {
 		admin.GET("/users/:id/usage", r.analyticsHandler.AdminAccountUsage)
+		admin.GET("/analytics/unit-economics", r.analyticsHandler.AdminUnitEconomics)
+		admin.GET("/analytics/anomalies", r.analyticsHandler.AdminAnomalies)
+		admin.GET("/analytics/voice-health", r.analyticsHandler.AdminVoiceHealth)
 	}
 	admin.GET("/job-postings", r.moderationHandler.List)
 	admin.GET("/job-postings/:id", r.moderationHandler.Get)

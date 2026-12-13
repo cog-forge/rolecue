@@ -107,6 +107,44 @@ func (f *fakeStore) RecruiterUsageStats(_ context.Context, _ uuid.UUID, _ int) (
 func (f *fakeStore) AdminAICostStats(_ context.Context, _ uuid.UUID, _ int) (repository.AdminAICostSnapshot, error) {
 	return f.adminAI, nil
 }
+func (f *fakeStore) ReusableBankCalibrationRaw(_ context.Context, _ uuid.UUID) ([]repository.ReusableQuestionRaw, error) {
+	return nil, nil
+}
+func (f *fakeStore) AdminUnitEconomicsData(_ context.Context, windowDays int) (domain.AdminUnitEconomics, error) {
+	return domain.AdminUnitEconomics{WindowDays: windowDays}, nil
+}
+func (f *fakeStore) AdminAnomaliesData(_ context.Context, _ time.Time) ([]domain.OperationalAnomaly, error) {
+	return nil, nil
+}
+func (f *fakeStore) AdminVoiceHealthData(_ context.Context, windowDays int) (domain.AdminVoiceHealth, error) {
+	return domain.AdminVoiceHealth{WindowDays: windowDays}, nil
+}
+
+func TestReusableQuestionCalibrationGuardrails(t *testing.T) {
+	lowScore := 40.0
+	lowStd := 5.5
+	q1 := calibrateReusableQuestion(repository.ReusableQuestionRaw{
+		ReusableQuestionID: uuid.New(), Difficulty: "medium", SampleCount: 4, AvgScore: &lowScore,
+	})
+	if q1.Status != "insufficient_data" || len(q1.CalibrationTags) != 0 {
+		t.Fatalf("n < 5 must be insufficient_data, got %+v", q1)
+	}
+
+	q2 := calibrateReusableQuestion(repository.ReusableQuestionRaw{
+		ReusableQuestionID: uuid.New(), Difficulty: "medium", SampleCount: 18,
+		AvgScore: &lowScore, ScoreStddev: &lowStd, SkipRate: 0.4, RepeatRate: 0.35,
+	})
+	if q2.Status != "ready" {
+		t.Fatalf("n=18 must be ready, got %+v", q2)
+	}
+	wantTags := map[string]bool{"too_hard": true, "unclear_wording": true, "low_discrimination": true}
+	for _, tag := range q2.CalibrationTags {
+		delete(wantTags, tag)
+	}
+	if len(wantTags) != 0 {
+		t.Fatalf("missing calibration tags %v in %v", wantTags, q2.CalibrationTags)
+	}
+}
 
 func TestCandidateColdStartTiersAndReflexGuardrail(t *testing.T) {
 	rpID := uuid.New()

@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
+import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -278,6 +279,8 @@ export function ReusableBankLibrary() {
           </Button>
         }
       />
+
+      <ReusableBankCalibrationStrip />
 
       {summary && (
         <div className="grid gap-3 sm:grid-cols-3">

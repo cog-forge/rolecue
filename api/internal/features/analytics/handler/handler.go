@@ -32,6 +32,11 @@ type Service interface {
 
 	AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int) (domain.AccountUsage, error)
 	AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID, windowDays int) (domain.AdminAccountUsage, error)
+
+	ReusableBankAnalytics(ctx context.Context, recruiterID uuid.UUID) (domain.ReusableBankAnalytics, error)
+	AdminUnitEconomics(ctx context.Context, windowDays int) (domain.AdminUnitEconomics, error)
+	AdminAnomalies(ctx context.Context) (domain.AdminAnomalyFeed, error)
+	AdminVoiceHealth(ctx context.Context, windowDays int) (domain.AdminVoiceHealth, error)
 }
 
 type Handler struct {
@@ -264,6 +269,51 @@ func (h *Handler) AdminAccountUsage(c *gin.Context) {
 	}
 	windowDays := parseWindowDays(c.Query("window"))
 	data, err := h.service.AdminAccountUsage(c.Request.Context(), targetID, windowDays)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+// --- Phase 2B: Reusable Bank Calibration & Admin Intelligence ---
+
+func (h *Handler) ReusableBankAnalytics(c *gin.Context) {
+	userID, ok := middleware.CurrentUserID(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	data, err := h.service.ReusableBankAnalytics(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) AdminUnitEconomics(c *gin.Context) {
+	windowDays := parseWindowDays(c.Query("window"))
+	data, err := h.service.AdminUnitEconomics(c.Request.Context(), windowDays)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) AdminAnomalies(c *gin.Context) {
+	data, err := h.service.AdminAnomalies(c.Request.Context())
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) AdminVoiceHealth(c *gin.Context) {
+	windowDays := parseWindowDays(c.Query("window"))
+	data, err := h.service.AdminVoiceHealth(c.Request.Context(), windowDays)
 	if err != nil {
 		response.Error(c, err)
 		return
