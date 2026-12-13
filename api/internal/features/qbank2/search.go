@@ -63,9 +63,9 @@ type SearchRequest struct {
 
 // SearchResult is one page of results.
 type SearchResult struct {
-	Items      []WorkItem     `json:"items"`
-	NextCursor *string        `json:"next_cursor"`
-	Total      int64          `json:"total"`
+	Items      []WorkItem       `json:"items"`
+	NextCursor *string          `json:"next_cursor"`
+	Total      int64            `json:"total"`
 	Counts     map[string]int64 `json:"counts"`
 }
 
@@ -416,11 +416,11 @@ func customCompile(def FieldDefinition) func(*builder, string, []string) (string
 		}
 	case "number":
 		return func(b *builder, op string, vals []string) (string, error) {
-			return numberCompile("(rq.custom_fields ->> " + b.arg(def.Key) + ")::numeric")(b, op, vals)
+			return numberCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::numeric")(b, op, vals)
 		}
 	case "date":
 		return func(b *builder, op string, vals []string) (string, error) {
-			return dateExprCompile("(rq.custom_fields ->> " + b.arg(def.Key) + ")::timestamptz")(b, op, vals)
+			return dateExprCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::timestamptz")(b, op, vals)
 		}
 	case "boolean":
 		return func(b *builder, op string, vals []string) (string, error) {

@@ -49,6 +49,8 @@ type ReusableBankService interface {
 // ReusableBankHandler serves /recruiter/question-bank (WS-1A).
 type ReusableBankHandler struct {
 	service ReusableBankService
+	// QB2 serves the Question Bank 2.0 routes (spec/SPEC-question-bank-v2.md); nil leaves them unregistered.
+	QB2 *QBank2Handler
 }
 
 func NewReusableBankHandler(service ReusableBankService) *ReusableBankHandler {

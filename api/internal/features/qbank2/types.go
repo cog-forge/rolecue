@@ -197,10 +197,10 @@ type BulkResult struct {
 
 // Entitlement is one effective limit of the current user.
 type Entitlement struct {
-	Key         string `json:"key"`
-	Value       any    `json:"value"`
-	Source      string `json:"source" enums:"override,account_config,plan,system,fallback"`
-	Description string `json:"description"`
-	Usage       *int64 `json:"usage,omitempty"`
+	Key         string     `json:"key"`
+	Value       any        `json:"value"`
+	Source      string     `json:"source" enums:"override,account_config,plan,system,fallback"`
+	Description string     `json:"description"`
+	Usage       *int64     `json:"usage,omitempty"`
 	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
 }

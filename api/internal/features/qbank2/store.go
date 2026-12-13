@@ -50,7 +50,6 @@ LEFT JOIN public.rubrics r ON r.id = rq.rubric_id`
 
 func key(n int64) string { return fmt.Sprintf("QB-%d", n) }
 
-
 func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	var (
 		w            WorkItem

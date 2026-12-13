@@ -122,9 +122,9 @@ func (e *Entitlements) load(ctx context.Context, userID uuid.UUID) (map[string]r
 	out := map[string]resolved{}
 	for rows.Next() {
 		var (
-			key, valueType                                        string
+			key, valueType                                         string
 			sysDefault, override, accountCfg, planValue, legacySys []byte
-			expires                                               *time.Time
+			expires                                                *time.Time
 		)
 		if err := rows.Scan(&key, &valueType, &sysDefault, &override, &expires, &accountCfg, &planValue, &legacySys); err != nil {
 			return nil, err
@@ -396,7 +396,6 @@ func (e *Entitlements) SetOverride(ctx context.Context, adminID, userID uuid.UUI
 	e.Invalidate(userID)
 	return err
 }
-
 
 func auditEntitlement(ctx context.Context, tx pgx.Tx, adminID, target uuid.UUID, action, reason string, before, after []byte) error {
 	if before == nil {

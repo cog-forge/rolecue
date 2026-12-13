@@ -1,0 +1,719 @@
+package qbank2
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+func mustJSON(v any) []byte {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return []byte("{}")
+	}
+	return raw
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+var validColors = map[string]struct{}{"gray": {}, "red": {}, "orange": {}, "yellow": {}, "green": {}, "teal": {}, "blue": {}, "purple": {}, "pink": {}}
+
+// ---- labels ----
+
+// ListLabels returns the owner's and the system labels with usage counts.
+func (s *Service) ListLabels(ctx context.Context, ownerID uuid.UUID, role string, includeArchived bool) ([]Label, error) {
+	if err := requireRecruiter(role); err != nil {
+		return nil, err
+	}
+	return s.store.listLabels(ctx, ownerID, includeArchived)
+}
+
+// LabelInput is the body of label create / update.
+type LabelInput struct {
+	Name        *string
+	Color       *string
+	Description *string
+	SetDesc     bool
+	Archived    *bool
+}
+
+func normalizeLabelName(name string) (string, string, error) {
+	tags, err := questiontext.NormalizeTags([]string{name})
+	if err != nil || len(tags) != 1 {
+		return "", "", invalid("label name must be 1 to 32 characters and contain no instructions")
+	}
+	display := strings.TrimSpace(textsafe.Clean(name))
+	if utf8.RuneCountInString(display) < 1 || utf8.RuneCountInString(display) > 32 {
+		return "", "", invalid("label name must be 1 to 32 characters")
+	}
+	return display, tags[0], nil
+}
+
+// CreateLabel creates a recruiter label (or a system label when scope is admin).
+func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name, color string, description *string) (Label, error) {
+	if role != "recruiter" && role != "admin" {
+		return Label{}, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	display, slug, err := normalizeLabelName(name)
+	if err != nil {
+		return Label{}, err
+	}
+	if color == "" {
+		color = "gray"
+	}
+	if _, ok := validColors[color]; !ok {
+		return Label{}, invalid("unknown colour")
+	}
+	var owner *uuid.UUID
+	if role == "recruiter" {
+		owner = &userID
+		var n int64
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_labels WHERE owner_id=$1 AND archived_at IS NULL`, userID).Scan(&n); err != nil {
+			return Label{}, err
+		}
+		if err := s.Ents.Require(ctx, userID, KeyMaxLabels, n); err != nil {
+			return Label{}, err
+		}
+	}
+	var desc *string
+	if description != nil {
+		d := strings.TrimSpace(textsafe.Clean(*description))
+		if utf8.RuneCountInString(d) > 200 {
+			return Label{}, invalid("description is limited to 200 characters")
+		}
+		if d != "" {
+			desc = &d
+		}
+	}
+	var l Label
+	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_labels (owner_id, name, slug, color, description) VALUES ($1,$2,$3,$4,$5)
+		RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at`, owner, display, slug, color, desc).
+		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+	if isUniqueViolation(err) {
+		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
+	}
+	return l, err
+}
+
+// UpdateLabel renames, recolours or archives a label. The slug (the identity) never changes.
+func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string, id uuid.UUID, in LabelInput) (Label, error) {
+	if role != "recruiter" && role != "admin" {
+		return Label{}, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	sets, args := []string{}, []any{id}
+	add := func(col string, v any) {
+		args = append(args, v)
+		sets = append(sets, col+" = $"+strconv.Itoa(len(args)))
+	}
+	if in.Name != nil {
+		display, _, err := normalizeLabelName(*in.Name)
+		if err != nil {
+			return Label{}, err
+		}
+		add("name", display)
+	}
+	if in.Color != nil {
+		if _, ok := validColors[*in.Color]; !ok {
+			return Label{}, invalid("unknown colour")
+		}
+		add("color", *in.Color)
+	}
+	if in.SetDesc {
+		var d *string
+		if in.Description != nil {
+			t := strings.TrimSpace(textsafe.Clean(*in.Description))
+			if utf8.RuneCountInString(t) > 200 {
+				return Label{}, invalid("description is limited to 200 characters")
+			}
+			if t != "" {
+				d = &t
+			}
+		}
+		add("description", d)
+	}
+	if in.Archived != nil {
+		if *in.Archived {
+			sets = append(sets, "archived_at = now()")
+		} else {
+			sets = append(sets, "archived_at = NULL")
+		}
+	}
+	if len(sets) == 0 {
+		return Label{}, invalid("nothing to update")
+	}
+	scope := "owner_id = $" + strconv.Itoa(len(args)+1)
+	args = append(args, userID)
+	if role == "admin" {
+		scope = "owner_id IS NULL"
+		args = args[:len(args)-1]
+	}
+	var l Label
+	err := s.pool.QueryRow(ctx, "UPDATE public.bank_labels SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
+		" RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at", args...).
+		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Label{}, apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
+	}
+	if isUniqueViolation(err) {
+		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
+	}
+	return l, err
+}
+
+// MergeLabels moves every question from one of the owner's labels to another and deletes the source.
+func (s *Service) MergeLabels(ctx context.Context, ownerID uuid.UUID, role string, from, into uuid.UUID) (Label, error) {
+	if err := requireRecruiter(role); err != nil {
+		return Label{}, err
+	}
+	if from == into {
+		return Label{}, invalid("choose two different labels")
+	}
+	var target Label
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockOwner(ctx, tx, ownerID); err != nil {
+			return err
+		}
+		var fromSlug string
+		if err := tx.QueryRow(ctx, `SELECT slug FROM public.bank_labels WHERE id=$1 AND owner_id=$2 FOR UPDATE`, from, ownerID).Scan(&fromSlug); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
+			}
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT id, name, slug, color, description, owner_id IS NULL, archived_at FROM public.bank_labels
+			WHERE id=$1 AND (owner_id=$2 OR owner_id IS NULL)`, into, ownerID).
+			Scan(&target.ID, &target.Name, &target.Slug, &target.Color, &target.Description, &target.System, &target.ArchivedAt); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return apperror.New(apperror.CodeReusableQuestionNotFound, "target label not found")
+			}
+			return err
+		}
+		// Rewriting the tags mirror fires the label trigger (join rows follow) and writes one history
+		// event per affected question.
+		if _, err := tx.Exec(ctx, `UPDATE public.reusable_questions rq
+			SET tags = (SELECT COALESCE(array_agg(DISTINCT t), '{}') FROM unnest(array_replace(rq.tags, $2, $3)) AS t), updated_at = now()
+			WHERE rq.owner_id = $1 AND $2 = ANY (rq.tags)`, ownerID, fromSlug, target.Slug); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM public.bank_labels WHERE id=$1`, from)
+		return err
+	})
+	return target, err
+}
+
+// ---- custom field definitions ----
+
+// FieldDefInput is the body of custom field create / update.
+type FieldDefInput struct {
+	Key      string
+	Name     string
+	Type     string
+	Options  []FieldOption
+	Required bool
+	Archived *bool
+	Position *int
+}
+
+var fieldKeyRe = regexp.MustCompile(`^[a-z][a-z0-9_]{1,31}$`)
+
+var reservedKeys = map[string]struct{}{"status": {}, "labels": {}, "difficulty": {}, "level": {}, "topic": {}, "source": {}, "created": {}, "updated": {}, "used": {}}
+
+func cleanOptions(in []FieldOption) ([]FieldOption, error) {
+	if len(in) > 50 {
+		return nil, invalid("a select field has at most 50 options")
+	}
+	seen := map[string]struct{}{}
+	out := make([]FieldOption, 0, len(in))
+	for _, o := range in {
+		label, err := cleanShort(o.Label, 40)
+		if err != nil {
+			return nil, err
+		}
+		id := o.ID
+		if id == "" {
+			id = "opt_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:10]
+		}
+		if !regexp.MustCompile(`^[a-z0-9_]{1,40}$`).MatchString(id) {
+			return nil, invalid("invalid option id")
+		}
+		if _, dup := seen[id]; dup {
+			return nil, invalid("duplicate option id")
+		}
+		seen[id] = struct{}{}
+		color := o.Color
+		if color != "" {
+			if _, ok := validColors[color]; !ok {
+				return nil, invalid("unknown option colour")
+			}
+		}
+		out = append(out, FieldOption{ID: id, Label: label, Color: color})
+	}
+	return out, nil
+}
+
+// ListFieldDefinitions returns the owner's and the system custom fields.
+func (s *Service) ListFieldDefinitions(ctx context.Context, ownerID uuid.UUID, role string, includeArchived bool) ([]FieldDefinition, error) {
+	if err := requireRecruiter(role); err != nil {
+		return nil, err
+	}
+	return s.store.listFieldDefs(ctx, ownerID, includeArchived)
+}
+
+// CreateFieldDefinition creates a custom field (recruiter: entitlement gated; admin: system field).
+func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, role string, in FieldDefInput) (FieldDefinition, error) {
+	if role != "recruiter" && role != "admin" {
+		return FieldDefinition{}, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	if !fieldKeyRe.MatchString(in.Key) {
+		return FieldDefinition{}, invalid("key must be lowercase letters, digits and underscores, starting with a letter")
+	}
+	if _, bad := reservedKeys[in.Key]; bad {
+		return FieldDefinition{}, invalid("this key is reserved")
+	}
+	name, err := cleanShort(in.Name, 40)
+	if err != nil {
+		return FieldDefinition{}, err
+	}
+	switch in.Type {
+	case "text", "number", "select", "multi_select", "date", "boolean", "url":
+	default:
+		return FieldDefinition{}, invalid("unknown field type")
+	}
+	opts := []FieldOption{}
+	if in.Type == "select" || in.Type == "multi_select" {
+		if opts, err = cleanOptions(in.Options); err != nil {
+			return FieldDefinition{}, err
+		}
+	}
+	var owner *uuid.UUID
+	if role == "recruiter" {
+		owner = &userID
+		var n int64
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_field_definitions WHERE owner_id=$1 AND archived_at IS NULL`, userID).Scan(&n); err != nil {
+			return FieldDefinition{}, err
+		}
+		if err := s.Ents.Require(ctx, userID, KeyMaxCustomFields, n); err != nil {
+			return FieldDefinition{}, err
+		}
+	}
+	var d FieldDefinition
+	var raw []byte
+	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_field_definitions (owner_id, key, name, type, options, required, position)
+		VALUES ($1,$2,$3,$4,$5,$6, COALESCE((SELECT max(position)+1 FROM public.bank_field_definitions WHERE owner_id IS NOT DISTINCT FROM $1), 0))
+		RETURNING id, key, name, type, options, required, owner_id IS NULL, archived_at, position`,
+		owner, in.Key, name, in.Type, mustJSON(opts), in.Required).
+		Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+	if isUniqueViolation(err) {
+		return FieldDefinition{}, apperror.New(apperror.CodeQuestionBankFieldInvalid, "a field with this key already exists")
+	}
+	if err != nil {
+		return FieldDefinition{}, err
+	}
+	d.Options = opts
+	return d, nil
+}
+
+// UpdateFieldDefinition renames, reorders, edits options of or archives a field. Type and key are immutable.
+func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, role string, id uuid.UUID, in FieldDefInput) (FieldDefinition, error) {
+	if role != "recruiter" && role != "admin" {
+		return FieldDefinition{}, apperror.New(apperror.CodeForbidden, "access denied")
+	}
+	scope, scopeArg := "owner_id = $2", any(userID)
+	if role == "admin" {
+		scope, scopeArg = "owner_id IS NULL AND $2::uuid IS NOT NULL", any(userID)
+	}
+	var curType string
+	if err := s.pool.QueryRow(ctx, `SELECT type FROM public.bank_field_definitions WHERE id=$1 AND `+scope, id, scopeArg).Scan(&curType); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return FieldDefinition{}, apperror.New(apperror.CodeReusableQuestionNotFound, "field not found")
+		}
+		return FieldDefinition{}, err
+	}
+	sets, args := []string{}, []any{id, scopeArg}
+	add := func(col string, v any) {
+		args = append(args, v)
+		sets = append(sets, col+" = $"+strconv.Itoa(len(args)))
+	}
+	if in.Name != "" {
+		name, err := cleanShort(in.Name, 40)
+		if err != nil {
+			return FieldDefinition{}, err
+		}
+		add("name", name)
+	}
+	if in.Options != nil {
+		if curType != "select" && curType != "multi_select" {
+			return FieldDefinition{}, invalid("only select fields have options")
+		}
+		opts, err := cleanOptions(in.Options)
+		if err != nil {
+			return FieldDefinition{}, err
+		}
+		add("options", mustJSON(opts))
+	}
+	if in.Position != nil {
+		add("position", *in.Position)
+	}
+	add("required", in.Required)
+	if in.Archived != nil {
+		if *in.Archived {
+			sets = append(sets, "archived_at = now()")
+		} else {
+			sets = append(sets, "archived_at = NULL")
+		}
+	}
+	var d FieldDefinition
+	var raw []byte
+	err := s.pool.QueryRow(ctx, "UPDATE public.bank_field_definitions SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
+		" RETURNING id, key, name, type, options, required, owner_id IS NULL, archived_at, position", args...).
+		Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+	if err != nil {
+		return FieldDefinition{}, err
+	}
+	d.Options = []FieldOption{}
+	_ = json.Unmarshal(raw, &d.Options)
+	return d, nil
+}
+
+// validateCustom checks values against definitions. A nil value clears the field.
+func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, error) {
+	byKey := map[string]FieldDefinition{}
+	for _, d := range defs {
+		byKey[d.Key] = d
+	}
+	out := make(map[string]any, len(in))
+	bad := func(k, msg string) error {
+		return apperror.New(apperror.CodeQuestionBankFieldInvalid, k+": "+msg)
+	}
+	for k, v := range in {
+		d, ok := byKey[k]
+		if !ok {
+			return nil, bad(k, "unknown field")
+		}
+		if v == nil {
+			if d.Required {
+				return nil, bad(k, "is required")
+			}
+			out[k] = nil
+			continue
+		}
+		switch d.Type {
+		case "text", "url":
+			str, ok := v.(string)
+			if !ok {
+				return nil, bad(k, "must be text")
+			}
+			str = strings.TrimSpace(textsafe.Clean(str))
+			if utf8.RuneCountInString(str) > 500 || textsafe.LooksLikeInjection(str) {
+				return nil, bad(k, "is too long or unsafe")
+			}
+			if d.Type == "url" && str != "" {
+				u, err := url.Parse(str)
+				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+					return nil, bad(k, "must be an http(s) URL")
+				}
+			}
+			out[k] = str
+		case "number":
+			f, ok := v.(float64)
+			if !ok {
+				return nil, bad(k, "must be a number")
+			}
+			out[k] = f
+		case "boolean":
+			b, ok := v.(bool)
+			if !ok {
+				return nil, bad(k, "must be true or false")
+			}
+			out[k] = b
+		case "date":
+			str, ok := v.(string)
+			if !ok {
+				return nil, bad(k, "must be a date")
+			}
+			if _, err := time.Parse("2006-01-02", str); err != nil {
+				if _, err2 := time.Parse(time.RFC3339, str); err2 != nil {
+					return nil, bad(k, "must be a date like 2026-01-31")
+				}
+			}
+			out[k] = str
+		case "select":
+			str, ok := v.(string)
+			if !ok || !hasOption(d, str) {
+				return nil, bad(k, "must be one of the options")
+			}
+			out[k] = str
+		case "multi_select":
+			arr, ok := v.([]any)
+			if !ok || len(arr) > 50 {
+				return nil, bad(k, "must be a list of options")
+			}
+			ids := make([]string, 0, len(arr))
+			for _, e := range arr {
+				str, ok := e.(string)
+				if !ok || !hasOption(d, str) {
+					return nil, bad(k, "must be a list of options")
+				}
+				ids = append(ids, str)
+			}
+			out[k] = ids
+		}
+	}
+	for _, d := range defs {
+		if d.Required && d.ArchivedAt == nil {
+			if val, present := in[d.Key]; present && val == nil {
+				return nil, bad(d.Key, "is required")
+			}
+		}
+	}
+	return out, nil
+}
+
+func hasOption(d FieldDefinition, id string) bool {
+	for _, o := range d.Options {
+		if o.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// ---- saved filters ----
+
+// SavedFilterInput is the body of saved filter create / update.
+type SavedFilterInput struct {
+	Name      string
+	Filter    json.RawMessage
+	Sort      json.RawMessage
+	Columns   json.RawMessage
+	IsStarred *bool
+}
+
+// ListSavedFilters returns the owner's saved filters.
+func (s *Service) ListSavedFilters(ctx context.Context, ownerID uuid.UUID, role string) ([]SavedFilter, error) {
+	if err := requireRecruiter(role); err != nil {
+		return nil, err
+	}
+	return s.store.savedFilters(ctx, ownerID)
+}
+
+func (s *Service) validateFilterJSON(ctx context.Context, ownerID uuid.UUID, raw json.RawMessage) error {
+	var n Node
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return filterErr("filter is not valid")
+	}
+	reg, err := s.registry(ctx, ownerID)
+	if err != nil {
+		return err
+	}
+	return reg.Validate(n)
+}
+
+// CreateSavedFilter stores a named filter within the plan limit.
+func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role string, in SavedFilterInput) (SavedFilter, error) {
+	if err := requireRecruiter(role); err != nil {
+		return SavedFilter{}, err
+	}
+	name, err := cleanShort(in.Name, 60)
+	if err != nil {
+		return SavedFilter{}, err
+	}
+	if len(in.Filter) == 0 {
+		in.Filter = json.RawMessage(`{}`)
+	}
+	if err := s.validateFilterJSON(ctx, ownerID, in.Filter); err != nil {
+		return SavedFilter{}, err
+	}
+	var n int64
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1`, ownerID).Scan(&n); err != nil {
+		return SavedFilter{}, err
+	}
+	if err := s.Ents.Require(ctx, ownerID, KeyMaxSavedFilters, n); err != nil {
+		return SavedFilter{}, err
+	}
+	if len(in.Sort) == 0 {
+		in.Sort = json.RawMessage(`[]`)
+	}
+	if len(in.Columns) == 0 {
+		in.Columns = json.RawMessage(`[]`)
+	}
+	var id uuid.UUID
+	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_saved_filters (owner_id, name, filter, sort, columns, is_starred) VALUES ($1,$2,$3,$4,$5,COALESCE($6,false)) RETURNING id`,
+		ownerID, name, []byte(in.Filter), []byte(in.Sort), []byte(in.Columns), in.IsStarred).Scan(&id)
+	if isUniqueViolation(err) {
+		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists")
+	}
+	if err != nil {
+		return SavedFilter{}, err
+	}
+	return s.savedFilter(ctx, ownerID, id)
+}
+
+func (s *Service) savedFilter(ctx context.Context, ownerID, id uuid.UUID) (SavedFilter, error) {
+	all, err := s.store.savedFilters(ctx, ownerID)
+	if err != nil {
+		return SavedFilter{}, err
+	}
+	for _, f := range all {
+		if f.ID == id {
+			return f, nil
+		}
+	}
+	return SavedFilter{}, apperror.New(apperror.CodeReusableQuestionNotFound, "saved filter not found")
+}
+
+// UpdateSavedFilter changes name, filter, sort, columns or the star.
+func (s *Service) UpdateSavedFilter(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, in SavedFilterInput) (SavedFilter, error) {
+	if err := requireRecruiter(role); err != nil {
+		return SavedFilter{}, err
+	}
+	sets, args := []string{"updated_at = now()"}, []any{id, ownerID}
+	add := func(col string, v any) {
+		args = append(args, v)
+		sets = append(sets, col+" = $"+strconv.Itoa(len(args)))
+	}
+	if in.Name != "" {
+		name, err := cleanShort(in.Name, 60)
+		if err != nil {
+			return SavedFilter{}, err
+		}
+		add("name", name)
+	}
+	if len(in.Filter) > 0 {
+		if err := s.validateFilterJSON(ctx, ownerID, in.Filter); err != nil {
+			return SavedFilter{}, err
+		}
+		add("filter", []byte(in.Filter))
+	}
+	if len(in.Sort) > 0 {
+		add("sort", []byte(in.Sort))
+	}
+	if len(in.Columns) > 0 {
+		add("columns", []byte(in.Columns))
+	}
+	if in.IsStarred != nil {
+		add("is_starred", *in.IsStarred)
+	}
+	tag, err := s.pool.Exec(ctx, "UPDATE public.bank_saved_filters SET "+strings.Join(sets, ", ")+" WHERE id=$1 AND owner_id=$2", args...)
+	if isUniqueViolation(err) {
+		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists")
+	}
+	if err != nil {
+		return SavedFilter{}, err
+	}
+	if tag.RowsAffected() == 0 {
+		return SavedFilter{}, apperror.New(apperror.CodeReusableQuestionNotFound, "saved filter not found")
+	}
+	return s.savedFilter(ctx, ownerID, id)
+}
+
+// DeleteSavedFilter removes one.
+func (s *Service) DeleteSavedFilter(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error {
+	if err := requireRecruiter(role); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `DELETE FROM public.bank_saved_filters WHERE id=$1 AND owner_id=$2`, id, ownerID)
+	return err
+}
+
+// ---- entitlements for the signed-in user and for Admin ----
+
+// MyEntitlements returns effective limits with source and usage.
+func (s *Service) MyEntitlements(ctx context.Context, userID uuid.UUID, role string) ([]Entitlement, error) {
+	if err := requireRecruiter(role); err != nil {
+		return nil, err
+	}
+	return s.entitlementsFor(ctx, userID)
+}
+
+func (s *Service) entitlementsFor(ctx context.Context, userID uuid.UUID) ([]Entitlement, error) {
+	usage := map[string]int64{}
+	var active, labels, fields, filters int64
+	_ = s.pool.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM public.reusable_questions WHERE owner_id=$1 AND is_active),
+		(SELECT count(*) FROM public.bank_labels WHERE owner_id=$1 AND archived_at IS NULL),
+		(SELECT count(*) FROM public.bank_field_definitions WHERE owner_id=$1 AND archived_at IS NULL),
+		(SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1)`, userID).Scan(&active, &labels, &fields, &filters)
+	usage[KeyMaxActive], usage[KeyMaxLabels], usage[KeyMaxCustomFields], usage[KeyMaxSavedFilters] = active, labels, fields, filters
+	return s.Ents.List(ctx, userID, func(key string) *int64 {
+		if v, ok := usage[key]; ok {
+			return &v
+		}
+		return nil
+	})
+}
+
+// AdminAccountEntitlements is the Limits tab payload.
+type AdminAccountEntitlements struct {
+	Effective []Entitlement     `json:"effective"`
+	Overrides []AccountOverride `json:"overrides"`
+}
+
+// AdminAccount returns effective values (with source) and stored overrides of one account.
+func (s *Service) AdminAccount(ctx context.Context, role string, userID uuid.UUID) (AdminAccountEntitlements, error) {
+	if err := requireAdmin(role); err != nil {
+		return AdminAccountEntitlements{}, err
+	}
+	eff, err := s.entitlementsFor(ctx, userID)
+	if err != nil {
+		return AdminAccountEntitlements{}, err
+	}
+	ov, err := s.Ents.Overrides(ctx, userID)
+	return AdminAccountEntitlements{Effective: eff, Overrides: ov}, err
+}
+
+// AdminSetOverride sets or clears one account override.
+func (s *Service) AdminSetOverride(ctx context.Context, adminID uuid.UUID, role string, userID uuid.UUID, key string, value any, reason string, expires *time.Time) error {
+	if err := requireAdmin(role); err != nil {
+		return err
+	}
+	return s.Ents.SetOverride(ctx, adminID, userID, key, value, reason, expires)
+}
+
+// AdminDefinitions lists definitions with system defaults.
+func (s *Service) AdminDefinitions(ctx context.Context, role string) ([]Definition, error) {
+	if err := requireAdmin(role); err != nil {
+		return nil, err
+	}
+	return s.Ents.Definitions(ctx)
+}
+
+// AdminSetDefault edits a system default.
+func (s *Service) AdminSetDefault(ctx context.Context, adminID uuid.UUID, role, key string, value any) error {
+	if err := requireAdmin(role); err != nil {
+		return err
+	}
+	return s.Ents.SetSystemDefault(ctx, adminID, key, value)
+}
+
+// AdminPlans returns the plan matrix.
+func (s *Service) AdminPlans(ctx context.Context, role string) (map[string]map[string]any, error) {
+	if err := requireAdmin(role); err != nil {
+		return nil, err
+	}
+	return s.Ents.PlanMatrix(ctx)
+}
+
+// AdminSetPlan edits one plan cell.
+func (s *Service) AdminSetPlan(ctx context.Context, adminID uuid.UUID, role, tier, key string, value any) error {
+	if err := requireAdmin(role); err != nil {
+		return err
+	}
+	return s.Ents.SetPlanValue(ctx, adminID, tier, key, value)
+}
