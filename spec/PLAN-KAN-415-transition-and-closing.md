@@ -9,7 +9,7 @@ Order: T1 → T2 → T3 → T4 are backend and sequential; T5 (docs) follows T4;
 message shape is fixed; T7 and T8 last.
 
 ## T1 · Domain: pools, closing reasons, topic comparison
-- [ ] Add `ReactionTransition` and its 8-line pool to `domain/reaction.go` (append-only; `PickReaction` already
+- [x] Add `ReactionTransition` and its 8-line pool to `domain/reaction.go` (append-only; `PickReaction` already
   skips the silence draw for non-`clear` states). New `domain/closing.go`: `ClosingPool(EndReason)` for
   `completed`, `timed_out`, `stopped_early` (nil for `left`, `abandoned`) and `PickClosing`. New
   `domain/transition.go`: `TopicChanged(prev, next *uuid.UUID) bool` (changed unless both known and equal).
@@ -20,7 +20,7 @@ message shape is fixed; T7 and T8 last.
   `domain/reaction_test.go`.
 
 ## T2 · Repository: `Delivery.TopicChanged`
-- [ ] Add `TopicChanged bool` to `domain.Delivery` (append field). New sqlc query in `repository/query/transition.sql`
+- [x] Add `TopicChanged bool` to `domain.Delivery` (append field). New sqlc query in `repository/query/transition.sql`
   reading the topic keys of the last asked core question and the delivered one (practice:
   `core_questions.roadmap_item_id`; recruitment: `source_bank_question_id` → `reusable_questions.topic_id`),
   using the asked `core_question_id`. Set the field in `deliver` only when a core question is frozen and an earlier
@@ -33,7 +33,7 @@ message shape is fixed; T7 and T8 last.
   `repository/repository.go`.
 
 ## T3 · Runtime: the transition lead
-- [ ] In `engine.next`, when `newAnswer` and `delivery.TopicChanged` and the question is a core question, use
+- [x] In `engine.next`, when `newAnswer` and `delivery.TopicChanged` and the question is a core question, use
   `ReactionTransition` instead of the follow-up reaction state (still one lead, still stored nowhere, still
   `lastReaction`). `withReaction` in `cues.go` handles the new state as neutral + nod. Put the choice in a small
   helper in a new file `runtime/transition.go`.
@@ -45,7 +45,7 @@ message shape is fixed; T7 and T8 last.
   `runtime/transition_test.go`, `runtime/fakes_test.go` (delivery topic flag).
 
 ## T4 · Runtime: the closing turn
-- [ ] New `runtime/closing.go` with `finishWithClosing(ctx, replyTo)`: read the ended session; if its
+- [x] New `runtime/closing.go` with `finishWithClosing(ctx, replyTo)`: read the ended session; if its
   `end_reason` is `completed`, `timed_out` or `stopped_early` and the engine closing is on, build a
   `closing` turn (text from `PickClosing`, position `answered_count + 1`, question number 0, cues friendly+nod,
   or neutral+nod for time up), synthesize with the engine's speech timeout (text-only on failure or no voice),
@@ -63,7 +63,7 @@ message shape is fixed; T7 and T8 last.
   `runtime/closing_test.go`, `internal/provider/interview_live.go`.
 
 ## T5 · Protocol document
-- [ ] `docs/interview-ws-protocol.md`: add `closing` to the `kind` lists (§4.1, `interviewer.turn`), a new §4.4
+- [x] `docs/interview-ws-protocol.md`: add `closing` to the `kind` lists (§4.1, `interviewer.turn`), a new §4.4
   "Closing line" (order, position, when it is sent and not), a sentence in §3.1 and §8 (never replayed), and
   one line in §4.2.1 saying a transition replaces the reaction.
 - Acceptance: the document matches T3 and T4 behaviour.
@@ -71,7 +71,7 @@ message shape is fixed; T7 and T8 last.
 - Files: `docs/interview-ws-protocol.md`.
 
 ## T6 · Frontend: closing playback and Skip
-- [ ] `transport/protocol.ts`: `kind` enum gains `closing`. `interview-session.ts`: on `session.completed`,
+- [x] `transport/protocol.ts`: `kind` enum gains `closing`. `interview-session.ts`: on `session.completed`,
   keep a still-playing closing turn (no `playback.stop()`), expose `closing: "playing" | "done" | null` in the
   view and a `skipClosing()` that stops playback and sets it to `done`. `interview-room.tsx`: the report
   redirect also waits for `closing !== "playing"` (cap 15 s). New small component `room-closing-skip.tsx` shows
@@ -84,7 +84,7 @@ message shape is fixed; T7 and T8 last.
   `components/room-closing-skip.tsx`, `lib/i18n/messages/{en,vi}/candidate.json`, tests beside each.
 
 ## T7 · Integration test: nothing is stored
-- [ ] `tests/transition_closing_integration_test.go`: a full session with a topic change and a closing against the
+- [x] `tests/transition_closing_integration_test.go`: a full session with a topic change and a closing against the
   clone DB; compare turns, `interview_questions` columns, `answered_count`, deadline and evaluation inputs with a
   run with both features off.
 - Verify: `cd api && go test -tags=integration -count=1 ./internal/features/interview/tests -run TransitionClosing`
