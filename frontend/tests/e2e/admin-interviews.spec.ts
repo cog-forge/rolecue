@@ -206,7 +206,6 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     "Question taxonomy",
     "Question Bank setup",
     "Plans & limits",
-    "Limit requests",
     "Payment Transactions",
     "Revenue Reports",
     "AI Costs",

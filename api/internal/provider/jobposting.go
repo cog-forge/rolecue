@@ -6,6 +6,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -28,11 +29,12 @@ func ProvideJobPostingRepository(pool *pgxpool.Pool, cfg *config.Config, setting
 // when a posting is submitted for review through the shared dispatcher. A blank template turns that email off.
 // It also gives the service the Clef plausibility check of requirement names, unless it is off or the
 // Cloudflare credentials are missing: a save then carries no warnings.
-func ProvideJobPostingService(repo *repository.Repository, store storage.Store, dispatcher *email.Dispatcher, cfg *config.Config, log *logger.Logger) (*service.Service, error) {
+func ProvideJobPostingService(repo *repository.Repository, store storage.Store, dispatcher *email.Dispatcher, cfg *config.Config, log *logger.Logger, c cache.Store) (*service.Service, error) {
 	svc, err := service.New(repo, store, roleprofileservice.PopplerParser{})
 	if err != nil {
 		return nil, err
 	}
+	svc.SetCache(c)
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, cfg.Email.PostingSubmittedTemplateID); err != nil {
 		return nil, err
 	}

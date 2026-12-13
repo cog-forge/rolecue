@@ -33,7 +33,7 @@ export async function SiteShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-sm text-sm underline-offset-4 hover:underline focus-visible:outline-2"
+                className="rounded-sm text-sm underline-offset-4 transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-primary hover:underline focus-visible:outline-2 motion-safe:active:scale-[0.98]"
               >
                 {item.label}
               </Link>
@@ -47,7 +47,7 @@ export async function SiteShell({
       </header>
       <main
         id="main-content"
-        className="mx-auto max-w-6xl space-y-8 px-6 py-12"
+        className="mx-auto max-w-6xl space-y-8 px-6 py-12 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
       >
         {children}
       </main>

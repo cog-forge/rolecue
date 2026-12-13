@@ -1,10 +1,10 @@
 import { apiClient } from "@/lib/api/client";
 import type {
-  LimitRequest,
   AccountOverride,
   BankOption,
   BankPrefs,
   BulkOutcome,
+  CapacityPurchase,
   Entitlement,
   EntitlementDefinition,
   FacetOption,
@@ -46,6 +46,8 @@ export const qbankKeys = {
   all: (userId: string) => ["qbank2", userId] as const,
   search: (userId: string, req: SearchRequest) =>
     [...qbankKeys.all(userId), "search", req] as const,
+  sharedByRubric: (userId: string, rubricId: string) =>
+    [...qbankKeys.all(userId), "search", "shared-by-rubric", rubricId] as const,
   fields: (userId: string) => [...qbankKeys.all(userId), "fields"] as const,
   options: (userId: string, key: string, filter: FilterNode, search: string) =>
     [...qbankKeys.all(userId), "options", key, filter, search] as const,
@@ -371,44 +373,9 @@ export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
     body,
   );
 
-// ---- limit requests ----
-export const limitRequestKeys = {
-  mine: (userId: string) =>
-    [...qbankKeys.all(userId), "limit-requests"] as const,
-  admin: (status: string, offset: number) =>
-    ["admin-limit-requests", status, offset] as const,
-};
-
-export const requestLimit = (body: {
-  key: string;
-  value: number;
-  reason: string;
-}) => send<LimitRequest>("post", `${BASE}/limit-requests`, body);
-export const myLimitRequests = () =>
-  get<{ requests: LimitRequest[] }>(`${BASE}/limit-requests`).then(
-    (d) => d.requests,
-  );
-export const cancelLimitRequest = (id: string) =>
-  send<LimitRequest>("delete", `${BASE}/limit-requests/${id}`);
-
-export const adminLimitRequests = (
-  status: string,
-  offset: number,
-  limit = 20,
-) =>
-  get<{ requests: LimitRequest[]; total: number }>(
-    `/admin/question-bank/limit-requests?${new URLSearchParams({
-      status,
-      offset: String(offset),
-      limit: String(limit),
-    })}`,
-  );
-export const adminDecideLimitRequest = (
-  id: string,
-  body: { approve: boolean; granted_value?: number; note?: string },
-) =>
-  send<LimitRequest>(
-    "post",
-    `/admin/question-bank/limit-requests/${id}/decision`,
-    body,
-  );
+// ---- buying capacity with coins ----
+export const purchaseCapacity = (coins: number, idempotencyKey: string) =>
+  send<CapacityPurchase>("post", `${BASE}/capacity/purchase`, {
+    coins,
+    idempotency_key: idempotencyKey,
+  });

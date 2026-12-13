@@ -33,7 +33,20 @@ func TestSaveToBankPreviewKeepsThePostingDifficulty(t *testing.T) {
 			_, _ = pool.Exec(context.Background(), sql, jd)
 		}
 	})
+	// A question stored with the column default ('medium') was never classified, so nothing is pre-filled for it.
+	unclassified := uuid.New()
+	exec(`INSERT INTO public.core_questions (id, jd_id, content, rubric_id, expected_answer)
+		VALUES ($1, $2, $3, $4, 'Key points of a strong answer.')`, unclassified, jd, "Explain consistent hashing for "+unclassified.String()+"?", rubricID)
 	svc := service.NewService(repository.NewRepository(pool))
+	t.Run("default medium is not pre-filled", func(t *testing.T) {
+		preview, err := svc.BulkSavePreview(ctx, owner, "recruiter", domain.BulkSavePreviewInput{PostingID: posting, CoreQuestionIDs: []uuid.UUID{unclassified}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(preview.Items) != 1 || preview.Items[0].Difficulty != nil {
+			t.Fatalf("preview = %+v, want no difficulty for an unclassified question", preview.Items)
+		}
+	})
 	for name, tc := range map[string]struct {
 		input *string
 		want  string

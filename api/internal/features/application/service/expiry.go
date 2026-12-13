@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -30,6 +31,29 @@ func (s *Service) AutoRejectExpired(ctx context.Context, now time.Time) (int, er
 		if err != nil {
 			return 0, err
 		}
+		if len(ids) > 0 && s.cache != nil {
+			ns := []string{cache.NSAdminOverview(), cache.NSJobBoard()}
+			if scopes, ok := s.repository.(CacheScopeRepository); ok {
+				lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+				resolved, err := scopes.ApplicationScopes(lookupCtx, ids)
+				cancel()
+				if err == nil {
+					for _, sc := range resolved {
+						if sc.PostingID != uuid.Nil {
+							ns = append(ns, cache.NSApplicationsPosting(sc.PostingID), cache.NSPosting(sc.PostingID))
+						}
+						if sc.RecruiterID != uuid.Nil {
+							ns = append(ns,
+								cache.NSApplicationsOwner(sc.RecruiterID),
+								cache.NSJobPostingOwner(sc.RecruiterID),
+								cache.NSRecruiterOverview(sc.RecruiterID),
+							)
+						}
+					}
+				}
+			}
+			s.cache.Bump(ns...)
+		}
 		s.notify(ctx, noticeAutoRejected, ids...)
 		s.notifyClosed(ctx, closes.Closed())
 		return len(ids), nil
@@ -41,6 +65,9 @@ func (s *Service) AutoRejectExpired(ctx context.Context, now time.Time) (int, er
 	rejected, err := repository.AutoRejectExpired(ctx, now)
 	if err != nil {
 		return 0, err
+	}
+	if rejected > 0 && s.cache != nil {
+		s.cache.Bump(cache.NSAdminOverview(), cache.NSJobBoard())
 	}
 	s.notifyClosed(ctx, closes.Closed())
 	return rejected, nil

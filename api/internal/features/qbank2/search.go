@@ -26,7 +26,7 @@ const (
 
 	// SQL fragments shared by status derivation (must match domain.ExpectedAnswerValid).
 	rubricUsableSQL = `(r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = rq.owner_id))`
-	answerValidSQL  = `(rq.expected_answer IS NOT NULL AND rq.expected_answer ~ '\S' AND char_length(rq.expected_answer) <= 1000 AND cardinality(regexp_split_to_array(btrim(rq.expected_answer, E' \t\n\r\f\v'), '\s+')) <= 100)`
+	answerValidSQL  = `(rq.expected_answer IS NOT NULL AND rq.expected_answer ~ '\S')`
 	readySQL        = `(rq.is_active AND ` + rubricUsableSQL + ` AND ` + answerValidSQL + `)`
 )
 

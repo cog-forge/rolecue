@@ -25,6 +25,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { WorkspaceSearch } from "./workspace-search";
 import { useNavigationLabels } from "./navigation-labels";
 import { cn } from "@/lib/utils";
+import { MotionPresenceSwap, PageTransition } from "@/components/motion";
 import type { NavigationBadges } from "./workspace-sidebar-navigation";
 
 export function ApplicationShell({
@@ -187,9 +188,11 @@ export function ApplicationShell({
               <p className="text-[10px] font-semibold tracking-[.14em] text-muted-foreground uppercase">
                 {t("workspaceOf", { role: user.role })}
               </p>
-              <p className="mt-1 text-sm font-semibold wrap-break-word">
-                {pageLabel}
-              </p>
+              <MotionPresenceSwap swapKey={pageLabel} y={3}>
+                <p className="mt-1 text-sm font-semibold wrap-break-word">
+                  {pageLabel}
+                </p>
+              </MotionPresenceSwap>
             </div>
             <div className="ml-auto flex items-center gap-3">
               <span className="hidden text-xs text-muted-foreground sm:block">
@@ -203,7 +206,9 @@ export function ApplicationShell({
             tabIndex={-1}
             className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 outline-none md:px-8 md:py-10 lg:px-10"
           >
-            {children}
+            <PageTransition routeKey={pathname} className="space-y-6">
+              {children}
+            </PageTransition>
           </main>
         </div>
       </div>

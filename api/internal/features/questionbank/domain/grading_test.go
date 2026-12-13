@@ -25,10 +25,9 @@ func TestGradingIssuesOf(t *testing.T) {
 		{"not permitted wins over archived", &id, RubricState{Active: false, Permitted: false}, text("a"), IssueRubricUnavailable},
 		{"no answer", &id, ok, nil, IssueMissingExpectedAnswer},
 		{"blank answer", &id, ok, text(" \n\t "), IssueMissingExpectedAnswer},
-		{"answer at the word limit", &id, ok, words(MaxExpectedAnswerWords), ""},
-		{"answer over the word limit", &id, ok, words(MaxExpectedAnswerWords + 1), IssueExpectedAnswerInvalid},
-		{"answer at the character limit", &id, ok, text(strings.Repeat("界", MaxExpectedAnswerRunes)), ""},
-		{"answer over the character limit", &id, ok, text(strings.Repeat("界", MaxExpectedAnswerRunes+1)), IssueExpectedAnswerInvalid},
+		// An expected answer has no length limit: a very long one is as usable as a short one.
+		{"a very long answer in words", &id, ok, words(5000), ""},
+		{"a very long answer in characters", &id, ok, text(strings.Repeat("界", 20000)), ""},
 		{"both missing", nil, ok, nil, IssueMissingRubric + "," + IssueMissingExpectedAnswer},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

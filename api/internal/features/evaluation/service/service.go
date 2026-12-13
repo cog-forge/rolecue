@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -42,7 +44,11 @@ type Service struct {
 	repository Repository
 	total      float64
 	coverage   CoverageReader
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 // SetCoverageReader supplies the reader that adds the bank's metric coverage to the Recruiter's weight
 // views, so a weight change shows at once whether the bank still covers every active metric.
@@ -85,14 +91,27 @@ func requireRecruiter(role string) error {
 
 // Metrics returns the metrics catalog, so clients never hardcode the evaluation dimensions.
 func (s *Service) Metrics(ctx context.Context) ([]domain.Metric, error) {
-	metrics, err := s.repository.ListMetrics(ctx)
+	load := func(loadCtx context.Context) ([]domain.Metric, error) {
+		metrics, err := s.repository.ListMetrics(loadCtx)
+		if err != nil {
+			return nil, err
+		}
+		if metrics == nil {
+			metrics = []domain.Metric{}
+		}
+		return metrics, nil
+	}
+	if s.cache == nil {
+		return load(ctx)
+	}
+	key := fmt.Sprintf("eval:metrics:e%d", s.cache.Epoch(cache.NSEvalMetrics()))
+	metrics, err := cache.GetOrLoad(ctx, s.cache, key, 10*time.Minute, load)
 	if err != nil {
 		return nil, err
 	}
-	if metrics == nil {
-		metrics = []domain.Metric{}
-	}
-	return metrics, nil
+	out := make([]domain.Metric, len(metrics))
+	copy(out, metrics)
+	return out, nil
 }
 
 // Weights returns the weights of a posting the Recruiter owns, or the default weights when the
@@ -101,28 +120,42 @@ func (s *Service) Weights(ctx context.Context, recruiterID uuid.UUID, role strin
 	if err := requireRecruiter(role); err != nil {
 		return domain.PostingWeights{}, err
 	}
-	status, err := s.repository.PostingStatus(ctx, recruiterID, postingID)
-	if err != nil {
-		return domain.PostingWeights{}, err
+	load := func(loadCtx context.Context) (domain.PostingWeights, error) {
+		status, err := s.repository.PostingStatus(loadCtx, recruiterID, postingID)
+		if err != nil {
+			return domain.PostingWeights{}, err
+		}
+		weights, err := s.repository.ListWeights(loadCtx, postingID)
+		if err != nil {
+			return domain.PostingWeights{}, err
+		}
+		if len(weights) > 0 {
+			return s.withCoverage(loadCtx, postingID, s.view(status, weights)), nil
+		}
+		view, err := s.defaultView(loadCtx, status)
+		if err != nil {
+			return domain.PostingWeights{}, err
+		}
+		return s.withCoverage(loadCtx, postingID, view), nil
 	}
-	weights, err := s.repository.ListWeights(ctx, postingID)
-	if err != nil {
-		return domain.PostingWeights{}, err
+	if s.cache == nil {
+		return load(ctx)
 	}
-	if len(weights) > 0 {
-		return s.withCoverage(ctx, postingID, s.view(status, weights)), nil
-	}
-	view, err := s.defaultView(ctx, status)
-	if err != nil {
-		return domain.PostingWeights{}, err
-	}
-	return s.withCoverage(ctx, postingID, view), nil
+	key := fmt.Sprintf("eval:weights:%s:%s:e%d:m%d:rg%d:ro%d",
+		recruiterID.String(),
+		postingID.String(),
+		s.cache.Epoch(cache.NSPosting(postingID)),
+		s.cache.Epoch(cache.NSEvalMetrics()),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(recruiterID)),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 }
 
 // defaultView is the view of a posting without saved weights: the equal-split defaults, computed
 // on read and never stored.
 func (s *Service) defaultView(ctx context.Context, status string) (domain.PostingWeights, error) {
-	metrics, err := s.repository.ListMetrics(ctx)
+	metrics, err := s.Metrics(ctx)
 	if err != nil {
 		return domain.PostingWeights{}, err
 	}
@@ -162,7 +195,7 @@ func (s *Service) ReplaceWeights(ctx context.Context, recruiterID uuid.UUID, rol
 	if !domain.EditableStatus(status) {
 		return domain.PostingWeights{}, domain.ErrWeightsLocked
 	}
-	metrics, err := s.repository.ListMetrics(ctx)
+	metrics, err := s.Metrics(ctx)
 	if err != nil {
 		return domain.PostingWeights{}, err
 	}
@@ -173,6 +206,13 @@ func (s *Service) ReplaceWeights(ctx context.Context, recruiterID uuid.UUID, rol
 	saved, withdrawn, err := s.repository.ReplaceWeights(ctx, recruiterID, postingID, weights)
 	if err != nil {
 		return domain.PostingWeights{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSModeration(),
+		)
 	}
 	logger.FromContext(ctx).Info("evaluation weights replaced",
 		logger.Op("evaluation.replace_weights"),
@@ -204,6 +244,13 @@ func (s *Service) ResetWeights(ctx context.Context, recruiterID uuid.UUID, role 
 	withdrawn, err := s.repository.ClearWeights(ctx, recruiterID, postingID)
 	if err != nil {
 		return domain.PostingWeights{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSModeration(),
+		)
 	}
 	logger.FromContext(ctx).Info("evaluation weights reset",
 		logger.Op("evaluation.reset_weights"),

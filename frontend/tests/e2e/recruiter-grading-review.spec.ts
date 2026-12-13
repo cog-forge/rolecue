@@ -96,8 +96,6 @@ async function mock(
     grading_ready: questions.every((q) => !q.grading_incomplete),
     grading_incomplete_count: questions.filter((q) => q.grading_incomplete)
       .length,
-    max_expected_answer_length: 1000,
-    max_expected_answer_words: 100,
     expected_answer_guidance_words: 80,
     max_bulk_questions: 100,
   });

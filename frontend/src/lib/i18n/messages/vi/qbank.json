@@ -35,9 +35,10 @@
     "level": {
       "warning": "Bạn đã dùng hơn 80% giới hạn.",
       "critical": "Bạn sắp chạm giới hạn.",
-      "full": "Đã chạm giới hạn: hãy lưu trữ bớt câu hỏi hoặc nhờ quản trị viên nâng giới hạn."
+      "full": "Đã đạt giới hạn: hãy lưu trữ bớt câu hỏi hoặc mua thêm dung lượng bằng coin."
     },
-    "grandfathered": "Bạn đang vượt giới hạn hiện tại. Không có gì bị xoá: bạn vẫn sửa và lưu trữ được, nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn."
+    "grandfathered": "Bạn đang vượt giới hạn hiện tại. Không có gì bị xoá: bạn vẫn sửa và lưu trữ được, nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn.",
+    "purchased": "{n} mua bằng coin"
   },
   "list": {
     "title": "Ngân hàng câu hỏi",
@@ -213,7 +214,7 @@
     "created": "Tạo lúc",
     "updated": "Cập nhật lúc",
     "key": "Mã",
-    "words": "{n} / {max} từ",
+    "words": "{n} từ",
     "save": "Lưu",
     "cancel": "Huỷ",
     "add": "Thêm",
@@ -321,7 +322,7 @@
     "summary": "Câu hỏi",
     "summaryPlaceholder": "Bạn sẽ phát hiện goroutine leak trong một dịch vụ Go như thế nào?",
     "answer": "Đáp án tham chiếu",
-    "words": "{n} / 100 từ",
+    "words": "{n} từ",
     "draftHint": "Có thể bỏ trống. Thiếu đáp án hoặc thang chấm thì câu hỏi được lưu là bản nháp.",
     "scoringGuide": "Thang chấm điểm",
     "topic": "Chủ đề",
@@ -336,13 +337,14 @@
     "createAnother": "Tạo tiếp câu khác",
     "cancel": "Huỷ",
     "created": "Đã tạo câu hỏi",
-    "full": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt câu hỏi hoặc nhờ quản trị viên nâng giới hạn.",
+    "full": "Question Bank của bạn đã đầy. Hãy lưu trữ bớt một câu hỏi hoặc mua thêm dung lượng bằng coin.",
     "classify": "Phân loại",
     "readiness": "Mức sẵn sàng",
     "checkQuestion": "Đã viết câu hỏi",
-    "checkAnswer": "Có đáp án tham khảo (tối đa 100 từ)",
+    "checkAnswer": "Đã có đáp án tham chiếu",
     "checkRubric": "Đã chọn thang chấm",
     "checkTopic": "Đã chọn chủ đề",
+    "checkRequired": "Đã điền đủ các trường bắt buộc",
     "required": "Bắt buộc",
     "missingRequired": "Còn thiếu: {fields}",
     "requiredFields": {
@@ -707,7 +709,7 @@
   },
   "scoring": {
     "title": "Chấm điểm",
-    "checkAnswer": "Đáp án tham khảo",
+    "checkAnswer": "Đã có đáp án tham chiếu",
     "checkGuide": "Hướng dẫn chấm điểm",
     "system": "Có sẵn",
     "yours": "Của bạn",
@@ -728,59 +730,25 @@
     "editorEdit": "Sửa hướng dẫn chấm điểm",
     "retry": "Thử lại"
   },
-  "limitRequests": {
-    "adminTitle": "Yêu cầu tăng giới hạn",
-    "adminDescription": "Nhà tuyển dụng xin tăng giới hạn Ngân hàng câu hỏi. Duyệt sẽ đổi giới hạn của tài khoản ngay; từ chối cần có lý do để họ xem.",
-    "filter": "Lọc theo trạng thái",
-    "filters": {
-      "pending": "Đang chờ",
-      "approved": "Đã duyệt",
-      "rejected": "Đã từ chối",
-      "all": "Tất cả"
-    },
-    "empty": {
-      "pending": "Không có yêu cầu nào đang chờ.",
-      "approved": "Chưa có yêu cầu nào được duyệt.",
-      "rejected": "Chưa có yêu cầu nào bị từ chối.",
-      "all": "Chưa có yêu cầu nào."
-    },
-    "loadFailed": "Không tải được các yêu cầu. Hãy thử lại.",
-    "pagination": "Phân trang yêu cầu tăng giới hạn",
-    "status": {
-      "pending": "Đang chờ",
-      "approved": "Đã duyệt",
-      "rejected": "Đã từ chối",
-      "cancelled": "Đã rút"
-    },
-    "limitFrom": "Giới hạn {n}",
-    "inUse": "Đang dùng {n}",
-    "note": "Ghi chú của quản trị viên: {note}",
-    "approve": "Duyệt",
-    "decline": "Từ chối",
-    "approveTitle": "Duyệt cho {name}?",
-    "declineTitle": "Từ chối yêu cầu của {name}?",
-    "approveHint": "Giới hạn của tài khoản đổi ngay thành giá trị bên dưới. Bạn có thể cấp ít hơn mức họ xin.",
-    "declineHint": "Nhà tuyển dụng sẽ thấy lý do của bạn trong Ngân hàng câu hỏi.",
-    "grantedValue": "Giới hạn mới",
-    "askedFor": "Họ xin {n}.",
-    "noteOptional": "Ghi chú cho nhà tuyển dụng (không bắt buộc)",
-    "noteRequired": "Lý do (hiển thị cho nhà tuyển dụng)",
+  "capacity": {
+    "buy": "Mua thêm",
+    "title": "Mua thêm dung lượng Question Bank",
+    "description": "1 coin thêm {perCoin} câu hỏi vào Question Bank của bạn. Giá: {price} cho {perCoin} câu hỏi.",
+    "coinsLabel": "Số coin muốn dùng",
+    "coinsHint": "Bắt buộc. Số nguyên từ 1 đến {max}.",
+    "less": "Bớt một coin",
+    "more": "Thêm một coin",
+    "youGet": "Bạn nhận được",
+    "plusQuestions": "+{n} câu hỏi",
+    "newLimit": "Giới hạn mới",
+    "yourBalance": "Số dư coin của bạn",
+    "balanceUnavailable": "Không tải được",
+    "notEnough": "Bạn không đủ coin.",
+    "addCoins": "Nạp coin",
+    "permanent": "Dung lượng đã mua được giữ vĩnh viễn và không hoàn lại.",
     "cancel": "Hủy",
-    "approved": "Đã duyệt. Giới hạn đã được nâng.",
-    "declined": "Đã từ chối yêu cầu.",
-    "ask": "Xin thêm",
-    "dialogTitle": "Xin tăng giới hạn",
-    "dialogHint": "Giới hạn hiện tại của bạn là {limit} câu hỏi. Quản trị viên sẽ xem xét yêu cầu.",
-    "wanted": "Giới hạn mới bạn cần",
-    "mustBeHigher": "Hãy xin nhiều hơn {limit}.",
-    "why": "Vì sao bạn cần thêm?",
-    "whyPlaceholder": "Ví dụ: đợt tuyển dụng mới với 40 vị trí nữa.",
-    "send": "Gửi yêu cầu",
-    "sent": "Đã gửi yêu cầu. Quản trị viên sẽ xem xét.",
-    "pendingNote": "Yêu cầu {n} đang chờ duyệt",
-    "withdraw": "Rút lại",
-    "cancelled": "Đã rút yêu cầu.",
-    "declinedNote": "Yêu cầu gần nhất của bạn bị từ chối: {note}",
-    "declinedNoNote": "Yêu cầu gần nhất của bạn bị từ chối."
+    "confirm": "Thanh toán {coins} coin",
+    "confirmEmpty": "Thanh toán",
+    "bought": "Xong: +{questions} câu hỏi. Giới hạn hiện tại là {limit}."
   }
 }

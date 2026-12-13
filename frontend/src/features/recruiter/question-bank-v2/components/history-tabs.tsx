@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import { Link2, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -16,10 +17,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import { MotionCollapse } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
   addLink,
   getEvents,
@@ -56,26 +59,33 @@ function show(v: unknown): string {
 export function HistoryTabs({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
   return (
-    <Tabs defaultValue="activity" className="space-y-3">
-      <TabsList>
-        <TabsTrigger value="activity">{t("activity")}</TabsTrigger>
-        <TabsTrigger value="versions">{t("versions")}</TabsTrigger>
-        <TabsTrigger value="links">{t("links")}</TabsTrigger>
-        <TabsTrigger value="usage">{t("usage")}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="activity">
-        <Activity item={item} />
-      </TabsContent>
-      <TabsContent value="versions">
-        <Versions item={item} />
-      </TabsContent>
-      <TabsContent value="links">
-        <Links item={item} />
-      </TabsContent>
-      <TabsContent value="usage">
-        <Usage item={item} />
-      </TabsContent>
-    </Tabs>
+    <SlidingTabs
+      variant="pill"
+      defaultValue="activity"
+      className="space-y-3"
+      tabs={[
+        {
+          value: "activity",
+          label: t("activity"),
+          content: <Activity item={item} />,
+        },
+        {
+          value: "versions",
+          label: t("versions"),
+          content: <Versions item={item} />,
+        },
+        {
+          value: "links",
+          label: t("links"),
+          content: <Links item={item} />,
+        },
+        {
+          value: "usage",
+          label: t("usage"),
+          content: <Usage item={item} />,
+        },
+      ]}
+    />
   );
 }
 
@@ -162,7 +172,9 @@ function Versions({ item }: { item: WorkItem }) {
     onSuccess: (updated) => {
       cache.setQueryData(qbankKeys.detail(user.id, item.id), updated);
       cache.setQueryData(qbankKeys.detail(user.id, item.key), updated);
-      void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items", {
+        questionId: item.id,
+      });
       gooeyToast.success(t("reverted"));
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
@@ -213,22 +225,24 @@ function Versions({ item }: { item: WorkItem }) {
               </div>
             </div>
             <p className="mt-1.5 line-clamp-2">{v.content}</p>
-            {isOpen && prev && (
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <DiffBox
-                  title={t("before", { n: prev.version })}
-                  tone="old"
-                  text={prev.content}
-                  answer={prev.expected_answer}
-                />
-                <DiffBox
-                  title={t("after", { n: v.version })}
-                  tone="new"
-                  text={v.content}
-                  answer={v.expected_answer}
-                />
-              </div>
-            )}
+            <MotionCollapse open={isOpen && !!prev}>
+              {prev && (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <DiffBox
+                    title={t("before", { n: prev.version })}
+                    tone="old"
+                    text={prev.content}
+                    answer={prev.expected_answer}
+                  />
+                  <DiffBox
+                    title={t("after", { n: v.version })}
+                    tone="new"
+                    text={v.content}
+                    answer={v.expected_answer}
+                  />
+                </div>
+              )}
+            </MotionCollapse>
           </li>
         );
       })}
@@ -268,6 +282,7 @@ function DiffBox({
 
 function Links({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
+  const reducedMotion = useReducedMotion();
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
@@ -277,55 +292,75 @@ function Links({ item }: { item: WorkItem }) {
     queryKey: qbankKeys.links(user.id, item.id),
     queryFn: () => getLinks(item.id),
   });
-  const invalidate = () =>
-    cache.invalidateQueries({ queryKey: qbankKeys.links(user.id, item.id) });
+  const invalidate = (targetId?: string) => {
+    void cache.invalidateQueries({ queryKey: qbankKeys.links(user.id, item.id) });
+    void cache.invalidateQueries({
+      queryKey: qbankKeys.events(user.id, item.id),
+    });
+    if (targetId) {
+      void cache.invalidateQueries({
+        queryKey: qbankKeys.links(user.id, targetId),
+      });
+    } else {
+      void cache.invalidateQueries({
+        queryKey: [...qbankKeys.all(user.id), "links"],
+      });
+    }
+  };
   const add = useMutation({
     mutationFn: () => addLink(item.id, to.trim(), type),
     onSuccess: () => {
       setTo("");
-      void invalidate();
+      invalidate();
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => removeLink(item.id, id),
-    onSuccess: () => void invalidate(),
+    mutationFn: ({ id }: { id: string; otherId: string }) =>
+      removeLink(item.id, id),
+    onSuccess: (_, vars) => invalidate(vars.otherId),
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
   return (
     <div className="space-y-3">
       <ul className="space-y-1.5">
-        {(links.data ?? []).map((l) => (
-          <li
-            key={l.id}
-            className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
-          >
-            <Link2
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-            <span className="text-muted-foreground">
-              {t(
-                `linkTypes.${l.direction}.${l.type}` as "linkTypes.outgoing.variant_of",
-              )}
-            </span>
-            <Link
-              href={`/recruiter/question-bank/${l.other.key}`}
-              className="font-mono text-xs underline-offset-2 hover:underline"
+        <AnimatePresence initial={false}>
+          {(links.data ?? []).map((l) => (
+            <motion.li
+              key={l.id}
+              initial={reducedMotion ? false : { opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reducedMotion ? 0 : 0.16 }}
+              className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
             >
-              {l.other.key}
-            </Link>
-            <span className="min-w-0 flex-1 truncate">{l.other.content}</span>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("removeLink")}
-              onClick={() => remove.mutate(l.id)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </li>
-        ))}
+              <Link2
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              <span className="text-muted-foreground">
+                {t(
+                  `linkTypes.${l.direction}.${l.type}` as "linkTypes.outgoing.variant_of",
+                )}
+              </span>
+              <Link
+                href={`/recruiter/question-bank/${l.other.key}`}
+                className="font-mono text-xs underline-offset-2 hover:underline"
+              >
+                {l.other.key}
+              </Link>
+              <span className="min-w-0 flex-1 truncate">{l.other.content}</span>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t("removeLink")}
+                onClick={() => remove.mutate({ id: l.id, otherId: l.other.id })}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </motion.li>
+          ))}
+        </AnimatePresence>
         {links.data?.length === 0 && (
           <li className="text-sm text-muted-foreground">{t("noLinks")}</li>
         )}

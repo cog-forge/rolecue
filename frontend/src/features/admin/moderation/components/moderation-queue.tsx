@@ -7,7 +7,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +51,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
   const query = useQuery({
     queryKey: moderationKeys.list(user.id, filters),
     queryFn: ({ signal }) => listPostings(filters, signal),
+    placeholderData: keepPreviousData,
     refetchOnMount: "always",
     retry: false,
   });

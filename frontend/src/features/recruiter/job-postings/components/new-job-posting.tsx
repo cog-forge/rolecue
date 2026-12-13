@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import { createPosting, jobPostingKeys } from "../api/job-postings";
 import {
   createBody,
@@ -40,6 +41,7 @@ export function NewJobPosting() {
         withoutInputWarnings(posting),
       );
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
       const flagged = posting.input_warnings?.unrecognized_requirements ?? [];
       cache.setQueryData(
         jobPostingKeys.inputWarnings(user.id, posting.id),

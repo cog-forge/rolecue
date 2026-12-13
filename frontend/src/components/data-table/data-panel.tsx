@@ -43,7 +43,10 @@ export function DataPanel({
   return (
     <div
       data-slot="data-panel"
-      className={cn("flex w-full min-w-0 flex-col gap-4", className)}
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200",
+        className,
+      )}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
@@ -223,7 +226,7 @@ export function PanelPagination({
               max={pages}
               step={1}
               inputMode="numeric"
-              className="h-10 w-20 bg-background text-sm shadow-none"
+              className="h-10 w-20 [appearance:textfield] bg-background text-center text-sm shadow-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               value={jump}
               disabled={disabled}
               onChange={(event) => setJump(event.target.value)}
@@ -241,21 +244,27 @@ export function PanelPagination({
         <nav aria-label={label} className="flex items-center gap-1">
           <Button
             variant="outline"
-            className="size-10"
+            className="group/prev size-10"
             aria-label={t("previousPage")}
             disabled={disabled || page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
-            <ChevronLeft aria-hidden />
+            <ChevronLeft
+              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
+              aria-hidden
+            />
           </Button>
           <Button
             variant="outline"
-            className="size-10"
+            className="group/next size-10"
             aria-label={t("nextPage")}
             disabled={disabled || page >= pages}
             onClick={() => onPageChange(page + 1)}
           >
-            <ChevronRight aria-hidden />
+            <ChevronRight
+              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
+              aria-hidden
+            />
           </Button>
         </nav>
       </div>

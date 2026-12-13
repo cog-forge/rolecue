@@ -10,6 +10,7 @@ import (
 	walletdomain "github.com/cog-forge/rolecue/api/internal/features/wallet/domain"
 	walletsvc "github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -33,8 +34,13 @@ func ProvideAdminOverviewRepository(pool *pgxpool.Pool) *repository.Repository {
 	return repository.NewRepository(pool)
 }
 
-func ProvideAdminOverviewService(repo *repository.Repository, wallet *walletsvc.Service) (*service.Service, error) {
-	return service.New(repo, walletFinance{wallet: wallet})
+func ProvideAdminOverviewService(repo *repository.Repository, wallet *walletsvc.Service, c cache.Store) (*service.Service, error) {
+	svc, err := service.New(repo, walletFinance{wallet: wallet})
+	if err != nil {
+		return nil, err
+	}
+	svc.SetCache(c)
+	return svc, nil
 }
 
 func ProvideAdminOverviewHandler(svc *service.Service) *handler.AdminOverviewHandler {

@@ -26,9 +26,10 @@ import {
   reusableBankTopicsEnvelopeSchema,
   type QuestionTopic,
 } from "@/features/recruiter/reusable-bank/schemas/reusable-bank-schema";
+import { adminQuestionBankKeys } from "@/features/admin/question-bank/api/keys";
 import { topicDotClass } from "@/features/recruiter/reusable-bank/utils/badge-styles";
 
-const ADMIN_TOPICS_KEY = ["admin-question-topics"] as const;
+const ADMIN_TOPICS_KEY = adminQuestionBankKeys.topics();
 const MAX_DEPTH = 6;
 
 async function listAdminTopics(signal?: AbortSignal) {

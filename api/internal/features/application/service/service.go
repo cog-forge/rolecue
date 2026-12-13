@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -40,11 +41,21 @@ type Repository interface {
 	GetApplicationDetail(ctx context.Context, recruiterID, postingID, applicationID uuid.UUID) (domain.DetailRecord, error)
 }
 
+// CacheScopeRepository optionally resolves owning recruiter and posting IDs for cache invalidation.
+type CacheScopeRepository interface {
+	PostingRecruiterID(ctx context.Context, postingID uuid.UUID) (uuid.UUID, error)
+	ApplicationScopes(ctx context.Context, ids []uuid.UUID) ([]domain.ApplicationScope, error)
+}
+
 type Service struct {
 	repository Repository
 	cvLinker   CVLinker
 	notices    *notices
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func New(repository Repository, cvLinker CVLinker) (*Service, error) {
 	if repository == nil || cvLinker == nil {
@@ -64,6 +75,18 @@ func (s *Service) ApproveCV(ctx context.Context, recruiterID uuid.UUID, role str
 	screening, err := s.repository.ApproveCV(ctx, recruiterID, postingID, applicationID)
 	if err != nil {
 		return domain.Screening{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSApplicationsOwner(recruiterID),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSRecruiterOverview(recruiterID),
+			cache.NSAdminOverview(),
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSJobBoard(),
+			cache.NSModeration(),
+		)
 	}
 	logger.FromContext(ctx).Info("application cv approved", logger.Op("application.approve_cv"),
 		zap.String("application_id", applicationID.String()), zap.String("posting_id", postingID.String()),
@@ -123,6 +146,14 @@ func (s *Service) RejectCV(ctx context.Context, recruiterID uuid.UUID, role stri
 	if err != nil {
 		return domain.Screening{}, err
 	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSApplicationsOwner(recruiterID),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSRecruiterOverview(recruiterID),
+			cache.NSAdminOverview(),
+		)
+	}
 	// The reason text is not logged: the Recruiter writes it about a Candidate.
 	logger.FromContext(ctx).Info("application cv rejected", logger.Op("application.reject_cv"),
 		zap.String("application_id", applicationID.String()), zap.String("posting_id", postingID.String()),
@@ -142,6 +173,18 @@ func (s *Service) CloseIntake(ctx context.Context, recruiterID uuid.UUID, role s
 	closure, err := s.repository.CloseIntake(ctx, recruiterID, postingID)
 	if err != nil {
 		return closure, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobBoard(),
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSApplicationsOwner(recruiterID),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSRecruiterOverview(recruiterID),
+			cache.NSAdminOverview(),
+			cache.NSModeration(),
+		)
 	}
 	s.notify(ctx, noticeIntakeClosed, closure.RejectedIDs...)
 	s.notifyClosed(ctx, closes.Closed())
@@ -187,7 +230,13 @@ func (s *Service) CountPendingOwn(ctx context.Context, recruiterID uuid.UUID, ro
 	if role != recruiterRole {
 		return 0, apperror.New(apperror.CodeForbidden, "only recruiters can count pending applications")
 	}
-	return s.repository.CountPendingOwn(ctx, recruiterID)
+	if s.cache == nil {
+		return s.repository.CountPendingOwn(ctx, recruiterID)
+	}
+	key := fmt.Sprintf("app:pending:%s:e%d", recruiterID.String(), s.cache.Epoch(cache.NSApplicationsOwner(recruiterID)))
+	return cache.GetOrLoad(ctx, s.cache, key, 30*time.Second, func(loadCtx context.Context) (int64, error) {
+		return s.repository.CountPendingOwn(loadCtx, recruiterID)
+	})
 }
 
 func (s *Service) list(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.ListItem, int64, error) {

@@ -47,9 +47,6 @@ func normalizeExpectedAnswer(raw string) (answer *string, err error) {
 	if n < 1 {
 		return nil, invalid("expected answer is empty")
 	}
-	if n > domain.MaxExpectedAnswerRunes || len(strings.Fields(text)) > domain.MaxExpectedAnswerWords {
-		return nil, invalid("expected answer is too long")
-	}
 	if textsafe.LooksLikeInjection(text) {
 		return nil, nil
 	}

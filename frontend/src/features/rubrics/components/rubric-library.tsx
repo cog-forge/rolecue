@@ -55,6 +55,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { evaluationKeys } from "@/features/recruiter/evaluation/api/evaluation";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { readApiError } from "@/lib/i18n/api-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -102,15 +103,16 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
     enabled: selected === null,
   });
   const detail = useQuery({
-    queryKey: [...key, "detail", selected],
+    queryKey: rubricKeys.detail(user.id, selected ?? ""),
     queryFn: ({ signal }) => getRubric(selected!, signal),
     enabled: selected !== null && selected !== "new",
     staleTime: 0,
   });
   const metrics = useQuery({
-    queryKey: [...key, "metrics"],
+    queryKey: evaluationKeys.metrics(user.id),
     queryFn: ({ signal }) => getRubricMetrics(signal),
     enabled: selected !== null,
+    staleTime: 10 * 60_000,
   });
   const [formRevision, setFormRevision] = useState(0);
   const save = useMutation({
@@ -161,7 +163,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
         (selected === null || selected === variables.rubric.id)
       ) {
         setScope(role === "admin" ? "system" : "own");
-        cache.setQueryData([...key, "detail", result.id], result);
+        cache.setQueryData(rubricKeys.detail(user.id, result.id), result);
         setSelected(result.id);
         setReapplyToken(null);
         save.reset();
@@ -172,7 +174,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
     mutationFn: () => getRubric(selected!),
     onSuccess: (latest, mode) => {
       if (mode === "reload") {
-        cache.setQueryData([...key, "detail", selected], latest);
+        cache.setQueryData(rubricKeys.detail(user.id, selected ?? ""), latest);
         setReapplyToken(null);
         setFormRevision((revision) => revision + 1);
       } else {

@@ -13,6 +13,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
@@ -48,6 +49,8 @@ type Application struct {
 func InitializeApplication(configPath string) (*Application, func(), error) {
 	wire.Build(
 		provider.ProvideConfig,
+		provider.ProvideCache,
+		wire.Bind(new(cache.Store), new(*cache.MemoryStore)),
 		provider.ProvideStorage,
 		provider.ProvideSynthesizer,
 		provider.ProvideInventoryRepository,

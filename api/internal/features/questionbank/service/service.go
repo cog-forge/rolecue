@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
@@ -62,6 +65,26 @@ type Service struct {
 	// budget, when set, charges and releases the Recruiter's daily LLM quota on posting generation so
 	// pre-LLM 409 refusals never burn quota.
 	budget llmbudget.Guard
+	cache  cache.Store
+}
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
+
+func (s *Service) bumpPostingBank(recruiterID, postingID uuid.UUID, includeQBankOwner bool) {
+	if s.cache == nil {
+		return
+	}
+	ns := []string{
+		cache.NSPosting(postingID),
+		cache.NSJobPostingOwner(recruiterID),
+		cache.NSModeration(),
+		cache.NSRubricsOwner(recruiterID),
+	}
+	if includeQBankOwner {
+		ns = append(ns, cache.NSQBankOwner(recruiterID))
+	}
+	s.cache.Bump(ns...)
 }
 
 // SetLLMBudget configures service-level daily LLM quota enforcement for posting generation.
@@ -142,49 +165,68 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 	if err := requireRecruiter(role); err != nil {
 		return domain.Bank{}, err
 	}
-	posting, err := s.repository.Posting(ctx, recruiterID, postingID)
-	if err != nil {
-		return domain.Bank{}, err
-	}
-	questions, err := s.repository.ListBank(ctx, posting.JDID, recruiterID)
-	if err != nil {
-		return domain.Bank{}, err
-	}
-	if questions == nil {
-		questions = []domain.BankQuestion{}
-	}
-	incomplete := 0
-	for _, q := range questions {
-		if q.GradingIncomplete {
-			incomplete++
+	load := func(loadCtx context.Context) (domain.Bank, error) {
+		posting, err := s.repository.Posting(loadCtx, recruiterID, postingID)
+		if err != nil {
+			return domain.Bank{}, err
 		}
+		questions, err := s.repository.ListBank(loadCtx, posting.JDID, recruiterID)
+		if err != nil {
+			return domain.Bank{}, err
+		}
+		if questions == nil {
+			questions = []domain.BankQuestion{}
+		}
+		incomplete := 0
+		for _, q := range questions {
+			if q.GradingIncomplete {
+				incomplete++
+			}
+		}
+		coverage, err := s.repository.Coverage(loadCtx, postingID)
+		if err != nil {
+			return domain.Bank{}, err
+		}
+		gaps, err := s.repository.DifficultyGaps(loadCtx, postingID, posting.JDID)
+		if err != nil {
+			return domain.Bank{}, err
+		}
+		return domain.Bank{
+			Coverage:                &coverage,
+			DifficultyGaps:          gaps,
+			MaxExpectedAnswerLength: domain.MaxExpectedAnswerRunes, MaxExpectedAnswerWords: domain.MaxExpectedAnswerWords, ExpectedAnswerGuidanceWords: domain.ExpectedAnswerPromptWords, MaxBulkQuestions: domain.MaxBulkQuestions,
+			Questions:           questions,
+			PostingStatus:       posting.Status,
+			Editable:            posting.Editable(),
+			MaxQuestionLength:   domain.MaxQuestionRunes,
+			MaxBankSize:         domain.MaxQuestionBankSize,
+			GenerationSize:      s.bankSize(loadCtx),
+			TargetQuestionCount: posting.TargetQuestionCount,
+			LevelID:             posting.LevelID,
+			ReviewSubmitted:     posting.ReviewSubmitted,
+			ReviewWithdrawnAt:   posting.ReviewWithdrawnAt,
+			// An empty bank is never ready: there is nothing to interview from.
+			GradingReady:           len(questions) > 0 && incomplete == 0,
+			GradingIncompleteCount: incomplete,
+		}, nil
 	}
-	coverage, err := s.repository.Coverage(ctx, postingID)
+	if s.cache == nil {
+		return load(ctx)
+	}
+	key := fmt.Sprintf("qb:list:%s:%s:e%d:rg%d:ro%d",
+		recruiterID.String(),
+		postingID.String(),
+		s.cache.Epoch(cache.NSPosting(postingID)),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(recruiterID)),
+	)
+	bank, err := cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 	if err != nil {
 		return domain.Bank{}, err
 	}
-	gaps, err := s.repository.DifficultyGaps(ctx, postingID, posting.JDID)
-	if err != nil {
-		return domain.Bank{}, err
-	}
-	return domain.Bank{
-		Coverage:                &coverage,
-		DifficultyGaps:          gaps,
-		MaxExpectedAnswerLength: domain.MaxExpectedAnswerRunes, MaxExpectedAnswerWords: domain.MaxExpectedAnswerWords, ExpectedAnswerGuidanceWords: domain.ExpectedAnswerPromptWords, MaxBulkQuestions: domain.MaxBulkQuestions,
-		Questions:           questions,
-		PostingStatus:       posting.Status,
-		Editable:            posting.Editable(),
-		MaxQuestionLength:   domain.MaxQuestionRunes,
-		MaxBankSize:         domain.MaxQuestionBankSize,
-		GenerationSize:      s.bankSize(ctx),
-		TargetQuestionCount: posting.TargetQuestionCount,
-		LevelID:             posting.LevelID,
-		ReviewSubmitted:     posting.ReviewSubmitted,
-		ReviewWithdrawnAt:   posting.ReviewWithdrawnAt,
-		// An empty bank is never ready: there is nothing to interview from.
-		GradingReady:           len(questions) > 0 && incomplete == 0,
-		GradingIncompleteCount: incomplete,
-	}, nil
+	// Overlay live GenerationSize on a value copy for 0ms staleness when business settings change.
+	bank.GenerationSize = s.bankSize(ctx)
+	return bank, nil
 }
 
 // Generate writes or tops up the bank of an owned editable posting using default target-aware sizing.
@@ -288,6 +330,7 @@ func (s *Service) GenerateWithCount(ctx context.Context, recruiterID uuid.UUID, 
 	if err != nil {
 		return domain.BankMutation{}, err
 	}
+	s.bumpPostingBank(recruiterID, postingID, false)
 	return s.bankMutationResponse(ctx, recruiterID, postingID, saved), nil
 }
 
@@ -335,6 +378,7 @@ func (s *Service) ImportFromBank(ctx context.Context, recruiterID uuid.UUID, rol
 	if err != nil {
 		return domain.ImportFromBankResult{}, err
 	}
+	s.bumpPostingBank(recruiterID, postingID, true)
 	res.Coverage = s.coverageAfterWrite(ctx, postingID)
 	return res, nil
 }
@@ -436,6 +480,7 @@ func (s *Service) WriteQuestion(ctx context.Context, recruiterID uuid.UUID, role
 	if err != nil {
 		return domain.QuestionMutation{}, err
 	}
+	s.bumpPostingBank(recruiterID, postingID, false)
 	mut := domain.QuestionMutation{BankQuestion: question, Coverage: s.coverageAfterWrite(ctx, postingID)}
 	if posting, pErr := s.repository.Posting(ctx, recruiterID, postingID); pErr == nil {
 		mut.ReviewSubmitted = posting.ReviewSubmitted
@@ -462,6 +507,7 @@ func (s *Service) ApplyRubric(ctx context.Context, recruiterID uuid.UUID, role s
 	if err != nil {
 		return domain.BankMutation{}, err
 	}
+	s.bumpPostingBank(recruiterID, postingID, false)
 	return s.bankMutationResponse(ctx, recruiterID, postingID, questions), nil
 }
 
@@ -485,7 +531,12 @@ func (s *Service) Add(ctx context.Context, recruiterID uuid.UUID, role string, p
 	if err != nil {
 		return domain.BankQuestion{}, err
 	}
-	return s.repository.Add(ctx, recruiterID, postingID, content)
+	q, err := s.repository.Add(ctx, recruiterID, postingID, content)
+	if err != nil {
+		return domain.BankQuestion{}, err
+	}
+	s.bumpPostingBank(recruiterID, postingID, false)
+	return q, nil
 }
 
 func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string, postingID, questionID uuid.UUID, content string) (domain.BankQuestion, error) {
@@ -496,14 +547,23 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.BankQuestion{}, err
 	}
-	return s.repository.Update(ctx, recruiterID, postingID, questionID, content)
+	q, err := s.repository.Update(ctx, recruiterID, postingID, questionID, content)
+	if err != nil {
+		return domain.BankQuestion{}, err
+	}
+	s.bumpPostingBank(recruiterID, postingID, false)
+	return q, nil
 }
 
 func (s *Service) Delete(ctx context.Context, recruiterID uuid.UUID, role string, postingID, questionID uuid.UUID) error {
 	if err := requireRecruiter(role); err != nil {
 		return err
 	}
-	return s.repository.Delete(ctx, recruiterID, postingID, questionID)
+	if err := s.repository.Delete(ctx, recruiterID, postingID, questionID); err != nil {
+		return err
+	}
+	s.bumpPostingBank(recruiterID, postingID, true)
+	return nil
 }
 
 func (s *Service) requireEnabled(ctx context.Context) error {

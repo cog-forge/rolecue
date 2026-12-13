@@ -1053,9 +1053,8 @@
       "answer": "Đáp án tham khảo",
       "noAnswer": "Chưa có đáp án tham khảo.",
       "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
-      "guidance": "Nên viết khoảng {words} từ: ý chính, phương án đúng khác và lỗi hiểu nhầm thường gặp. Tối đa {maxWords} từ và {maxCharacters} ký tự.",
-      "counter": "{words}/{maxWords} từ · {characters}/{maxCharacters} ký tự",
-      "tooLong": "Rút gọn đáp án để đáp ứng cả hai giới hạn.",
+      "guidance": "Nên viết khoảng {words} từ: ý chính, phương án đúng khác và lỗi hiểu nhầm thường gặp. Không giới hạn độ dài.",
+      "counter": "{words} từ · {characters} ký tự",
       "mustReview": "Cần xem lại đáp án kỳ vọng",
       "reviewHint": "Đối chiếu đáp án với barem này. Để trống sẽ lưu nháp chưa đủ cấu hình.",
       "confirmed": "Tôi đã đối chiếu đáp án với barem được chọn.",
@@ -1264,7 +1263,7 @@
       "archivedScoringGuideNotice": "Hướng dẫn chấm điểm trước đây đã bị lưu trữ hoặc xóa. Hãy chọn một hướng dẫn đang hoạt động hoặc để trống.",
       "referenceAnswerLabel": "Đáp án tham khảo",
       "referenceAnswerPlaceholder": "Ý chính, phương án thay thế hợp lệ và lỗi thường gặp…",
-      "wordCounter": "{words}/{maxWords} từ · {chars}/{maxChars} ký tự",
+      "wordCounter": "{words} từ · {chars} ký tự",
       "tagsLabel": "Kỹ năng & thẻ",
       "tagsPlaceholder": "Nhập thẻ rồi nhấn Enter (vd: go, sql)",
       "addTag": "Thêm",
@@ -1280,9 +1279,7 @@
         "contentRequired": "Vui lòng nhập nội dung câu hỏi.",
         "contentMax": "Câu hỏi tối đa {max} ký tự.",
         "tagLength": "Mỗi thẻ cần từ 1 đến {max} ký tự.",
-        "tagsMax": "Tối đa {max} thẻ.",
-        "answerMaxChars": "Đáp án tham khảo tối đa {max} ký tự.",
-        "answerMaxWords": "Đáp án tham khảo tối đa {max} từ."
+        "tagsMax": "Tối đa {max} thẻ."
       }
     },
     "conflict": {

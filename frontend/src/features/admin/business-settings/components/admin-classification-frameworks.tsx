@@ -34,9 +34,10 @@ import {
   classificationFrameworksEnvelopeSchema,
   type ClassificationFramework,
 } from "@/features/recruiter/reusable-bank/schemas/reusable-bank-schema";
+import { adminQuestionBankKeys } from "@/features/admin/question-bank/api/keys";
 import { DIFFICULTY_BADGE_CLASS } from "@/features/recruiter/reusable-bank/utils/badge-styles";
 
-const ADMIN_FRAMEWORKS_KEY = ["admin", "classification-frameworks"] as const;
+const ADMIN_FRAMEWORKS_KEY = adminQuestionBankKeys.frameworks();
 
 async function adminListFrameworks(signal?: AbortSignal) {
   const res = await apiClient.get<unknown>("/admin/classification-frameworks", {

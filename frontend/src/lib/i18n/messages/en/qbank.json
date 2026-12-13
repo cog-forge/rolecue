@@ -35,9 +35,10 @@
     "level": {
       "warning": "You have used over 80% of your limit.",
       "critical": "You are almost at your limit.",
-      "full": "Limit reached: archive questions or ask your administrator to raise it."
+      "full": "Limit reached: archive questions or buy more capacity with coins."
     },
-    "grandfathered": "You are above the current limit. Nothing was removed: you can still edit and archive questions, but you cannot add or restore until you are below the limit."
+    "grandfathered": "You are above the current limit. Nothing was removed: you can still edit and archive questions, but you cannot add or restore until you are below the limit.",
+    "purchased": "{n} bought with coins"
   },
   "list": {
     "title": "Question Bank",
@@ -213,7 +214,7 @@
     "created": "Created",
     "updated": "Updated",
     "key": "Key",
-    "words": "{n} / {max} words",
+    "words": "{n} words",
     "save": "Save",
     "cancel": "Cancel",
     "add": "Add",
@@ -321,7 +322,7 @@
     "summary": "Question",
     "summaryPlaceholder": "How would you detect a goroutine leak in a Go service?",
     "answer": "Reference answer",
-    "words": "{n} / 100 words",
+    "words": "{n} words",
     "draftHint": "Optional now. Without an answer and a scoring guide the question is saved as a draft.",
     "scoringGuide": "Scoring guide",
     "topic": "Topic",
@@ -336,13 +337,14 @@
     "createAnother": "Create another",
     "cancel": "Cancel",
     "created": "Question created",
-    "full": "Your Question Bank is full. Archive a question or ask your administrator to raise the limit.",
+    "full": "Your Question Bank is full. Archive a question or buy more capacity with coins.",
     "classify": "Classification",
     "readiness": "Ready to use",
     "checkQuestion": "Question written",
-    "checkAnswer": "Reference answer (max 100 words)",
+    "checkAnswer": "Reference answer",
     "checkRubric": "Scoring guide chosen",
     "checkTopic": "Topic chosen",
+    "checkRequired": "All required fields",
     "required": "Required",
     "missingRequired": "Still needed: {fields}",
     "requiredFields": {
@@ -728,59 +730,25 @@
     "editorEdit": "Edit scoring guide",
     "retry": "Try again"
   },
-  "limitRequests": {
-    "adminTitle": "Limit requests",
-    "adminDescription": "Recruiters ask for a higher Question Bank limit. Approving sets the account's limit straight away; declining needs a reason they will see.",
-    "filter": "Filter by status",
-    "filters": {
-      "pending": "Open",
-      "approved": "Approved",
-      "rejected": "Declined",
-      "all": "All"
-    },
-    "empty": {
-      "pending": "No open requests.",
-      "approved": "No approved requests yet.",
-      "rejected": "No declined requests.",
-      "all": "No requests yet."
-    },
-    "loadFailed": "Could not load the requests. Try again.",
-    "pagination": "Limit requests pages",
-    "status": {
-      "pending": "Open",
-      "approved": "Approved",
-      "rejected": "Declined",
-      "cancelled": "Withdrawn"
-    },
-    "limitFrom": "Limit {n}",
-    "inUse": "{n} in use now",
-    "note": "Admin note: {note}",
-    "approve": "Approve",
-    "decline": "Decline",
-    "approveTitle": "Approve for {name}?",
-    "declineTitle": "Decline {name}'s request?",
-    "approveHint": "The account's limit becomes the value below straight away. You can grant less than they asked for.",
-    "declineHint": "The recruiter sees your reason on their Question Bank.",
-    "grantedValue": "New limit",
-    "askedFor": "They asked for {n}.",
-    "noteOptional": "Note to the recruiter (optional)",
-    "noteRequired": "Reason (shown to the recruiter)",
+  "capacity": {
+    "buy": "Buy more",
+    "title": "Buy Question Bank capacity",
+    "description": "1 coin adds {perCoin} more questions to your Question Bank. Price: {price} for {perCoin} questions.",
+    "coinsLabel": "Coins to spend",
+    "coinsHint": "Required. A whole number from 1 to {max}.",
+    "less": "One coin less",
+    "more": "One coin more",
+    "youGet": "You get",
+    "plusQuestions": "+{n} questions",
+    "newLimit": "New limit",
+    "yourBalance": "Your coin balance",
+    "balanceUnavailable": "Unavailable",
+    "notEnough": "You do not have enough coins.",
+    "addCoins": "Add coins",
+    "permanent": "Bought capacity is kept for good and cannot be refunded.",
     "cancel": "Cancel",
-    "approved": "Request approved. The limit is raised.",
-    "declined": "Request declined.",
-    "ask": "Request more",
-    "dialogTitle": "Request a higher limit",
-    "dialogHint": "Your limit is {limit} questions. An administrator reviews your request.",
-    "wanted": "New limit you need",
-    "mustBeHigher": "Ask for more than {limit}.",
-    "why": "Why do you need more?",
-    "whyPlaceholder": "For example: a new hiring round with 40 more roles.",
-    "send": "Send request",
-    "sent": "Request sent. An administrator will review it.",
-    "pendingNote": "Request for {n} is waiting for review",
-    "withdraw": "Withdraw",
-    "cancelled": "Request withdrawn.",
-    "declinedNote": "Your last request was declined: {note}",
-    "declinedNoNote": "Your last request was declined."
+    "confirm": "Pay {coins, plural, one {# coin} other {# coins}}",
+    "confirmEmpty": "Pay",
+    "bought": "Done: +{questions} questions. Your limit is now {limit}."
   }
 }

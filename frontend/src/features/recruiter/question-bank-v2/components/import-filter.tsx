@@ -34,6 +34,7 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
   const fieldsQuery = useQuery({
     queryKey: qbankKeys.fields(user.id),
     queryFn: ({ signal }) => getFields(signal),
+    staleTime: 5 * 60_000,
   });
   const fields = fieldsQuery.data ?? [];
   const active = countClauses(filter) > 0;

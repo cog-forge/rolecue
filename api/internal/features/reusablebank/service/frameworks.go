@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/google/uuid"
 )
@@ -21,7 +24,19 @@ func (s *Service) AdminListFrameworks(ctx context.Context, role string) ([]domai
 	if err := requireAdmin(role); err != nil {
 		return nil, err
 	}
-	return s.repo.ListSystemFrameworks(ctx)
+	if s.cache == nil {
+		return s.repo.ListSystemFrameworks(ctx)
+	}
+	key := fmt.Sprintf("rb:admin:frameworks:g%d", s.cache.Epoch(cache.NSQBankGlobal()))
+	items, err := cache.GetOrLoad(ctx, s.cache, key, 5*time.Minute, func(loadCtx context.Context) ([]domain.ClassificationFramework, error) {
+		return s.repo.ListSystemFrameworks(loadCtx)
+	})
+	if err != nil || items == nil {
+		return items, err
+	}
+	out := make([]domain.ClassificationFramework, len(items))
+	copy(out, items)
+	return out, nil
 }
 
 func (s *Service) AdminCreateFramework(ctx context.Context, role string, in domain.UpsertFrameworkInput) (domain.ClassificationFramework, error) {
@@ -32,7 +47,14 @@ func (s *Service) AdminCreateFramework(ctx context.Context, role string, in doma
 	if err != nil {
 		return domain.ClassificationFramework{}, err
 	}
-	return s.repo.CreateSystemFramework(ctx, slug, clean, chunks)
+	fw, err := s.repo.CreateSystemFramework(ctx, slug, clean, chunks)
+	if err != nil {
+		return domain.ClassificationFramework{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return fw, nil
 }
 
 func (s *Service) AdminUpdateFramework(ctx context.Context, role string, id uuid.UUID, in domain.UpsertFrameworkInput) (domain.ClassificationFramework, error) {
@@ -43,21 +65,40 @@ func (s *Service) AdminUpdateFramework(ctx context.Context, role string, id uuid
 	if err != nil {
 		return domain.ClassificationFramework{}, err
 	}
-	return s.repo.UpdateSystemFramework(ctx, id, slug, clean, chunks)
+	fw, err := s.repo.UpdateSystemFramework(ctx, id, slug, clean, chunks)
+	if err != nil {
+		return domain.ClassificationFramework{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return fw, nil
 }
 
 func (s *Service) AdminSetDefaultFramework(ctx context.Context, role string, id uuid.UUID) error {
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.repo.SetSystemFrameworkDefault(ctx, id)
+	if err := s.repo.SetSystemFrameworkDefault(ctx, id); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return nil
 }
 
 func (s *Service) AdminDeleteFramework(ctx context.Context, role string, id uuid.UUID) error {
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.repo.DeleteSystemFramework(ctx, id)
+	if err := s.repo.DeleteSystemFramework(ctx, id); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return nil
 }
 
 func validateAndChunkFramework(in domain.UpsertFrameworkInput) (domain.UpsertFrameworkInput, string, []domain.FrameworkChunk, error) {

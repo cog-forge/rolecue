@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
+import { MotionStagger, MotionStaggerItem } from "@/components/motion";
 import {
   adminCreateCustomField,
   adminCreateLabel,
@@ -23,24 +24,30 @@ export function AdminQuestionBankSetup() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("setupTitle")} description={t("setupDescription")} />
-      <LabelsManager
-        scope="system"
-        api={{
-          listLabels: adminListLabels,
-          createLabel: adminCreateLabel,
-          updateLabel: adminUpdateLabel,
-          deleteLabel: adminDeleteLabel,
-        }}
-      />
-      <FieldsManager
-        scope="system"
-        api={{
-          list: adminListCustomFields,
-          create: adminCreateCustomField,
-          update: adminUpdateCustomField,
-          remove: adminDeleteCustomField,
-        }}
-      />
+      <MotionStagger className="space-y-6">
+        <MotionStaggerItem>
+          <LabelsManager
+            scope="system"
+            api={{
+              listLabels: adminListLabels,
+              createLabel: adminCreateLabel,
+              updateLabel: adminUpdateLabel,
+              deleteLabel: adminDeleteLabel,
+            }}
+          />
+        </MotionStaggerItem>
+        <MotionStaggerItem>
+          <FieldsManager
+            scope="system"
+            api={{
+              list: adminListCustomFields,
+              create: adminCreateCustomField,
+              update: adminUpdateCustomField,
+              remove: adminDeleteCustomField,
+            }}
+          />
+        </MotionStaggerItem>
+      </MotionStagger>
     </div>
   );
 }

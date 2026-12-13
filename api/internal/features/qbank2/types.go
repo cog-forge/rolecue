@@ -209,4 +209,6 @@ type Entitlement struct {
 	Description string     `json:"description"`
 	Usage       *int64     `json:"usage,omitempty"`
 	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
+	// Purchased is the part of Value bought with coins; the rest comes from the source above.
+	Purchased *int64 `json:"purchased,omitempty"`
 }

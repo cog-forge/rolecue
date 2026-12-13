@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/popover";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { createLabel, listLabels, qbankKeys } from "../api/qbank2";
 import type { LabelRef } from "../api/types";
 import { dotClass } from "../utils/colors";
@@ -48,6 +49,7 @@ export function LabelPicker({
     queryKey: qbankKeys.labels(user.id),
     queryFn: () => listLabels(),
     enabled: open,
+    staleTime: 5 * 60_000,
   });
   const selected = new Set(value.map((l) => l.id));
   const trimmed = search.trim();
@@ -60,7 +62,7 @@ export function LabelPicker({
   const create = useMutation({
     mutationFn: () => createLabel({ name: trimmed }),
     onSuccess: async (label) => {
-      await cache.invalidateQueries({ queryKey: qbankKeys.labels(user.id) });
+      await invalidateQuestionBankCaches(cache, user.id, "items");
       onChange([...value.map((l) => l.id), label.id]);
       setSearch("");
     },
