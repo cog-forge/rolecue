@@ -9,7 +9,7 @@ CREATE TABLE public.reusable_question_signatures (
     owner_id    uuid NOT NULL,
     buckets     bigint[] NOT NULL   -- empty for questions too short for LSH
 );
-CREATE INDEX idx_reusable_question_signatures_buckets ON public.reusable_question_signatures USING GIN (buckets);
+CREATE INDEX idx_reusable_question_signatures_buckets ON public.reusable_question_signatures USING GIN (buckets) WITH (fastupdate = off);
 
 -- Work queue of questions waiting for a signature (new, edited, restored, or existing before this migration).
 CREATE TABLE public.reusable_question_sign_queue (

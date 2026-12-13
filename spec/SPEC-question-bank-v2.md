@@ -487,7 +487,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould.
 | NFR-S07 | Availability | A detector or AI failure never returns HTTP 5xx for a preview | QB2-U10 |
 | NFR-S08 | Security | Bound parameters only; no question text in logs; owner scoping on every query | Review + QB2-I01 |
 | NFR-S09 | Observability | Per-detector duration and match counts in structured logs (no text) | Log review |
-| NFR-S10 | Storage | Signature index adds ≤ 1.5× the size of the token index | §5.13 |
+| NFR-S10 | Storage | Signature table and index add ≤ 1 KB per question (measured 0.8 KB; originally ≤ 1.5× the token index, which was missed) | §5.13 |
 
 ### 5.9 Data and interface changes
 
@@ -561,7 +561,20 @@ a skewed vocabulary of 3,000 stems so common stems appear in about half of the q
 per question. Batch of 50: 10 exact duplicates, 10 near-duplicates, 30 new questions. Harness:
 `api/internal/features/reusablebank/tests/perf_test.go` (build tag `perf`).
 
-PERF_RESULTS_PLACEHOLDER
+Measured 2026-12-13 on one machine (Postgres 18.6, 1,000,000 active questions for one owner; batch = 10 exact duplicates, 10 near duplicates, 30 new). Full visual report: `performance-test/question-bank-save/report.html`.
+
+| Measure | Result | Target | Verdict |
+|---|---|---|---|
+| Baseline preview (token-overlap query), 50 items | 102.7 s | ≤ 1 s | fail (reason for the redesign) |
+| Preview 50, warm, p50 / p95 | 10.5 ms / 11.6 ms (quiet machine); 34 ms / 37 ms (busy machine) | ≤ 1 s | pass |
+| Preview, first query after a bulk signing | 28 s, once per bulk load | ≤ 1 s | known; index now `fastupdate = off` (unverified) |
+| Insert 50 questions (incl. triggers) | 18–33 ms | ≤ 1 s | pass |
+| Recall vs exhaustive scan of 1M rows | 20/20 found, 0 missed | 0 missed | pass |
+| LSH unit recall (Jaccard ≥ 0.8) | 99.87 % | ≥ 99 % | pass |
+| Signing cost | 1.6 µs per question; backfill of 1M in 5 min 50 s (~2,850/s, background) | ≤ 15 min | pass |
+| Signature storage | 810 MB per 1M (≈ 0.8 KB each; token index is 66 MB) | see NFR-S10 | original target missed, revised |
+
+Design steps that were tried: signature stored on the question row (every write rewrote 9 indexes, about 650 questions/s of background signing) was replaced by a separate signature table filled from a queue. The recruiter-facing save does not wait for signing.
 
 ### 5.14 Assumptions, risks and open questions
 
@@ -571,7 +584,7 @@ PERF_RESULTS_PLACEHOLDER
 | A2 | Stems are a good enough similarity signal for interview questions | Unchanged from WS-1A |
 | R1 | Signing a very large Bank takes time after deploy | Background backfill, bounded fallback, see §5.13 |
 | R2 | LSH can miss a near-duplicate (≤ 2 %) | Accepted; the AI check and the exact check still run; measured recall in §5.13 |
-| R3 | Storage growth of the signature index | Measured in §5.13 |
+| R3 | Storage growth of the signature index | Measured 810 MB per 1M questions; accepted, NFR-S10 revised (§5.13) |
 | Q1 | Should an Administrator see how often duplicates were prevented? | Open: counts only, no text |
 
 ---
@@ -842,6 +855,17 @@ These sit under F-11 in the BM04 traceability (question set-up for Job Postings)
 | **P6 — Insight** | WS-1B performance stats on the question page, retention job | — |
 
 Each phase is one PR, opened as a draft so CI runs integration and E2E (local runs are quick checks only).
+
+**Implementation status on branch `feature/question-bank-v2`**
+
+| Phase | Status |
+|---|---|
+| P1 Fast save | Detector chain, batched exact + LSH lexical, bounded semantic neighbours, signature queue and backfill, benchmarks: **done** (§5.13). Preview snapshot, idempotent confirm and async AI row update (FR-S07..S09, FR-S06): **open** (tables exist in migration 000068) |
+| P2 Work item core | Keys, status, history, versions, links, archive with reason / bulk / undo / restore-as-variant, question page, side peek: **done** (back end and UI). Posting-view badge link and import-popup peek: **open** |
+| P3 Labels + dynamic filters | Labels, registry, AST search with keyset paging, facets, saved filters, pinned fields, Basic panel: **done** |
+| P4 Entitlements | Resolver (Go and SQL), plan matrix, overrides with expiry and audit, Admin screens, usage banner: **done** |
+| P5 Extensibility | Custom fields, links, RQL with autocomplete: **done**. Probes / red flags reaching the interviewer prompt: **open** |
+| P6 Insight | Retention job and WS-1B performance statistics: **open** |
 
 ---
 

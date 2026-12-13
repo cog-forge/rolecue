@@ -133,6 +133,7 @@ func TestBulkSavePreviewAtScale(t *testing.T) {
 		outcome = service.RunDetectors(ctx, perfOwner, cands, chain)
 		times = append(times, time.Since(s))
 	}
+	t.Logf("all runs: %v", times)
 	t.Logf("preview of 50 into %d: p50=%v p95=%v max=%v", rows, percentile(times, .5), percentile(times, .95), percentile(times, 1))
 	if len(outcome.Skipped) > 0 {
 		t.Fatalf("%d items were not checked", len(outcome.Skipped))
