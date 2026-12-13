@@ -30,6 +30,8 @@ export function RoomSpeechControls({
     playback === "playing" ||
     view.repeat !== "idle" ||
     view.nudge === "playing";
+  // The model may take a few seconds: the button spins until the explanation arrives, then it is heard.
+  const waiting = view.clarifying && view.repeat === "requested";
   const openQuestion =
     view.turn !== null &&
     view.turn.kind !== "greeting" &&
@@ -52,9 +54,9 @@ export function RoomSpeechControls({
       )}
       {openQuestion && (
         <RoomControlButton
-          icon={view.clarifying ? Loader2 : MessageCircleQuestionMark}
+          icon={waiting ? Loader2 : MessageCircleQuestionMark}
           label={t("clarify")}
-          className={view.clarifying ? "[&_svg]:animate-spin" : undefined}
+          className={waiting ? "[&_svg]:animate-spin" : undefined}
           disabled={
             view.repeat !== "idle" ||
             view.sending ||

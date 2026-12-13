@@ -72,9 +72,10 @@ say it." / "No problem, let me say it differently."). They are never stored or s
 **Recruitment approved explanation.**
 
 - One optional field per question, `clarification`, written by the recruiter where they edit a question in the
-  question bank (the Question Bank 2.0 detail page and the create-question page, next to follow-up probes and red
-  flags). Labelled **"Clarify for candidates"**. Plain text, 1 to 600 characters after trimming, English. Empty clears it. The help text says: explain
-  what the question asks, do not say how to answer it.
+  question bank (the Question Bank 2.0 detail page, in its own section after the reference answer; the create
+  page has no probes or red flags either, so a new question gets the text on its detail page). Labelled
+  **"Clarify for candidates"**. Plain text, 1 to 600 characters after trimming, English. Empty clears it. The help
+  text says: explain what the question asks, do not say how to answer it.
 - It is **snapshotted with the question.** Importing a bank question into a posting copies `clarification` into
   the posting's `core_questions` row, like `content` and `expected_answer`. The explanation belongs to the exact
   words the recruiter approved: a later bank edit does not change what Candidates of a published posting hear.
@@ -173,7 +174,7 @@ api/internal/pkg/bizsettings + admin/businesssettings + handler/admin_business_s
 api/migrations/000077_clarification.{up,down}.sql
 frontend/src/features/interview/    transport/protocol.ts + session/interview-session.ts (small), components: Clarify button and the aside under the question
 frontend/src/features/admin/business-settings/   two number fields in the form and schema
-frontend/src/features/recruiter/question-bank-v2/   textarea on question-detail.tsx and create-question.tsx
+frontend/src/features/recruiter/question-bank-v2/   textarea on question-detail.tsx
 frontend/src/lib/i18n/messages/{en,vi}/{candidate,qbank,admin}.json   keys under `clarify.*`
 ```
 
