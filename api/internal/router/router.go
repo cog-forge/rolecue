@@ -448,6 +448,9 @@ func (r *Router) Setup() *gin.Engine {
 	// RequireAuth checks it only for writes and a WebSocket handshake is a GET.
 	interviews.GET("/:id/live", r.interviewHandlers.Live.Live)
 	interviews.GET("/:id/report", r.interviewHandlers.Report.Get)
+	if r.analyticsHandler != nil {
+		interviews.GET("/:id/delta", middleware.RequireRole("candidate"), r.analyticsHandler.InterviewDelta)
+	}
 	interviews.GET("/:id/recording", r.interviewHandlers.Recording.Status)
 	interviews.POST("/:id/recording", with(limits.expensive, r.interviewHandlers.Recording.CreateUpload)...)
 	interviews.POST("/:id/recording/complete", with(limits.expensive, r.interviewHandlers.Recording.CompleteUpload)...)

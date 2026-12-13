@@ -20,7 +20,9 @@ type Store interface {
 	GetCandidateGoal(ctx context.Context, roleProfileID, candidateID uuid.UUID) (*domain.CandidateGoal, error)
 	UpsertCandidateGoal(ctx context.Context, roleProfileID, candidateID uuid.UUID, in domain.UpsertCandidateGoalInput) (domain.CandidateGoal, error)
 	DeleteCandidateGoal(ctx context.Context, roleProfileID, candidateID uuid.UUID) error
-	CandidatePracticeSnapshot(ctx context.Context, roleProfileID uuid.UUID, priorityIDs []uuid.UUID) (repository.CandidatePracticeSnapshot, error)
+	ValidatePriorityItemIDs(ctx context.Context, roleProfileID uuid.UUID, ids []uuid.UUID) error
+	CandidatePracticeSnapshot(ctx context.Context, roleProfileID uuid.UUID, priorityIDs []uuid.UUID, targetScore float64) (repository.CandidatePracticeSnapshot, error)
+	InterviewDelta(ctx context.Context, interviewID, candidateID uuid.UUID) (domain.InterviewDelta, error)
 
 	JobPostingMeta(ctx context.Context, postingID, recruiterID uuid.UUID) (repository.JobPostingMeta, error)
 	GetRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID) (*domain.RecruiterGoal, error)
@@ -28,6 +30,7 @@ type Store interface {
 	DeleteRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID) error
 	JobPostingFunnel(ctx context.Context, postingID uuid.UUID, erasedInterviews int32, minScore float64) (domain.FunnelCounts, error)
 	AnonymizedQuestionHealth(ctx context.Context, postingID uuid.UUID) ([]domain.AnonymizedQuestionHealth, error)
+	JobPostingScores(ctx context.Context, postingID uuid.UUID) ([]float64, error)
 
 	AccountMeta(ctx context.Context, userID uuid.UUID) (repository.AccountMeta, error)
 	QuotaState(ctx context.Context, userID uuid.UUID) (repository.QuotaState, error)
@@ -73,7 +76,14 @@ func (s *Service) UpsertCandidateGoal(ctx context.Context, roleProfileID, candid
 	if len(in.PriorityItemIDs) > domain.MaxPriorityRoadmapItems {
 		return domain.CandidateGoal{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("at most %d priority topics are allowed", domain.MaxPriorityRoadmapItems))
 	}
+	if err := s.store.ValidatePriorityItemIDs(ctx, roleProfileID, in.PriorityItemIDs); err != nil {
+		return domain.CandidateGoal{}, err
+	}
 	return s.store.UpsertCandidateGoal(ctx, roleProfileID, candidateID, in)
+}
+
+func (s *Service) InterviewDelta(ctx context.Context, interviewID, candidateID uuid.UUID) (domain.InterviewDelta, error) {
+	return s.store.InterviewDelta(ctx, interviewID, candidateID)
 }
 
 func (s *Service) DeleteCandidateGoal(ctx context.Context, roleProfileID, candidateID uuid.UUID) error {
@@ -125,10 +135,12 @@ func (s *Service) buildCandidateInsights(ctx context.Context, meta repository.Ro
 		return domain.CandidateRoleInsights{}, err
 	}
 	var priorityIDs []uuid.UUID
+	targetScore := domain.DefaultCandidateTargetScore
 	if goal != nil {
 		priorityIDs = goal.PriorityItemIDs
+		targetScore = goal.TargetScore
 	}
-	snap, err := s.store.CandidatePracticeSnapshot(ctx, meta.ID, priorityIDs)
+	snap, err := s.store.CandidatePracticeSnapshot(ctx, meta.ID, priorityIDs, targetScore)
 	if err != nil {
 		return domain.CandidateRoleInsights{}, err
 	}
@@ -149,11 +161,13 @@ func (s *Service) buildCandidateInsights(ctx context.Context, meta repository.Ro
 		DifficultyBreakdown: nonNilSlice(snap.DifficultyStats),
 		QuestionTypes:       nonNilSlice(snap.QuestionTypeStats),
 		MetricTrend:         []domain.MetricTrendPoint{},
+		TurnScatter:         []domain.TurnScatterPoint{},
 		Recommendations:     nonNilSlice(recs),
 	}
-	// Cold-start guardrail: only expose longitudinal trend & reflex summary at Tier 2.
+	// Cold-start guardrail: only expose longitudinal trend, scatter & reflex summary at Tier 2.
 	if tier >= 2 {
 		out.MetricTrend = nonNilSlice(snap.MetricTrend)
+		out.TurnScatter = nonNilSlice(snap.TurnScatter)
 		reflex := snap.Reflex
 		out.Reflex = &reflex
 	}
@@ -456,6 +470,10 @@ func (s *Service) JobPostingIntelligence(ctx context.Context, postingID, recruit
 	if err != nil {
 		return domain.JobPostingIntelligence{}, err
 	}
+	scores, err := s.store.JobPostingScores(ctx, postingID)
+	if err != nil {
+		return domain.JobPostingIntelligence{}, err
+	}
 
 	now := s.now()
 	pacing := computeRecruiterPacing(meta, goal, funnel, now)
@@ -463,15 +481,16 @@ func (s *Service) JobPostingIntelligence(ctx context.Context, postingID, recruit
 	suggestions := buildRecruiterSuggestions(meta, goal, funnel, pacing, forecast, qHealth)
 
 	return domain.JobPostingIntelligence{
-		JobPostingID:   meta.ID,
-		Title:          meta.Title,
-		Status:         meta.Status,
-		Goal:           goal,
-		Funnel:         funnel,
-		Pacing:         pacing,
-		SlotForecast:   forecast,
-		QuestionHealth: nonNilSlice(qHealth),
-		Suggestions:    nonNilSlice(suggestions),
+		JobPostingID:      meta.ID,
+		Title:             meta.Title,
+		Status:            meta.Status,
+		Goal:              goal,
+		Funnel:            funnel,
+		Pacing:            pacing,
+		SlotForecast:      forecast,
+		ScoreDistribution: nonNilSlice(scores),
+		QuestionHealth:    nonNilSlice(qHealth),
+		Suggestions:       nonNilSlice(suggestions),
 	}, nil
 }
 
@@ -498,18 +517,20 @@ func enrichEffectiveFunnelTargets(g *domain.RecruiterGoal) {
 }
 
 func computeRecruiterPacing(meta repository.JobPostingMeta, goal *domain.RecruiterGoal, funnel domain.FunnelCounts, now time.Time) domain.RecruiterPacing {
-	start := meta.CreatedAt
-	if meta.PublishedAt != nil {
-		start = *meta.PublishedAt
-	}
-	daysOpen := int32(math.Max(0, math.Floor(now.Sub(start).Hours()/24.0)))
 	p := domain.RecruiterPacing{
-		Status:   "no_goal",
-		DaysOpen: daysOpen,
+		Status: "no_goal",
 	}
 	if goal == nil {
 		return p
 	}
+	// Guardrail ([H5]): unpublished or draft/pending/rejected postings must not fire pacing alarms.
+	if meta.PublishedAt == nil || (meta.Status != "open" && meta.Status != "intake_closed" && meta.Status != "closed") {
+		p.Status = "too_early"
+		return p
+	}
+	start := *meta.PublishedAt
+	daysOpen := int32(math.Max(0, math.Floor(now.Sub(start).Hours()/24.0)))
+	p.DaysOpen = daysOpen
 	if goal.TargetHires > 0 {
 		p.HiresProgressPct = int32(math.Min(100, math.Round(float64(funnel.Hired)/float64(goal.TargetHires)*100.0)))
 	}
@@ -550,7 +571,8 @@ func computeRecruiterPacing(meta repository.JobPostingMeta, goal *domain.Recruit
 }
 
 func computeSlotForecast(meta repository.JobPostingMeta, goal *domain.RecruiterGoal, funnel domain.FunnelCounts) domain.SlotForecast {
-	consumed := funnel.Interviewed // already includes erased_interviews
+	// Include in-progress interviews to stay 100% consistent with CountConsumedInterviews ([H6]).
+	consumed := funnel.Interviewed + funnel.InProgressCount
 	remaining := meta.InterviewSlot - consumed
 	if remaining < 0 {
 		remaining = 0

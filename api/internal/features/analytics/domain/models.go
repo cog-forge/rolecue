@@ -101,14 +101,24 @@ type GoalPacing struct {
 	ReadinessPercent      int32   `json:"readiness_percent"`
 }
 
+// TurnScatterPoint pairs one practice core question's score with its thinking time for the
+// Score vs Thinking Time 4-quadrant scatter chart (Tier 2).
+type TurnScatterPoint struct {
+	Difficulty       string  `json:"difficulty"`
+	QuestionType     string  `json:"question_type"`
+	Score            float64 `json:"score"`
+	ClientThinkingMs int32   `json:"client_thinking_ms"`
+}
+
 // CandidateRecommendation is an actionable, deterministic coaching suggestion.
 type CandidateRecommendation struct {
-	Code        string     `json:"code"`
-	Severity    string     `json:"severity"` // info | warning | action
-	Title       string     `json:"title"`
-	Detail      string     `json:"detail"`
-	ActionType  string     `json:"action_type"` // start_practice | focus_topic | review_strategy | set_goal
-	FocusItemID *uuid.UUID `json:"focus_item_id,omitempty"`
+	Code        string         `json:"code"`
+	Severity    string         `json:"severity"` // info | warning | action
+	Title       string         `json:"title"`
+	Detail      string         `json:"detail"`
+	Params      map[string]any `json:"params,omitempty"`
+	ActionType  string         `json:"action_type"` // start_practice | focus_topic | review_strategy | set_goal
+	FocusItemID *uuid.UUID     `json:"focus_item_id,omitempty"`
 }
 
 // CandidateRoleInsights is returned by GET /role-profiles/:id/insights.
@@ -124,8 +134,35 @@ type CandidateRoleInsights struct {
 	DifficultyBreakdown []DifficultyStat          `json:"difficulty_breakdown"`
 	QuestionTypes       []QuestionTypeStat        `json:"question_types"`
 	MetricTrend         []MetricTrendPoint        `json:"metric_trend"`
+	TurnScatter         []TurnScatterPoint        `json:"turn_scatter"`
 	Reflex              *ReflexSummary            `json:"reflex,omitempty"`
 	Recommendations     []CandidateRecommendation `json:"recommendations"`
+}
+
+// MetricDelta compares one evaluation metric in the just-completed session against the prior baseline.
+type MetricDelta struct {
+	MetricName    string   `json:"metric_name"`
+	CurrentScore  float64  `json:"current_score"`
+	BaselineScore *float64 `json:"baseline_score"`
+	Delta         *float64 `json:"delta"`
+}
+
+// InterviewDelta is returned by GET /interviews/:id/delta for a completed practice interview.
+type InterviewDelta struct {
+	InterviewID          uuid.UUID     `json:"interview_id"`
+	RoleProfileID        uuid.UUID     `json:"role_profile_id"`
+	BaselineSessionCount int32         `json:"baseline_session_count"`
+	CurrentScore         *float64      `json:"current_score"`
+	BaselineAvgScore     *float64      `json:"baseline_avg_score"`
+	ScoreDelta           *float64      `json:"score_delta"`
+	CurrentThinkingMs    *int32        `json:"current_thinking_ms"`
+	BaselineThinkingMs   *int32        `json:"baseline_thinking_ms"`
+	ThinkingDeltaMs      *int32        `json:"thinking_delta_ms"`
+	CurrentAvgRetakes    float64       `json:"current_avg_retakes"`
+	BaselineAvgRetakes   *float64      `json:"baseline_avg_retakes"`
+	SessionsThisWeek     int32         `json:"sessions_this_week"`
+	WeeklyTarget         *int32        `json:"weekly_target,omitempty"`
+	MetricDeltas         []MetricDelta `json:"metric_deltas"`
 }
 
 // CandidateOverviewProfile is a compact per-profile summary for Candidate Dashboard.
@@ -172,19 +209,20 @@ type UpsertRecruiterGoalInput struct {
 
 // FunnelCounts holds the 5-stage recruitment funnel for one Job Posting.
 type FunnelCounts struct {
-	Applied          int32   `json:"applied"`
-	CVApproved       int32   `json:"cv_approved"`
-	Interviewed      int32   `json:"interviewed"` // includes erased_interviews
-	ErasedInterviews int32   `json:"erased_interviews"`
-	Qualified        int32   `json:"qualified"`
-	Hired            int32   `json:"hired"`
-	PendingCVOver48h int32   `json:"pending_cv_over_48h"`
-	TimedOutCount    int32   `json:"timed_out_count"`
-	StoppedEarlyCount int32  `json:"stopped_early_count"`
-	CompletedCount   int32   `json:"completed_count"`
-	AvgScore         *float64 `json:"avg_score"`
-	CVPassRate       float64 `json:"cv_pass_rate"`
-	QualificationRate float64 `json:"qualification_rate"`
+	Applied           int32    `json:"applied"`
+	CVApproved        int32    `json:"cv_approved"`
+	Interviewed       int32    `json:"interviewed"` // completed + erased_interviews
+	InProgressCount   int32    `json:"in_progress_count"`
+	ErasedInterviews  int32    `json:"erased_interviews"`
+	Qualified         int32    `json:"qualified"`
+	Hired             int32    `json:"hired"`
+	PendingCVOver48h  int32    `json:"pending_cv_over_48h"`
+	TimedOutCount     int32    `json:"timed_out_count"`
+	StoppedEarlyCount int32    `json:"stopped_early_count"`
+	CompletedCount    int32    `json:"completed_count"`
+	AvgScore          *float64 `json:"avg_score"`
+	CVPassRate        float64  `json:"cv_pass_rate"`
+	QualificationRate float64  `json:"qualification_rate"`
 }
 
 // RecruiterPacing reports progress toward a Job Posting's hiring goal.
@@ -221,24 +259,26 @@ type AnonymizedQuestionHealth struct {
 
 // RecruiterSuggestion is a data-backed action recommendation for a Job Posting.
 type RecruiterSuggestion struct {
-	Code       string `json:"code"`
-	Severity   string `json:"severity"` // info | warning | critical
-	Title      string `json:"title"`
-	Detail     string `json:"detail"`
-	ActionType string `json:"action_type"` // review_cvs | adjust_duration | review_question_bank | fund_slots | review_qualified | improve_jd | set_goal
+	Code       string         `json:"code"`
+	Severity   string         `json:"severity"` // info | warning | critical
+	Title      string         `json:"title"`
+	Detail     string         `json:"detail"`
+	Params     map[string]any `json:"params,omitempty"`
+	ActionType string         `json:"action_type"` // review_cvs | adjust_duration | review_question_bank | fund_slots | review_qualified | improve_jd | set_goal
 }
 
 // JobPostingIntelligence is returned by GET /job-postings/:id/intelligence.
 type JobPostingIntelligence struct {
-	JobPostingID   uuid.UUID                  `json:"job_posting_id"`
-	Title          string                     `json:"title"`
-	Status         string                     `json:"status"`
-	Goal           *RecruiterGoal             `json:"goal"`
-	Funnel         FunnelCounts               `json:"funnel"`
-	Pacing         RecruiterPacing            `json:"pacing"`
-	SlotForecast   SlotForecast               `json:"slot_forecast"`
-	QuestionHealth []AnonymizedQuestionHealth `json:"question_health"`
-	Suggestions    []RecruiterSuggestion      `json:"suggestions"`
+	JobPostingID      uuid.UUID                  `json:"job_posting_id"`
+	Title             string                     `json:"title"`
+	Status            string                     `json:"status"`
+	Goal              *RecruiterGoal             `json:"goal"`
+	Funnel            FunnelCounts               `json:"funnel"`
+	Pacing            RecruiterPacing            `json:"pacing"`
+	SlotForecast      SlotForecast               `json:"slot_forecast"`
+	ScoreDistribution []float64                  `json:"score_distribution"`
+	QuestionHealth    []AnonymizedQuestionHealth `json:"question_health"`
+	Suggestions       []RecruiterSuggestion      `json:"suggestions"`
 }
 
 // QuotaItem represents one rate/resource quota bar for an account.

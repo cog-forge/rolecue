@@ -12,6 +12,18 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -203,6 +215,11 @@ export function CandidateGoalInsightsPanel({
             </div>
           )}
 
+          {(saveMutation.isError || removeMutation.isError) && (
+            <p className="text-xs text-destructive">
+              Could not update practice goal. Please check your inputs and try again.
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-2">
               <Button
@@ -363,6 +380,44 @@ export function CandidateGoalInsightsPanel({
         </div>
       )}
 
+      {/* Question Types Breakdown (Tier 1+) */}
+      {data.tier >= 1 && data.question_types.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Performance by Question Type
+          </h3>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {data.question_types.map((qt) => (
+              <div
+                key={qt.question_type}
+                className="rounded-xl border bg-muted/20 p-3 text-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-medium capitalize">
+                    {qt.question_type.replaceAll("_", " ")}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    n={qt.question_count}
+                  </span>
+                </div>
+                <p className="mt-1 text-lg font-bold tabular-nums">
+                  {qt.avg_score !== null ? `${Math.round(qt.avg_score)}/100` : "—"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Skip rate: {Math.round(qt.skip_rate * 100)}%
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tier 2 Charts: Metric Trend + Score vs Thinking Time Quadrant */}
+      {data.tier >= 2 &&
+        (data.metric_trend.length > 0 || data.turn_scatter.length > 0) && (
+          <CandidateTier2Charts insights={data} />
+        )}
+
       {/* Tier 2 Reflex & Fluency Profile */}
       {data.tier >= 2 && data.reflex && (
         <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
@@ -405,5 +460,106 @@ export function CandidateGoalInsightsPanel({
         </div>
       )}
     </section>
+  );
+}
+
+const LINE_COLORS = ["#0284c7", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444"];
+
+function CandidateTier2Charts({
+  insights,
+}: {
+  insights: CandidateRoleInsights;
+}) {
+  // Pivot metric_trend into one point per session for Recharts LineChart.
+  const metricNames = Array.from(
+    new Set(insights.metric_trend.map((p) => p.metric_name)),
+  );
+  const bySession = new Map<string, Record<string, string | number>>();
+  for (const pt of insights.metric_trend) {
+    const label = new Date(pt.completed_at).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+    const row = bySession.get(pt.interview_id) ?? { session: label };
+    row[pt.metric_name] = Math.round(pt.score);
+    bySession.set(pt.interview_id, row);
+  }
+  const trendData = Array.from(bySession.values());
+
+  const scatterData = insights.turn_scatter.map((pt) => ({
+    thinkingSec: Number((pt.client_thinking_ms / 1000).toFixed(1)),
+    score: Math.round(pt.score),
+    label: `${pt.question_type} (${pt.difficulty})`,
+  }));
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {trendData.length >= 2 && (
+        <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Metric Progress Trend
+          </h3>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trendData}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                <XAxis dataKey="session" tick={{ fontSize: 11 }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} width={30} />
+                <Tooltip />
+                {metricNames.slice(0, 5).map((name, idx) => (
+                  <Line
+                    key={name}
+                    type="monotone"
+                    dataKey={name}
+                    stroke={LINE_COLORS[idx % LINE_COLORS.length]}
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      {scatterData.length >= 3 && (
+        <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Score vs Thinking Time (Quadrants: 15s × 70 pts)
+          </h3>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                <XAxis
+                  type="number"
+                  dataKey="thinkingSec"
+                  name="Thinking"
+                  unit="s"
+                  domain={[0, 60]}
+                  tick={{ fontSize: 11 }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="score"
+                  name="Score"
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11 }}
+                  width={30}
+                />
+                <ReferenceLine x={15} stroke="#94a3b8" strokeDasharray="3 3" />
+                <ReferenceLine y={70} stroke="#94a3b8" strokeDasharray="3 3" />
+                <Tooltip cursor={{ strokeDasharray: "3 3" }} />
+                <Scatter
+                  name="Questions"
+                  data={scatterData}
+                  fill="#0284c7"
+                />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

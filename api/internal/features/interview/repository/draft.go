@@ -117,5 +117,5 @@ func commitDraft(ctx context.Context, q *Queries, id uuid.UUID, draft domain.Ans
 	return insertTurnWithDraft(ctx, q, InsertInterviewTurnParams{
 		InterviewID: id, Position: draft.Position, Kind: string(draft.Kind), Question: draft.Question, Answer: &draft.Transcript,
 		AskedAt: pgtype.Timestamptz{Time: draft.AskedAt, Valid: !draft.AskedAt.IsZero()},
-	}, &draft)
+	}, &draft, true)
 }

@@ -352,12 +352,12 @@ func (r *Repository) appendAnswer(ctx context.Context, candidateID, id uuid.UUID
 
 // insertTurn stores one answer. A stored answer, spoken or typed, drops the session's draft.
 func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParams) error {
-	return insertTurnWithDraft(ctx, q, params, nil)
+	return insertTurnWithDraft(ctx, q, params, nil, false)
 }
 
-func insertTurnWithDraft(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft) error {
+func insertTurnWithDraft(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft, confirmedVoice bool) error {
 	// If skipping or submitting text while a draft exists for this position, read the draft's telemetry
-	// before DeleteAnswerDraft removes it.
+	// before DeleteAnswerDraft removes it, without misclassifying a typed answer as voice.
 	if draft == nil {
 		if row, err := q.GetAnswerDraft(ctx, params.InterviewID); err == nil && row.Position == params.Position {
 			draft = &domain.AnswerDraft{
@@ -378,15 +378,15 @@ func insertTurnWithDraft(ctx context.Context, q *Queries, params InsertInterview
 	if err := q.InsertInterviewTurn(ctx, params); err != nil {
 		return internal(err)
 	}
-	return writeTurnTelemetry(ctx, q, params, draft)
+	return writeTurnTelemetry(ctx, q, params, draft, confirmedVoice)
 }
 
-func writeTurnTelemetry(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft) error {
+func writeTurnTelemetry(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft, confirmedVoice bool) error {
 	meta := domain.TurnTelemetryFromContext(ctx)
 	inputMode := "text"
 	if params.Skipped {
 		inputMode = "skipped"
-	} else if draft != nil {
+	} else if confirmedVoice {
 		inputMode = "voice"
 	}
 	var speakingMs *int32
@@ -396,18 +396,20 @@ func writeTurnTelemetry(ctx context.Context, q *Queries, params InsertInterviewT
 	wasHeld = meta.WasHeld
 
 	if draft != nil {
-		if ms := draft.Audio.Milliseconds(); ms > 0 {
-			v := int32(ms)
-			speakingMs = &v
+		if confirmedVoice {
+			if ms := draft.Audio.Milliseconds(); ms > 0 {
+				v := int32(ms)
+				speakingMs = &v
+			}
+			if draft.Take > 1 {
+				retakeCount = draft.Take - 1
+			}
+			replaceCount = draft.ReplaceCount
+			appendCount = draft.AppendCount
+			lowConfidence = draft.LowConfidence
 		}
-		if draft.Take > 1 {
-			retakeCount = draft.Take - 1
-		}
-		replaceCount = draft.ReplaceCount
-		appendCount = draft.AppendCount
-		lowConfidence = draft.LowConfidence
 		wasHeld = wasHeld || draft.WasHeld
-		if draft.ClientThinkingMs != nil {
+		if draft.ClientThinkingMs != nil && clientThinkingMs == nil {
 			clientThinkingMs = draft.ClientThinkingMs
 		}
 	}

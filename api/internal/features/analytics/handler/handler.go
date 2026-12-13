@@ -23,6 +23,7 @@ type Service interface {
 	DeleteCandidateGoal(ctx context.Context, roleProfileID, candidateID uuid.UUID) error
 	CandidateRoleInsights(ctx context.Context, roleProfileID, candidateID uuid.UUID) (domain.CandidateRoleInsights, error)
 	CandidateOverviewInsights(ctx context.Context, candidateID uuid.UUID) (domain.CandidateOverviewInsights, error)
+	InterviewDelta(ctx context.Context, interviewID, candidateID uuid.UUID) (domain.InterviewDelta, error)
 
 	GetRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID) (*domain.RecruiterGoal, error)
 	UpsertRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID, in domain.UpsertRecruiterGoalInput) (domain.RecruiterGoal, error)
@@ -130,6 +131,25 @@ func (h *Handler) CandidateOverviewInsights(c *gin.Context) {
 		return
 	}
 	data, err := h.service.CandidateOverviewInsights(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, data)
+}
+
+func (h *Handler) InterviewDelta(c *gin.Context) {
+	userID, ok := middleware.CurrentUserID(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	interviewID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid interview id"))
+		return
+	}
+	data, err := h.service.InterviewDelta(c.Request.Context(), interviewID, userID)
 	if err != nil {
 		response.Error(c, err)
 		return

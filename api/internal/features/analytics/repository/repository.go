@@ -56,6 +56,7 @@ type CandidatePracticeSnapshot struct {
 	DifficultyStats   []domain.DifficultyStat
 	QuestionTypeStats []domain.QuestionTypeStat
 	MetricTrend       []domain.MetricTrendPoint
+	TurnScatter       []domain.TurnScatterPoint
 	Reflex            domain.ReflexSummary
 }
 
@@ -212,7 +213,27 @@ func (r *Repository) DeleteCandidateGoal(ctx context.Context, roleProfileID, can
 	return nil
 }
 
-func (r *Repository) CandidatePracticeSnapshot(ctx context.Context, roleProfileID uuid.UUID, priorityIDs []uuid.UUID) (CandidatePracticeSnapshot, error) {
+func (r *Repository) ValidatePriorityItemIDs(ctx context.Context, roleProfileID uuid.UUID, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	var count int
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(DISTINCT ri.id)::int
+		FROM public.roadmap_items ri
+		JOIN public.roadmaps rm ON rm.id = ri.roadmap_id
+		WHERE rm.role_profile_id = $1 AND ri.id = ANY($2::uuid[])
+	`, roleProfileID, ids).Scan(&count)
+	if err != nil {
+		return apperror.Wrap(apperror.CodeInternal, "could not validate priority topics", err)
+	}
+	if count != len(ids) {
+		return apperror.New(apperror.CodeValidation, "all priority_item_ids must belong to this role profile's roadmap")
+	}
+	return nil
+}
+
+func (r *Repository) CandidatePracticeSnapshot(ctx context.Context, roleProfileID uuid.UUID, priorityIDs []uuid.UUID, targetScore float64) (CandidatePracticeSnapshot, error) {
 	var snap CandidatePracticeSnapshot
 
 	// 1. Session counts and latest 3-session average score (strictly practice, completed, not injection_flagged).
@@ -285,7 +306,7 @@ func (r *Repository) CandidatePracticeSnapshot(ctx context.Context, roleProfileI
 		switch {
 		case gap.QuestionCount == 0 || gap.AvgScore == nil:
 			gap.Status = "not_started"
-		case *gap.AvgScore >= domain.DefaultCandidateTargetScore:
+		case *gap.AvgScore >= targetScore:
 			gap.Status = "achieved"
 		default:
 			gap.Status = "in_progress"
@@ -458,7 +479,185 @@ func (r *Repository) CandidatePracticeSnapshot(ctx context.Context, roleProfileI
 		v := int32(*medSpeak)
 		snap.Reflex.MedianSpeakingMs = &v
 	}
+
+	// 7. Score vs Thinking Time scatter points (last 40 graded core questions with clean thinking time).
+	scatterRows, err := r.pool.Query(ctx, `
+		WITH core_turns AS (
+			SELECT
+				ct.interview_id,
+				ct.position AS turn_position,
+				ROW_NUMBER() OVER (PARTITION BY ct.interview_id ORDER BY ct.position ASC) AS core_pos
+			FROM public.conversation_turns ct
+			JOIN public.interviews i ON i.id = ct.interview_id
+			WHERE i.role_profile_id = $1
+			  AND i.type = 'practice'
+			  AND i.completed_at IS NOT NULL
+			  AND i.evaluation_status = 'completed'
+			  AND NOT i.injection_flagged
+			  AND ct.kind = 'core'
+		)
+		SELECT
+			cq.difficulty,
+			COALESCE(NULLIF(rb.question_type, ''), 'general') AS q_type,
+			iq.score::float8,
+			LEAST(tt.client_thinking_ms, 60000)::int
+		FROM core_turns ct
+		JOIN public.interview_questions iq ON iq.interview_id = ct.interview_id AND iq.position = ct.core_pos
+		JOIN public.core_questions cq ON cq.id = iq.core_question_id
+		LEFT JOIN public.rubrics rb ON rb.id = cq.rubric_id
+		JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.turn_position
+		WHERE iq.score IS NOT NULL
+		  AND tt.client_thinking_ms IS NOT NULL
+		  AND NOT tt.was_held
+		  AND NOT tt.had_reconnect
+		ORDER BY tt.created_at DESC
+		LIMIT 40
+	`, roleProfileID)
+	if err != nil {
+		return snap, apperror.Wrap(apperror.CodeInternal, "could not read score vs thinking scatter", err)
+	}
+	defer scatterRows.Close()
+	for scatterRows.Next() {
+		var pt domain.TurnScatterPoint
+		if err := scatterRows.Scan(&pt.Difficulty, &pt.QuestionType, &pt.Score, &pt.ClientThinkingMs); err != nil {
+			return snap, apperror.Wrap(apperror.CodeInternal, "could not scan scatter point", err)
+		}
+		snap.TurnScatter = append(snap.TurnScatter, pt)
+	}
+	if err := scatterRows.Err(); err != nil {
+		return snap, err
+	}
+
 	return snap, nil
+}
+
+// InterviewDelta computes Post-Session Delta for one completed practice interview compared against
+// up to 3 prior completed practice sessions of the same Role Profile.
+func (r *Repository) InterviewDelta(ctx context.Context, interviewID, candidateID uuid.UUID) (domain.InterviewDelta, error) {
+	var d domain.InterviewDelta
+	d.InterviewID = interviewID
+
+	var completedAt time.Time
+	err := r.pool.QueryRow(ctx, `
+		SELECT i.role_profile_id, i.completed_at, i.score::float8
+		FROM public.interviews i
+		JOIN public.role_profiles rp ON rp.id = i.role_profile_id
+		WHERE i.id = $1
+		  AND rp.candidate_id = $2
+		  AND i.type = 'practice'
+		  AND i.completed_at IS NOT NULL
+		  AND i.evaluation_status = 'completed'
+		  AND NOT i.injection_flagged
+	`, interviewID, candidateID).Scan(&d.RoleProfileID, &completedAt, &d.CurrentScore)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return d, apperror.New(apperror.CodeInterviewNotFound, "completed practice interview not found")
+	}
+	if err != nil {
+		return d, apperror.Wrap(apperror.CodeInternal, "could not read interview for delta", err)
+	}
+
+	var curThink, baseThink *float64
+	err = r.pool.QueryRow(ctx, `
+		WITH prior_sessions AS (
+			SELECT id, score
+			FROM public.interviews
+			WHERE role_profile_id = $1
+			  AND type = 'practice'
+			  AND completed_at IS NOT NULL
+			  AND completed_at < $2
+			  AND evaluation_status = 'completed'
+			  AND NOT injection_flagged
+			  AND id <> $3
+			ORDER BY completed_at DESC
+			LIMIT 3
+		)
+		SELECT
+			(SELECT COUNT(*)::int FROM prior_sessions),
+			(SELECT AVG(score)::float8 FROM prior_sessions WHERE score IS NOT NULL),
+			(SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY LEAST(client_thinking_ms, 60000))
+			   FROM public.turn_telemetry
+			   WHERE interview_id = $3 AND client_thinking_ms IS NOT NULL AND NOT was_held AND NOT had_reconnect),
+			(SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY LEAST(tt.client_thinking_ms, 60000))
+			   FROM public.turn_telemetry tt
+			   JOIN prior_sessions ps ON ps.id = tt.interview_id
+			   WHERE tt.client_thinking_ms IS NOT NULL AND NOT tt.was_held AND NOT tt.had_reconnect),
+			COALESCE((SELECT AVG(retake_count)::float8 FROM public.turn_telemetry WHERE interview_id = $3 AND input_mode = 'voice'), 0),
+			(SELECT AVG(tt.retake_count)::float8 FROM public.turn_telemetry tt JOIN prior_sessions ps ON ps.id = tt.interview_id WHERE tt.input_mode = 'voice'),
+			(SELECT COUNT(*)::int FROM public.interviews
+			   WHERE role_profile_id = $1 AND type = 'practice' AND completed_at >= now() - interval '7 days'
+			     AND evaluation_status = 'completed' AND NOT injection_flagged),
+			(SELECT weekly_sessions_target FROM public.candidate_goals WHERE role_profile_id = $1)
+	`, d.RoleProfileID, completedAt, interviewID).Scan(
+		&d.BaselineSessionCount, &d.BaselineAvgScore,
+		&curThink, &baseThink,
+		&d.CurrentAvgRetakes, &d.BaselineAvgRetakes,
+		&d.SessionsThisWeek, &d.WeeklyTarget,
+	)
+	if err != nil {
+		return d, apperror.Wrap(apperror.CodeInternal, "could not compute interview delta", err)
+	}
+	if d.CurrentScore != nil && d.BaselineAvgScore != nil {
+		delta := *d.CurrentScore - *d.BaselineAvgScore
+		d.ScoreDelta = &delta
+	}
+	if curThink != nil {
+		v := int32(*curThink)
+		d.CurrentThinkingMs = &v
+	}
+	if baseThink != nil {
+		v := int32(*baseThink)
+		d.BaselineThinkingMs = &v
+	}
+	if d.CurrentThinkingMs != nil && d.BaselineThinkingMs != nil {
+		diff := *d.CurrentThinkingMs - *d.BaselineThinkingMs
+		d.ThinkingDeltaMs = &diff
+	}
+
+	mRows, err := r.pool.Query(ctx, `
+		WITH prior_sessions AS (
+			SELECT id
+			FROM public.interviews
+			WHERE role_profile_id = $1
+			  AND type = 'practice'
+			  AND completed_at IS NOT NULL
+			  AND completed_at < $2
+			  AND evaluation_status = 'completed'
+			  AND NOT injection_flagged
+			  AND id <> $3
+			ORDER BY completed_at DESC
+			LIMIT 3
+		),
+		prior_metrics AS (
+			SELECT sd.metric_id, AVG(sd.score)::float8 AS avg_score
+			FROM public.score_details sd
+			JOIN prior_sessions ps ON ps.id = sd.interview_id
+			WHERE sd.score IS NOT NULL
+			GROUP BY sd.metric_id
+		)
+		SELECT m.name, sd.score::float8, pm.avg_score
+		FROM public.score_details sd
+		JOIN public.metrics m ON m.id = sd.metric_id
+		LEFT JOIN prior_metrics pm ON pm.metric_id = sd.metric_id
+		WHERE sd.interview_id = $3 AND sd.score IS NOT NULL
+		ORDER BY m.name ASC
+	`, d.RoleProfileID, completedAt, interviewID)
+	if err != nil {
+		return d, apperror.Wrap(apperror.CodeInternal, "could not read metric deltas", err)
+	}
+	defer mRows.Close()
+	d.MetricDeltas = []domain.MetricDelta{}
+	for mRows.Next() {
+		var md domain.MetricDelta
+		if err := mRows.Scan(&md.MetricName, &md.CurrentScore, &md.BaselineScore); err != nil {
+			return d, apperror.Wrap(apperror.CodeInternal, "could not scan metric delta", err)
+		}
+		if md.BaselineScore != nil {
+			diff := md.CurrentScore - *md.BaselineScore
+			md.Delta = &diff
+		}
+		d.MetricDeltas = append(d.MetricDeltas, md)
+	}
+	return d, mRows.Err()
 }
 
 // --- Recruiter Goals & Hiring Intelligence ---
@@ -575,6 +774,7 @@ func (r *Repository) JobPostingFunnel(ctx context.Context, postingID uuid.UUID, 
 		int_stats AS (
 			SELECT
 				COUNT(*) FILTER (WHERE i.completed_at IS NOT NULL)::int AS completed_count,
+				COUNT(*) FILTER (WHERE i.completed_at IS NULL)::int AS in_progress_count,
 				COUNT(*) FILTER (WHERE i.completed_at IS NOT NULL AND i.score >= $2 AND NOT i.injection_flagged)::int AS qualified,
 				COUNT(*) FILTER (WHERE i.end_reason = 'timed_out')::int AS timed_out_count,
 				COUNT(*) FILTER (WHERE i.end_reason = 'stopped_early')::int AS stopped_early_count,
@@ -585,13 +785,13 @@ func (r *Repository) JobPostingFunnel(ctx context.Context, postingID uuid.UUID, 
 		)
 		SELECT
 			app_stats.applied, app_stats.cv_approved, app_stats.hired, app_stats.pending_48h,
-			int_stats.completed_count, int_stats.qualified, int_stats.timed_out_count, int_stats.stopped_early_count,
-			int_stats.avg_score
+			int_stats.completed_count, int_stats.in_progress_count, int_stats.qualified,
+			int_stats.timed_out_count, int_stats.stopped_early_count, int_stats.avg_score
 		FROM app_stats, int_stats
 	`, postingID, minScore).Scan(
 		&f.Applied, &f.CVApproved, &f.Hired, &f.PendingCVOver48h,
-		&f.CompletedCount, &f.Qualified, &f.TimedOutCount, &f.StoppedEarlyCount,
-		&f.AvgScore,
+		&f.CompletedCount, &f.InProgressCount, &f.Qualified,
+		&f.TimedOutCount, &f.StoppedEarlyCount, &f.AvgScore,
 	)
 	if err != nil {
 		return f, apperror.Wrap(apperror.CodeInternal, "could not read posting funnel", err)
@@ -608,8 +808,22 @@ func (r *Repository) JobPostingFunnel(ctx context.Context, postingID uuid.UUID, 
 
 // AnonymizedQuestionHealth aggregates question difficulty and friction strictly at the posting/question level
 // (Fairness Boundary: never per candidate, only returned when sample_count >= RecruiterMinSampleSize).
+// Maps core conversation_turns to interview_questions via ROW_NUMBER() so wording edits never break telemetry joins.
 func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uuid.UUID) ([]domain.AnonymizedQuestionHealth, error) {
 	rows, err := r.pool.Query(ctx, `
+		WITH core_turns AS (
+			SELECT
+				ct.interview_id,
+				ct.position AS turn_position,
+				ROW_NUMBER() OVER (PARTITION BY ct.interview_id ORDER BY ct.position ASC) AS core_pos
+			FROM public.conversation_turns ct
+			JOIN public.interviews i ON i.id = ct.interview_id
+			JOIN public.applications a ON a.id = i.application_id
+			WHERE a.job_posting_id = $1
+			  AND i.completed_at IS NOT NULL
+			  AND NOT i.injection_flagged
+			  AND ct.kind = 'core'
+		)
 		SELECT
 			cq.id,
 			cq.content,
@@ -622,11 +836,12 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 		JOIN public.interviews i ON i.id = iq.interview_id
 		JOIN public.applications a ON a.id = i.application_id
 		JOIN public.core_questions cq ON cq.id = iq.core_question_id
-		LEFT JOIN public.conversation_turns ct ON ct.interview_id = iq.interview_id AND ct.kind = 'core' AND ct.question = cq.content
-		LEFT JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.position
+		LEFT JOIN core_turns ct ON ct.interview_id = iq.interview_id AND ct.core_pos = iq.position
+		LEFT JOIN public.turn_telemetry tt ON tt.interview_id = ct.interview_id AND tt.position = ct.turn_position
 		WHERE a.job_posting_id = $1
 		  AND i.completed_at IS NOT NULL
 		  AND NOT i.injection_flagged
+		  AND (ct.turn_position IS NOT NULL OR iq.score IS NOT NULL OR iq.signal_source = 'skip')
 		GROUP BY cq.id, cq.content, cq.difficulty
 		HAVING COUNT(*) >= $2
 		ORDER BY skip_rate DESC, avg_score ASC NULLS LAST
@@ -644,6 +859,33 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 			return nil, apperror.Wrap(apperror.CodeInternal, "could not scan question health", err)
 		}
 		out = append(out, q)
+	}
+	return out, rows.Err()
+}
+
+// JobPostingScores returns anonymized completed interview scores for client-side threshold simulation.
+func (r *Repository) JobPostingScores(ctx context.Context, postingID uuid.UUID) ([]float64, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT i.score::float8
+		FROM public.interviews i
+		JOIN public.applications a ON a.id = i.application_id
+		WHERE a.job_posting_id = $1
+		  AND i.completed_at IS NOT NULL
+		  AND i.score IS NOT NULL
+		  AND NOT i.injection_flagged
+		ORDER BY i.score ASC
+	`, postingID)
+	if err != nil {
+		return nil, apperror.Wrap(apperror.CodeInternal, "could not read posting score distribution", err)
+	}
+	defer rows.Close()
+	out := []float64{}
+	for rows.Next() {
+		var s float64
+		if err := rows.Scan(&s); err != nil {
+			return nil, apperror.Wrap(apperror.CodeInternal, "could not scan score", err)
+		}
+		out = append(out, s)
 	}
 	return out, rows.Err()
 }
@@ -684,7 +926,7 @@ func (r *Repository) QuotaState(ctx context.Context, userID uuid.UUID) (QuotaSta
 		SELECT
 			COALESCE((SELECT calls::bigint FROM public.llm_usage WHERE user_id = $1 AND day = CURRENT_DATE), 0),
 			COALESCE((SELECT daily_ai_actions_limit FROM ov), (SELECT daily_ai_actions_limit FROM sys), 100)::bigint,
-			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status IN ('open', 'intake_closed', 'pending_review')),
+			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND (status IN ('open', 'intake_closed') OR (status = 'pending' AND review_submitted = true))),
 			COALESCE((SELECT max_active_job_postings FROM ov), (SELECT max_active_job_postings FROM sys), 20)::bigint,
 			(SELECT COUNT(*)::bigint FROM public.reusable_questions WHERE owner_id = $1 AND is_active),
 			COALESCE((SELECT question_bank_limit FROM ov), (SELECT reusable_question_bank_limit FROM sys), 100)::bigint
@@ -740,7 +982,7 @@ func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, 
 	since := time.Now().UTC().AddDate(0, 0, -windowDays)
 	err := r.pool.QueryRow(ctx, `
 		SELECT
-			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status IN ('open', 'intake_closed', 'pending_review')),
+			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND (status IN ('open', 'intake_closed') OR (status = 'pending' AND review_submitted = true))),
 			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1),
 			(SELECT COUNT(*)::bigint FROM public.reusable_questions WHERE owner_id = $1 AND is_active),
 			(SELECT COUNT(*)::bigint FROM public.applications a

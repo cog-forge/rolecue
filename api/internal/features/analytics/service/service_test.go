@@ -51,8 +51,14 @@ func (f *fakeStore) DeleteCandidateGoal(_ context.Context, _, _ uuid.UUID) error
 	f.candidateGoal = nil
 	return nil
 }
-func (f *fakeStore) CandidatePracticeSnapshot(_ context.Context, _ uuid.UUID, _ []uuid.UUID) (repository.CandidatePracticeSnapshot, error) {
+func (f *fakeStore) ValidatePriorityItemIDs(_ context.Context, _ uuid.UUID, _ []uuid.UUID) error {
+	return nil
+}
+func (f *fakeStore) CandidatePracticeSnapshot(_ context.Context, _ uuid.UUID, _ []uuid.UUID, _ float64) (repository.CandidatePracticeSnapshot, error) {
 	return f.candidateSnap, nil
+}
+func (f *fakeStore) InterviewDelta(_ context.Context, _, _ uuid.UUID) (domain.InterviewDelta, error) {
+	return domain.InterviewDelta{}, nil
 }
 func (f *fakeStore) JobPostingMeta(_ context.Context, _, _ uuid.UUID) (repository.JobPostingMeta, error) {
 	return f.postingMeta, nil
@@ -82,6 +88,9 @@ func (f *fakeStore) JobPostingFunnel(_ context.Context, _ uuid.UUID, _ int32, _ 
 }
 func (f *fakeStore) AnonymizedQuestionHealth(_ context.Context, _ uuid.UUID) ([]domain.AnonymizedQuestionHealth, error) {
 	return f.qHealth, nil
+}
+func (f *fakeStore) JobPostingScores(_ context.Context, _ uuid.UUID) ([]float64, error) {
+	return []float64{55, 68, 72, 81, 88}, nil
 }
 func (f *fakeStore) AccountMeta(_ context.Context, _ uuid.UUID) (repository.AccountMeta, error) {
 	return f.accountMeta, nil
@@ -214,6 +223,19 @@ func TestRecruiterAutoFunnelGuardrailsAndErasedSlots(t *testing.T) {
 	// Remaining slots must account for erased_interviews (10 - 8 = 2).
 	if intel.SlotForecast.RemainingSlots != 2 || intel.SlotForecast.ShortfallSlots <= 0 {
 		t.Fatalf("slot forecast mismatch: %+v", intel.SlotForecast)
+	}
+	if len(intel.ScoreDistribution) != 5 {
+		t.Fatalf("expected score distribution of 5 scores, got %d", len(intel.ScoreDistribution))
+	}
+	// Draft posting (PublishedAt == nil) must stay too_early even if created 10 days ago.
+	store.postingMeta.PublishedAt = nil
+	store.postingMeta.Status = "pending"
+	draftIntel, err := svc.JobPostingIntelligence(context.Background(), postingID, recID)
+	if err != nil {
+		t.Fatalf("draft intelligence err = %v", err)
+	}
+	if draftIntel.Pacing.Status != "too_early" {
+		t.Fatalf("unpublished posting pacing = %q, want too_early", draftIntel.Pacing.Status)
 	}
 	codes := map[string]bool{}
 	for _, s := range intel.Suggestions {

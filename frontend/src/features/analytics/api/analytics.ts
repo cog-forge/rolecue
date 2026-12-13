@@ -73,11 +73,19 @@ export interface GoalPacing {
   readiness_percent: number;
 }
 
+export interface TurnScatterPoint {
+  difficulty: string;
+  question_type: string;
+  score: number;
+  client_thinking_ms: number;
+}
+
 export interface CandidateRecommendation {
   code: string;
   severity: "info" | "warning" | "action";
   title: string;
   detail: string;
+  params?: Record<string, unknown>;
   action_type: "start_practice" | "focus_topic" | "review_strategy" | "set_goal";
   focus_item_id?: string | null;
 }
@@ -94,8 +102,33 @@ export interface CandidateRoleInsights {
   difficulty_breakdown: DifficultyStat[];
   question_types: QuestionTypeStat[];
   metric_trend: MetricTrendPoint[];
+  turn_scatter: TurnScatterPoint[];
   reflex?: ReflexSummary | null;
   recommendations: CandidateRecommendation[];
+}
+
+export interface MetricDelta {
+  metric_name: string;
+  current_score: number;
+  baseline_score: number | null;
+  delta: number | null;
+}
+
+export interface InterviewDelta {
+  interview_id: string;
+  role_profile_id: string;
+  baseline_session_count: number;
+  current_score: number | null;
+  baseline_avg_score: number | null;
+  score_delta: number | null;
+  current_thinking_ms: number | null;
+  baseline_thinking_ms: number | null;
+  thinking_delta_ms: number | null;
+  current_avg_retakes: number;
+  baseline_avg_retakes: number | null;
+  sessions_this_week: number;
+  weekly_target?: number | null;
+  metric_deltas: MetricDelta[];
 }
 
 export interface RecruiterGoal {
@@ -189,6 +222,7 @@ export interface JobPostingIntelligence {
   funnel: FunnelCounts;
   pacing: RecruiterPacing;
   slot_forecast: SlotForecast;
+  score_distribution: number[];
   question_health: AnonymizedQuestionHealth[];
   suggestions: RecruiterSuggestion[];
 }
@@ -321,6 +355,15 @@ export async function getAdminAccountUsage(
   const res = await apiClient.get<ApiEnvelope<AdminAccountUsage>>(
     `/admin/users/${userId}/usage`,
     { params: { window: `${windowDays}d` } },
+  );
+  return res.data.data;
+}
+
+export async function getInterviewDelta(
+  interviewId: string,
+): Promise<InterviewDelta> {
+  const res = await apiClient.get<ApiEnvelope<InterviewDelta>>(
+    `/interviews/${interviewId}/delta`,
   );
   return res.data.data;
 }

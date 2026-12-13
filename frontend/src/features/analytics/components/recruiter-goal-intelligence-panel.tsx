@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  ArrowRight,
   BarChart3,
   ChevronDown,
   ChevronUp,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Users,
@@ -15,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { routes } from "@/config/routes";
 import {
   deleteRecruiterGoal,
   getJobPostingIntelligence,
@@ -53,6 +57,7 @@ export function RecruiterGoalIntelligencePanel({
   const [targetApps, setTargetApps] = useState("");
   const [targetInterviewed, setTargetInterviewed] = useState("");
   const [targetQualified, setTargetQualified] = useState("");
+  const [simThreshold, setSimThreshold] = useState<number | null>(null);
 
   const queryKey = ["analytics", "posting-intelligence", jobPostingId];
   const { data, isLoading, isError } = useQuery({
@@ -240,6 +245,11 @@ export function RecruiterGoalIntelligencePanel({
             </div>
           )}
 
+          {(saveMutation.isError || deleteMutation.isError) && (
+            <p className="text-xs text-destructive">
+              Could not update hiring goal. Please check your inputs and try again.
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Button
@@ -268,7 +278,14 @@ export function RecruiterGoalIntelligencePanel({
         </div>
       )}
 
-      {/* 5-Stage Funnel */}
+      {/* Hide full Funnel & Question Health on draft/unpublished postings ([H5]) */}
+      {data.status === "pending" || data.status === "rejected" ? (
+        <p className="text-xs text-muted-foreground">
+          Funnel pacing, slot forecasts, and anonymized question diagnostics activate automatically once this job posting is open.
+        </p>
+      ) : (
+        <>
+          {/* 5-Stage Funnel */}
       <div className="grid gap-2.5 sm:grid-cols-5">
         <div className="rounded-xl border bg-muted/20 p-3">
           <p className="text-[11px] text-muted-foreground">Applied</p>
@@ -347,7 +364,83 @@ export function RecruiterGoalIntelligencePanel({
         )}
       </div>
 
-      {/* Bottleneck Suggestions */}
+      {/* Interactive Threshold Simulator (Phase 2A — 0 API calls) */}
+      {data.score_distribution.length > 0 && (() => {
+        const activeThreshold =
+          simThreshold ?? Math.round(data.goal?.min_score_threshold ?? 75);
+        const simQualified = data.score_distribution.filter(
+          (s) => s >= activeThreshold,
+        ).length;
+        const simRate = Math.round(
+          (simQualified / data.score_distribution.length) * 100,
+        );
+        const targetQual = data.goal?.effective_qualified ?? 5;
+        const stillNeeded = Math.max(0, targetQual - simQualified);
+        const effRate = Math.max(simQualified / data.score_distribution.length, 0.05);
+        const simSlotsNeeded = stillNeeded > 0 ? Math.ceil(stillNeeded / effRate) : 0;
+        const simShortfall = Math.max(
+          0,
+          simSlotsNeeded - data.slot_forecast.remaining_slots,
+        );
+        return (
+          <div className="space-y-2.5 rounded-xl border bg-muted/15 p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 font-semibold">
+                <SlidersHorizontal className="size-3.5 text-primary" aria-hidden />
+                Threshold Simulator (n={data.score_distribution.length} scored interviews)
+              </span>
+              <span className="font-mono font-semibold tabular-nums">
+                Min Score: {activeThreshold}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={40}
+              max={95}
+              step={1}
+              value={activeThreshold}
+              onChange={(e) => setSimThreshold(Number(e.target.value))}
+              aria-label="Simulated qualified score threshold"
+              className="w-full accent-primary"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+              <span className="tabular-nums">
+                Qualified: <strong className="text-foreground">{simQualified}</strong> ({simRate}%) ·
+                Est. additional slots needed:{" "}
+                <strong className="text-foreground">{simShortfall}</strong>
+              </span>
+              {data.goal && activeThreshold !== Math.round(data.goal.min_score_threshold) && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 text-xs"
+                  disabled={saveMutation.isPending}
+                  onClick={() => {
+                    setMinScore(activeThreshold);
+                    setTargetHires(data.goal!.target_hires);
+                    setTargetDeadline(data.goal!.target_deadline);
+                    void upsertRecruiterGoal(jobPostingId, {
+                      target_hires: data.goal!.target_hires,
+                      target_deadline: data.goal!.target_deadline,
+                      min_score_threshold: activeThreshold,
+                      target_applications: data.goal!.target_applications ?? null,
+                      target_interviewed: data.goal!.target_interviewed ?? null,
+                      target_qualified: data.goal!.target_qualified ?? null,
+                    }).then(() => {
+                      setSimThreshold(null);
+                      void queryClient.invalidateQueries({ queryKey });
+                    });
+                  }}
+                >
+                  Apply {activeThreshold} to Goal
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Bottleneck Suggestions with 1-click Deep-Links */}
       {data.suggestions.length > 0 && (
         <div className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -358,21 +451,42 @@ export function RecruiterGoalIntelligencePanel({
             {data.suggestions.map((s) => (
               <div
                 key={s.code}
-                className="flex items-start gap-2.5 rounded-xl border bg-background p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3"
               >
-                <AlertTriangle
-                  className={`mt-0.5 size-4 shrink-0 ${
-                    s.severity === "critical"
-                      ? "text-rose-500"
-                      : s.severity === "warning"
-                        ? "text-amber-500"
-                        : "text-sky-500"
-                  }`}
-                />
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium">{s.title}</p>
-                  <p className="text-xs text-muted-foreground">{s.detail}</p>
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle
+                    className={`mt-0.5 size-4 shrink-0 ${
+                      s.severity === "critical"
+                        ? "text-rose-500"
+                        : s.severity === "warning"
+                          ? "text-amber-500"
+                          : "text-sky-500"
+                    }`}
+                  />
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium">{s.title}</p>
+                    <p className="text-xs text-muted-foreground">{s.detail}</p>
+                  </div>
                 </div>
+                {s.action_type === "set_goal" ? (
+                  <Button size="sm" variant="outline" onClick={() => openEditor(data)}>
+                    Set Goal
+                  </Button>
+                ) : s.action_type === "review_question_bank" ? (
+                  <Button asChild size="sm" variant="secondary" className="gap-1">
+                    <Link href={routes.recruiter.jobPostingQuestions(jobPostingId)}>
+                      Question Bank
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                  </Button>
+                ) : s.action_type === "review_cvs" || s.action_type === "review_qualified" ? (
+                  <Button asChild size="sm" variant="secondary" className="gap-1">
+                    <Link href={routes.recruiter.applications}>
+                      Review Applicants
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null}
               </div>
             ))}
           </div>
@@ -409,6 +523,8 @@ export function RecruiterGoalIntelligencePanel({
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
     </section>
   );

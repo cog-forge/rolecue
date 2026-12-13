@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Coins, Gauge } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getAccountUsage } from "../api/analytics";
 
 export function AccountUsageCard() {
+  const [windowDays, setWindowDays] = useState(30);
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["analytics", "account-usage", 30],
-    queryFn: () => getAccountUsage(30),
+    queryKey: ["analytics", "account-usage", windowDays],
+    queryFn: () => getAccountUsage(windowDays),
   });
 
   if (isLoading) {
@@ -29,12 +32,25 @@ export function AccountUsageCard() {
 
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
           <h2 className="text-sm font-semibold tracking-tight">
             Account Usage (Last {data.window_days} Days)
           </h2>
+        </div>
+        <div className="flex items-center gap-1">
+          {[7, 30, 90].map((d) => (
+            <Button
+              key={d}
+              size="sm"
+              variant={windowDays === d ? "default" : "outline"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setWindowDays(d)}
+            >
+              {d}d
+            </Button>
+          ))}
         </div>
       </div>
 
