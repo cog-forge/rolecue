@@ -8,12 +8,14 @@ import {
   useState,
   type ComponentRef,
 } from "react";
+import { PortraitLights } from "./portrait-lights";
+import { hasAvatarSurfaces } from "./avatar-surfaces";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { Box3, Vector3, PerspectiveCamera } from "three";
 import { loadVrm, VrmLoadError, type VrmLoadErrorKind } from "./load-vrm";
-import { interviewFraming } from "./interview-framing";
+import { interviewFraming, restingEyeY } from "./interview-framing";
 import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
@@ -93,8 +95,10 @@ export default function AvatarCanvas({
     };
   }, [access, onStatus]);
 
+  const portrait = vrm && hasAvatarSurfaces(vrm.scene);
   return (
     <Canvas
+      shadows={portrait ? "percentage" : false}
       frameloop={
         performance && (!reducedMotion || performance.state === "speaking")
           ? "always"
@@ -113,7 +117,17 @@ export default function AvatarCanvas({
           onStatus={handleEnvironmentStatus}
         />
       )}
-      {light ? (
+      {portrait ? (
+        <PortraitLights
+          light={light}
+          focusY={1.45}
+          studio={{
+            fill: atmosphere === "evening" ? 1.1 : 1.6,
+            key: atmosphere === "daylight" ? 2.3 : 1.8,
+            rim: 1.5,
+          }}
+        />
+      ) : light ? (
         <>
           <hemisphereLight args={[light.sky, light.ground, light.ambient]} />
           <directionalLight
@@ -213,6 +227,7 @@ function Scene({
       target: box.getCenter(new Vector3()),
       size: Math.max(box.getSize(new Vector3()).y, 0.5),
       floor: box.min.y,
+      eyeLevel: restingEyeY(vrm.humanoid),
     };
   }, [vrm]);
 
@@ -224,6 +239,7 @@ function Scene({
       window.innerWidth,
       viewport.height,
       close,
+      frame.eyeLevel,
     );
     const focus = immersive
       ? new Vector3(target.x, framing.targetY, target.z)

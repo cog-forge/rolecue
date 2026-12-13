@@ -53,7 +53,7 @@ the baseline `emotion` the room passes applies, else `neutral`.
 
 ## Motion set
 
-Seven clips, lazy-loaded with a per-clip budget (`motions/vocabulary.ts`), 183 KB in total. Six come
+Seven clips, lazy-loaded with a per-clip budget (`motions/vocabulary.ts`), 187 KiB in total. Six come
 from Adobe Mixamo; sources, trims and licensing are in `public/motions/CREDITS.md`.
 
 | Clip           | Plays                                  | Source (Mixamo)   | Duration | Size  | Budget |
@@ -64,7 +64,7 @@ from Adobe Mixamo; sources, trims and licensing are in `public/motions/CREDITS.m
 | `lean_in`      | cue, listening reaction                | Leaning           | 2.6 s    | 7 KB  | 32 KB  |
 | `greet`        | cue                                    | Standing Greeting | 3.6 s    | 36 KB | 48 KB  |
 | `listen`       | held while the Candidate speaks (loop) | keyframed in-repo | 3.2 s    | 9 KB  | 32 KB  |
-| `thinking`     | held while `processing` (loop)         | Thinking          | 1.8 s    | 26 KB | 48 KB  |
+| `thinking`     | raise, hold during processing, release | Thinking          | 1.3 s    | 16 KB | 48 KB  |
 
 - `idle` is requested when the director is created, and a turn's gesture clips when the turn starts
   (ahead of their offsets), `listen`/`nod`/`lean_in` when the Candidate starts speaking, `thinking` on
@@ -85,7 +85,9 @@ from Adobe Mixamo; sources, trims and licensing are in `public/motions/CREDITS.m
   - The hips rotation is folded into the spine. Hips and legs are never animated, so feet cannot slide.
   - One-shots ease in from and out to the idle; loops blend their last 0.5 s into the first frame.
   - Toned down for an interviewer: `explain_hand` 75 %, `lean_in` 60 % (torso and head only), the head
-    of `greet` 30 % and of `thinking` 50 %.
+    of `greet` 30 % and of `thinking` 48 %.
+
+The full-body entrance runs in a separate player. See [Avatar Playground](avatar-playground.md).
 
 ### Rig check
 
@@ -96,7 +98,7 @@ avatars: the male "Đức" rig and the female "Giám khảo khó tánh" rig. Fin
 - No foot sliding: no clip has a hips or leg track.
 - `greet`: the right hand waves beside the head with an open palm on both rigs; the head stays level.
 - `explain_hand`: both hands open in front of the waist, palms up; they clear the torso on both rigs.
-- `thinking`: the right hand rests at the chin, the left on the hip, the head turns away a little.
+- `thinking`: the right hand rests at the chin, the left arm follows idle, the head turns away a little.
 - `nod`, `listen`, `lean_in` stay subtle on both proportions.
 
 Record new findings here when a clip changes.
@@ -107,8 +109,8 @@ Record new findings here when a clip changes.
 
 1. Undo last frame's procedural rotations (never a full pose reset: three's `PropertyMixer` skips a
    write when a track did not change, so a held pose would vanish under a reset).
-2. Mixer: the `idle` loop (normal blend) plus, additively, one held loop (`listen`, `thinking`, or a
-   `listen` cue) and one-shot gestures. Crossfades: 0.3 s for gestures, 0.45 s for holds; a gesture
+2. Mixer: the `idle` loop (normal blend) plus, additively, a listening loop or a manually timed
+   `thinking` action and one-shot gestures. Crossfades: 0.3 s for gestures, 0.45 s for holds; a gesture
    fades out 0.3 s before its end.
 3. Procedural: breathing when `idle` is missing, a procedural nod when `nod` is missing, the
    processing head turn when `thinking` is missing, and the KAN-59 speech motion.
@@ -121,8 +123,9 @@ Record new findings here when a clip changes.
   instead of firing them in a burst. Leaving `speaking` drops the cursor.
 - **Listening:** while `candidateSpeaking`, the `listen` loop is held at 60% and a `nod` plays at
   2.5–4 s, then every 4–8 s, at 60%; after 9 s of speech one `lean_in`. Silence releases the hold.
-- **Processing/transitioning:** `thinking` is held and the thinking face is shown; the gaze still looks
-  aside.
+- **Processing/transitioning:** `thinking` raises the right hand once. Two-bone IK keeps the
+  index knuckle near the moving chin. Leaving processing reverses the reach from its current
+  time at 1.8× speed, including interrupted reaches.
 - **Eyes:** the gaze target sits 3 m in front of the head, so the eyes keep contact with the viewer while
   the head sways. Our Avaturn exports declare an expression-type lookAt with `outputScale: 10` over 90°,
   which saturates the look shapes at 9° and made the eyes swing to their extremes on the idle's head

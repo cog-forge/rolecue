@@ -80,6 +80,19 @@ const viewports = [
 ];
 
 describe("scene furniture and the interviewer framing", () => {
+  it.each(viewports)(
+    "uses rig eye height on $name without changing the crop target",
+    ({ width, height }) => {
+      const original = interviewFraming(1.87, 0, width, height, false);
+      const measured = interviewFraming(1.87, 0, width, height, false, 1.734);
+      expect(measured).toEqual({ ...original, eyeY: 1.734 });
+      for (const invalid of [0, Number.NaN, 2.2])
+        expect(
+          interviewFraming(1.87, 0, width, height, false, invalid),
+        ).toEqual(original);
+    },
+  );
+
   it.each(Object.entries(environmentScenes))(
     "%s furniture stands between the camera and the interviewer, below eye level, in every camera view",
     async (_, scene) => {

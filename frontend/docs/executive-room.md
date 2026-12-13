@@ -1,0 +1,53 @@
+# Executive Prestige · Phase 3
+
+## Duyệt phòng
+
+Trong môi trường phát triển, mở [phòng mẫu](/dev/room). Chọn **Toàn cảnh** hoặc **Cửa vào** để xem nội thất. **Mặt bàn** cho phép quan sát laptop, sổ và bút. **Tay nắm** chuyển đến cận cảnh nhấn tay nắm khi avatar đang ngồi. **Ứng viên** dùng góc máy khi ngồi phỏng vấn.
+
+Chọn một VRM đã chuyển đổi trên máy. Trình xem đọc tệp trong trình duyệt. **Phát từ đầu** chạy đoạn mở cửa, đi đến ghế, chào và ngồi. **Ngồi phỏng vấn** đưa đồng hồ về frame 433. Chọn **Phòng trống** để tháo avatar. Muốn so sánh hai avatar đã lưu trong kho, mở [Playground](/dev/avatar-playground) và chọn **Toàn thân**.
+
+Chọn **Qua cửa** để xem lại đoạn sau khi nhả tay nắm. Từ frame 70 đến 155, avatar đi thẳng qua cửa, đổi chân trụ mỗi 17 frame. Khi ngồi, chọn **Suy nghĩ** hoặc **Ghi chú** để phát từng động tác. Tay trái đỡ hồ sơ, tay phải nhấc bút, viết hai dòng rồi cài bút lại. Chọn **Góc bên** rồi tua thanh thời gian để xem khuỷu tay, hướng bút và điểm tiếp xúc với giấy. Hồ sơ nằm trong lớp chuyển động và không được đóng gói vào phòng hay VRM.
+
+Chu kỳ 18 giây sau khi ngồi chỉ dùng để duyệt chuyển động. Các nét bút mô phỏng không chứa thông tin ứng viên.
+
+Hai trang duyệt này trả 404 trên bản production. Camera bám theo người dùng để kiểm tra chuyển động. Việc đạo diễn intro và nối với phiên phỏng vấn thuộc Phase 4–5. Các phòng ảnh HDR hiện có tiếp tục dùng cấu hình riêng.
+
+## Tạo lại phòng
+
+Chạy từ thư mục frontend bằng Blender 5.3.1 trong một tiến trình riêng. Lệnh tạo lại tệp GLB cùng bản Blender có vật liệu đóng gói. Không cần VRM, Mixamo hay add-on VRM.
+
+```sh
+blender -b --factory-startup -P scripts/rooms/executive.py
+```
+
+- `scripts/rooms/executive.py` dựng kiến trúc, nội thất, UV và vật liệu. Tia dò trong BVH tính bóng tiếp xúc tĩnh trên thảm, mặt bàn, tấm lót và kệ. Màu đỉnh lưu kết quả cho trình duyệt.
+- `.cache/executive/executive.blend` là tệp dựng cảnh. Lưu bản chỉnh tay ở tên riêng trước khi chạy lại.
+- `public/rooms/executive/room.glb` chứa geometry, texture và các điểm tương tác. Avatar và chuyển động không nằm trong GLB.
+- `src/components/avatar-viewer/rooms/packs.ts` khai báo tài nguyên, ánh sáng, vật liệu bỏ qua khi đổ bóng và các góc máy kiểm tra. WebGL dùng HDR cho phản xạ, đèn cửa sổ có bản đồ bóng động và đèn cục bộ cho giá sách, cửa vào. Đèn Cycles trong Blender chỉ phục vụ xem trước.
+- Mỗi canvas dùng một bản sao cây đối tượng với trạng thái cửa riêng. Các bản sao dùng chung texture và bộ đệm hình học.
+
+## Thêm phòng tương thích
+
+Dùng mét, trục +Y hướng lên sau khi xuất glTF. Đoạn chuyển động hiện có đi theo +Z và ngồi quay mặt về +X. Dùng các Empty sau, giữ nguyên tên khi xuất. Đặt các điểm trong hệ tọa độ phòng, không xoay hoặc đổi tỷ lệ node gốc. Cửa có pivot thẳng đứng, không xoay khi đóng.
+
+| Node | Vị trí |
+| --- | --- |
+| Spawn | Điểm bắt đầu đường đi trên sàn |
+| Door | Bản lề, cha của cánh cửa và Lever |
+| Lever | Trục tay nắm trong hệ tọa độ của Door, xoay quanh +Z |
+| Handle | Điểm đặt khớp ngón trỏ trong hệ tọa độ của Lever |
+| Seat | Tâm mặt đệm |
+| ArmLeft, ArmRight | Mặt trên tay vịn tại điểm đặt cổ tay, theo phía của interviewer |
+| Candidate, Focus | Mắt ứng viên và mục tiêu camera |
+
+Tạo cấu hình RoomPack và truyền vào EntranceScene. Các điểm gắn điều chỉnh đường đi, IK và độ cao ngồi. Giữ lối đi thông thoáng và kiểm tra tầm với trên nhiều rig. Phòng có đường đi rẽ khác hoặc ghế thiếu tay vịn cần motion tương ứng. Hệ thống hiện chưa tự tìm đường hoặc giải va chạm tổng quát.
+
+## Nguồn
+
+- Gỗ và bản đồ pháp tuyến OpenGL 1K từ [Walnut Veneer](https://polyhaven.com/a/walnut_veneer), bản đồ pháp tuyến da từ [Brown Leather](https://polyhaven.com/a/brown_leather), theo [CC0 của Poly Haven](https://polyhaven.com/license). Các tệp nguồn dùng khi dựng nằm trong `scripts/rooms/source`.
+- HDR phản xạ dùng lại [Poly Haven Studio](https://polyhaven.com/a/poly_haven_studio) trong [gói văn phòng](interview-environments.md).
+- Cảnh thành phố ngoài cửa sổ là ảnh nền do ImageGen tạo riêng. Cảnh này không có hình học từng tòa nhà.
+
+## Kiểm thử
+
+Chạy `bun run test tests/unit/components/avatar-viewer/motions/entrance.test.ts` để kiểm tra các điểm gắn trong GLB và hai tỷ lệ rig. Bài Playwright trong `tests/e2e/avatar-playground.spec.ts` dùng các biến môi trường mô tả trong [Playground](avatar-playground.md) để thử hai tệp VRM cục bộ mà không ghi hình nhân vật.

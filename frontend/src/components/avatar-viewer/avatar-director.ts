@@ -6,6 +6,7 @@ import {
   LoopRepeat,
   Object3D,
   Quaternion,
+  Vector3,
   type AnimationAction,
 } from "three";
 import {
@@ -19,6 +20,8 @@ import {
   createVRMAnimationClip,
   type VRMAnimation,
 } from "@pixiv/three-vrm-animation";
+import { rightArm } from "./motions/limb-ik";
+import { hasAvatarSurfaces } from "./avatar-surfaces";
 import type { InterviewerTimelines } from "./lipsync/timelines";
 import {
   planSpeechMotion,
@@ -83,6 +86,17 @@ const emotions: readonly Emotion[] = [
 const vowels = new Set(["aa", "ih", "ou", "ee", "oh"]);
 export const isMouthChannel = (name: string) =>
   vowels.has(name) || /^(viseme_|mouth|jaw|tongue)/.test(name);
+function speechSmile(sample: MouthSample, happy: number) {
+  if (happy <= 0) return 0;
+  let opening = 0;
+  for (const name in sample) {
+    const value = clamp(sample[name]);
+    if (!value || !isMouthChannel(name)) continue;
+    if (!vowels.has(name) && !/^viseme_(aa|E|I|O|U)$/.test(name)) return 0;
+    opening = Math.max(opening, value);
+  }
+  return happy * opening * 0.18;
+}
 const isAccentChannel = (name: string) => /^(brow|cheek|nose)/.test(name);
 const speechBrow: Readonly<Record<string, number>> = {
   browInnerUp: 1,
@@ -137,11 +151,13 @@ export class BlinkScheduler {
  * One instance per loaded VRM. Owns animation state, never the model's GPU resources.
  *
  * Layers, in order, every frame (docs/avatar-performance.md): the base pose; the idle loop (absolute);
- * one held loop (listening, thinking) and one-shot gestures, both additive on top of the idle; procedural
+ * one held loop (listening) and one-shot gestures, both additive on top of the idle; procedural
  * breathing, listening nods, speech head motion and gaze; then the face: emotion from the cues or the
  * state, blink, and the mouth, which lip-sync owns outright. Clips carry no expression tracks.
  */
 export class AvatarDirector {
+  private readonly arm: ReturnType<typeof rightArm>;
+  private thoughtTime = 0;
   private readonly mixer: AnimationMixer;
   private readonly clips = new Map<string, AnimationAction>();
   private idle: AnimationAction | undefined;
@@ -160,6 +176,10 @@ export class AvatarDirector {
     outputScale: number;
   }[] = [];
   private time = 0;
+  private readonly expressive: boolean;
+  private gazeGoalX = 0;
+  private gazeGoalY = 0;
+  private browPulse = 0;
   private gazeTime = 0;
   private gazeX = 0;
   private gazeY = 0;
@@ -207,6 +227,8 @@ export class AvatarDirector {
     private readonly random: () => number = Math.random,
     private readonly motions: MotionLibrary | null = sharedMotionLibrary(),
   ) {
+    this.arm = rightArm(vrm);
+    this.expressive = hasAvatarSurfaces(vrm.scene);
     this.mixer = new AnimationMixer(vrm.scene);
     this.blink = new BlinkScheduler(random);
     this.basePose = vrm.humanoid.getNormalizedPose();
@@ -249,7 +271,7 @@ export class AvatarDirector {
     this.request("idle");
   }
   /**
-   * Registers a clip. `idle` is the absolute base loop. `loop` clips hold a state (listening, thinking)
+   * Registers a clip. `idle` is the absolute base loop. `loop` clips hold a state (listening)
    * and `gesture` clips play once; both are authored as deltas from the base pose and played additively,
    * so they layer over the idle instead of replacing it. A registered name is replaced in place.
    */
@@ -283,7 +305,11 @@ export class AvatarDirector {
       action.setLoop(LoopRepeat, Infinity).reset().fadeIn(HOLD_FADE).play();
       return;
     }
-    if (slot === "loop") action.setLoop(LoopRepeat, Infinity);
+    if (name === "thinking") {
+      action.setLoop(LoopOnce, 1);
+      action.clampWhenFinished = true;
+      this.thoughtTime = 0;
+    } else if (slot === "loop") action.setLoop(LoopRepeat, Infinity);
     else {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = false;
@@ -300,6 +326,7 @@ export class AvatarDirector {
     if (
       !action ||
       this.disposed ||
+      name === "thinking" ||
       action === this.idle ||
       action === this.held?.action
     )
@@ -311,7 +338,7 @@ export class AvatarDirector {
     this.gestureFading = false;
     return true;
   }
-  /** Holds a looping clip (listening, thinking) until another is held or `null` releases it. */
+  /** Holds a looping clip (listening) until another is held or `null` releases it. */
   private hold(name: string | null, weight = 1) {
     if (this.held?.name === name) return;
     this.held?.action.fadeOut(HOLD_FADE);
@@ -368,6 +395,7 @@ export class AvatarDirector {
     const cueFrame = speaking ? this.cues(input.speech) : this.clearCues();
     this.requestFor(input);
     this.adoptLoaded();
+    this.arm?.restore();
     this.direct(input, dt, reducedMotion);
     // Undo last frame's procedural offsets, never the mixer's pose: three's PropertyMixer skips a
     // write when a track's value did not change, so a held pose would vanish under a full reset.
@@ -407,7 +435,17 @@ export class AvatarDirector {
       const nod = (this.time - this.proceduralNod) / PROCEDURAL_NOD_SECONDS;
       if (nod >= 0 && nod < 1)
         headOffset.x += Math.sin(Math.PI * nod) * PROCEDURAL_NOD_PITCH;
-      if (input.state === "processing" && !this.held) headOffset.y += 0.12;
+      if (input.state === "processing" && !this.clips.has("thinking"))
+        headOffset.y += 0.12;
+    }
+    if (
+      this.thoughtTime > 0.9 &&
+      this.arm &&
+      this.vrm.humanoid.getNormalizedBoneNode("rightIndexProximal")
+    ) {
+      const strength = clamp((this.thoughtTime - 0.9) * 3);
+      headOffset.x += 0.016 * strength * Math.sin(this.time * 1.65);
+      headOffset.y += 0.021 * strength * Math.sin(this.time * 0.94);
     }
     if (speech) {
       headOffset.x += speech.pitch;
@@ -415,6 +453,17 @@ export class AvatarDirector {
       headOffset.y += speech.yaw;
     }
     if (head) this.offset(head, headOffset.x, headOffset.y, headOffset.z);
+    if (head && this.thoughtTime > 0 && this.arm) {
+      const contact = clamp((this.thoughtTime - 0.48) / 0.36);
+      const scale =
+        this.vrm.humanoid.normalizedRestPose.hips?.position?.[1] ?? 1;
+      this.arm.solve(
+        head.localToWorld(
+          new Vector3(-0.025, -0.029, 0.104).multiplyScalar(scale),
+        ),
+        contact * contact * (3 - 2 * contact),
+      );
+    }
     const manager = this.vrm.expressionManager;
     const sample = speaking ? input.mouth?.sample() : null;
     const mouthActive = sample !== null && sample !== undefined;
@@ -436,9 +485,28 @@ export class AvatarDirector {
       const upper = this.upperEmotions.get(name);
       if (upper) upper.weight = mouthActive ? weight : 0;
     }
-    manager?.setValue("blink", reducedMotion ? 0 : this.blink.update(dt));
+    const blink = reducedMotion ? 0 : this.blink.update(dt);
+    manager?.setValue(
+      "blink",
+      this.expressive ? blink * blink * (3 - 2 * blink) : blink,
+    );
     for (const name of this.mouthNames)
       manager?.setValue(name, mouthActive ? clamp(sample[name] ?? 0) : 0);
+    if (
+      this.expressive &&
+      mouthActive &&
+      this.mouthNames.includes("mouthSmile")
+    ) {
+      // Only vowel-driven audio may borrow a little smile. Never override
+      // authored lip corners, a consonant transition, or a silent sample.
+      const smile = speechSmile(sample, this.emotionWeights.get("happy") ?? 0);
+      if (smile > 0) manager?.setValue("mouthSmile", smile);
+    }
+    const brow =
+      this.expressive && !reducedMotion && !speaking
+        ? Math.sin(Math.PI * this.browPulse) ** 2 *
+          (this.listening ? 0.13 : 0.065)
+        : 0;
     for (const name of this.accentNames) {
       const target = clamp(preset.accents[name] ?? 0);
       const previous = this.accentWeights.get(name) ?? 0;
@@ -449,6 +517,7 @@ export class AvatarDirector {
         clamp(
           (mouthActive ? (sample[name] ?? 0) : 0) +
             (speech ? speech.brow * (speechBrow[name] ?? 0) : 0) +
+            brow * (speechBrow[name] ?? 0) +
             accent,
         ),
       );
@@ -457,16 +526,25 @@ export class AvatarDirector {
       this.gazeTime -= dt;
       if (this.gazeTime <= 0) {
         this.gazeTime = 2 + this.random() * 3;
-        this.gazeX = (this.random() - 0.5) * 0.06;
-        this.gazeY = (this.random() - 0.5) * 0.03;
+        this.gazeGoalX =
+          (this.random() - 0.5) * (this.expressive ? 0.16 : 0.06);
+        this.gazeGoalY =
+          (this.random() - 0.5) * (this.expressive ? 0.08 : 0.03);
+        this.browPulse = 1;
       }
+      this.browPulse = Math.max(0, this.browPulse - dt / 0.7);
+      const follow = this.expressive ? 1 - Math.exp(-dt * 28) : 1;
+      const gazeX =
+        input.state === "processing"
+          ? this.expressive
+            ? 0.12
+            : 0.6
+          : this.gazeGoalX;
+      this.gazeX += (gazeX - this.gazeX) * follow;
+      this.gazeY += (this.gazeGoalY - this.gazeY) * follow;
       const headPosition = bone("head");
       if (headPosition) headPosition.getWorldPosition(this.gaze.position);
-      this.gaze.position.x += reducedMotion
-        ? 0
-        : input.state === "processing"
-          ? 0.6
-          : this.gazeX;
+      this.gaze.position.x += reducedMotion ? 0 : this.gazeX;
       this.gaze.position.y += reducedMotion ? 0 : this.gazeY;
       if (speech) {
         this.gaze.position.x += speech.gazeX;
@@ -496,11 +574,33 @@ export class AvatarDirector {
       this.leanedIn = false;
     }
     this.listening = listening;
+    // Scrub a single lift, hold its final pose over the breathing layer and
+    // reverse from the current time if processing ends early.
+    const thought = this.clips.get("thinking");
+    if (thought) {
+      const active = input.state === "processing";
+      const previous = this.thoughtTime;
+      this.thoughtTime = reducedMotion
+        ? 0
+        : Math.min(
+            thought.getClip().duration,
+            Math.max(0, previous + dt * (active ? 1 : -1.8)),
+          );
+      if (this.thoughtTime > 0) {
+        if (!previous) {
+          thought.reset().play();
+          thought.paused = true;
+        }
+        thought.time = this.thoughtTime;
+        const blend = clamp(this.thoughtTime / 0.4);
+        thought.setEffectiveWeight(blend * blend * (3 - 2 * blend));
+      } else if (previous) thought.stop();
+    }
     if (reducedMotion) {
       this.hold(null);
       return;
     }
-    if (input.state === "processing") this.hold("thinking");
+    if (input.state === "processing") this.hold(null);
     else if (listening) this.hold("listen", LISTEN_WEIGHT);
     else if (input.state === "speaking" && this.cueHold)
       this.hold(this.cueHold);
@@ -623,14 +723,17 @@ export class AvatarDirector {
       applier.rangeMapVerticalDown,
       applier.rangeMapVerticalUp,
     ]) {
-      if (!(map.outputScale > 1)) continue;
+      if (!this.expressive && !(map.outputScale > 1)) continue;
       this.eyeRanges.push({
         map,
         inputMaxValue: map.inputMaxValue,
         outputScale: map.outputScale,
       });
-      map.inputMaxValue = EYE_RANGE_DEG;
-      map.outputScale = 1;
+      // Preserve the response near center, but keep the iris visible during
+      // large head turns (especially the hand-to-chin thinking pose).
+      const limit = this.expressive ? 0.4 : 1;
+      map.inputMaxValue = EYE_RANGE_DEG * limit;
+      map.outputScale = limit;
     }
   }
   /** Names of the clips registered so far (for tests and diagnostics). */
@@ -640,6 +743,7 @@ export class AvatarDirector {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.arm?.restore();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.vrm.scene);
     this.clips.clear();

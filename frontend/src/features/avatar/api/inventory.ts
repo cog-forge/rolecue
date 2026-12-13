@@ -51,7 +51,14 @@ export async function getAvatar(id: string, signal?: AbortSignal) {
     `/inventory/avatars/${encodeURIComponent(id)}`,
     { signal },
   );
-  return avatarDetailEnvelopeSchema.parse(response.data).data;
+  const avatar = avatarDetailEnvelopeSchema.parse(response.data).data;
+  // Worktree ports are outside the storage CORS allowlist. The dev handler
+  // requests its own grant for this session and only accepts inventory UUIDs.
+  if (process.env.NODE_ENV === "development") {
+    avatar.model_access.url = "/dev/avatar-playground/model/" + avatar.id;
+    avatar.model_access.headers = {};
+  }
+  return avatar;
 }
 
 export async function deleteAvatar(id: string) {

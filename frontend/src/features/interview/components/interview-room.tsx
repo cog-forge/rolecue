@@ -7,6 +7,7 @@ import { z } from "zod";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { INTERVIEW_REST } from "@/components/avatar-viewer/motions/presets";
 import { StudioBackdrop } from "@/components/avatar-viewer/studio-backdrop";
 import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
 import { environmentScenes } from "@/components/avatar-viewer/environment/scenes";
@@ -199,7 +200,7 @@ function LiveRoom({
     () => ({
       state,
       candidateSpeaking,
-      emotion: state === "speaking" ? { happy: 0.15 } : { relaxed: 0.2 },
+      emotion: state === "speaking" ? { happy: 0.15 } : INTERVIEW_REST,
       mouth,
       speech,
     }),

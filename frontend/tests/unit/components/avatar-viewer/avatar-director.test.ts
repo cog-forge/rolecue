@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { Bone, Group, Mesh, VectorKeyframeTrack } from "three";
+import { prepareAvatarSurfaces } from "@/components/avatar-viewer/avatar-surfaces";
+import {
+  Bone,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  VectorKeyframeTrack,
+} from "three";
 import {
   VRM,
   VRMExpression,
@@ -274,4 +281,30 @@ describe("AvatarDirector speech performance", () => {
     expect(head.rotation.x).toBeCloseTo(0);
     director.dispose();
   });
+});
+
+it("adds a restrained smile only on open vowels for profiled avatars", () => {
+  const vrm = model();
+  const skin = new MeshStandardMaterial();
+  skin.userData.roleCueSurface = "v1:skin";
+  vrm.scene.add(new Mesh(undefined, skin));
+  prepareAvatarSurfaces(vrm.scene);
+  const manager = vrm.expressionManager!;
+  manager.registerExpression(new VRMExpression("mouthSmile"));
+  const director = new AvatarDirector(vrm, () => 0.5, null);
+  function frame(sample: Record<string, number>) {
+    director.update(0.05, {
+      state: "speaking",
+      emotion: { happy: 1 },
+      mouth: { sample: () => sample },
+    });
+    return manager.getValue("mouthSmile");
+  }
+  expect(frame({ aa: 0.8 })).toBeGreaterThan(0);
+  expect(frame({ viseme_aa: 0.8, viseme_PP: 0.1 })).toBe(0);
+  expect(frame({ aa: 0.7, mouthClose: 0.2 })).toBe(0);
+  expect(frame({ viseme_E: 0.5 })).toBeGreaterThan(0);
+  expect(frame({ mouthSmile: 0.31, jawOpen: 0.4 })).toBeCloseTo(0.31);
+  expect(frame({})).toBe(0);
+  director.dispose();
 });

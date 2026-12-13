@@ -1,3 +1,4 @@
+import { prepareAvatarSurfaces } from "./avatar-surfaces";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import type { AvatarModelSource, ModelAccess } from "./avatar-viewer";
@@ -19,10 +20,14 @@ async function downloadVrm(grant: ModelAccess, signal: AbortSignal) {
     throw new VrmLoadError("expired");
   let response: Response;
   try {
+    const local =
+      process.env.NODE_ENV === "development" &&
+      grant.url.startsWith("/dev/avatar-playground/model/");
     response = await fetch(grant.url, {
       method: grant.method,
       headers: grant.headers,
-      credentials: "omit",
+      credentials: local ? "same-origin" : "omit",
+      ...(local ? { redirect: "error" as const } : {}),
       referrerPolicy: "no-referrer",
       signal,
     });
@@ -58,5 +63,6 @@ export async function loadVrm(access: AvatarModelSource, signal: AbortSignal) {
   VRMUtils.removeUnnecessaryVertices(vrm.scene);
   VRMUtils.combineSkeletons(vrm.scene);
   VRMUtils.rotateVRM0(vrm);
+  prepareAvatarSurfaces(vrm.scene);
   return vrm;
 }

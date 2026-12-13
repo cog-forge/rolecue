@@ -3,6 +3,8 @@ import {
   Bone,
   Euler,
   Group,
+  Mesh,
+  MeshStandardMaterial,
   NumberKeyframeTrack,
   Quaternion,
   QuaternionKeyframeTrack,
@@ -17,6 +19,7 @@ import {
   VRMLookAtRangeMap,
 } from "@pixiv/three-vrm";
 import { VRMAnimation } from "@pixiv/three-vrm-animation";
+import { prepareAvatarSurfaces } from "@/components/avatar-viewer/avatar-surfaces";
 import { AvatarDirector } from "@/components/avatar-viewer/avatar-director";
 import type { MotionLibrary } from "@/components/avatar-viewer/motions/motion-library";
 import {
@@ -307,7 +310,36 @@ describe("AvatarDirector performance cues", () => {
     director.dispose();
   });
 
-  it("holds the thinking loop and the thinking face while the answer is processed", () => {
+  it("raises once, stays at the end and reverses from the current pose on interruption", () => {
+    const vrm = model();
+    const lift = clip("rightUpperArm", 0.8, 1, true);
+    lift.humanoidTracks.rotation
+      .get("rightUpperArm")!
+      .values.set([0, 0, 0, 1], 0);
+    const director = new AvatarDirector(
+      vrm,
+      () => 0.5,
+      library({ thinking: lift, idle: null }),
+    );
+    const arm = vrm.humanoid.getNormalizedBoneNode("rightUpperArm")!;
+    for (let i = 0; i < 52; i++) director.update(0.05, { state: "processing" });
+    expect(arm.rotation.x).toBeCloseTo(0.8, 2);
+    director.update(0.05, { state: "speaking" });
+    expect(arm.rotation.x).toBeLessThan(0.8);
+    expect(arm.rotation.x).toBeGreaterThan(0.6);
+    for (let i = 0; i < 15; i++) director.update(0.05, { state: "speaking" });
+    expect(arm.rotation.x).toBeCloseTo(0, 3);
+    for (let i = 0; i < 10; i++) director.update(0.05, { state: "processing" });
+    const mid = arm.rotation.x;
+    director.update(0.05, { state: "idle" });
+    expect(arm.rotation.x).toBeLessThan(mid);
+    expect(arm.rotation.x).toBeGreaterThan(0);
+    director.update(0.05, { state: "processing" }, true);
+    expect(arm.rotation.x).toBeCloseTo(0, 3);
+    director.dispose();
+  });
+
+  it("holds the thinking pose and the thinking face while the answer is processed", () => {
     const vrm = model();
     const lib = library({ thinking: clip("head", 0.25, 2, true), idle: null });
     const director = new AvatarDirector(vrm, () => 0.5, lib);
@@ -419,6 +451,34 @@ describe("AvatarDirector listening", () => {
 });
 
 describe("AvatarDirector eyes", () => {
+  it("limits large gaze angles on profiled skin and restores the exported ranges", () => {
+    const base = model();
+    const material = new MeshStandardMaterial();
+    material.userData.roleCueSurface = "v1:skin";
+    base.scene.add(new Mesh(undefined, material));
+    prepareAvatarSurfaces(base.scene);
+    const range = () => new VRMLookAtRangeMap(30, 1);
+    const applier = new VRMLookAtExpressionApplier(
+      base.expressionManager!,
+      range(),
+      range(),
+      range(),
+      range(),
+    );
+    const vrm = new VRM({
+      scene: base.scene,
+      humanoid: base.humanoid,
+      expressionManager: base.expressionManager,
+      lookAt: new VRMLookAt(base.humanoid, applier),
+      meta: base.meta,
+    });
+    const director = new AvatarDirector(vrm, () => 0.5, null);
+    expect(applier.rangeMapHorizontalOuter.map(6)).toBeCloseTo(0.2);
+    expect(applier.rangeMapHorizontalOuter.map(35)).toBeCloseTo(0.4);
+    director.dispose();
+    expect(applier.rangeMapHorizontalOuter.map(35)).toBe(1);
+  });
+
   it("keeps an over-scaled expression lookAt from saturating on small head motion, and restores it", () => {
     const base = model();
     const manager = base.expressionManager!;
