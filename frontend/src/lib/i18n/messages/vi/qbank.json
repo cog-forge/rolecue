@@ -406,7 +406,6 @@
       "keyHint": "Chữ thường, số và dấu gạch dưới. Dùng trong bộ lọc dưới dạng cf.mã.",
       "type": "Loại",
       "options": "Lựa chọn",
-      "optionsHint": "Mỗi dòng một lựa chọn.",
       "required": "Bắt buộc trên mọi câu hỏi",
       "cancel": "Huỷ",
       "createConfirm": "Tạo trường",
@@ -423,16 +422,7 @@
       "saveChanges": "Lưu thay đổi",
       "deleteTitle": "Xóa {name}?",
       "deleteBody": "Trường và giá trị của nó sẽ bị xóa vĩnh viễn khỏi mọi câu hỏi và bộ lọc. Không thể hoàn tác.",
-      "deleteConfirm": "Xóa trường",
-      "typeHints": {
-        "text": "Văn bản tự do, ví dụ tên khách hàng hoặc ghi chú.",
-        "number": "Một con số, ví dụ số năm kinh nghiệm.",
-        "select": "Chọn một: bạn tạo danh sách lựa chọn và mỗi câu hỏi chọn đúng một (ví dụ Nhóm: Backend, Frontend, Data).",
-        "multi_select": "Chọn nhiều: mỗi câu hỏi có thể chọn nhiều mục trong danh sách (ví dụ Kỹ năng: Go, SQL, Docker).",
-        "date": "Một ngày, ví dụ ngày xem lại câu hỏi gần nhất.",
-        "boolean": "Công tắc có / không, ví dụ Đã được kỹ sư kiểm tra.",
-        "url": "Một đường dẫn, ví dụ bài viết nguồn."
-      }
+      "deleteConfirm": "Xóa trường"
     },
     "options": {
       "add": "Thêm giá trị",
@@ -529,8 +519,8 @@
           "leaveEmpty": "Không có lý do"
         }
       },
-      "loadFailedTitle": "Không tải được {name}",
-      "loadFailedBody": "Cài đặt của bạn vẫn an toàn. Kiểm tra kết nối và thử lại."
+      "loadFailedTitle": "{name} tạm thời chưa dùng được",
+      "loadFailedBody": "Chưa kết nối được máy chủ nên chưa có dữ liệu để hiển thị. Không có gì bị thay đổi. Hãy thử lại sau ít phút."
     },
     "groups": {
       "organise": "Sắp xếp",

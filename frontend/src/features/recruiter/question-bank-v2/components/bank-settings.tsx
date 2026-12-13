@@ -499,15 +499,8 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   url: Link2,
 };
 
-const FIELD_TYPES = [
-  "text",
-  "number",
-  "select",
-  "multi_select",
-  "date",
-  "boolean",
-  "url",
-] as const;
+// A field holds one value of one simple type. Choice lists are still understood on fields created earlier.
+const FIELD_TYPES = ["text", "number", "date", "boolean", "url"] as const;
 
 export function FieldsManager({
   scope,
@@ -543,8 +536,7 @@ export function FieldsManager({
   const [deleting, setDeleting] = useState<FieldDefinition | null>(null);
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
-  const [type, setType] = useState<(typeof FIELD_TYPES)[number]>("select");
-  const [optionsText, setOptionsText] = useState("");
+  const [type, setType] = useState<(typeof FIELD_TYPES)[number]>("text");
   const [required, setRequired] = useState(false);
 
   const create = useMutation({
@@ -554,20 +546,11 @@ export function FieldsManager({
         name: name.trim(),
         type,
         required,
-        options:
-          type === "select" || type === "multi_select"
-            ? optionsText
-                .split("\n")
-                .map((o) => o.trim())
-                .filter(Boolean)
-                .map((label) => ({ label }))
-            : undefined,
       }),
     onSuccess: () => {
       setOpen(false);
       setName("");
       setKey("");
-      setOptionsText("");
       setRequired(false);
       refresh();
     },
@@ -745,35 +728,7 @@ export function FieldsManager({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                {
-                  {
-                    text: t("typeHints.text"),
-                    number: t("typeHints.number"),
-                    select: t("typeHints.select"),
-                    multi_select: t("typeHints.multi_select"),
-                    date: t("typeHints.date"),
-                    boolean: t("typeHints.boolean"),
-                    url: t("typeHints.url"),
-                  }[type]
-                }
-              </p>
             </div>
-            {(type === "select" || type === "multi_select") && (
-              <div className="space-y-1">
-                <Label htmlFor="qb-field-options">{t("options")}</Label>
-                <textarea
-                  id="qb-field-options"
-                  rows={4}
-                  value={optionsText}
-                  onChange={(e) => setOptionsText(e.target.value)}
-                  className="w-full rounded-md border bg-background p-2 text-sm"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("optionsHint")}
-                </p>
-              </div>
-            )}
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={required}
