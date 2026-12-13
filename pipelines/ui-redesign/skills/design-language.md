@@ -24,7 +24,7 @@ Sentence case, verb-first buttons, one name per concept, errors as what/why/what
 Chart by question (comparison, trend, part of whole, distribution, relationship), colour-blind safe series, direct labels, same tokens in both themes, text alternative, `recharts` only.
 
 ## Process
-Evidence from uxpm, decisions in `decisions.md`, a token diff for `globals.css`, a migration table old to new, `token-audit.mjs` before and after. Fonts and logo stay unless the owner says otherwise; changes to `role-cue-design` are proposals.
+Evidence from uxpm, decisions in `decisions.md`, a token diff for `globals.css`, a migration table old to new, `token-audit.mjs` before and after. `role-cue-design` is not followed (RD-001); every change is a recorded decision the owner can override. Logo asset stays.
 
 ## Skipped
 Multi-brand theming, Style Dictionary pipelines, spring libraries, pure-black dark backgrounds, RTL.

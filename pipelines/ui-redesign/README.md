@@ -14,7 +14,8 @@ It is the big sibling of [`../ui-refactor`](../ui-refactor/README.md):
 
 Run `ui-refactor` first if you only want fixes. Run this when the structure itself is in question. They share scripts (`inventory.mjs`, `layout-scan.mjs`) and the same run-folder habit.
 
-> **Precedence (highest first):** `frontend/UI-RULES.md` > `frontend/AGENTS.md` > `rolecue-frontend` skill > `role-cue-design/DESIGN.md` > this pipeline > external skills.
+> **Precedence (highest first):** `frontend/UI-RULES.md` > `frontend/AGENTS.md` > `rolecue-frontend` skill > this pipeline (its `language.md` is the design language) > external skills.
+> **Owner decision RD-001 (2026-12-14): the redesign does NOT follow `role-cue-design/DESIGN.md`.** That repo is no longer a source of truth for UI. The run defines its own design language in R5 and keeps it in `frontend/src/app/globals.css`.
 > External skills are **sources of rules, not dependencies**. Only rules that fit our stack are adopted; the rest are listed as skipped in [sources-map.md](sources-map.md). Nothing from `.sources/` is copied into `frontend/` or `.claude/skills/`.
 > If a redesign decision needs a `UI-RULES.md` rule to change, write a **rule-change request** (`RC-<n>`) in `decisions.md` and keep following the rule until the owner changes it. Never break a hard rule silently.
 
@@ -68,7 +69,7 @@ cd frontend; node ../pipelines/ui-refactor/scripts/layout-scan.mjs --routes ../p
 7. **Measure before and after.** R0 and R10 use the same metrics so the thesis can show a delta (see [templates/metrics.md](templates/metrics.md)). A number without a method line is not a result.
 8. **Gate before done.** R9 must pass for a batch before it is reported done. If no browser was available, write "not visually verified".
 9. **Ask before** commit, push, branch, PR, migration or Docker (see `CLAUDE.md`). CI runs the full suites; locally run only checks on touched files.
-10. **Local only:** `work/`, `.sources/` and `node_modules/` are git-ignored through `.git/info/exclude`. The design repo `role-cue-design` is not checked out next to this repo on this machine, so token or brand changes are written as a proposal to that repo and are not invented locally.
+10. **Local only:** `work/`, `.sources/` and `node_modules/` are git-ignored through `.git/info/exclude`. Since RD-001 there is no upstream design repo to propose to: token and brand decisions are made in R5, recorded in `decisions.md` and implemented in `globals.css`. The owner can still override any of them.
 
 ## Layout
 

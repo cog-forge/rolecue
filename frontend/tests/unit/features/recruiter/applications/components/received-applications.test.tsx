@@ -172,6 +172,27 @@ describe("ReceivedApplications review inbox", () => {
     );
   });
 
+  it("moves to the next candidate with J, but not while a dialog is open", async () => {
+    serve([application(1), application(2)]);
+    mount();
+    await screen.findByRole("region", { name: "Candidate 1" });
+    fireEvent.keyDown(window, { key: "j" });
+    expect(push).toHaveBeenCalledWith(
+      null,
+      "",
+      `/recruiter/applications?application=${id(2)}`,
+    );
+
+    push.mockClear();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.appendChild(dialog);
+    fireEvent.keyDown(window, { key: "j" });
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(push).not.toHaveBeenCalled();
+    dialog.remove();
+  });
+
   it("opens the Application named in the URL", async () => {
     serve([application(1), application(2)]);
     mount(id(2));

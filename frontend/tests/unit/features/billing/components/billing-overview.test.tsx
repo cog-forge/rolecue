@@ -198,7 +198,7 @@ describe("BillingOverview", () => {
     expect(
       screen.getByRole("cell", { name: "25 Coins pending" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Buy coins" }));
+    fireEvent.click(screen.getByRole("button", { name: /Buy coins$/ }));
     await screen.findByText("Basic Pack");
     // 2. Package grid
     expect(screen.getByText("Basic Pack")).toBeInTheDocument();
@@ -263,7 +263,7 @@ describe("BillingOverview", () => {
 
     renderComponent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Buy coins" }));
+    fireEvent.click(screen.getByRole("button", { name: /Buy coins$/ }));
     const buyButton = await screen.findByRole("button", {
       name: "Buy Pro Pack with PayOS",
     });

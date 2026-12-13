@@ -94,7 +94,7 @@ All from `owl-listener/designer-skills` (MIT, 3.7k stars, pushed 2026-11-30) unl
 | Hamburger menu | owl navigation-patterns: avoid for primary nav on desktop | Agreed on desktop. At 360 px the sidebar collapses into a drawer or a bottom bar, decided in R4 with a first-click test. |
 | Minimum body size | uxpm: 16 px | Dense tables may use 14 px, never below 12 px (same as `ui-refactor`). |
 | Automated accessibility coverage | wcag-audit-patterns | R9 requires the manual layer (keyboard path, screen reader pass, zoom 200 %) in addition to axe. |
-| Tokens in a design file | many sources | We do not create a local `DESIGN.md` (project rule). Token changes go to `globals.css` and are proposed to `role-cue-design`. |
+| Tokens in a design file | many sources | Since RD-001 `role-cue-design` is not followed. Tokens live in `globals.css`, the language in `language.md`; no local `DESIGN.md`. |
 | Wireframes grey only | owl-wireframe-spec | Kept for R6. Colour arrives in R7. |
 | Emoji and decorative gradients | various | `UI-RULES` §1b allows one gradient per screen on the primary action or a hero; no emoji icons. |
 

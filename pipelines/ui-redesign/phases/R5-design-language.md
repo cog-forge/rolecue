@@ -5,8 +5,9 @@
 **Output:** `language.md`, a token diff for `globals.css`, `copy-guide.md` (en + vi), `motion.md`.
 
 ## Constraints first
-- The design source is `DESIGN.md` in `cog-forge/role-cue-design`. That repo is **not checked out** on this machine. The run reads the tokens that already exist in `globals.css` and treats any change as a **proposal** to that repo (`token-proposal.md`), implemented locally in `globals.css` only after the owner agrees. No local `DESIGN.md`.
-- Keep logo, brand blue and the fonts unless the owner says otherwise (same default as ui-refactor). A redesign may change how they are used, not replace them silently.
+- **RD-001 (owner, 2026-12-14): do not follow `role-cue-design/DESIGN.md`.** The run starts from the tokens that exist in `globals.css` only as a *baseline to measure*, and is free to change palette, type, radius, elevation and motion. The result is `language.md` in the run folder plus the `globals.css` diff. Every change is a decision `RD-<n>` with its reason; the owner may override.
+- There is still no local `DESIGN.md` file: the language lives in `language.md` and `globals.css`.
+- Logo asset stays unless the owner says otherwise (it is a brand asset, not part of the layout language).
 - Both themes (light, dark) are designed together, not dark as an afterthought.
 - RoleCue is an Operate surface: calm, serious, scannable. The metaphor from ui-refactor stands: a calm room where a person is being listened to.
 
