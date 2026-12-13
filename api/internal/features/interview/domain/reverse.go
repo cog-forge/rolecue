@@ -5,8 +5,23 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
+
+// ErrReverseQuestionInvalid is a reverse question that is empty or longer than MaxReverseQuestionChars.
+var ErrReverseQuestionInvalid = apperror.New(apperror.CodeValidation, "Ask a question of 1 to 500 characters.")
+
+// ReverseTurn is the interviewer turn of the phase as the live engine sends it. Position is where the next
+// question would go; Index is that question's number, 1..Limit. Final is the last reply: the session completes
+// once it is played.
+type ReverseTurn struct {
+	Position int32
+	Index    int
+	Limit    int
+	Text     string
+	Final    bool
+}
 
 // TurnReverse is an interviewer turn of the reverse-question phase at the end of a session (KAN-416): the invite,
 // or a reply to the Candidate's question. It is never stored as a question and never scored.
