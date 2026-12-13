@@ -85,6 +85,7 @@ import {
   setClause,
   toRql,
 } from "../filters/ast";
+import { ActiveFilterBar } from "../filters/active-filter-bar";
 import { FilterPanel } from "../filters/filter-panel";
 import { STATUS_CLASS } from "../utils/colors";
 
@@ -634,6 +635,8 @@ export function QuestionBankWorkspace() {
           </Button>
         </div>
       )}
+
+      {clauseCount > 0 && <ActiveFilterBar fields={fields} filter={filter} onChange={setFilter} />}
 
       <div
         className="flex items-center justify-between text-sm text-muted-foreground"

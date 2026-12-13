@@ -186,9 +186,13 @@ export function FilterPanel(props: Props) {
     return (
       <>
         <Button
-          variant={count > 0 ? "secondary" : "outline"}
+          variant="outline"
           size="sm"
-          className="gap-1.5"
+          className={cn(
+            "cursor-pointer gap-1.5",
+            count > 0 &&
+              "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
+          )}
           onClick={() => {
             setDraft(props.filter);
             setOpen(true);
@@ -197,7 +201,7 @@ export function FilterPanel(props: Props) {
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
+            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-violet-700 tabular-nums">
               {count}
             </span>
           )}
@@ -228,14 +232,18 @@ export function FilterPanel(props: Props) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant={count > 0 ? "secondary" : "outline"}
+          variant="outline"
           size="sm"
-          className="gap-1.5"
+          className={cn(
+            "cursor-pointer gap-1.5",
+            count > 0 &&
+              "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
+          )}
         >
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
+            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-violet-700 tabular-nums">
               {count}
             </span>
           )}
@@ -513,7 +521,11 @@ function AdvancedPane({
       <Button
         variant="outline"
         size="sm"
-        className="gap-1.5"
+        className={cn(
+          "cursor-pointer gap-1.5",
+          count > 0 &&
+            "border-violet-500 bg-violet-600 text-white hover:bg-violet-500 hover:text-white",
+        )}
         onClick={() => {
           const f = fields[0];
           if (!f) return;
