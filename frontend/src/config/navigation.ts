@@ -232,6 +232,16 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             href: routes.admin.questionTaxonomy,
             icon: FolderTree,
           },
+          {
+            label: "Question Bank Setup",
+            href: routes.admin.questionBankSetup,
+            icon: ListChecks,
+          },
+          {
+            label: "Plans & Limits",
+            href: routes.admin.entitlements,
+            icon: SlidersHorizontal,
+          },
         ],
       },
       {

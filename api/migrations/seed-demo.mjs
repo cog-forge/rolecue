@@ -62,6 +62,14 @@ const migrationTables = new Set([
   "metrics",
   "rubrics",
   "rubric_criteria",
+  // Rows later migrations insert themselves (prices, free quotas, taxonomy, frameworks, plan limits).
+  "ai_price_rates",
+  "ai_free_quotas",
+  "question_topics",
+  "classification_frameworks",
+  "classification_framework_chunks",
+  "entitlement_definitions",
+  "plan_entitlements",
 ]);
 
 class SeedError extends Error {}

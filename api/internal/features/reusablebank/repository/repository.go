@@ -29,6 +29,7 @@ const (
 
 // Repository owns transactional access to public.reusable_questions.
 type Repository struct {
+	lshOff  bool
 	pool    *pgxpool.Pool
 	queries *Queries
 }

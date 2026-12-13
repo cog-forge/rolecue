@@ -38,7 +38,7 @@ type Repository interface {
 	DeleteSystemFramework(ctx context.Context, id uuid.UUID) error
 	Summary(ctx context.Context, ownerID uuid.UUID) (domain.Summary, error)
 	FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error)
-	FindNearDuplicateCandidatesBatch(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
+	FindLexicalCandidates(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
 	Create(ctx context.Context, ownerID uuid.UUID, in domain.CreateInput) (domain.Question, error)
 	Update(ctx context.Context, ownerID, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error)
 	DeleteArchived(ctx context.Context, ownerID, id uuid.UUID) error

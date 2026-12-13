@@ -25,7 +25,7 @@ func (s *stubDupRepo) FindExactActiveBatch(context.Context, uuid.UUID, []string)
 	return s.exact, s.exactErr
 }
 
-func (s *stubDupRepo) FindNearDuplicateCandidatesBatch(_ context.Context, _ uuid.UUID, sets [][]string) ([][]domain.NearDupCandidate, error) {
+func (s *stubDupRepo) FindLexicalCandidates(_ context.Context, _ uuid.UUID, sets [][]string) ([][]domain.NearDupCandidate, error) {
 	s.nearCalls++
 	if s.nearErr != nil {
 		return nil, s.nearErr

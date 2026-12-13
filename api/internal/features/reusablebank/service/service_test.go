@@ -91,7 +91,7 @@ func (f *fakeRepo) FindExactActiveBatch(_ context.Context, _ uuid.UUID, hashes [
 	}
 	return out, nil
 }
-func (f *fakeRepo) FindNearDuplicateCandidatesBatch(_ context.Context, _ uuid.UUID, sets [][]string) ([][]domain.NearDupCandidate, error) {
+func (f *fakeRepo) FindLexicalCandidates(_ context.Context, _ uuid.UUID, sets [][]string) ([][]domain.NearDupCandidate, error) {
 	out := make([][]domain.NearDupCandidate, len(sets))
 	for i := range out {
 		out[i] = f.nearCands

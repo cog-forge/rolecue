@@ -487,3 +487,86 @@ WHERE framework_id = @framework_id::uuid;
 -- name: InsertFrameworkChunk :exec
 INSERT INTO public.classification_framework_chunks (framework_id, chunk_index, section_title, content, difficulty_hint, keywords)
 VALUES (@framework_id::uuid, @chunk_index::int, @section_title::text, @content::text, sqlc.narg('difficulty_hint')::text, @keywords::text[]);
+
+-- Signature work queue: the next batch of questions waiting for LSH buckets. SKIP LOCKED lets two API
+-- instances sign different batches. owner_id NULL = any owner (background backfill).
+-- name: ClaimSignQueue :many
+SELECT rq.id, rq.owner_id, rq.search_tokens
+FROM public.reusable_questions rq
+WHERE rq.id IN (
+    SELECT q.question_id FROM public.reusable_question_sign_queue q
+    WHERE (sqlc.narg('owner_id')::uuid IS NULL OR q.owner_id = sqlc.narg('owner_id')::uuid)
+    LIMIT @batch_limit::int
+    FOR UPDATE SKIP LOCKED
+);
+
+-- name: CountSignQueue :one
+SELECT count(*)::bigint FROM public.reusable_question_sign_queue WHERE owner_id = @owner_id::uuid;
+
+-- @item_rows is [{"id": uuid, "o": uuid, "b": [bigint x16]}]. Stores the signatures and removes them from the queue
+-- in one statement. A signature is not a user edit, so updated_at and the question row are untouched.
+-- name: StoreSignatures :exec
+WITH rows AS (
+    SELECT (e ->> 'id')::uuid AS id, (e ->> 'o')::uuid AS owner_id,
+           ARRAY(SELECT jsonb_array_elements_text(e -> 'b')::bigint) AS b
+    FROM jsonb_array_elements(@item_rows::jsonb) AS e
+), saved AS (
+    INSERT INTO public.reusable_question_signatures (question_id, owner_id, buckets)
+    SELECT id, owner_id, b FROM rows
+    ON CONFLICT (question_id) DO UPDATE SET buckets = EXCLUDED.buckets
+    RETURNING question_id
+)
+DELETE FROM public.reusable_question_sign_queue WHERE question_id IN (SELECT question_id FROM saved);
+
+-- LSH candidate lookup: every active question that shares a band bucket with an item (the owner is mixed into the
+-- bucket values). @items is [[bucket x16], ...]; the result carries the item index.
+-- name: FindLSHCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e)::bigint) AS b
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_signatures s
+    JOIN public.reusable_questions rq ON rq.id = s.question_id
+    WHERE s.buckets && i.b AND rq.is_active AND rq.owner_id = @owner_id::uuid
+    LIMIT @candidate_limit::int
+) c;
+
+-- Short questions (fewer than 3 tokens) only match by identical token set (Jaccard >= 0.8 forces it).
+-- name: FindShortQuestionCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_questions rq
+    WHERE rq.owner_id = @owner_id::uuid AND rq.is_active
+      AND rq.search_tokens @> i.tokens AND rq.search_tokens <@ i.tokens
+    LIMIT @candidate_limit::int
+) c;
+
+-- Transitional fallback for questions still waiting in the queue (same ranking as FindNearDuplicateCandidatesBatch).
+-- name: FindUnsignedCandidatesBatch :many
+WITH items AS (
+    SELECT (t.ord - 1)::int AS idx,
+           ARRAY(SELECT jsonb_array_elements_text(t.e))::text[] AS tokens
+    FROM jsonb_array_elements(@items::jsonb) WITH ORDINALITY AS t(e, ord)
+)
+SELECT i.idx, c.id, c.content, c.rubric_id, c.expected_answer, c.tags, c.level_id, c.difficulty, c.updated_at, c.search_tokens
+FROM items i
+CROSS JOIN LATERAL (
+    SELECT rq.id, rq.content, rq.rubric_id, rq.expected_answer, rq.tags, rq.level_id, rq.difficulty, rq.updated_at, rq.search_tokens
+    FROM public.reusable_question_sign_queue q
+    JOIN public.reusable_questions rq ON rq.id = q.question_id
+    WHERE q.owner_id = @owner_id::uuid AND rq.is_active AND rq.search_tokens && i.tokens
+    ORDER BY (SELECT count(*) FROM unnest(rq.search_tokens) AS u WHERE u = ANY (i.tokens)) DESC, rq.updated_at DESC, rq.id DESC
+    LIMIT @candidate_limit::int
+) c;

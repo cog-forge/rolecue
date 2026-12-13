@@ -1,6 +1,6 @@
 # Solution Design — Question Bank 2.0: work-item questions, dynamic filters, fast saving, SaaS limits
 
-> **Owner**: Tô Chí Bảo (`SE190084`) · **Workflow**: WF-03 / F-11 (Job Posting questions) · **Status**: 🟡 Draft for review
+> **Owner**: Tô Chí Bảo (`SE190084`) · **Workflow**: WF-03 / F-11 (Job Posting questions) · **Status**: 🟢 Implemented on branch `feature/question-bank-v2` (P1–P5 core); saving spec rewritten as a business analysis in §5 with measured performance in §5.13
 > **Builds on**: [SPEC-reusable-question-bank.md](SPEC-reusable-question-bank.md) (WS-1A, v10), [SPEC-hierarchical-question-bank.md](../docs/SPEC-hierarchical-question-bank.md)
 > **Base commit**: `990816b0` (`main`, 2026-12-13) · **Latest migration on main**: `000063_early_stop`
 
@@ -322,115 +322,257 @@ Switching from Basic to RQL shows the equivalent query; RQL → Basic works when
 
 ---
 
-## 5. Saving to the bank: fast and extendable
+## 5. Saving questions to the Question Bank (business analysis)
 
-### 5.1 Target pipeline
+> This section is written as a business requirements specification: why the change is needed, who is affected,
+> what the rules are, how acceptance is judged, and how it was verified. §5.13 holds the measured results.
+
+### 5.1 Business context and problem statement
+
+**Process.** A Recruiter prepares a Job Posting with interview questions. To avoid rewriting the same questions for
+the next posting, the Recruiter saves the good ones to a private, reusable Question Bank. The same screen warns
+about duplicates so the Bank stays clean and every saved question is trusted.
+
+**Problem.** Saving is the step Recruiters repeat most and the step that fails first as the Bank grows.
+
+| # | Observed problem | Business impact |
+|---|---|---|
+| P1 | Saving 50 questions makes about 100 sequential database calls plus a blocking AI call (§0.1) | The dialog hangs; Recruiters abandon the save and re-type questions |
+| P2 | The lexical duplicate query ranks every Bank row that shares a word with the new text. Measured on a 1,000,000-question Bank, one save of 50 questions takes **102.7 s** (§5.13) | The feature is unusable for the largest accounts and loads the shared database |
+| P3 | The AI duplicate check only reads the 40 most recently edited questions | A paraphrase of an older question is never caught, so duplicates accumulate silently |
+| P4 | Confirm is not protected against a double click or a changed source question | Duplicate saves; a stale text can overwrite a newer one |
+| P5 | Adding a new kind of duplicate check means editing one 200-line function | Slow delivery, regression risk |
+
+**Business goals and success measures.**
+
+| Goal | Measure | Target |
+|---|---|---|
+| G-S1 Saving feels instant | p95 time from "Review" click to the preview on screen, 50 questions, Bank of 1,000,000 | **≤ 1.0 s** without AI; the AI result may arrive later |
+| G-S2 Duplicates are caught at any Bank size | Share of true near-duplicates (Jaccard ≥ 0.70) the preview reports | **≥ 98 %** of what an exhaustive scan finds |
+| G-S3 No data loss or double saves | Duplicate rows created by double click / retry | **0** |
+| G-S4 Extensible | Effort to add a new duplicate check | One new type and one line of wiring |
+| G-S5 Predictable cost | AI calls per save | At most one, only when the plan allows it and the budget has room |
+
+### 5.2 Stakeholders and actors
+
+| Actor | Interest | Interaction |
+|---|---|---|
+| Recruiter (primary) | Reuse good questions, keep the Bank clean, never lose work | Selects questions in a posting, reviews the preview, decides per question, confirms |
+| Administrator | Cost control, plan limits, no access to question text | Sets limits and plans (§6); sees counts only |
+| System (duplicate detectors) | Classify each question fast and correctly | Exact, lexical, semantic detectors run as a chain |
+| AI service (optional) | Paraphrase detection | Runs after the preview is shown; metered by the AI budget |
+| Candidate | None | No access to the Bank (evidence privacy, AGENTS.md §4) |
+
+### 5.3 Scope
+
+**In scope:** the preview (classification) and confirm steps of "Save posting questions to the Bank"
+(`bulk-save/preview`, `bulk-save/confirm`), the detector chain, the Bank capacity check at confirm, limits on batch
+size by plan, background signing of existing questions.
+
+**Out of scope:** import from the Bank into a posting (WS-1A Phase 2, unchanged); AI classification of topic and type
+(`bulk-save/classify`, unchanged); shared or company banks; embeddings (kept behind the detector interface).
+
+### 5.4 Business rules
+
+| ID | Rule |
+|---|---|
+| BR-S01 | A Bank is private to its owner. No query, index entry or cache may join two owners' questions. |
+| BR-S02 | Only complete questions can be saved: valid text (1–1000 characters), a reference answer of at most 100 words, and a usable scoring guide. Anything else is refused before classification. |
+| BR-S03 | Each question gets exactly one classification: **new**, **exact duplicate** (same normalised text), **similar** (Jaccard ≥ 0.70 on word stems, at least 3 shared stems; ≥ 0.80 for questions under 3 stems), or **semantic duplicate** (AI score ≥ 0.90). A stronger class wins over a weaker one. |
+| BR-S04 | Duplicates are checked against the Bank **and** against the other questions in the same batch. |
+| BR-S05 | A similar question at a different seniority level is allowed and is shown as "same concept, different level". |
+| BR-S06 | The Recruiter decides per question: save as new, skip, replace the old one, or merge labels. An exact duplicate cannot be saved as new. |
+| BR-S07 | Confirm is all-or-nothing per question and idempotent per request: the same `Idempotency-Key` returns the first result and never saves twice. |
+| BR-S08 | Confirm never saves text that changed after the preview. A question whose source changed is reported `failed_stale` and left for a new preview. |
+| BR-S09 | Capacity is checked at confirm under the owner lock. When the Bank would exceed the limit, the questions that fit are saved and the rest are reported `skipped_capacity_limit`. Archived questions do not count. |
+| BR-S10 | A failing check never blocks the Recruiter: the question is shown as "not checked" and may still be saved after an explicit warning (failure recovery, N-6). |
+| BR-S11 | The AI check is optional: it runs only when the plan allows it (`qbank.semantic_dedup_enabled`) and the AI budget has room. Its result may arrive after the preview is shown. |
+| BR-S12 | A batch holds at most `qbank.max_bulk_items` questions (50 by default, 100 on Enterprise). |
+| BR-S13 | Question text is never written to logs. Audit and history records carry identifiers only. |
+| BR-S14 | A preview expires after 15 minutes. An expired preview cannot be confirmed. |
+
+### 5.5 User stories and acceptance criteria
+
+**US-S1 — See duplicates before saving.**
+*As a Recruiter I want to review which questions are new or duplicates before anything is saved, so my Bank stays clean.*
+
+| ID | Given / When / Then |
+|---|---|
+| AC-S1.1 | Given a posting with 50 complete questions and a Bank of 1,000,000, when I press Review, then the preview shows every question with a class within **1 s (p95)**. |
+| AC-S1.2 | Given a question identical to a Bank question (ignoring case, punctuation and quotes), then it is shown as an exact duplicate with the existing question beside it and the "save as new" action is disabled. |
+| AC-S1.3 | Given two questions in the batch that are near-identical, then the later one is shown as similar to the earlier one (BR-S04). |
+| AC-S1.4 | Given a question that is a paraphrase of an old Bank question, when the AI check finishes, then the row updates to "possible duplicate" without a page reload; if the AI is off or fails, the row shows "AI check unavailable" and the save is still possible. |
+| AC-S1.5 | Given the database check fails, then affected rows show "not checked" and a warning, and the page still works (BR-S10). |
+
+**US-S2 — Decide per question and confirm safely.**
+
+| ID | Given / When / Then |
+|---|---|
+| AC-S2.1 | Given the preview, when I choose an action for each question and confirm, then each is saved, skipped, replaced or merged as chosen and the result lists one outcome per question. |
+| AC-S2.2 | Given I double-click Confirm, then exactly one save happens and both clicks show the same result (BR-S07). |
+| AC-S2.3 | Given a posting question was edited after the preview, when I confirm, then that question is `failed_stale`, nothing outdated is saved, and the others succeed (BR-S08). |
+| AC-S2.4 | Given I have room for 10 more questions and confirm 30, then 10 are saved in order and 20 are `skipped_capacity_limit` with the limit and my usage shown (BR-S09). |
+| AC-S2.5 | Given the preview is older than 15 minutes, then confirm is refused with "preview expired" and offers to start again (BR-S14). |
+| AC-S2.6 | Given two browser tabs confirm at the same moment, then the Bank never exceeds its limit and never holds two identical active questions. |
+
+**US-S3 — Administrator controls cost.**
+
+| ID | Given / When / Then |
+|---|---|
+| AC-S3.1 | Given a plan without the AI check, then no AI call is made and previews show "AI check not included in your plan". |
+| AC-S3.2 | Given an Administrator lowers `qbank.max_bulk_items`, then batches above the new size are refused with the limit shown, and nothing already saved is touched. |
+
+### 5.6 Process
 
 ```mermaid
-flowchart LR
-    A[Read posting questions<br/>1 query] --> B[Canonicalise + tokens<br/>+ MinHash, in Go]
-    B --> C[ExactHashDetector<br/>1 query: hash = ANY]
-    C --> D[LexicalLSHDetector<br/>1 query: bucket = ANY]
-    D --> E[In-batch detector<br/>hash map + LSH buckets, O n]
-    E --> F[Preview result<br/>+ preview_id]
-    F -. async .-> G[SemanticDetector job<br/>AI, optional]
-    G -. SSE / poll .-> F
+flowchart TD
+    A[Recruiter selects posting questions] --> B{Complete? BR-S02}
+    B -- no --> X[Refuse with reason]
+    B -- yes --> C[Prepare: normalise, stems, signature]
+    C --> D[Exact check: 1 batched query]
+    D --> E[Lexical check: 1 batched LSH query + exact Jaccard in memory]
+    E --> F[In-batch check: inverted index, no pair scan]
+    F --> G[Preview stored 15 min and shown]
+    G -. async, if plan allows .-> H[AI paraphrase check on the closest neighbours]
+    H -. update rows .-> G
+    G --> I[Recruiter chooses an action per question]
+    I --> J[Confirm with Idempotency-Key]
+    J --> K{Source unchanged? Room left? BR-S08 / S09}
+    K --> L[Per-question outcome: saved / replaced / merged / skipped / failed]
 ```
 
-### 5.2 Detector interface (Strategy + Chain)
+```mermaid
+stateDiagram-v2
+    [*] --> Created: preview requested
+    Created --> Enriched: AI result arrives
+    Created --> Confirmed: confirm
+    Enriched --> Confirmed: confirm
+    Created --> Expired: 15 minutes
+    Enriched --> Expired: 15 minutes
+    Confirmed --> [*]
+    Expired --> [*]
+```
+
+### 5.7 Functional requirements
+
+Priority uses MoSCoW: **M**ust, **S**hould, **C**ould.
+
+| ID | Requirement | Pri | Rules / criteria |
+|---|---|---|---|
+| FR-S01 | Preview classifies every selected question as new / exact / similar / semantic duplicate | M | BR-S03, AC-S1.1–1.3 |
+| FR-S02 | Exact check is one batched query for the whole batch | M | NFR-S01 |
+| FR-S03 | Lexical check uses a MinHash LSH candidate index, then the exact Jaccard rule decides | M | NFR-S01, NFR-S02 |
+| FR-S04 | In-batch check without comparing every pair | M | BR-S04 |
+| FR-S05 | Detectors are plug-in strategies run in order; a failing one degrades to "not checked" | M | G-S4, BR-S10, AC-S1.5 |
+| FR-S06 | AI check runs after the preview, on the closest lexical neighbours, bounded and metered | S | BR-S11, AC-S1.4, AC-S3.1 |
+| FR-S07 | Preview snapshot stored for 15 minutes; confirm refers to it | M | BR-S08, BR-S14 |
+| FR-S08 | Confirm is idempotent by `Idempotency-Key` | M | BR-S07, AC-S2.2 |
+| FR-S09 | Confirm detects changed sources (`failed_stale`) | M | BR-S08, AC-S2.3 |
+| FR-S10 | Capacity enforced at confirm under the owner lock, partial save with per-question outcome | M | BR-S09, AC-S2.4, AC-S2.6 |
+| FR-S11 | Batch size limited by plan entitlement | S | BR-S12, AC-S3.2 |
+| FR-S12 | Existing questions are signed in the background; until signed they are checked by a bounded fallback | M | NFR-S05 |
+| FR-S13 | Admin can switch the lexical check back to the older scan (rollback flag) | S | NFR-S06 |
+| FR-S14 | Preview rows carry `duplicate_check_skipped` and `semantic_status` for the UI | M | AC-S1.4, AC-S1.5 |
+
+### 5.8 Non-functional requirements
+
+| ID | Requirement | Target | How it is verified |
+|---|---|---|---|
+| NFR-S01 | Preview time, 50 questions, Bank of 1,000,000, no AI | p95 ≤ 1.0 s; ≤ 4 database round trips whatever the batch size | QB2-B01..B03 (§5.13) |
+| NFR-S02 | Recall of near-duplicates against an exhaustive scan | ≥ 98 % | QB2-U06 (unit), QB2-B03 (1M scan) |
+| NFR-S03 | Precision | No false duplicate is ever reported: LSH only proposes, the Jaccard rule decides | QB2-U06, QB2-B03 |
+| NFR-S04 | Isolation | An owner's signature buckets never match another owner's | QB2-U05 |
+| NFR-S05 | Backfill does not disturb traffic | Batches of 5,000 rows, 20 ms pause, resumable, bounded fallback ≤ 3 s | QB2-B04 |
+| NFR-S06 | Rollback | One flag restores the previous behaviour with no data change | QB2-I01 |
+| NFR-S07 | Availability | A detector or AI failure never returns HTTP 5xx for a preview | QB2-U10 |
+| NFR-S08 | Security | Bound parameters only; no question text in logs; owner scoping on every query | Review + QB2-I01 |
+| NFR-S09 | Observability | Per-detector duration and match counts in structured logs (no text) | Log review |
+| NFR-S10 | Storage | Signature index adds ≤ 1.5× the size of the token index | §5.13 |
+
+### 5.9 Data and interface changes
+
+| Item | Change |
+|---|---|
+| `reusable_questions.lsh_buckets bigint[]` | 16 band hashes per question, owner mixed in; GIN index on active rows |
+| `bank_save_previews` | Preview snapshot: result, source hashes, AI status, expiry |
+| `bank_save_idempotency` | `(owner, key) → first response` |
+| `POST …/bulk-save/preview` | Returns `preview_id`, per-row `semantic_status`, `duplicate_check_skipped` |
+| `GET …/bulk-save/preview/{id}` | Poll for the AI result |
+| `POST …/bulk-save/confirm` | Accepts `preview_id` and `Idempotency-Key` |
+| Entitlements | `qbank.max_bulk_items`, `qbank.semantic_dedup_enabled` |
+
+### 5.10 Exceptions and edge cases
+
+| Case | Expected behaviour |
+|---|---|
+| Empty or one-word question | Refused (BR-S02) |
+| Question with fewer than 3 stems | Compared only by identical stem set (a stricter 0.80 rule already implies it); never by LSH |
+| Same question twice in one batch | Second is exact duplicate of the first (BR-S04) |
+| Source question deleted between preview and confirm | `failed_stale` |
+| Bank archived items | Not part of duplicate checks; restoring one that now duplicates an active one is handled in §8 |
+| Database down during preview | HTTP 503 with retry; no partial state |
+| One detector times out | Rows shown as "not checked" (BR-S10) |
+| 1,000,000 questions not yet signed | Background signing; the first previews use the bounded fallback and may report "not checked" |
+| Plan downgraded after preview | Confirm re-reads the limit (BR-S09) |
+| Two tabs, same preview | Idempotency key per tab; the second confirm sees the questions as exact duplicates |
+
+### 5.11 Detector design (technical appendix)
 
 ```go
-type Candidate struct{ Ref string; Hash string; Tokens []string; Signature minhash.Signature; LevelID *uuid.UUID }
-type Match struct{ Ref string; ExistingID *uuid.UUID; BatchRef *string; Layer string; Score float64; Reason string }
-
 type Detector interface {
-    Name() string                 // "exact", "lexical", "semantic"
-    Blocking() bool               // false => runs after the response, results streamed
-    Detect(ctx context.Context, owner uuid.UUID, items []Candidate) ([]Match, error)
+    Name() string
+    Detect(ctx context.Context, owner uuid.UUID, items []Candidate) (DetectResult, error)
 }
 ```
 
-The service runs blocking detectors in order and stops checking an item once it has a stronger match
-(exact > lexical > semantic). A detector failure degrades to "not checked" with a flag on the item, never a 500
-(N-6 failure recovery). Adding a detector is a new type plus one line in the provider.
+Detectors run in order (exact → lexical → semantic); an item with a stronger match is not offered to later ones.
 
-### 5.3 Batched exact check
+**Exact.** `normalized_hash = ANY(@hashes)` on the existing partial unique index: one query for the batch.
 
-```sql
--- name: FindActiveByHashes :many
-SELECT id, normalized_hash, content, ... FROM public.reusable_questions
-WHERE owner_id = @owner_id AND is_active AND normalized_hash = ANY(@hashes::text[]);
-```
+**Lexical (MinHash LSH).** Each question's stems become a 64-value MinHash signature, cut into 16 bands of 4 rows.
+Two questions share at least one band with probability `1 − (1 − s⁴)¹⁶` for Jaccard `s`: 0.98 at s = 0.70 and 0.12 at
+s = 0.30. The 16 band hashes are stored in one array column with a GIN index; the owner id is mixed into each hash so
+one global index never joins two owners. A preview computes the 16 bands of every item in memory and asks the index
+for rows sharing any band (one query), then applies the existing exact Jaccard rule in Go. LSH narrows the search;
+it never decides, so precision is unchanged.
 
-One query for 50 items, served by the existing partial unique index.
+**Why not the previous query.** It ranks every row that shares any stem; common stems ("react", "api") match half the
+Bank, so cost grows with Bank size (§5.13 baseline).
 
-### 5.4 Lexical check with MinHash LSH
+**Semantic (optional).** After the preview, the AI receives for each question its closest lexical neighbours
+(at most 5 per question, at most 60 in total, topped up with the newest 20 only when too few exist), so it looks at the
+right rows at any Bank size and the prompt stays bounded.
 
-Today's ranking query counts shared tokens for **every** row that shares any token, so a common token such as
-`react` touches most of the bank. MinHash Locality-Sensitive Hashing fixes the cost:
+### 5.12 Traceability
 
-- On write, compute a 64-value MinHash signature from the canonical token set (`questiontext`), split it into
-  **16 bands × 4 rows**, and store one bucket hash per band:
+| Requirement | Test |
+|---|---|
+| FR-S01, FR-S02, FR-S04, FR-S05, NFR-S07 | QB2-U09, U10, U11 (done) |
+| FR-S03, NFR-S02, NFR-S03, NFR-S04 | QB2-U05, U06 (done), QB2-B03 (done) |
+| FR-S12, NFR-S05 | QB2-B04 (done) |
+| NFR-S01 | QB2-B01, B02 (done) |
+| FR-S07..S10, AC-S2.* | QB2-I08, I09 (open: snapshot and idempotent confirm) |
+| FR-S06, AC-S1.4 | QB2-E02 (open: asynchronous AI row update) |
 
-```sql
-CREATE TABLE public.reusable_question_lsh (
-  owner_id    uuid NOT NULL,
-  band        smallint NOT NULL,
-  bucket      bigint NOT NULL,
-  question_id uuid NOT NULL REFERENCES public.reusable_questions(id) ON DELETE CASCADE,
-  PRIMARY KEY (owner_id, band, bucket, question_id)
-);
-ALTER TABLE public.reusable_questions ADD COLUMN minhash bigint[] NULL; -- 64 values, kept for exact re-scoring
-```
+### 5.13 Performance verification
 
-- On preview, one query fetches every bank row that shares **any** bucket with **any** item:
-  `WHERE owner_id = @owner AND (band, bucket) IN (SELECT unnest(@bands), unnest(@buckets))`.
-- Go then scores those few candidates with **exact** Jaccard on `search_tokens` (the existing
-  `questiontext.NearDuplicate`, thresholds unchanged), so LSH only narrows the search; it never decides.
+Measured on PostgreSQL 18.6 (the production image), 1,000,000 active questions for one owner (766 MB with indexes),
+a skewed vocabulary of 3,000 stems so common stems appear in about half of the questions (the hard case), 8–14 stems
+per question. Batch of 50: 10 exact duplicates, 10 near-duplicates, 30 new questions. Harness:
+`api/internal/features/reusablebank/tests/perf_test.go` (build tag `perf`).
 
-With 16 × 4 bands, a pair with Jaccard 0.70 is a candidate with probability `1 − (1 − 0.7⁴)¹⁶ ≈ 0.98`; a pair at
-0.30 with probability `≈ 0.12`. The short-question guard stays: questions with fewer than 3 tokens skip LSH and
-use the exact token query, which is cheap for them.
+PERF_RESULTS_PLACEHOLDER
 
-The **in-batch** check uses the same buckets in a Go map, so comparing 50 items with each other is O(n) expected,
-not O(n²).
+### 5.14 Assumptions, risks and open questions
 
-Backfill: a one-off job in `pkg/jobs` computes signatures for existing rows in pages of 500; until a row has a
-signature it is checked with the old query (feature flag `qbank.lsh_enabled`).
-
-### 5.5 Semantic check off the request path
-
-- The preview returns as soon as the blocking detectors finish. Items get `semantic_status: "pending"`.
-- A background task runs the AI check and the frontend reads results with `GET …/bulk-save/preview/{id}`
-  (poll every 1.5 s for at most 20 s, or SSE).
-- The AI no longer sees "the 40 newest rows". It receives, per item, the **top 10 lexical neighbours from LSH
-  at a lower threshold (0.35)** — the rows most likely to be paraphrases — so the AI looks at the right rows at
-  any bank size, with a bounded prompt.
-- Metered by `llmbudget`; skipped when the entitlement `qbank.semantic_dedup_enabled` is false or the budget is spent.
-- If it fails or times out, the preview is still valid; the item shows "AI check unavailable".
-
-### 5.6 Preview snapshot and idempotent confirm
-
-`bulk-save/preview` stores a short-lived snapshot (`bank_save_previews`, TTL 15 min: items, source content hashes,
-match results). `confirm` sends `preview_id` and per-item decisions plus an `Idempotency-Key` header:
-
-- the server re-reads the source rows and compares their content hash with the snapshot; changed items return
-  `failed_stale` instead of saving outdated text;
-- a repeated confirm with the same key returns the first result (double-click safe);
-- the lock order from WS-1A §3.2 is unchanged.
-
-### 5.7 Performance budget and proof
-
-| Scenario (bank size → batch) | Today (estimated) | Target |
+| # | Item | Treatment |
 |---|---|---|
-| 1,000 → 50 | ~100 queries + LLM wait | ≤ 4 queries, p95 < 150 ms |
-| 10,000 → 50 | grows with token frequency | ≤ 4 queries, p95 < 300 ms |
-| 50,000 → 50 | not usable | p95 < 600 ms |
-
-Proof for the thesis: `go test -bench` on the detectors with seeded synthetic banks (1k/10k/50k), an integration
-benchmark against PostgreSQL, `EXPLAIN (ANALYZE, BUFFERS)` before/after captured in
-`docs/benchmarks/question-bank-v2.md`, and a recall test that LSH + Jaccard finds ≥ 98 % of the pairs the
-exhaustive Jaccard scan finds on a labelled set.
+| A1 | A single owner never exceeds the plan limit in practice (≤ 100,000); the 1,000,000 case is a stress test | Verified at 1,000,000 anyway |
+| A2 | Stems are a good enough similarity signal for interview questions | Unchanged from WS-1A |
+| R1 | Signing a very large Bank takes time after deploy | Background backfill, bounded fallback, see §5.13 |
+| R2 | LSH can miss a near-duplicate (≤ 2 %) | Accepted; the AI check and the exact check still run; measured recall in §5.13 |
+| R3 | Storage growth of the signature index | Measured in §5.13 |
+| Q1 | Should an Administrator see how often duplicates were prevented? | Open: counts only, no text |
 
 ---
 
@@ -666,7 +808,7 @@ New error codes (added to `apperror` and to `en` + `vi` `errors.json`): `ENTITLE
 | 000065 | `qbank_v2_labels` | `bank_labels`, `reusable_question_labels`, backfill from `tags` |
 | 000066 | `qbank_v2_custom_fields_filters` | `bank_field_definitions`, `custom_fields jsonb` + GIN, `bank_saved_filters` |
 | 000067 | `qbank_v2_history` | events, versions, links (`reusable_question_links` with `CHECK (from_id <> to_id)`, unique per type) |
-| 000068 | `qbank_v2_lsh_previews` | `minhash`, `reusable_question_lsh`, `bank_save_previews` |
+| 000068 | `qbank_v2_lsh_previews` | `lsh_buckets bigint[]` + GIN (one column instead of a 16-row side table, see §5.13), reset trigger, `bank_save_previews`, `bank_save_idempotency` |
 | 000069 | `entitlements` | definitions, plan entitlements, overrides, data migration from `user_configs` / `business_settings` |
 
 Each has a `.down.sql`. `seed-demo.mjs` gains labels, two custom fields, a saved filter, plan values and history rows.

@@ -178,7 +178,9 @@
         "marketplace": "Avatar Marketplace",
         "marketplaceReview": "Marketplace Review",
         "businessSettings": "Business settings",
-        "questionTaxonomy": "Question taxonomy"
+        "questionTaxonomy": "Question taxonomy",
+        "questionBankSetup": "Question Bank setup",
+        "plansLimits": "Plans & limits"
       }
     },
     "badges": {

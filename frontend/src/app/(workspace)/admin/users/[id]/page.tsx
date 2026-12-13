@@ -10,6 +10,6 @@ export default async function Page({
   const { id } = await params;
   const { tab } = await searchParams;
   const initialTab =
-    tab === "coins" || tab === "config" || tab === "history" ? tab : "overview";
+    tab === "coins" || tab === "config" || tab === "history" || tab === "limits" ? tab : "overview";
   return <AccountDetailPage id={id} initialTab={initialTab} />;
 }

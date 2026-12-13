@@ -55,7 +55,7 @@ type Detector interface {
 // DuplicateRepository is the persistence slice the built-in detectors need.
 type DuplicateRepository interface {
 	FindExactActiveBatch(ctx context.Context, ownerID uuid.UUID, hashes []string) (map[string]domain.ExistingSummary, error)
-	FindNearDuplicateCandidatesBatch(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
+	FindLexicalCandidates(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
 }
 
 // DetectionOutcome is the merged result of a detector chain.
@@ -146,7 +146,7 @@ func (d LexicalDetector) Detect(ctx context.Context, ownerID uuid.UUID, items []
 	for i, it := range items {
 		tokenSets[i] = it.Tokens
 	}
-	candidates, err := d.repo.FindNearDuplicateCandidatesBatch(ctx, ownerID, tokenSets)
+	candidates, err := d.repo.FindLexicalCandidates(ctx, ownerID, tokenSets)
 	if err != nil {
 		return DetectResult{}, err
 	}
@@ -242,3 +242,9 @@ func semanticReference(neighbours map[uuid.UUID][]domain.ExistingSummary, order 
 	}
 	return out
 }
+
+// NewExactDetector and NewLexicalDetector build the built-in detectors for callers outside the package (benchmarks).
+func NewExactDetector(repo DuplicateRepository) Detector { return ExactDetector{repo: repo} }
+
+// NewLexicalDetector builds the lexical detector over a repository.
+func NewLexicalDetector(repo DuplicateRepository) Detector { return LexicalDetector{repo: repo} }

@@ -13,7 +13,10 @@ import (
 )
 
 func ProvideReusableBankRepository(pool *pgxpool.Pool) *repository.Repository {
-	return repository.NewRepository(pool)
+	repo := repository.NewRepository(pool)
+	// Signs questions that existed before the LSH index (and any left unsigned) in small batches, then exits.
+	go repo.RunLSHBackfill(context.Background())
+	return repo
 }
 
 func ProvideReusableBankService(repo *repository.Repository, cfg *config.Config) *service.Service {

@@ -178,7 +178,9 @@
         "marketplace": "Chợ avatar",
         "marketplaceReview": "Duyệt chợ avatar",
         "businessSettings": "Cấu hình nghiệp vụ",
-        "questionTaxonomy": "Danh mục câu hỏi"
+        "questionTaxonomy": "Danh mục câu hỏi",
+        "questionBankSetup": "Thiết lập Ngân hàng câu hỏi",
+        "plansLimits": "Gói & giới hạn"
       }
     },
     "badges": {
