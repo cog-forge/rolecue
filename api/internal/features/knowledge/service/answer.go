@@ -36,34 +36,53 @@ func (s *Service) SetAnswering(model AnswerModel, budget llmbudget.Guard, minSim
 // an error: every failure is the fixed line with its reason. Order: redirect check, embedding, hybrid retrieval,
 // relevance gate, one model call, grounding gate (spec: Gates and fixed lines).
 func (s *Service) AnswerRecruitment(ctx context.Context, payer, postingID uuid.UUID, question string) domain.Answer {
+	answer, _ := s.answerRecruitment(ctx, payer, postingID, question)
+	return answer
+}
+
+// answerRecruitment is AnswerRecruitment with the passages a grounded reply cited.
+func (s *Service) answerRecruitment(ctx context.Context, payer, postingID uuid.UUID, question string) (domain.Answer, []domain.Hit) {
+	answer, hits := s.answerFromDocuments(ctx, payer, postingID, question)
+	var cited []domain.Hit
+	for _, id := range answer.Citations {
+		for _, h := range hits {
+			if h.PassageID == id {
+				cited = append(cited, h)
+			}
+		}
+	}
+	return answer, cited
+}
+
+func (s *Service) answerFromDocuments(ctx context.Context, payer, postingID uuid.UUID, question string) (domain.Answer, []domain.Hit) {
 	question = strings.TrimSpace(question)
 	if domain.Redirects(question) {
-		return domain.Fixed(false, domain.FixedRedirect)
+		return domain.Fixed(false, domain.FixedRedirect), nil
 	}
 	if s.answer == nil || s.ingest == nil {
-		return domain.Fixed(false, domain.FixedProviderError)
+		return domain.Fixed(false, domain.FixedProviderError), nil
 	}
 	embedCtx, cancel := context.WithTimeout(ctx, queryEmbedTimeout)
 	vectors, err := s.ingest.embedder.Embed(embedCtx, []string{question})
 	cancel()
 	if err != nil || len(vectors) != 1 {
 		s.logFailure(ctx, "embedding", err)
-		return domain.Fixed(false, domain.FixedProviderError)
+		return domain.Fixed(false, domain.FixedProviderError), nil
 	}
 	hits, err := s.Search(ctx, postingID, question, vectors[0])
 	if err != nil {
 		s.logFailure(ctx, "retrieval", err)
-		return domain.Fixed(false, domain.FixedProviderError)
+		return domain.Fixed(false, domain.FixedProviderError), nil
 	}
 	if len(hits) == 0 || domain.BestSimilarity(hits) < s.answer.minSimilarity {
-		return domain.Fixed(false, domain.FixedLowRelevance)
+		return domain.Fixed(false, domain.FixedLowRelevance), hits
 	}
 	reply, reason := s.callModel(ctx, payer, domain.ModelInput{Question: question, Passages: hits})
 	if reason != "" {
-		return domain.Fixed(false, reason)
+		return domain.Fixed(false, reason), hits
 	}
 	if !reply.Answerable {
-		return domain.Fixed(false, domain.FixedNotAnswerable)
+		return domain.Fixed(false, domain.FixedNotAnswerable), hits
 	}
 	given := make(map[uuid.UUID]bool, len(hits))
 	for _, h := range hits {
@@ -71,9 +90,9 @@ func (s *Service) AnswerRecruitment(ctx context.Context, payer, postingID uuid.U
 	}
 	reply.Answer = strings.TrimSpace(reply.Answer)
 	if !domain.Grounded(reply, given) {
-		return domain.Fixed(false, domain.FixedInvalidOutput)
+		return domain.Fixed(false, domain.FixedInvalidOutput), hits
 	}
-	return domain.Answer{Text: reply.Answer, Source: domain.SourceGrounded, Citations: reply.Citations}
+	return domain.Answer{Text: reply.Answer, Source: domain.SourceGrounded, Citations: reply.Citations}, hits
 }
 
 // AnswerPractice answers a reverse question in a practice session: a short general answer about the role, with no
@@ -124,4 +143,26 @@ func (s *Service) callModel(ctx context.Context, payer uuid.UUID, in domain.Mode
 func (s *Service) logFailure(ctx context.Context, stage string, err error) {
 	logger.FromContext(ctx).Warn("reverse question answered with the fixed line", logger.Op("knowledge.answer"),
 		logger.String("stage", stage), logger.Error(err))
+}
+
+// Preview is what a Candidate would hear for the question, with the passages the reply cited.
+type Preview struct {
+	domain.Answer
+	Passages []domain.Hit
+}
+
+// Preview is the Recruiter's "Test it" box on the posting: the same pipeline as a session, charged to the
+// Recruiter's own daily budget, stored nowhere.
+func (s *Service) Preview(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, question string) (Preview, error) {
+	if role != recruiterRole {
+		return Preview{}, domain.ErrForbidden
+	}
+	if _, err := s.repo.PostingDocuments(ctx, recruiterID, postingID); err != nil {
+		return Preview{}, err
+	}
+	if !domain.QuestionValid(question) {
+		return Preview{}, domain.ErrInvalidQuestion
+	}
+	answer, cited := s.answerRecruitment(ctx, recruiterID, postingID, question)
+	return Preview{Answer: answer, Passages: cited}, nil
 }

@@ -106,6 +106,15 @@ func Grounded(r Reply, given map[uuid.UUID]bool) bool {
 	return true
 }
 
+// MaxQuestionChars bounds a Candidate's reverse question (and the Recruiter's test question).
+const MaxQuestionChars = 500
+
+// QuestionValid reports whether a question has 1 to MaxQuestionChars characters after trimming.
+func QuestionValid(q string) bool {
+	n := utf8.RuneCountInString(strings.TrimSpace(q))
+	return n >= 1 && n <= MaxQuestionChars
+}
+
 func normaliseApostrophes(s string) string {
 	return strings.NewReplacer("’", "'", "‘", "'").Replace(s)
 }

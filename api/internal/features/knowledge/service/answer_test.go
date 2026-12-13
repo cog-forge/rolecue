@@ -193,3 +193,60 @@ func TestAnswerPractice(t *testing.T) {
 		t.Fatalf("commitment: %+v", got)
 	}
 }
+
+type previewRepo struct {
+	searchRepo
+	owned bool
+}
+
+func (r *previewRepo) PostingDocuments(context.Context, uuid.UUID, uuid.UUID) ([]domain.Document, error) {
+	if !r.owned {
+		return nil, errPostingNotFoundForTest
+	}
+	return nil, nil
+}
+
+var errPostingNotFoundForTest = errors.New("posting not found")
+
+func newPreviewTest(owned bool) (*Service, *previewRepo, *fakeModel) {
+	repo := &previewRepo{owned: owned}
+	model := &fakeModel{}
+	s := NewService(repo, &fakeStore{})
+	s.SetIngestion(&fakeIngestRepo{}, &objectStore{}, extract.New(), &fakeEmbedder{})
+	s.SetAnswering(model, &fakeGuard{}, 0.3, time.Second)
+	return s, repo, model
+}
+
+func TestPreview_RedirectWithoutAModelCall(t *testing.T) {
+	s, _, model := newPreviewTest(true)
+	got, err := s.Preview(context.Background(), uuid.New(), "recruiter", uuid.New(), "Did I pass?")
+	if err != nil || got.Text != domain.FixedRecruitment || got.FixedReason != domain.FixedRedirect || len(got.Passages) != 0 || model.calls != 0 {
+		t.Fatalf("%+v, %v, model calls %d", got, err, model.calls)
+	}
+}
+
+func TestPreview_ShowsTheCitedPassages(t *testing.T) {
+	s, repo, model := newPreviewTest(true)
+	id := uuid.New()
+	repo.vector = []domain.Hit{{PassageID: id, DocumentTitle: "Handbook", SectionTitle: "Remote work", Content: "Staff may work from home.", Similarity: 0.8},
+		{PassageID: uuid.New(), DocumentTitle: "Handbook", Content: "Other.", Similarity: 0.5}}
+	model.reply = domain.Reply{Answerable: true, Answer: "Staff may work from home.", Citations: []uuid.UUID{id}}
+	got, err := s.Preview(context.Background(), uuid.New(), "recruiter", uuid.New(), "Can I work remotely?")
+	if err != nil || got.Source != domain.SourceGrounded || len(got.Passages) != 1 || got.Passages[0].SectionTitle != "Remote work" {
+		t.Fatalf("%+v, %v", got, err)
+	}
+}
+
+func TestPreview_ChecksRoleOwnershipAndQuestion(t *testing.T) {
+	s, _, _ := newPreviewTest(false)
+	if _, err := s.Preview(context.Background(), uuid.New(), "candidate", uuid.New(), "Q?"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("candidate: %v", err)
+	}
+	if _, err := s.Preview(context.Background(), uuid.New(), "recruiter", uuid.New(), "Q?"); !errors.Is(err, errPostingNotFoundForTest) {
+		t.Fatalf("not owner: %v", err)
+	}
+	s, _, _ = newPreviewTest(true)
+	if _, err := s.Preview(context.Background(), uuid.New(), "recruiter", uuid.New(), "  "); !errors.Is(err, domain.ErrInvalidQuestion) {
+		t.Fatalf("empty: %v", err)
+	}
+}

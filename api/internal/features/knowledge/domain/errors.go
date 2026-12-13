@@ -11,5 +11,6 @@ var (
 	ErrUnsupportedType = apperror.New(apperror.CodeKnowledgeUnsupportedType, "Upload a PDF with selectable text, a DOCX, a Markdown or a text file.")
 	ErrInvalidState    = apperror.New(apperror.CodeKnowledgeInvalidState, "This document cannot do that in its current state.")
 	ErrEmptyFile       = apperror.New(apperror.CodeValidation, "The file is empty.")
+	ErrInvalidQuestion = apperror.New(apperror.CodeValidation, "Ask a question of 1 to 500 characters.")
 	ErrInvalidTitle    = apperror.New(apperror.CodeValidation, "Give the document a title of up to 200 characters.")
 )

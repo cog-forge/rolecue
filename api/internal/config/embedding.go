@@ -20,11 +20,15 @@ type EmbeddingConfig struct {
 	Timeout time.Duration `mapstructure:"timeout"`
 	// BatchSize is how many texts one request carries (AI_EMBEDDING_BATCH_SIZE).
 	BatchSize int `mapstructure:"batch_size"`
+	// MinSimilarity is the relevance gate of reverse-question replies (KNOWLEDGE_MIN_SIMILARITY): below this
+	// cosine similarity of the best passage the interviewer says the fixed line without a model call.
+	MinSimilarity float64 `mapstructure:"min_similarity"`
 }
 
 const (
 	defaultEmbeddingTimeout   = 10 * time.Second
 	defaultEmbeddingBatchSize = 64
+	defaultMinSimilarity      = 0.30
 	maxEmbeddingBatchSize     = 2048
 )
 
@@ -36,6 +40,9 @@ func (c EmbeddingConfig) Resolved() EmbeddingConfig {
 	}
 	if c.BatchSize <= 0 {
 		c.BatchSize = defaultEmbeddingBatchSize
+	}
+	if c.MinSimilarity == 0 {
+		c.MinSimilarity = defaultMinSimilarity
 	}
 	return c
 }
@@ -57,6 +64,9 @@ func (c AIConfig) validateEmbedding() error {
 	if e.Timeout > time.Minute {
 		return fmt.Errorf("ai.embedding: timeout must be at most 1m")
 	}
+	if e.MinSimilarity < 0 || e.MinSimilarity > 1 {
+		return fmt.Errorf("ai.embedding: KNOWLEDGE_MIN_SIMILARITY must be between 0 and 1")
+	}
 	if e.BatchSize > maxEmbeddingBatchSize {
 		return fmt.Errorf("ai.embedding: batch size must be at most %d", maxEmbeddingBatchSize)
 	}
@@ -64,7 +74,8 @@ func (c AIConfig) validateEmbedding() error {
 }
 
 var embeddingEnv = map[string]string{
-	"ai.embedding.model":      "AI_EMBEDDING_MODEL",
-	"ai.embedding.timeout":    "AI_EMBEDDING_TIMEOUT",
-	"ai.embedding.batch_size": "AI_EMBEDDING_BATCH_SIZE",
+	"ai.embedding.model":          "AI_EMBEDDING_MODEL",
+	"ai.embedding.timeout":        "AI_EMBEDDING_TIMEOUT",
+	"ai.embedding.batch_size":     "AI_EMBEDDING_BATCH_SIZE",
+	"ai.embedding.min_similarity": "KNOWLEDGE_MIN_SIMILARITY",
 }

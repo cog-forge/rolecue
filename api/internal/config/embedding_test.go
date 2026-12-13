@@ -79,3 +79,13 @@ func TestReverseAnswerTaskRoute(t *testing.T) {
 		t.Fatal("reverse_answer is not an AI task")
 	}
 }
+
+func TestKnowledgeMinSimilarity(t *testing.T) {
+	if got := (EmbeddingConfig{}).Resolved().MinSimilarity; got != 0.30 {
+		t.Fatalf("default = %v", got)
+	}
+	bad := AIConfig{AzureFoundryEndpoint: "https://x", AzureFoundryAPIKey: "k", Embedding: EmbeddingConfig{Model: "m", MinSimilarity: 1.5}}
+	if err := bad.validateEmbedding(); err == nil {
+		t.Fatal("1.5 accepted")
+	}
+}
