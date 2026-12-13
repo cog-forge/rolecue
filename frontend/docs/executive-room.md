@@ -10,7 +10,7 @@ Chọn **Qua cửa** để xem lại đoạn sau khi nhả tay nắm. Từ frame
 
 Chu kỳ 18 giây sau khi ngồi chỉ dùng để duyệt chuyển động. Các nét bút mô phỏng không chứa thông tin ứng viên.
 
-Hai trang duyệt này trả 404 trên bản production. Camera bám theo người dùng để kiểm tra chuyển động. Việc đạo diễn intro và nối với phiên phỏng vấn thuộc Phase 4–5. Các phòng ảnh HDR hiện có tiếp tục dùng cấu hình riêng.
+Hai trang duyệt này trả 404 trên bản production. Chế độ **Theo chuyển động** là góc máy kiểm tra. [Intro góc nhìn thứ nhất](interview-intro.md) dùng camera riêng của Phase 4. Xem [luồng phiên thật ở Phase 5](avatar-enhancement.md). Các phòng ảnh HDR hiện có tiếp tục dùng cấu hình riêng.
 
 ## Tạo lại phòng
 
@@ -39,6 +39,9 @@ Dùng mét, trục +Y hướng lên sau khi xuất glTF. Đoạn chuyển độn
 | Seat | Tâm mặt đệm |
 | ArmLeft, ArmRight | Mặt trên tay vịn tại điểm đặt cổ tay, theo phía của interviewer |
 | Candidate, Focus | Mắt ứng viên và mục tiêu camera |
+| Chair | Nhóm ghế di động, gốc ở (0, 0, 0), giữ Seat và hai mốc tay vịn ở vị trí cuối |
+| DeskFocus | Điểm nhìn trên sổ cá nhân, cách mặt bàn 21 mm |
+| Window | Nguồn âm thành phố và hướng đo sáng |
 
 Tạo cấu hình RoomPack và truyền vào EntranceScene. Các điểm gắn điều chỉnh đường đi, IK và độ cao ngồi. Giữ lối đi thông thoáng và kiểm tra tầm với trên nhiều rig. Phòng có đường đi rẽ khác hoặc ghế thiếu tay vịn cần motion tương ứng. Hệ thống hiện chưa tự tìm đường hoặc giải va chạm tổng quát.
 

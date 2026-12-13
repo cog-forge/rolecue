@@ -64,6 +64,7 @@ it("offers the same room ids as the backend catalog", () => {
     "cafe-3d",
     "office-3d",
     "meeting-3d",
+    "executive-3d",
     "office",
     "balcony",
     "cafe",

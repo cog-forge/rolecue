@@ -23,6 +23,9 @@ export function roomAnchors(root: Object3D) {
     spawn: world("Spawn"),
     seat: world("Seat"),
     arms: [world("ArmLeft"), world("ArmRight")],
+    chair: root.getObjectByName("Chair"),
+    desk: root.getObjectByName("DeskFocus")?.getWorldPosition(new Vector3()),
+    window: root.getObjectByName("Window")?.getWorldPosition(new Vector3()),
     candidate: world("Candidate"),
     focus: world("Focus"),
   };

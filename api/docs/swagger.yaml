@@ -5141,6 +5141,7 @@ definitions:
         - cafe-3d
         - office-3d
         - meeting-3d
+        - executive-3d
         - office
         - balcony
         - cafe
@@ -5213,6 +5214,7 @@ definitions:
         - cafe-3d
         - office-3d
         - meeting-3d
+        - executive-3d
         - office
         - balcony
         - cafe

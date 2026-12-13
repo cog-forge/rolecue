@@ -56,7 +56,7 @@ an interview ends when every core question is answered.
 
 ## 3. Environments
 
-One of: `cafe-3d`, `office-3d`, `meeting-3d`, `office`, `balcony`, `cafe` (the room picker's ids, KAN-275). The
+One of: `cafe-3d`, `office-3d`, `meeting-3d`, `executive-3d`, `office`, `balcony`, `cafe` (the room picker's ids, KAN-275). The
 frontend file `src/features/interview/components/room-backgrounds.ts` is the single source; a backend test fails when
 the two lists differ. Anything else is `400 VALIDATION_ERROR` on save and `environment_unsupported` on read.
 

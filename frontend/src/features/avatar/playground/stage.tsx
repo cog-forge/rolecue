@@ -6,7 +6,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { EntranceScene, type Preview } from "./entrance-scene";
+import {
+  EntranceScene,
+  type Preview,
+} from "@/components/avatar-viewer/intro/entrance-scene";
 import { useQuery } from "@tanstack/react-query";
 import { PortraitLights } from "@/components/avatar-viewer/portrait-lights";
 import { hasAvatarSurfaces } from "@/components/avatar-viewer/avatar-surfaces";
@@ -42,10 +45,13 @@ type Props = {
 };
 
 export class Boundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; onFailure?: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
+  componentDidCatch() {
+    this.props.onFailure?.();
+  }
   static getDerivedStateFromError() {
     return { failed: true };
   }

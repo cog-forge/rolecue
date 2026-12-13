@@ -94,10 +94,13 @@ export function poseDossier(
   const upper = rig.getNormalizedBoneNode("leftUpperArm")!;
   const lower = rig.getNormalizedBoneNode("leftLowerArm")!;
   const hand = rig.getNormalizedBoneNode("leftHand")!;
+  // Keep the folder out of the door arm's path, then bring it to the
+  // midline. The arm and cover share this constraint through the turn.
+  const doorway = 1 - smooth(seconds, 0.75, 1.7);
   const wrist = new Vector3(
-    0.2 + 0.12 * seated + 0.082 * writing,
-    -0.315 + 0.066 * seated + 0.026 * writing,
-    0.035 + 0.06 * writing,
+    0.303 + 0.017 * seated + 0.082 * writing,
+    -0.267 + 0.018 * seated + 0.026 * writing,
+    0.035 + 0.06 * writing - 0.08 * doorway,
   )
     .multiplyScalar(scale)
     .applyQuaternion(facing)
@@ -107,7 +110,7 @@ export function poseDossier(
     lower,
     hand,
     wrist,
-    new Vector3(-0.6, -1, -0.47).applyQuaternion(facing),
+    new Vector3(-0.6, -1, -0.95).applyQuaternion(facing),
   );
   folder.quaternion
     .copy(facing)
@@ -118,12 +121,14 @@ export function poseDossier(
       ),
     );
   folder.position
-    .set(0.071, 0.026, 0.095)
+    .set(0.071, 0.046, 0.143 + 0.009 * doorway)
     .applyQuaternion(folder.quaternion)
     .add(position(hand));
   hand.quaternion
     .copy(lower.getWorldQuaternion(new Quaternion()).invert())
     .multiply(folder.quaternion)
+    .multiply(new Quaternion().setFromAxisAngle(up, -0.39))
+    .multiply(new Quaternion().setFromAxisAngle(across, 0.16))
     .multiply(new Quaternion().setFromAxisAngle(forward, Math.PI));
   // The walking and seated clips curl the free fingers differently.
   // Keep the supporting fingers below the rigid cover throughout both.
@@ -131,7 +136,7 @@ export function poseDossier(
     for (const segment of ["Proximal", "Intermediate", "Distal"] as const)
       rig
         .getNormalizedBoneNode(`left${finger}${segment}`)
-        ?.quaternion.setFromAxisAngle(across, -0.13);
+        ?.quaternion.setFromAxisAngle(across, -0.035);
   }
   rig
     .getNormalizedBoneNode("leftThumbMetacarpal")

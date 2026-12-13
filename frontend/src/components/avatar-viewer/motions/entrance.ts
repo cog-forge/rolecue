@@ -1,3 +1,4 @@
+import { seatPosture } from "./seating";
 import type { VRM } from "@pixiv/three-vrm";
 import type { VRMAnimation } from "@pixiv/three-vrm-animation";
 import {
@@ -288,6 +289,7 @@ export function entrancePlayer(vrm: VRM, clip: VRMAnimation, room?: Contacts) {
       },
     );
     hips.position.y -= Math.min(drop, 0.09 * scale);
+    seatPosture(vrm, frame);
     const forward = new Vector3(0, 0, 1).applyAxisAngle(
       up,
       (Math.PI / 2) * ease(frame, 208, 236),

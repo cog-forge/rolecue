@@ -344,6 +344,7 @@ column(light, -1.56, 0.813, 3.326, 0.122, 0.019)
 column(bronze, -1.56, 0.831, 3.326, 0.129, 0.078, 0.086)
 column(bronze, -1.56, 0.909, 3.326, 0.086, 0.018, 0.04)
 # Swivel chair.
+parent = empty("Chair", (0, 0, 0))
 x, z = -0.342, 4.483
 column(trim, x, 0.055, z, 0.053, 0.36)
 for i in range(5):
@@ -358,6 +359,9 @@ for sign in (-1, 1):
     box(bronze, x + 0.055, 0.562, z + sign * 0.272, 0.047, 0.238, 0.028, 0.009)
     box(hide, x + 0.1, 0.674, z + sign * 0.285, 0.348, 0.054, 0.09, 0.021)
     box(bronze, x + 0.1, 0.646, z + sign * 0.285, 0.316, 0.006, 0.081, 0.002)
+parent = None
+empty("DeskFocus", (0.914, 0.79, 4.483))
+empty("Window", (0.2, 1.8, 5.94))
 # Desk, inlaid edge and personal effects.
 for side in [-1, 1]:
     box(walnut, 0.706, 0.366, z + side * 0.88, 0.796, 0.705, 0.204, 0.015)

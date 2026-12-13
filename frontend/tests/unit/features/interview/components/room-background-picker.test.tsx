@@ -50,6 +50,7 @@ describe("RoomBackgroundPicker", () => {
       "Café (3D room)",
       "Office (3D room)",
       "Meeting room (3D room)",
+      "Executive Prestige (3D room)",
       "Office",
       "Balcony",
       "Café",

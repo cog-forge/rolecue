@@ -491,6 +491,7 @@
     "skipped": "Đã bỏ qua."
   },
   "interviewRoom": {
+    "skipIntro": "Bỏ qua mở đầu",
     "label": "Phòng phỏng vấn",
     "stage": "Sân khấu phỏng vấn",
     "type": {
@@ -745,6 +746,7 @@
       "options": {
         "cafe-3d": "Quán cà phê",
         "office-3d": "Văn phòng",
+        "executive-3d": "Executive Prestige",
         "meeting-3d": "Phòng họp",
         "office": "Văn phòng",
         "balcony": "Ban công",

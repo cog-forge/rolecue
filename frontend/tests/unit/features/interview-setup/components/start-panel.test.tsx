@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  renderHook,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -40,6 +46,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("goey-toast", () => ({ gooeyToast: { info: mocks.info } }));
 
+import { useRoomEntrance } from "@/features/interview/session/room-entrance";
 import { practiceView } from "../saved-setup-fixtures";
 
 const profileId = "22222222-2222-4222-8222-222222222222";
@@ -142,6 +149,7 @@ function renderPanel(
   readiness: MicrophoneReadiness = "ready",
   children?: ReactNode,
   setupReady?: boolean,
+  environment?: string,
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -150,6 +158,7 @@ function renderPanel(
     <QueryClientProvider client={client}>
       <StartPanel
         plan={plan}
+        environment={environment}
         readiness={value}
         setupReady={setupReady}
         links={{ roleProfileId: profileId, applicationId }}
@@ -617,3 +626,37 @@ describe("the start bar", () => {
     expect(bar).not.toContainElement(notice);
   });
 });
+
+it.each([
+  [201, "executive-3d", true],
+  [200, "executive-3d", false],
+  [201, "office-3d", false],
+] as const)(
+  "arms the entrance once for %s in %s",
+  async (status, room, expected) => {
+    wallet(9);
+    mocks.post.mockResolvedValue({
+      status,
+      data: { success: true, data: session() },
+    });
+    const { client } = renderPanel(practice, "ready", undefined, true, room);
+    await waitFor(() => expect(startButton()).toBeEnabled());
+    fireEvent.click(startButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    const visit = () =>
+      renderHook(
+        () => useRoomEntrance(mocks.user.id, sessionId, true, true, false),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          ),
+        },
+      );
+    const first = visit();
+    expect(first.result.current.pending).toBe(expected);
+    first.unmount();
+    expect(visit().result.current.pending).toBe(false);
+  },
+);

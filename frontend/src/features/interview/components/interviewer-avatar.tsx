@@ -7,7 +7,10 @@ import {
 } from "@/features/candidate/applications/api/company-interviewer";
 import { memo, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AvatarViewer } from "@/components/avatar-viewer/avatar-viewer";
+import {
+  AvatarViewer,
+  type ExecutiveScene,
+} from "@/components/avatar-viewer/avatar-viewer";
 import { avatarKeys, getAvatar } from "@/features/avatar/api/inventory";
 import type {
   AvatarPerformance,
@@ -18,6 +21,7 @@ import type { EnvironmentScene } from "@/components/avatar-viewer/environment/sc
 import type { RoomDetails } from "../api/room-details";
 
 export const InterviewerAvatar = memo(function InterviewerAvatar({
+  executive,
   performance,
   onDirectorReady,
   userId,
@@ -30,6 +34,7 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   environment,
   onEnvironmentStatusChange,
 }: {
+  executive?: ExecutiveScene;
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
   userId: string;
@@ -93,6 +98,7 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
 
   return (
     <AvatarViewer
+      executive={executive}
       performance={performance}
       onDirectorReady={onDirectorReady}
       access={fallbackReason ? null : access}

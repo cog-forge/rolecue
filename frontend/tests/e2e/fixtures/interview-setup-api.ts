@@ -5,6 +5,7 @@ export const environments = [
   "cafe-3d",
   "office-3d",
   "meeting-3d",
+  "executive-3d",
   "office",
   "balcony",
   "cafe",

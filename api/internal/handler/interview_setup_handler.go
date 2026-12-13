@@ -30,13 +30,13 @@ func NewInterviewSetupHandler(service InterviewSetupService) *InterviewSetupHand
 type PracticeSetupRequest struct {
 	AvatarID    *uuid.UUID `json:"avatar_id" format:"uuid"`
 	VoiceID     *uuid.UUID `json:"voice_id" format:"uuid"`
-	Environment *string    `json:"environment" example:"office-3d" enums:"cafe-3d,office-3d,meeting-3d,office,balcony,cafe"`
+	Environment *string    `json:"environment" example:"office-3d" enums:"cafe-3d,office-3d,meeting-3d,executive-3d,office,balcony,cafe"`
 }
 
 // RecruitmentSetupRequest replaces the Candidate's part of a recruitment setup: the environment only. The
 // interviewer avatar and voice are locked by the Recruiter, so a request that names them is refused.
 type RecruitmentSetupRequest struct {
-	Environment *string `json:"environment" example:"office-3d" enums:"cafe-3d,office-3d,meeting-3d,office,balcony,cafe"`
+	Environment *string `json:"environment" example:"office-3d" enums:"cafe-3d,office-3d,meeting-3d,executive-3d,office,balcony,cafe"`
 }
 
 // InterviewSetupChoice is an avatar or a voice a setup points at.

@@ -14,6 +14,13 @@ const scene = (
   thumbnail: environmentScenes[sceneId].thumbnail,
 });
 
+const interactive = (id: "executive-3d") => ({
+  id,
+  scene: "executive" as const,
+  image: "/rooms/executive/still.webp",
+  thumbnail: "/rooms/executive/thumb.webp",
+});
+
 const photo = (id: "office" | "balcony" | "cafe") => ({
   id,
   scene: null,
@@ -26,6 +33,7 @@ export const roomBackgrounds = [
   scene("cafe-3d", "cafe"),
   scene("office-3d", "office"),
   scene("meeting-3d", "meeting"),
+  interactive("executive-3d"),
   photo("office"),
   photo("balcony"),
   photo("cafe"),

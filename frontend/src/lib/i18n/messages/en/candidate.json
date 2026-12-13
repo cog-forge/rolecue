@@ -491,6 +491,7 @@
     "skipped": "Skipped."
   },
   "interviewRoom": {
+    "skipIntro": "Skip intro",
     "label": "Interview room",
     "stage": "Interview stage",
     "type": {
@@ -745,6 +746,7 @@
       "options": {
         "cafe-3d": "Café",
         "office-3d": "Office",
+        "executive-3d": "Executive Prestige",
         "meeting-3d": "Meeting room",
         "office": "Office",
         "balcony": "Balcony",

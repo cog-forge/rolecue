@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -19,11 +21,12 @@ import { interviewFraming, restingEyeY } from "./interview-framing";
 import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
-import type { AvatarModelSource } from "./avatar-viewer";
+import type { AvatarModelSource, ExecutiveScene } from "./avatar-viewer";
 import { EnvironmentLayer } from "./environment/environment-layer";
 import type { EnvironmentStatus } from "./environment/environment-state";
 import type { EnvironmentScene } from "./environment/scenes";
 
+const LiveExecutive = lazy(() => import("./intro/live-executive"));
 export type CanvasStatus =
   | { state: "loading" }
   | { state: "ready" }
@@ -32,6 +35,7 @@ export type CanvasStatus =
 
 // Loaded only through next/dynamic (ssr: false), so three and three-vrm stay out of route bundles.
 export default function AvatarCanvas({
+  executive,
   performance,
   onDirectorReady,
   access,
@@ -44,6 +48,7 @@ export default function AvatarCanvas({
   onEnvironmentStatus,
   keyboardLabel,
 }: {
+  executive?: ExecutiveScene;
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
   access: AvatarModelSource;
@@ -95,6 +100,31 @@ export default function AvatarCanvas({
     };
   }, [access, onStatus]);
 
+  if (executive)
+    return (
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.5]}
+        camera={{ fov: 36, near: 0.035, far: 50 }}
+        gl={{ antialias: true }}
+      >
+        <ContextLifecycle onStatus={onStatus} />
+        <Suspense fallback={null}>
+          {vrm && (
+            <LiveExecutive
+              model={vrm}
+              entrance={executive}
+              onStatus={onEnvironmentStatus}
+              reduced={reducedMotion}
+              close={cameraView === "close"}
+              reset={resetSignal}
+              performance={performance}
+              onDirectorReady={onDirectorReady}
+            />
+          )}
+        </Suspense>
+      </Canvas>
+    );
   const portrait = vrm && hasAvatarSurfaces(vrm.scene);
   return (
     <Canvas

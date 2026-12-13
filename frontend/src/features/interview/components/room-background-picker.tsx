@@ -127,7 +127,7 @@ export function RoomBackgroundPicker({
         side="top"
         sideOffset={20}
         collisionPadding={12}
-        className={`w-80 rounded-3xl p-4 motion-reduce:animate-none! ${roomGlass}`}
+        className={`max-h-[80vh] overflow-y-auto w-80 rounded-3xl p-4 motion-reduce:animate-none! ${roomGlass}`}
       >
         <h2 className="text-sm font-medium">{t("title")}</h2>
         <p className="mt-1 mb-4 text-xs text-white/60">{t("intro")}</p>

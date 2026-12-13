@@ -464,11 +464,77 @@ export class AvatarDirector {
         contact * contact * (3 - 2 * contact),
       );
     }
+    this.updateFace(dt, input, reducedMotion, cueFrame.emotion, speech);
+    if (this.vrm.lookAt) {
+      this.gazeTime -= dt;
+      if (this.gazeTime <= 0) {
+        this.gazeTime = 2 + this.random() * 3;
+        this.gazeGoalX =
+          (this.random() - 0.5) * (this.expressive ? 0.16 : 0.06);
+        this.gazeGoalY =
+          (this.random() - 0.5) * (this.expressive ? 0.08 : 0.03);
+        this.browPulse = 1;
+      }
+      this.browPulse = Math.max(0, this.browPulse - dt / 0.7);
+      const follow = this.expressive ? 1 - Math.exp(-dt * 28) : 1;
+      const gazeX =
+        input.state === "processing"
+          ? this.expressive
+            ? 0.12
+            : 0.6
+          : this.gazeGoalX;
+      this.gazeX += (gazeX - this.gazeX) * follow;
+      this.gazeY += (this.gazeGoalY - this.gazeY) * follow;
+      const headPosition = bone("head");
+      if (headPosition) headPosition.getWorldPosition(this.gaze.position);
+      this.gaze.position.x += reducedMotion ? 0 : this.gazeX;
+      this.gaze.position.y += reducedMotion ? 0 : this.gazeY;
+      if (speech) {
+        this.gaze.position.x += speech.gazeX;
+        this.gaze.position.y += speech.gazeY;
+      }
+      this.gaze.position.z += 3;
+      this.gaze.updateMatrixWorld();
+    }
+    this.vrm.update(dt);
+  }
+  // The entrance player owns the seated skeleton and prop contacts. Only
+  // layer the live turn's expression, gaze and speech over that pose.
+  updateSeated(
+    dt: number,
+    input: AvatarPerformance,
+    reducedMotion: boolean,
+    eye: Vector3,
+  ) {
+    if (this.disposed) return;
+    const speaking = input.state === "speaking";
+    const cues = speaking ? this.cues(input.speech) : this.clearCues();
+    const speech = speaking
+      ? this.speechMotion(input.speech, reducedMotion)
+      : null;
+    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
+    this.gaze.position.copy(eye);
+    this.gaze.updateMatrixWorld();
+    if (speech) {
+      const head = this.vrm.humanoid.getNormalizedBoneNode("head");
+      head?.rotateX(speech.pitch);
+      head?.rotateY(speech.yaw);
+      head?.rotateZ(speech.roll);
+    }
+  }
+  private updateFace(
+    dt: number,
+    input: AvatarPerformance,
+    reducedMotion: boolean,
+    emotion: CueEmotion | null,
+    speech: SpeechMotionFrame | null,
+  ) {
+    const speaking = input.state === "speaking";
     const manager = this.vrm.expressionManager;
     const sample = speaking ? input.mouth?.sample() : null;
     const mouthActive = sample !== null && sample !== undefined;
     const smoothing = reducedMotion ? 1 : 1 - Math.exp(-dt * 8);
-    const preset = this.emotionTarget(input, cueFrame.emotion);
+    const preset = this.emotionTarget(input, emotion);
     for (const name of emotions) {
       const expression = manager?.getExpression(name);
       if (!expression) continue;
@@ -522,38 +588,6 @@ export class AvatarDirector {
         ),
       );
     }
-    if (this.vrm.lookAt) {
-      this.gazeTime -= dt;
-      if (this.gazeTime <= 0) {
-        this.gazeTime = 2 + this.random() * 3;
-        this.gazeGoalX =
-          (this.random() - 0.5) * (this.expressive ? 0.16 : 0.06);
-        this.gazeGoalY =
-          (this.random() - 0.5) * (this.expressive ? 0.08 : 0.03);
-        this.browPulse = 1;
-      }
-      this.browPulse = Math.max(0, this.browPulse - dt / 0.7);
-      const follow = this.expressive ? 1 - Math.exp(-dt * 28) : 1;
-      const gazeX =
-        input.state === "processing"
-          ? this.expressive
-            ? 0.12
-            : 0.6
-          : this.gazeGoalX;
-      this.gazeX += (gazeX - this.gazeX) * follow;
-      this.gazeY += (this.gazeGoalY - this.gazeY) * follow;
-      const headPosition = bone("head");
-      if (headPosition) headPosition.getWorldPosition(this.gaze.position);
-      this.gaze.position.x += reducedMotion ? 0 : this.gazeX;
-      this.gaze.position.y += reducedMotion ? 0 : this.gazeY;
-      if (speech) {
-        this.gaze.position.x += speech.gazeX;
-        this.gaze.position.y += speech.gazeY;
-      }
-      this.gaze.position.z += 3;
-      this.gaze.updateMatrixWorld();
-    }
-    this.vrm.update(dt);
   }
   /** Asks the library for the clips the state will need, ahead of the frame that plays them. */
   private requestFor(input: AvatarPerformance) {

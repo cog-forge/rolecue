@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { markRoomStart } from "@/features/interview/session/room-entrance";
+import { savedSetupKeys } from "@/features/interview-setup/api/saved-setup";
 import { InterviewRoom } from "@/features/interview/components/interview-room";
 import { IntlWrapper } from "@tests/helpers/intl";
 import { deferred } from "../audio/media-fakes";
@@ -69,10 +71,23 @@ function serveApi({
       : ok(session(type, completedAt)),
   );
 }
-function mount() {
+function mount(fresh = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (fresh) {
+    markRoomStart(client, "candidate-1", id, true);
+    client.setQueryData(
+      savedSetupKeys.detail("candidate-1", {
+        mode: "recruitment",
+        applicationId: id,
+      }),
+      { environment: "executive-3d" },
+    );
+    mocks.get.mockResolvedValue(
+      ok({ ...session("recruitment"), application_id: id }),
+    );
+  }
   return render(
     <QueryClientProvider client={client}>
       <IntlWrapper locale="en">
@@ -277,4 +292,20 @@ it("reopened after completion, finishes an upload the browser still holds", asyn
   // A completed interview never opens the camera again.
   expect(media.getUserMedia).not.toHaveBeenCalled();
   expect(mocks.post).not.toHaveBeenCalled();
+});
+
+it("starts recruitment capture before the entrance and connects only after it", async () => {
+  const camera = deferred<MediaStream>();
+  media.getUserMedia.mockReturnValueOnce(camera.promise);
+  mount(true);
+  await screen.findByText("Turn on your camera to start");
+  expect(screen.queryByText("Skip intro")).toBeNull();
+  expect(FakeSocket.instances).toHaveLength(0);
+  camera.resolve(asStream(new FakeAvStream()));
+  const skip = await screen.findByRole("button", { name: "Skip intro" });
+  expect(screen.getByText("Recording")).toBeVisible();
+  expect(FakeSocket.instances).toHaveLength(0);
+  fireEvent.click(skip);
+  await connected();
+  expect(FakeMediaRecorder.instances).toHaveLength(1);
 });

@@ -1,3 +1,4 @@
+import { fitGlasses } from "./fit-glasses";
 import { prepareAvatarSurfaces } from "./avatar-surfaces";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
@@ -63,6 +64,7 @@ export async function loadVrm(access: AvatarModelSource, signal: AbortSignal) {
   VRMUtils.removeUnnecessaryVertices(vrm.scene);
   VRMUtils.combineSkeletons(vrm.scene);
   VRMUtils.rotateVRM0(vrm);
+  fitGlasses(vrm.scene);
   prepareAvatarSurfaces(vrm.scene);
   return vrm;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { poseDossier } from "@/features/avatar/playground/dossier";
+import { poseDossier } from "@/components/avatar-viewer/intro/dossier";
 import { roomAnchors } from "@/components/avatar-viewer/rooms/anchors";
 import { readFile } from "node:fs/promises";
 import { Bone, Group, Mesh, Vector3, SkinnedMesh } from "three";
@@ -60,6 +60,30 @@ describe("entrance VRMA", () => {
     ] as const)
       expect(clip.humanoidTracks.rotation.has(bone)).toBe(true);
   });
+  it.each([0.91, 1.1])(
+    "keeps the head upright and the dossier clear through sitting at scale %s",
+    (scale) => {
+      const model = rig(scale, 1);
+      const player = entrancePlayer(model, clip);
+      const folder = new Group(),
+        pen = new Mesh();
+      pen.name = "pen";
+      folder.add(pen);
+      const head = model.humanoid.getNormalizedBoneNode("head")!;
+      const chest = model.humanoid.getNormalizedBoneNode("chest")!;
+      const previous = new Vector3();
+      for (let f = 300; f <= 433; f++) {
+        const t = player.update(f / 30);
+        poseDossier(model, folder, t, player.scale);
+        const gaze = head.getWorldDirection(new Vector3());
+        expect(gaze.x).toBeGreaterThan(0.84);
+        if (f > 300) expect(gaze.angleTo(previous)).toBeLessThan(0.12);
+        previous.copy(gaze);
+        expect(folder.worldToLocal(position(chest)).x).toBeLessThan(-0.16);
+      }
+      player.dispose();
+    },
+  );
   it("restores the clipped pen and the same writing pose after seeking", () => {
     const model = rig(1, 1);
     const player = entrancePlayer(model, clip);

@@ -36,6 +36,7 @@ import {
   type RecordingMode,
 } from "../recording/use-interview-recording";
 import type { SessionRecorderSnapshot } from "../recording/session-recorder";
+import { useRoomEntrance } from "../session/room-entrance";
 import { useInterviewSession } from "../session/use-interview-session";
 import type { CameraSnapshot } from "../video/camera-capture";
 import { useCamera } from "../video/use-camera";
@@ -182,11 +183,23 @@ function LiveRoom({
     mode: recordingMode,
     micMuted: microphone.snapshot.muted,
   });
-  const sessionEnabled =
+  const canStart =
     validId &&
     details.data !== undefined &&
     (recordingMode !== "live" || recording.recorder.started);
-  const { view, session } = useInterviewSession(interviewId, sessionEnabled);
+  const executive = background === "executive-3d";
+  const entrance = useRoomEntrance(
+    userId,
+    interviewId,
+    canStart,
+    executive && details.data?.completed_at === null && !details.isError,
+    saved.pending,
+  );
+  const introducing = entrance.pending && canStart;
+  const { view, session } = useInterviewSession(
+    interviewId,
+    canStart && !entrance.pending,
+  );
   const playbackController = useInterviewerPlaybackController();
   const playback = useInterviewerPlayback();
   const playbackStatus = useInterviewerPlaybackStatus();
@@ -243,17 +256,20 @@ function LiveRoom({
   const available = validId && details.data !== undefined && !details.isError;
   // Until the saved room is known the stage stays plain, so the default room never flashes first.
   const choosingRoom =
-    validId && !details.isError && (details.isPending || saved.pending);
+    validId &&
+    !details.isError &&
+    (details.isPending || saved.pending || (entrance.pending && !canStart));
   const canLeave =
     available &&
     details.data.completed_at === null &&
     !completed &&
     (view.end === null || leavableEnds.has(view.end.reason));
-  const environment = selectedBackground.scene
-    ? environmentScenes[selectedBackground.scene]
-    : undefined;
+  const environment =
+    selectedBackground.scene && selectedBackground.scene !== "executive"
+      ? environmentScenes[selectedBackground.scene]
+      : undefined;
   // Without an interviewer canvas a 3D room can't render, so its still stays.
-  const roomSceneStatus: EnvironmentStatus = !environment
+  const roomSceneStatus: EnvironmentStatus = !selectedBackground.scene
     ? { state: "off" }
     : available
       ? sceneStatus
@@ -309,6 +325,7 @@ function LiveRoom({
             sessionType={sessionType}
             submitting={view.leaving === "submitting"}
             onLeave={() => {
+              entrance.finish();
               void session.leave();
             }}
           />
@@ -329,6 +346,11 @@ function LiveRoom({
                 <div aria-hidden className="absolute inset-0 bg-neutral-900" />
               ) : available ? (
                 <InterviewerAvatar
+                  executive={
+                    executive
+                      ? { entering: introducing, finish: entrance.finish }
+                      : undefined
+                  }
                   performance={performance}
                   onDirectorReady={onDirectorReady}
                   userId={userId}
@@ -343,6 +365,15 @@ function LiveRoom({
                 />
               ) : (
                 <StudioBackdrop immersive src={selectedBackground.image} />
+              )}
+              {introducing && (
+                <Button
+                  type="button"
+                  className="absolute right-4 top-4 z-20 rounded-full bg-black/65 text-white hover:bg-black/85"
+                  onClick={entrance.finish}
+                >
+                  {t("skipIntro")}
+                </Button>
               )}
               <div
                 aria-hidden
@@ -386,7 +417,7 @@ function LiveRoom({
                         onResume={recording.retryCamera}
                       />
                     )}
-                  {validId && (
+                  {validId && !introducing && (
                     <RoomStatus
                       view={
                         endReason === view.endReason
@@ -428,7 +459,10 @@ function LiveRoom({
               onTranscriptToggle={() => setTranscriptOpen((value) => !value)}
               camera={camera}
               background={background}
-              onBackgroundChange={setBackground}
+              onBackgroundChange={(next) => {
+                if (next !== background) entrance.finish();
+                setBackground(next);
+              }}
               sceneStatus={roomSceneStatus}
               cameraView={cameraView}
               onCameraViewChange={setCameraView}

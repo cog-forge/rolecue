@@ -9,8 +9,14 @@ import {
   loadEntrance,
   seatedAt,
 } from "@/components/avatar-viewer/motions/entrance";
-import { EntranceScene, type View, type Preview } from "./entrance-scene";
-import { reviewEnd } from "./dossier";
+import {
+  EntranceScene,
+  type View,
+  type Preview,
+} from "@/components/avatar-viewer/intro/entrance-scene";
+import { reviewEnd } from "@/components/avatar-viewer/intro/dossier";
+import { IntroDirector } from "@/components/avatar-viewer/intro/director";
+import { IntroReview } from "./intro-review";
 import { Boundary } from "./stage";
 
 const angles = [
@@ -39,6 +45,11 @@ function Playback({
   return null;
 }
 export function RoomReview() {
+  const [intro, setIntro] = useState<IntroDirector>();
+  const [quality, setQuality] = useState("standard");
+  const [presence, setPresence] = useState(true);
+  const [reduce, setReduce] = useState<boolean>();
+  useEffect(() => () => intro?.audio?.dispose(), [intro]);
   const [model, setModel] = useState<VRM | null>(null);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState(false);
@@ -82,6 +93,21 @@ export function RoomReview() {
     clock.current = t;
     setTime(t);
   }
+  if (intro && model && preview)
+    return (
+      <IntroReview
+        model={model}
+        preview={preview}
+        director={intro}
+        quality={quality}
+        presence={presence}
+        exit={() => {
+          seek(seatedAt);
+          setView("candidate");
+          setIntro(undefined);
+        }}
+      />
+    );
   return (
     <main className="min-h-screen space-y-4 bg-zinc-950 p-4 text-white md:px-10">
       <header className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -108,6 +134,64 @@ export function RoomReview() {
             ))}
         </div>
       </header>
+      <section className="flex flex-wrap items-center gap-5 rounded-xl bg-white/5 px-4 py-3 text-sm">
+        <Button
+          disabled={!model || !preview}
+          onClick={() => {
+            setPlaying(false);
+            const director = new IntroDirector(
+              reduce ??
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+              () => seek(seatedAt),
+            );
+            director.enableAudio();
+            setIntro(director);
+          }}
+        >
+          Bắt đầu phỏng vấn
+        </Button>
+        <label>
+          Chất lượng{" "}
+          <select
+            className="rounded bg-zinc-800 p-2"
+            value={quality}
+            onChange={(e) => setQuality(e.target.value)}
+          >
+            <option value="low">Tiết kiệm</option>
+            <option value="standard">Tiêu chuẩn</option>
+            <option value="high">Cao · DOF</option>
+          </select>
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={presence}
+            onChange={(e) => setPresence(e.target.checked)}
+          />{" "}
+          Tay và sổ
+        </label>
+        <label>
+          Chuyển động{" "}
+          <select
+            className="rounded bg-zinc-800 p-2"
+            value={reduce === undefined ? "system" : String(reduce)}
+            onChange={(e) =>
+              setReduce(
+                e.target.value === "system"
+                  ? undefined
+                  : e.target.value === "true",
+              )
+            }
+          >
+            <option value="system">Theo hệ thống</option>
+            <option value="true">Giảm chuyển động</option>
+            <option value="false">Đầy đủ</option>
+          </select>
+        </label>
+        {!model && (
+          <span className="text-zinc-300">Chọn VRM bên dưới để xem intro.</span>
+        )}
+      </section>
       <div className="mx-auto aspect-video max-h-[76vh] overflow-hidden rounded-xl bg-zinc-900">
         <Boundary>
           <Canvas

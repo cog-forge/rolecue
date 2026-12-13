@@ -213,3 +213,63 @@ test("review the standalone office, swap local avatars and clear the chair", asy
   await expect(page.locator("canvas")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("first-person intro supports storyboard, skip, replay and reduced motion", async ({
+  page,
+}) => {
+  test.skip(!origin || !files[0], "Requires dev server and a local VRM");
+  test.setTimeout(180000);
+  page.setDefaultTimeout(30000);
+  await page.setViewportSize({ width: 720, height: 600 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(origin + "/dev/room");
+  const input = page.locator("input[type=file]");
+  const start = button("Bắt đầu phỏng vấn");
+  await expect(start).toBeDisabled();
+  await input.setInputFiles({
+    name: "invalid.vrm",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("bad asset"),
+  });
+  await expect(
+    page.getByText("Không tải được avatar hoặc chuyển động."),
+  ).toBeVisible({ timeout: 30000 });
+  await input.setInputFiles(files[0]!);
+  await page.getByRole("combobox", { name: "Chất lượng" }).selectOption("low");
+  const voice = page.waitForResponse((r) =>
+    r.url().endsWith("/intro/hello.mp3"),
+  );
+  await start.click();
+  expect((await voice).ok()).toBeTruthy();
+  await button("Storyboard").click();
+  await button("Chào hỏi").click();
+  await expect(page.getByRole("slider")).toHaveValue("10.1");
+  await button("Tiếp tục").click();
+  await expect
+    .poll(async () => Number(await page.getByRole("slider").inputValue()), {
+      timeout: 30000,
+    })
+    .toBeGreaterThan(10.1);
+  await button("Tạm dừng").click();
+  await expect(button("Tiếp tục")).toBeVisible();
+  await button("Tắt âm thanh").click();
+  await button("Bật âm thanh").click();
+  await button("Phát lại").click();
+  await button("Bỏ qua").click();
+  await expect(page.getByRole("slider")).toHaveValue("16");
+  await button("Ghi chú").click();
+  await button("Phòng mẫu").click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/intro/*.mp3", (route) => route.abort());
+  await start.click();
+  await expect(button("Ghi chú")).toBeVisible({ timeout: 30000 });
+  await expect(button("Bỏ qua")).toHaveCount(0);
+  await expect(button("Storyboard")).toHaveCount(0);
+  await button("Phòng mẫu").click();
+  await expect(start).toBeEnabled({ timeout: 30000 });
+  expect(errors).toEqual([]);
+});
