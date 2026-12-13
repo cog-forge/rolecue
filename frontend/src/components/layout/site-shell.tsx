@@ -33,7 +33,7 @@ export async function SiteShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-sm text-sm underline-offset-4 transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-primary hover:underline focus-visible:outline-2 motion-safe:active:scale-[0.98]"
+                className="rounded-sm text-sm underline-offset-4 transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-brand-primary-ink hover:underline focus-visible:outline-2 motion-safe:active:scale-[0.98]"
               >
                 {item.label}
               </Link>

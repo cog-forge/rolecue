@@ -245,8 +245,8 @@
   --card-foreground: var(--rolecue-ink);
   --popover: var(--rolecue-surface);
   --popover-foreground: var(--rolecue-ink);
-  --primary: var(--rolecue-button-primary);
-  --primary-foreground: var(--rolecue-on-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
   --secondary: var(--rolecue-surface-soft);
   --secondary-foreground: var(--rolecue-ink);
   --muted: var(--rolecue-surface-soft);
@@ -265,8 +265,8 @@
   --radius: 0.625rem;
   --sidebar: var(--rolecue-surface);
   --sidebar-foreground: var(--rolecue-ink);
-  --sidebar-primary: var(--rolecue-button-primary);
-  --sidebar-primary-foreground: var(--rolecue-on-primary);
+  --sidebar-primary: var(--brand-primary);
+  --sidebar-primary-foreground: var(--brand-primary-foreground);
   --sidebar-accent: var(--rolecue-surface-soft);
   --sidebar-accent-foreground: var(--rolecue-ink);
   --sidebar-border: var(--rolecue-border);
@@ -549,8 +549,8 @@
   --card-foreground: var(--rolecue-ink);
   --popover: var(--rolecue-surface);
   --popover-foreground: var(--rolecue-ink);
-  --primary: var(--rolecue-button-primary);
-  --primary-foreground: var(--rolecue-on-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
   --secondary: var(--rolecue-surface-soft);
   --secondary-foreground: var(--rolecue-ink);
   --muted: var(--rolecue-surface-soft);

@@ -83,6 +83,7 @@ export function ApplicationDetail({
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}
           retryLabel={tCommon("actions.tryAgain")}
+          backHref={routes.recruiter.applications}
         />
       </section>
     );
@@ -211,6 +212,12 @@ export function ApplicationDetail({
         </CardContent>
       </Card>
 
+      <ScreeningActions
+        postingId={postingId}
+        applicationId={applicationId}
+        application={application}
+      />
+
       <InterviewResultLink application={application} />
 
       <Card>
@@ -229,12 +236,6 @@ export function ApplicationDetail({
           />
         </CardContent>
       </Card>
-
-      <ScreeningActions
-        postingId={postingId}
-        applicationId={applicationId}
-        application={application}
-      />
     </section>
   );
 }

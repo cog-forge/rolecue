@@ -29,7 +29,7 @@ const rules = [
   { id: 'raw-hex', sev: 'S2', re: /(?:className|class)=.*#[0-9a-fA-F]{3,8}\b|(?:bg|text|border|ring|fill|stroke)-\[#[0-9a-fA-F]{3,8}\]/, msg: 'raw hex in className; use tokens (UI-RULES §8)', only: 'tsx' },
   { id: 'brand-palette', sev: 'S3', re: new RegExp(`(?:bg|text|border|ring)-${palette}-(?:[1-9]00|950)\\b`), msg: 'Tailwind palette colour; fine for semantic status chips, not for brand/accent (UI-RULES §8)', only: 'tsx' },
   { id: 'transition-all', sev: 'S3', re: /\btransition-all\b/, msg: 'transition-all animates layout props; list transform/opacity/colors', only: 'tsx' },
-  { id: 'outline-none', sev: 'S2', re: /\boutline-none\b(?!.*focus-visible)/, msg: 'outline-none without a focus-visible replacement', only: 'tsx' },
+  { id: 'outline-none', sev: 'S2', re: /(?<![:\w-])outline-none\b|\bfocus-visible:outline-none\b/, unless: /focus-visible:(?:ring|outline-\d|outline-ring|border)|focus:(?:ring|outline-\d)|focus-within:ring/, msg: 'outline-none without a focus-visible replacement', only: 'tsx' },
   { id: 'click-non-interactive', sev: 'S1', re: /<(?:div|span|tr|li|td)\b[^>]*\bonClick=(?![^>]*\brole=)/, msg: 'onClick on non-interactive element without role; use button/link (UI-RULES §2)', only: 'tsx' },
   { id: 'img-alt', sev: 'S2', re: /<img\b(?![^>]*\balt=)/, msg: 'img without alt', only: 'tsx' },
   { id: 'inline-color', sev: 'S3', re: /style=\{\{[^}]*(?:color|background)\s*:\s*['"`]#/, msg: 'inline colour style; allowed only for user-chosen colours', only: 'tsx' },
@@ -49,7 +49,7 @@ for (const f of files) {
     if (/gate-ignore/.test(line)) return;
     for (const r of rules) {
       if (r.only === 'tsx' && !isTsx) continue;
-      if (r.re.test(line)) { console.log(`${rel}:${i + 1}  [${r.sev}] ${r.id}: ${r.msg}`); bySev[r.sev]++; total++; }
+      if (r.re.test(line) && !(r.unless && r.unless.test(line))) { console.log(`${rel}:${i + 1}  [${r.sev}] ${r.id}: ${r.msg}`); bySev[r.sev]++; total++; }
     }
     if (isTsx && iconBtn.test(line)) { console.log(`${rel}:${i + 1}  [S1] icon-button-label: icon-only Button without aria-label (UI-RULES §2)`); bySev.S1++; total++; }
   });

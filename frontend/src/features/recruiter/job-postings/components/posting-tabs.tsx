@@ -114,7 +114,7 @@ export function PostingTabs({
       <nav
         aria-label={t("label")}
         aria-busy={navigation?.pendingHref ? true : undefined}
-        className="-mb-px max-w-full overflow-x-auto"
+        className="-mb-px max-w-full overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:pr-0 sm:[mask-image:none]"
       >
         <ul ref={bar} className="relative flex gap-6">
           <span

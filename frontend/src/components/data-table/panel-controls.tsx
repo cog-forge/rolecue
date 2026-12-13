@@ -70,7 +70,7 @@ export function FilterChips<T extends string>({
                 className={cn(
                   "relative isolate inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
                   active
-                    ? "border-primary/40 text-primary"
+                    ? "border-primary/40 text-brand-primary-ink"
                     : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",
                 )}
               >
@@ -118,7 +118,7 @@ export function FilterPills({ items }: { items: FilterPillItem[] }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.88 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex h-9 max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 pr-1 pl-3.5 text-xs font-medium text-primary"
+              className="inline-flex h-9 max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 pr-1 pl-3.5 text-xs font-medium text-brand-primary-ink"
             >
               <span className="truncate">{item.label}</span>
               <motion.button
@@ -167,7 +167,7 @@ export function PersonCell({
             title={filterLabel}
             aria-label={filterLabel}
             onClick={onFilter}
-            className="cursor-pointer truncate rounded-sm text-left font-medium underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="cursor-pointer truncate rounded-sm text-left font-medium underline-offset-4 transition-colors hover:text-brand-primary-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {name}
           </button>

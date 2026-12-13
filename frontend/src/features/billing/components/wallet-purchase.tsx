@@ -85,7 +85,7 @@ export function WalletPurchase({
                 )}
               </span>
               {!collapsed && (
-                <span className="shrink-0 text-[11px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                <span className="shrink-0 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                   +
                 </span>
               )}

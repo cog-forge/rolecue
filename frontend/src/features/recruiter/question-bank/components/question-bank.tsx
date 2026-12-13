@@ -995,7 +995,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                               type="button"
                               variant="default"
                               size="sm"
-                              className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                              className="ml-auto gap-0 font-semibold"
                               onClick={() => setSaveToBankIds(unsavedReadyIds)}
                             >
                               <BookmarkPlus
@@ -1019,7 +1019,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           type="button"
                           variant="default"
                           size="sm"
-                          className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                          className="ml-auto gap-0 font-semibold"
                           onClick={() => setSaveToBankIds(unsavedReadyIds)}
                         >
                           <BookmarkPlus className="mr-1.5 size-4" aria-hidden />

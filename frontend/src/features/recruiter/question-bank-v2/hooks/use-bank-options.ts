@@ -73,5 +73,8 @@ export function useBankPrefs() {
     prefs: query.data ?? DEFAULT_PREFS,
     isLoading: query.isLoading,
     loaded: !!query.data,
+    // True once the request ended either way. The list uses it so a failed preferences request falls back
+    // to the defaults instead of holding the list back (forms keep using `loaded` and never save defaults over real values).
+    settled: query.isSuccess || query.isError,
   };
 }

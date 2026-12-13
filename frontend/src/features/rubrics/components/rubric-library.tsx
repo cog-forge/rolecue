@@ -12,6 +12,8 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Eye,
+  Pencil,
   FileSearch,
   LockKeyhole,
   Search,
@@ -366,12 +368,14 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               ) : (
                 <h2 className="font-semibold">{t("system")}</h2>
               )}
-              <Badge
-                variant="outline"
-                className="border-border bg-background px-3 py-1 text-muted-foreground"
-              >
-                {t("count", { count: list.data?.pagination.total ?? 0 })}
-              </Badge>
+              {list.data && (
+                <Badge
+                  variant="outline"
+                  className="border-border bg-background px-3 py-1 text-muted-foreground"
+                >
+                  {t("count", { count: list.data.pagination.total })}
+                </Badge>
+              )}
             </CardHeader>
             <CardContent className="px-0">
               <div className="flex flex-wrap gap-3 p-4 sm:p-5">
@@ -455,7 +459,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="link"
-                            className="h-auto max-w-full justify-start p-0 text-left text-[15px] font-semibold whitespace-normal text-foreground hover:text-rolecue-brand"
+                            className="h-auto min-h-6 max-w-full justify-start p-0 text-left text-[15px] font-semibold whitespace-normal text-foreground hover:text-rolecue-brand"
                             onClick={() => open(r.id)}
                             disabled={action.isPending}
                           >
@@ -516,15 +520,20 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           variant="outline"
-                          className="h-11"
+                          className="h-11 cursor-pointer border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/20 hover:text-brand-primary-ink dark:bg-brand-primary/15 dark:hover:bg-brand-primary/25"
                           onClick={() => open(r.id)}
                           disabled={action.isPending}
                         >
+                          {r.can_manage && !r.locked ? (
+                            <Pencil aria-hidden className="size-4" />
+                          ) : (
+                            <Eye aria-hidden className="size-4" />
+                          )}
                           {r.can_manage && !r.locked ? t("edit") : t("view")}
                         </Button>
                         <Button
                           variant="ghost"
-                          className="h-11"
+                          className="h-11 cursor-pointer text-brand-primary-ink hover:bg-brand-primary/10 hover:text-brand-primary-ink"
                           disabled={action.isPending}
                           onClick={() =>
                             action.mutate({ kind: "copy", rubric: r })

@@ -379,7 +379,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       {(nextStepText || action) && (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:px-5",
+            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
             spotlightTone,
           )}
         >
@@ -400,7 +400,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
             )}
           </div>
           {action && (
-            <Button asChild className={cn("shrink-0", pillClass)}>
+            <Button
+              asChild
+              className={cn("w-full shrink-0 sm:w-auto", pillClass)}
+            >
               <Link href={action.href}>
                 {action.label}
                 <ArrowRight className="size-4" aria-hidden />

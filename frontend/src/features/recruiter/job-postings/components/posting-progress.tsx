@@ -171,7 +171,7 @@ const cardClass: Record<StepState, string> = {
 
 const iconBadgeClass: Record<StepState, string> = {
   done: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
-  current: "bg-rolecue-brand text-white",
+  current: "bg-brand-primary text-brand-primary-foreground",
   upcoming: "bg-muted text-muted-foreground",
   blocked: "bg-destructive text-white",
 };

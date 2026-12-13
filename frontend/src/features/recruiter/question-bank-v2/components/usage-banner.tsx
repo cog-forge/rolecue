@@ -69,6 +69,11 @@ export function UsageBanner() {
         <Progress
           value={Math.min(100, pct)}
           className="mt-2 h-1.5"
+          indicatorClassName={cn(
+            level === "ok" && "bg-emerald-500",
+            (level === "warning" || level === "critical") && "bg-amber-500",
+            level === "full" && "bg-destructive",
+          )}
           aria-label={t("title")}
         />
         {over && (

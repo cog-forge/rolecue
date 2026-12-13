@@ -745,7 +745,7 @@
       "up": "{percent} up",
       "down": "{percent} down",
       "flat": "No change",
-      "new": "New this period",
+      "new": "Up from zero",
       "pointsUp": "{points} pts up",
       "pointsDown": "{points} pts down",
       "previous": "Previous {days} days: {value}"
@@ -753,7 +753,7 @@
     "kpi": {
       "received": "Applications received",
       "completed": "Interviews completed",
-      "score": "Average interview score",
+      "score": "Average interview score (out of 100)",
       "live": "Live postings",
       "intakeClosed": "{count} with intake closed",
       "noScore": "No scored interviews yet"

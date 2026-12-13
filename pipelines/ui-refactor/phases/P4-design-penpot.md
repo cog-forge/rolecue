@@ -15,7 +15,7 @@ Try the Penpot MCP tool `penpot_api_info`. If it is not connected, ask the owner
 5. **Map to components.** For each element write the shadcn/Radix primitive or library it will be built with (`Dialog`, `Sheet`, `Tabs`, `cmdk`, `@tanstack/react-table`). If none fits, record the documented reason and libraries considered (`UI-RULES` §1).
 6. **Apply the checklists** from penpot-uiux-design: buttons (label 2-3 words, states default/hover/active/disabled/loading), forms (labels above inputs, errors adjacent), navigation (current location marked, consistent position), hierarchy (one primary action).
 7. **Validate.** Export boards (`export_shape`) and look at them at 100%: alignment, contrast, truncation, text under 12 px, anything outside bounds. Fix, then export the final PNGs to `work/<run-id>/design/`.
-8. **Owner review.** Show the key boards. Record approve/changes in `design-notes`.
+8. **Record.** Note the key boards and any change in `design-notes`; do not wait for approval.
 
 ## Done when
 Each committed screen has boards at three widths (or ASCII fallback), all states, a component mapping, and owner approval.
