@@ -15,7 +15,7 @@ const (
 	// when neither user_configs nor business_settings specifies one.
 	MaxActiveQuestions = 100
 	// MaxBulkSaveItems caps how many posting questions can be previewed or confirmed in one request.
-	MaxBulkSaveItems = 50
+	MaxBulkSaveItems = 100
 	// DefaultPageLimit and MaxPageLimit bound offset-paginated Question Bank list reads.
 	DefaultPageLimit = 20
 	MaxPageLimit     = 100

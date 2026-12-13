@@ -370,7 +370,7 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		return domain.BulkSavePreviewResult{}, invalid("posting_id is required")
 	}
 	if len(in.CoreQuestionIDs) == 0 || len(in.CoreQuestionIDs) > domain.MaxBulkSaveItems {
-		return domain.BulkSavePreviewResult{}, invalid("core_question_ids must contain 1 to 50 items")
+		return domain.BulkSavePreviewResult{}, invalid("core_question_ids must contain 1 to 100 items")
 	}
 	seenIDs := make(map[uuid.UUID]struct{}, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
@@ -544,7 +544,7 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 		return domain.BulkClassifyResult{}, invalid("posting_id is required")
 	}
 	if len(in.CoreQuestionIDs) == 0 || len(in.CoreQuestionIDs) > domain.MaxBulkSaveItems {
-		return domain.BulkClassifyResult{}, invalid("core_question_ids must contain 1 to 50 items")
+		return domain.BulkClassifyResult{}, invalid("core_question_ids must contain 1 to 100 items")
 	}
 	seenIDs := make(map[uuid.UUID]struct{}, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
@@ -832,7 +832,7 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		return domain.BulkSaveConfirmResult{}, invalid("posting_id is required")
 	}
 	if len(in.Items) == 0 || len(in.Items) > domain.MaxBulkSaveItems {
-		return domain.BulkSaveConfirmResult{}, invalid("items must contain 1 to 50 entries")
+		return domain.BulkSaveConfirmResult{}, invalid("items must contain 1 to 100 entries")
 	}
 
 	seenCore := make(map[uuid.UUID]struct{}, len(in.Items))
