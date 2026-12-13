@@ -383,14 +383,15 @@ function BulkSaveToBankDialogInner({
     });
   };
   // Reopening the dialog restores the AI suggestions from the last run instead of asking again.
-  useEffect(() => {
+  const [restored, setRestored] = useState(false);
+  if (!restored) {
+    setRestored(true);
     const cached =
       cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(
         classifyKey,
       );
     if (cached) applyClassify(cached);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,

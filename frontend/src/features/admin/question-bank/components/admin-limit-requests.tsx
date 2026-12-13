@@ -37,6 +37,7 @@ import type {
   LimitRequestStatus,
 } from "@/features/recruiter/question-bank-v2/api/types";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
@@ -160,7 +161,8 @@ function RequestRow({
   onDecide: (approve: boolean) => void;
 }) {
   const t = useTranslations("qbank.limitRequests");
-  const date = new Date(r.created_at).toLocaleDateString();
+  const fmt = useFormatters();
+  const date = fmt.date(r.created_at);
   return (
     <li className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">

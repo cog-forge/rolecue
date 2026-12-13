@@ -731,7 +731,11 @@ function TextBlock({
 }) {
   const t = useTranslations("qbank.detail");
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
+    setDraft(value);
+  }
   const dirty = draft !== value;
   const words = wordCount(draft);
   const tooLong = maxWords != null && words > maxWords;
@@ -883,7 +887,11 @@ export function CustomFieldEditor({
   const str =
     typeof value === "string" ? value : value == null ? "" : String(value);
   const [draft, setDraft] = useState(str);
-  useEffect(() => setDraft(str), [str]);
+  const [prevStr, setPrevStr] = useState(str);
+  if (prevStr !== str) {
+    setPrevStr(str);
+    setDraft(str);
+  }
   const options = useMemo(() => def.options ?? [], [def.options]);
 
   if (def.type === "select") {
