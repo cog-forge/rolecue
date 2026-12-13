@@ -84,7 +84,9 @@ func TestRubricSchemaHasTwoConfigurationTablesAndOneResultTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	allowed := map[string]bool{"rubrics": true, "rubric_criteria": true, "interview_criterion_scores": true}
+	// reusable_question_versions belongs to the Question Bank 2.0 history (migration 000069), not to rubrics.
+	allowed := map[string]bool{"rubrics": true, "rubric_criteria": true, "interview_criterion_scores": true,
+		"reusable_question_versions": true}
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
