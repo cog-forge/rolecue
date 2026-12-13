@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const names = [
@@ -252,6 +252,7 @@ async function seed() {
     for (const [table, rows] of Object.entries(records)) {
       await insertRows(db, table, rows);
     }
+    await db.query(readFileSync(new URL("./seed-qbank2.sql", import.meta.url), "utf8"));
     await db.query("COMMIT");
     console.log(
       "RoleCue demo data committed.",
