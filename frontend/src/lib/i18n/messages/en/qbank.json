@@ -181,7 +181,8 @@
       "in": "is any of",
       "all": "has all of",
       "not_in": "is none of"
-    }
+    },
+    "dialogDescription": "Choose fields and values, then press Apply."
   },
   "rql": {
     "label": "RQL query",

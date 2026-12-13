@@ -387,6 +387,7 @@ export function QuestionBankWorkspace() {
         </div>
         {fields.length > 0 && (
           <FilterPanel
+            variant="dialog"
             fields={fields}
             filter={filter}
             onChange={setFilter}
