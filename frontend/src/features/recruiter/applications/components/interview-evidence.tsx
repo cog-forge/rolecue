@@ -290,7 +290,8 @@ function TranscriptBody({
     queryKey: applicationKeys.transcript(user.id, postingId, applicationId),
     queryFn: ({ signal }) =>
       getApplicationTranscript(postingId, applicationId, signal),
-    refetchOnMount: "always",
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
     retry: false,
   });

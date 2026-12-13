@@ -2,9 +2,9 @@
 package domain
 
 import (
+	"math"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/google/uuid"
@@ -22,9 +22,11 @@ const (
 	// MaxNearDupCandidates bounds the GIN-indexed DB pre-filter for lexical Jaccard scoring.
 	MaxNearDupCandidates = 25
 
-	MaxQuestionRunes       = 1000
-	MaxExpectedAnswerRunes = 1000
-	MaxExpectedAnswerWords = 100
+	MaxQuestionRunes = 1000
+	// An expected answer has no length limit. These two stay only because the SQL readiness predicates take them
+	// as parameters: they are the largest int32, so they never reject.
+	MaxExpectedAnswerRunes = math.MaxInt32
+	MaxExpectedAnswerWords = math.MaxInt32
 )
 
 const (
@@ -408,15 +410,9 @@ type BulkSaveConfirmResult struct {
 	Summary       Summary           `json:"summary"`
 }
 
-// ExpectedAnswerValid reports whether an expected answer is non-empty and within length/word bounds.
+// ExpectedAnswerValid reports whether an expected answer is usable: it has any text at all.
 func ExpectedAnswerValid(answer *string) bool {
-	if answer == nil {
-		return false
-	}
-	trimmed := strings.TrimSpace(*answer)
-	return trimmed != "" &&
-		utf8.RuneCountInString(*answer) <= MaxExpectedAnswerRunes &&
-		len(strings.Fields(trimmed)) <= MaxExpectedAnswerWords
+	return answer != nil && strings.TrimSpace(*answer) != ""
 }
 
 // Neighbour is one of the owner's own classified questions that resembles a question being classified.

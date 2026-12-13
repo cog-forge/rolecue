@@ -10,6 +10,7 @@ import (
 	interviewservice "github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 )
 
 // The interview evaluation reuses ProvideEvaluationRepository for its repository.
@@ -28,8 +29,13 @@ func ProvideInterviewGrader(cfg *config.Config) service.Grader {
 	return model
 }
 
-func ProvideInterviewEvaluationService(repo *repository.Repository, grader service.Grader) (*service.Scoring, error) {
-	return service.NewScoring(repo, grader)
+func ProvideInterviewEvaluationService(repo *repository.Repository, grader service.Grader, c cache.Store) (*service.Scoring, error) {
+	svc, err := service.NewScoring(repo, grader)
+	if err != nil {
+		return nil, err
+	}
+	svc.SetCache(c)
+	return svc, nil
 }
 
 func ProvideInterviewReportHandler(svc *service.Scoring) *handler.InterviewReportHandler {

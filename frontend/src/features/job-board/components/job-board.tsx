@@ -41,6 +41,7 @@ import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
+import { MotionPresenceSwap } from "@/components/motion";
 import { getJobBoard, jobBoardKeys } from "../api/job-board";
 import type { BoardPosting } from "../schemas/job-board-schema";
 import { isAccessDenied } from "../utils/api-error";
@@ -292,11 +293,9 @@ export function JobBoard() {
                 aria-label={t("selected")}
                 className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
               >
-                <JobPostingDetail
-                  key={selected}
-                  id={selected}
-                  variant="panel"
-                />
+                <MotionPresenceSwap swapKey={selected} y={6}>
+                  <JobPostingDetail id={selected} variant="panel" />
+                </MotionPresenceSwap>
               </aside>
             )}
           </div>

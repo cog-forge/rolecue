@@ -75,15 +75,7 @@ export function GradingEditor({
   const [baseline, setBaseline] = useState(question);
   const [current, setCurrent] = useState<BankQuestion | null>(null);
   const [conflicted, setConflicted] = useState(false);
-  const schema = useMemo(
-    () =>
-      createGradingSchema(
-        bank.max_expected_answer_length,
-        bank.max_expected_answer_words,
-        t("tooLong"),
-      ),
-    [bank.max_expected_answer_length, bank.max_expected_answer_words, t],
-  );
+  const schema = useMemo(() => createGradingSchema(), []);
   const form = useForm<GradingValues>({
     defaultValues: valuesOf(question),
     resolver: zodResolver(schema),
@@ -322,11 +314,7 @@ export function GradingEditor({
                 id={`${id}-guidance`}
                 className="text-xs leading-relaxed text-muted-foreground"
               >
-                {t("guidance", {
-                  words: bank.expected_answer_guidance_words,
-                  maxWords: bank.max_expected_answer_words,
-                  maxCharacters: bank.max_expected_answer_length,
-                })}
+                {t("guidance", { words: bank.expected_answer_guidance_words })}
               </p>
               <p
                 id={`${id}-counter`}
@@ -334,9 +322,7 @@ export function GradingEditor({
               >
                 {t("counter", {
                   words: answerWordCount(text),
-                  maxWords: bank.max_expected_answer_words,
                   characters: Array.from(text.trim()).length,
-                  maxCharacters: bank.max_expected_answer_length,
                 })}
               </p>
               {form.formState.errors.expected_answer && (

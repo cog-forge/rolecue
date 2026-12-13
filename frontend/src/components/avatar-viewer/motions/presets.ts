@@ -3,6 +3,9 @@ import type { CueEmotion } from "./vocabulary";
 /** VRM preset expressions the director smooths (the upper-face routing while speaking is in the director). */
 export type PresetEmotion = "happy" | "relaxed" | "sad" | "angry" | "surprised";
 
+// Shared by the live room and its static preview.
+export const INTERVIEW_REST = { relaxed: 0.2 } as const;
+
 export type EmotionPreset = {
   /** VRM preset expression weights. */
   readonly expressions: Partial<Record<PresetEmotion, number>>;

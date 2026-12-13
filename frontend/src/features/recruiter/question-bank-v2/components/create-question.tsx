@@ -15,6 +15,11 @@ import {
   Tag,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  MotionFade,
+  MotionStagger,
+  MotionStaggerItem,
+} from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -38,6 +43,7 @@ import { DuplicateConflictDialog } from "@/features/recruiter/reusable-bank/comp
 import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic-picker";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { listCustomFields, listLabels, qbankKeys } from "../api/qbank2";
 import { CustomFieldEditor } from "./question-detail";
 import type { BankOption, LabelRef, RequirableField } from "../api/types";
@@ -89,6 +95,7 @@ export function CreateQuestion() {
   const fieldDefs = useQuery({
     queryKey: qbankKeys.customFields(user.id),
     queryFn: () => listCustomFields(),
+    staleTime: 5 * 60_000,
   });
   const customDefs = (fieldDefs.data ?? []).filter((d) => !d.archived_at);
   const filled = (v: unknown) =>
@@ -106,12 +113,14 @@ export function CreateQuestion() {
     setDraft((d) => ({ ...d, [k]: v }));
 
   const rubrics = useQuery({
-    queryKey: rubricKeys.all(user.id),
+    queryKey: rubricKeys.active(user.id),
     queryFn: ({ signal }) => listActiveRubrics(signal),
+    staleTime: 5 * 60_000,
   });
   const topics = useQuery({
     queryKey: reusableBankKeys.topics(user.id),
     queryFn: ({ signal }) => listReusableBankTopics(signal),
+    staleTime: 5 * 60_000,
   });
 
   // The account's defaults pre-fill the form once, as soon as they are known and only while the form is untouched.
@@ -136,7 +145,7 @@ export function CreateQuestion() {
         .fetchQuery({
           queryKey: qbankKeys.labels(user.id),
           queryFn: () => listLabels(),
-          staleTime: 60_000,
+          staleTime: 5 * 60_000,
         })
         .then((all) =>
           setDraft((cur) =>
@@ -189,8 +198,7 @@ export function CreateQuestion() {
     mutationFn: (allowSimilar: boolean) =>
       createReusableQuestion(body(allowSimilar)),
     onSuccess: (q) => {
-      void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
-      void cache.invalidateQueries({ queryKey: reusableBankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("created"));
       router.push(`/recruiter/question-bank?peek=${encodeURIComponent(q.id)}`);
@@ -213,7 +221,7 @@ export function CreateQuestion() {
       });
     },
     onSuccess: () => {
-      void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       router.push("/recruiter/question-bank");
     },
@@ -223,16 +231,23 @@ export function CreateQuestion() {
   const words = wordCount(draft.answer);
   const invalid =
     draft.content.trim() === "" ||
-    words > 100 ||
     missing.length > 0 ||
     missingCustom.length > 0;
   const full = usage.level === "full";
   const checks: [boolean, string][] = [
     [draft.content.trim() !== "", t("checkQuestion")],
-    [draft.answer.trim() !== "" && words <= 100, t("checkAnswer")],
+    [draft.answer.trim() !== "", t("checkAnswer")],
     [!!draft.rubricId, t("checkRubric")],
     [!!draft.topicId, t("checkTopic")],
   ];
+  // Fields the recruiter marked required (system or custom) get one summary line, so the checklist
+  // cannot read "ready" while one of them is still empty.
+  const hasRequired = required.length > 0 || customDefs.some((d) => d.required);
+  if (hasRequired)
+    checks.push([
+      missing.length === 0 && missingCustom.length === 0,
+      t("checkRequired"),
+    ]);
   const doneCount = checks.filter(([ok]) => ok).length;
 
   return (
@@ -250,7 +265,7 @@ export function CreateQuestion() {
           if (!invalid && !full) create.mutate(false);
         }}
       >
-        <div className="min-w-0 space-y-6">
+        <MotionStagger className="min-w-0 space-y-6">
           <Section
             icon={FileQuestion}
             title={t("summary")}
@@ -435,89 +450,91 @@ export function CreateQuestion() {
               ))}
             </div>
           </Section>
-        </div>
+        </MotionStagger>
 
         <aside className="lg:sticky lg:top-4">
-          <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
-                <ClipboardCheck className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold">{t("readiness")}</h2>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {t("progress", { done: doneCount, total: checks.length })}
-                </p>
+          <MotionFade delay={0.08}>
+            <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
+                  <ClipboardCheck className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold">{t("readiness")}</h2>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {t("progress", { done: doneCount, total: checks.length })}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={t("readiness")}
-              aria-valuemin={0}
-              aria-valuemax={checks.length}
-              aria-valuenow={doneCount}
-              className="h-1.5 overflow-hidden rounded-full bg-muted"
-            >
               <div
-                className="h-full rounded-full bg-brand-primary transition-[width] duration-200"
-                style={{ width: `${(doneCount / checks.length) * 100}%` }}
-              />
-            </div>
-            <ul className="space-y-2 text-sm">
-              {checks.map(([ok, text]) => (
-                <li
-                  key={text}
-                  className={
-                    ok
-                      ? "flex items-center gap-2 text-emerald-700 dark:text-emerald-300"
-                      : "flex items-center gap-2 text-muted-foreground"
-                  }
-                >
-                  {ok ? (
-                    <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-                  ) : (
-                    <Circle className="size-4 shrink-0" aria-hidden />
-                  )}
-                  {text}
-                </li>
-              ))}
-            </ul>
-            <div className="space-y-2 border-t pt-4">
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full cursor-pointer bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
-                disabled={invalid || full || create.isPending}
+                role="progressbar"
+                aria-label={t("readiness")}
+                aria-valuemin={0}
+                aria-valuemax={checks.length}
+                aria-valuenow={doneCount}
+                className="h-1.5 overflow-hidden rounded-full bg-muted"
               >
-                {draft.answer.trim() && draft.rubricId
-                  ? t("createReady")
-                  : t("createDraft")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full cursor-pointer"
-                onClick={() => router.push("/recruiter/question-bank")}
-              >
-                {t("cancel")}
-              </Button>
-            </div>
-            {full && <p className="text-sm text-destructive">{t("full")}</p>}
-            {(missing.length > 0 || missingCustom.length > 0) &&
-              draft.content.trim() !== "" && (
-                <p
-                  role="status"
-                  className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+                <div
+                  className="h-full rounded-full bg-brand-primary transition-[width] duration-200"
+                  style={{ width: `${(doneCount / checks.length) * 100}%` }}
+                />
+              </div>
+              <ul className="space-y-2 text-sm">
+                {checks.map(([ok, text]) => (
+                  <li
+                    key={text}
+                    className={
+                      ok
+                        ? "flex items-center gap-2 text-emerald-700 dark:text-emerald-300"
+                        : "flex items-center gap-2 text-muted-foreground"
+                    }
+                  >
+                    {ok ? (
+                      <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                    ) : (
+                      <Circle className="size-4 shrink-0" aria-hidden />
+                    )}
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <div className="space-y-2 border-t pt-4">
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full cursor-pointer bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
+                  disabled={invalid || full || create.isPending}
                 >
-                  {t("missingRequired", {
-                    fields: [
-                      ...missing.map((f) => t(`requiredFields.${f}`)),
-                      ...missingCustom.map((d) => d.name),
-                    ].join(", "),
-                  })}
-                </p>
-              )}
-          </section>
+                  {draft.answer.trim() && draft.rubricId
+                    ? t("createReady")
+                    : t("createDraft")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full cursor-pointer"
+                  onClick={() => router.push("/recruiter/question-bank")}
+                >
+                  {t("cancel")}
+                </Button>
+              </div>
+              {full && <p className="text-sm text-destructive">{t("full")}</p>}
+              {(missing.length > 0 || missingCustom.length > 0) &&
+                draft.content.trim() !== "" && (
+                  <p
+                    role="status"
+                    className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+                  >
+                    {t("missingRequired", {
+                      fields: [
+                        ...missing.map((f) => t(`requiredFields.${f}`)),
+                        ...missingCustom.map((d) => d.name),
+                      ].join(", "),
+                    })}
+                  </p>
+                )}
+            </section>
+          </MotionFade>
         </aside>
       </form>
 
@@ -548,18 +565,20 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-base leading-8 font-semibold">{title}</h2>
-          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+    <MotionStaggerItem>
+      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base leading-8 font-semibold">{title}</h2>
+            {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+          </div>
         </div>
-      </div>
-      {children}
-    </section>
+        {children}
+      </section>
+    </MotionStaggerItem>
   );
 }
 

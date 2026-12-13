@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -26,7 +27,7 @@ const (
 
 	// SQL fragments shared by status derivation (must match domain.ExpectedAnswerValid).
 	rubricUsableSQL = `(r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = rq.owner_id))`
-	answerValidSQL  = `(rq.expected_answer IS NOT NULL AND rq.expected_answer ~ '\S' AND char_length(rq.expected_answer) <= 1000 AND cardinality(regexp_split_to_array(btrim(rq.expected_answer, E' \t\n\r\f\v'), '\s+')) <= 100)`
+	answerValidSQL  = `(rq.expected_answer IS NOT NULL AND rq.expected_answer ~ '\S')`
 	readySQL        = `(rq.is_active AND ` + rubricUsableSQL + ` AND ` + answerValidSQL + `)`
 )
 
@@ -751,6 +752,23 @@ func decodeCursor(s string) (cursor, error) {
 
 // Search runs one filtered, keyset-paginated page.
 func (s *Service) Search(ctx context.Context, ownerID uuid.UUID, req SearchRequest) (SearchResult, error) {
+	if s.cache == nil {
+		return s.searchUncached(ctx, ownerID, req)
+	}
+	key := fmt.Sprintf("qb2:search:%s:o%d:g%d:rg%d:ro%d:%s",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(ownerID)),
+		cache.HashKey(req),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, func(loadCtx context.Context) (SearchResult, error) {
+		return s.searchUncached(loadCtx, ownerID, req)
+	})
+}
+
+func (s *Service) searchUncached(ctx context.Context, ownerID uuid.UUID, req SearchRequest) (SearchResult, error) {
 	reg, err := s.registry(ctx, ownerID)
 	if err != nil {
 		return SearchResult{}, err

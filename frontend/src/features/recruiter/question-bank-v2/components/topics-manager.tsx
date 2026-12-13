@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { MotionCollapse } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +19,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
   createCustomSubtopic,
   listReusableBankTopics,
@@ -94,6 +96,7 @@ export function TopicsManager() {
   const topics = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => listReusableBankTopics(signal),
+    staleTime: 5 * 60_000,
   });
   const tree = useMemo(() => buildTree(topics.data ?? []), [topics.data]);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -105,7 +108,7 @@ export function TopicsManager() {
     setAdding(null);
     setEditing(null);
     setText("");
-    void cache.invalidateQueries({ queryKey: key });
+    void invalidateQuestionBankCaches(cache, user.id, "metadata");
   };
   const onError = (e: unknown) => gooeyToast.error(errorMessage(e));
 
@@ -180,11 +183,12 @@ export function TopicsManager() {
               n.children.length === 0 && "invisible",
             )}
           >
-            {isOpen ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronRight className="size-4" />
-            )}
+            <ChevronRight
+              className={cn(
+                "size-4 transition-transform duration-150 motion-reduce:transition-none",
+                isOpen && "rotate-90",
+              )}
+            />
           </Button>
           {editing === n.id ? (
             <form
@@ -274,7 +278,7 @@ export function TopicsManager() {
             </>
           )}
         </div>
-        {adding === n.id && (
+        <MotionCollapse open={adding === n.id}>
           <form
             className="flex gap-1.5 py-1"
             style={{ paddingLeft: 32 }}
@@ -310,14 +314,14 @@ export function TopicsManager() {
               {t("cancel")}
             </Button>
           </form>
-        )}
-        {isOpen && n.children.length > 0 && (
+        </MotionCollapse>
+        <MotionCollapse open={isOpen && n.children.length > 0}>
           <ul className="ml-3 space-y-0.5">
             {n.children.map((c, i) =>
               row(c, level + 1, i === n.children.length - 1),
             )}
           </ul>
-        )}
+        </MotionCollapse>
       </li>
     );
   };

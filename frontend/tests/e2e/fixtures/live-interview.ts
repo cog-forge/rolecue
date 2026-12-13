@@ -32,6 +32,9 @@ export function silentWav(seconds = 0.4, rate = 8000) {
 }
 
 export const nudgeLine = "Take your time. Start whenever you're ready.";
+/** What the scripted interviewer says to clarify a question (KAN-414). */
+export const clarifyLine =
+  "Sure, let me put it another way. What is this question asking you to describe?";
 
 export async function mockLiveServer(
   page: Page,
@@ -41,6 +44,7 @@ export async function mockLiveServer(
     sessionType = "practice",
     dropWhenListeningAt,
     lowConfidenceOnFirstTake = false,
+    greeting,
   }: {
     sessionId: string;
     questions: readonly Question[];
@@ -48,6 +52,7 @@ export async function mockLiveServer(
     /** Close the first socket with 1011 once the server listens at this position. */
     dropWhenListeningAt?: number;
     lowConfidenceOnFirstTake?: boolean;
+    greeting?: string;
   },
 ) {
   // The conversation: each core question, then its follow-up when it has one.
@@ -74,7 +79,7 @@ export async function mockLiveServer(
       });
     },
     frames: [] as ClientFrame[][],
-    position: 1,
+    position: greeting ? 0 : 1,
     completed: false,
   };
   let seq = 0;
@@ -115,7 +120,15 @@ export async function mockLiveServer(
       );
     };
     const turn = () => {
-      const question = turns[server.position - 1];
+      const question =
+        server.position === 0
+          ? {
+              text: greeting,
+              kind: "greeting",
+              questionNumber: 0,
+              audio: undefined,
+            }
+          : turns[server.position - 1];
       send("interviewer.turn", {
         position: server.position,
         question_number: question.questionNumber,
@@ -181,9 +194,10 @@ export async function mockLiveServer(
       session_type: sessionType,
       state,
       question_count: questions.length,
-      answered_count: server.position - 1,
+      answered_count: Math.max(0, server.position - 1),
       position: server.position,
-      question_number: turns[server.position - 1].questionNumber,
+      question_number:
+        server.position === 0 ? 0 : turns[server.position - 1].questionNumber,
       resumed: server.connections > 1,
       restored_question: server.connections > 1,
       evaluation_status: null,
@@ -204,6 +218,17 @@ export async function mockLiveServer(
       if (frame.type === "ping") return send("pong", {}, frame.id);
       if (frame.id && accepted.has(frame.id))
         return send("ack", { duplicate: true }, frame.id);
+      if (
+        frame.type === "ready" &&
+        server.position === 0 &&
+        state === "listening"
+      ) {
+        setState("transitioning", frame.id);
+        server.position = 1;
+        setState("interviewer_speaking");
+        turn();
+        return;
+      }
       if (frame.type === "turn.played") {
         if (state !== "interviewer_speaking" || position !== server.position)
           return send("ack", { duplicate: true }, frame.id);
@@ -221,7 +246,10 @@ export async function mockLiveServer(
           "interviewer.nudge",
           {
             position: server.position,
-            question_number: turns[server.position - 1].questionNumber,
+            question_number:
+              server.position === 0
+                ? 0
+                : turns[server.position - 1].questionNumber,
             kind: turns[server.position - 1].kind,
             question_count: questions.length,
             text: nudgeLine,
@@ -232,6 +260,25 @@ export async function mockLiveServer(
             words: [],
             cues: [],
             attempt: 1,
+          },
+          frame.id,
+        );
+      if (frame.type === "clarify")
+        send(
+          "interviewer.clarify",
+          {
+            position: server.position,
+            question_number: turns[server.position - 1].questionNumber,
+            kind: turns[server.position - 1].kind,
+            question_count: questions.length,
+            text: clarifyLine,
+            audio: { mime_type: "audio/wav", data: silentWav() },
+            audio_status: "ready",
+            visemes: [],
+            blend_shapes: [],
+            words: [],
+            cues: [],
+            mode: "rephrased",
           },
           frame.id,
         );

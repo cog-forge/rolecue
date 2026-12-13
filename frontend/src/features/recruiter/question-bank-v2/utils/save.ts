@@ -18,6 +18,7 @@ const PROP: Record<string, keyof WorkItem> = {
   follow_up_probes: "follow_up_probes",
   red_flags: "red_flags",
   private_notes: "private_notes",
+  clarification: "clarification",
   label_ids: "labels",
   custom_fields: "custom_fields",
 };

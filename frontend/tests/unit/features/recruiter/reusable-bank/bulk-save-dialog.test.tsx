@@ -73,7 +73,7 @@ describe("save to bank dialog", () => {
     mocks.listTopics.mockResolvedValue([]);
   });
 
-  it("lists no question until the same-meaning check is done, and shows its status in the header", async () => {
+  it("lists the questions at once, shows the same-meaning check in the header, and holds Confirm until it is done", async () => {
     let finish: (v: unknown) => void = () => {};
     mocks.preview
       .mockResolvedValueOnce(result)
@@ -89,25 +89,27 @@ describe("save to bank dialog", () => {
         onClose={() => {}}
       />,
     );
+    // The quick result is on screen while the AI check is still running.
+    expect(await screen.findByText(/goroutine leak/)).toBeInTheDocument();
     await screen.findByText("Checking for similar meaning…");
     const status = screen.getByRole("status");
     const dialog = screen.getByRole("dialog");
-    // only one indicator at a time
+    // only one indicator at a time, and it sits in the header next to the title
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.queryByText(/for duplicates/)).toBeNull();
-    // the status sits in the header next to the title, not before the capacity line
     expect(
       within(dialog)
         .getByText("Save Questions to Bank")
         .parentElement?.contains(status),
     ).toBe(true);
-    expect(screen.queryByText(/goroutine leak/)).toBeNull();
-    expect(screen.queryByText(/Bank capacity/)).toBeNull();
+    // Saving waits for the check, so a same-meaning duplicate is never saved unseen.
+    expect(
+      within(dialog).getByRole("button", { name: /confirm save/i }),
+    ).toBeDisabled();
 
     finish(result);
-    expect(await screen.findByText(/goroutine leak/)).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByText(/Checking for similar meaning/)).toBeNull(),
     );
+    expect(screen.getByText(/goroutine leak/)).toBeInTheDocument();
   });
 });

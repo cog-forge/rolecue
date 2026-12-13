@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import {
   apiError,
@@ -114,6 +115,7 @@ export function ScreeningActions({
     void cache.invalidateQueries({
       queryKey: [...applicationKeys.all(user.id), "posting"],
     });
+    void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
   };
   const onFailure = (failure: unknown) => {
     // A role or lock change shows up as 401/403; let the session gate re-check access.

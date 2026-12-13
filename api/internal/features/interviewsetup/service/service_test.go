@@ -110,7 +110,7 @@ func TestSavePracticeRefusalsSaveNothing(t *testing.T) {
 func TestSavePracticeStoresTheChoicesAndRevalidates(t *testing.T) {
 	avatar, voice := uuid.New(), uuid.New()
 	repo := &fakeRepository{practice: confirmedPractice()}
-	in := domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("office-3d")}
+	in := domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")}
 	setup, err := New(repo).SavePractice(context.Background(), uuid.New(), "candidate", uuid.New(), in)
 	if err != nil {
 		t.Fatal(err)
@@ -148,8 +148,8 @@ func ptr[T any](v T) *T { return &v }
 func TestSaveRecruitment(t *testing.T) {
 	t.Run("stores the environment only", func(t *testing.T) {
 		repo := &fakeRepository{recruitment: eligibleRecruitment()}
-		setup, err := New(repo).SaveRecruitment(context.Background(), uuid.New(), "candidate", uuid.New(), str("cafe"))
-		if err != nil || repo.saves != 1 || repo.savedEnv == nil || *repo.savedEnv != "cafe" {
+		setup, err := New(repo).SaveRecruitment(context.Background(), uuid.New(), "candidate", uuid.New(), str("executive-3d"))
+		if err != nil || repo.saves != 1 || repo.savedEnv == nil || *repo.savedEnv != "executive-3d" {
 			t.Fatalf("err = %v, saves = %d", err, repo.saves)
 		}
 		if len(setup.LockedFields) != 2 || setup.Mode != domain.ModeRecruitment {
@@ -166,7 +166,7 @@ func TestSaveRecruitment(t *testing.T) {
 			facts := eligibleRecruitment()
 			mutate(&facts)
 			repo := &fakeRepository{recruitment: facts}
-			_, err := New(repo).SaveRecruitment(context.Background(), uuid.New(), "candidate", uuid.New(), str("cafe"))
+			_, err := New(repo).SaveRecruitment(context.Background(), uuid.New(), "candidate", uuid.New(), str("executive-3d"))
 			if code(err) != apperror.CodeApplicationNotEligible || repo.saves != 0 {
 				t.Fatalf("err = %v, saves = %d", err, repo.saves)
 			}
@@ -193,7 +193,7 @@ func TestReadsRevalidateAndNeverWrite(t *testing.T) {
 	stale.Saved = true
 	stale.Avatar = &domain.Choice{ID: uuid.New(), Name: "Old", Usable: false}
 	stale.Voice = &domain.Choice{ID: uuid.New(), Name: "Off", Usable: false}
-	stale.Environment = str("office-3d")
+	stale.Environment = str("executive-3d")
 	repo := &fakeRepository{practice: stale, recruitment: eligibleRecruitment()}
 	svc := New(repo)
 	setup, err := svc.Practice(context.Background(), uuid.New(), "candidate", uuid.New())

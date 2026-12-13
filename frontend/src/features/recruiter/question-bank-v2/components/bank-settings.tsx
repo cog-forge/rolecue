@@ -45,6 +45,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
   createCustomField,
   createLabel,
@@ -212,10 +213,13 @@ export function LabelsManager({
     deleteLabel,
   };
   const key = [...qbankKeys.labels(user.id), scope] as const;
-  const labels = useQuery({ queryKey: key, queryFn: () => a.listLabels() });
+  const labels = useQuery({
+    queryKey: key,
+    queryFn: () => a.listLabels(),
+    staleTime: 5 * 60_000,
+  });
   const refresh = () => {
-    void cache.invalidateQueries({ queryKey: qbankKeys.labels(user.id) });
-    void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+    void invalidateQuestionBankCaches(cache, user.id, "metadata");
   };
 
   const [name, setName] = useState("");
@@ -611,12 +615,11 @@ export function FieldsManager({
   const fields = useQuery({
     queryKey: [...qbankKeys.customFields(user.id), scope],
     queryFn: () => a.list(),
+    staleTime: 5 * 60_000,
   });
   const refresh = () => {
-    void cache.invalidateQueries({ queryKey: qbankKeys.customFields(user.id) });
-    void cache.invalidateQueries({ queryKey: qbankKeys.fields(user.id) });
     // Every question shows the field and values change on edit or delete, so open questions and lists reload too.
-    void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+    void invalidateQuestionBankCaches(cache, user.id, "metadata");
   };
 
   const [open, setOpen] = useState(false);

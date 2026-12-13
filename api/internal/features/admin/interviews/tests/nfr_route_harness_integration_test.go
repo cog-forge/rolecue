@@ -28,6 +28,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/payos"
 	wallet "github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/internal/provider"
@@ -141,7 +142,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	weights = mustMatrix(t, weights, err)
 	scoring, err := evaluation.NewScoring(evalRepo, evalprovider.NewUnavailableGrader(errMatrixProvider))
 	scoring = mustMatrix(t, scoring, err)
-	rubrics, err := provider.ProvideRubricService(evalRepo)
+	rubrics, err := provider.ProvideRubricService(evalRepo, cache.NewMemoryStore(1024))
 	rubrics = mustMatrix(t, rubrics, err)
 
 	setup := provider.ProvideInterviewSetupService(provider.ProvideInterviewSetupRepository(pool))

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import {
   applicationKeys,
   listPostingApplications,
@@ -55,7 +56,8 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getCapacity(postingId, signal),
-    refetchOnMount: "always",
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
     retry: false,
   });
   const wallet = useQuery({
@@ -96,6 +98,13 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
     onSuccess: (funded) => {
       cache.setQueryData<CapacityState>(key, funded);
       refreshPosting();
+      void cache.invalidateQueries({
+        queryKey: jobPostingKeys.lists(user.id),
+      });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
+      void cache.invalidateQueries({
+        queryKey: applicationKeys.postingOptions(user.id),
+      });
       // Funding spends coins, so the wallet balance in the header is stale until it is refetched.
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
     },
@@ -119,6 +128,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         queryKey: jobPostingKeys.lists(user.id),
       });
       void cache.invalidateQueries({ queryKey: applicationKeys.all(user.id) });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
       // Closing can end the posting and return unused slots to the wallet.
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
     },

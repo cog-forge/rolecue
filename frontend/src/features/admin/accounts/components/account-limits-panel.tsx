@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminQuestionBankKeys } from "@/features/admin/question-bank/api/keys";
 import {
   adminClearOverride,
   adminGetAccount,
@@ -33,7 +34,7 @@ export function AccountLimitsPanel({ userId }: { userId: string }) {
   const errorMessage = useApiErrorMessage();
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
-  const key = ["admin-account-entitlements", userId] as const;
+  const key = adminQuestionBankKeys.accountEntitlements(userId);
   const query = useQuery({
     queryKey: key,
     queryFn: () => adminGetAccount(userId),

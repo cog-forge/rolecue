@@ -32,11 +32,11 @@ func TestRecruitmentSetupLocksAvatarAndVoice(t *testing.T) {
 		t.Fatalf("blockers = %v", got)
 	}
 
-	saved, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("meeting-3d"))
+	saved, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !saved.Ready || !saved.Saved || *saved.Environment != "meeting-3d" || saved.Avatar.ID != f.avatar {
+	if !saved.Ready || !saved.Saved || *saved.Environment != "executive-3d" || saved.Avatar.ID != f.avatar {
 		t.Fatalf("saved = %+v", saved)
 	}
 	// The row keeps only the Candidate's part: the locked choices are never copied into it.
@@ -44,7 +44,7 @@ func TestRecruitmentSetupLocksAvatarAndVoice(t *testing.T) {
 		t.Fatalf("recruitment setup row count = %d", n)
 	}
 	// A repeat changes nothing; null puts the choice back to not chosen.
-	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("meeting-3d")); err != nil {
+	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d")); err != nil {
 		t.Fatal(err)
 	}
 	cleared, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, nil)
@@ -74,14 +74,14 @@ func TestRecruitmentSaveRefusals(t *testing.T) {
 		env         *string
 		want        apperror.Code
 	}{
-		{"foreign application", stranger, "candidate", f.application, str("cafe"), apperror.CodeApplicationNotFound},
-		{"missing application", f.candidate, "candidate", uuid.New(), str("cafe"), apperror.CodeApplicationNotFound},
-		{"cv not approved", f.candidate, "candidate", pending, str("cafe"), apperror.CodeApplicationNotEligible},
-		{"deadline passed", f.candidate, "candidate", expired, str("cafe"), apperror.CodeApplicationNotEligible},
-		{"interview already started", f.candidate, "candidate", started, str("cafe"), apperror.CodeApplicationNotEligible},
-		{"posting no longer accepting", f.candidate, "candidate", closed, str("cafe"), apperror.CodeApplicationNotEligible},
+		{"foreign application", stranger, "candidate", f.application, str("executive-3d"), apperror.CodeApplicationNotFound},
+		{"missing application", f.candidate, "candidate", uuid.New(), str("executive-3d"), apperror.CodeApplicationNotFound},
+		{"cv not approved", f.candidate, "candidate", pending, str("executive-3d"), apperror.CodeApplicationNotEligible},
+		{"deadline passed", f.candidate, "candidate", expired, str("executive-3d"), apperror.CodeApplicationNotEligible},
+		{"interview already started", f.candidate, "candidate", started, str("executive-3d"), apperror.CodeApplicationNotEligible},
+		{"posting no longer accepting", f.candidate, "candidate", closed, str("executive-3d"), apperror.CodeApplicationNotEligible},
 		{"environment outside the catalog", f.candidate, "candidate", f.application, str("moon"), apperror.CodeValidation},
-		{"recruiter", f.recruiter, "recruiter", f.application, str("cafe"), apperror.CodeForbidden},
+		{"recruiter", f.recruiter, "recruiter", f.application, str("executive-3d"), apperror.CodeForbidden},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestRecruitmentSaveRefusals(t *testing.T) {
 func TestRecruitmentReadReportsBlockersLive(t *testing.T) {
 	s := newSeed(t)
 	f := s.recruitment()
-	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("office")); err != nil {
+	if _, err := s.svc.SaveRecruitment(s.ctx, f.candidate, "candidate", f.application, str("executive-3d")); err != nil {
 		t.Fatal(err)
 	}
 	read := func() domain.Setup {

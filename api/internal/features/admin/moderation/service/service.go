@@ -12,6 +12,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -57,7 +58,11 @@ type Service struct {
 	texts      TextStore
 	log        *logger.Logger
 	notices    *Notices
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 // New builds the service. Decisions are logged because the brain asks for an admin audit trail
 // while the frozen schema has no audit table.
@@ -84,6 +89,11 @@ func requireAdmin(role string) error {
 	return nil
 }
 
+type listResult struct {
+	items []domain.PostingSummary
+	total int64
+}
+
 func (s *Service) List(ctx context.Context, role string, filter domain.ListFilter) ([]domain.PostingSummary, int64, error) {
 	if err := requireAdmin(role); err != nil {
 		return nil, 0, err
@@ -91,7 +101,28 @@ func (s *Service) List(ctx context.Context, role string, filter domain.ListFilte
 	if err := validateFilter(filter); err != nil {
 		return nil, 0, err
 	}
-	return s.repository.List(ctx, filter)
+	load := func(loadCtx context.Context) (listResult, error) {
+		items, total, err := s.repository.List(loadCtx, filter)
+		if err != nil {
+			return listResult{}, err
+		}
+		return listResult{items: items, total: total}, nil
+	}
+	if s.cache == nil {
+		res, err := load(ctx)
+		return res.items, res.total, err
+	}
+	key := fmt.Sprintf("mod:list:e%d:%s", s.cache.Epoch(cache.NSModeration()), cache.HashKey(filter))
+	res, err := cache.GetOrLoad(ctx, s.cache, key, 30*time.Second, load)
+	if err != nil {
+		return nil, 0, err
+	}
+	if res.items == nil {
+		return nil, res.total, nil
+	}
+	out := make([]domain.PostingSummary, len(res.items))
+	copy(out, res.items)
+	return out, res.total, nil
 }
 
 func (s *Service) Get(ctx context.Context, role string, id uuid.UUID) (domain.ReviewPosting, error) {
@@ -138,6 +169,12 @@ func (s *Service) CommentQuestion(ctx context.Context, adminID uuid.UUID, role s
 	if err := s.repository.SetQuestionComment(ctx, postingID, questionID, commentPtr); err != nil {
 		return domain.QuestionCommentResult{}, err
 	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSPosting(postingID),
+			cache.NSModeration(),
+		)
+	}
 	s.log.WithContext(ctx).Info("admin question comment updated",
 		logger.Op("moderation.comment_question"),
 		logger.String("admin_id", adminID.String()),
@@ -169,9 +206,9 @@ func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id
 // decide applies the transition. When the posting is no longer pending, repeating the decision it
 // already has succeeds with the current state, so a client retry after a lost response is safe.
 func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status domain.PostingStatus, reason *string) (domain.ReviewPosting, error) {
-	// Capture the owner and title before the atomic transition; no storage reads are needed for mail.
+	// Capture the owner and title before the atomic transition; no storage reads are needed for mail or invalidation.
 	var posting domain.ReviewPosting
-	if s.notices != nil {
+	if s.notices != nil || s.cache != nil {
 		var err error
 		posting, err = s.repository.Get(ctx, id)
 		if err != nil {
@@ -180,6 +217,24 @@ func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status doma
 	}
 	err := s.repository.Decide(ctx, id, status, reason)
 	if err == nil {
+		// Bump caches after commit and before s.review() so the post-write read sees fresh state.
+		if s.cache != nil {
+			ns := []string{
+				cache.NSModeration(),
+				cache.NSPosting(id),
+				cache.NSAdminOverview(),
+			}
+			if status == domain.PostingStatusOpen {
+				ns = append(ns, cache.NSJobBoard())
+			}
+			if posting.Recruiter.ID != uuid.Nil {
+				ns = append(ns,
+					cache.NSJobPostingOwner(posting.Recruiter.ID),
+					cache.NSRecruiterOverview(posting.Recruiter.ID),
+				)
+			}
+			s.cache.Bump(ns...)
+		}
 		// Log before re-reading: the decision is already committed, and a failed read followed by an
 		// idempotent retry would otherwise leave it with no audit line at all.
 		fields := []zap.Field{

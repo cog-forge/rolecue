@@ -2,8 +2,11 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -34,7 +37,18 @@ func (s *Service) GetCapacity(ctx context.Context, recruiterID uuid.UUID, role s
 	if err != nil {
 		return domain.CapacityState{}, err
 	}
-	return repo.GetCapacity(ctx, recruiterID, postingID)
+	if s.cache == nil {
+		return repo.GetCapacity(ctx, recruiterID, postingID)
+	}
+	key := fmt.Sprintf("app:cap:%s:%s:e%d:p%d",
+		recruiterID.String(),
+		postingID.String(),
+		s.cache.Epoch(cache.NSApplicationsPosting(postingID)),
+		s.cache.Epoch(cache.NSPosting(postingID)),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 30*time.Second, func(loadCtx context.Context) (domain.CapacityState, error) {
+		return repo.GetCapacity(loadCtx, recruiterID, postingID)
+	})
 }
 
 // FundCapacity buys interview slots for one of the Recruiter's own open postings. The client sends
@@ -51,5 +65,18 @@ func (s *Service) FundCapacity(ctx context.Context, recruiterID uuid.UUID, role 
 	if err != nil {
 		return domain.CapacityState{}, err
 	}
-	return repo.FundCapacity(ctx, recruiterID, postingID, slots)
+	state, err := repo.FundCapacity(ctx, recruiterID, postingID, slots)
+	if err != nil {
+		return domain.CapacityState{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobBoard(),
+			cache.NSApplicationsPosting(postingID),
+			cache.NSPosting(postingID),
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSRecruiterOverview(recruiterID),
+		)
+	}
+	return state, nil
 }

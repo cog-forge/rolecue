@@ -11,6 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { evaluationKeys } from "@/features/recruiter/evaluation/api/evaluation";
 import { getRubric, getRubricMetrics, rubricKeys } from "../api/rubrics";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -22,15 +23,16 @@ export function RubricCriteria({ rubricId }: { rubricId: string }) {
   const user = useSessionUser();
   const errorMessage = useApiErrorMessage();
   const rubric = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "detail", rubricId],
+    queryKey: rubricKeys.detail(user.id, rubricId),
     queryFn: ({ signal }) => getRubric(rubricId, signal),
     enabled: open,
     retry: false,
   });
   const metrics = useQuery({
-    queryKey: [...rubricKeys.all(user.id), "metrics"],
+    queryKey: evaluationKeys.metrics(user.id),
     queryFn: ({ signal }) => getRubricMetrics(signal),
     enabled: open,
+    staleTime: 10 * 60_000,
     retry: false,
   });
   const error = rubric.error ?? metrics.error;

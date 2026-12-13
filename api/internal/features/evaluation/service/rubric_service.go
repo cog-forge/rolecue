@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -39,6 +41,21 @@ type RubricRepository interface {
 // missing id.
 type Rubrics struct {
 	repository RubricRepository
+	cache      cache.Store
+}
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Rubrics) SetCache(c cache.Store) { s.cache = c }
+
+func (s *Rubrics) bumpWrite(access domain.RubricAccess) {
+	if s.cache == nil {
+		return
+	}
+	if access.Role == domain.RubricRoleAdmin {
+		s.cache.Bump(cache.NSRubricsGlobal())
+		return
+	}
+	s.cache.Bump(cache.NSRubricsOwner(access.UserID), cache.NSQBankOwner(access.UserID))
 }
 
 // NewRubrics builds the rubric management service.
@@ -90,6 +107,11 @@ func scopeFor(access domain.RubricAccess) (string, *uuid.UUID) {
 	return domain.RubricScopeRecruiter, &owner
 }
 
+type rubricListResult struct {
+	items []domain.Rubric
+	total int64
+}
+
 // List returns the rubrics the caller may see, without their criteria, and the total for paging.
 func (s *Rubrics) List(ctx context.Context, userID uuid.UUID, role string, query domain.RubricListQuery) ([]domain.Rubric, int64, error) {
 	access, err := rubricAccess(userID, role)
@@ -100,14 +122,37 @@ func (s *Rubrics) List(ctx context.Context, userID uuid.UUID, role string, query
 	if err != nil {
 		return nil, 0, err
 	}
-	rubrics, total, err := s.repository.ListRubrics(ctx, access, query)
+	load := func(loadCtx context.Context) (rubricListResult, error) {
+		rubrics, total, err := s.repository.ListRubrics(loadCtx, access, query)
+		if err != nil {
+			return rubricListResult{}, err
+		}
+		for i := range rubrics {
+			rubrics[i] = present(access, rubrics[i])
+		}
+		return rubricListResult{items: rubrics, total: total}, nil
+	}
+	if s.cache == nil {
+		res, err := load(ctx)
+		return res.items, res.total, err
+	}
+	key := fmt.Sprintf("rubric:list:%s:%s:rg%d:ro%d:%s",
+		access.Role,
+		access.UserID.String(),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(access.UserID)),
+		cache.HashKey(query),
+	)
+	res, err := cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 	if err != nil {
 		return nil, 0, err
 	}
-	for i := range rubrics {
-		rubrics[i] = present(access, rubrics[i])
+	if res.items == nil {
+		return nil, res.total, nil
 	}
-	return rubrics, total, nil
+	out := make([]domain.Rubric, len(res.items))
+	copy(out, res.items)
+	return out, res.total, nil
 }
 
 func normalizeListQuery(query domain.RubricListQuery) (domain.RubricListQuery, error) {
@@ -141,11 +186,24 @@ func (s *Rubrics) Get(ctx context.Context, userID uuid.UUID, role string, id uui
 	if err != nil {
 		return domain.Rubric{}, err
 	}
-	rubric, err := s.repository.GetRubric(ctx, access, id)
-	if err != nil {
-		return domain.Rubric{}, err
+	load := func(loadCtx context.Context) (domain.Rubric, error) {
+		rubric, err := s.repository.GetRubric(loadCtx, access, id)
+		if err != nil {
+			return domain.Rubric{}, err
+		}
+		return present(access, rubric), nil
 	}
-	return present(access, rubric), nil
+	if s.cache == nil {
+		return load(ctx)
+	}
+	key := fmt.Sprintf("rubric:get:%s:%s:%s:rg%d:ro%d",
+		access.Role,
+		access.UserID.String(),
+		id.String(),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(access.UserID)),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 }
 
 // Create makes a rubric from scratch: private for a Recruiter, system for an Admin.
@@ -167,6 +225,7 @@ func (s *Rubrics) Create(ctx context.Context, userID uuid.UUID, role string, in 
 	if err != nil {
 		return domain.Rubric{}, err
 	}
+	s.bumpWrite(access)
 	return present(access, rubric), nil
 }
 
@@ -192,6 +251,7 @@ func (s *Rubrics) Copy(ctx context.Context, userID uuid.UUID, role string, id uu
 	if err != nil {
 		return domain.Rubric{}, err
 	}
+	s.bumpWrite(access)
 	return present(access, rubric), nil
 }
 
@@ -224,6 +284,7 @@ func (s *Rubrics) Update(ctx context.Context, userID uuid.UUID, role string, id 
 	if err != nil {
 		return domain.Rubric{}, err
 	}
+	s.bumpWrite(access)
 	return present(access, rubric), nil
 }
 
@@ -241,11 +302,24 @@ func (s *Rubrics) Delete(ctx context.Context, userID uuid.UUID, role string, id 
 	if !canManage(access, current) {
 		return apperror.New(apperror.CodeForbidden, "system rubrics can only be deleted by an administrator, and private rubrics only by their owner")
 	}
-	return s.repository.DeleteRubric(ctx, id)
+	if err := s.repository.DeleteRubric(ctx, id); err != nil {
+		return err
+	}
+	s.bumpWrite(access)
+	return nil
 }
 
 func (s *Rubrics) metricSet(ctx context.Context) (map[uuid.UUID]bool, error) {
-	metrics, err := s.repository.ListMetrics(ctx)
+	var metrics []domain.Metric
+	var err error
+	if s.cache != nil {
+		key := fmt.Sprintf("eval:metrics:e%d", s.cache.Epoch(cache.NSEvalMetrics()))
+		metrics, err = cache.GetOrLoad(ctx, s.cache, key, 10*time.Minute, func(loadCtx context.Context) ([]domain.Metric, error) {
+			return s.repository.ListMetrics(loadCtx)
+		})
+	} else {
+		metrics, err = s.repository.ListMetrics(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}

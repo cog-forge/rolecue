@@ -190,6 +190,7 @@ export function PostingForm({
   const voices = useQuery({
     queryKey: jobPostingKeys.voices(user.id),
     queryFn: ({ signal }) => listVoices(signal),
+    staleTime: 10 * 60_000,
     retry: false,
   });
 

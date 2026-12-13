@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
+	"time"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -322,19 +325,30 @@ func (s *Service) Preferences(ctx context.Context, owner uuid.UUID, role string)
 	if err := requireRecruiter(role); err != nil {
 		return Prefs{}, err
 	}
-	stored, err := s.store.loadPrefs(ctx, s.pool, owner)
-	if err != nil {
-		return Prefs{}, err
+	load := func(loadCtx context.Context) (Prefs, error) {
+		stored, err := s.store.loadPrefs(loadCtx, s.pool, owner)
+		if err != nil {
+			return Prefs{}, err
+		}
+		topic := ""
+		if stored.Defaults.TopicID != nil {
+			topic = *stored.Defaults.TopicID
+		}
+		env, err := s.prefEnv(loadCtx, s.pool, owner, topic)
+		if err != nil {
+			return Prefs{}, err
+		}
+		return normalizePrefs(stored, env, false)
 	}
-	topic := ""
-	if stored.Defaults.TopicID != nil {
-		topic = *stored.Defaults.TopicID
+	if s.cache == nil {
+		return load(ctx)
 	}
-	env, err := s.prefEnv(ctx, s.pool, owner, topic)
-	if err != nil {
-		return Prefs{}, err
-	}
-	return normalizePrefs(stored, env, false)
+	key := fmt.Sprintf("qb2:prefs:%s:o%d:g%d",
+		owner.String(),
+		s.cache.Epoch(cache.NSQBankOwner(owner)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 180*time.Second, load)
 }
 
 // SetPreferences replaces the configuration after checking every reference.
@@ -357,6 +371,7 @@ func (s *Service) SetPreferences(ctx context.Context, owner uuid.UUID, role stri
 	if err := s.store.savePrefs(ctx, s.pool, owner, clean); err != nil {
 		return Prefs{}, err
 	}
+	s.bumpOwner(owner, false)
 	return clean, nil
 }
 

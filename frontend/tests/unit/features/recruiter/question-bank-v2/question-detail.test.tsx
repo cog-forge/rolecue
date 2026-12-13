@@ -93,6 +93,7 @@ function item(over: Partial<WorkItem> = {}): WorkItem {
     follow_up_probes: [],
     red_flags: [],
     private_notes: null,
+    clarification: null,
     custom_fields: {},
     import_count: 0,
     last_imported_at: null,

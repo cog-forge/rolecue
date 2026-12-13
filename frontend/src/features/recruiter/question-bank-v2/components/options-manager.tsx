@@ -56,10 +56,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
   createOption,
   deleteOption,
-  qbankKeys,
   reorderOptions,
   resetOption,
   updateOption,
@@ -109,7 +109,7 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
 
   const refresh = () => {
     // Names and colours show on every question, filter and facet, so everything that reads them reloads.
-    void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+    void invalidateQuestionBankCaches(cache, user.id, "metadata");
   };
 
   const reorder = useMutation({

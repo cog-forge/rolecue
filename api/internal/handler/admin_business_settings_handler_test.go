@@ -176,3 +176,24 @@ func TestPublicPricingNeedsNoSignInAndExposesOnlyPricesAndTheMarketplaceRange(t 
 		t.Fatal("the public read must be cacheable")
 	}
 }
+
+// The clarification caps (KAN-414) are optional on a save: an older client that omits them keeps the defaults,
+// and an explicit 0 switches model rephrasing off instead of being read as "missing".
+func TestBusinessSettingsSaveReadsTheClarificationCaps(t *testing.T) {
+	admin := &authdomain.User{ID: uuid.New(), Role: "admin"}
+	svc := &fakeBusinessSettings{}
+	recorder, _ := callBusinessSettings(svc, http.MethodPut, "/admin/business-settings", "application/json", validBusinessBody, admin)
+	if recorder.Code != http.StatusOK || svc.values.ClarificationsPerQuestion != 2 || svc.values.ClarificationsPerSession != 8 {
+		t.Fatalf("omitted: status %d values %d / %d", recorder.Code, svc.values.ClarificationsPerQuestion, svc.values.ClarificationsPerSession)
+	}
+	var body map[string]any
+	_ = json.Unmarshal([]byte(validBusinessBody), &body)
+	values := body["values"].(map[string]any)
+	values["clarifications_per_question"], values["clarifications_per_session"] = 0, 3
+	raw, _ := json.Marshal(body)
+	svc = &fakeBusinessSettings{}
+	recorder, _ = callBusinessSettings(svc, http.MethodPut, "/admin/business-settings", "application/json", string(raw), admin)
+	if recorder.Code != http.StatusOK || svc.values.ClarificationsPerQuestion != 0 || svc.values.ClarificationsPerSession != 3 {
+		t.Fatalf("explicit: status %d values %d / %d", recorder.Code, svc.values.ClarificationsPerQuestion, svc.values.ClarificationsPerSession)
+	}
+}

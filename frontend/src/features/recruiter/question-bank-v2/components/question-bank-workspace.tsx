@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   keepPreviousData,
   useMutation,
@@ -23,7 +31,7 @@ import {
   Tag,
 } from "lucide-react";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
-import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
+import { MOTION_SPRING, MotionCollapse } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -55,6 +63,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -110,6 +119,7 @@ import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { QuestionPeek } from "./question-peek";
+import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
 import { UsageBanner, useBankUsage } from "./usage-banner";
 
 const NONE = "__none__";
@@ -128,7 +138,6 @@ export function QuestionBankWorkspace() {
   const { prefs, loaded: prefsLoaded } = useBankPrefs();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const errorMessage = useApiErrorMessage();
@@ -152,15 +161,27 @@ export function QuestionBankWorkspace() {
       // Any change to what is listed starts again at page 1.
       if (!("page" in patch) && !("peek" in patch)) next.delete("page");
       const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      // The list is fetched client-side (React Query), so a filter change needs no server round trip. A
+      // router.replace here re-requests the route and re-shows the segment's loading.tsx, which unmounted the
+      // whole page (filter dialog included) and made it flash open and shut after "Apply". Next syncs
+      // history.replaceState into useSearchParams, so the page re-renders in place. The state argument must stay
+      // null: passing the router's own history.state makes Next skip that sync and the list never refetches.
+      window.history.replaceState(
+        null,
+        "",
+        qs ? `${pathname}?${qs}` : pathname,
+      );
     },
-    [params, pathname, router],
+    [params, pathname],
   );
   const setFilter = (f: FilterNode) => replace({ f: encodeAst(f) || null });
 
   const [textInput, setTextInput] = useState(urlText);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setTextInput(urlText), [urlText]);
+  const [prevUrlText, setPrevUrlText] = useState(urlText);
+  if (prevUrlText !== urlText) {
+    setPrevUrlText(urlText);
+    setTextInput(urlText);
+  }
   useEffect(() => {
     const id = setTimeout(() => {
       if (textInput.trim() !== urlText)
@@ -190,6 +211,7 @@ export function QuestionBankWorkspace() {
   const fieldsQuery = useQuery({
     queryKey: qbankKeys.fields(user.id),
     queryFn: ({ signal }) => getFields(signal),
+    staleTime: 5 * 60_000,
   });
   const fields = fieldsQuery.data ?? [];
 
@@ -318,8 +340,11 @@ export function QuestionBankWorkspace() {
 
   // ---- selection ----
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setSelected(new Set()), [pageRequest]);
+  const [prevPageRequest, setPrevPageRequest] = useState(pageRequest);
+  if (prevPageRequest !== pageRequest) {
+    setPrevPageRequest(pageRequest);
+    setSelected(new Set());
+  }
   const selectedItems = items.filter((i) => selected.has(i.id));
   const allSelected =
     items.length > 0 && items.every((i) => selected.has(i.id));
@@ -398,8 +423,13 @@ export function QuestionBankWorkspace() {
   };
 
   // ---- inline edits and bulk actions ----
-  const refresh = () =>
-    cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+  const refresh = (questionId?: string) =>
+    invalidateQuestionBankCaches(
+      cache,
+      user.id,
+      "items",
+      questionId ? { questionId } : undefined,
+    );
   const inline = useMutation({
     mutationFn: ({
       item,
@@ -409,7 +439,11 @@ export function QuestionBankWorkspace() {
       body: Omit<PatchBody, "expected_updated_at">;
     }) =>
       patchQuestion(item.id, { ...body, expected_updated_at: item.updated_at }),
-    onSuccess: () => void refresh(),
+    onSuccess: (updated, vars) => {
+      cache.setQueryData(qbankKeys.detail(user.id, vars.item.id), updated);
+      cache.setQueryData(qbankKeys.detail(user.id, vars.item.key), updated);
+      void refresh(vars.item.id);
+    },
     onError: (e) => {
       gooeyToast.error(errorMessage(e));
       void refresh();
@@ -494,6 +528,8 @@ export function QuestionBankWorkspace() {
       : "none";
   const bankFull = usage.level === "full";
   const filtered = clauseCount > 0 || !!urlText;
+  const tabsGroupId = useId();
+  const reducedMotion = useReducedMotion();
 
   return (
     <div className="space-y-4">
@@ -526,32 +562,56 @@ export function QuestionBankWorkspace() {
       />
 
       <UsageBanner />
+
       <ReusableBankCalibrationStrip />
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="h-auto max-w-full flex-wrap justify-start">
-            <TabsTrigger value="active" className="cursor-pointer">
-              {t("tabs.active", { count: counts?.active ?? 0 })}
-            </TabsTrigger>
-            {bank.list("status").map((o) => (
+          <LayoutGroup id={tabsGroupId}>
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
               <TabsTrigger
-                key={o.key}
-                value={o.key}
-                className="cursor-pointer gap-1.5"
+                value="active"
+                className="isolate cursor-pointer data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
               >
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={dotStyle(o.color)}
-                  aria-hidden
-                />
-                {t("tabs.named", {
-                  name: bank.nameOf(o),
-                  count: counts?.[o.key] ?? 0,
-                })}
+                {tab === "active" && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="qbank-tab-pill"
+                    transition={reducedMotion ? { duration: 0 } : MOTION_SPRING}
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                  />
+                )}
+                {t("tabs.active", { count: counts?.active ?? 0 })}
               </TabsTrigger>
-            ))}
-          </TabsList>
+              {bank.list("status").map((o) => (
+                <TabsTrigger
+                  key={o.key}
+                  value={o.key}
+                  className="isolate cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                >
+                  {tab === o.key && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId="qbank-tab-pill"
+                      transition={
+                        reducedMotion ? { duration: 0 } : MOTION_SPRING
+                      }
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                    />
+                  )}
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={dotStyle(o.color)}
+                    aria-hidden
+                  />
+                  {t("tabs.named", {
+                    name: bank.nameOf(o),
+                    count: counts?.[o.key] ?? 0,
+                  })}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </LayoutGroup>
         </Tabs>
         <div className="relative min-w-56 flex-1 sm:max-w-sm">
           <Search
@@ -630,20 +690,20 @@ export function QuestionBankWorkspace() {
         </div>
       </div>
 
-      {!basic && (
+      <MotionCollapse open={!basic}>
         <p
           role="status"
           className="rounded-md border border-dashed p-2 text-sm text-muted-foreground"
         >
           {t("advancedNotice")}
         </p>
-      )}
+      </MotionCollapse>
 
-      {selected.size > 0 && (
+      <MotionCollapse open={selected.size > 0} className="sticky top-2 z-10">
         <div
           role="toolbar"
           aria-label={t("bulk.title")}
-          className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-background p-2 shadow-sm"
+          className="flex flex-wrap items-center gap-2 rounded-xl border bg-background p-2 shadow-sm"
         >
           <span className="px-1 text-sm font-medium tabular-nums">
             {t("bulk.selected", { count: selected.size })}
@@ -719,7 +779,7 @@ export function QuestionBankWorkspace() {
             {t("bulk.clear")}
           </Button>
         </div>
-      )}
+      </MotionCollapse>
 
       {clauseCount > 0 && (
         <ActiveFilterBar fields={fields} filter={filter} onChange={setFilter} />
@@ -762,7 +822,10 @@ export function QuestionBankWorkspace() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div
+          key={`${tab}-${page}`}
+          className="overflow-x-auto rounded-xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
+        >
           <Table className="table-fixed">
             <TableHeader>
               <TableRow>

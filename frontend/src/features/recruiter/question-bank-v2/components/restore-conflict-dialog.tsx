@@ -16,6 +16,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { qbankKeys, restoreAsVariant } from "../api/qbank2";
 import type { WorkItem } from "../api/types";
 import type { RestoreConflict } from "./use-restore";
@@ -39,7 +40,15 @@ export function RestoreConflictDialog({
   const variant = useMutation({
     mutationFn: () => restoreAsVariant(item.id, text),
     onSuccess: () => {
-      void cache.invalidateQueries({ queryKey: qbankKeys.all(user.id) });
+      void invalidateQuestionBankCaches(cache, user.id, "items", {
+        questionId: item.id,
+      });
+      void cache.invalidateQueries({
+        queryKey: qbankKeys.detail(user.id, item.id),
+      });
+      void cache.invalidateQueries({
+        queryKey: qbankKeys.detail(user.id, item.key),
+      });
       gooeyToast.success(t("done", { key: item.key }));
       onClose();
     },

@@ -57,6 +57,9 @@ definitions:
     - QUESTION_BANK_LIMIT_REACHED
     - ENTITLEMENT_LIMIT_REACHED
     - QUESTION_BANK_LABEL_EXISTS
+    - LIMIT_REQUEST_OPEN
+    - LIMIT_REQUEST_DECIDED
+    - LIMIT_REQUEST_NOT_FOUND
     - QUESTION_BANK_FIELD_INVALID
     - QUESTION_BANK_FILTER_INVALID
     - RQL_SYNTAX_ERROR
@@ -208,6 +211,9 @@ definitions:
     - CodeQuestionBankLimitReached
     - CodeEntitlementLimitReached
     - CodeQuestionBankLabelExists
+    - CodeLimitRequestOpen
+    - CodeLimitRequestDecided
+    - CodeLimitRequestNotFound
     - CodeQuestionBankFieldInvalid
     - CodeQuestionBankFilterInvalid
     - CodeRQLSyntaxError
@@ -324,6 +330,13 @@ definitions:
           AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session
           asks every core question whatever its steering signals say. The signals are stored either way.
         type: boolean
+      clarifications_per_question:
+        description: |-
+          ClarificationsPerQuestion and ClarificationsPerSession cap the model rephrasings a practice Candidate can ask
+          of one question and of one session (KAN-414). Beyond a cap Clarify replays the last rephrasing.
+        type: integer
+      clarifications_per_session:
+        type: integer
       core_questions:
         type: integer
       daily_ai_actions_limit:
@@ -4723,6 +4736,13 @@ definitions:
           AdaptiveInterview turns the early stop on or off (KAN-392). Optional: an older client that does not send
           it keeps the stop on, its default.
         type: boolean
+      clarifications_per_question:
+        description: |-
+          ClarificationsPerQuestion and ClarificationsPerSession cap the model rephrasings of a practice Candidate
+          (KAN-414). Optional like AdaptiveInterview: an older client that does not send them keeps the defaults.
+        type: integer
+      clarifications_per_session:
+        type: integer
       core_questions:
         type: integer
       daily_ai_actions_limit:
@@ -5138,13 +5158,8 @@ definitions:
         type: string
       environment:
         enum:
-        - cafe-3d
-        - office-3d
-        - meeting-3d
-        - office
-        - balcony
-        - cafe
-        example: office-3d
+        - executive-3d
+        example: executive-3d
         type: string
       voice_id:
         format: uuid
@@ -5210,13 +5225,8 @@ definitions:
     properties:
       environment:
         enum:
-        - cafe-3d
-        - office-3d
-        - meeting-3d
-        - office
-        - balcony
-        - cafe
-        example: office-3d
+        - executive-3d
+        example: executive-3d
         type: string
     type: object
   handler.RejectCVRequest:
@@ -5255,6 +5265,11 @@ definitions:
         type: boolean
       content:
         type: string
+      custom_fields:
+        additionalProperties: {}
+        description: CustomFields holds the values of the account's custom fields;
+          required fields must be present.
+        type: object
       difficulty:
         type: string
       expected_answer:

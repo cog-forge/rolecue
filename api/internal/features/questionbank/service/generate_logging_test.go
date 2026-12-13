@@ -94,7 +94,7 @@ func TestGenerateLogsAndErrorsNeverContainGradingData(t *testing.T) {
 	repo := readyRepo()
 	repo.catalog = []domain.RubricOption{{ID: uuid.New(), Name: "mine"}}
 	stray := uuid.New()
-	secret := "EXPECTED-ANSWER-SENTINEL " + strings.Repeat("x", domain.MaxExpectedAnswerRunes)
+	secret := "EXPECTED-ANSWER-SENTINEL " + strings.Repeat("x", 1000)
 	gen := &fakeGenerator{fn: func(int) (domain.GenerationCandidate, error) {
 		return domain.GenerationCandidate{Questions: []domain.GeneratedQuestion{
 			{Content: "A?", RubricID: &stray, ExpectedAnswer: &secret},

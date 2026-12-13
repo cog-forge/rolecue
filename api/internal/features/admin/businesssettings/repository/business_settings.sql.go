@@ -39,7 +39,7 @@ const getCurrentBusinessSettings = `-- name: GetCurrentBusinessSettings :one
 SELECT s.id, s.version, s.practice_price_coins, s.inventory_slot_price_coins, s.interview_slot_price_coins,
        s.marketplace_min_price_coins, s.marketplace_max_price_coins, s.core_questions, s.follow_ups_per_question,
        s.question_bank_size, s.min_questions_per_topic, s.abandoned_session_minutes, s.stale_recording_grace_minutes,
-       s.reusable_question_bank_limit, s.max_active_job_postings, s.daily_ai_actions_limit, s.adaptive_interview,
+       s.reusable_question_bank_limit, s.max_active_job_postings, s.daily_ai_actions_limit, s.clarifications_per_question, s.clarifications_per_session, s.adaptive_interview,
        s.updated_by, COALESCE(u.name, '')::text AS updated_by_name, s.created_at
 FROM public.business_settings s
 LEFT JOIN public.users u ON u.id = s.updated_by
@@ -64,6 +64,8 @@ type GetCurrentBusinessSettingsRow struct {
 	ReusableQuestionBankLimit  int32
 	MaxActiveJobPostings       int32
 	DailyAiActionsLimit        int32
+	ClarificationsPerQuestion  int32
+	ClarificationsPerSession   int32
 	AdaptiveInterview          bool
 	UpdatedBy                  uuid.UUID
 	UpdatedByName              string
@@ -91,6 +93,8 @@ func (q *Queries) GetCurrentBusinessSettings(ctx context.Context) (GetCurrentBus
 		&i.ReusableQuestionBankLimit,
 		&i.MaxActiveJobPostings,
 		&i.DailyAiActionsLimit,
+		&i.ClarificationsPerQuestion,
+		&i.ClarificationsPerSession,
 		&i.AdaptiveInterview,
 		&i.UpdatedBy,
 		&i.UpdatedByName,
@@ -104,16 +108,16 @@ INSERT INTO public.business_settings
     (version, practice_price_coins, inventory_slot_price_coins, interview_slot_price_coins,
      marketplace_min_price_coins, marketplace_max_price_coins, core_questions, follow_ups_per_question,
      question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes,
-     reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, adaptive_interview, updated_by)
+     reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, clarifications_per_question, clarifications_per_session, adaptive_interview, updated_by)
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
         $9, $10, $11, $12,
-        $13, $14, $15, $16, $17)
+        $13, $14, $15, $16, $17, $18, $19)
 RETURNING id, version, practice_price_coins, inventory_slot_price_coins, interview_slot_price_coins,
           marketplace_min_price_coins, marketplace_max_price_coins, core_questions, follow_ups_per_question,
           question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes,
-          reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, adaptive_interview,
-          updated_by, created_at
+          reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, clarifications_per_question,
+          clarifications_per_session, adaptive_interview, updated_by, created_at
 `
 
 type InsertBusinessSettingsParams struct {
@@ -132,6 +136,8 @@ type InsertBusinessSettingsParams struct {
 	ReusableQuestionBankLimit  int32
 	MaxActiveJobPostings       int32
 	DailyAiActionsLimit        int32
+	ClarificationsPerQuestion  int32
+	ClarificationsPerSession   int32
 	AdaptiveInterview          bool
 	UpdatedBy                  uuid.UUID
 }
@@ -153,6 +159,8 @@ type InsertBusinessSettingsRow struct {
 	ReusableQuestionBankLimit  int32
 	MaxActiveJobPostings       int32
 	DailyAiActionsLimit        int32
+	ClarificationsPerQuestion  int32
+	ClarificationsPerSession   int32
 	AdaptiveInterview          bool
 	UpdatedBy                  uuid.UUID
 	CreatedAt                  pgtype.Timestamptz
@@ -175,6 +183,8 @@ func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusiness
 		arg.ReusableQuestionBankLimit,
 		arg.MaxActiveJobPostings,
 		arg.DailyAiActionsLimit,
+		arg.ClarificationsPerQuestion,
+		arg.ClarificationsPerSession,
 		arg.AdaptiveInterview,
 		arg.UpdatedBy,
 	)
@@ -196,6 +206,8 @@ func (q *Queries) InsertBusinessSettings(ctx context.Context, arg InsertBusiness
 		&i.ReusableQuestionBankLimit,
 		&i.MaxActiveJobPostings,
 		&i.DailyAiActionsLimit,
+		&i.ClarificationsPerQuestion,
+		&i.ClarificationsPerSession,
 		&i.AdaptiveInterview,
 		&i.UpdatedBy,
 		&i.CreatedAt,

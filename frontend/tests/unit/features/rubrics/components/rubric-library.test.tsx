@@ -14,7 +14,16 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 vi.mock("@/features/rubrics/api/rubrics", () => ({
-  rubricKeys: { all: (id: string) => ["rubrics", id] },
+  rubricKeys: {
+    all: (id: string) => ["rubrics", id],
+    active: (id: string) => ["rubrics", id, "active"],
+    detail: (id: string, rubricId: string) => [
+      "rubrics",
+      id,
+      "detail",
+      rubricId,
+    ],
+  },
   listRubrics: mocks.list,
   getRubric: mocks.get,
   getRubricMetrics: mocks.metrics,

@@ -1190,7 +1190,8 @@
       "minutes": "{count, plural, one {minute} other {minutes}}",
       "followUps": "{count, plural, one {follow-up} other {follow-ups}}",
       "postings": "{count, plural, one {posting} other {postings}}",
-      "actions": "{count, plural, one {action/day} other {actions/day}}"
+      "actions": "{count, plural, one {action/day} other {actions/day}}",
+      "rephrasings": "{count, plural, one {rephrasing} other {rephrasings}}"
     },
     "fields": {
       "practice_price_coins": {
@@ -1223,6 +1224,14 @@
       "follow_ups_per_question": {
         "label": "Follow-ups per question",
         "help": "The most follow-up questions the interviewer asks after one core question, from 1 to 3. Follow-ups cannot be turned off. The interview guidelines can only lower it."
+      },
+      "clarifications_per_question": {
+        "label": "Clarifications per question (practice)",
+        "help": "How many times a practice candidate can ask the interviewer to rephrase one question, from 0 to 5. Each one is a model call. Beyond it the interviewer says the last rephrasing again. 0 turns rephrasing off. Recruitment interviews never use a model here."
+      },
+      "clarifications_per_session": {
+        "label": "Clarifications per interview (practice)",
+        "help": "The most rephrasings in one practice interview, from 0 to 50, across all questions. Beyond it the interviewer says the question again."
       },
       "adaptive_interview": {
         "label": "Stop early after weak answers",

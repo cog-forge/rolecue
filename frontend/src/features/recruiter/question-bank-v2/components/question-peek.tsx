@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MotionPresenceSwap } from "@/components/motion";
 import { QuestionDetail } from "./question-detail";
 
 // A question opens as a centred popup (like a Jira issue) so people keep their place in the list.
@@ -30,11 +31,17 @@ export function QuestionPeek({
           <DialogDescription>{t("peekDescription")}</DialogDescription>
         </DialogHeader>
         {questionRef && (
-          <QuestionDetail
-            questionRef={questionRef}
-            mode="peek"
-            onClose={onClose}
-          />
+          <MotionPresenceSwap
+            swapKey={questionRef}
+            className="flex min-h-0 flex-1 flex-col"
+            y={4}
+          >
+            <QuestionDetail
+              questionRef={questionRef}
+              mode="peek"
+              onClose={onClose}
+            />
+          </MotionPresenceSwap>
         )}
       </DialogContent>
     </Dialog>

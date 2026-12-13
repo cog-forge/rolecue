@@ -68,6 +68,8 @@ const (
 	TypeInterviewerRepeat = "interviewer.repeat"
 	// TypeInterviewerNudge is a short line over silence, as asked with nudge (KAN-411).
 	TypeInterviewerNudge = "interviewer.nudge"
+	// TypeInterviewerClarify is the open question explained, as asked with clarify (KAN-414).
+	TypeInterviewerClarify = "interviewer.clarify"
 	// TypeAnswerDraft is the transcribed answer the Candidate reviews before it is stored (KAN-389).
 	TypeAnswerDraft = "answer.draft"
 )
@@ -84,6 +86,8 @@ const (
 	TypeRepeat = "repeat"
 	// TypeNudge asks for a line because the Candidate has not started speaking.
 	TypeNudge = "nudge"
+	// TypeClarify asks for the open question to be explained (KAN-414).
+	TypeClarify = "clarify"
 	// TypeAnswerConfirm stores the reviewed draft as the answer.
 	TypeAnswerConfirm = "answer.confirm"
 	// TypeAnswerSkip passes the open question on purpose (KAN-410).
@@ -209,7 +213,9 @@ type Cue struct {
 // InterviewerTurn is one question as the interviewer performs it. Position is its place in the
 // conversation (the number its answer names); QuestionNumber the core question it belongs to, 1..
 // QuestionCount, which a follow-up shares with its core question. The opening greeting is kind greeting
-// at position 0 and question number 0: it takes no answer and ends with a ready command. The arrays are always present, empty
+// at position 0 and question number 0: it takes no answer and ends with a ready command. The closing line (KAN-415) is
+// kind closing at position answered turns + 1 and question number 0: it takes no answer and is sent just
+// before the end of the session (see closing.go). The arrays are always present, empty
 // when there is nothing to perform, so the client schema never changes shape.
 type InterviewerTurn struct {
 	Position       int32             `json:"position"`
@@ -263,6 +269,20 @@ type ErrorData struct {
 // Repeat asks for the open question at the position to be said again.
 type Repeat struct {
 	Position int32 `json:"position"`
+}
+
+// Clarify asks for the open question at the position to be explained: the Candidate did not understand it.
+type Clarify struct {
+	Position int32 `json:"position"`
+}
+
+// InterviewerClarify is that explanation, spoken like a turn. Position, QuestionNumber and Kind are the open
+// question's, Text is the lead-in and the words. Mode says where the words come from: rephrased (practice,
+// a model rephrasing), approved (recruitment, the explanation the recruiter approved) or original (the
+// question again, word for word).
+type InterviewerClarify struct {
+	InterviewerTurn
+	Mode string `json:"mode"`
 }
 
 // Nudge asks for a line over silence on the open question at the position.

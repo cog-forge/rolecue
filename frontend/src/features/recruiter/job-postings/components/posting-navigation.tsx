@@ -70,6 +70,7 @@ export function PostingNavigation({
         cache.prefetchQuery({
           queryKey: jobPostingKeys.detail(user.id, postingId),
           queryFn: ({ signal }) => getPosting(postingId, signal),
+          staleTime: 15_000,
           retry: false,
         });
       if (href === questions) {
@@ -78,6 +79,7 @@ export function PostingNavigation({
           cache.prefetchQuery({
             queryKey: questionBankKeys.detail(user.id, postingId),
             queryFn: ({ signal }) => getBank(postingId, signal),
+            staleTime: 15_000,
             retry: false,
           }),
         ]);
@@ -86,11 +88,13 @@ export function PostingNavigation({
           cache.prefetchQuery({
             queryKey: evaluationKeys.weights(user.id, postingId),
             queryFn: ({ signal }) => getWeights(postingId, signal),
+            staleTime: 15_000,
             retry: false,
           }),
           cache.prefetchQuery({
             queryKey: evaluationKeys.metrics(user.id),
             queryFn: ({ signal }) => getMetrics(signal),
+            staleTime: 10 * 60_000,
             retry: false,
           }),
         ]);
@@ -100,6 +104,7 @@ export function PostingNavigation({
           cache.prefetchQuery({
             queryKey: capacityKeys.detail(user.id, postingId),
             queryFn: ({ signal }) => getCapacity(postingId, signal),
+            staleTime: 15_000,
             retry: false,
           }),
         ]);

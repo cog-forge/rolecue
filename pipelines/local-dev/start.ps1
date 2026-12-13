@@ -99,9 +99,15 @@ foreach ($name in $oldContainers) {
 
 # 5. Start prebuilt Postgres + Caddy infra containers (zero builds)
 Write-Host "[infra] Starting Postgres + Caddy containers..." -ForegroundColor Green
-docker compose --env-file $EnvFile -f $ComposeFile up -d --force-recreate caddy
-docker compose --env-file $EnvFile -f $ComposeFile up -d postgres
-if ($LASTEXITCODE -ne 0) { throw "Failed to start infra containers." }
+# Windows PowerShell 5.1 turns docker's stderr progress lines into terminating errors under "Stop",
+# so relax the preference for these native calls and rely on $LASTEXITCODE instead.
+$prevEAP = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+docker compose --env-file $EnvFile -f $ComposeFile up -d --force-recreate caddy 2>&1 | ForEach-Object { "$_" }
+docker compose --env-file $EnvFile -f $ComposeFile up -d postgres 2>&1 | ForEach-Object { "$_" }
+$infraExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEAP
+if ($infraExit -ne 0) { throw "Failed to start infra containers." }
 
 # Wait for Postgres healthcheck
 Write-Host "[infra] Waiting for Postgres on 127.0.0.1:$dbPort..." -ForegroundColor Green
@@ -120,8 +126,12 @@ if (-not $SkipMigrate) {
     $dbUrl = "postgres://${encodedUser}:${encodedPass}@127.0.0.1:${dbPort}/${dbName}?sslmode=disable"
     Write-Host "[db] Running migrations up..." -ForegroundColor Green
     Push-Location (Join-Path $RepoRoot "api")
-    & $migrateBin -path migrations -database $dbUrl up
+    # migrate.exe writes progress to stderr; relax "Stop" so PowerShell 5.1 does not abort on it.
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $migrateBin -path migrations -database $dbUrl up 2>&1 | ForEach-Object { "$_" }
     $migrateExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEAP
     Pop-Location
     if ($migrateExit -ne 0 -and $migrateExit -ne 1) {
       throw "Migration failed with exit code $migrateExit"
@@ -132,4 +142,6 @@ if (-not $SkipMigrate) {
 }
 
 # 7. Launch unified native dev runner ([auth], [api], [web])
-node (Join-Path $PSScriptRoot "dev-runner.mjs")
+# Child processes write to stderr; relax "Stop" so the runner's logs are not treated as errors.
+$ErrorActionPreference = "Continue"
+node (Join-Path $PSScriptRoot "dev-runner.mjs") 2>&1 | ForEach-Object { "$_" }

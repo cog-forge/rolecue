@@ -1,7 +1,12 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+} from "motion/react";
 import { X } from "lucide-react";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +26,7 @@ export function FilterChips<T extends string>({
   disabled?: boolean;
   onChange: (value: T) => void;
 }) {
+  const groupId = useId();
   const refs = useRef(new Map<T, HTMLButtonElement>());
   const move = (event: KeyboardEvent<HTMLButtonElement>, id: T) => {
     const step =
@@ -37,39 +43,57 @@ export function FilterChips<T extends string>({
     refs.current.get(next.id)?.focus();
   };
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex flex-wrap items-center gap-1.5"
-    >
-      {options.map((option) => {
-        const active = option.id === value;
-        return (
-          <button
-            key={option.id}
-            ref={(node) => {
-              if (node) refs.current.set(option.id, node);
-              else refs.current.delete(option.id);
-            }}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            tabIndex={active ? 0 : -1}
-            disabled={disabled}
-            onClick={() => onChange(option.id)}
-            onKeyDown={(event) => move(event, option.id)}
-            className={cn(
-              "inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-60",
-              active
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border bg-background text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <LayoutGroup id={groupId}>
+        <div
+          role="radiogroup"
+          aria-label={label}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {options.map((option) => {
+            const active = option.id === value;
+            return (
+              <motion.button
+                key={option.id}
+                ref={(node) => {
+                  if (node) refs.current.set(option.id, node);
+                  else refs.current.delete(option.id);
+                }}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                tabIndex={active ? 0 : -1}
+                disabled={disabled}
+                whileTap={disabled ? undefined : { scale: 0.96 }}
+                onClick={() => onChange(option.id)}
+                onKeyDown={(event) => move(event, option.id)}
+                className={cn(
+                  "relative isolate inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+                  active
+                    ? "border-primary/40 text-primary"
+                    : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                )}
+              >
+                {active && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="filter-chip-active"
+                    transition={{
+                      type: "spring",
+                      stiffness: 520,
+                      damping: 40,
+                      mass: 0.85,
+                    }}
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/10"
+                  />
+                )}
+                {option.label}
+              </motion.button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+    </MotionConfig>
   );
 }
 
@@ -85,25 +109,27 @@ export function FilterPills({ items }: { items: FilterPillItem[] }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
-        <AnimatePresence initial={false}>
+        <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item) => (
             <motion.span
               key={item.id}
+              layout
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0, scale: 0.88 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="inline-flex h-9 max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 pr-1 pl-3.5 text-xs font-medium text-primary"
             >
               <span className="truncate">{item.label}</span>
-              <button
+              <motion.button
                 type="button"
                 aria-label={item.removeLabel}
+                whileTap={{ scale: 0.88 }}
                 onClick={item.onRemove}
-                className="grid size-7 place-items-center rounded-full transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="grid size-7 cursor-pointer place-items-center rounded-full transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X className="size-3.5" aria-hidden />
-              </button>
+              </motion.button>
             </motion.span>
           ))}
         </AnimatePresence>
@@ -141,7 +167,7 @@ export function PersonCell({
             title={filterLabel}
             aria-label={filterLabel}
             onClick={onFilter}
-            className="truncate rounded-sm text-left font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="cursor-pointer truncate rounded-sm text-left font-medium underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {name}
           </button>

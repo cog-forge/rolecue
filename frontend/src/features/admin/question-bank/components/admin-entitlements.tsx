@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminQuestionBankKeys } from "../api/keys";
 import {
   adminGetDefinitions,
   adminGetPlans,
@@ -29,11 +30,11 @@ const TIERS = [
 export function AdminEntitlements() {
   const t = useTranslations("qbank.admin");
   const defs = useQuery({
-    queryKey: ["admin-entitlement-definitions"],
+    queryKey: adminQuestionBankKeys.entitlementDefinitions(),
     queryFn: () => adminGetDefinitions(),
   });
   const plans = useQuery({
-    queryKey: ["admin-entitlement-plans"],
+    queryKey: adminQuestionBankKeys.entitlementPlans(),
     queryFn: () => adminGetPlans(),
   });
 
@@ -71,7 +72,7 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
       adminSetDefault(key, value),
     onSuccess: () => {
       void cache.invalidateQueries({
-        queryKey: ["admin-entitlement-definitions"],
+        queryKey: adminQuestionBankKeys.entitlementDefinitions(),
       });
       gooeyToast.success(t("saved"));
     },
@@ -140,7 +141,9 @@ function Matrix({
       value: number | boolean | null;
     }) => adminSetPlan(tier, key, value),
     onSuccess: () => {
-      void cache.invalidateQueries({ queryKey: ["admin-entitlement-plans"] });
+      void cache.invalidateQueries({
+        queryKey: adminQuestionBankKeys.entitlementPlans(),
+      });
       gooeyToast.success(t("saved"));
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),

@@ -96,7 +96,7 @@ func TestReadinessRuleIsTheSameInTheBankViewSubmitAndApproval(t *testing.T) {
 		{"neither", func(f gradingFixture) domain.GeneratedQuestion { return domain.GeneratedQuestion{Content: "Q?"} },
 			[]string{domain.IssueMissingRubric, domain.IssueMissingExpectedAnswer}},
 		{"expected answer at the word limit", func(f gradingFixture) domain.GeneratedQuestion {
-			return domain.GeneratedQuestion{Content: "Q?", RubricID: &f.rubric, ExpectedAnswer: answer(words(domain.MaxExpectedAnswerWords))}
+			return domain.GeneratedQuestion{Content: "Q?", RubricID: &f.rubric, ExpectedAnswer: answer(words(5000))}
 		}, nil},
 	}
 	for _, c := range cases {
@@ -123,14 +123,11 @@ func TestReadinessRuleIsTheSameInTheBankViewSubmitAndApproval(t *testing.T) {
 		{"blank expected answer", func(f gradingFixture) {
 			s.exec(`UPDATE public.core_questions SET expected_answer = E'  \n ' WHERE jd_id = $1`, f.jd)
 		}, []string{domain.IssueMissingExpectedAnswer}},
-		{"expected answer over the word limit", func(f gradingFixture) {
-			s.exec(`UPDATE public.core_questions SET expected_answer = $2 WHERE jd_id = $1`, f.jd, words(domain.MaxExpectedAnswerWords+1))
-		}, []string{domain.IssueExpectedAnswerInvalid}},
-		{"expected answer over the character limit", func(f gradingFixture) {
-			s.exec(`UPDATE public.core_questions SET expected_answer = $2 WHERE jd_id = $1`, f.jd, strings.Repeat("界", domain.MaxExpectedAnswerRunes+1))
-		}, []string{domain.IssueExpectedAnswerInvalid}},
-		{"expected answer at the character limit", func(f gradingFixture) {
-			s.exec(`UPDATE public.core_questions SET expected_answer = $2 WHERE jd_id = $1`, f.jd, strings.Repeat("界", domain.MaxExpectedAnswerRunes))
+		{"a very long expected answer in words", func(f gradingFixture) {
+			s.exec(`UPDATE public.core_questions SET expected_answer = $2 WHERE jd_id = $1`, f.jd, words(5000))
+		}, nil},
+		{"a very long expected answer in characters", func(f gradingFixture) {
+			s.exec(`UPDATE public.core_questions SET expected_answer = $2 WHERE jd_id = $1`, f.jd, strings.Repeat("界", 20000))
 		}, nil},
 	}
 	_ = archived

@@ -83,6 +83,7 @@ export function CvApplyForm({
       });
       // The posting now says "already applied", so the board shows the Applied state.
       void cache.invalidateQueries({ queryKey: jobBoardKeys.details(user.id) });
+      void cache.invalidateQueries({ queryKey: jobBoardKeys.lists(user.id) });
       onApplied(created);
     },
   });

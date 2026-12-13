@@ -33,16 +33,17 @@ describe("reusable-bank schemas & API helpers", () => {
     });
     expect(ok.success).toBe(true);
 
-    const tooManyWords = reusableQuestionFormSchema.safeParse({
+    // A reference answer has no length limit: far past the old 100 words / 1000 characters is fine.
+    const longAnswer = reusableQuestionFormSchema.safeParse({
       content: "Explain MVCC?",
       tags: [],
       level_id: "",
       difficulty: "",
       question_type: "",
       rubric_id: "",
-      expected_answer: Array.from({ length: 101 }, () => "word").join(" "),
+      expected_answer: Array.from({ length: 5000 }, () => "word").join(" "),
     });
-    expect(tooManyWords.success).toBe(false);
+    expect(longAnswer.success).toBe(true);
     expect(wordCount("  one   two three ")).toBe(3);
     expect(runeLength("  C++  ")).toBe(3);
   });

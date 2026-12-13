@@ -1,4 +1,5 @@
 "use client";
+import { markRoomStart } from "@/features/interview/session/room-entrance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AiLoader } from "@/components/ui/ai-loader";
 import { PracticeFocus } from "@/features/roadmap/components/practice-focus";
@@ -68,6 +69,7 @@ const deniedCodes = new Set(["FORBIDDEN", "INVALID_TOKEN", "USER_INACTIVE"]);
 
 export function StartPanel({
   plan,
+  environment,
   readiness,
   setupReady,
   cameraReady,
@@ -77,6 +79,7 @@ export function StartPanel({
   children,
 }: {
   plan: StartPlan;
+  environment?: string | null;
   readiness: MicrophoneReadiness;
   /** The saved setup's readiness (KAN-231). `false` keeps Start off; omitted when resuming. */
   setupReady?: boolean;
@@ -171,6 +174,15 @@ export function StartPanel({
         gooeyToast.info(t("existing.title"), {
           description: t("existing.description"),
         });
+      markRoomStart(
+        cache,
+        user.id,
+        session.id,
+        current.kind === "new" &&
+          !existing &&
+          session.completed_at === null &&
+          environment === "executive-3d",
+      );
       router.push(routes.interviews.room(session.id));
     },
     onError: (error) => {

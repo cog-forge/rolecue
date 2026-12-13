@@ -149,7 +149,8 @@ function EvaluationBreakdown({ interviewId }: { interviewId: string }) {
   const query = useQuery({
     queryKey: applicationKeys.report(user.id, interviewId),
     queryFn: ({ signal }) => getInterviewReport(interviewId, signal),
-    refetchOnMount: "always",
+    staleTime: (q) => (q.state.data?.scoring ? Infinity : 0),
+    gcTime: 10 * 60_000,
     retry: false,
   });
 

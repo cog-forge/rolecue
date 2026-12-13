@@ -518,6 +518,21 @@ func (r *Repository) Summary(ctx context.Context, ownerID uuid.UUID) (domain.Sum
 	return mapSummary(row, maxCapacity), nil
 }
 
+// CapacitySummary is the part of Summary a save preview shows: how many active questions the owner has and the
+// capacity. The full Summary also counts archived questions and questions needing attention, which reads every
+// row of the owner (about half a second at a million questions); the active count alone is an index-only count.
+func (r *Repository) CapacitySummary(ctx context.Context, ownerID uuid.UUID) (domain.Summary, error) {
+	var active int64
+	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE owner_id = $1 AND is_active`, ownerID).Scan(&active); err != nil {
+		return domain.Summary{}, persistenceError(err)
+	}
+	maxCapacity, err := r.ownerMaxCapacity(ctx, r.queries, ownerID)
+	if err != nil {
+		return domain.Summary{}, persistenceError(err)
+	}
+	return domain.Summary{ActiveCount: active, MaxCapacity: maxCapacity}, nil
+}
+
 // FindExactActive looks up an active question matching normalizedHash for preview classification.
 func (r *Repository) FindExactActive(ctx context.Context, ownerID uuid.UUID, normalizedHash string) (*domain.ExistingSummary, error) {
 	row, err := r.queries.GetActiveByNormalizedHash(ctx, GetActiveByNormalizedHashParams{

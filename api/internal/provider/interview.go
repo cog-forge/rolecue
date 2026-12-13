@@ -13,6 +13,7 @@ import (
 	roadmapservice "github.com/cog-forge/rolecue/api/internal/features/roadmap/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,7 +30,7 @@ func ProvideInterviewRepository(pool *pgxpool.Pool) *repository.Repository {
 // (KAN-350). A focused practice start tops up a topic through the Roadmap service (KAN-347). A new start
 // re-checks the saved interview setup through the setup service (KAN-231). The Application service tells the
 // Recruiter when a Candidate finishes a recruitment interview.
-func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service, settings bizsettings.Source, applications *applicationservice.Service) (*service.Service, error) {
+func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service, settings bizsettings.Source, applications *applicationservice.Service, c cache.Store) (*service.Service, error) {
 	svc, err := service.New(repo, service.Settings{
 		QuestionLimit:          int32(cfg.Interview.QuestionLimit),
 		DefaultProviderVoiceID: cfg.Interview.DefaultProviderVoiceID,
@@ -40,6 +41,7 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	if err != nil {
 		return nil, err
 	}
+	svc.SetCache(c)
 	svc.SetEvaluator(roadmapservice.NewEvaluateThenLink(scoring, assessment))
 	svc.SetLLMBudget(budget)
 	// Practice price, core question and follow-up limits and the abandon timeout follow the Admin settings.
@@ -63,6 +65,8 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	// skips count toward the early stop.
 	if signaler, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskFollowUp); err == nil {
 		svc.SetSignaler(signaler)
+		// A practice Candidate's request to have a question explained uses the same live route (KAN-414).
+		svc.SetClarifier(signaler)
 	}
 	return svc, nil
 }

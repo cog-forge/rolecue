@@ -1190,7 +1190,8 @@
       "minutes": "phút",
       "followUps": "câu đào sâu",
       "postings": "tin tuyển dụng",
-      "actions": "lượt/ngày"
+      "actions": "lượt/ngày",
+      "rephrasings": "lần diễn đạt lại"
     },
     "fields": {
       "practice_price_coins": {
@@ -1223,6 +1224,14 @@
       "follow_ups_per_question": {
         "label": "Số câu hỏi đào sâu mỗi câu",
         "help": "Số câu hỏi đào sâu tối đa sau một câu hỏi chính, từ 1 đến 3. Không thể tắt câu hỏi đào sâu. Hướng dẫn phỏng vấn chỉ có thể giảm thêm."
+      },
+      "clarifications_per_question": {
+        "label": "Số lần giải thích mỗi câu (luyện tập)",
+        "help": "Số lần ứng viên luyện tập có thể nhờ người phỏng vấn diễn đạt lại một câu hỏi, từ 0 đến 5. Mỗi lần là một lượt gọi mô hình. Vượt mức này, người phỏng vấn nhắc lại lần diễn đạt gần nhất. 0 là tắt diễn đạt lại. Phỏng vấn tuyển dụng không bao giờ dùng mô hình ở đây."
+      },
+      "clarifications_per_session": {
+        "label": "Số lần giải thích mỗi buổi (luyện tập)",
+        "help": "Số lần diễn đạt lại tối đa trong một buổi luyện tập, từ 0 đến 50, cho mọi câu hỏi. Vượt mức này, người phỏng vấn đọc lại câu hỏi."
       },
       "adaptive_interview": {
         "label": "Dừng sớm khi trả lời yếu",

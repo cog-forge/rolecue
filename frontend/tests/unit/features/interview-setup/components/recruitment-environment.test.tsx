@@ -42,8 +42,10 @@ function renderSection(data: SavedSetup) {
 beforeEach(() => mocks.put.mockReset());
 
 it("shows the saved room", () => {
-  renderSection(recruitmentView({ saved: true, environment: "balcony" }));
-  expect(screen.getByRole("radio", { name: "Balcony" })).toBeChecked();
+  renderSection(recruitmentView({ saved: true, environment: "executive-3d" }));
+  expect(
+    screen.getByRole("radio", { name: "Executive Prestige (3D room)" }),
+  ).toBeChecked();
 });
 
 it("explains the missing room", () => {
@@ -60,14 +62,16 @@ it("sends the environment only, never the locked avatar or voice", async () => {
     envelope(
       recruitmentView({
         saved: true,
-        environment: "cafe-3d",
+        environment: "executive-3d",
         ready: true,
         blockers: [],
       }),
     ),
   );
   renderSection(recruitmentView());
-  fireEvent.click(screen.getByRole("radio", { name: "Café (3D room)" }));
+  fireEvent.click(
+    screen.getByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
   await waitFor(() => expect(mocks.put).toHaveBeenCalledTimes(1));
   const [url, body] = mocks.put.mock.calls[0] as [
     string,
@@ -83,10 +87,12 @@ it("sends the environment only, never the locked avatar or voice", async () => {
 it("shows a failed save with a retry", async () => {
   mocks.put.mockRejectedValueOnce(new Error("offline"));
   mocks.put.mockResolvedValueOnce(
-    envelope(recruitmentView({ saved: true, environment: "balcony" })),
+    envelope(recruitmentView({ saved: true, environment: "executive-3d" })),
   );
   renderSection(recruitmentView());
-  fireEvent.click(screen.getByRole("radio", { name: "Balcony" }));
+  fireEvent.click(
+    screen.getByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
   expect(
     await screen.findByText("We couldn't save your choices."),
   ).toBeInTheDocument();

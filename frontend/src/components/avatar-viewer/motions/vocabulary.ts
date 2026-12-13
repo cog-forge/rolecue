@@ -31,7 +31,7 @@ export const isCueEmotion = (name: string): name is CueEmotion =>
 export const isCueGesture = (name: string): name is CueGesture =>
   (CUE_GESTURES as readonly string[]).includes(name);
 
-/** Clip names: every gesture, the idle loop and the thinking loop for the processing state. */
+/** Clip names: every gesture, the idle loop and the thinking lift for the processing state. */
 export type MotionName = CueGesture | "idle" | "thinking";
 
 export type MotionSpec = {
@@ -39,7 +39,7 @@ export type MotionSpec = {
   readonly file: string;
   /** Hard per-clip budget: a larger download is refused and the clip stays unavailable. */
   readonly budgetBytes: number;
-  /** Looping clips hold a state (idle, listening, thinking); the others play once. */
+  /** Looping clips hold a state (idle, listening); the others play once. */
   readonly loop: boolean;
 };
 
@@ -58,7 +58,7 @@ export const MOTION_CLIPS: Readonly<Record<MotionName, MotionSpec>> = {
   thinking: {
     file: "/motions/thinking.vrma",
     budgetBytes: 48 * KB,
-    loop: true,
+    loop: false,
   },
 };
 export const MOTION_NAMES = Object.keys(MOTION_CLIPS) as MotionName[];

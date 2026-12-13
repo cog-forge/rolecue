@@ -45,6 +45,8 @@ export type WorkItem = {
   follow_up_probes: string[];
   red_flags: string[];
   private_notes: string | null;
+  /** What a recruitment Candidate hears when they ask the interviewer to clarify this question (KAN-414). */
+  clarification: string | null;
   custom_fields: Record<string, unknown>;
   import_count: number;
   last_imported_at: string | null;
@@ -181,6 +183,18 @@ export type Entitlement = {
   description: string;
   usage?: number;
   expires_at?: string | null;
+  /** Part of `value` bought with coins (the active-question limit only). */
+  purchased?: number;
+};
+
+export type CapacityPurchase = {
+  id: string;
+  coins: number;
+  questions: number;
+  questions_per_coin: number;
+  limit: number;
+  purchased_total: number;
+  replayed: boolean;
 };
 
 export type EntitlementDefinition = {
@@ -215,6 +229,7 @@ export type PatchBody = {
   follow_up_probes?: string[];
   red_flags?: string[];
   private_notes?: string | null;
+  clarification?: string | null;
   custom_fields?: Record<string, unknown>;
   is_active?: boolean;
   archive_reason?: string;
@@ -275,25 +290,4 @@ export type BankPrefs = {
     columns: string[];
   };
   filter_fields: { hidden: string[]; order: string[] };
-};
-
-export type LimitRequestStatus =
-  "pending" | "approved" | "rejected" | "cancelled";
-
-/** A recruiter's request to raise a Question Bank limit, and the Admin's decision on it. */
-export type LimitRequest = {
-  id: string;
-  owner_id: string;
-  owner_name?: string;
-  owner_email?: string;
-  key: string;
-  current_limit: number;
-  requested_value: number;
-  reason: string;
-  status: LimitRequestStatus;
-  granted_value: number | null;
-  decision_note: string | null;
-  decided_at: string | null;
-  created_at: string;
-  usage?: number;
 };

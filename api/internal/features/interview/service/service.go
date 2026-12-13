@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	setupdomain "github.com/cog-forge/rolecue/api/internal/features/interviewsetup/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -117,6 +118,12 @@ type StartSetup interface {
 	Recruitment(ctx context.Context, userID uuid.UUID, role string, applicationID uuid.UUID) (setupdomain.Setup, error)
 }
 
+// RecruitmentScopeResolver optionally resolves (postingID, recruiterID) for a recruitment application
+// so starting a recruitment interview can invalidate recruiter- and posting-scoped caches.
+type RecruitmentScopeResolver interface {
+	ApplicationPostingRecruiter(ctx context.Context, applicationID uuid.UUID) (postingID, recruiterID uuid.UUID, err error)
+}
+
 type Service struct {
 	setup               StartSetup
 	focus               FocusReader
@@ -126,15 +133,20 @@ type Service struct {
 	evaluator           Evaluator
 	decider             FollowUpDecider
 	signaler            Signaler
+	clarifier           Clarifier
 	llmBudget           llmbudget.Guard
 	notifier            EndNotifier
 	applicationNotifier ApplicationNotifier
+	cache               cache.Store
 	// live, when set, supplies the settings an Admin can change (practice price, core question and follow-up
 	// limits, abandon timeout) on every operation. Without it the startup Settings stand.
 	live bizsettings.Source
 	// now is the clock the interview time limit is judged with; tests replace it.
 	now func() time.Time
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func New(repository Repository, settings Settings) (*Service, error) {
 	if repository == nil {
@@ -282,6 +294,25 @@ func (s *Service) Create(ctx context.Context, candidateID uuid.UUID, role string
 		}
 	}
 	if created {
+		if s.cache != nil && session.Type == domain.TypeRecruitment {
+			ns := []string{cache.NSAdminOverview()}
+			if session.ApplicationID != nil {
+				if resolver, ok := s.repository.(RecruitmentScopeResolver); ok {
+					lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+					postingID, recruiterID, err := resolver.ApplicationPostingRecruiter(lookupCtx, *session.ApplicationID)
+					cancel()
+					if err == nil {
+						if postingID != uuid.Nil {
+							ns = append(ns, cache.NSApplicationsPosting(postingID))
+						}
+						if recruiterID != uuid.Nil {
+							ns = append(ns, cache.NSRecruiterOverview(recruiterID))
+						}
+					}
+				}
+			}
+			s.cache.Bump(ns...)
+		}
 		logger.FromContext(ctx).Info("interview started",
 			logger.Op("interview.start"),
 			logger.String("interview_id", session.ID.String()),

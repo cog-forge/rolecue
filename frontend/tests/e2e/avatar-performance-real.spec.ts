@@ -31,6 +31,12 @@ test("real team VRM survives performance changes and remount through mock model 
   const bytes = await readFile(modelPath);
   let downloads = 0;
   const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (
+      /THREE.WebGLProgram: Shader Error|VALIDATE_STATUS false/.test(msg.text())
+    )
+      errors.push(msg.text());
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   await mockRoomPreview(page, { avatar: true });
   await page.route("https://s3.test/**", (route) => {

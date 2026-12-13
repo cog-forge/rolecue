@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -67,7 +68,11 @@ type Service struct {
 	documents  DocumentStore
 	parser     PDFParser
 	inputs     InputChecker
+	cache      cache.Store
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 // SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save carries no
 // warnings.
@@ -131,6 +136,13 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSRecruiterOverview(recruiterID),
+			cache.NSAdminOverview(),
+		)
+	}
 	posting, err := s.withText(ctx, record)
 	if err != nil {
 		return domain.JobPosting{}, err
@@ -142,6 +154,11 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	return posting, nil
 }
 
+type listResult struct {
+	items []domain.Summary
+	total int64
+}
+
 func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.Summary, int64, error) {
 	if err := requireRecruiter(role); err != nil {
 		return nil, 0, err
@@ -150,7 +167,28 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 	if err != nil {
 		return nil, 0, err
 	}
-	return s.repository.List(ctx, recruiterID, filter)
+	load := func(loadCtx context.Context) (listResult, error) {
+		items, total, err := s.repository.List(loadCtx, recruiterID, filter)
+		if err != nil {
+			return listResult{}, err
+		}
+		return listResult{items: items, total: total}, nil
+	}
+	if s.cache == nil {
+		res, err := load(ctx)
+		return res.items, res.total, err
+	}
+	key := fmt.Sprintf("jp:list:%s:e%d:%s", recruiterID.String(), s.cache.Epoch(cache.NSJobPostingOwner(recruiterID)), cache.HashKey(filter))
+	res, err := cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
+	if err != nil {
+		return nil, 0, err
+	}
+	if res.items == nil {
+		return nil, res.total, nil
+	}
+	out := make([]domain.Summary, len(res.items))
+	copy(out, res.items)
+	return out, res.total, nil
 }
 
 func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
@@ -195,6 +233,13 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	if err := s.repository.Update(ctx, recruiterID, id, patch, document); err != nil {
 		return domain.JobPosting{}, err
 	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSPosting(id),
+			cache.NSModeration(),
+		)
+	}
 	posting, err := s.read(ctx, recruiterID, id)
 	if err != nil {
 		return domain.JobPosting{}, err
@@ -214,6 +259,14 @@ func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string
 	changed, err := s.submitReporting(ctx, recruiterID, id, false)
 	if err != nil {
 		return domain.JobPosting{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSPosting(id),
+			cache.NSModeration(),
+			cache.NSAdminOverview(),
+		)
 	}
 	logSubmitted(ctx, "jobposting.submit", "job posting submitted", recruiterID, id, domain.StatusPending)
 	if changed {
@@ -238,6 +291,14 @@ func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role stri
 	changed, err := s.submitReporting(ctx, recruiterID, id, true)
 	if err != nil {
 		return domain.JobPosting{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSPosting(id),
+			cache.NSModeration(),
+			cache.NSAdminOverview(),
+		)
 	}
 	logSubmitted(ctx, "jobposting.resubmit", "job posting resubmitted", recruiterID, id, domain.StatusRejected)
 	if changed {
@@ -266,11 +327,18 @@ func (s *Service) Document(ctx context.Context, recruiterID uuid.UUID, role stri
 }
 
 func (s *Service) read(ctx context.Context, recruiterID, id uuid.UUID) (domain.JobPosting, error) {
-	record, err := s.repository.Get(ctx, recruiterID, id)
-	if err != nil {
-		return domain.JobPosting{}, err
+	load := func(loadCtx context.Context) (domain.JobPosting, error) {
+		record, err := s.repository.Get(loadCtx, recruiterID, id)
+		if err != nil {
+			return domain.JobPosting{}, err
+		}
+		return s.withText(loadCtx, record)
 	}
-	return s.withText(ctx, record)
+	if s.cache == nil {
+		return load(ctx)
+	}
+	key := fmt.Sprintf("jp:detail:%s:%s:e%d", recruiterID.String(), id.String(), s.cache.Epoch(cache.NSPosting(id)))
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 }
 
 // withText fills RawText: from the stored PDF text, or for an older posting from its plain-text

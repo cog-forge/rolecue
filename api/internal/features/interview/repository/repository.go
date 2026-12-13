@@ -510,6 +510,11 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 			Text: asked.SpokenText, AskedAt: asked.AskedAt.Time,
 		}
 		delivery.RestoredQuestion = asked.PreviouslyDelivered
+		if !asked.PreviouslyDelivered {
+			if delivery.TopicChanged, err = topicChanged(ctx, q, id, slot.QuestionNumber); err != nil {
+				return err
+			}
+		}
 		if draft != nil && draft.For(*delivery.Question) {
 			delivery.Draft = draft
 		}

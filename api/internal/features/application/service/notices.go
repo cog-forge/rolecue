@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -182,6 +183,29 @@ func (n *notices) message(event noticeEvent, nc domain.NoticeContext) (email.Mes
 // NotifyInterviewed tells the Recruiter that a Candidate finished the recruitment interview. The interview
 // service calls it once, after the session ended. It never fails the caller: a lookup problem is logged.
 func (s *Service) NotifyInterviewed(ctx context.Context, applicationID uuid.UUID) {
+	if s.cache != nil {
+		ns := []string{cache.NSAdminOverview()}
+		if scopes, ok := s.repository.(CacheScopeRepository); ok {
+			lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noticeLookupTimeout)
+			resolved, err := scopes.ApplicationScopes(lookupCtx, []uuid.UUID{applicationID})
+			cancel()
+			if err == nil {
+				for _, sc := range resolved {
+					if sc.PostingID != uuid.Nil {
+						ns = append(ns, cache.NSApplicationsPosting(sc.PostingID))
+					}
+					if sc.RecruiterID != uuid.Nil {
+						ns = append(ns,
+							cache.NSApplicationsOwner(sc.RecruiterID),
+							cache.NSRecruiterOverview(sc.RecruiterID),
+							cache.NSQBankPerf(sc.RecruiterID),
+						)
+					}
+				}
+			}
+		}
+		s.cache.Bump(ns...)
+	}
 	s.notify(ctx, noticeInterviewed, applicationID)
 }
 

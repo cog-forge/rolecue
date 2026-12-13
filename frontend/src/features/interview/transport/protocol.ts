@@ -68,7 +68,8 @@ const stateChangeSchema = z.object({
 export const interviewerTurnSchema = z.object({
   position: turnPosition,
   question_number: turnPosition,
-  kind: z.enum(["greeting", "core", "follow_up"]),
+  // "closing" (§4.4, KAN-415) is the line said just before the session ends; it takes no answer.
+  kind: z.enum(["greeting", "core", "follow_up", "closing"]),
   question_count: count,
   text: z.string(),
   audio: z
@@ -145,6 +146,13 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...envelope,
+    type: z.literal("interviewer.clarify"),
+    data: interviewerTurnSchema.extend({
+      mode: z.enum(["rephrased", "approved", "original"]),
+    }),
+  }),
+  z.object({
+    ...envelope,
     type: z.literal("interviewer.nudge"),
     data: interviewerTurnSchema.extend({
       attempt: z.number().int().min(1).max(3),
@@ -218,6 +226,7 @@ export type ClientMessage =
   | { id: string; type: "ready"; data: Record<string, never> }
   | { id: string; type: "repeat"; data: { position: number } }
   | { id: string; type: "nudge"; data: { position: number } }
+  | { id: string; type: "clarify"; data: { position: number } }
   | { id?: string; type: "ping"; data: Record<string, never> };
 
 /** Decodes one text frame. Anything that is not JSON or not a v1 server message is rejected. */

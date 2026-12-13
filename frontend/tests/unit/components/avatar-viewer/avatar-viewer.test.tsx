@@ -7,11 +7,6 @@ import {
 } from "@/components/avatar-viewer/avatar-viewer";
 import type { CanvasStatus } from "@/components/avatar-viewer/avatar-canvas";
 import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
-import {
-  environmentScenes,
-  type EnvironmentScene,
-} from "@/components/avatar-viewer/environment/scenes";
-
 const mocks = vi.hoisted(() => ({
   webgl: true,
   environments: true,
@@ -29,12 +24,12 @@ vi.mock("@/components/avatar-viewer/avatar-canvas", () => ({
   default: function FakeCanvas({
     access,
     onStatus,
-    environment,
+    executive,
     onEnvironmentStatus,
   }: {
     access: ModelAccess;
     onStatus: (status: CanvasStatus) => void;
-    environment?: EnvironmentScene;
+    executive?: object;
     onEnvironmentStatus?: (status: EnvironmentStatus) => void;
   }) {
     if (mocks.crash) throw new Error("render failed");
@@ -50,7 +45,7 @@ vi.mock("@/components/avatar-viewer/avatar-canvas", () => ({
       <canvas
         data-testid="canvas"
         data-url={access.url}
-        data-environment={environment?.backplate}
+        data-environment={executive ? "executive" : undefined}
       />
     );
   },
@@ -269,10 +264,9 @@ it("keeps preview reset by default but delegates interview view controls to the 
 });
 
 describe("AvatarViewer environments", () => {
-  const cafe = environmentScenes.cafe;
-  const office = environmentScenes.office;
+  const executive = { entering: false, finish: vi.fn() };
   const view = (
-    environment: EnvironmentScene | undefined,
+    scene: typeof executive | undefined,
     onStatus: (status: EnvironmentStatus) => void,
     access: ModelAccess | null = grant("https://s3/a"),
   ) => (
@@ -281,22 +275,22 @@ describe("AvatarViewer environments", () => {
       label="Interviewer"
       onAccessExpired={vi.fn()}
       presentation="interview"
-      backgroundSrc={environment?.still}
-      environment={environment}
+      backgroundSrc="/rooms/executive/still.webp"
+      executive={scene}
       onEnvironmentStatusChange={onStatus}
     />
   );
 
   it("loads the chosen scene into the canvas over its still, then reports progress and readiness", async () => {
     const onStatus = vi.fn();
-    const { container } = render(view(cafe, onStatus));
+    const { container } = render(view(executive, onStatus));
     expect(await screen.findByTestId("canvas")).toHaveAttribute(
       "data-environment",
-      cafe.backplate,
+      "executive",
     );
     expect(
       container.querySelector('[data-slot="studio-backdrop"] img'),
-    ).toHaveAttribute("src", expect.stringContaining("cafe%2Fstill.webp"));
+    ).toHaveAttribute("src", expect.stringContaining("executive%2Fstill.webp"));
     expect(onStatus).toHaveBeenLastCalledWith({
       state: "loading",
       progress: 0,
@@ -314,7 +308,7 @@ describe("AvatarViewer environments", () => {
   it("keeps only the still on weak WebGL and still renders the interviewer", async () => {
     mocks.environments = false;
     const onStatus = vi.fn();
-    render(view(cafe, onStatus));
+    render(view(executive, onStatus));
     const canvas = await screen.findByTestId("canvas");
     expect(canvas).not.toHaveAttribute("data-environment");
     expect(onStatus).toHaveBeenLastCalledWith({
@@ -325,7 +319,7 @@ describe("AvatarViewer environments", () => {
 
   it("reports a failed or slow scene as a fallback without breaking the interviewer", async () => {
     const onStatus = vi.fn();
-    render(view(cafe, onStatus));
+    render(view(executive, onStatus));
     await screen.findByTestId("canvas");
     report({ state: "ready" });
     reportEnvironment({ state: "fallback", reason: "timeout" });
@@ -337,31 +331,10 @@ describe("AvatarViewer environments", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("starts a newly chosen scene from zero and reports off for a 2D photo", async () => {
-    const onStatus = vi.fn();
-    const { rerender } = render(view(cafe, onStatus));
-    await screen.findByTestId("canvas");
-    reportEnvironment({ state: "ready" });
-    rerender(view(office, onStatus));
-    expect(screen.getByTestId("canvas")).toHaveAttribute(
-      "data-environment",
-      office.backplate,
-    );
-    expect(onStatus).toHaveBeenLastCalledWith({
-      state: "loading",
-      progress: 0,
-    });
-    rerender(view(undefined, onStatus));
-    expect(screen.getByTestId("canvas")).not.toHaveAttribute(
-      "data-environment",
-    );
-    expect(onStatus).toHaveBeenLastCalledWith({ state: "off" });
-  });
-
   it("falls back to the still when the interviewer can't render at all", () => {
     mocks.webgl = false;
     const onStatus = vi.fn();
-    render(view(cafe, onStatus));
+    render(view(executive, onStatus));
     expect(screen.queryByTestId("canvas")).not.toBeInTheDocument();
     expect(onStatus).toHaveBeenLastCalledWith({
       state: "fallback",

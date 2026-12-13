@@ -17,10 +17,8 @@ func TestEnvironmentsMatchTheFrontendRoomPicker(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the frontend room picker is the source of the environment ids: %v", err)
 	}
-	// The picker lists its rooms as scene("cafe-3d", ...) and photo("office"); the function definitions
-	// take parameters, not string literals, so only real entries match.
 	var found []string
-	for _, match := range regexp.MustCompile(`\b(?:scene|photo)\("([a-z0-9-]+)"`).FindAllStringSubmatch(string(source), -1) {
+	for _, match := range regexp.MustCompile(`\bid:\s*"([a-z0-9-]+)"`).FindAllStringSubmatch(string(source), -1) {
 		found = append(found, match[1])
 	}
 	want := append([]string(nil), Environments...)

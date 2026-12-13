@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Filter, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,28 +63,33 @@ export function FilterPanel(props: Props) {
   // The panel edits a draft and applies it shortly after the last click, so ten clicks do not mean ten searches
   // and the list behind the panel does not flicker. "Apply" applies at once.
   const [draft, setDraft] = useState<FilterNode>(props.filter);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef(props.onChange);
+  const [pending, setPending] = useState<FilterNode | null>(null);
+  const applyChange = useEffectEvent((next: FilterNode) =>
+    props.onChange(next),
+  );
   useEffect(() => {
-    latest.current = props.onChange;
-  });
+    if (!pending) return;
+    const id = setTimeout(() => {
+      applyChange(pending);
+      setPending(null);
+    }, 350);
+    return () => clearTimeout(id);
+  }, [pending]);
   const external = JSON.stringify(props.filter);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  const [prevExternal, setPrevExternal] = useState(external);
+  if (prevExternal !== external) {
+    setPrevExternal(external);
     setDraft(props.filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [external]);
+  }
   const isDialog = props.variant === "dialog";
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
   const setFilterDraft = (next: FilterNode) => {
     setDraft(next);
-    if (isDialog) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => latest.current(next), 350);
+    if (!isDialog) setPending(next);
   };
   const flush = (next: FilterNode = draft) => {
-    if (timer.current) clearTimeout(timer.current);
-    latest.current(next);
+    setPending(null);
+    props.onChange(next);
   };
   const p = { ...props, filter: draft, onChange: setFilterDraft, paneClass };
   const count = countClauses(draft);
@@ -105,7 +110,7 @@ export function FilterPanel(props: Props) {
             <TabsTrigger value="advanced" className={TAB_ON}>
               {t("modes.advanced")}
             </TabsTrigger>
-            {!props.hideRql && (
+            {!p.hideRql && (
               <TabsTrigger value="rql" className={TAB_ON}>
                 {t("modes.rql")}
               </TabsTrigger>
@@ -115,7 +120,7 @@ export function FilterPanel(props: Props) {
       </div>
 
       {mode === "basic" &&
-        (isBasic(draft) ? (
+        (isBasic(p.filter) ? (
           <BasicPane {...p} />
         ) : (
           <p className="p-4 text-sm text-muted-foreground">
@@ -131,18 +136,18 @@ export function FilterPanel(props: Props) {
         ))}
       {mode === "advanced" && (
         <AdvancedPane
-          fields={props.fields}
-          filter={draft}
-          onChange={setFilterDraft}
+          fields={p.fields}
+          filter={p.filter}
+          onChange={p.onChange}
           paneClass={paneClass}
         />
       )}
       {mode === "rql" && (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <RqlEditor
-            value={props.rql ?? ""}
-            onChange={props.onRqlChange ?? (() => {})}
-            error={props.rqlError ?? null}
+            value={p.rql ?? ""}
+            onChange={p.onRqlChange ?? (() => {})}
+            error={p.rqlError ?? null}
           />
         </div>
       )}

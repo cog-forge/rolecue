@@ -436,6 +436,7 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.POST("/question-bank/bulk/restore", with(limits.expensive, qb.BulkRestore)...)
 		recruiter.POST("/question-bank/bulk/edit", with(limits.expensive, qb.BulkEdit)...)
 		recruiter.GET("/question-bank/entitlements", qb.MyEntitlements)
+		recruiter.POST("/question-bank/capacity/purchase", qb.PurchaseCapacity)
 		recruiter.GET("/question-bank/limit-requests", qb.MyLimitRequests)
 		recruiter.POST("/question-bank/limit-requests", qb.RequestLimit)
 		recruiter.DELETE("/question-bank/limit-requests/:id", qb.CancelLimitRequest)

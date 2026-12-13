@@ -11,6 +11,7 @@ import (
 	evaluationservice "github.com/cog-forge/rolecue/api/internal/features/evaluation/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
@@ -22,11 +23,12 @@ import (
 func ProvideModerationRepository(pool *pgxpool.Pool, cfg *config.Config, settings bizsettings.Source) *repository.Repository {
 	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
-func ProvideModerationService(repo *repository.Repository, store storage.Store, log *logger.Logger, evaluation *evaluationservice.Service, dispatcher *email.Dispatcher, cfg *config.Config) (*service.Service, error) {
+func ProvideModerationService(repo *repository.Repository, store storage.Store, log *logger.Logger, evaluation *evaluationservice.Service, dispatcher *email.Dispatcher, cfg *config.Config, c cache.Store) (*service.Service, error) {
 	svc, err := service.New(repo, store, log)
 	if err != nil {
 		return nil, err
 	}
+	svc.SetCache(c)
 	svc.SetEvaluationReader(evaluation)
 	if reviewer, err := ai.NewModerationReviewer(context.Background(), cfg); err != nil {
 		log.Warn("admin ai review is off: evaluation model route could not be built", logger.Op("provider.moderation_reviewer"), logger.Cause(err))

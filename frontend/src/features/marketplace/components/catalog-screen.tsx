@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { MotionStagger, MotionStaggerItem } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { syncDepositStatus, walletKeys } from "@/features/billing/api/wallet";
 import {
@@ -154,11 +155,16 @@ export function CatalogScreen() {
               }
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <MotionStagger
+              key={`${q}-${sort}-${offset}`}
+              className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {catalog.data.items.map((item) => (
-                <CatalogCard key={item.id} item={item} />
+                <MotionStaggerItem key={item.id}>
+                  <CatalogCard item={item} />
+                </MotionStaggerItem>
               ))}
-            </div>
+            </MotionStagger>
           )}
           <DataTablePagination
             offset={offset}
@@ -181,7 +187,7 @@ export function CatalogScreen() {
 function CatalogCard({ item }: { item: CatalogItem }) {
   const t = useTranslations("marketplace");
   return (
-    <article className="group min-w-0 rounded-xl border bg-card">
+    <article className="group min-w-0 rounded-xl border bg-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <Link
         href={marketplaceRoutes.detail(item.id)}
         className="block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"

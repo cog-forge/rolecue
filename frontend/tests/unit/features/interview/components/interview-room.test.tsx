@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { AvatarPerformance } from "@/components/avatar-viewer/avatar-director";
+import { markRoomStart } from "@/features/interview/session/room-entrance";
 import { InterviewRoom } from "@/features/interview/components/interview-room";
 import type { AppLocale } from "@/lib/i18n/config";
 import { IntlWrapper } from "@tests/helpers/intl";
@@ -54,10 +55,16 @@ const details = {
   completed_at: null,
 };
 const ok = (data: unknown) => ({ data: { success: true, data } });
-function mount(locale: AppLocale = "en") {
+function mount(locale: AppLocale = "en", fresh = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (fresh) {
+    markRoomStart(client, "candidate-1", id, true);
+    mocks.get.mockResolvedValue(
+      ok({ ...details, role_profile_id: id, avatar_id: id }),
+    );
+  }
   return render(
     <QueryClientProvider client={client}>
       <IntlWrapper locale={locale}>
@@ -1365,3 +1372,38 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
     expect(sent(socket, "nudge")).toHaveLength(1);
   });
 });
+
+it.each(["seated", "skip", "escape"])(
+  "holds the socket until the Executive entrance ends (%s)",
+  async (mode) => {
+    mount("en", true);
+    const skip = await screen.findByRole("button", { name: "Skip intro" });
+    const scene = mocks.viewer.mock.lastCall?.[0].executive;
+    expect(scene.entering).toBe(true);
+    expect(FakeSocket.instances).toHaveLength(0);
+    expect(screen.queryByText("Your turn to answer")).toBeNull();
+    if (mode === "seated") act(() => scene.finish());
+    else if (mode === "skip") fireEvent.click(skip);
+    else fireEvent.keyDown(window, { key: "Escape" });
+    const socket = await connected();
+    act(() => scene.finish());
+    expect(screen.queryByText("Skip intro")).toBeNull();
+    expect(mocks.viewer.mock.lastCall?.[0].executive.entering).toBe(false);
+    serve(
+      socket,
+      "session.sync",
+      syncData({ position: 0, question_number: 0 }),
+    );
+    serve(
+      socket,
+      "interviewer.turn",
+      textTurn(0, { kind: "greeting", question_number: 0, text: "Welcome" }),
+    );
+    await waitFor(() => expect(sent(socket, "turn.played")).toHaveLength(1));
+    expect(sent(socket, "ready")).toHaveLength(0);
+    serve(socket, "state", { state: "listening", position: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "I'm ready" }));
+    expect(sent(socket, "ready")).toHaveLength(1);
+    expect(FakeSocket.instances).toHaveLength(1);
+  },
+);

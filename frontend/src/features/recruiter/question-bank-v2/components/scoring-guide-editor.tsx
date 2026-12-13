@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { evaluationKeys } from "@/features/recruiter/evaluation/api/evaluation";
 import { RubricForm } from "@/features/rubrics/components/rubric-form";
 import {
   getRubric,
@@ -75,14 +76,15 @@ function EditorBody({
   const sourceId = target.mode === "new" ? null : target.id;
 
   const detail = useQuery({
-    queryKey: [...key, "detail", sourceId],
+    queryKey: rubricKeys.detail(user.id, sourceId ?? ""),
     queryFn: ({ signal }) => getRubric(sourceId!, signal),
     enabled: sourceId !== null,
     staleTime: 0,
   });
   const metrics = useQuery({
-    queryKey: [...key, "metrics"],
+    queryKey: evaluationKeys.metrics(user.id),
     queryFn: ({ signal }) => getRubricMetrics(signal),
+    staleTime: 10 * 60_000,
   });
 
   const [revision, setRevision] = useState(0);
@@ -119,7 +121,7 @@ function EditorBody({
     mutationFn: () => getRubric(sourceId!),
     onSuccess: (latest, mode) => {
       if (mode === "reload") {
-        cache.setQueryData([...key, "detail", sourceId], latest);
+        cache.setQueryData(rubricKeys.detail(user.id, sourceId ?? ""), latest);
         setReapplyToken(null);
         setRevision((r) => r + 1);
       } else {

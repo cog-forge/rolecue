@@ -32,7 +32,7 @@ func TestPracticeSetupSavesReloadsAndReplaces(t *testing.T) {
 		t.Fatalf("blockers = %v", got)
 	}
 
-	saved, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("office-3d")})
+	saved, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,16 +46,16 @@ func TestPracticeSetupSavesReloadsAndReplaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reloaded.Ready || *reloaded.Environment != "office-3d" || reloaded.Avatar.ID != avatar {
+	if !reloaded.Ready || *reloaded.Environment != "executive-3d" || reloaded.Avatar.ID != avatar {
 		t.Fatalf("reloaded setup = %+v", reloaded)
 	}
 
 	// Saving is a full replacement: null means not chosen yet, and the draft is blocked again.
-	draft, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{Environment: str("cafe")})
+	draft, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{Environment: str("executive-3d")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if draft.Ready || draft.Avatar != nil || draft.Voice != nil || *draft.Environment != "cafe" || len(draft.Blockers) != 2 {
+	if draft.Ready || draft.Avatar != nil || draft.Voice != nil || *draft.Environment != "executive-3d" || len(draft.Blockers) != 2 {
 		t.Fatalf("replaced setup = %+v", draft)
 	}
 	if s.count(`SELECT count(*) FROM public.interview_setups WHERE role_profile_id = $1`, profile) != 1 {
@@ -68,7 +68,7 @@ func TestRepeatedSaveIsInvisible(t *testing.T) {
 	candidate := s.user("candidate")
 	profile := s.confirmedProfile(candidate)
 	avatar, voice := s.avatarOf(candidate, "Minh"), s.voice(true)
-	in := domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("meeting-3d")}
+	in := domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")}
 	if _, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, in); err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestPracticeSaveRefusals(t *testing.T) {
 		{"environment outside the catalog", "candidate", candidate, profile, domain.PracticeInput{Environment: str("moon")}, apperror.CodeValidation},
 		{"recruiter", "recruiter", candidate, profile, domain.PracticeInput{}, apperror.CodeForbidden},
 		// The avatar is fine, the voice is not: the whole save is refused, the avatar is not half-saved.
-		{"one bad choice refuses all", "candidate", candidate, profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &inactive, Environment: str("cafe")}, apperror.CodeVoiceNotFound},
+		{"one bad choice refuses all", "candidate", candidate, profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &inactive, Environment: str("executive-3d")}, apperror.CodeVoiceNotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -164,7 +164,7 @@ func TestReadRevalidatesStaleChoicesWithoutWriting(t *testing.T) {
 	candidate := s.user("candidate")
 	profile := s.confirmedProfile(candidate)
 	avatar, voice := s.avatarOf(candidate, "Minh"), s.voice(true)
-	if _, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("balcony")}); err != nil {
+	if _, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")}); err != nil {
 		t.Fatal(err)
 	}
 	before := s.stamp(profile)
@@ -226,7 +226,7 @@ func TestDeletedAvatarAndVoiceBecomeRequired(t *testing.T) {
 	candidate := s.user("candidate")
 	profile := s.confirmedProfile(candidate)
 	avatar, voice := s.avatarOf(candidate, "Minh"), s.voice(true)
-	if _, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("cafe-3d")}); err != nil {
+	if _, err := s.svc.SavePractice(s.ctx, candidate, "candidate", profile, domain.PracticeInput{AvatarID: &avatar, VoiceID: &voice, Environment: str("executive-3d")}); err != nil {
 		t.Fatal(err)
 	}
 	s.exec(`DELETE FROM public.avatars WHERE id = $1`, avatar)
@@ -235,7 +235,7 @@ func TestDeletedAvatarAndVoiceBecomeRequired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if setup.Ready || setup.Avatar != nil || setup.Voice != nil || !setup.Saved || *setup.Environment != "cafe-3d" {
+	if setup.Ready || setup.Avatar != nil || setup.Voice != nil || !setup.Saved || *setup.Environment != "executive-3d" {
 		t.Fatalf("setup = %+v", setup)
 	}
 	got := blockerCodes(setup)

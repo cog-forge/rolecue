@@ -7,17 +7,20 @@ import {
 } from "@/features/candidate/applications/api/company-interviewer";
 import { memo, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AvatarViewer } from "@/components/avatar-viewer/avatar-viewer";
+import {
+  AvatarViewer,
+  type ExecutiveScene,
+} from "@/components/avatar-viewer/avatar-viewer";
 import { avatarKeys, getAvatar } from "@/features/avatar/api/inventory";
 import type {
   AvatarPerformance,
   AvatarDirector,
 } from "@/components/avatar-viewer/avatar-director";
 import type { EnvironmentStatus } from "@/components/avatar-viewer/environment/environment-state";
-import type { EnvironmentScene } from "@/components/avatar-viewer/environment/scenes";
 import type { RoomDetails } from "../api/room-details";
 
 export const InterviewerAvatar = memo(function InterviewerAvatar({
+  executive,
   performance,
   onDirectorReady,
   userId,
@@ -27,9 +30,9 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal,
   onReadyChange,
   backgroundSrc,
-  environment,
   onEnvironmentStatusChange,
 }: {
+  executive?: ExecutiveScene;
   performance?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
   userId: string;
@@ -39,7 +42,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   viewResetSignal: number;
   onReadyChange: (ready: boolean) => void;
   backgroundSrc: string;
-  environment?: EnvironmentScene;
   onEnvironmentStatusChange: (status: EnvironmentStatus) => void;
 }) {
   const t = useTranslations("candidate.applications.interviewer");
@@ -93,6 +95,7 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
 
   return (
     <AvatarViewer
+      executive={executive}
       performance={performance}
       onDirectorReady={onDirectorReady}
       access={fallbackReason ? null : access}
@@ -109,7 +112,6 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
       }}
       fallbackReason={fallbackReason}
       backgroundSrc={backgroundSrc}
-      environment={environment}
       onEnvironmentStatusChange={onEnvironmentStatusChange}
       presentation="interview"
       cameraView={cameraView}

@@ -34,6 +34,12 @@ import {
   AdminMarketplaceDetail,
 } from "@/features/marketplace/components/admin-marketplace-screen";
 import { marketplaceKeys } from "@/features/marketplace/api/marketplace";
+// Cards fade in on mount; a test reads them at once, so motion is reduced.
+vi.mock("motion/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
+}));
+
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),

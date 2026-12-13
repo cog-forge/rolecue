@@ -16,6 +16,9 @@ const (
 	// ReactionNeutral: no follow-up was asked for another reason (off, limit reached, budget spent, a failed
 	// or invalid decision), so nothing is implied about the answer.
 	ReactionNeutral ReactionState = "neutral"
+	// ReactionTransition (KAN-415): the next core question is on a different or unknown topic. It replaces
+	// the reaction of that turn (one lead-in per turn) and is never silent.
+	ReactionTransition ReactionState = "transition"
 )
 
 // clearSilenceDraws is the range of the draw that keeps a clear reaction occasionally silent: a zero draw
@@ -60,6 +63,18 @@ var reactionPools = map[ReactionState][]string{
 		"Okay, moving on.",
 		"Thanks, let's take the next one.",
 		"Alright, thanks for that.",
+	},
+	// Each line reads on its own, as it stands in for the reaction, and claims no more than "the next area":
+	// the topic may merely be unknown.
+	ReactionTransition: {
+		"Alright, let's move on to the next area.",
+		"Thanks. Let's turn to another topic.",
+		"Okay, I'd like to switch gears now.",
+		"Alright, let's look at something new.",
+		"Thank you. Now for the next topic.",
+		"Alright, changing direction a little.",
+		"Okay, let's shift to another subject.",
+		"Thanks for that. Moving on to the next area.",
 	},
 }
 

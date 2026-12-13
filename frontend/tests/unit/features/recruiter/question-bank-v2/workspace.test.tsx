@@ -51,7 +51,6 @@ vi.mock("goey-toast", () => ({
   gooeyToast: { success: mocks.success, error: mocks.error },
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
   usePathname: () => "/recruiter/question-bank",
   useSearchParams: () => mocks.params,
 }));
@@ -91,6 +90,7 @@ function item(n: number, over: Partial<WorkItem> = {}): WorkItem {
     follow_up_probes: [],
     red_flags: [],
     private_notes: null,
+    clarification: null,
     custom_fields: {},
     import_count: 0,
     last_imported_at: null,
@@ -186,6 +186,10 @@ function load(
 }
 
 beforeEach(() => {
+  // URL changes go through history.replaceState (no router navigation), so the test watches that instead.
+  vi.spyOn(window.history, "replaceState").mockImplementation((_s, _t, url) => {
+    mocks.replace(url);
+  });
   vi.clearAllMocks();
   mocks.params = new URLSearchParams();
   localStorage.clear();

@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Progress } from "@/components/ui/progress";
+import { MotionFade } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { getMyEntitlements, qbankKeys } from "../api/qbank2";
-import { LimitRequestControls } from "./limit-request";
+import { BuyCapacityButton } from "./buy-capacity";
 
 export function useBankUsage() {
   const user = useSessionUser();
@@ -37,40 +38,45 @@ export function UsageBanner() {
   if (!active) return null;
   const over = used > limit;
   return (
-    <section
-      aria-label={t("title")}
-      className={cn(
-        "rounded-xl border p-3 text-sm",
-        level === "full" && "border-destructive/40 bg-destructive/5",
-        level === "critical" &&
-          "border-amber-400 bg-amber-50 dark:bg-amber-950/20",
-        level === "warning" && "border-amber-300/60",
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium tabular-nums">
-          {t("count", { used, limit })} ·{" "}
-          {t(`source.${active.source}` as "source.plan")}
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          {level !== "ok" && (
-            <span className="text-xs text-muted-foreground">
-              {t(`level.${level}` as "level.full")}
-            </span>
-          )}
-          <LimitRequestControls limit={limit} />
-        </div>
-      </div>
-      <Progress
-        value={Math.min(100, pct)}
-        className="mt-2 h-1.5"
+    <MotionFade y={6}>
+      <section
         aria-label={t("title")}
-      />
-      {over && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {t("grandfathered")}
-        </p>
-      )}
-    </section>
+        className={cn(
+          "rounded-xl border p-3 text-sm transition-colors duration-200",
+          level === "full" && "border-destructive/40 bg-destructive/5",
+          level === "critical" &&
+            "border-amber-400 bg-amber-50 dark:bg-amber-950/20",
+          level === "warning" && "border-amber-300/60",
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium tabular-nums">
+            {t("count", { used, limit })} ·{" "}
+            {t(`source.${active.source}` as "source.plan")}
+            {active.purchased
+              ? ` · ${t("purchased", { n: active.purchased })}`
+              : ""}
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {level !== "ok" && (
+              <span className="text-xs text-muted-foreground">
+                {t(`level.${level}` as "level.full")}
+              </span>
+            )}
+            <BuyCapacityButton limit={limit} />
+          </div>
+        </div>
+        <Progress
+          value={Math.min(100, pct)}
+          className="mt-2 h-1.5"
+          aria-label={t("title")}
+        />
+        {over && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t("grandfathered")}
+          </p>
+        )}
+      </section>
+    </MotionFade>
   );
 }

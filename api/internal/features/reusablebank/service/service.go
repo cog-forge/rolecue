@@ -7,12 +7,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/reusablebank/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
@@ -28,6 +31,11 @@ type idempotencyStore interface {
 }
 
 // previewStore keeps the 15-minute preview snapshots (FR-S07); fakes may omit it.
+// capacitySummarizer is the cheap summary a save preview uses; a repository without it gets the full Summary.
+type capacitySummarizer interface {
+	CapacitySummary(ctx context.Context, ownerID uuid.UUID) (domain.Summary, error)
+}
+
 type previewStore interface {
 	SavePreviewSnapshot(ctx context.Context, ownerID, postingID uuid.UUID, hashes map[string]string, result domain.BulkSavePreviewResult) (uuid.UUID, error)
 	LoadPreviewHashes(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[string]string, bool, error)
@@ -82,6 +90,12 @@ type Repository interface {
 	BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in domain.BulkSaveConfirmInput) (domain.BulkSaveConfirmResult, error)
 }
 
+// DuplicateChecker is the lighter "same meaning" check a classifier may offer: it returns matches only, so a bulk
+// save preview does not pay for a full classification it throws away.
+type DuplicateChecker interface {
+	CheckDuplicates(ctx context.Context, candidates []ai.BankClassifyCandidate, existing []domain.ExistingSummary) (map[uuid.UUID]ai.BankClassifyResult, error)
+}
+
 type BankClassifier interface {
 	ClassifyAndCheck(ctx context.Context, candidates []ai.BankClassifyCandidate, topics []domain.Topic, existing []domain.ExistingSummary, framework *domain.ClassificationFramework, retrievedChunks []domain.FrameworkChunk) (map[uuid.UUID]ai.BankClassifyResult, error)
 }
@@ -102,11 +116,15 @@ type Service struct {
 	repo       Repository
 	classifier BankClassifier
 	options    OptionPolicy
+	cache      cache.Store
 }
 
 func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
 }
+
+// SetCache installs the optional cache store; nil disables caching.
+func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
 func (s *Service) SetClassifier(c BankClassifier) { s.classifier = c }
 
@@ -180,6 +198,15 @@ func (s *Service) detectors() []Detector {
 	return []Detector{ExactDetector{repo: s.repo}, LexicalDetector{repo: s.repo}}
 }
 
+// semanticMatches runs the same-meaning check with the light duplicate prompt when the classifier has one, and with
+// the full classification call otherwise.
+func (s *Service) semanticMatches(ctx context.Context, ownerID uuid.UUID, cands []ai.BankClassifyCandidate, topics []domain.Topic, existing []domain.ExistingSummary) (map[uuid.UUID]ai.BankClassifyResult, error) {
+	if dc, ok := s.classifier.(DuplicateChecker); ok {
+		return dc.CheckDuplicates(ctx, cands, existing)
+	}
+	return s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), cands, topics, existing, nil, nil)
+}
+
 func invalid(msg string) error {
 	return apperror.New(apperror.CodeValidation, msg)
 }
@@ -200,7 +227,20 @@ func (s *Service) List(ctx context.Context, ownerID uuid.UUID, role string, quer
 	if err != nil {
 		return domain.ListResult{}, err
 	}
-	return s.repo.List(ctx, ownerID, q)
+	if s.cache == nil {
+		return s.repo.List(ctx, ownerID, q)
+	}
+	key := fmt.Sprintf("rb:list:%s:o%d:g%d:rg%d:ro%d:%s",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+		s.cache.Epoch(cache.NSRubricsGlobal()),
+		s.cache.Epoch(cache.NSRubricsOwner(ownerID)),
+		cache.HashKey(q),
+	)
+	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, func(loadCtx context.Context) (domain.ListResult, error) {
+		return s.repo.List(loadCtx, ownerID, q)
+	})
 }
 
 // ListTags returns distinct normalized tags across the owner's active Question Bank.
@@ -208,7 +248,23 @@ func (s *Service) ListTags(ctx context.Context, ownerID uuid.UUID, role string) 
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	return s.repo.ListTags(ctx, ownerID)
+	if s.cache == nil {
+		return s.repo.ListTags(ctx, ownerID)
+	}
+	key := fmt.Sprintf("rb:tags:%s:o%d:g%d",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	tags, err := cache.GetOrLoad(ctx, s.cache, key, 120*time.Second, func(loadCtx context.Context) ([]string, error) {
+		return s.repo.ListTags(loadCtx, ownerID)
+	})
+	if err != nil || tags == nil {
+		return tags, err
+	}
+	out := make([]string, len(tags))
+	copy(out, tags)
+	return out, nil
 }
 
 // ListTopics returns the 4-tier System + Recruiter custom taxonomy with recursive active question counts.
@@ -216,7 +272,23 @@ func (s *Service) ListTopics(ctx context.Context, ownerID uuid.UUID, role string
 	if err := requireRecruiter(role); err != nil {
 		return nil, err
 	}
-	return s.repo.ListTopics(ctx, ownerID)
+	if s.cache == nil {
+		return s.repo.ListTopics(ctx, ownerID)
+	}
+	key := fmt.Sprintf("rb:topics:%s:o%d:g%d",
+		ownerID.String(),
+		s.cache.Epoch(cache.NSQBankOwner(ownerID)),
+		s.cache.Epoch(cache.NSQBankGlobal()),
+	)
+	topics, err := cache.GetOrLoad(ctx, s.cache, key, 180*time.Second, func(loadCtx context.Context) ([]domain.Topic, error) {
+		return s.repo.ListTopics(loadCtx, ownerID)
+	})
+	if err != nil || topics == nil {
+		return topics, err
+	}
+	out := make([]domain.Topic, len(topics))
+	copy(out, topics)
+	return out, nil
 }
 
 // CreateCustomSubtopic creates a Recruiter-scoped Level 4 Subtopic under an existing Level 3 Technology node.
@@ -235,7 +307,14 @@ func (s *Service) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, r
 	if slug == "" {
 		return domain.Topic{}, invalid("subtopic name must contain letters or digits")
 	}
-	return s.repo.CreateCustomSubtopic(ctx, ownerID, parentID, cleanName, slug)
+	topic, err := s.repo.CreateCustomSubtopic(ctx, ownerID, parentID, cleanName, slug)
+	if err != nil {
+		return domain.Topic{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID))
+	}
+	return topic, nil
 }
 
 func requireAdmin(role string) error {
@@ -249,7 +328,19 @@ func (s *Service) AdminListTopics(ctx context.Context, role string) ([]domain.To
 	if err := requireAdmin(role); err != nil {
 		return nil, err
 	}
-	return s.repo.ListSystemTopics(ctx)
+	if s.cache == nil {
+		return s.repo.ListSystemTopics(ctx)
+	}
+	key := fmt.Sprintf("rb:admin:topics:g%d", s.cache.Epoch(cache.NSQBankGlobal()))
+	topics, err := cache.GetOrLoad(ctx, s.cache, key, 5*time.Minute, func(loadCtx context.Context) ([]domain.Topic, error) {
+		return s.repo.ListSystemTopics(loadCtx)
+	})
+	if err != nil || topics == nil {
+		return topics, err
+	}
+	out := make([]domain.Topic, len(topics))
+	copy(out, topics)
+	return out, nil
 }
 
 func (s *Service) AdminCreateTopic(ctx context.Context, role string, parentID *uuid.UUID, name string) (domain.Topic, error) {
@@ -264,7 +355,14 @@ func (s *Service) AdminCreateTopic(ctx context.Context, role string, parentID *u
 	if slug == "" {
 		return domain.Topic{}, invalid("topic name must contain letters or digits")
 	}
-	return s.repo.CreateSystemTopic(ctx, parentID, cleanName, slug)
+	topic, err := s.repo.CreateSystemTopic(ctx, parentID, cleanName, slug)
+	if err != nil {
+		return domain.Topic{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return topic, nil
 }
 
 func (s *Service) AdminUpdateTopic(ctx context.Context, role string, id uuid.UUID, name string) (domain.Topic, error) {
@@ -279,14 +377,27 @@ func (s *Service) AdminUpdateTopic(ctx context.Context, role string, id uuid.UUI
 	if slug == "" {
 		return domain.Topic{}, invalid("topic name must contain letters or digits")
 	}
-	return s.repo.UpdateSystemTopic(ctx, id, cleanName, slug)
+	topic, err := s.repo.UpdateSystemTopic(ctx, id, cleanName, slug)
+	if err != nil {
+		return domain.Topic{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return topic, nil
 }
 
 func (s *Service) AdminDeleteTopic(ctx context.Context, role string, id uuid.UUID) error {
 	if err := requireAdmin(role); err != nil {
 		return err
 	}
-	return s.repo.DeleteSystemTopic(ctx, id)
+	if err := s.repo.DeleteSystemTopic(ctx, id); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankGlobal())
+	}
+	return nil
 }
 
 func slugifyTopic(name string) string {
@@ -346,6 +457,9 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	created, err := s.repo.Create(ctx, ownerID, normalized)
 	if err != nil {
 		return domain.Question{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
 	}
 	logger.FromContext(ctx).Info("reusable question created",
 		logger.Op("reusablebank.create"),
@@ -409,6 +523,9 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	if err != nil {
 		return domain.Question{}, err
 	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
+	}
 	state := "active"
 	if !updated.IsActive {
 		state = "archived"
@@ -429,6 +546,9 @@ func (s *Service) Delete(ctx context.Context, ownerID uuid.UUID, role string, id
 	}
 	if err := s.repo.DeleteArchived(ctx, ownerID, id); err != nil {
 		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
 	}
 	logger.FromContext(ctx).Info("reusable question deleted",
 		logger.Op("reusablebank.delete"),
@@ -499,8 +619,11 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
 		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
+		// core_questions.difficulty is NOT NULL DEFAULT 'medium', so a question nobody classified (written by hand,
+		// or one the AI gave no step) is stored as medium too. That medium cannot be told from a chosen one, so it is
+		// not offered as if it were: the recruiter picks it, or the AI suggestion fills it in.
 		difficulty := defaultDifficulty
-		if difficulty == nil && src.Difficulty != "" {
+		if difficulty == nil && src.Difficulty != "" && src.Difficulty != domain.DifficultyMedium {
 			own := src.Difficulty
 			difficulty = &own
 		}
@@ -560,7 +683,8 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 				Content:        item.Content,
 			})
 		}
-		if aiRes, err := s.classifier.ClassifyAndCheck(s.withClassifyChoices(ctx, ownerID), aiCandidates, topics, existingForSemantic, nil, nil); err == nil {
+		aiRes, err := s.semanticMatches(ctx, ownerID, aiCandidates, topics, existingForSemantic)
+		if err == nil {
 			for i := range items {
 				res, ok := aiRes[items[i].CoreQuestionID]
 				if !ok {
@@ -596,7 +720,12 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 		}
 	}
 
-	summary, err := s.repo.Summary(ctx, ownerID)
+	var summary domain.Summary
+	if cs, ok := s.repo.(capacitySummarizer); ok {
+		summary, err = cs.CapacitySummary(ctx, ownerID)
+	} else {
+		summary, err = s.repo.Summary(ctx, ownerID)
+	}
 	if err != nil {
 		return domain.BulkSavePreviewResult{}, err
 	}
@@ -1055,6 +1184,9 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		// Best effort: a failed store only means a retry re-runs, and re-running is safe (duplicates are blocked).
 		_ = idem.StoreIdempotentConfirm(ctx, ownerID, in.IdempotencyKey, result)
 	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
+	}
 	logger.FromContext(ctx).Info("reusable questions bulk saved",
 		logger.Op("reusablebank.bulk_save_confirm"),
 		logger.String("owner_id", ownerID.String()),
@@ -1098,9 +1230,6 @@ func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	cleaned := textsafe.SanitizeOutput(*raw)
 	if cleaned == "" {
 		return nil, nil
-	}
-	if utf8.RuneCountInString(cleaned) > domain.MaxExpectedAnswerRunes || len(strings.Fields(cleaned)) > domain.MaxExpectedAnswerWords {
-		return nil, invalid("expected answer must be at most 100 words and 1000 characters")
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
 		return nil, invalid("expected answer contains unsafe instructions")
@@ -1231,7 +1360,14 @@ func (s *Service) RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	if !ok {
 		return domain.Topic{}, invalid("topic editing is not available")
 	}
-	return ed.RenameCustomTopic(ctx, ownerID, id, clean)
+	topic, err := ed.RenameCustomTopic(ctx, ownerID, id, clean)
+	if err != nil {
+		return domain.Topic{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID))
+	}
+	return topic, nil
 }
 
 // DeleteCustomTopic deletes a topic the recruiter created, when it is empty.
@@ -1243,5 +1379,11 @@ func (s *Service) DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	if !ok {
 		return invalid("topic editing is not available")
 	}
-	return ed.DeleteCustomTopic(ctx, ownerID, id)
+	if err := ed.DeleteCustomTopic(ctx, ownerID, id); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(cache.NSQBankOwner(ownerID))
+	}
+	return nil
 }

@@ -7,6 +7,9 @@ import {
 } from "../schemas/rubric-schema";
 export const rubricKeys = {
   all: (userId: string) => ["rubrics", userId] as const,
+  active: (userId: string) => [...rubricKeys.all(userId), "active"] as const,
+  detail: (userId: string, id: string) =>
+    [...rubricKeys.all(userId), "detail", id] as const,
 };
 export async function listRubrics(
   scope: "system" | "own",

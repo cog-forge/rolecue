@@ -49,6 +49,8 @@ type memoryRepository struct {
 	// variants is the question ChooseNext swaps in per core position, and chosen the positions it decided (KAN-394).
 	variants map[int32]string
 	chosen   []int32
+	// topicChanges marks the core question numbers whose delivery reports a topic change (KAN-415).
+	topicChanges map[int32]bool
 }
 
 // ChooseNext decides the position after the answered core questions, like the real repository: once, and never
@@ -365,6 +367,7 @@ func (r *memoryRepository) deliver(mark bool) (domain.Delivery, error) {
 	if slot, ok := domain.NextCore(r.turns, int32(len(r.questions))); ok {
 		d.Question = &domain.AskedQuestion{Position: slot.Position, QuestionNumber: slot.QuestionNumber, Kind: domain.TurnCore, Text: r.questions[slot.QuestionNumber-1]}
 		d.RestoredQuestion = slot.Position == 1 && r.firstAsked != nil
+		d.TopicChanged = mark && !d.RestoredQuestion && r.topicChanges[slot.QuestionNumber]
 		if mark && r.firstAsked == nil {
 			now := time.Now()
 			r.firstAsked = &now
