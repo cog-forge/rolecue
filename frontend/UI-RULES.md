@@ -67,6 +67,16 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   data is (row hover actions, inline buttons) instead of describing them.
 - Empty states say what to do and offer the button.
 
+### 6b. Highlight what matters (owner rule, 2026-12-13)
+- Every important piece of information and every important function is visibly highlighted with colour, not
+  left grey. This covers: the primary and any key action buttons (Apply, Save, Add), active or selected state
+  (selected row, active tab, applied filter with its count), counts and status, and the close / dismiss control of
+  dialogs (tinted, not a bare grey X).
+- Use one accent (violet) for "active / primary", semantic colours for state (green ready, amber draft or warning,
+  red destructive or hard), and tint selected rows (`bg-violet-500/10`). Never ship an all-grey panel.
+- A grey control is for low-importance actions only. If a user must hunt for it, it is not highlighted enough.
+- Adding an item appends it at the end of a list; never re-sort a list under the pointer.
+
 ## 7. Every data view has five states
 Loading, empty, error (with retry), partial/slow, and normal. Forms also have invalid, saving and saved.
 Use the shared `EmptyState`, `ErrorState` and `Skeleton` components.

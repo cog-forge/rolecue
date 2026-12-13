@@ -1,18 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Bookmark,
-  Check,
-  Filter,
-  Pin,
-  PinOff,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Filter, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -41,13 +32,14 @@ import { useValueNames } from "./use-value-names";
 
 type Mode = "basic" | "advanced" | "rql";
 
+const TAB_ON =
+  "cursor-pointer data-[state=active]:bg-violet-600 data-[state=active]:text-white data-[state=active]:shadow-sm";
+
 type Props = {
   fields: FieldDescriptor[];
   filter: FilterNode;
   onChange: (next: FilterNode) => void;
   onTogglePin: (key: string, pinned: boolean) => void;
-  /** The "Saved filters" menu, shown at the top right of the panel. */
-  savedFilters?: ReactNode;
   rql?: string;
   onRqlChange?: (v: string) => void;
   /** Runs the RQL text; resolves false when it has an error (the panel then stays open). */
@@ -59,8 +51,6 @@ type Props = {
   hideRql?: boolean;
   /** "dialog" opens a centred popup that applies only on Apply; "popover" (default) applies as you click. */
   variant?: "popover" | "dialog";
-  /** When set, the footer offers "Save filter". */
-  onSaveFilter?: (name: string, filter: FilterNode) => void;
 };
 
 // One Filter button that opens a Jira-style panel: Basic (field list + values), Advanced (rules joined by
@@ -69,15 +59,15 @@ export function FilterPanel(props: Props) {
   const t = useTranslations("qbank.filters");
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("basic");
-  const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
 
   // The panel edits a draft and applies it shortly after the last click, so ten clicks do not mean ten searches
   // and the list behind the panel does not flicker. "Apply" applies at once.
   const [draft, setDraft] = useState<FilterNode>(props.filter);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(props.onChange);
-  latest.current = props.onChange;
+  useEffect(() => {
+    latest.current = props.onChange;
+  });
   const external = JSON.stringify(props.filter);
   useEffect(() => {
     setDraft(props.filter);
@@ -108,14 +98,19 @@ export function FilterPanel(props: Props) {
       <div className="flex shrink-0 items-center justify-between gap-2 border-b p-3">
         <Tabs value={mode} onValueChange={(v) => switchMode(v as Mode)}>
           <TabsList>
-            <TabsTrigger value="basic">{t("modes.basic")}</TabsTrigger>
-            <TabsTrigger value="advanced">{t("modes.advanced")}</TabsTrigger>
+            <TabsTrigger value="basic" className={TAB_ON}>
+              {t("modes.basic")}
+            </TabsTrigger>
+            <TabsTrigger value="advanced" className={TAB_ON}>
+              {t("modes.advanced")}
+            </TabsTrigger>
             {!p.hideRql && (
-              <TabsTrigger value="rql">{t("modes.rql")}</TabsTrigger>
+              <TabsTrigger value="rql" className={TAB_ON}>
+                {t("modes.rql")}
+              </TabsTrigger>
             )}
           </TabsList>
         </Tabs>
-        {p.savedFilters}
       </div>
 
       {mode === "basic" &&
@@ -156,7 +151,7 @@ export function FilterPanel(props: Props) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
+            className="border border-rose-500/40 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white disabled:border-transparent disabled:bg-transparent dark:text-rose-300"
             onClick={() => {
               setFilterDraft({});
               flush({});
@@ -166,43 +161,6 @@ export function FilterPanel(props: Props) {
             <Trash2 className="size-4" aria-hidden />
             {t("clearAll")}
           </Button>
-          {props.onSaveFilter &&
-            (saving ? (
-              <form
-                className="flex items-center gap-1.5"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!name.trim()) return;
-                  props.onSaveFilter?.(name.trim(), draft);
-                  setName("");
-                  setSaving(false);
-                }}
-              >
-                <Input
-                  autoFocus
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("filterName")}
-                  className="h-8 w-44"
-                  maxLength={60}
-                  aria-label={t("filterName")}
-                />
-                <Button size="sm" type="submit" disabled={!name.trim()}>
-                  <Check className="size-4" aria-hidden />
-                  {t("saveFilter")}
-                </Button>
-              </form>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSaving(true)}
-                disabled={count === 0}
-              >
-                <Bookmark className="size-4" aria-hidden />
-                {t("saveFilter")}
-              </Button>
-            ))}
         </div>
         <Button
           size="sm"
@@ -251,7 +209,10 @@ export function FilterPanel(props: Props) {
             setOpen(o);
           }}
         >
-          <DialogContent className="flex h-[min(40rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+          <DialogContent
+            closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+            className="flex h-[min(40rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl"
+          >
             <DialogHeader className="sr-only">
               <DialogTitle>{t("button")}</DialogTitle>
               <DialogDescription>{t("dialogDescription")}</DialogDescription>
@@ -299,7 +260,15 @@ function BasicPane({
 }: Props & { paneClass: string }) {
   const t = useTranslations("qbank.filters");
   const active = new Set(clausesOf(filter).map((c) => c.field));
-  const shown = fields.filter((f) => f.pinned || active.has(f.key));
+  // New fields join at the END of the list and nothing is re-sorted, so the list never jumps.
+  const eligible = fields.filter((f) => f.pinned || active.has(f.key));
+  const [order, setOrder] = useState<string[]>(() =>
+    eligible.map((f) => f.key),
+  );
+  const known = order
+    .map((k) => eligible.find((f) => f.key === k))
+    .filter((f): f is FieldDescriptor => !!f);
+  const shown = [...known, ...eligible.filter((f) => !order.includes(f.key))];
   const rest = fields.filter((f) => !shown.includes(f));
   const [selectedKey, setSelectedKey] = useState(
     shown[0]?.key ?? fields[0]?.key,
@@ -327,7 +296,8 @@ function BasicPane({
             key={f.key}
             className={cn(
               "group flex items-center rounded-md border-l-2 border-transparent",
-              f.key === current?.key && "border-primary bg-primary/10",
+              f.key === current?.key &&
+                "border-violet-500 bg-violet-500/10 font-semibold text-violet-900 dark:text-violet-100",
             )}
           >
             <button
@@ -338,9 +308,12 @@ function BasicPane({
               <span className="truncate">{f.name}</span>
               {active.has(f.key) && (
                 <span
-                  className="size-1.5 shrink-0 rounded-full bg-primary"
+                  className="ml-auto rounded-full bg-violet-600 px-1.5 text-[11px] leading-5 font-semibold text-white tabular-nums"
                   aria-label={t("active")}
-                />
+                >
+                  {clausesOf(filter).find((c) => c.field === f.key)?.values
+                    .length || "•"}
+                </span>
               )}
             </button>
             <TooltipProvider delayDuration={150}>
@@ -372,7 +345,7 @@ function BasicPane({
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 justify-start gap-1.5"
+              className="mt-2 cursor-pointer justify-start gap-1.5 border-violet-400/60 bg-violet-500/10 font-semibold text-violet-700 hover:bg-violet-600 hover:text-white dark:text-violet-200"
               onClick={() => setAdding((v) => !v)}
             >
               <Plus className="size-4" aria-hidden />
@@ -387,6 +360,9 @@ function BasicPane({
                       className="w-full px-2 py-1.5 text-left text-sm hover:bg-muted"
                       onClick={() => {
                         onTogglePin(f.key, true);
+                        setOrder((o) =>
+                          o.includes(f.key) ? o : [...o, f.key],
+                        );
                         setSelectedKey(f.key);
                         setAdding(false);
                       }}
@@ -451,8 +427,12 @@ function AdvancedPane({
           onValueChange={(v) => emit(nodes, v as "and" | "or")}
         >
           <TabsList>
-            <TabsTrigger value="and">{t("joinAnd")}</TabsTrigger>
-            <TabsTrigger value="or">{t("joinOr")}</TabsTrigger>
+            <TabsTrigger value="and" className={TAB_ON}>
+              {t("joinAnd")}
+            </TabsTrigger>
+            <TabsTrigger value="or" className={TAB_ON}>
+              {t("joinOr")}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

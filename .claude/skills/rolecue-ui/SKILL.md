@@ -23,9 +23,13 @@ One skill, two engines, one fixed order. Paths below are relative to this folder
 6. **Gate.** Before reporting done:
    - `cd frontend && ./node_modules/.bin/tsc.exe --noEmit` is clean.
    - Run the impeccable detector on touched files if available (`engines/impeccable/scripts/impeccable` detect/audit verbs; see `reference/audit.md`) and fix findings.
+   - Highlight check (UI-RULES 6b): primary/active/important elements are coloured, close buttons tinted.
    - Walk the pre-delivery checklist in `engines/ui-ux-pro-max/references/pro-rules.md` (contrast 4.5:1, focus rings, 44px targets, pointer cursor on clickable rows, no layout shift on filter/selection changes, reduced motion, dark mode).
    - Look at the rendered result at desktop and mobile widths when a browser is available. If not, say **"not visually verified"**.
 7. **Report** in short bullets: what changed, which rules from each engine were applied, what was not verified.
+
+## Highlight rule (owner requirement, applies to every UI change)
+Highlight important information and important functions with colour: primary and key action buttons, active or selected state, counts and statuses, and dialog close controls. See `frontend/UI-RULES.md` section 6b. In the gate, check that no important control is left plain grey and that lists append new items at the end instead of re-sorting.
 
 ## Conflict order
 RoleCue `UI-RULES.md` > `rolecue-frontend` > impeccable (direction) > ui-ux-pro-max (data). If two engines disagree, pick the one that keeps the layout stable and accessible, and note it.
