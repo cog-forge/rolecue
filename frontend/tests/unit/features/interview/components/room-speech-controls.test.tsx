@@ -38,6 +38,7 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     endReason: null,
     timeLimitSeconds: null,
     deadlineAt: null,
+    closing: null,
     leaving: "idle",
     ...patch,
   };

@@ -960,5 +960,5 @@ func (s *Service) Performance(ctx context.Context, ownerID uuid.UUID, role strin
 	})
 }
 
-// maxClarificationRunes is the longest approved explanation of a question (KAN-414); migration 000077 repeats it.
+// maxClarificationRunes is the longest approved explanation of a question (KAN-414); migration 000081 repeats it.
 const maxClarificationRunes = 600

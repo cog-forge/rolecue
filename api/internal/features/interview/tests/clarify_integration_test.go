@@ -11,7 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 )
 
-// Clarifying a question (migration 000077, KAN-414) against the real database: the context a clarification
+// Clarifying a question (migration 000081, KAN-414) against the real database: the context a clarification
 // reads, the rephrasings kept under the two caps, and that nothing of the conversation changes.
 
 func TestClarifyContextReadsAPracticeSessionAndStoresRephrasingsUnderTheCaps(t *testing.T) {
