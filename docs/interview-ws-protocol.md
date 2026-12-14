@@ -208,7 +208,7 @@ and at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups after each of them.
 
 | Field | Meaning |
 |---|---|
-| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3); stored turns + 1 for the closing line (§4.4). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
+| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3); stored turns + 1 for the closing line (§4.4), or the last reverse turn + 1 after a reverse-question phase (§4.5). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
 | `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting and the closing line have 0. |
 | `kind` | `greeting`, `core`, `follow_up` or `closing`. |
 | `question_count` | The number of core questions. Follow-ups never change it. |
@@ -299,7 +299,8 @@ question the moment the room opens (UX feedback 2026-12-01):
 When an answer ends the session as `completed`, `timed_out` or `stopped_early` (KAN-415), the server first
 says a short fixed closing line, chosen by `end_reason` (neutral: no praise, score, report or outcome):
 
-- It is an `interviewer.turn` with `kind: closing`, `position` = stored turns + 1, `question_number: 0`, spoken
+- It is an `interviewer.turn` with `kind: closing`, `position` = stored turns + 1 (after a reverse-question phase,
+  the last reverse turn's position + 1), `question_number: 0`, spoken
   and cued like any turn, or text only when speech fails. It is sent right before `state(completed)` and
   `session.completed`; the session is already ended and its evaluation started, so the line is presentation only.
 - It takes no answer and is never stored, scored or counted in `question_count` or `answered_count`. The socket

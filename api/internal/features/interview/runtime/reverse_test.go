@@ -176,7 +176,12 @@ func TestLiveReverse_DoneSaysTheClosingLine(t *testing.T) {
 			if err := json.Unmarshal(msg.Data, &turn); err != nil {
 				t.Fatal(err)
 			}
-			closing = closing || turn.Kind == KindClosing
+			if turn.Kind == KindClosing {
+				closing = true
+				if turn.Position != invite.Position+1 {
+					t.Fatalf("closing position %d, want %d (after the reverse turn)", turn.Position, invite.Position+1)
+				}
+			}
 		}
 		if msg.Type == TypeSessionCompleted && !closing {
 			t.Fatal("session.completed came before the closing line")
