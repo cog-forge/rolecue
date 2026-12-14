@@ -767,6 +767,10 @@
       "noteRecruitment": "Không tính điểm. Câu hỏi của bạn được chia sẻ với recruiter.",
       "notePractice": "Không tính điểm.",
       "done": "Không còn câu hỏi"
+    },
+    "liveCaption": {
+      "label": "Chữ tạm",
+      "note": "Từ dịch vụ nhận giọng của trình duyệt. Bản để xác nhận sẽ hiện khi bạn trả lời xong."
     }
   },
   "avatars": {

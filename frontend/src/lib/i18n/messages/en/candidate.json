@@ -767,6 +767,10 @@
       "noteRecruitment": "Not scored. Your questions are shared with the recruiter.",
       "notePractice": "Not scored.",
       "done": "No more questions"
+    },
+    "liveCaption": {
+      "label": "Live caption",
+      "note": "From your browser's speech service. The text to confirm comes when you finish."
     }
   },
   "avatars": {
