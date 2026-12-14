@@ -618,14 +618,6 @@ function ApplicationRow({
         scroll={Boolean(resultHref)}
         prefetch={resultHref ? false : undefined}
         aria-current={selected ? "true" : undefined}
-        aria-label={t(
-          resultHref
-            ? "results.openAria"
-            : pending
-              ? "row.reviewAria"
-              : "row.openAria",
-          { name: candidate.name },
-        )}
         onClick={onActivate}
         className={cn(
           "flex items-start gap-3 border-l-2 border-l-transparent px-3.5 py-3 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",

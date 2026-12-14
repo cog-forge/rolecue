@@ -220,11 +220,11 @@ describe("ApplicationList in Vietnamese", () => {
     expect(within(list).getByText("Chờ xét duyệt CV")).toBeInTheDocument();
     expect(within(list).getAllByText("Đã từ chối")).toHaveLength(2);
     expect(
-      within(list).getByRole("link", { name: "Xét duyệt CV của Candidate 1" }),
+      within(list).getByRole("link", { name: /Candidate 1(?!\d)/ }),
     ).toBeInTheDocument();
     expect(
       within(list).getByRole("link", {
-        name: "Mở đơn ứng tuyển của Candidate 4",
+        name: /Candidate 4(?!\d)/,
       }),
     ).toBeInTheDocument();
     expect(within(list).getAllByText(/^Nộp/)[0]).toHaveTextContent(

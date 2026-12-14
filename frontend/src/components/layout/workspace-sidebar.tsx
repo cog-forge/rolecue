@@ -216,7 +216,7 @@ export function WorkspaceSidebar({
                     <span className="min-w-0 flex-1 text-left">
                       <span className="block truncate text-sm font-semibold">
                         {user.full_name || t("account.fallbackName")}
-                      </span>
+                      </span>{" "}
                       <span className="block text-xs text-muted-foreground">
                         {t(`roles.${user.role}`)}
                       </span>

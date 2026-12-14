@@ -154,7 +154,7 @@ describe("ReceivedApplications review inbox", () => {
       within(panel).getByRole("button", { name: "Approve CV" }),
     ).toBeEnabled();
     expect(
-      screen.getByRole("link", { name: "Review CV of Candidate 2" }),
+      screen.getByRole("link", { name: /Candidate 2(?!\d)/ }),
     ).toHaveAttribute("aria-current", "true");
   });
 
@@ -162,9 +162,7 @@ describe("ReceivedApplications review inbox", () => {
     serve([application(1), application(2)]);
     mount();
     await screen.findByRole("region", { name: "Candidate 1" });
-    fireEvent.click(
-      screen.getByRole("link", { name: "Review CV of Candidate 2" }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: /Candidate 2(?!\d)/ }));
     expect(push).toHaveBeenCalledWith(
       null,
       "",

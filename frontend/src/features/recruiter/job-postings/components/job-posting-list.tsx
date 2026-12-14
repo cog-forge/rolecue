@@ -338,11 +338,8 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
       : preparing
         ? t("continue")
         : t("view");
-  const actionAria = needsFunding
-    ? t("fundFor", { title: posting.title })
-    : rejected || preparing
-      ? t("editFor", { title: posting.title })
-      : t("viewFor", { title: posting.title });
+  // The name starts with the visible label (WCAG 2.5.3) and adds which posting it is for.
+  const actionAria = `${actionLabel} ${posting.title}`;
   return (
     <tr
       className={cn(

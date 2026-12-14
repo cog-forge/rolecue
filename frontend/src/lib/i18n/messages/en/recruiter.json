@@ -238,10 +238,7 @@
         "fund": "Fund & publish",
         "continue": "Continue",
         "fixAndResubmit": "Fix & resubmit",
-        "view": "View",
-        "fundFor": "Fund & publish {title}",
-        "editFor": "Edit {title}",
-        "viewFor": "View {title}"
+        "view": "View"
       },
       "pagination": {
         "showing": "Showing {first}–{last} of {total}"
@@ -495,8 +492,6 @@
       "showing": "Showing {first}–{last} of {total}"
     },
     "row": {
-      "reviewAria": "Review CV of {name}",
-      "openAria": "Open application of {name}",
       "applied": "Applied <time>{date}</time>",
       "review": "Review",
       "completeBy": "Complete interview by <time>{date}</time>",
@@ -519,7 +514,6 @@
     "results": {
       "title": "Interview results",
       "open": "View interview result",
-      "openAria": "View interview result for {name}",
       "openApplication": "View application and CV",
       "backToResults": "Back to interview results",
       "awaitingDecision": "Awaiting decision",

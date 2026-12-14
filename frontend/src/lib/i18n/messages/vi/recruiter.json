@@ -238,10 +238,7 @@
         "fund": "Nạp lượt & đăng tuyển",
         "continue": "Tiếp tục",
         "fixAndResubmit": "Sửa & gửi lại",
-        "view": "Xem",
-        "fundFor": "Nạp lượt & đăng tuyển {title}",
-        "editFor": "Chỉnh sửa {title}",
-        "viewFor": "Xem {title}"
+        "view": "Xem"
       },
       "pagination": {
         "showing": "Hiển thị {first}–{last} trên {total}"
@@ -495,8 +492,6 @@
       "showing": "Hiển thị {first}–{last} trên {total}"
     },
     "row": {
-      "reviewAria": "Xét duyệt CV của {name}",
-      "openAria": "Mở đơn ứng tuyển của {name}",
       "applied": "Nộp <time>{date}</time>",
       "review": "Xét duyệt",
       "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
@@ -519,7 +514,6 @@
     "results": {
       "title": "Kết quả phỏng vấn",
       "open": "Xem kết quả phỏng vấn",
-      "openAria": "Xem kết quả phỏng vấn của {name}",
       "openApplication": "Xem hồ sơ và CV",
       "backToResults": "Quay về kết quả phỏng vấn",
       "awaitingDecision": "Chờ quyết định",

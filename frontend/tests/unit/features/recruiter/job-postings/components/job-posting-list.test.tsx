@@ -111,7 +111,7 @@ describe("JobPostingList", () => {
       "/recruiter/job-postings/33333333-3333-4333-8333-000000000000",
     );
     expect(
-      within(table).getByRole("link", { name: "Edit Posting 2" }),
+      within(table).getByRole("link", { name: "Fix & resubmit Posting 2" }),
     ).toHaveAttribute(
       "href",
       "/recruiter/job-postings/33333333-3333-4333-8333-000000000001",
@@ -279,7 +279,7 @@ describe("JobPostingList", () => {
       within(table).getByRole("link", { name: "Xem Posting 1" }),
     ).toBeInTheDocument();
     expect(
-      within(table).getByRole("link", { name: "Chỉnh sửa Posting 2" }),
+      within(table).getByRole("link", { name: "Sửa & gửi lại Posting 2" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: "Phân trang" }),
