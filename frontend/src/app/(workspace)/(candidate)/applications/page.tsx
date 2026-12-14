@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { routes } from "@/config/routes";
@@ -17,13 +16,7 @@ export default async function Page() {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        actions={
-          <ArrowButton
-            arrow={ArrowUpRight}
-            href={routes.jobs}
-            label={tList("browse")}
-          />
-        }
+        actions={<ArrowButton href={routes.jobs} label={tList("browse")} />}
       />
       <Suspense>
         <CandidateApplicationList />

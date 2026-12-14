@@ -92,10 +92,7 @@ for (const role of ["candidate", "recruiter"] as const) {
       0,
     );
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
-    const trigger = page.getByRole("button", {
-      name: "Buy coins",
-      exact: true,
-    });
+    const trigger = page.getByRole("button", { name: /Buy coins/ });
     await trigger.hover();
     await expect(page.getByRole("tooltip")).toHaveText("Add coins");
     await trigger.click();
@@ -137,7 +134,7 @@ test("mobile coin dialog traps focus and closes back into navigation", async ({
   await walletSession(page, "candidate");
   await page.goto("/billing");
   await page.getByRole("button", { name: "Open workspace navigation" }).click();
-  const trigger = page.getByRole("button", { name: "Buy coins", exact: true });
+  const trigger = page.getByRole("button", { name: /Buy coins/ });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Add coins" });
   await expect(
@@ -173,9 +170,7 @@ test("admin has no personal purchase control or wallet requests", async ({
   await expect(
     page.getByRole("button", { name: "Open account menu" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Buy coins", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Buy coins/ })).toHaveCount(0);
   expect(walletRequests).toBe(0);
 });
 

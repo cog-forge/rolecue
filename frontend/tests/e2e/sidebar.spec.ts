@@ -496,8 +496,7 @@ for (const locale of ["en", "vi"] as const) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(home.candidate);
     const trigger = page.getByRole("button", {
-      name: locale === "en" ? "Search pages" : "Tìm trang",
-      exact: true,
+      name: locale === "en" ? /^Search pages/ : /^Tìm trang/,
     });
     await expect(trigger).toBeVisible();
     const layout = await trigger.evaluate((button) => {

@@ -95,7 +95,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
           overlayClassName="bg-foreground/25 dark:bg-background/70 backdrop-blur-xs supports-backdrop-filter:backdrop-blur-xs"
-          className="max-h-[calc(100dvh-1.5rem)] w-[min(40rem,94vw)] max-w-[min(40rem,94vw)] gap-0 overflow-y-auto rounded-2xl border-0 bg-transparent p-0 shadow-none sm:max-w-xl"
+          className="max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%_-_1.5rem)] gap-0 overflow-y-auto rounded-2xl border-0 bg-transparent p-0 shadow-none sm:max-w-[640px]"
         >
           <OnboardingFrame
             imageSrc="/images/onboarding-art-blue.webp"
@@ -207,7 +207,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                           checked={checked}
                           onChange={() => setRole(value)}
                         />
-                        <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-brand-primary/10 peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
+                        <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-accent peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
                           <span className="mb-4 flex items-center justify-between gap-2">
                             <Icon
                               className="size-6 text-brand-primary-ink"
