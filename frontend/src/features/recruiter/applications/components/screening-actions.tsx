@@ -3,8 +3,9 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { LoaderCircle } from "lucide-react";
+import { Clock, LoaderCircle } from "lucide-react";
 import { gooeyToast } from "goey-toast";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -40,6 +41,8 @@ const staleCodes = new Set([
   "APPLICATION_NOT_PENDING",
   "INTAKE_NOT_OPEN",
   "INTERVIEW_CAPACITY_FULL",
+  "INTERVIEW_CAPACITY_NOT_FUNDED",
+  "APPLICATION_NOT_FOUND",
 ]);
 
 // Why Approve is off while intake is open. The server still decides; Reject stays on.
@@ -86,12 +89,14 @@ export function ScreeningActions({
   applicationId,
   application,
   layout = "card",
+  stickyMobile = false,
   onDecided,
 }: {
   postingId: string;
   applicationId: string;
   application: ApplicationDetail;
   layout?: "card" | "inline";
+  stickyMobile?: boolean;
   onDecided?: (decision: "approved" | "rejected") => void;
 }) {
   const t = useTranslations("recruiter.applications");
@@ -102,6 +107,7 @@ export function ScreeningActions({
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const blockedId = useId();
+  const windowHintId = useId();
   const detailKey = applicationKeys.detail(user.id, postingId, applicationId);
 
   const refresh = () => {
@@ -122,8 +128,17 @@ export function ScreeningActions({
     if (isAccessDenied(failure))
       void cache.invalidateQueries({ queryKey: ["auth", "me"] });
     const { code } = apiError(failure);
-    if (code && staleCodes.has(code))
+    if (code && staleCodes.has(code)) {
       void cache.invalidateQueries({ queryKey: detailKey });
+      if (code === "APPLICATION_NOT_FOUND") {
+        void cache.invalidateQueries({
+          queryKey: [...applicationKeys.all(user.id), "own"],
+        });
+        void cache.invalidateQueries({
+          queryKey: [...applicationKeys.all(user.id), "posting"],
+        });
+      }
+    }
   };
 
   const approve = useMutation({
@@ -190,6 +205,7 @@ export function ScreeningActions({
   const approveError = approve.isError
     ? errorMessage(approve.error, t("screening.approveFailedRetry"))
     : null;
+  const busy = approve.isPending || reject.isPending;
 
   const controls = (
     <>
@@ -210,11 +226,18 @@ export function ScreeningActions({
               </p>
             </Notice>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div
+            data-testid={stickyMobile ? "screening-action-bar" : undefined}
+            className={cn(
+              "flex flex-wrap gap-3",
+              stickyMobile &&
+                "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:bg-background/95 max-lg:px-4 max-lg:py-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:shadow-lg max-lg:backdrop-blur-sm",
+            )}
+          >
             <Button
-              className="h-11"
-              disabled={blocked !== null || approve.isPending}
-              aria-describedby={blocked ? blockedId : undefined}
+              className={cn("h-11", stickyMobile && "max-lg:flex-1")}
+              disabled={blocked !== null || busy}
+              aria-describedby={blocked ? blockedId : windowHintId}
               aria-busy={approve.isPending && !approveOpen}
               onClick={() => {
                 approve.reset();
@@ -232,8 +255,8 @@ export function ScreeningActions({
             </Button>
             <Button
               variant="outline"
-              className="h-11"
-              disabled={reject.isPending}
+              className={cn("h-11", stickyMobile && "max-lg:flex-1")}
+              disabled={busy}
               onClick={() => {
                 reject.reset();
                 setRejectOpen(true);
@@ -242,6 +265,15 @@ export function ScreeningActions({
               {t("screening.reject")}
             </Button>
           </div>
+          {blocked === null && (
+            <p
+              id={windowHintId}
+              className="flex items-start gap-1.5 text-xs text-muted-foreground"
+            >
+              <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{t("screening.approveWindowHint")}</span>
+            </p>
+          )}
           {approveError && (
             <p role="alert" className="text-sm text-destructive">
               {approveError}
@@ -264,6 +296,11 @@ export function ScreeningActions({
                 name: application.candidate.name,
               })}
             </DialogDescription>
+            <p className="text-sm text-muted-foreground">
+              {t("screening.lastSlotWindowHint", {
+                name: application.candidate.name,
+              })}
+            </p>
           </DialogHeader>
           <DialogFooter>
             <Button

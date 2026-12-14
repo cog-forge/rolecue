@@ -7,6 +7,14 @@ import { gooeyToast } from "goey-toast";
 import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { MotionCollapse } from "@/components/motion";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -102,6 +110,7 @@ export function TopicsManager() {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Node | null>(null);
   const [text, setText] = useState("");
 
   const done = () => {
@@ -133,10 +142,14 @@ export function TopicsManager() {
     mutationFn: (id: string) =>
       apiClient.delete(`/recruiter/question-bank/topics/${id}`),
     onSuccess: () => {
+      setDeleting(null);
       gooeyToast.success(t("deleted"));
       done();
     },
-    onError,
+    onError: (e) => {
+      setDeleting(null);
+      onError(e);
+    },
   });
 
   const toggle = (id: string) =>
@@ -268,7 +281,7 @@ export function TopicsManager() {
                     <IconAction
                       label={t("delete")}
                       tone="delete"
-                      onClick={() => remove.mutate(n.id)}
+                      onClick={() => setDeleting(n)}
                     >
                       <Trash2 className="size-3.5" />
                     </IconAction>
@@ -348,6 +361,42 @@ export function TopicsManager() {
           </ul>
         </TooltipProvider>
       )}
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
+      >
+        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+              <Trash2 className="size-5" aria-hidden />
+              {t("deleteTitle", { name: deleting?.name ?? "" })}
+            </DialogTitle>
+            <DialogDescription>
+              {t("deleteBody", { count: deleting?.question_count ?? 0 })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="cursor-pointer"
+              disabled={remove.isPending}
+              onClick={() => setDeleting(null)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              className="cursor-pointer gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              disabled={remove.isPending}
+              onClick={() => deleting && remove.mutate(deleting.id)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {t("deleteConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

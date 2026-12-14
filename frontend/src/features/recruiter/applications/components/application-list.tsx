@@ -71,7 +71,11 @@ import {
   type ApplicationStatusFilter,
 } from "../utils/application-filters";
 import { ApplicationStatus } from "./application-status";
-import { formatDeadline, formatSubmitted } from "../utils/application-dates";
+import {
+  formatDeadline,
+  formatSubmitted,
+  isDeadlineMissed,
+} from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const statusFilters: readonly ApplicationStatusFilter[] = [
@@ -598,6 +602,9 @@ function ApplicationRow({
   const fmt = useFormatters();
   const { candidate } = application;
   const pending = application.status === "pending";
+  const shownStatus = isDeadlineMissed(application)
+    ? "rejected"
+    : application.status;
   return (
     <li>
       <Link
@@ -632,7 +639,7 @@ function ApplicationRow({
             <span className="truncate text-sm font-semibold text-foreground">
               {candidate.name}
             </span>
-            <ApplicationStatus status={application.status} />
+            <ApplicationStatus status={shownStatus} />
           </span>
           {showPosting && (
             <span className="block truncate text-xs font-medium text-foreground/80">

@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -12,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   warn: vi.fn(),
   push: vi.fn(),
+  replace: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     full_name: "Rec",
@@ -32,7 +39,7 @@ vi.mock("goey-toast", () => ({
   gooeyToast: { success: mocks.toast, warning: mocks.warn },
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () =>
     "/recruiter/job-postings/33333333-3333-4333-8333-333333333333",
@@ -70,6 +77,7 @@ const base = {
   refinement_note: "",
   // A submitted posting with a ready bank, so its requirements are locked while pending.
   review_submitted: true,
+  review_withdrawn_at: null as string | null,
   core_question_count: 8,
   created_at: "2026-10-12T08:00:00Z",
 };
@@ -122,8 +130,20 @@ const capacityState = (over: Record<string, unknown> = {}) => ({
 function serve(
   posting: Posting | Error,
   capacity: ReturnType<typeof capacityState> | null = null,
+  extra?: {
+    bank?: Record<string, unknown>;
+    weights?: Record<string, unknown>;
+  },
 ) {
   mocks.get.mockImplementation((path: string, config?: { params?: object }) => {
+    if (path === `/job-postings/${postingId}/questions`)
+      return extra?.bank
+        ? Promise.resolve(envelope(extra.bank))
+        : Promise.reject(failure(500, "INTERNAL_ERROR", "no bank mock"));
+    if (path === `/job-postings/${postingId}/evaluation-weights`)
+      return extra?.weights
+        ? Promise.resolve(envelope(extra.weights))
+        : Promise.reject(failure(500, "INTERNAL_ERROR", "no weights mock"));
     if (path === `/job-postings/${postingId}/interview-capacity`)
       return capacity
         ? Promise.resolve(envelope(capacity))
@@ -194,6 +214,16 @@ beforeEach(() => {
   mocks.get.mockReset();
   mocks.post.mockReset();
   mocks.patch.mockReset();
+});
+afterEach(async () => {
+  cleanup();
+  await waitFor(() =>
+    expect(
+      (window.history.state as Record<string, unknown> | null)?.[
+        "__rolecueUnsavedChanges"
+      ],
+    ).toBeFalsy(),
+  );
 });
 
 // Answers the confirmation that a save with consequences asks for.
@@ -343,7 +373,7 @@ describe("JobPostingDetail", () => {
       await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
+      expect(mocks.replace).toHaveBeenCalledWith(
         `/recruiter/job-postings/${postingId}/questions`,
       ),
     );
@@ -383,7 +413,7 @@ describe("JobPostingDetail", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Continue & clear questions" }),
     );
-    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
     expect(mocks.warn).toHaveBeenCalledWith(
       "Saved, but check these skills",
       expect.anything(),
@@ -435,7 +465,7 @@ describe("JobPostingDetail", () => {
       "aria-invalid",
       "true",
     );
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("links a pending posting with no questions directly to Interview Questions without auto-generating", async () => {
@@ -950,7 +980,7 @@ describe("JobPostingDetail", () => {
       screen.getByRole("list", { name: "Tiến trình tin tuyển dụng" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Tin tuyển dụng của tôi" }),
+      screen.getByRole("link", { name: "Tin tuyển dụng" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Tin tuyển dụng đã được duyệt nên không thể chỉnh sửa/),
@@ -983,6 +1013,170 @@ describe("JobPostingDetail", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("form", { name: "Chỉnh sửa tin tuyển dụng" }),
+    ).toBeInTheDocument();
+  });
+
+  it("reflects incomplete grading on Overview instead of claiming Ready to submit", async () => {
+    serve({ ...base, review_submitted: false }, null, {
+      bank: {
+        questions: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            content: "Explain Go channels.",
+            grading_incomplete: true,
+          },
+        ],
+        grading_ready: false,
+        grading_incomplete_count: 1,
+        posting_status: "pending",
+        editable: true,
+        max_question_length: 1000,
+        generation_size: 8,
+        review_submitted: false,
+      },
+    });
+    mount();
+
+    expect(
+      await screen.findByRole("link", { name: "Finish grading setup" }),
+    ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
+    expect(
+      screen.queryByRole("link", { name: "Review & submit" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/need a scoring guide and reference answer/i),
+    ).toBeInTheDocument();
+  });
+
+  it("allows submitting directly from Overview when the bank is ready", async () => {
+    const draft = { ...base, review_submitted: false };
+    serve(draft, null, {
+      bank: {
+        questions: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            content: "Explain Go channels.",
+            grading_incomplete: false,
+            grading_issues: [],
+          },
+        ],
+        grading_ready: true,
+        grading_incomplete_count: 0,
+        posting_status: "pending",
+        editable: true,
+        max_question_length: 1000,
+        generation_size: 8,
+        review_submitted: false,
+      },
+      weights: {
+        configured: false,
+        using_defaults: true,
+        editable: true,
+        posting_status: "pending",
+        total: 100,
+        weights: [
+          {
+            metric_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            name: "Technical accuracy",
+            percentage: 100,
+          },
+        ],
+      },
+    });
+    mocks.post.mockResolvedValue(
+      envelope({ ...draft, review_submitted: true }),
+    );
+    mount();
+
+    const submitBtn = await screen.findByRole("button", {
+      name: "Submit for approval",
+    });
+    fireEvent.click(submitBtn);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Review & submit",
+    });
+    const confirmBtn = within(dialog).getByRole("button", {
+      name: "Submit for approval",
+    });
+    await waitFor(() => expect(confirmBtn).toBeEnabled());
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith(
+        `/job-postings/${postingId}/submit`,
+      ),
+    );
+    expect(mocks.toast).toHaveBeenCalledWith("Submitted for approval");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/recruiter/job-postings"),
+    );
+  });
+
+  it("shows the Withdrawn status and banner on Overview and includes inconsistency warning when editing title in review", async () => {
+    serve({
+      ...base,
+      review_submitted: false,
+      review_withdrawn_at: "2026-10-13T08:00:00Z",
+    });
+    const { unmount } = renderWithIntl(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+          })
+        }
+      >
+        <JobPostingDetail postingId={postingId} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
+    expect(
+      screen.getByText("Submission withdrawn after edit"),
+    ).toBeInTheDocument();
+    unmount();
+
+    serve(base);
+    mount();
+    fireEvent.change(await screen.findByLabelText("Title (required)"), {
+      target: { value: "Staff Backend Engineer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Withdraw from admin review?",
+    });
+    expect(dialog).toHaveTextContent(
+      /8 interview questions that may need review/i,
+    );
+  });
+
+  it("guards unsaved edits on Overview and opens Save questions to Bank first in a new tab without losing edits", async () => {
+    serve({ ...base, status: "rejected", reject_reason: "Vague." });
+    mount();
+    const req = await screen.findByLabelText("Requirement 1");
+    fireEvent.change(req, { target: { value: "Golang" } });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: /Save questions before clearing/i,
+    });
+    const saveFirstLink = within(dialog).getByRole("link", {
+      name: /Save questions to Bank first/i,
+    });
+    expect(saveFirstLink).toHaveAttribute(
+      "href",
+      `/recruiter/job-postings/${postingId}/questions`,
+    );
+    expect(saveFirstLink).toHaveAttribute("target", "_blank");
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    // Closing dialog keeps edits intact and navigating via an in-app link triggers the unsaved-changes guard
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Requirement 1")).toHaveValue("Golang");
+    fireEvent.click(screen.getByRole("link", { name: "Postings" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Leave without saving?" }),
     ).toBeInTheDocument();
   });
 });

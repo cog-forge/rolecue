@@ -253,4 +253,81 @@ describe("ReceivedApplications review inbox", () => {
     );
     expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
   });
+
+  it("says only this page is done and offers page navigation when more pages exist", async () => {
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "/recruiter/applications")
+        return Promise.resolve(
+          envelope({
+            items: [application(1)],
+            pagination: { limit: 20, offset: 0, total: 25 },
+          }),
+        );
+      if (url === "/job-postings")
+        return Promise.resolve(
+          envelope({
+            items: [],
+            pagination: { limit: 100, offset: 0, total: 0 },
+          }),
+        );
+      return Promise.resolve(envelope(detail(1)));
+    });
+    mocks.post.mockResolvedValue(
+      envelope({
+        id: id(1),
+        job_posting_id: postingId,
+        status: "rejected",
+        interview_deadline: null,
+        reject_reason: null,
+        updated_at: "2026-10-24T09:00:00Z",
+        job_posting_status: "open",
+      }),
+    );
+    mount();
+    const panel = await screen.findByRole("region", { name: "Candidate 1" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Reject CV" }));
+    fireEvent.click(
+      within(
+        await screen.findByRole("dialog", { name: "Reject this CV?" }),
+      ).getByRole("button", { name: "Reject CV" }),
+    );
+    expect(
+      await screen.findByText("No more CVs on this page"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("You're all caught up")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+    expect(push).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/recruiter/applications?page=2",
+    );
+  });
+
+  it("explains when a deep-linked application is not on the current page and lets the recruiter recover", async () => {
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "/recruiter/applications")
+        return Promise.resolve(
+          envelope({
+            items: [application(1)],
+            pagination: { limit: 20, offset: 0, total: 25 },
+          }),
+        );
+      if (url === "/job-postings")
+        return Promise.resolve(
+          envelope({
+            items: [],
+            pagination: { limit: 100, offset: 0, total: 0 },
+          }),
+        );
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+    mount(id(99));
+    expect(
+      await screen.findByText("Linked application is not on this page"),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review first on this page" }),
+    );
+    expect(push).toHaveBeenCalledWith(null, "", "/recruiter/applications");
+  });
 });

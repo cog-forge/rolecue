@@ -24,6 +24,7 @@ export type ProgressPosting = {
   core_question_count: number;
   target_question_count?: number | null;
   grading_ready?: boolean;
+  coverage_blocked?: boolean;
   interview_slot?: number | null;
 } | null;
 
@@ -41,6 +42,8 @@ function steps(
   const rejected = posting?.status === "rejected";
   const hasBank = count > 0;
   const gradingReady = posting?.grading_ready ?? hasBank;
+  const coverageBlocked = Boolean(posting?.coverage_blocked);
+  const readyToSubmit = gradingReady && !coverageBlocked;
 
   const requirements: Step = posting
     ? {
@@ -87,7 +90,7 @@ function steps(
           }
         : {
             id: "review",
-            detail: gradingReady
+            detail: readyToSubmit
               ? t("detail.readyToSubmit")
               : t("detail.notSubmitted"),
             state: "upcoming",

@@ -1,11 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { LoaderCircle, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   applicationKeys,
@@ -26,15 +35,19 @@ export function HiringAdvice({
   postingId,
   applicationId,
   interview,
+  readOnly = false,
 }: {
   postingId: string;
   applicationId: string;
   interview: ApplicationInterview | null;
+  readOnly?: boolean;
 }) {
   const t = useTranslations("recruiter.applications.advice");
+  const tCommon = useTranslations("common");
   const errorMessage = useApplicationErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const key = applicationKeys.advice(user.id, postingId, applicationId);
 
   const state = useQuery({
@@ -58,10 +71,11 @@ export function HiringAdvice({
       : errorMessage(error, t("failed"));
 
   // The feature is optional: while it loads, when the server has it off, and when the read fails, the screen
-  // simply has no advice card.
+  // simply has no advice card. After the final decision (readOnly), only stored advice is shown.
   if (!state.data?.available) return null;
 
   const advice = state.data.advice;
+  if (!advice && readOnly) return null;
   const ready = interview?.status === "completed" && interview.score !== null;
 
   return (
@@ -86,7 +100,7 @@ export function HiringAdvice({
                 aria-describedby={ready ? undefined : "advice-not-ready"}
                 onClick={() => {
                   ask.reset();
-                  ask.mutate();
+                  setConfirmOpen(true);
                 }}
               >
                 {ask.isPending ? (
@@ -118,6 +132,36 @@ export function HiringAdvice({
           </>
         )}
       </CardContent>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("confirmTitle")}</DialogTitle>
+            <DialogDescription>{t("confirmBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => setConfirmOpen(false)}
+            >
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button
+              type="button"
+              className="h-11"
+              onClick={() => {
+                setConfirmOpen(false);
+                ask.reset();
+                ask.mutate();
+              }}
+            >
+              {t("confirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

@@ -487,6 +487,7 @@ export function FileUpload({
           type="button"
           variant="ghost"
           disabled={unavailable}
+          aria-label={browse}
           aria-describedby={descriptionIds}
           aria-busy={items.some((item) => item.status === "uploading")}
           data-dragging={dragging && !unavailable}
@@ -512,7 +513,6 @@ export function FileUpload({
             <span className="block text-sm font-semibold leading-snug text-foreground">
               {maxReached ? t("limitReached") : (title ?? t("dropHere"))}
             </span>
-            <span className="sr-only"> {browse}</span>
             {hint && (
               <span
                 id={hintId}

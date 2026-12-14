@@ -109,7 +109,6 @@
       "recruiter": "Nhà tuyển dụng",
       "admin": "Quản trị viên"
     },
-    "brandLink": "Không gian làm việc RoleCue",
     "expandSidebar": "Mở rộng thanh bên",
     "collapseSidebar": "Thu gọn thanh bên",
     "searchPages": "Tìm trang",
@@ -141,6 +140,18 @@
       "failedTitle": "Đăng xuất không thành công",
       "failedDescription": "Bạn vẫn đang đăng nhập. Vui lòng thử lại."
     },
+    "sections": {
+      "library": {
+        "label": "Các mục thư viện",
+        "questions": "Câu hỏi",
+        "scoringGuides": "Thang chấm điểm"
+      },
+      "candidates": {
+        "label": "Các mục ứng viên",
+        "inbox": "Hộp CV",
+        "results": "Kết quả phỏng vấn"
+      }
+    },
     "nav": {
       "groups": {
         "practice": "Luyện phỏng vấn",
@@ -161,8 +172,11 @@
         "jobBoard": "Bảng tin tuyển dụng",
         "myApplications": "Đơn ứng tuyển của tôi",
         "transactions": "Giao dịch",
-        "myJobPostings": "Tin tuyển dụng của tôi",
-        "receivedApplications": "Đơn ứng tuyển đã nhận",
+        "postings": "Tin tuyển dụng",
+        "candidates": "Ứng viên",
+        "library": "Thư viện câu hỏi",
+        "myJobPostings": "Tin tuyển dụng",
+        "receivedApplications": "Ứng viên",
         "interviewResults": "Kết quả phỏng vấn",
         "accounts": "Tài khoản",
         "jobPostingModeration": "Kiểm duyệt tin tuyển dụng",

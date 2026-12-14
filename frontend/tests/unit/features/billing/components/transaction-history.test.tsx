@@ -53,6 +53,11 @@ it("scopes filters and counts to the current page, preserving access to matching
   expect(
     screen.getByText("Showing 0 of 20 transactions on this page."),
   ).toBeInTheDocument();
+  expect(screen.getByText("Current page only")).toBeInTheDocument();
+  expect(screen.getByText(/Page 1 of 2 \(21 total\)/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Show all on this page" }),
+  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Next page" }));
   expect(props.onPageChange).toHaveBeenCalledWith(2);
   const jump = screen.getByRole("spinbutton", { name: "Jump to page" });

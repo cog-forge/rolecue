@@ -15,11 +15,13 @@ import {
 export function WithdrawReviewDialog({
   open,
   pending = false,
+  inconsistentQuestionCount = 0,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   pending?: boolean;
+  inconsistentQuestionCount?: number;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -47,8 +49,13 @@ export function WithdrawReviewDialog({
             </div>
           </div>
         </DialogHeader>
-        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-          {t("statusNote")}
+        <div className="space-y-1.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+          <p>{t("statusNote")}</p>
+          {inconsistentQuestionCount > 0 && (
+            <p className="font-medium">
+              {t("inconsistentNote", { count: inconsistentQuestionCount })}
+            </p>
+          )}
         </div>
         <DialogFooter className="gap-2 pt-1 sm:justify-end">
           <Button

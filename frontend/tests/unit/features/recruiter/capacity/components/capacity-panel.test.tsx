@@ -8,6 +8,7 @@ import { CapacityPanel } from "@/features/recruiter/capacity/components/capacity
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  toast: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     full_name: "Rec",
@@ -23,6 +24,9 @@ vi.mock("@/lib/api/client", () => ({
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
+}));
+vi.mock("goey-toast", () => ({
+  gooeyToast: { success: mocks.toast },
 }));
 
 const postingId = "33333333-3333-4333-8333-333333333333";
@@ -77,7 +81,7 @@ const funded: Capacity = {
 
 // Serves the capacity state (which can change between reads) and the submitted-CV total.
 let capacity: Capacity | Error;
-function serve(state: Capacity | Error, submitted = 0) {
+function serve(state: Capacity | Error, submitted = 0, walletBalance?: number) {
   capacity = state;
   mocks.get.mockImplementation((path: string) => {
     if (path === capacityPath)
@@ -89,6 +93,14 @@ function serve(state: Capacity | Error, submitted = 0) {
         envelope({
           items: [],
           pagination: { limit: 20, offset: 0, total: submitted },
+        }),
+      );
+    if (path === "/wallet" && walletBalance !== undefined)
+      return Promise.resolve(
+        envelope({
+          id: "22222222-2222-4222-8222-222222222222",
+          user_id: mocks.user.id,
+          balance: walletBalance,
         }),
       );
     return Promise.reject(new Error(`unexpected GET ${path}`));
@@ -147,12 +159,47 @@ describe("CapacityPanel funding", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Fund interview slots" }),
     );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Confirm interview slot funding?",
+    });
+    expect(dialog).toHaveTextContent("5 interview slots");
+    expect(dialog).toHaveTextContent("5 coins");
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Confirm & fund" }),
+    );
 
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(capacityPath, { slots: 5 }),
     );
     expect(await screen.findByText("Funded slots")).toBeInTheDocument();
     expect(fundingForm()).not.toBeInTheDocument();
+    expect(mocks.toast).toHaveBeenCalledWith(
+      "Funded 5 interview slots",
+      expect.objectContaining({
+        description: "This posting is now live on the Job Board.",
+      }),
+    );
+  });
+
+  it("blocks submission with a shortfall warning and Buy coins CTA when wallet balance is too low", async () => {
+    serve({ ...unfunded, price_per_slot: 2 }, 0, 5);
+    mount();
+
+    expect(await screen.findByText("Wallet balance: 5 coins")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Interview slots to fund"), {
+      target: { value: "4" },
+    });
+    expect(
+      screen.getByText(/You need 3 coins more to fund 4 slots/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Buy coins" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Fund interview slots" }),
+    ).toBeDisabled();
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 
   it("refreshes the wallet balance after funding", async () => {
@@ -169,6 +216,9 @@ describe("CapacityPanel funding", () => {
     });
     fireEvent.click(
       screen.getByRole("button", { name: "Fund interview slots" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm & fund" }),
     );
 
     await waitFor(() =>
@@ -190,6 +240,9 @@ describe("CapacityPanel funding", () => {
     });
     fireEvent.click(
       screen.getByRole("button", { name: "Fund interview slots" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm & fund" }),
     );
 
     expect(
@@ -246,6 +299,9 @@ describe("CapacityPanel funding", () => {
     });
     fireEvent.click(
       screen.getByRole("button", { name: "Fund interview slots" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm & fund" }),
     );
 
     expect(
@@ -316,23 +372,31 @@ describe("CapacityPanel funding", () => {
 });
 
 describe("CapacityPanel close intake", () => {
-  it("confirms before closing, closes once and then removes the control", async () => {
-    serve(funded, 4);
+  it("confirms before closing, shows impact counts and refundable coins, closes once and toasts", async () => {
+    serve({ ...funded, price_per_slot: 2 }, 4);
     mocks.post.mockImplementation((path: string) => {
       if (path === closeIntakePath) {
-        serve({ ...funded, posting_status: "intake_closed" }, 4);
+        serve(
+          { ...funded, price_per_slot: 2, posting_status: "intake_closed" },
+          4,
+        );
         return Promise.resolve({ data: { success: true, data: {} } });
       }
       return Promise.reject(new Error(`unexpected POST ${path}`));
     });
     mount();
 
+    await screen.findByText("4");
     fireEvent.click(
       await screen.findByRole("button", { name: "Close intake" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(/Applications still pending will be rejected/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("8 coins")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Up to 8 coins \(4 unused slots\)/),
     ).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -355,6 +419,25 @@ describe("CapacityPanel close intake", () => {
     );
     expect(mocks.post).toHaveBeenCalledTimes(1);
     expect(mocks.post).toHaveBeenCalledWith(closeIntakePath);
+    expect(mocks.toast).toHaveBeenCalledWith(
+      "Intake closed",
+      expect.anything(),
+    );
+  });
+
+  it("explains that closing an unfunded posting has no coin refund", async () => {
+    serve(unfunded);
+    mount();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Close intake" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        /no funded interview slots\. Closing intake stops new applications with no coin refund/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("offers no reopen or end-recruitment control", async () => {
@@ -468,6 +551,9 @@ describe("CapacityPanel in Vietnamese", () => {
     fireEvent.change(input, { target: { value: "500" } });
     expect(screen.getByText("Tổng: 1.000 xu từ ví của bạn.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Nạp lượt phỏng vấn" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Xác nhận & nạp" }),
+    );
     expect(
       await screen.findByText(
         "Ví của bạn không đủ xu cho số lượt này. Chưa có khoản nào bị trừ.",

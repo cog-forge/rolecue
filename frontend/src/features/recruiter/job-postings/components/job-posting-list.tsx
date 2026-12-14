@@ -374,6 +374,7 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
           status={posting.status}
           questionBankReady={count > 0}
           reviewSubmitted={posting.review_submitted}
+          reviewWithdrawnAt={posting.review_withdrawn_at}
           interviewSlot={posting.interview_slot}
         />
       </td>

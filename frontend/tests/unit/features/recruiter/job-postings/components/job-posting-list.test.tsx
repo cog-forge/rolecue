@@ -51,6 +51,7 @@ const summary = (
   interview_slot: null,
   core_question_count: 3,
   review_submitted: true,
+  review_withdrawn_at: null as string | null,
   created_at: "2026-10-12T08:00:00Z",
 });
 const page = (items: ReturnType<typeof summary>[], total = items.length) => ({
@@ -264,7 +265,7 @@ describe("JobPostingList", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Tin tuyển dụng của tôi",
+        name: "Tin tuyển dụng",
       }),
     ).toBeInTheDocument();
     const table = await screen.findByRole("table");
@@ -298,5 +299,20 @@ describe("JobPostingList", () => {
     expect(
       screen.getByRole("link", { name: "Hiện tất cả tin tuyển dụng" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the Withdrawn badge in the list when review_withdrawn_at is set", async () => {
+    mocks.get.mockResolvedValue(
+      page([
+        {
+          ...summary(0, "pending"),
+          review_submitted: false,
+          review_withdrawn_at: "2026-10-13T08:00:00Z",
+        },
+      ]),
+    );
+    mount();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Withdrawn")).toBeInTheDocument();
   });
 });

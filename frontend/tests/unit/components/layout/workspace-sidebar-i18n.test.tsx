@@ -130,9 +130,9 @@ describe("workspace sidebar", () => {
     expect(
       screen.getByRole("navigation", { name: "Điều hướng nhà tuyển dụng" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Tin tuyển dụng của tôi" }),
-    ).toBeInTheDocument();
+    for (const name of ["Tin tuyển dụng", /^Ứng viên/, "Thư viện câu hỏi"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
     first.unmount();
     mocks.pathname = "/admin/revenue";
     sidebar("admin", "vi");

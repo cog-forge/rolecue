@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
+import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +17,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  warning,
   cancelLabel,
   confirmLabel,
   pendingLabel,
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   open: boolean;
   title: string;
   description: ReactNode;
+  warning?: ReactNode;
   cancelLabel: string;
   confirmLabel: string;
   pendingLabel?: string;
@@ -48,6 +50,15 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {warning && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            <AlertTriangle
+              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300"
+              aria-hidden
+            />
+            <p>{warning}</p>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -57,7 +68,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-11 cursor-pointer"
             disabled={pending}
             onClick={onCancel}
           >
@@ -66,7 +77,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="destructive"
-            className="h-11"
+            className="h-11 cursor-pointer"
             disabled={pending}
             aria-busy={pending}
             onClick={onConfirm}

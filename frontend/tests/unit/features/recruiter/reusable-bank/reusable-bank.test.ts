@@ -5,6 +5,9 @@ import {
   reusableBankKeys,
 } from "@/features/recruiter/reusable-bank/api/reusable-bank";
 import {
+  bulkClassifyEnvelopeSchema,
+  bulkSavePreviewEnvelopeSchema,
+  duplicateConflictDetailsSchema,
   reusableBankListEnvelopeSchema,
   reusableQuestionFormSchema,
   runeLength,
@@ -120,5 +123,104 @@ describe("reusable-bank schemas & API helpers", () => {
     expect(conflict?.code).toBe("QUESTION_BANK_SIMILAR_FOUND");
     expect(conflict?.details.similarity_score).toBe(0.85);
     expect(conflict?.details.existing.content).toBe("How do Go channels work?");
+  });
+
+  it("accepts custom question_type keys in list, conflict, bulk preview, and classify schemas", () => {
+    const id = "00000000-0000-4000-8000-000000000101";
+    const listParsed = reusableBankListEnvelopeSchema.parse({
+      success: true,
+      data: {
+        items: [
+          {
+            id,
+            source_type: "manual",
+            content: "Walk through a case study.",
+            tags: [],
+            level_id: null,
+            level_name: null,
+            difficulty: "expert",
+            question_type: "case_study",
+            rubric_id: null,
+            rubric_name: null,
+            expected_answer: null,
+            is_active: true,
+            rubric_needs_update: false,
+            answer_missing: true,
+            ready_for_import: false,
+            import_count: 0,
+            last_imported_at: null,
+            created_at: "2026-12-01T10:00:00Z",
+            updated_at: "2026-12-08T10:00:00Z",
+          },
+        ],
+        pagination: { limit: 20, offset: 0, total: 1 },
+        summary: {
+          active_count: 1,
+          archived_count: 0,
+          needs_attention_count: 0,
+          max_capacity: 1000,
+        },
+      },
+    });
+    expect(listParsed.data.items[0]?.question_type).toBe("case_study");
+
+    const conflictParsed = duplicateConflictDetailsSchema.parse({
+      existing: {
+        id,
+        content: "Walk through a case study.",
+        rubric_id: null,
+        expected_answer: null,
+        tags: [],
+        level_id: null,
+        difficulty: "expert",
+        question_type: "live_coding",
+        updated_at: "2026-12-08T10:00:00Z",
+      },
+      similarity_score: 0.92,
+    });
+    expect(conflictParsed.existing.question_type).toBe("live_coding");
+
+    const previewParsed = bulkSavePreviewEnvelopeSchema.parse({
+      success: true,
+      data: {
+        items: [
+          {
+            core_question_id: id,
+            content: "Walk through a case study.",
+            rubric_id: null,
+            rubric_name: null,
+            expected_answer: null,
+            level_id: null,
+            tags: [],
+            difficulty: "expert",
+            question_type: "case_study",
+            status: "new",
+          },
+        ],
+        summary: {
+          active_count: 1,
+          archived_count: 0,
+          needs_attention_count: 0,
+          max_capacity: 100,
+        },
+      },
+    });
+    expect(previewParsed.data.items[0]?.question_type).toBe("case_study");
+
+    const classifyParsed = bulkClassifyEnvelopeSchema.parse({
+      success: true,
+      data: {
+        items: [
+          {
+            core_question_id: id,
+            question_type: "case_study",
+            difficulty: "expert",
+            tags: ["architecture"],
+          },
+        ],
+      },
+    });
+    expect(classifyParsed.data.items[0]?.question_type).toBe("case_study");
+    expect(classifyParsed.data.items[0]?.difficulty).toBe("expert");
   });
 });

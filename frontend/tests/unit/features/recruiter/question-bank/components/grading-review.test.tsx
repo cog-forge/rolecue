@@ -260,4 +260,116 @@ describe("grading review", () => {
     expect(screen.getByRole("button", { name: "Apply rubric" })).toBeDisabled();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   });
+
+  it("keeps only failed ids selected after partial bulk delete failure", async () => {
+    const id2 = "11111111-1111-4111-8111-111111111112";
+    const twoBank = bankSchema.parse({
+      questions: [
+        question,
+        { ...question, id: id2, content: "Second mechanism." },
+      ],
+      posting_status: "pending",
+      editable: true,
+      max_question_length: 1000,
+      generation_size: 20,
+      review_submitted: false,
+    });
+    api.get.mockResolvedValue(
+      envelope({ items: [rubric], pagination: { total: 1 } }),
+    );
+    const onBulkDelete = vi
+      .fn()
+      .mockResolvedValue({ deletedIds: [id], failedIds: [id2] });
+    const cb = callbacks();
+
+    mount(
+      <GradingBank
+        bank={twoBank}
+        postingId={postingId}
+        renderQuestion={(q) => <p>{q.content}</p>}
+        disabled={false}
+        onBulkDelete={onBulkDelete}
+        {...cb}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select question 1" }),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select question 2" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Delete 2 questions/i }),
+    );
+
+    await waitFor(() => expect(onBulkDelete).toHaveBeenCalledWith([id, id2]));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "Select question 1" }),
+      ).toHaveAttribute("aria-checked", "false"),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select question 2" }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("refetches bank and rubrics instead of calling window.location.reload on bulk rubric error", async () => {
+    api.get.mockResolvedValue(
+      envelope({ items: [rubric], pagination: { total: 1 } }),
+    );
+    api.post.mockRejectedValueOnce(failure("QUESTION_STALE"));
+    const cb = callbacks();
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const refetchSpy = vi.spyOn(queryClient, "refetchQueries");
+
+    renderWithIntl(
+      <QueryClientProvider client={queryClient}>
+        <GradingBank
+          bank={bank}
+          postingId={postingId}
+          renderQuestion={(q) => <p>{q.content}</p>}
+          disabled={false}
+          {...cb}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select question 1" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Change rubric" }));
+    const rubricInput = await screen.findByRole("combobox");
+    fireEvent.focus(rubricInput);
+    fireEvent.click(rubricInput);
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: /Mechanism rubric/i }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: /Mechanism rubric/i }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Apply rubric" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply rubric" }));
+
+    const reloadBtn = await screen.findByRole("button", {
+      name: "Reload current question",
+    });
+    fireEvent.click(reloadBtn);
+
+    await waitFor(() => expect(refetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Reload current question" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
 });

@@ -272,4 +272,100 @@ describe("FinalDecision", () => {
       expect(client.getQueryState(["auth", "me"])?.isInvalidated).toBe(true),
     );
   });
+
+  it("offers a manual Check again button while final decision is locked", () => {
+    const onRefresh = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    client.setQueryData(["auth", "me"], mocks.user);
+    renderWithIntl(
+      <QueryClientProvider client={client}>
+        <FinalDecision
+          postingId={postingId}
+          applicationId={applicationId}
+          application={application()}
+          onRefresh={onRefresh}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it("disables Reject application while Approve application is pending and updates cache on success", async () => {
+    let finish: (value: unknown) => void = () => {};
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const client = mount(
+      application({
+        final_review: { opens_at: "2026-10-21T08:00:00Z", can_decide: true },
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Approve application" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm approval" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", {
+          name: "Reject application",
+          hidden: true,
+        }),
+      ).toBeDisabled(),
+    );
+    finish(decided("approved"));
+    await waitFor(() =>
+      expect(client.getQueryData<ApplicationDetail>(detailKey)?.status).toBe(
+        "approved",
+      ),
+    );
+  });
+
+  it("keeps APPLICATION_NOT_INTERVIEWED error visible even after status changes", async () => {
+    mocks.post.mockRejectedValue(failure(409, "APPLICATION_NOT_INTERVIEWED"));
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    client.setQueryData(["auth", "me"], mocks.user);
+    const openApp = application({
+      final_review: { opens_at: "2026-10-21T08:00:00Z", can_decide: true },
+    });
+    const tree = (app: ApplicationDetail) => (
+      <QueryClientProvider client={client}>
+        <FinalDecision
+          postingId={postingId}
+          applicationId={applicationId}
+          application={app}
+        />
+      </QueryClientProvider>
+    );
+    const view = renderWithIntl(tree(openApp));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Approve application" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm approval" }),
+    );
+    await screen.findByText(/not waiting for a final decision/);
+
+    view.rerender(tree(application({ status: "approved" })));
+    expect(
+      screen.getByText(/not waiting for a final decision/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Approve application" }),
+    ).not.toBeInTheDocument();
+  });
 });

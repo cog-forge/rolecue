@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BankSettings } from "@/features/recruiter/question-bank-v2/components/bank-settings";
 import { ArchiveDialog } from "@/features/recruiter/question-bank-v2/components/archive-dialog";
@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   getEvents: vi.fn(),
   getLinks: vi.fn(),
   getVersions: vi.fn(),
+  revertVersion: vi.fn(),
   bulkArchive: vi.fn(),
   replace: vi.fn(),
   params: new URLSearchParams(),
@@ -44,6 +45,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   getEvents: mocks.getEvents,
   getLinks: mocks.getLinks,
   getVersions: mocks.getVersions,
+  revertVersion: mocks.revertVersion,
   bulkArchive: mocks.bulkArchive,
 }));
 // The settings tabs that are not under test render their own data; keep them out of the way.
@@ -112,25 +114,21 @@ describe("BankSettings navigation", () => {
       "Difficulty",
       "Question types",
       "Seniority",
-    ]) {
-      expect(screen.getByRole("tab", { name })).toBeInTheDocument();
-    }
-    // The preference panels and the archive-reason list are not in the menu.
-    for (const name of [
-      "Statuses",
-      "Archive reasons",
       "New question",
       "List view",
       "Filter fields",
-    ])
+    ]) {
+      expect(screen.getByRole("tab", { name })).toBeInTheDocument();
+    }
+    // Statuses and archive reasons remain outside the menu.
+    for (const name of ["Statuses", "Archive reasons"])
       expect(screen.queryByRole("tab", { name })).toBeNull();
     expect(screen.getByRole("tab", { name: "Topics" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    for (const group of ["Organise", "Values"])
+    for (const group of ["Organise", "Values", "Preferences"])
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Preferences")).toBeNull();
   });
 
   it("opens the tab named in the URL", async () => {
@@ -178,8 +176,23 @@ describe("BankSettings navigation", () => {
     }
   });
 
-  it("an old link to a removed tab falls back to topics", async () => {
-    for (const tab of ["view", "new", "filters", "archive_reason", "status"]) {
+  it("opens bank preference tabs from the URL", async () => {
+    for (const [tab, heading] of [
+      ["new", "Start every new question with"],
+      ["view", "How the list opens"],
+      ["filters", "Filter fields"],
+    ] as const) {
+      mocks.params = new URLSearchParams({ tab });
+      const { unmount } = renderWithProviders(<BankSettings />);
+      expect(
+        await screen.findByRole("heading", { name: heading }),
+      ).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("an old link to an unmounted tab falls back to topics", async () => {
+    for (const tab of ["archive_reason", "status"]) {
       mocks.params = new URLSearchParams({ tab });
       const { unmount } = renderWithProviders(<BankSettings />);
       expect(await screen.findByText("topics panel")).toBeInTheDocument();
@@ -308,6 +321,62 @@ describe("HistoryTabs", () => {
     expect(
       await screen.findByText(/mystery_field changed: a → b/),
     ).toBeInTheDocument();
+  });
+
+  it("requires confirmation before reverting to an older version", async () => {
+    mocks.getVersions.mockResolvedValue([
+      {
+        version: 2,
+        content: "Current question text",
+        expected_answer: null,
+        rubric_id: null,
+        created_at: "2026-12-02T10:00:00Z",
+      },
+      {
+        version: 1,
+        content: "Original question text",
+        expected_answer: null,
+        rubric_id: null,
+        created_at: "2026-12-01T10:00:00Z",
+      },
+    ]);
+    mocks.revertVersion.mockResolvedValue({
+      ...item,
+      content: "Original question text",
+    });
+
+    renderWithProviders(<HistoryTabs item={item} />);
+    const versionsTab = screen.getByRole("tab", { name: "Versions" });
+    fireEvent.mouseDown(versionsTab);
+    fireEvent.click(versionsTab);
+
+    const revertBtn = await screen.findByRole("button", {
+      name: "Revert to this",
+    });
+    fireEvent.click(revertBtn);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("Revert to version 1?"),
+    ).toBeInTheDocument();
+    expect(mocks.revertVersion).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.revertVersion).not.toHaveBeenCalled();
+
+    fireEvent.click(revertBtn);
+    const dialog2 = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog2).getByRole("button", { name: "Revert to version" }),
+    );
+    await waitFor(() =>
+      expect(mocks.revertVersion).toHaveBeenCalledWith(
+        "q1",
+        1,
+        "2026-12-02T10:00:00Z",
+      ),
+    );
   });
 });
 

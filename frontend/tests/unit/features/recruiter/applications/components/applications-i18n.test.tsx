@@ -218,7 +218,7 @@ describe("ApplicationList in Vietnamese", () => {
     });
     expect(within(list).getByText("Candidate 1")).toBeInTheDocument();
     expect(within(list).getByText("Chờ xét duyệt CV")).toBeInTheDocument();
-    expect(within(list).getByText("Đã từ chối")).toBeInTheDocument();
+    expect(within(list).getAllByText("Đã từ chối")).toHaveLength(2);
     expect(
       within(list).getByRole("link", { name: "Xét duyệt CV của Candidate 1" }),
     ).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe("ApplicationDetail in Vietnamese", () => {
     expect(screen.getByRole("button", { name: "Duyệt CV" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Từ chối CV" })).toBeEnabled();
     expect(
-      screen.getByRole("link", { name: "Về danh sách đơn ứng tuyển" }),
+      screen.getByRole("link", { name: "Về danh sách ứng viên" }),
     ).toBeInTheDocument();
   });
 
@@ -478,10 +478,14 @@ describe("ApplicationDetail in Vietnamese", () => {
       { locale: "vi" },
     );
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
-    expect(
-      screen.getByRole("heading", { name: "Phỏng vấn" }),
-    ).toBeInTheDocument();
-    const refresh = screen.getByRole("button", { name: "Kiểm tra lại" });
+    const interviewHeading = screen.getByRole("heading", { name: "Phỏng vấn" });
+    expect(interviewHeading).toBeInTheDocument();
+    const interviewCard = interviewHeading.closest(
+      "[data-slot='card']",
+    ) as HTMLElement;
+    const refresh = within(interviewCard).getByRole("button", {
+      name: "Kiểm tra lại",
+    });
     expect(
       screen.queryByRole("button", { name: "Xem đánh giá" }),
     ).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/components/bulk-save-dialog";
 import {
@@ -10,6 +10,8 @@ import {
 
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
+  classify: vi.fn(),
+  confirm: vi.fn(),
   getOptionSets: vi.fn(),
   getPreferences: vi.fn(),
   listTags: vi.fn(),
@@ -23,6 +25,8 @@ vi.mock(
       typeof import("@/features/recruiter/reusable-bank/api/reusable-bank")
     >()),
     previewBulkSave: mocks.preview,
+    classifyBulkSave: mocks.classify,
+    confirmBulkSave: mocks.confirm,
     listReusableBankTags: mocks.listTags,
     listReusableBankTopics: mocks.listTopics,
   }),
@@ -111,5 +115,175 @@ describe("save to bank dialog", () => {
       expect(screen.queryByText(/Checking for similar meaning/)).toBeNull(),
     );
     expect(screen.getByText(/goroutine leak/)).toBeInTheDocument();
+  });
+
+  it("surfaces semantic preview failure with a retry button", async () => {
+    mocks.preview
+      .mockResolvedValueOnce(result)
+      .mockRejectedValueOnce(new Error("AI timeout"))
+      .mockResolvedValueOnce(result);
+
+    renderWithProviders(
+      <BulkSaveToBankDialog
+        open
+        userId="u1"
+        postingId="p1"
+        coreQuestionIds={[ID]}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Similar-meaning check could not finish/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Retry check/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/Similar-meaning check could not finish/i),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("does not overwrite existing posting difficulty during AI classification", async () => {
+    const withDifficulty = {
+      ...result,
+      items: [
+        {
+          ...result.items[0],
+          difficulty: "hard",
+          topic_id: null,
+          question_type: null,
+        },
+      ],
+    };
+    mocks.preview.mockResolvedValue(withDifficulty);
+    mocks.classify.mockResolvedValue({
+      framework_id: null,
+      framework_name: "",
+      items: [
+        {
+          core_question_id: ID,
+          topic_id: "00000000-0000-4000-8000-000000000010",
+          question_type: "debugging",
+          difficulty: "easy",
+          tags: ["go"],
+          basis: "ai",
+          similar_count: 0,
+        },
+      ],
+    });
+    mocks.confirm.mockResolvedValue({
+      outcomes: [{ core_question_id: ID, status: "saved" }],
+      saved_count: 1,
+      replaced_count: 0,
+      merged_count: 0,
+      skipped_count: 0,
+      failed_count: 0,
+      summary: result.summary,
+    });
+
+    renderWithProviders(
+      <BulkSaveToBankDialog
+        open
+        userId="u1"
+        postingId="p1"
+        coreQuestionIds={[ID]}
+        onClose={() => {}}
+      />,
+    );
+
+    await screen.findByText(/goroutine leak/);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Categorize with AI/i }),
+    );
+    await waitFor(() => expect(mocks.classify).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirm save/i }));
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+    expect(mocks.confirm.mock.calls[0][0].items[0].difficulty).toBe("hard");
+  });
+
+  it("offers Save all anyway in the partial-classification prompt and undo for removed rows", async () => {
+    const ID2 = "5b1d9a52-6f8b-4a0f-9a64-0f6d6f1a0002";
+    const twoItems = {
+      ...result,
+      items: [
+        {
+          ...result.items[0],
+          topic_id: "00000000-0000-4000-8000-000000000010",
+          question_type: "debugging",
+          difficulty: "hard",
+        },
+        {
+          ...result.items[0],
+          core_question_id: ID2,
+          content: "Explain channel buffering in Go.",
+          topic_id: null,
+          question_type: null,
+          difficulty: null,
+        },
+      ],
+    };
+    mocks.preview.mockResolvedValue(twoItems);
+    mocks.confirm.mockResolvedValue({
+      outcomes: [
+        { core_question_id: ID, status: "saved" },
+        { core_question_id: ID2, status: "saved" },
+      ],
+      saved_count: 2,
+      replaced_count: 0,
+      merged_count: 0,
+      skipped_count: 0,
+      failed_count: 0,
+      summary: result.summary,
+    });
+
+    renderWithProviders(
+      <BulkSaveToBankDialog
+        open
+        userId="u1"
+        postingId="p1"
+        coreQuestionIds={[ID, ID2]}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Explain channel buffering in Go/),
+    ).toBeInTheDocument();
+
+    // Remove the second row and undo it
+    const removeButtons = screen.getAllByRole("button", {
+      name: "Remove from save list",
+    });
+    fireEvent.click(removeButtons[1]);
+    expect(
+      screen.queryByText(/Explain channel buffering in Go/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/1 question removed from this batch/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Undo$/i }));
+    expect(
+      await screen.findByText(/Explain channel buffering in Go/),
+    ).toBeInTheDocument();
+
+    // Open partial classification prompt and choose "Save all 2 anyway"
+    fireEvent.click(screen.getByRole("button", { name: /Save 1 classified/i }));
+    const saveAllBtn = await screen.findByRole("button", {
+      name: /Save all 2 anyway/i,
+    });
+    fireEvent.click(saveAllBtn);
+
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+    expect(mocks.confirm.mock.calls[0][0].items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ core_question_id: ID, action: "save_new" }),
+        expect.objectContaining({ core_question_id: ID2, action: "save_new" }),
+      ]),
+    );
   });
 });

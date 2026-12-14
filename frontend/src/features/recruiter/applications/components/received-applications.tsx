@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { cn } from "@/lib/utils";
 import type { Application } from "../schemas/application-schema";
 import {
+  defaultApplicationFilters,
   inboxHref,
   parseSelectedApplication,
 } from "../utils/application-filters";
@@ -25,17 +28,24 @@ import { ReviewPanel } from "./review-panel";
 // decision moves straight to the next one, so repeated screening needs no page changes.
 export function ReceivedApplications() {
   const t = useTranslations("recruiter.applications.received");
+  const tApps = useTranslations("recruiter.applications");
   const params = useSearchParams();
   const split = useSplitView();
-  const { filters, query } = useApplicationPage();
+  const { filters, query, href } = useApplicationPage();
   // A decided Application can drop out of a filtered page; the panel keeps showing it.
   const [pinned, setPinned] = useState<{
     id: string;
     postingId: string;
   } | null>(null);
-  const [caughtUp, setCaughtUp] = useState(false);
+  const [caughtUp, setCaughtUp] = useState<boolean | "page">(false);
 
   const items = useMemo(() => query.data?.items ?? [], [query.data?.items]);
+  const pagination = query.data?.pagination;
+  const hasPreviousPage = (pagination?.offset ?? 0) > 0;
+  const hasNextPage = pagination
+    ? pagination.offset + items.length < pagination.total
+    : false;
+  const hasOtherPages = hasPreviousPage || hasNextPage;
   const requested = parseSelectedApplication(params.get("application"));
   let index = requested
     ? items.findIndex((item) => item.id === requested)
@@ -61,6 +71,14 @@ export function ReceivedApplications() {
     return null;
   };
   const panelOpen = split && !!selectedId && !!selectedPosting;
+  const offPage =
+    !query.isPending &&
+    !!query.data &&
+    !!requested &&
+    !current &&
+    !selectedPosting;
+  const isFiltered =
+    filters.status !== "all" || filters.search !== "" || filters.page > 1;
 
   // ATS keyboard navigation (J/K or ArrowDown/ArrowUp) to triage candidates rapidly.
   useEffect(() => {
@@ -79,7 +97,12 @@ export function ReceivedApplications() {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       // An open dialog or menu (reject reason, last-slot confirmation) owns the keyboard: moving the
       // selection underneath it would unmount the panel the dialog belongs to.
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      if (
+        document.querySelector(
+          '[role="dialog"], [role="alertdialog"], [role="menu"]',
+        )
+      )
+        return;
       if (
         (e.key === "j" || e.key === "ArrowDown") &&
         index < items.length - 1
@@ -112,6 +135,60 @@ export function ReceivedApplications() {
         description={t("description")}
       />
       <ApplicationToolbar />
+      {offPage && requested && (
+        <Notice role="status" tone="info" title={tApps("panel.offPageTitle")}>
+          <p className="text-muted-foreground">{tApps("panel.offPageBody")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {items.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="bg-background"
+                onClick={() => {
+                  setCaughtUp(false);
+                  pushUrl(href(filters));
+                }}
+              >
+                {tApps("panel.showFirstOnPage")}
+              </Button>
+            )}
+            {hasNextPage && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="bg-background"
+                onClick={() => {
+                  setCaughtUp(false);
+                  pushUrl(
+                    inboxHref(
+                      { ...filters, page: filters.page + 1 },
+                      requested,
+                    ),
+                  );
+                }}
+              >
+                {tApps("panel.goToNextPage")}
+              </Button>
+            )}
+            {isFiltered && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="bg-background"
+                onClick={() => {
+                  setCaughtUp(false);
+                  pushUrl(inboxHref(defaultApplicationFilters, requested));
+                }}
+              >
+                {tApps("list.showAll")}
+              </Button>
+            )}
+          </div>
+        </Notice>
+      )}
       <div
         className={cn(
           "grid grid-cols-[minmax(0,1fr)] items-start gap-5",
@@ -139,6 +216,22 @@ export function ReceivedApplications() {
                   : undefined
               }
               caughtUp={caughtUp}
+              onNextPage={
+                hasNextPage
+                  ? () => {
+                      setCaughtUp(false);
+                      pushUrl(href({ ...filters, page: filters.page + 1 }));
+                    }
+                  : undefined
+              }
+              onPreviousPage={
+                hasPreviousPage
+                  ? () => {
+                      setCaughtUp(false);
+                      pushUrl(href({ ...filters, page: filters.page - 1 }));
+                    }
+                  : undefined
+              }
               onDecided={() => {
                 const next = nextPending();
                 if (next) {
@@ -146,7 +239,7 @@ export function ReceivedApplications() {
                   return;
                 }
                 setPinned({ id: selectedId, postingId: selectedPosting });
-                setCaughtUp(true);
+                setCaughtUp(hasOtherPages ? "page" : true);
                 pushUrl(inboxHref(filters, selectedId));
               }}
             />

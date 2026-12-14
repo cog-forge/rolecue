@@ -119,6 +119,7 @@ import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { QuestionPeek } from "./question-peek";
+import { SavedFiltersMenu } from "./saved-filters-menu";
 import { UsageBanner, useBankUsage } from "./usage-banner";
 
 const NONE = "__none__";
@@ -649,6 +650,22 @@ export function QuestionBankWorkspace() {
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
+          <SavedFiltersMenu
+            filter={filter}
+            sort={sort}
+            columns={columns}
+            onApply={(sf) => {
+              const s = sf.sort?.[0];
+              replace({
+                f: encodeAst(sf.filter) || null,
+                sort: s ? encodeSort(s) : null,
+              });
+              if (sf.columns.length > 0) {
+                const nextCols = listColumns(sf.columns);
+                if (!sameColumns(columns, nextCols)) setColumns(nextCols);
+              }
+            }}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">

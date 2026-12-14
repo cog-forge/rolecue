@@ -176,7 +176,9 @@ describe("ApplicationList", () => {
     expect(within(list).getByText(/Deadline passed/)).toHaveTextContent(
       "Deadline passed Oct 19, 2026, 3:30 PM GMT+7",
     );
-    expect(within(list).getByText("Rejected")).toBeInTheDocument();
+    // Both Candidate 3 (missed deadline) and Candidate 4 (rejected) show as Rejected, matching detail.
+    expect(within(list).getAllByText("Rejected")).toHaveLength(2);
+    expect(within(list).getAllByText("Interview eligible")).toHaveLength(1);
     // The posting is already known, so its title is left out of the rows.
     expect(within(list).queryByText("Backend Engineer")).toBeNull();
     // A pending row says what to do next; others open the Application.
@@ -404,6 +406,24 @@ describe("ApplicationList", () => {
     expect(
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows a missed-deadline row as Rejected (matching detail) instead of Interview eligible", async () => {
+    mocks.pathname = `/recruiter/job-postings/${postingId}`;
+    serve(
+      page([
+        application(3, {
+          status: "interview_eligible",
+          interview_eligible: false,
+          interview_deadline: "2026-10-19T08:30:00Z",
+        }),
+      ]),
+    );
+    mount({ postingId });
+    const list = await rows();
+    expect(within(list).getByText("Rejected")).toBeInTheDocument();
+    expect(within(list).queryByText("Interview eligible")).toBeNull();
+    expect(within(list).getByText(/Deadline passed/)).toBeInTheDocument();
   });
 
   it("re-checks the session when access is denied", async () => {

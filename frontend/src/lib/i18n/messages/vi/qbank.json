@@ -261,6 +261,10 @@
     "diff": "So sánh",
     "revert": "Quay lại bản này",
     "reverted": "Đã quay lại thành một phiên bản mới",
+    "revertConfirmTitle": "Quay lại phiên bản {n}?",
+    "revertConfirmBody": "Thao tác này sẽ thay câu hỏi, đáp án tham chiếu và thang chấm hiện tại bằng phiên bản {n}, được lưu thành một phiên bản mới.",
+    "revertConfirmAction": "Xác nhận quay lại",
+    "cancel": "Huỷ",
     "before": "Phiên bản {n} (trước)",
     "after": "Phiên bản {n} (sau)",
     "linkTypes": {
@@ -339,6 +343,7 @@
     "createAnother": "Tạo tiếp câu khác",
     "cancel": "Huỷ",
     "created": "Đã tạo câu hỏi",
+    "replaced": "Đã cập nhật câu hỏi hiện có",
     "full": "Question Bank của bạn đã đầy. Hãy lưu trữ bớt một câu hỏi hoặc mua thêm dung lượng bằng coin.",
     "classify": "Phân loại",
     "readiness": "Mức sẵn sàng",
@@ -659,6 +664,9 @@
     "addChild": "Thêm chủ đề con",
     "rename": "Đổi tên",
     "delete": "Xóa",
+    "deleteTitle": "Xóa “{name}”?",
+    "deleteBody": "{count, plural, =0 {Thao tác này sẽ xóa vĩnh viễn chủ đề tùy chỉnh này và không thể hoàn tác.} other {Hiện có # câu hỏi đang dùng chủ đề này. Thao tác xóa không thể hoàn tác.}}",
+    "deleteConfirm": "Xóa chủ đề",
     "deleted": "Đã xóa chủ đề.",
     "name": "Tên chủ đề",
     "save": "Lưu",
@@ -752,5 +760,40 @@
     "confirm": "Thanh toán {coins} coin",
     "confirmEmpty": "Thanh toán",
     "bought": "Xong: +{questions} câu hỏi. Giới hạn hiện tại là {limit}."
+  },
+  "import": {
+    "truncatedNotice": "Đang hiển thị {loaded} / {total} câu hỏi sẵn sàng. Hãy thu hẹp tìm kiếm hoặc tải thêm để xem phần còn lại.",
+    "loadMore": "Tải thêm",
+    "loadingMore": "Đang tải…",
+    "filterTruncatedNotice": "Bộ lọc này khớp {total} câu hỏi; đang hiển thị kết quả trong {loaded} câu hỏi đầu tiên."
+  },
+  "bulkSave": {
+    "semanticFailed": "Không thể hoàn tất kiểm tra trùng ý nghĩa. Các câu trùng chính xác vẫn được kiểm tra, hoặc bạn có thể thử lại.",
+    "retryCheck": "Thử kiểm tra lại",
+    "removedBanner": "Đã gỡ {count} câu hỏi khỏi đợt lưu này.",
+    "undoRemove": "Hoàn tác",
+    "undoLast": "Hoàn tác mục gần nhất",
+    "restoreAll": "Khôi phục tất cả",
+    "allRemovedEmpty": "Tất cả câu hỏi đã được gỡ khỏi đợt lưu này. Hãy khôi phục để tiếp tục lưu.",
+    "partialDescription": "Bạn đã phân loại {classified} / {total} câu hỏi (Chủ đề, Loại và Độ khó). Bạn có thể chỉ lưu các câu đã phân loại (để lại {unclassified} câu cho lần sau), hoặc lưu tất cả {total} câu.",
+    "saveAllAnyway": "Vẫn lưu tất cả {count} câu",
+    "saveAllOverCapacity": "Lưu tất cả {need} câu hỏi mới vượt quá {free} chỗ trống còn lại."
+  },
+  "postingBank": {
+    "bulkDeletePartial": "Đã xóa {deleted} câu hỏi, nhưng không thể xóa {failed} câu. Các câu xóa lỗi vẫn được giữ chọn."
+  },
+  "savedFilters": {
+    "trigger": "Bộ lọc đã lưu",
+    "title": "Bộ lọc đã lưu",
+    "description": "Lưu bộ lọc, thứ tự sắp xếp và cột hiện tại, hoặc áp dụng một chế độ xem đã lưu.",
+    "empty": "Chưa có bộ lọc nào được lưu. Đặt tên cho chế độ xem hiện tại ở trên để lưu.",
+    "loadFailed": "Không thể tải danh sách bộ lọc đã lưu.",
+    "deleted": "Đã xóa bộ lọc đã lưu.",
+    "star": "Gắn sao {name}",
+    "unstar": "Bỏ sao {name}",
+    "deleteAria": "Xóa {name}",
+    "deleteConfirmPrompt": "Xóa “{name}”?",
+    "delete": "Xóa",
+    "cancel": "Huỷ"
   }
 }

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -169,6 +169,16 @@ beforeEach(() => {
             })
           : pageOf([avatar]),
     ),
+  );
+});
+afterEach(async () => {
+  cleanup();
+  await waitFor(() =>
+    expect(
+      (window.history.state as Record<string, unknown> | null)?.[
+        "__rolecueUnsavedChanges"
+      ],
+    ).toBeFalsy(),
   );
 });
 
@@ -360,7 +370,7 @@ describe("NewJobPosting", () => {
     mount();
     const file = pdf();
     fireEvent.drop(
-      screen.getByRole("button", { name: "Upload the job description PDF" }),
+      screen.getByRole("button", { name: /Upload the job description PDF/i }),
       { dataTransfer: { files: [file] } },
     );
 
@@ -403,7 +413,7 @@ describe("NewJobPosting", () => {
       screen.queryByLabelText("Text read from the PDF"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Upload the job description PDF" }),
+      screen.getByRole("button", { name: /Upload the job description PDF/i }),
     ).toBeEnabled();
   });
 
@@ -782,6 +792,46 @@ describe("NewJobPosting in Vietnamese", () => {
     pickFile(pdf());
     expect(
       await screen.findByText("Tệp này không phải PDF hợp lệ."),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("NewJobPosting UX hints and unsaved-changes guard", () => {
+  it("explains why Suggest requirements is disabled and that avatar and voice are required", async () => {
+    mocks.post.mockResolvedValueOnce(
+      envelope({ document_id: documentId, raw_text: "Short JD text." }),
+    );
+    mount();
+
+    const suggest = screen.getByRole("button", {
+      name: "Suggest requirements",
+    });
+    expect(suggest).toBeDisabled();
+    expect(suggest).toHaveAccessibleDescription(
+      /at least 100 characters of text to enable suggestions/i,
+    );
+    expect(
+      await screen.findByText(
+        /Both an interviewer model and a voice must be selected before you can save a draft/i,
+      ),
+    ).toBeInTheDocument();
+
+    pickFile(pdf());
+    await screen.findByLabelText("Text read from the PDF");
+    expect(suggest).toBeDisabled();
+    expect(suggest).toHaveAccessibleDescription(
+      /14 characters; at least 100 characters are needed/i,
+    );
+  });
+
+  it("asks before leaving when the create form has unsaved edits", async () => {
+    mount();
+    fireEvent.change(screen.getByLabelText("Title (required)"), {
+      target: { value: "Staff Engineer" },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "Postings" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Leave without saving?" }),
     ).toBeInTheDocument();
   });
 });

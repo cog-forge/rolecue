@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, ShieldAlert } from "lucide-react";
+import { Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { FadeUp } from "@/components/amicro/fade-up";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
@@ -134,9 +134,26 @@ export function BillingOverview() {
                   ) : wallet.isLoading ? (
                     <Skeleton className="my-1 h-6 w-20" />
                   ) : (
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {t("overview.balanceUnavailable")}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        {t("overview.balanceUnavailable")}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={wallet.isFetching}
+                        aria-busy={wallet.isFetching}
+                        className="h-7 cursor-pointer gap-1 px-2 text-xs"
+                        onClick={() => void wallet.refetch()}
+                      >
+                        <RefreshCw
+                          className={`size-3 ${wallet.isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
+                          aria-hidden="true"
+                        />
+                        {t("balanceCard.retry")}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </div>

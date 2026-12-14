@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, AlertCircle, X } from "lucide-react";
+import { CheckCircle2, XCircle, AlertCircle, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import type { Transaction } from "../schemas/wallet-schema";
+
+export const MAX_PENDING_POLLS = 5;
+export const PENDING_POLL_INTERVAL_MS = 4_000;
 
 export interface PaymentReturnEvent {
   orderCode: number;
@@ -27,7 +30,14 @@ export function PaymentStatusBanner({
 }: PaymentStatusBannerProps) {
   const t = useTranslations("candidate.billing.paymentBanner");
   const searchParams = useSearchParams();
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<{
+    key: string;
+    terminal: boolean;
+  } | null>(null);
+  const [pollState, setPollState] = useState<{ key: string; count: number }>({
+    key: "",
+    count: 0,
+  });
   const handledKeyRef = useRef<string | null>(null);
   const orderCode =
     searchParams.get("orderCode") || searchParams.get("order_code");
@@ -45,6 +55,7 @@ export function PaymentStatusBanner({
     "order_code",
   ].some((key) => searchParams.has(key));
   const currentKey = searchParams.toString();
+  const pollCount = pollState.key === currentKey ? pollState.count : 0;
 
   useEffect(() => {
     if (!hasPaymentReturn || !validCode || handledKeyRef.current === currentKey)
@@ -52,8 +63,6 @@ export function PaymentStatusBanner({
     handledKeyRef.current = currentKey;
     onPaymentReturn({ orderCode: validCode });
   }, [currentKey, hasPaymentReturn, validCode, onPaymentReturn]);
-
-  if (!hasPaymentReturn || dismissedKey === currentKey) return null;
 
   // Redirect parameters are untrusted. Only a matching backend result determines the outcome.
   const matchesRequest =
@@ -69,10 +78,73 @@ export function PaymentStatusBanner({
       : undefined;
   const isSuccess = result?.status === "success";
   const isCancelled = result?.status === "cancelled";
+  const isFailed = result?.status === "failed";
   const isPending = result?.status === "pending";
+  const isTerminal = isSuccess || isCancelled || isFailed;
+  const canKeepOrder = validCode !== null && !isTerminal;
+
+  // Bounded auto-poll while PayOS still reports the deposit as pending.
+  useEffect(() => {
+    if (
+      !hasPaymentReturn ||
+      !isPending ||
+      validCode === null ||
+      verification.isPending ||
+      pollCount >= MAX_PENDING_POLLS
+    )
+      return;
+    const timer = setTimeout(() => {
+      setPollState({ key: currentKey, count: pollCount + 1 });
+      onPaymentReturn({ orderCode: validCode });
+    }, PENDING_POLL_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [
+    currentKey,
+    hasPaymentReturn,
+    isPending,
+    onPaymentReturn,
+    pollCount,
+    validCode,
+    verification.isPending,
+  ]);
+
+  if (!hasPaymentReturn) return null;
+
+  const isDismissed = dismissed?.key === currentKey;
+  if (isDismissed && dismissed.terminal) return null;
+  if (isDismissed && !isTerminal && validCode !== null) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-sm"
+      >
+        <span className="text-muted-foreground">
+          {t("minimizedPending", { code: String(validCode) })}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 cursor-pointer gap-1.5"
+          onClick={() => {
+            setDismissed(null);
+            setPollState({ key: currentKey, count: 0 });
+            onPaymentReturn({ orderCode: validCode });
+          }}
+        >
+          <RefreshCw className="size-3.5" aria-hidden="true" />
+          {t("showDetails")}
+        </Button>
+      </div>
+    );
+  }
+  if (isDismissed && !isTerminal) return null;
 
   const handleDismiss = () => {
-    setDismissedKey(currentKey);
+    setDismissed({ key: currentKey, terminal: isTerminal });
+    // Keep the orderCode in the URL while non-terminal so a reload or re-check never loses the deposit.
+    if (canKeepOrder) return;
     if (typeof window !== "undefined") {
       try {
         const base =
@@ -99,6 +171,8 @@ export function PaymentStatusBanner({
   };
 
   if (checking || isPending) {
+    const pollingActive = isPending && pollCount < MAX_PENDING_POLLS;
+    const pollingStopped = isPending && pollCount >= MAX_PENDING_POLLS;
     return (
       <div
         role="status"
@@ -106,26 +180,46 @@ export function PaymentStatusBanner({
         className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4"
       >
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-        <div className="flex-1 space-y-1">
+        <div className="flex-1 space-y-1.5">
           <h4 className="text-sm font-semibold">
             {checking ? t("verifyingTitle") : t("pendingTitle")}
           </h4>
           <p className="text-sm text-muted-foreground">
             {checking ? t("verifyingBody") : t("pendingBody")}
           </p>
-          {isPending && (
+          {pollingActive && (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {t("autoChecking", {
+                attempt: pollCount + 1,
+                max: MAX_PENDING_POLLS,
+              })}
+            </p>
+          )}
+          {pollingStopped && (
+            <p className="text-xs text-muted-foreground">
+              {t("autoCheckStopped")}
+            </p>
+          )}
+          {isPending && validCode !== null && (
             <Button
+              type="button"
               variant="outline"
               size="sm"
-              onClick={() => onPaymentReturn({ orderCode: validCode! })}
+              className="cursor-pointer"
+              onClick={() => {
+                setPollState({ key: currentKey, count: 0 });
+                onPaymentReturn({ orderCode: validCode });
+              }}
             >
               {t("checkAgain")}
             </Button>
           )}
         </div>
         <Button
+          type="button"
           variant="ghost"
           size="sm"
+          className="cursor-pointer"
           onClick={handleDismiss}
           aria-label={t("dismiss")}
         >

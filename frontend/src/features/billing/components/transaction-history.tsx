@@ -90,6 +90,8 @@ export function TransactionHistory({
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 20;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const hasMultiplePages = total > pageSize;
   const busy = isLoading || isFetching;
 
   const rows = items
@@ -147,12 +149,27 @@ export function TransactionHistory({
         </div>
       </header>
 
-      <p
-        id={`${id}-filter-scope`}
-        className="text-xs leading-relaxed text-muted-foreground"
-      >
-        {t("filterScope")}
-      </p>
+      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
+        <p id={`${id}-filter-scope`}>{t("filterScope")}</p>
+        {hasMultiplePages && (
+          <span className="tabular-nums">
+            ·{" "}
+            {t("pageSummary", {
+              page,
+              pages: totalPages,
+              total: fmt.number(total),
+            })}
+          </span>
+        )}
+        {hasMultiplePages && activeTab !== "all" && (
+          <Badge
+            variant="secondary"
+            className="h-5 bg-amber-500/12 px-2 text-[11px] font-medium text-amber-800 dark:bg-amber-400/15 dark:text-amber-200"
+          >
+            {t("currentPageOnly")}
+          </Badge>
+        )}
+      </div>
       <SlidingTabs
         variant="line"
         value={activeTab}
@@ -190,7 +207,19 @@ export function TransactionHistory({
                   : t("emptyPage")
                 : t(`emptyFiltered.${activeTab}`)
             }
-          />
+          >
+            {activeTab !== "all" && items.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4 cursor-pointer"
+                onClick={() => setActiveTab("all")}
+              >
+                {t("showAllOnPage")}
+              </Button>
+            )}
+          </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <Table aria-label={t("tableLabel")} className="table-fixed">
