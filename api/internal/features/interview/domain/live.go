@@ -47,6 +47,10 @@ type Delivery struct {
 	// Reaction is set by the follow-up decision that ran right after a new answer: how the interviewer takes
 	// that answer before the next turn (reaction.go). It is empty on every other delivery.
 	Reaction ReactionState
+	// TopicChanged (KAN-415) is set when Question is a core question frozen by this delivery and its topic
+	// differs from, or cannot be compared with, the last core question asked (TopicChanged in transition.go).
+	// It is false for the first core question, a follow-up, a restored question and a peek.
+	TopicChanged bool
 	// TimeLimitMinutes and Deadline are the session's interview time limit and when it runs out (see
 	// Session); both nil without a limit, Deadline also nil before the first question is delivered.
 	TimeLimitMinutes *int32

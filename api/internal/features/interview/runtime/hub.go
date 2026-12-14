@@ -45,8 +45,13 @@ type sessionStream struct {
 	// lastReaction is the reaction line spoken last, under turn, so the next one differs. It is not
 	// persisted: a stream that expired restarts without memory, and a repeat then is harmless.
 	lastReaction string
+	// reverseDraft is a spoken reverse question under review (KAN-416), under turn. It is never stored: a
+	// reverse question is not an answer, so it lives as long as the stream.
+	reverseDraft *domain.AnswerDraft
 	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
 	repeats int
+	// clarifies counts the clarifications asked on this stream, under turn: it picks the next lead-in line.
+	clarifies int
 	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
 	nudges map[int32]int
 	// nudgeTurns counts the nudges said per attempt, under turn: it picks the next line of that group.

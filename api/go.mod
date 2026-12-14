@@ -18,6 +18,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/payOSHQ/payos-lib-golang/v2 v2.0.1
+	github.com/pgvector/pgvector-go v0.4.1
 	github.com/qmuntal/gltf v0.29.0
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1

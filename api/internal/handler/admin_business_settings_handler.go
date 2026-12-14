@@ -64,6 +64,10 @@ type BusinessSettingsInput struct {
 	// AdaptiveInterview turns the early stop on or off (KAN-392). Optional: an older client that does not send
 	// it keeps the stop on, its default.
 	AdaptiveInterview *bool `json:"adaptive_interview"`
+	// ClarificationsPerQuestion and ClarificationsPerSession cap the model rephrasings of a practice Candidate
+	// (KAN-414). Optional like AdaptiveInterview: an older client that does not send them keeps the defaults.
+	ClarificationsPerQuestion *int32 `json:"clarifications_per_question"`
+	ClarificationsPerSession  *int32 `json:"clarifications_per_session"`
 }
 
 // inputSlot pairs one request field with the value it fills.
@@ -99,6 +103,13 @@ func (in BusinessSettingsInput) values() (bizsettings.Values, string) {
 		*slot.out = *slot.in
 	}
 	v.AdaptiveInterview = in.AdaptiveInterview == nil || *in.AdaptiveInterview
+	v.ClarificationsPerQuestion, v.ClarificationsPerSession = bizsettings.DefaultClarificationsPerQuestion, bizsettings.DefaultClarificationsPerSession
+	if in.ClarificationsPerQuestion != nil {
+		v.ClarificationsPerQuestion = *in.ClarificationsPerQuestion
+	}
+	if in.ClarificationsPerSession != nil {
+		v.ClarificationsPerSession = *in.ClarificationsPerSession
+	}
 	return v, ""
 }
 

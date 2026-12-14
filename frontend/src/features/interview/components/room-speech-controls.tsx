@@ -1,5 +1,10 @@
 "use client";
-import { CircleStop, Repeat2 } from "lucide-react";
+import {
+  CircleStop,
+  Loader2,
+  MessageCircleQuestionMark,
+  Repeat2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
@@ -25,6 +30,8 @@ export function RoomSpeechControls({
     playback === "playing" ||
     view.repeat !== "idle" ||
     view.nudge === "playing";
+  // The model may take a few seconds: the button spins until the explanation arrives, then it is heard.
+  const waiting = view.clarifying && view.repeat === "requested";
   const openQuestion =
     view.turn !== null &&
     view.turn.kind !== "greeting" &&
@@ -43,6 +50,21 @@ export function RoomSpeechControls({
             view.connection !== "connected"
           }
           onClick={() => session.repeatQuestion()}
+        />
+      )}
+      {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
+      {openQuestion && view.turn?.kind !== "reverse" && (
+        <RoomControlButton
+          icon={waiting ? Loader2 : MessageCircleQuestionMark}
+          label={t("clarify")}
+          className={waiting ? "[&_svg]:animate-spin" : undefined}
+          disabled={
+            view.repeat !== "idle" ||
+            view.sending ||
+            view.canResend ||
+            view.connection !== "connected"
+          }
+          onClick={() => session.clarifyQuestion()}
         />
       )}
       {speaking && (

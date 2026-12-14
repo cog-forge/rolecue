@@ -39,6 +39,7 @@ import {
 import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomDraft } from "./room-draft";
 import { RoomSkip } from "./room-skip";
+import { RoomReverseDone } from "./room-reverse";
 import { RoomSpeechControls } from "./room-speech-controls";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
@@ -404,6 +405,11 @@ function AnswerTurn({
     !view.sending
       ? view.nudgeLine
       : null;
+  // The last clarification, as the interviewer said it; it never replaces the question.
+  const clarifyLine =
+    view.clarifyLine?.position === view.position && !draft && !view.sending
+      ? view.clarifyLine
+      : null;
   const micOff = recording && !micReady && mic.stream !== null;
   const trimmed = text.trim();
   const recovery =
@@ -425,6 +431,17 @@ function AnswerTurn({
         >
           {t("answer.yourTurn")}
         </p>
+      )}
+      {clarifyLine && (
+        <div
+          role="status"
+          className="max-w-full basis-full px-2 text-center text-sm text-white"
+        >
+          <p className="text-xs font-medium text-white/75">
+            {t("answer.clarification")}
+          </p>
+          <p>{clarifyLine.text}</p>
+        </div>
       )}
       {nudgeLine && (
         <div
@@ -517,14 +534,24 @@ function AnswerTurn({
             />
           )
         )}
-        <RoomSkip
-          open={skipping}
-          followUp={view.turn?.kind === "follow_up"}
-          discards={recording || draft !== null}
-          disabled={!answerable || repeating}
-          onOpenChange={setSkipping}
-          onConfirm={confirmSkip}
-        />
+        {view.turn?.kind === "reverse" ? (
+          <RoomReverseDone
+            sessionType={view.sessionType}
+            disabled={view.connection !== "connected"}
+            onDone={() =>
+              setNotice(session.finishReverse() ? null : "rejected")
+            }
+          />
+        ) : (
+          <RoomSkip
+            open={skipping}
+            followUp={view.turn?.kind === "follow_up"}
+            discards={recording || draft !== null}
+            disabled={!answerable || repeating}
+            onOpenChange={setSkipping}
+            onConfirm={confirmSkip}
+          />
+        )}
         <Popover open={typing} onOpenChange={changeEditor}>
           <PopoverTrigger asChild>
             <RoomControlButton

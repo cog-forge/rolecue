@@ -144,7 +144,8 @@
       "library": {
         "label": "Library sections",
         "questions": "Questions",
-        "scoringGuides": "Scoring guides"
+        "scoringGuides": "Scoring guides",
+        "documents": "Interview documents"
       },
       "candidates": {
         "label": "Candidate sections",
@@ -198,7 +199,8 @@
         "plansLimits": "Plans & limits",
         "myQuestions": "My questions",
         "newQuestion": "New question",
-        "questionBankManage": "Question Bank settings"
+        "questionBankManage": "Question Bank settings",
+        "interviewDocuments": "Interview Documents"
       }
     },
     "badges": {

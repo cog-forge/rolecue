@@ -365,7 +365,7 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 		return WorkItem{}, invalid("expected_updated_at is required")
 	}
 
-	extras := in.SetLabels || in.SetAnswerTime || in.SetProbes || in.SetRedFlags || in.SetNotes || in.SetStatus || len(in.CustomFields) > 0
+	extras := in.SetLabels || in.SetAnswerTime || in.SetProbes || in.SetRedFlags || in.SetNotes || in.SetClarification || in.SetStatus || len(in.CustomFields) > 0
 	core := in.Content != nil || in.SetExpectedAnswer || in.SetRubric || in.SetTopic || in.SetLevel ||
 		in.SetDifficulty || in.SetQuestionType || in.IsActive != nil
 	if !extras && !core {
@@ -435,9 +435,11 @@ type preparedExtras struct {
 	probes []string
 	flags  []string
 	notes  *string
-	custom map[string]any
-	labels []uuid.UUID
-	slugs  []string
+	// clarification is the cleaned approved explanation; nil clears it.
+	clarification *string
+	custom        map[string]any
+	labels        []uuid.UUID
+	slugs         []string
 }
 
 func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in PatchInput) (*preparedExtras, error) {
@@ -459,6 +461,15 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 			return nil, invalid("private notes are limited to 2000 characters")
 		}
 		p.notes = &n
+	}
+	if in.SetClarification && in.Clarification != nil {
+		c := strings.TrimSpace(textsafe.Clean(*in.Clarification))
+		if utf8.RuneCountInString(c) > maxClarificationRunes {
+			return nil, invalid("the clarification is limited to 600 characters")
+		}
+		if c != "" {
+			p.clarification = &c
+		}
 	}
 	if in.SetStatus && in.StatusKey != nil {
 		if err := s.statusKeyValid(ctx, ownerID, *in.StatusKey); err != nil {
@@ -549,6 +560,9 @@ func (s *Service) applyExtras(ctx context.Context, ownerID, id uuid.UUID, expect
 		}
 		if p.in.SetNotes {
 			add("private_notes", p.notes)
+		}
+		if p.in.SetClarification {
+			add("clarification", p.clarification)
 		}
 		if p.in.SetLabels {
 			add("tags", nonNil(p.slugs)) // the label trigger rebuilds the join rows from the slugs
@@ -945,3 +959,6 @@ func (s *Service) Performance(ctx context.Context, ownerID uuid.UUID, role strin
 		return s.store.performance(loadCtx, ownerID, id)
 	})
 }
+
+// maxClarificationRunes is the longest approved explanation of a question (KAN-414); migration 000081 repeats it.
+const maxClarificationRunes = 600

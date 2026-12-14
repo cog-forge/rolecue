@@ -144,7 +144,8 @@
       "library": {
         "label": "Các mục thư viện",
         "questions": "Câu hỏi",
-        "scoringGuides": "Thang chấm điểm"
+        "scoringGuides": "Thang chấm điểm",
+        "documents": "Tài liệu phỏng vấn"
       },
       "candidates": {
         "label": "Các mục ứng viên",
@@ -198,7 +199,8 @@
         "plansLimits": "Gói & giới hạn",
         "myQuestions": "Câu hỏi của tôi",
         "newQuestion": "Tạo câu hỏi",
-        "questionBankManage": "Cài đặt ngân hàng câu hỏi"
+        "questionBankManage": "Cài đặt ngân hàng câu hỏi",
+        "interviewDocuments": "Tài liệu phỏng vấn"
       }
     },
     "badges": {

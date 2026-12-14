@@ -154,7 +154,12 @@
     "QUESTION_BANK_DUPLICATE_ACTIVE": "Câu hỏi giống hệt đã tồn tại và đang hoạt động trong Ngân hàng câu hỏi của bạn.",
     "QUESTION_BANK_SIMILAR_FOUND": "Một câu hỏi tương tự đang hoạt động trong Ngân hàng câu hỏi của bạn.",
     "QUESTION_BANK_CAPACITY_REACHED": "Ngân hàng câu hỏi của bạn đã vượt giới hạn câu đang hoạt động. Hãy lưu trữ/xóa bớt câu cũ hoặc bớt câu trong đợt lưu này.",
-    "QUESTION_BANK_LIMIT_REACHED": "Mỗi tin tuyển dụng chỉ có tối đa 100 câu hỏi phỏng vấn."
+    "QUESTION_BANK_LIMIT_REACHED": "Mỗi tin tuyển dụng chỉ có tối đa 100 câu hỏi phỏng vấn.",
+    "KNOWLEDGE_DOCUMENT_NOT_FOUND": "Tài liệu này không tồn tại.",
+    "KNOWLEDGE_LIMIT_REACHED": "Bạn đã có 50 tài liệu. Hãy xóa bớt trước khi tải thêm.",
+    "KNOWLEDGE_FILE_TOO_LARGE": "Tài liệu tối đa 5 MB.",
+    "KNOWLEDGE_UNSUPPORTED_TYPE": "Hãy tải PDF có chữ chọn được, DOCX, Markdown hoặc tệp văn bản.",
+    "KNOWLEDGE_INVALID_STATE": "Tài liệu không thể làm việc này ở trạng thái hiện tại."
   },
   "auth": {
     "accountLocked": "Tài khoản của bạn đã bị quản trị viên khóa. Hãy liên hệ bộ phận hỗ trợ để được xem xét. Bạn có thể đăng nhập lại khi khóa hết hạn hoặc khi quản trị viên mở khóa tài khoản.",

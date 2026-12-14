@@ -133,6 +133,7 @@ type Service struct {
 	evaluator           Evaluator
 	decider             FollowUpDecider
 	signaler            Signaler
+	clarifier           Clarifier
 	llmBudget           llmbudget.Guard
 	notifier            EndNotifier
 	applicationNotifier ApplicationNotifier
@@ -142,6 +143,8 @@ type Service struct {
 	live bizsettings.Source
 	// now is the clock the interview time limit is judged with; tests replace it.
 	now func() time.Time
+	// reverse is the reverse-question phase at the end of a session (KAN-416); nil keeps it off.
+	reverse *reversePhase
 }
 
 // SetCache installs the optional cache store; nil disables caching.
@@ -636,7 +639,11 @@ func (s *Service) endIfTimeUp(ctx context.Context, candidateID, id uuid.UUID) er
 	if !s.timeUp(session) {
 		return nil
 	}
-	if _, err := s.endTimedOut(ctx, candidateID, id); err != nil {
+	cause := domain.EndTimeLimit
+	if s.reverseInvited(ctx, id) {
+		cause = domain.EndByCandidate // the reverse-question phase: every core question was answered (KAN-416)
+	}
+	if _, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: cause}); err != nil {
 		return err
 	}
 	return domain.ErrInterviewCompleted
@@ -666,7 +673,7 @@ func (s *Service) Complete(ctx context.Context, candidateID uuid.UUID, role stri
 	if err != nil {
 		return domain.Session{}, err
 	}
-	if s.timeUp(session) {
+	if s.timeUp(session) && !s.reverseInvited(ctx, id) {
 		cause = domain.EndTimeLimit
 	}
 	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: cause})
@@ -705,7 +712,11 @@ func (s *Service) AbandonIdle(ctx context.Context, now time.Time) (int, error) {
 		return 0, err
 	}
 	return s.endAll(ctx, refs, "abandoned", "interview.abandon", func(ref domain.SessionRef) domain.EndParams {
-		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem, IdleBefore: &idleBefore}
+		cause := domain.EndBySystem
+		if s.reverseInvited(ctx, ref.ID) {
+			cause = domain.EndByCandidate // in the reverse-question phase every core question was answered (KAN-416)
+		}
+		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: cause, IdleBefore: &idleBefore}
 	})
 }
 
@@ -720,7 +731,11 @@ func (s *Service) EndTimedOut(ctx context.Context, now time.Time) (int, error) {
 		return 0, err
 	}
 	return s.endAll(ctx, refs, "timed-out", "interview.time_limit", func(ref domain.SessionRef) domain.EndParams {
-		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndTimeLimit}
+		cause := domain.EndTimeLimit
+		if s.reverseInvited(ctx, ref.ID) {
+			cause = domain.EndByCandidate // in the reverse-question phase every core question was answered (KAN-416)
+		}
+		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: cause}
 	})
 }
 

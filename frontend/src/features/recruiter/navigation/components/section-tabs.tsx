@@ -23,6 +23,11 @@ const sections: Record<
       href: routes.recruiter.rubrics,
       match: [routes.recruiter.rubrics],
     },
+    {
+      key: "documents",
+      href: routes.recruiter.knowledge,
+      match: [routes.recruiter.knowledge],
+    },
   ],
   candidates: [
     {
@@ -48,6 +53,7 @@ export function SectionTabs({ section }: { section: Section }) {
   const labels: Record<string, string> = {
     questions: t("library.questions"),
     scoringGuides: t("library.scoringGuides"),
+    documents: t("library.documents"),
     inbox: t("candidates.inbox"),
     results: t("candidates.results"),
   };
@@ -58,7 +64,8 @@ export function SectionTabs({ section }: { section: Section }) {
       <ul className="flex flex-wrap gap-1 border-b border-border">
         {sections[section].map((tab) => {
           const active = tab.match.some(
-            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+            (prefix) =>
+              pathname === prefix || pathname.startsWith(`${prefix}/`),
           );
           return (
             <li key={tab.key}>

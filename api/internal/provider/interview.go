@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
+	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -30,7 +32,13 @@ func ProvideInterviewRepository(pool *pgxpool.Pool) *repository.Repository {
 // (KAN-350). A focused practice start tops up a topic through the Roadmap service (KAN-347). A new start
 // re-checks the saved interview setup through the setup service (KAN-231). The Application service tells the
 // Recruiter when a Candidate finishes a recruitment interview.
-func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service, settings bizsettings.Source, applications *applicationservice.Service, c cache.Store) (*service.Service, error) {
+// The knowledge service answers reverse questions, and the interview service is the engine's reverse phase.
+var (
+	_ service.ReverseAnswerer = (*knowledgeservice.Service)(nil)
+	_ runtime.ReverseSessions = (*service.Service)(nil)
+)
+
+func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, scoring *evaluationservice.Scoring, budget llmbudget.Guard, roadmap *roadmapservice.Service, assessment *roadmapservice.AssessmentService, setup *setupservice.Service, settings bizsettings.Source, applications *applicationservice.Service, c cache.Store, knowledge *knowledgeservice.Service) (*service.Service, error) {
 	svc, err := service.New(repo, service.Settings{
 		QuestionLimit:          int32(cfg.Interview.QuestionLimit),
 		DefaultProviderVoiceID: cfg.Interview.DefaultProviderVoiceID,
@@ -51,6 +59,8 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	// A focused practice start tops up a topic that has too few bank questions before it charges.
 	svc.SetTopicTopUp(repo, roadmap)
 	svc.SetApplicationNotifier(applications)
+	// The reverse-question phase at the end of a session (KAN-416), answered by the Recruiter knowledge base.
+	svc.SetReverse(knowledge, cfg.Interview.ReverseQuestionLimit)
 	// The decider is wired whatever the startup limit is: an Admin can raise the follow-up limit later, and a
 	// limit of zero already turns follow-ups off without asking the decider.
 	decider, err := provideFollowUpDecider(cfg)
@@ -65,6 +75,8 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	// skips count toward the early stop.
 	if signaler, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskFollowUp); err == nil {
 		svc.SetSignaler(signaler)
+		// A practice Candidate's request to have a question explained uses the same live route (KAN-414).
+		svc.SetClarifier(signaler)
 	}
 	return svc, nil
 }

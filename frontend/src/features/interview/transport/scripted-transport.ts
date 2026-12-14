@@ -75,6 +75,20 @@ export function createScriptedTransport({
       }),
     );
   }
+  function clarify(id: string) {
+    later(() =>
+      emit({
+        type: "interviewer.clarify",
+        reply_to: id,
+        data: {
+          ...turnData(
+            "Sure, let me put it another way. In your own words, what is this question asking you to explain?",
+          ),
+          mode: "rephrased" as const,
+        },
+      }),
+    );
+  }
   function nudge(id: string) {
     later(() =>
       emit({
@@ -124,6 +138,18 @@ export function createScriptedTransport({
       setState("transitioning");
       later(() => {
         if (position === scriptedQuestions.length) {
+          // The closing line comes first, as the real server sends it (protocol §4.4).
+          emit({
+            type: "interviewer.turn",
+            data: {
+              ...turnData(
+                "That was my last question. Thank you for your time today.",
+              ),
+              position: position + 1,
+              question_number: 0,
+              kind: "closing" as const,
+            },
+          });
           setState("completed");
           emit({
             type: "session.completed",
@@ -189,6 +215,7 @@ export function createScriptedTransport({
         answer(message.id, "(Scripted preview: question skipped.)");
       else if (message.type === "repeat") repeat(message.id);
       else if (message.type === "nudge") nudge(message.id);
+      else if (message.type === "clarify") clarify(message.id);
       return true;
     },
     subscribe(listener) {

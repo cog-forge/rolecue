@@ -112,7 +112,7 @@ connect ─► session.sync(interviewer_speaking, position 0) ─► interviewer
         ─► client: answer.audio … final ─► state(processing) ─► answer.draft ─► state(listening)
         ─► client: answer.confirm ─► state(processing) ─► answer.accepted
         ─► state(transitioning) ─► state(interviewer_speaking) ─► interviewer.turn   (next position)
-        … last answer ─► state(transitioning) ─► state(completed) ─► session.completed ─► close 1000
+        … last answer ─► state(transitioning) ─► [interviewer.turn (kind closing), §4.4] ─► state(completed) ─► session.completed ─► close 1000
 ```
 
 A session with a stored answer skips the greeting lines (§4.3). The next position is a core question or
@@ -180,8 +180,8 @@ have no limit. The server alone decides, with its own clock.
   leave after the deadline ends the session as `timed_out`.
 - Scoring is the same as a left or abandoned session: only what was answered is evaluated, no minimum.
 - Every other ending (Leave, abandonment) drops an open draft. All endings clear the open follow-up.
-- A `repeat` (§5) of the question that is still open is allowed after the deadline: it is not a new
-  question, and the clock does not stop for it.
+- A `repeat` or a `clarify` (§5) of the question that is still open is allowed after the deadline: it is not a
+  new question, and the clock does not stop for it. Neither extends, stops or restarts the clock.
 - **Dropped socket.** The `interview.timed_out_sessions` job (same switch and interval as the abandonment
   job) ends a session whose deadline passed more than 5 minutes ago (the 3-minute answer cap plus
   transcription and margin), so a session nobody answers in anymore still ends.
@@ -208,9 +208,9 @@ and at most `INTERVIEW_FOLLOW_UP_LIMIT` follow-ups after each of them.
 
 | Field | Meaning |
 |---|---|
-| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
-| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting has 0. |
-| `kind` | `greeting`, `core` or `follow_up`. |
+| `position` | The turn's place in the conversation: 1, 2, 3, … across core questions and follow-ups; 0 for the opening greeting (§4.3); stored turns + 1 for the closing line (§4.4), or the last reverse turn + 1 after a reverse-question phase (§4.5). Answers and `turn.played` name it. It is the number of stored answers plus one. Identify the open question by `position`, `kind` and `question_number` together so an older server that reuses a position cannot receive the wrong answer. |
+| `question_number` | The core question the turn belongs to, 1..`question_count`. A follow-up has its core question's number. The greeting and the closing line have 0. |
+| `kind` | `greeting`, `core`, `follow_up` or `closing`. |
 | `question_count` | The number of core questions. Follow-ups never change it. |
 | `answered_count` | The number of stored answers, follow-ups included, which is also the last answered position. Use it for the idempotency rules, not for progress. |
 
@@ -270,6 +270,12 @@ short spoken reaction, so the interviewer does not move straight to the next que
   reconnect re-sends the turn without the reaction (§8). The last answer completes the session, so it gets
   no reaction.
 - The same line is never spoken twice in a row within a session stream.
+- **Transition (KAN-415).** When the next turn is a core question on a different topic than the last core
+  question, or when either topic is unknown, the lead is a fixed transition line ("Alright, let's move on to the
+  next area.") instead of the reaction: one lead-in per turn, same `interviewer.turn`, same rules (never stored,
+  never replayed on reconnect, never twice in a row). The topic of a practice question is its Roadmap topic, that
+  of a recruitment question the Question Bank topic it was copied from. A follow-up and a restored question
+  never get one, and the line never names the topic.
 
 ### 4.3 Opening greeting
 
@@ -287,6 +293,51 @@ question the moment the room opens (UX feedback 2026-12-01):
 - The server remembers the `ready` for the session's stream (§6, 30 minutes after the last socket). A
   reconnect before `ready` greets again. Once the first core question is delivered, a reconnect restores
   it even after an API restart. The interview time limit starts with that first core question.
+
+### 4.4 Closing line
+
+When an answer ends the session as `completed`, `timed_out` or `stopped_early` (KAN-415), the server first
+says a short fixed closing line, chosen by `end_reason` (neutral: no praise, score, report or outcome):
+
+- It is an `interviewer.turn` with `kind: closing`, `position` = stored turns + 1 (after a reverse-question phase,
+  the last reverse turn's position + 1), `question_number: 0`, spoken
+  and cued like any turn, or text only when speech fails. It is sent right before `state(completed)` and
+  `session.completed`; the session is already ended and its evaluation started, so the line is presentation only.
+- It takes no answer and is never stored, scored or counted in `question_count` or `answered_count`. The socket
+  closes with `1000` right after `session.completed`, so nothing can target it.
+- The client keeps playing it through `session.completed`, offers a Skip control, and leaves for the report when
+  it ends, is skipped or after 15 seconds.
+- It is said only by the socket that ended the session after an answer. A `left` or `abandoned` session has no
+  closing line, and a connection to a session that already ended (or one that ends it by connecting) gets
+  `session.sync(completed)`, `session.completed` and `1000` only: a line is never replayed.
+
+### 4.5 Reverse questions (KAN-416)
+
+After the last core question and its follow-ups, a session may open a short reverse-question phase in which the
+Candidate asks the interviewer questions (`spec/SPEC-KAN-416-reverse-questions.md`). It is never stored as an
+answer and never scored.
+
+- **When.** Only when the session would end as `completed` (not after a leave, an abandonment, the time limit or
+  an early stop), `INTERVIEW_REVERSE_QUESTION_LIMIT` is above 0, and a recruitment posting has at least one active
+  document. Otherwise the session completes as before.
+- **The turns.** An `interviewer.turn` with `kind: "reverse"`, `question_number: 0` and
+  `reverse: { "index": 1, "limit": 2, "final": false }`. The first one is the fixed invite "Before we finish, do
+  you have any questions for me?". `position` is `answered_count + index`: the position the Candidate's next
+  question takes. `answered_count` and `question_count` never change during the phase.
+- **The Candidate's question** uses `answer.text`, or `answer.audio` then `answer.confirm`, on that position, with
+  the usual draft and `base_take` rules; the draft of a reverse question lives with the stream, not in the
+  database. It is 1 to 500 characters. `answer.accepted` carries `reverse: true` and the transcript;
+  `answered_count` is unchanged. A resend for an earlier reverse position is `duplicate: true`.
+- **The reply** is the next `kind: "reverse"` turn: the interviewer's answer followed by "Anything else?" while
+  questions remain. The reply is chosen once and frozen; a reconnect re-sends it without asking again.
+- **The end.** `reverse.done` (§5) ends the phase, or the last reply has `final: true` and the session completes
+  when its `turn.played` arrives. Then the usual completion, with the closing line of §4.4: `session.completed`,
+  close `1000`.
+- `answer.skip` on a reverse position is `INVALID_STATE`. `repeat` and `nudge` work on the open reverse turn;
+  `clarify` is `INVALID_STATE`.
+- **Time limit.** Past the deadline before the invite, the session ends `timed_out` as today. Once invited, no
+  answer is cut; the next turn boundary after the deadline completes the session with `end_reason: completed`,
+  because every core question was answered. The background time-limit and abandonment jobs do the same.
 
 ### `session.sync`
 First message of every connection.
@@ -336,7 +387,7 @@ same text, because the text is frozen when it is first delivered.
 
 - `deadline`: the time limit deadline as in `session.sync` (§3.2), `null` without one. The first core
   question starts the clock, so its turn is the first message that carries it.
-- `kind`: `greeting` (§4.3), `core` or `follow_up` (§4.1). A follow-up is spoken like a core turn: the same voice, visemes,
+- `kind`: `greeting` (§4.3), `core`, `follow_up` (§4.1), `closing` (§4.4) or `reverse` (§4.5). A follow-up is spoken like a core turn: the same voice, visemes,
   blend shapes and synthesis cache.
 - `question_number`: the core question this turn belongs to; show progress with it (§4.1).
 - `audio`: `null` when `audio_status` is not `ready`.
@@ -401,6 +452,23 @@ without the reaction that may have opened the turn (§4.2.1). It is not a new tu
 change, nothing is stored, and the lead-in is never part of the question or the evaluation. When
 `audio_status` is not `ready`, the client plays the audio the turn already has, or leaves the text shown.
 
+### `interviewer.clarify`
+The open question explained, answering a `clarify` command (`reply_to`; KAN-414). The data has the shape of
+`interviewer.turn`, with the same `position`, `question_number`, `kind` and `deadline`, plus `mode`:
+
+| `mode` | Where the words come from | Spoken `text` |
+|---|---|---|
+| `rephrased` | Practice: a model rephrasing of the question, or, past the Admin caps, the last one again | a fixed lead-in ("Sure, let me put it another way."), then the words |
+| `approved` | Recruitment, core question: the explanation the recruiter approved in the question bank | a fixed lead-in ("Sure, let me explain what we are asking."), then the text word for word |
+| `original` | Nothing to add (recruitment without an approved text, a recruitment follow-up, the cap reached with nothing stored) or the model failed | a fixed line ("I do not have more to add on this one, so here is the question again." or "Sorry, I could not put it another way just now. Here is the question again."), then the question word for word |
+
+The lead-ins rotate inside each mode. A clarification is not a turn and not an answer: the state does not
+change, nothing is stored as a turn or an answer, the question order, the adaptive step and the interview
+clock are untouched, and the text is never part of the question, the transcript or the evaluation. The model
+never sees the reference answer, the rubric, the probes or the red flags; recruitment never calls a model. When
+`audio_status` is not `ready` the client shows the text and plays nothing (the question's own audio would not say
+the new words). Why a mode was chosen (cap, model error, no approved text) is never sent.
+
 ### `interviewer.nudge`
 A short line because the Candidate has not started answering, replying to a `nudge` command (`reply_to`).
 The data has the shape of `interviewer.turn` plus `attempt` (1 to 3). `position`, `question_number` and
@@ -439,7 +507,8 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
 - `skipped: true` (omitted otherwise) answers an `answer.skip`; it carries no transcript.
 
 ### `session.completed`
-`{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. It
+`{ "evaluation_status": "pending", "end_reason": "timed_out" }`, then the server closes with `1000`. A closing
+line (§4.4) comes before it when an answer ended the session. It
 follows the last answer, or a `session.sync` in state `completed` when the session ended outside the
 socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `abandoned`, `timed_out` or `stopped_early`
 (`null` only for sessions ended before reasons were recorded); `GET /interviews/{id}` returns the same.
@@ -544,6 +613,22 @@ activity for the abandonment timeout (§3.1). A client that is recording an answ
 until the repeat ends, so the interviewer's voice is not part of the answer. When the browser refuses to play it,
 the recording goes on and the Candidate may ask again.
 
+### `clarify`
+`{ "position": 4 }`, with an `id` (KAN-414). The Candidate did not understand the open core question or follow-up
+and asks for it to be explained, not heard again (that is `repeat`). Accepted exactly where `repeat` is: in
+`interviewer_speaking` and `listening`, without a limit on the command; the server answers with
+`interviewer.clarify`. For the greeting, another position or another state it is `INVALID_STATE`. It writes no
+turn and no answer, is not activity for the abandonment timeout (§3.1) and never changes the clock.
+
+The model rephrasing (practice only) is capped by two Admin settings, `clarifications_per_question` (default 2)
+and `clarifications_per_session` (default 8); the count is stored, so a reconnect does not reset it. A request
+that would pass a cap is still answered: with the last rephrasing of the question, or the question again.
+A `clarify` asked again while one is pending for the position joins it: one model call, one reply to the newest
+`id`. A `clarify` and a `repeat` are independent. A reply for a question answered, skipped or moved on
+meanwhile is dropped. A dropped socket abandons a pending clarification; the reconnect sends the open question,
+not the clarification, and the Candidate may ask again (a rephrasing the model already made counts toward the
+cap). The client pauses a recording in progress and the answer countdown while it plays, like a repeat.
+
 ### `nudge`
 `{ "position": 4 }`, with an `id`. Sent after 15 seconds in which a recording Candidate has not started
 speaking; the browser times it. Accepted only in `listening`, for the open core question or follow-up,
@@ -551,6 +636,10 @@ without an open draft, at most 3 times per position; otherwise `INVALID_STATE`. 
 `interviewer.nudge`, without holding up the commands sent meanwhile; if the question is answered or drafted
 before the speech is ready, no reply follows. The count lives with the stream, so a reconnect does not start it over. It writes
 nothing and is not activity for the abandonment timeout (§3.1).
+
+### `reverse.done`
+`{ "position": 6 }`, with an `id`. The Candidate's "No more questions" in the reverse-question phase (§4.5), at
+the open reverse turn's position (else `INVALID_STATE`). The session completes: the closing line (§4.4), `session.completed`, close `1000`.
 
 ### `ping`
 `{}`. The server answers `pong` with `reply_to`. Optional: the server also sends WebSocket ping frames,
@@ -612,7 +701,10 @@ session without activity for 15 minutes is still abandoned (§3.1).
 - On recruitment timeout, the server stores any open draft, clears the open follow-up, and sends the
   final stored answer count without another question. A recording that stayed only in the browser
   cannot be submitted after that end. Confirmations of an already stored position are idempotent.
-- A session whose answers are all stored but which was not completed completes on the next connection.
+- A transition or closing line is never replayed: a reconnect re-sends the open turn without its transition, and a
+  connection to an ended session gets no closing line (§4.2.1, §4.4).
+- A session whose answers are all stored but which was not completed completes on the next connection, unless it
+  is in the reverse-question phase (§4.5): then the open reverse turn is sent again, with its frozen text.
   Reconnecting is free while the session remains open (§3.1).
 
 ## 9. STT boundary (for KAN-55)
