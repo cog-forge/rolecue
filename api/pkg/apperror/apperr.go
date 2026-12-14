@@ -190,6 +190,12 @@ const (
 	CodeRecordingUploadLimit     Code = "RECORDING_UPLOAD_LIMIT"
 	CodeRecordingIntegrity       Code = "RECORDING_INTEGRITY"
 	CodeRecordingConsentRequired Code = "RECORDING_CONSENT_REQUIRED"
+	// Recruiter knowledge documents behind reverse questions (KAN-416).
+	CodeKnowledgeDocumentNotFound Code = "KNOWLEDGE_DOCUMENT_NOT_FOUND"
+	CodeKnowledgeLimitReached     Code = "KNOWLEDGE_LIMIT_REACHED"
+	CodeKnowledgeFileTooLarge     Code = "KNOWLEDGE_FILE_TOO_LARGE"
+	CodeKnowledgeUnsupportedType  Code = "KNOWLEDGE_UNSUPPORTED_TYPE"
+	CodeKnowledgeInvalidState     Code = "KNOWLEDGE_INVALID_STATE"
 
 	// Account erasure (KAN-280).
 	CodeAccountHasActiveWork  Code = "ACCOUNT_HAS_ACTIVE_WORK"

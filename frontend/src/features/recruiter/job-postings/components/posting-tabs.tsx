@@ -18,7 +18,8 @@ export type PostingTab =
   | "applications"
   | "interview-results"
   | "questions"
-  | "evaluation";
+  | "evaluation"
+  | "reverse-questions";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-[var(--duration-quick)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -68,6 +69,11 @@ export function PostingTabs({
       id: "evaluation",
       label: t("evaluation"),
       href: routes.recruiter.jobPostingEvaluation(postingId),
+    },
+    {
+      id: "reverse-questions",
+      label: t("reverseQuestions"),
+      href: routes.recruiter.jobPostingReverseQuestions(postingId),
     },
   ];
   const selectedHref =

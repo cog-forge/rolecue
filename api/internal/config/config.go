@@ -284,6 +284,9 @@ type InterviewConfig struct {
 	TTSCacheEntries        int           `mapstructure:"tts_cache_entries"`
 	FollowUpLimit          int           `mapstructure:"follow_up_limit"`
 	FollowUpTimeout        time.Duration `mapstructure:"follow_up_timeout"`
+	// ReverseQuestionLimit is how many questions the Candidate may ask in the reverse-question phase at the end of
+	// a session (KAN-416); 0 turns the phase off.
+	ReverseQuestionLimit int `mapstructure:"reverse_question_limit"`
 	// LiveRecheckInterval is how often an open live socket's login is re-verified (0 uses 60s);
 	// LiveMessageRate and LiveMessageBurst size the per-socket incoming-message token bucket (0 uses 20/s
 	// and 60). A socket whose login is gone is closed; a socket that keeps flooding is closed too.
@@ -308,6 +311,7 @@ const (
 	MaxInterviewTTSCacheEntries = 4096
 	maxProviderVoiceIDLength    = 128
 	MaxInterviewFollowUpLimit   = 3
+	MaxReverseQuestionLimit     = 5
 	MinInterviewFollowUpTimeout = time.Second
 	MaxInterviewFollowUpTimeout = 15 * time.Second
 	MinLiveRecheckInterval      = 5 * time.Second
@@ -338,6 +342,9 @@ func (c InterviewConfig) Validate() error {
 	}
 	if c.FollowUpLimit < 0 || c.FollowUpLimit > MaxInterviewFollowUpLimit {
 		return fmt.Errorf("interview.follow_up_limit must be between 0 and %d", MaxInterviewFollowUpLimit)
+	}
+	if c.ReverseQuestionLimit < 0 || c.ReverseQuestionLimit > MaxReverseQuestionLimit {
+		return fmt.Errorf("interview.reverse_question_limit must be between 0 and %d", MaxReverseQuestionLimit)
 	}
 	if c.LiveRecheckInterval != 0 && (c.LiveRecheckInterval < MinLiveRecheckInterval || c.LiveRecheckInterval > MaxLiveRecheckInterval) {
 		return fmt.Errorf("interview.live_recheck_interval must be between %s and %s", MinLiveRecheckInterval, MaxLiveRecheckInterval)
@@ -475,6 +482,7 @@ func Load(configPath string) (*Config, error) {
 		"interview.default_provider_voice_id": "INTERVIEW_DEFAULT_PROVIDER_VOICE_ID",
 		"interview.tts_cache_entries":         "INTERVIEW_TTS_CACHE_ENTRIES",
 		"interview.follow_up_limit":           "INTERVIEW_FOLLOW_UP_LIMIT",
+		"interview.reverse_question_limit":    "INTERVIEW_REVERSE_QUESTION_LIMIT",
 		"interview.follow_up_timeout":         "INTERVIEW_FOLLOW_UP_TIMEOUT",
 		"interview.live_recheck_interval":     "INTERVIEW_LIVE_RECHECK_INTERVAL",
 		"interview.live_message_rate":         "INTERVIEW_LIVE_MESSAGE_RATE",
@@ -628,6 +636,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("interview.default_provider_voice_id", "en-US-JennyNeural")
 	v.SetDefault("interview.tts_cache_entries", 128)
 	v.SetDefault("interview.follow_up_limit", 1)
+	v.SetDefault("interview.reverse_question_limit", 2)
 	v.SetDefault("interview.follow_up_timeout", "5s")
 	v.SetDefault("interview.live_recheck_interval", "60s")
 	v.SetDefault("interview.live_message_rate", 20)

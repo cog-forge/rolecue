@@ -9,6 +9,7 @@ const itemKeys = {
   "New Question": "newQuestion",
   "Question Bank Settings": "questionBankManage",
   "Scoring Guides": "scoringRubrics",
+  "Interview Documents": "interviewDocuments",
   "Scoring rubrics": "scoringRubrics",
   "Avatar Marketplace": "marketplace",
   "Marketplace Review": "marketplaceReview",

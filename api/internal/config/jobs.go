@@ -29,6 +29,9 @@ type JobsConfig struct {
 	// VideoAnalysis starts the queued video analyses and reads the running ones. It only has work when the
 	// analyzer is configured.
 	VideoAnalysis JobConfig `mapstructure:"video_analysis"`
+	// KnowledgeIngest extracts, splits and embeds the Recruiter documents waiting in processing (KAN-416). It
+	// only has work when an embedding deployment is configured.
+	KnowledgeIngest JobConfig `mapstructure:"knowledge_ingest"`
 }
 
 // JobConfig is the switch and the interval of one job.
@@ -93,6 +96,8 @@ var jobEnv = map[string]string{
 	"jobs.interview_reminders.lead":     "JOBS_INTERVIEW_REMINDERS_LEAD",
 	"jobs.video_analysis.enabled":       "JOBS_VIDEO_ANALYSIS_ENABLED",
 	"jobs.video_analysis.interval":      "JOBS_VIDEO_ANALYSIS_INTERVAL",
+	"jobs.knowledge_ingest.enabled":     "JOBS_KNOWLEDGE_INGEST_ENABLED",
+	"jobs.knowledge_ingest.interval":    "JOBS_KNOWLEDGE_INGEST_INTERVAL",
 }
 
 func setJobDefaults(v *viper.Viper) {
@@ -113,6 +118,8 @@ func setJobDefaults(v *viper.Viper) {
 	v.SetDefault("jobs.interview_reminders.lead", "6h")
 	v.SetDefault("jobs.video_analysis.enabled", true)
 	v.SetDefault("jobs.video_analysis.interval", "10s")
+	v.SetDefault("jobs.knowledge_ingest.enabled", true)
+	v.SetDefault("jobs.knowledge_ingest.interval", "15s")
 }
 
 func bindJobEnv(v *viper.Viper) error {
@@ -137,6 +144,7 @@ func (c JobsConfig) Validate() error {
 		"roadmap_catchup":     c.RoadmapCatchup.Interval,
 		"interview_reminders": c.InterviewReminders.Interval,
 		"video_analysis":      c.VideoAnalysis.Interval,
+		"knowledge_ingest":    c.KnowledgeIngest.Interval,
 	} {
 		if interval < MinJobInterval || interval > MaxJobInterval {
 			return fmt.Errorf("jobs.%s.interval must be between %s and %s", name, MinJobInterval, MaxJobInterval)

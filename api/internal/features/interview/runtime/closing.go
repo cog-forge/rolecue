@@ -34,6 +34,9 @@ func (c *conn) sayClosing(ctx context.Context, session domain.Session) {
 		return
 	}
 	turn := newClosingTurn(session, line)
+	if c.inReverse() {
+		turn.Position = c.current.Position + 1 // after the reverse-question turns (KAN-416), which store no answer
+	}
 	if c.voice != "" {
 		speech, cancel := context.WithTimeout(ctx, closingSpeechTimeout)
 		if c.engine.speak(speech, c.log, c.voice, &turn) {

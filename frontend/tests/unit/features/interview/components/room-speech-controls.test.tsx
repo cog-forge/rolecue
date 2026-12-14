@@ -36,9 +36,9 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     nudgeLine: null,
     evaluationStatus: null,
     endReason: null,
+    closing: null,
     timeLimitSeconds: null,
     deadlineAt: null,
-    closing: null,
     leaving: "idle",
     ...patch,
   };
@@ -100,6 +100,19 @@ describe("Clarify button", () => {
     expect(
       screen.queryByRole("button", { name: "Clarify the question" }),
     ).toBeNull();
+  });
+
+  it("is not offered for a reverse-question turn, but Repeat is", () => {
+    renderControls({
+      turn: textTurn(2, { kind: "reverse", question_number: 0 }),
+      position: 2,
+    });
+    expect(
+      screen.queryByRole("button", { name: "Clarify the question" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Repeat question" }),
+    ).toBeEnabled();
   });
 
   it("is disabled while the connection is down", () => {

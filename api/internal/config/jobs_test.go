@@ -38,6 +38,9 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	if !jobs.InterviewReminders.Enabled || jobs.InterviewReminders.Interval != 10*time.Minute || jobs.InterviewReminders.Lead != 6*time.Hour {
 		t.Fatalf("interview reminder defaults: %+v", jobs.InterviewReminders)
 	}
+	if !jobs.KnowledgeIngest.Enabled || jobs.KnowledgeIngest.Interval != 15*time.Second {
+		t.Fatalf("knowledge ingestion defaults: %+v", jobs.KnowledgeIngest)
+	}
 
 	t.Setenv("JOBS_INTERVIEW_REMINDERS_ENABLED", "false")
 	t.Setenv("JOBS_INTERVIEW_REMINDERS_INTERVAL", "2m")
@@ -48,6 +51,7 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	t.Setenv("JOBS_ROADMAP_CATCHUP_BATCH_SIZE", "25")
 	t.Setenv("JOBS_ROADMAP_CATCHUP_ENABLED", "false")
 	t.Setenv("JOBS_ENABLED", "false")
+	t.Setenv("JOBS_KNOWLEDGE_INGEST_INTERVAL", "30s")
 	cfg, err = Load(writeConfig(t, minimalYAML))
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +64,9 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	if jobs.InterviewReminders.Enabled || jobs.InterviewReminders.Interval != 2*time.Minute || jobs.InterviewReminders.Lead != 3*time.Hour {
 		t.Fatalf("interview reminders from the environment: %+v", jobs.InterviewReminders)
 	}
+	if jobs.KnowledgeIngest.Interval != 30*time.Second {
+		t.Fatalf("knowledge ingestion from the environment: %+v", jobs.KnowledgeIngest)
+	}
 }
 
 func TestJobsConfigValidate(t *testing.T) {
@@ -71,6 +78,7 @@ func TestJobsConfigValidate(t *testing.T) {
 		RoadmapCatchup:     RoadmapCatchupJobConfig{JobConfig: JobConfig{Interval: time.Minute}, BatchSize: 100},
 		InterviewReminders: InterviewRemindersJobConfig{JobConfig: JobConfig{Interval: 10 * time.Minute}, Lead: 6 * time.Hour},
 		VideoAnalysis:      JobConfig{Interval: 10 * time.Second},
+		KnowledgeIngest:    JobConfig{Interval: 15 * time.Second},
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("valid config refused: %v", err)
@@ -79,19 +87,20 @@ func TestJobsConfigValidate(t *testing.T) {
 		t.Fatalf("switched-off jobs are not checked: %v", err)
 	}
 	for name, mutate := range map[string]func(*JobsConfig){
-		"zero interval":           func(c *JobsConfig) { c.RecordingRetention.Interval = 0 },
-		"interval too long":       func(c *JobsConfig) { c.StaleRecordings.Interval = 25 * time.Hour },
-		"timeout too short":       func(c *JobsConfig) { c.AbandonedSessions.Timeout = time.Second },
-		"timeout missing":         func(c *JobsConfig) { c.AbandonedSessions.Timeout = 0 },
-		"grace missing":           func(c *JobsConfig) { c.StaleRecordings.Grace = 0 },
-		"catch-up interval":       func(c *JobsConfig) { c.RoadmapCatchup.Interval = 0 },
-		"catch-up batch zero":     func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = 0 },
-		"catch-up batch huge":     func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = MaxCatchupBatch + 1 },
-		"reminder interval":       func(c *JobsConfig) { c.InterviewReminders.Interval = 0 },
-		"video analysis interval": func(c *JobsConfig) { c.VideoAnalysis.Interval = 0 },
-		"reminder lead zero":      func(c *JobsConfig) { c.InterviewReminders.Lead = 0 },
-		"reminder lead huge":      func(c *JobsConfig) { c.InterviewReminders.Lead = MaxReminderLead + time.Hour },
-		"disabled bad values":     func(c *JobsConfig) { c.AbandonedSessions.Enabled, c.AbandonedSessions.Interval = false, 0 },
+		"zero interval":             func(c *JobsConfig) { c.RecordingRetention.Interval = 0 },
+		"interval too long":         func(c *JobsConfig) { c.StaleRecordings.Interval = 25 * time.Hour },
+		"timeout too short":         func(c *JobsConfig) { c.AbandonedSessions.Timeout = time.Second },
+		"timeout missing":           func(c *JobsConfig) { c.AbandonedSessions.Timeout = 0 },
+		"grace missing":             func(c *JobsConfig) { c.StaleRecordings.Grace = 0 },
+		"catch-up interval":         func(c *JobsConfig) { c.RoadmapCatchup.Interval = 0 },
+		"catch-up batch zero":       func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = 0 },
+		"catch-up batch huge":       func(c *JobsConfig) { c.RoadmapCatchup.BatchSize = MaxCatchupBatch + 1 },
+		"reminder interval":         func(c *JobsConfig) { c.InterviewReminders.Interval = 0 },
+		"video analysis interval":   func(c *JobsConfig) { c.VideoAnalysis.Interval = 0 },
+		"knowledge ingest interval": func(c *JobsConfig) { c.KnowledgeIngest.Interval = 0 },
+		"reminder lead zero":        func(c *JobsConfig) { c.InterviewReminders.Lead = 0 },
+		"reminder lead huge":        func(c *JobsConfig) { c.InterviewReminders.Lead = MaxReminderLead + time.Hour },
+		"disabled bad values":       func(c *JobsConfig) { c.AbandonedSessions.Enabled, c.AbandonedSessions.Interval = false, 0 },
 	} {
 		c := valid
 		mutate(&c)

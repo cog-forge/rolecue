@@ -694,7 +694,12 @@ export function createInterviewSession({
     },
     /** Passes the open question on purpose: no answer is stored and any draft is dropped. */
     skipQuestion() {
-      if (!answerable() || view.position === null) return false;
+      if (
+        !answerable() ||
+        view.position === null ||
+        view.turn?.kind === "reverse"
+      )
+        return false;
       pending = {
         id: newId(),
         position: view.position,
@@ -703,6 +708,24 @@ export function createInterviewSession({
       };
       sendPending();
       return true;
+    },
+    /** "No more questions" in the reverse-question phase (KAN-416): the session completes on the server. */
+    finishReverse() {
+      const turn = view.turn;
+      if (
+        !turn ||
+        turn.kind !== "reverse" ||
+        turn.position !== view.position ||
+        view.connection !== "connected" ||
+        view.leaving === "submitting" ||
+        view.phase === "COMPLETED"
+      )
+        return false;
+      return transport.send({
+        id: newId(),
+        type: "reverse.done",
+        data: { position: turn.position },
+      });
     },
     /** Leaves: ends the session on the server now. The answers stored so far are evaluated and the rest
      * stay unanswered; the room then shows the end and opens the report. An answer still in flight is
@@ -795,6 +818,7 @@ export function createInterviewSession({
       if (
         !turn ||
         turn.kind === "greeting" ||
+        turn.kind === "reverse" ||
         turn.position !== view.position ||
         (view.phase !== "INTERVIEWER_SPEAKING" && view.phase !== "LISTENING") ||
         view.connection !== "connected" ||

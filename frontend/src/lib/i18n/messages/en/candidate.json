@@ -761,6 +761,12 @@
       "discards": "What you recorded for this question is discarded.",
       "stay": "Keep answering",
       "confirm": "Skip question"
+    },
+    "reverse": {
+      "label": "Your questions",
+      "noteRecruitment": "Not scored. Your questions are shared with the recruiter.",
+      "notePractice": "Not scored.",
+      "done": "No more questions"
     }
   },
   "avatars": {

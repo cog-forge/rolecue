@@ -211,6 +211,8 @@ type conn struct {
 	answered         int32
 	current          *domain.AskedQuestion
 	restoredQuestion bool
+	// reverse is the open reverse-question turn (KAN-416), nil outside the phase; current then has kind reverse.
+	reverse *domain.ReverseTurn
 	// draft is the unconfirmed spoken answer to current, nil without one.
 	draft *domain.AnswerDraft
 	// voice is the provider voice of the open turn, kept to say it again on repeat.
@@ -404,9 +406,7 @@ func (c *conn) syncAndDeliver(ctx context.Context, replyTo string) bool {
 		c.stream.greeted = true
 	}
 	if delivery.Question == nil {
-		c.state = StateTransitioning
-		c.sendSync(replyTo, nil)
-		return c.complete(ctx, false)
+		return c.reverseOrComplete(ctx, replyTo, true)
 	}
 	if greeting, ok := c.greeting(delivery); ok {
 		// The first question waits for the Candidate's ready; the delivery is read again then.
@@ -587,6 +587,7 @@ func (c *conn) apply(d domain.Delivery) {
 	c.voice = d.ProviderVoiceID
 	c.draft = d.Draft
 	c.restoredQuestion = d.RestoredQuestion
+	c.reverse = nil
 }
 
 // handle runs one client frame. It reports whether the socket was closed.
@@ -608,7 +609,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		}
 		c.send(TypePong, msg.ID, empty{})
 		return false
-	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat, TypeNudge, TypeClarify:
+	case TypeTurnPlayed, TypeAnswerText, TypeAnswerAudio, TypeAnswerConfirm, TypeAnswerSkip, TypeReady, TypeRepeat, TypeNudge, TypeClarify, TypeReverseDone:
 	default:
 		return c.protocolError(msg.ID, "unknown message type")
 	}
@@ -625,8 +626,17 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		if decodeStrict(msg.Data, &played) != nil {
 			return c.protocolError(msg.ID, "invalid turn.played data")
 		}
+		if handled, closed := c.reversePlayed(ctx, msg.ID, played); handled {
+			return closed
+		}
 		c.turnPlayed(msg.ID, played)
 		return false
+	case TypeReverseDone:
+		var done ReverseDone
+		if decodeStrict(msg.Data, &done) != nil {
+			return c.protocolError(msg.ID, "invalid reverse.done data")
+		}
+		return c.reverseDone(ctx, msg.ID, done)
 	case TypeReady:
 		if !emptyData(msg.Data) {
 			return c.protocolError(msg.ID, "ready carries no data")
@@ -704,6 +714,11 @@ func (c *conn) turnPlayed(id string, played TurnPlayed) {
 func (c *conn) answerAllowed(id string, position int32) bool {
 	if position >= 1 && position <= c.answered {
 		c.send(TypeAnswerAccepted, id, AnswerAccepted{Position: position, AnsweredCount: c.answered, Duplicate: true})
+		return false
+	}
+	if c.inReverse() && position > c.answered && position < c.current.Position {
+		// A reverse question already asked (a resend after a reconnect): nothing changes.
+		c.send(TypeAnswerAccepted, id, AnswerAccepted{Position: position, AnsweredCount: c.answered, Duplicate: true, Reverse: true})
 		return false
 	}
 	if c.current == nil || position != c.current.Position {
@@ -819,6 +834,9 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
 	draft := *c.draft
+	if c.inReverse() {
+		return c.reverseAnswer(work, id, draft.Position, draft.Transcript)
+	}
 	session, err := c.engine.sessions.ConfirmDraft(work, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
 	if err != nil {
 		return c.answerFailed(work, id, err)
@@ -836,6 +854,12 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.sttTimeout+persistTimeout)
 	defer cancel()
+	if c.inReverse() {
+		if spoken != nil {
+			return c.reverseDraft(work, id, *spoken)
+		}
+		return c.reverseAnswer(work, id, position, text)
+	}
 	if spoken != nil {
 		return c.draftAnswer(work, id, *spoken)
 	}
@@ -857,6 +881,10 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 // recording still being received is dropped.
 func (c *conn) skip(ctx context.Context, id string, asked AnswerSkip) bool {
 	if !c.answerAllowed(id, asked.Position) {
+		return false
+	}
+	if c.inReverse() {
+		c.sendError(id, CodeInvalidState, "a reverse question cannot be skipped; send reverse.done", false, false)
 		return false
 	}
 	c.buffer = nil
@@ -1042,7 +1070,7 @@ func (c *conn) next(ctx context.Context, newAnswer bool) bool {
 	}
 	c.apply(delivery)
 	if delivery.Question == nil {
-		return c.complete(ctx, true)
+		return c.reverseOrComplete(ctx, "", false)
 	}
 	reaction := ""
 	if newAnswer && c.engine.reactions {
