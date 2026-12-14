@@ -478,11 +478,9 @@ test("the sidebar opens interview results and candidates can be browsed across p
   ).toBeVisible();
   expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
   await expect(
-    page.getByRole("link", { name: "View interview result for Candidate 21" }),
+    page.getByRole("link", { name: /Candidate 21(?!\d)/ }),
   ).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "View interview result for Candidate 20" })
-    .click();
+  await page.getByRole("link", { name: /Candidate 20(?!\d)/ }).click();
   await expect(
     page.getByRole("heading", { name: "Candidate 20" }),
   ).toBeVisible();

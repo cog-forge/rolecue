@@ -11,9 +11,9 @@ test("auth screens expose Better Auth entry points and validate without sending 
 
   await page.goto("/login");
   await page.goto("/login?oauth=failed");
-  await expect(page.locator('[role="alert"]')).toHaveText(
-    "Social sign-in could not be completed. Please try again.",
-  );
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Social sign-in" }),
+  ).toHaveText("Social sign-in could not be completed. Please try again.");
   await page.goto("/login");
   await page.getByLabel("Email address").fill("invalid-email");
   await page.getByLabel("Password", { exact: true }).fill("simple");

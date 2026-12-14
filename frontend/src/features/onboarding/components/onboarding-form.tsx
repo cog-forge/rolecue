@@ -204,7 +204,7 @@ export function OnboardingForm({
                         ? "website-hint"
                         : undefined
                   }
-                  className="h-11 rounded-xl pl-10 shadow-none"
+                  className="h-11 rounded-xl bg-background pl-10 shadow-none dark:bg-background"
                   autoComplete={
                     field.key === "full_name"
                       ? "name"
