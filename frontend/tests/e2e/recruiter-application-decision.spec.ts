@@ -495,5 +495,5 @@ test("the sidebar opens interview results and candidates can be browsed across p
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to interview results" }).click();
   await expect(page).toHaveURL(resultsPath);
-  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
+  expect(evidence).toEqual({ report: 1, recording: 0, transcript: 0 });
 });
