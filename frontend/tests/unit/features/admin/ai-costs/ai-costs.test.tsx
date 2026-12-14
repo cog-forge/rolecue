@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderWithIntl } from "@tests/helpers/intl";
 import { aiCosts } from "@/features/admin/ai-costs/api/ai-costs";
 import { AiCostAlertBanner } from "@/features/admin/ai-costs/components/ai-cost-alert-banner";
+import { Analysis } from "@/features/admin/ai-costs/components/analysis";
 import {
   forecastLabel,
+  Overview,
   quotaLabel,
 } from "@/features/admin/ai-costs/components/overview";
+import { SpendChart } from "@/features/admin/ai-costs/components/spend-chart";
 import { utcDay } from "@/features/admin/ai-costs/lib/dates";
 import {
   formatUsd,
@@ -193,5 +197,166 @@ describe("admin cost alert", () => {
   it("skips withdrawn alerts", async () => {
     await renderBanner([{ ...alert, withdrawn_at: currentMonth }]);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("AI costs accessibility & states", () => {
+  it("keeps visible provider and model text inside row button aria-label and renders status badges with icons", async () => {
+    get.mockImplementation((url: string) => {
+      if (url === "/admin/ai-costs/summary") {
+        return Promise.resolve({ data: { success: true, data: summary } });
+      }
+      if (url === "/admin/ai-costs/series") {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { bucket: "day", buckets: [] },
+          },
+        });
+      }
+      if (url === "/admin/ai-costs/breakdown") {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { group_by: "provider", rows: [] },
+          },
+        });
+      }
+      if (url === "/admin/ai-costs/calls") {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              page: 1,
+              page_size: 25,
+              total: 1,
+              items: [
+                {
+                  id: "22222222-2222-4222-8222-222222222222",
+                  operation_id: "33333333-3333-4333-8333-333333333333",
+                  provider: "openai",
+                  model: "gpt-4o-mini",
+                  task: "grade_answer",
+                  interview_id: null,
+                  region: "us-east-1",
+                  sent_at: time,
+                  finished_at: time,
+                  status: "succeeded",
+                  reason: "",
+                  cost_usd: "0.012",
+                  cost_vnd: "300",
+                },
+              ],
+            },
+          },
+        });
+      }
+      return Promise.reject(new Error(`Unhandled: ${url}`));
+    });
+
+    const client = testClient();
+    renderWithIntl(
+      <QueryClientProvider client={client}>
+        <Analysis currency="usd" />
+      </QueryClientProvider>,
+    );
+
+    const rowBtn = await screen.findByRole("button", {
+      name: /openai gpt-4o-mini/i,
+    });
+    expect(rowBtn).toBeInTheDocument();
+
+    const statusBadge = screen.getByText("Succeeded");
+    expect(statusBadge.querySelector("svg")).not.toBeNull();
+
+    // Empty breakdown table offers a Reset filters next step
+    const breakdownEmpty = screen
+      .getByText("No costs match these filters.")
+      .closest("div");
+    expect(
+      breakdownEmpty &&
+        within(breakdownEmpty).getByRole("button", { name: "Reset filters" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders SpendChart without focusable Recharts accessibilityLayer", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          buckets: [
+            {
+              start: time,
+              total_usd: "1.25",
+              total_vnd: "31750",
+              groups: [],
+            },
+          ],
+        },
+      },
+    });
+    const client = testClient();
+    const { container } = renderWithIntl(
+      <QueryClientProvider client={client}>
+        <SpendChart summary={summary} currency="usd" />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("button", { name: "View chart data" });
+    expect(container.querySelector('[role="application"]')).toBeNull();
+    expect(container.querySelector('svg[tabindex="0"]')).toBeNull();
+  });
+
+  it("provides next-step links in Overview empty states", async () => {
+    get.mockImplementation((url: string) => {
+      if (url === "/admin/ai-costs/forecast") {
+        return Promise.resolve({ data: { success: true, data: forecast } });
+      }
+      if (url === "/admin/ai-costs/threshold") {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              usd: null,
+              vnd: null,
+              month_total_usd: "0",
+              reached: false,
+              history: [],
+            },
+          },
+        });
+      }
+      if (url === "/admin/ai-costs/quotas") {
+        return Promise.resolve({ data: { success: true, data: [] } });
+      }
+      return Promise.reject(new Error(`Unhandled: ${url}`));
+    });
+
+    const client = testClient();
+    renderWithIntl(
+      <QueryClientProvider client={client}>
+        <Overview
+          summary={{
+            ...summary,
+            counts: {
+              calls: 0,
+              unknown: 0,
+              pending: 0,
+              missing_usage: 0,
+              unpriced: 0,
+            },
+          }}
+          filter={{ from: time, to: time }}
+          currency="usd"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Review meter prices" }),
+    ).toHaveAttribute("href", "/admin/ai-costs?tab=settings#prices");
+    expect(
+      await screen.findByRole("link", { name: "Configure allowances" }),
+    ).toHaveAttribute("href", "/admin/ai-costs?tab=settings#quotas");
   });
 });

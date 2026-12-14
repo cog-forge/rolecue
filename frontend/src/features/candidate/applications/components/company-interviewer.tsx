@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Building2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { renderAvatarPortrait } from "@/components/avatar-viewer/render-portrait";
 import {
   companyInterviewerKey,
@@ -70,9 +71,12 @@ export function CompanyInterviewer({
     <section
       className="flex items-center gap-4 rounded-xl border bg-card p-4"
       aria-label={t("title")}
+      aria-busy={detail.isPending}
     >
       <div className="relative grid h-28 w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
-        {visiblePortrait && !detail.isError ? (
+        {detail.isPending ? (
+          <Skeleton className="h-full w-full rounded-lg" />
+        ) : visiblePortrait && !detail.isError ? (
           <Image
             src={visiblePortrait}
             alt=""
@@ -85,17 +89,31 @@ export function CompanyInterviewer({
           <Building2 className="size-8 text-muted-foreground" aria-hidden />
         )}
       </div>
-      <div className="space-y-1 text-sm">
-        <h3 className="font-semibold">{t("title")}</h3>
-        {detail.data && !detail.isError && (
+      <div className="min-w-0 flex-1 space-y-1 text-sm">
+        <h2 className="text-base font-semibold">{t("title")}</h2>
+        {detail.isPending ? (
+          <div className="space-y-2 pt-1">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-3.5 w-48" />
+          </div>
+        ) : (
           <>
-            <p>{detail.data.name}</p>
-            <p>{t("voice", { name: detail.data.voice_name })}</p>
+            {detail.data && !detail.isError && (
+              <>
+                <p className="font-medium [overflow-wrap:anywhere]">
+                  {detail.data.name}
+                </p>
+                <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                  {t("voice", { name: detail.data.voice_name })}
+                </p>
+              </>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {visiblePortrait && !detail.isError ? t("locked") : t("fallback")}
+            </p>
           </>
         )}
-        <p className="text-xs text-muted-foreground">
-          {visiblePortrait && !detail.isError ? t("locked") : t("fallback")}
-        </p>
       </div>
     </section>
   );

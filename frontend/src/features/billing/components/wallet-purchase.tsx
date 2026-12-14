@@ -74,8 +74,8 @@ export function WalletPurchase({
               }
               className={
                 collapsed
-                  ? "mx-auto flex h-auto min-h-9 w-full flex-col gap-0.5 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-1 py-1.5 hover:bg-amber-500/12"
-                  : "h-9 w-full justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1 hover:bg-amber-500/12"
+                  ? "mx-auto flex h-auto min-h-9 w-full flex-col gap-0.5 rounded-lg border border-border bg-muted/50 px-1 py-1.5 hover:bg-muted"
+                  : "h-9 w-full justify-between gap-2 rounded-lg border border-border bg-muted/50 px-2.5 py-1 hover:bg-muted"
               }
             >
               <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -83,13 +83,13 @@ export function WalletPurchase({
                 {wallet.isLoading ? (
                   <Skeleton className="h-4 w-8" />
                 ) : (
-                  <span className="max-w-full truncate text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                  <span className="max-w-full truncate text-sm font-semibold tabular-nums text-foreground">
                     {balance ?? "—"}
                   </span>
                 )}
               </span>
               {!collapsed && (
-                <span className="shrink-0 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                <span className="shrink-0 text-xs font-semibold text-brand-primary-ink">
                   +
                 </span>
               )}
@@ -162,6 +162,7 @@ export function AddCoinsDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (!next && checkout.isPending) return;
         onOpenChange(next);
         if (next) {
           if (!checkout.isPending) checkout.reset();
@@ -171,8 +172,9 @@ export function AddCoinsDialog({
     >
       {children}
       <DialogContent
+        showCloseButton={!checkout.isPending}
         overlayClassName="z-100 motion-reduce:animate-none"
-        className="z-100 flex max-h-[85dvh] w-[calc(100vw-2rem)] max-w-[840px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[840px] motion-reduce:animate-none [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4 [&>[data-slot=dialog-close]]:size-11"
+        className="z-100 flex min-h-96 max-h-[85dvh] w-[min(52rem,92vw)] max-w-[min(52rem,92vw)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[min(52rem,92vw)] motion-reduce:animate-none [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4 [&>[data-slot=dialog-close]]:size-11"
       >
         <DialogHeader className="shrink-0 px-6 pt-6 pb-5 pr-16">
           <DialogTitle className="text-xl font-semibold tracking-tight">

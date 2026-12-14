@@ -1,23 +1,30 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
+import { ArrowUpRight } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { ArrowButton } from "@/components/ui/arrow-button";
+import { routes } from "@/config/routes";
 import { CandidateApplicationList } from "@/features/candidate/applications/components/application-list";
 
 // The list reads its page from the URL on the client, so paging does not re-render this route.
 export default async function Page() {
-  const t = await getTranslations("candidate.applications.page");
+  const [t, tList] = await Promise.all([
+    getTranslations("candidate.applications.page"),
+    getTranslations("candidate.applications.list"),
+  ]);
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("description")}
-        </p>
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <ArrowButton
+            arrow={ArrowUpRight}
+            href={routes.jobs}
+            label={tList("browse")}
+          />
+        }
+      />
       <Suspense>
         <CandidateApplicationList />
       </Suspense>

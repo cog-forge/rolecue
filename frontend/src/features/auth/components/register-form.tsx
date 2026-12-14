@@ -7,7 +7,7 @@ import { routes } from "@/config/routes";
 import { getAuthErrorMessage } from "@/features/auth/utils/get-auth-error-message";
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { AlertCircle, LoaderCircle, MailCheck } from "lucide-react";
 import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-icon";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
@@ -81,6 +81,7 @@ export function RegisterForm() {
   };
 
   const resend = async () => {
+    if (isResending) return;
     setIsResending(true);
     try {
       const result = await authClient.sendVerificationEmail({
@@ -106,20 +107,30 @@ export function RegisterForm() {
     return (
       <section className="w-full text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#121814]">
+        <div
+          className="mx-auto mt-3 flex size-11 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+          aria-hidden
+        >
+          <MailCheck className="size-5" />
+        </div>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
           {t("checkEmail")}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-[#5c5c5c]">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {t.rich("verification", {
             email: submittedEmail,
-            emailTag: (chunks) => <strong>{chunks}</strong>,
+            emailTag: (chunks) => (
+              <strong className="font-semibold text-foreground">
+                {chunks}
+              </strong>
+            ),
           })}
         </p>
         {message && (
           <p
             role="status"
             aria-live="polite"
-            className="mt-4 text-sm text-[#595959]"
+            className="mt-4 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
           >
             {message}
           </p>
@@ -130,16 +141,16 @@ export function RegisterForm() {
           onClick={resend}
           disabled={isResending}
           aria-busy={isResending}
-          className="mt-5 h-11 w-full rounded-xl transition-colors duration-150 sm:h-12"
+          className="mt-5 h-11 w-full rounded-xl sm:h-12"
         >
           {isResending && <LoaderCircle className="animate-spin" aria-hidden />}
           {isResending ? t("sending") : t("resend")}
         </Button>
-        <p className="mt-5 text-sm text-[#5c5c5c]">
+        <p className="mt-5 text-sm text-muted-foreground">
           {t("alreadyVerified")}{" "}
           <Link
             href={routes.login}
-            className="font-semibold text-[#121814] hover:underline"
+            className="rounded-sm font-semibold text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("signIn")}
           </Link>
@@ -152,10 +163,12 @@ export function RegisterForm() {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#121814]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
           {t("heading")}
         </h1>
-        <p className="mt-1.5 text-sm text-[#5c5c5c]">{t("description")}</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {t("description")}
+        </p>
       </header>
       <form
         ref={formRef}
@@ -172,10 +185,11 @@ export function RegisterForm() {
             id="register-email"
             type="email"
             autoComplete="email"
+            disabled={isSubmitting}
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "register-email-error" : undefined}
             data-auth-input
-            className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.email ? "is-error" : ""}`}
+            className={`t-input h-11 rounded-xl bg-card px-3.5 text-sm shadow-2xs sm:h-12 ${errors.email ? "is-error" : ""}`}
             {...register("email")}
           />
         </Field>
@@ -189,6 +203,7 @@ export function RegisterForm() {
               id="register-password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              disabled={isSubmitting}
               aria-invalid={!!errors.password}
               aria-describedby={
                 errors.password
@@ -196,7 +211,7 @@ export function RegisterForm() {
                   : "register-password-help"
               }
               data-auth-input
-              className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 pr-12 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.password ? "is-error" : ""}`}
+              className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.password ? "is-error" : ""}`}
               {...register("password", {
                 // The "passwords match" rule belongs to the confirm field, so re-check it when this one
                 // changes after the confirmation was already typed.
@@ -211,16 +226,20 @@ export function RegisterForm() {
               variant="ghost"
               size="icon-sm"
               onClick={() => setShowPassword((visible) => !visible)}
+              disabled={isSubmitting}
               aria-label={showPassword ? t("hide") : t("show")}
               aria-controls="register-password"
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-[#595959] hover:text-[#262626]"
+              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <PasswordVisibilityIcon visible={showPassword} />
             </Button>
           </div>
           {!errors.password && (
-            <p id="register-password-help" className="text-xs text-[#595959]">
+            <p
+              id="register-password-help"
+              className="text-xs text-muted-foreground"
+            >
               {t("passwordHint")}
             </p>
           )}
@@ -235,6 +254,7 @@ export function RegisterForm() {
               id="register-confirm-password"
               type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
+              disabled={isSubmitting}
               aria-invalid={!!errors.confirmPassword}
               aria-describedby={
                 errors.confirmPassword
@@ -242,7 +262,7 @@ export function RegisterForm() {
                   : undefined
               }
               data-auth-input
-              className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 pr-12 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.confirmPassword ? "is-error" : ""}`}
+              className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.confirmPassword ? "is-error" : ""}`}
               {...register("confirmPassword")}
             />
             <Button
@@ -250,27 +270,32 @@ export function RegisterForm() {
               variant="ghost"
               size="icon-sm"
               onClick={() => setShowConfirmPassword((visible) => !visible)}
+              disabled={isSubmitting}
               aria-label={
                 showConfirmPassword ? t("hideConfirm") : t("showConfirm")
               }
               aria-controls="register-confirm-password"
               aria-pressed={showConfirmPassword}
-              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-[#595959] hover:text-[#262626]"
+              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <PasswordVisibilityIcon visible={showConfirmPassword} />
             </Button>
           </div>
         </Field>
         {message && (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>{message}</p>
+          </div>
         )}
         <Button
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="h-11 w-full rounded-xl bg-[#262626] text-white transition-colors duration-150 hover:bg-[#1f1f1f] sm:h-12"
+          className="h-11 w-full rounded-xl sm:h-12"
         >
           {isSubmitting && (
             <LoaderCircle className="animate-spin" aria-hidden />
@@ -278,12 +303,12 @@ export function RegisterForm() {
           {isSubmitting ? t("creating") : t("create")}
         </Button>
       </form>
-      <p className="mt-4 text-center text-xs leading-5 text-[#595959]">
+      <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">
         {t.rich("consent", {
           terms: (chunks) => (
             <Link
               href={routes.terms}
-              className="font-medium text-[#262626] underline underline-offset-2"
+              className="rounded-sm font-medium text-foreground underline underline-offset-2 hover:text-brand-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {chunks}
             </Link>
@@ -291,18 +316,18 @@ export function RegisterForm() {
           privacy: (chunks) => (
             <Link
               href={routes.privacy}
-              className="font-medium text-[#262626] underline underline-offset-2"
+              className="rounded-sm font-medium text-foreground underline underline-offset-2 hover:text-brand-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {chunks}
             </Link>
           ),
         })}
       </p>
-      <p className="mt-5 text-center text-sm text-[#5c5c5c]">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         {t("alreadyAccount")}{" "}
         <Link
           href={routes.login}
-          className="font-semibold text-[#121814] hover:underline"
+          className="rounded-sm font-semibold text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {t("signIn")}
         </Link>
@@ -326,7 +351,7 @@ function Field({
     <div className={`t-input-wrap space-y-1.5 ${error ? "is-error" : ""}`}>
       <label
         htmlFor={id}
-        className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+        className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
       >
         {label}
       </label>

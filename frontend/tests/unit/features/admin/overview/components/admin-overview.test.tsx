@@ -426,4 +426,16 @@ describe("AdminOverview", () => {
       within(alert).getByRole("button", { name: "Thử lại" }),
     ).toBeInTheDocument();
   });
+
+  it("renders a one-line page purpose and keeps decorative chart layers non-focusable", async () => {
+    mocks.get.mockImplementation(() => ok(overview));
+    renderPage();
+
+    await screen.findByRole("region", { name: "Key metrics" });
+    expect(
+      screen.getByText(/Track platform activity, pending moderation items/i),
+    ).toBeInTheDocument();
+    const chartRegion = sectionOf("Interview activity");
+    expect(chartRegion.querySelector("svg[tabindex]")).toBeNull();
+  });
 });

@@ -132,7 +132,7 @@ function ForecastCard({
             {forecast.state === "missing_price" && (
               <Link
                 href={settingsHref + "#prices"}
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
+                className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Add a price
               </Link>
@@ -209,7 +209,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
         )}
         <Link
           href={settingsHref + "#threshold"}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           Edit threshold <ArrowUpRight className="size-4" aria-hidden />
         </Link>
@@ -247,9 +247,17 @@ function QuotaBars() {
           />
         )}
         {query.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No free allowances configured.
-          </p>
+          <EmptyState
+            variant="plain"
+            className="min-h-32 p-4 sm:p-6"
+            title="No free allowances configured."
+            description="Add a provider quota to track free-tier headroom for this environment."
+            action={{
+              label: "Configure allowances",
+              href: settingsHref + "#quotas",
+              variant: "outline",
+            }}
+          />
         )}
         <ul className="space-y-4">
           {query.data?.map((quota) => {
@@ -333,7 +341,7 @@ export function Overview({
                     Largest increase ·{" "}
                     <Link
                       href={`${routes.admin.aiCosts}?tab=analysis&task=${encodeURIComponent(summary.top_driver.key)}`}
-                      className="inline-flex min-h-11 items-center gap-1 font-medium break-all text-foreground underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium break-all text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {summary.top_driver.key}
                       <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
@@ -370,6 +378,11 @@ export function Overview({
               className="min-h-44"
               title="No AI calls recorded yet"
               description="Provider usage will appear here as calls are recorded."
+              action={{
+                label: "Review meter prices",
+                href: settingsHref + "#prices",
+                variant: "outline",
+              }}
             />
           )}
           <DataStatus summary={summary} />

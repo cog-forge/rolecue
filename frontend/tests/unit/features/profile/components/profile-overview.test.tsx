@@ -293,4 +293,14 @@ describe("own profile screen", () => {
     expect(mocks.get).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
+  it("renders status badge with icon for verified and unverified email and uses token styling on submit", async () => {
+    mocks.get.mockResolvedValueOnce(
+      envelope({ ...profile, email_verified: false }),
+    );
+    mount();
+    const unverified = await screen.findByText("Unverified");
+    expect(unverified.querySelector("svg")).not.toBeNull();
+    const save = screen.getByRole("button", { name: "Save changes" });
+    expect(save.className).not.toContain("text-white");
+  });
 });

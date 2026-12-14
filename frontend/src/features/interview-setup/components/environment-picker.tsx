@@ -50,7 +50,7 @@ export function EnvironmentPicker({
             key={item.id}
             htmlFor={`${ids}-${item.id}`}
             className={cn(
-              "relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-foreground has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--foreground)] motion-reduce:transition-none",
+              "relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,background-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none",
               disabled && "cursor-not-allowed opacity-60",
             )}
           >
@@ -64,7 +64,7 @@ export function EnvironmentPicker({
             <span className="flex items-center justify-between gap-2 p-3 text-sm font-medium">
               <span className="truncate">{room(`options.${item.id}`)}</span>
               {item.scene && (
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span className="shrink-0 rounded-full bg-brand-secondary px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground">
                   {room("badge")}
                 </span>
               )}
@@ -82,7 +82,7 @@ export function EnvironmentPicker({
             {value === item.id && (
               <Check
                 aria-hidden="true"
-                className="absolute top-2.5 right-2.5 size-4 rounded-full bg-background p-0.5"
+                className="absolute top-2.5 right-2.5 size-5 rounded-full bg-brand-primary p-0.5 text-brand-primary-foreground shadow-xs"
               />
             )}
           </label>

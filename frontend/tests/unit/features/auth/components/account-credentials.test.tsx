@@ -125,4 +125,21 @@ describe("account credentials reads", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(enable).toHaveBeenCalledOnce();
   });
+
+  it("renders skeleton loading placeholders with status announcements while queries are pending", () => {
+    getSession.mockReturnValueOnce(new Promise(() => {}));
+    listAccounts.mockReturnValueOnce(new Promise(() => {}));
+    listSessions.mockReturnValueOnce(new Promise(() => {}));
+    renderPage();
+    expect(
+      screen.getByLabelText("Loading security summary"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Loading authenticator status…"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Loading sign-in methods…")).toBeInTheDocument();
+    expect(
+      document.querySelectorAll('[data-slot="skeleton"]').length,
+    ).toBeGreaterThanOrEqual(8);
+  });
 });

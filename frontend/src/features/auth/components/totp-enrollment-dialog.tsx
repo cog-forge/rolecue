@@ -44,7 +44,7 @@ function SetupProgress({ step }: { step: number }) {
       {[1, 2, 3].map((item, index) => (
         <span
           key={item}
-          className={`h-1 flex-1 rounded-full transition-colors duration-(--duration-fast) ${index < step ? "bg-foreground" : "bg-muted"}`}
+          className={`h-1 flex-1 rounded-full transition-colors duration-(--duration-fast) ${index < step ? "bg-primary" : "bg-muted"}`}
         />
       ))}
     </div>
@@ -174,7 +174,7 @@ export function TotpEnrollmentDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        showCloseButton={false}
+        showCloseButton={!pending}
         className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
         onInteractOutside={(event) => event.preventDefault()}
       >
@@ -209,7 +209,8 @@ export function TotpEnrollmentDialog({
         ) : setup ? (
           <div className="space-y-6">
             <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-              <div className="mx-auto rounded-xl border bg-white p-3">
+              {/* QR scanners require a white quiet-zone regardless of color theme. */}
+              <div className="mx-auto rounded-xl border border-border bg-white p-3">
                 <QRCode value={setup.totpURI} size={148} title={t("qrTitle")} />
               </div>
               <div className="min-w-0 space-y-3">

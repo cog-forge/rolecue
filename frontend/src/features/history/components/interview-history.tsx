@@ -14,9 +14,22 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, History, Inbox } from "lucide-react";
+import {
+  ArrowUpRight,
+  Briefcase,
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  GraduationCap,
+  History,
+  Inbox,
+  LoaderCircle,
+  Play,
+} from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
@@ -24,10 +37,7 @@ import {
   PanelPagination,
   PanelTable,
 } from "@/components/data-table/data-panel";
-import {
-  FilterChips,
-  StatusBadge,
-} from "@/components/data-table/panel-controls";
+import { FilterChips } from "@/components/data-table/panel-controls";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { formatInterviewTime } from "@/features/report/utils/report-text";
@@ -67,17 +77,26 @@ export function InterviewHistory() {
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
           {t("eyebrow")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("heading")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("description")}
-        </p>
-      </header>
+        <PageHeader
+          title={t("heading")}
+          description={t("description")}
+          actions={
+            <Button
+              asChild
+              className="h-10 cursor-pointer gap-2 rounded-md font-medium"
+            >
+              <Link href={routes.interviews.root}>
+                <Play className="size-4" aria-hidden="true" />
+                {t("startPractice")}
+              </Link>
+            </Button>
+          }
+        />
+      </div>
 
       {denied ? (
         <ErrorState
@@ -177,14 +196,23 @@ function HistoryPanel({
                 : t("empty")
           }
           description={t("emptyDescription")}
-        >
-          <ArrowButton
-            variant="outline"
-            className="mt-4"
-            href={routes.dashboard}
-            label={t("dashboard")}
-          />
-        </EmptyState>
+          onResetFilters={
+            filters.type ? () => go({ type: undefined, page: 1 }) : undefined
+          }
+          action={
+            filters.type !== "recruitment"
+              ? {
+                  label: t("startPractice"),
+                  href: routes.interviews.root,
+                  icon: Play,
+                }
+              : undefined
+          }
+          secondaryAction={{
+            label: t("dashboard"),
+            href: routes.dashboard,
+          }}
+        />
       ) : (
         <HistoryTable items={items} />
       )}
@@ -205,11 +233,18 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
         <div className="flex min-w-0 max-w-80 flex-col items-start gap-1.5">
           <Link
             href={routes.reports.detail(item.id)}
-            className="rounded-sm font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-sm font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:text-brand-primary-ink hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {titleOf(item)}
           </Link>
-          <Badge variant="outline">{t(`reportType.${item.type}`)}</Badge>
+          <Badge variant="outline" className="gap-1.5">
+            {item.type === "recruitment" ? (
+              <Briefcase className="size-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <GraduationCap className="size-3 shrink-0" aria-hidden="true" />
+            )}
+            {t(`reportType.${item.type}`)}
+          </Badge>
         </div>
       ),
     },
@@ -228,11 +263,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       header: t("columns.status"),
       cell: (item) => (
         <div className="flex flex-col items-start gap-1">
-          <StatusBadge
-            tone={item.status === "completed" ? "positive" : "neutral"}
-          >
-            {t(`status.${item.status}`)}
-          </StatusBadge>
+          <HistoryStatusBadge status={item.status} />
           {/* An interview that did not end normally says how it ended. */}
           {item.end_reason && item.end_reason !== "completed" && (
             <span
@@ -274,7 +305,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
           {item.type === "practice" && item.status === "in_progress" && (
             <Link
               href={routes.interviews.root}
-              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {t("continue")}
             </Link>
@@ -282,7 +313,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
           {item.application_id ? (
             <Link
               href={routes.application(item.application_id)}
-              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-workspace-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {t("application")}
             </Link>
@@ -302,12 +333,59 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
         <Link
           href={routes.reports.detail(item.id)}
           aria-label={t("openReport", { title: titleOf(item) ?? "" })}
-          className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          title={t("openReport", { title: titleOf(item) ?? "" })}
+          className="inline-grid size-10 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
       )}
     />
+  );
+}
+
+function HistoryStatusBadge({ status }: { status: HistoryItem["status"] }) {
+  const t = useTranslations("candidate.history");
+  if (status === "completed") {
+    return (
+      <Badge variant="positive" className="h-6 gap-1.5 px-2.5">
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+        {t("status.completed")}
+      </Badge>
+    );
+  }
+  if (status === "failed") {
+    return (
+      <Badge
+        variant="destructive"
+        className="h-6 gap-1.5 border-destructive/30 px-2.5"
+      >
+        <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+        {t("status.failed")}
+      </Badge>
+    );
+  }
+  if (status === "pending") {
+    return (
+      <Badge
+        variant="outline"
+        className="h-6 gap-1.5 border-primary/25 bg-primary/10 px-2.5 text-brand-primary-ink"
+      >
+        <LoaderCircle
+          className="size-3.5 shrink-0 motion-safe:animate-spin"
+          aria-hidden="true"
+        />
+        {t("status.pending")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge
+      variant="secondary"
+      className="h-6 gap-1.5 border-border/80 px-2.5 text-secondary-foreground"
+    >
+      <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+      {t("status.in_progress")}
+    </Badge>
   );
 }
 
@@ -319,7 +397,7 @@ function ScoreMeter({ value, label }: { value: number; label: string }) {
       <p className="text-sm font-medium tabular-nums">{label}</p>
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
         <motion.div
-          className="h-full rounded-full bg-rolecue-brand/75"
+          className="h-full rounded-full bg-primary"
           initial={reduce ? false : { width: 0 }}
           animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
           transition={{ duration: reduce ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}

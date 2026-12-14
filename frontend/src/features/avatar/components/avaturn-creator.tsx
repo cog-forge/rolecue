@@ -15,9 +15,10 @@ import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 
 export function AvaturnCreator({
@@ -182,8 +183,10 @@ export function AvaturnCreator({
       </div>
       <Dialog open={confirmReload} onOpenChange={setConfirmReload}>
         <DialogContent>
-          <DialogTitle>{t("restartTitle")}</DialogTitle>
-          <DialogDescription>{t("restartBody")}</DialogDescription>
+          <DialogHeader>
+            <DialogTitle>{t("restartTitle")}</DialogTitle>
+            <DialogDescription>{t("restartBody")}</DialogDescription>
+          </DialogHeader>
           <DialogFooter>
             <Button
               className="min-h-11"
@@ -192,7 +195,7 @@ export function AvaturnCreator({
             >
               {t("keepEditing")}
             </Button>
-            <Button className="min-h-11" onClick={reload}>
+            <Button variant="destructive" className="min-h-11" onClick={reload}>
               {t("restart")}
             </Button>
           </DialogFooter>

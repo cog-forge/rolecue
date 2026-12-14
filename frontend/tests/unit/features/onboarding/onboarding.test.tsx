@@ -133,4 +133,24 @@ describe("onboarding metadata", () => {
     ).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
+  it("marks submit busy while saving and renders server error with an alert icon", () => {
+    renderWithIntl(
+      <OnboardingForm
+        profile={profile}
+        saving={true}
+        error="Unable to save your details. Please try again."
+        onSave={vi.fn()}
+      />,
+    );
+    const submit = screen.getByRole("button", {
+      name: "Saving your profile…",
+    });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-busy", "true");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Unable to save your details. Please try again.",
+    );
+    expect(alert.querySelector("svg")).toBeTruthy();
+  });
 });

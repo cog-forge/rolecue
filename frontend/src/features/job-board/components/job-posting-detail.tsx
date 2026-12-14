@@ -1,9 +1,8 @@
 "use client";
-import { RotateButton } from "@/components/ui/rotate-button";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -88,63 +87,60 @@ export function JobPostingDetail({
   const page = variant === "page";
 
   const content = !validId ? (
-    <StateMessage
+    <ErrorState
       heading={<Heading>{t("invalidTitle")}</Heading>}
-      text={t("invalidText")}
-      action={
-        page && (
-          <Button
-            asChild
-            variant="outline"
-            className="mt-4 h-auto min-h-11 py-2 whitespace-normal"
-          >
-            <Link href={backHref}>{t("browse")}</Link>
-          </Button>
-        )
-      }
-    />
+      description={t("invalidText")}
+    >
+      {page && (
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto min-h-11 py-2 whitespace-normal"
+        >
+          <Link href={backHref}>{t("browse")}</Link>
+        </Button>
+      )}
+    </ErrorState>
   ) : query.isPending ? (
     <div role="status" className="space-y-4">
-      <Skeleton className="h-9 w-2/3" />
+      <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-5 w-1/2" />
-      <Skeleton className="h-11 w-48 rounded-md" />
+      <Skeleton className="h-11 w-48 rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-16 rounded-xl" />
+        ))}
+      </div>
       <Skeleton className="h-64 rounded-xl" />
       <span className="sr-only">{t("loading")}</span>
     </div>
   ) : denied ? (
-    <StateMessage
+    <ErrorState
       heading={<Heading>{t("deniedTitle")}</Heading>}
-      text={t("accessChecking")}
+      description={t("accessChecking")}
     />
   ) : unavailable ? (
-    <StateMessage
+    <ErrorState
       heading={<Heading>{t("unavailableTitle")}</Heading>}
-      text={t("unavailableText")}
-      action={
-        page && (
-          <Button
-            asChild
-            variant="outline"
-            className="mt-4 h-auto min-h-11 py-2 whitespace-normal"
-          >
-            <Link href={backHref}>{t("browse")}</Link>
-          </Button>
-        )
-      }
-    />
+      description={t("unavailableText")}
+    >
+      {page && (
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto min-h-11 py-2 whitespace-normal"
+        >
+          <Link href={backHref}>{t("browse")}</Link>
+        </Button>
+      )}
+    </ErrorState>
   ) : query.isError ? (
-    <StateMessage
-      tone="danger"
+    <ErrorState
       heading={<Heading>{t("errorTitle")}</Heading>}
-      text={t("errorText")}
-      action={
-        <RotateButton
-          className="mt-4 bg-background"
-          label={t("retry")}
-          busy={query.isFetching}
-          onClick={() => void query.refetch()}
-        />
-      }
+      description={t("errorText")}
+      onRetry={() => void query.refetch()}
+      retryLabel={t("retry")}
+      isRetrying={query.isFetching}
     />
   ) : (
     <PostingContent
@@ -159,30 +155,16 @@ export function JobPostingDetail({
     <section className="mx-auto w-full max-w-4xl space-y-6">
       <Link
         href={backHref}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <ArrowLeft className="size-4" aria-hidden />
+        <ArrowLeft
+          className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
         {t("back")}
       </Link>
       {content}
     </section>
-  );
-}
-
-function StateMessage({
-  heading,
-  text,
-  action,
-}: {
-  heading: ReactNode;
-  text: string;
-  action?: ReactNode;
-  tone?: "danger";
-}) {
-  return (
-    <ErrorState heading={heading} description={text}>
-      {action}
-    </ErrorState>
   );
 }
 
@@ -234,8 +216,10 @@ function PostingContent({
         <div className="space-y-2">
           <Heading
             className={cn(
-              "font-semibold tracking-tight [overflow-wrap:anywhere]",
-              variant === "page" ? "text-3xl sm:text-4xl" : "text-2xl",
+              "font-semibold tracking-tight text-balance [overflow-wrap:anywhere]",
+              variant === "page"
+                ? "text-2xl sm:text-[1.75rem] sm:leading-tight"
+                : "text-xl sm:text-2xl",
             )}
           >
             {posting.title}
@@ -289,7 +273,7 @@ function PostingContent({
               <Button
                 asChild
                 variant="outline"
-                className="h-auto min-h-11 py-2 whitespace-normal"
+                className="h-auto min-h-11 border-(--rolecue-status-on-ink)/25 bg-(--rolecue-status-on-bg) py-2 text-(--rolecue-status-on-ink) whitespace-normal hover:bg-(--rolecue-status-on-bg)/85 hover:text-(--rolecue-status-on-ink)"
               >
                 <Link
                   href={
@@ -298,7 +282,7 @@ function PostingContent({
                       : routes.applications
                   }
                 >
-                  <CircleCheck aria-hidden className="text-emerald-600" />
+                  <CircleCheck aria-hidden className="size-4 shrink-0" />
                   {t("detail.applied")}
                 </Link>
               </Button>
@@ -326,11 +310,14 @@ function PostingContent({
         )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         {facts.map((fact) => (
-          <div key={fact.label} className="space-y-1 bg-background p-3">
+          <div
+            key={fact.label}
+            className="space-y-1 rounded-xl border bg-card p-3.5"
+          >
             <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-            <dd className="font-medium [overflow-wrap:anywhere]">
+            <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
               {fact.value}
             </dd>
           </div>
@@ -414,8 +401,9 @@ function Skills({ requirements }: { requirements: BoardRequirement[] }) {
                     title={targetLabel(item.target, t)}
                     className={cn(
                       "rounded-md border px-2.5 py-1 text-sm [overflow-wrap:anywhere]",
-                      item.type === "preferred" &&
-                        "border-dashed text-muted-foreground",
+                      item.type === "preferred"
+                        ? "border-dashed border-border bg-muted/30 text-muted-foreground"
+                        : "border-brand-primary/20 bg-brand-secondary/60 font-medium text-brand-secondary-foreground",
                     )}
                   >
                     {item.name}
@@ -459,7 +447,7 @@ function JobDescription({ text }: { text: string }) {
       <p
         id={id}
         className={cn(
-          "text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
+          "max-w-[68ch] text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
           clamped &&
             "max-h-72 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
         )}

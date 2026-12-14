@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "../hooks/use-sign-out";
@@ -12,8 +13,10 @@ export function SignOutButton() {
       <Button
         variant="outline"
         disabled={pending}
+        aria-busy={pending}
         onClick={() => void signOut()}
       >
+        {pending && <LoaderCircle className="animate-spin" aria-hidden />}
         {pending ? t("onboarding.signingOut") : t("onboarding.signOut")}
       </Button>
       {error && (

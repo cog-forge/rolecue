@@ -38,9 +38,9 @@ export function RoleReviewSummary({ profile }: { profile: RoleProfile }) {
       </div>
       <section>
         <div className="border-b pb-4">
-          <h2 className="text-lg font-semibold">
-            {t("requirementsTitle")}{" "}
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+            {t("requirementsTitle")}
+            <span className="min-w-6 rounded-full bg-brand-secondary px-2 py-0.5 text-center text-xs font-semibold text-brand-secondary-foreground tabular-nums">
               {profile.requirements.length}
             </span>
           </h2>

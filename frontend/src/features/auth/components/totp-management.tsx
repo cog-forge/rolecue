@@ -130,7 +130,7 @@ export function TotpManagement({
         }}
       >
         <DialogContent
-          showCloseButton={false}
+          showCloseButton={!mutation.isPending}
           className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
           onInteractOutside={(event) => event.preventDefault()}
         >

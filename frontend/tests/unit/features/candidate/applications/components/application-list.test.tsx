@@ -232,4 +232,77 @@ describe("CandidateApplicationList", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
+
+  it("gives start and resume links item-specific accessible names containing visible text and shows status icons", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        item(1, {
+          status: "interview_eligible",
+          can_start_interview: true,
+        }),
+        item(2, {
+          status: "interview_eligible",
+          can_start_interview: true,
+          interview: {
+            id: "55555555-5555-4555-8555-555555555555",
+            completed_at: null,
+            status: "in_progress",
+          },
+        }),
+      ]),
+    );
+    renderList();
+
+    expect(
+      await screen.findByRole("link", {
+        name: "Start interview for Backend Engineer 1",
+      }),
+    ).toHaveAttribute(
+      "href",
+      `/interviews/new/preflight?applicationId=${item(1).id}`,
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "Resume interview for Backend Engineer 2",
+      }),
+    ).toHaveAttribute(
+      "href",
+      `/interviews/new/preflight?applicationId=${item(2).id}`,
+    );
+
+    const badges = screen.getAllByText("Interview eligible");
+    expect(badges[0].querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("marks the list aria-busy while switching pages", async () => {
+    mocks.get
+      .mockResolvedValueOnce(
+        envelope(
+          Array.from({ length: 20 }, (_, i) => item(i + 1)),
+          25,
+          1,
+        ),
+      )
+      .mockReturnValueOnce(new Promise(() => {}));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const tree = () => (
+      <QueryClientProvider client={client}>
+        <CandidateApplicationList />
+      </QueryClientProvider>
+    );
+    const view = renderWithIntl(tree());
+    await screen.findByText("Showing 1–20 of 25");
+
+    mocks.search = new URLSearchParams("page=2");
+    view.rerender(tree());
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Loading applications…",
+    );
+    expect(
+      screen.getByRole("list", { name: "Your applications" }),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
 });

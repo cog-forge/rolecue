@@ -1,11 +1,11 @@
 "use client";
 
-import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/skeleton-presets";
-import { ErrorState } from "@/components/ui/error-state";
-
 import { useTranslations } from "next-intl";
-import { RefreshCw, Mic } from "lucide-react";
+import { Mic, RefreshCw } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { Button } from "@/components/ui/button";
 import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
 import {
@@ -13,6 +13,7 @@ import {
   FilterPills,
   type FilterPillItem,
 } from "@/components/data-table/panel-controls";
+import { cn } from "@/lib/utils";
 import {
   ADMIN_INTERVIEWS_PAGE_SIZE,
   type InterviewType,
@@ -32,6 +33,7 @@ export function AdminInterviewSessions() {
     filterType,
     filterCandidate,
     filterJobPosting,
+    clearFilters,
     changePage,
   } = useAdminInterviews();
   const total = list.data?.total ?? 0;
@@ -60,30 +62,42 @@ export function AdminInterviewSessions() {
     });
 
   return (
-    <section className="min-w-0 space-y-7" aria-label={t("sessions.label")}>
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("sessions.title")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("sessions.description")}
-        </p>
-      </header>
+    <section
+      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
+      aria-label={t("sessions.label")}
+    >
+      <PageHeader
+        title={t("sessions.title")}
+        description={t("sessions.description")}
+        actions={
+          !denied ? (
+            <Button
+              variant="outline"
+              className="h-10 rounded-full px-4"
+              disabled={list.isFetching}
+              aria-busy={list.isFetching}
+              onClick={() => void list.refetch()}
+            >
+              <RefreshCw
+                className={cn(
+                  "size-4",
+                  list.isFetching && "motion-safe:animate-spin",
+                )}
+                aria-hidden
+              />
+              {t("sessions.refresh")}
+            </Button>
+          ) : undefined
+        }
+      />
       {denied ? (
-        <div className="space-y-3 rounded-xl border p-5">
-          <p role="alert">{t("accessDenied.message")}</p>
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={list.isFetching}
-            onClick={() => void list.refetch()}
-          >
-            {t("accessDenied.retry")}
-          </Button>
-        </div>
+        <ErrorState
+          title={t("accessDenied.title")}
+          description={t("accessDenied.message")}
+          onRetry={() => void list.refetch()}
+          isRetrying={list.isFetching}
+          retryLabel={t("accessDenied.retry")}
+        />
       ) : (
         <DataPanel
           icon={Mic}
@@ -91,17 +105,6 @@ export function AdminInterviewSessions() {
             list.isFetching
               ? t("sessions.loading")
               : t("sessions.count", { total, filtered: String(filtered) })
-          }
-          actions={
-            <Button
-              variant="ghost"
-              className="h-10"
-              disabled={list.isFetching}
-              onClick={() => void list.refetch()}
-            >
-              <RefreshCw className="size-4" aria-hidden />
-              {t("sessions.refresh")}
-            </Button>
           }
           toolbar={
             <>
@@ -176,6 +179,7 @@ export function AdminInterviewSessions() {
                     ? t("sessions.emptyFilteredHint")
                     : t("sessions.emptyHint")
                 }
+                onResetFilters={filtered ? clearFilters : undefined}
               />
             )
           )}

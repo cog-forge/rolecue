@@ -26,11 +26,13 @@ export type ListingAction =
   "submit" | "delist" | "approve" | "reject" | "suspend";
 export function ListingActionDialog({
   action,
+  targetName,
   onConfirm,
   onClose,
   onReload,
 }: {
   action: ListingAction;
+  targetName?: string;
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
   onReload: () => void;
@@ -86,7 +88,19 @@ export function ListingActionDialog({
         >
           <DialogHeader>
             <DialogTitle>{t(`${action}Title`)}</DialogTitle>
-            <DialogDescription>{t(`${action}Hint`)}</DialogDescription>
+            <DialogDescription>
+              {targetName ? (
+                <>
+                  <span className="font-medium text-foreground [overflow-wrap:anywhere]">
+                    {targetName}
+                  </span>
+                  {" — "}
+                  {t(`${action}Hint`)}
+                </>
+              ) : (
+                t(`${action}Hint`)
+              )}
+            </DialogDescription>
           </DialogHeader>
           {requiresReason && (
             <div className="space-y-2">
@@ -146,7 +160,9 @@ export function ListingActionDialog({
             <Button
               type="submit"
               variant={
-                action === "delist" || action === "suspend"
+                action === "delist" ||
+                action === "suspend" ||
+                action === "reject"
                   ? "destructive"
                   : "default"
               }

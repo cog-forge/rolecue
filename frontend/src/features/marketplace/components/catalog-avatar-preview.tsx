@@ -22,6 +22,7 @@ import type {
   AvatarPerformance,
 } from "@/components/avatar-viewer/avatar-director";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/error-state";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   getCatalogModelPreview,
@@ -129,19 +130,13 @@ function InteractivePreview({ item }: { item: CatalogItem }) {
       <div className="space-y-3">
         <ListingPreview path={item.preview_url} title={item.title} />
         {model.isError ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p role="alert" className="text-sm text-muted-foreground">
-              {preview("loadError")}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => void model.refetch()}
-            >
-              {t("retry")}
-            </Button>
-          </div>
+          <ErrorState
+            variant="compact"
+            description={preview("loadError")}
+            onRetry={() => void model.refetch()}
+            isRetrying={model.isFetching}
+            retryLabel={t("retry")}
+          />
         ) : (
           <p
             role="status"

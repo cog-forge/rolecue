@@ -138,7 +138,7 @@ describe("Roadmap preparation and evidence", () => {
       ).not.toBeInTheDocument();
     },
   );
-  it("does not present an empty ready plan as completed", async () => {
+  it("does not present an empty ready plan as completed and offers next-step actions", async () => {
     mocks.get.mockImplementation((path: string) =>
       Promise.resolve(
         ok(
@@ -148,6 +148,7 @@ describe("Roadmap preparation and evidence", () => {
                 total_items: 0,
                 completed_items: 0,
                 progress_percent: null,
+                practice_started: false,
               })
             : profileFixture,
         ),
@@ -156,6 +157,18 @@ describe("Roadmap preparation and evidence", () => {
     renderScreen();
     await screen.findByText("No topics in this roadmap");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    const emptyStatus = screen.getByRole("status", {
+      name: "No topics in this roadmap",
+    });
+    expect(
+      within(emptyStatus).getByRole("link", { name: "Practice generally" }),
+    ).toHaveAttribute(
+      "href",
+      `/interviews/new/interviewer?roleProfileId=${profileId}`,
+    );
+    expect(
+      within(emptyStatus).getByRole("button", { name: "Regenerate roadmap" }),
+    ).toBeEnabled();
   });
   it("shows a legacy recovery after a refused retry", async () => {
     mocks.get.mockImplementation((path: string) =>
@@ -210,8 +223,14 @@ describe("Roadmap preparation and evidence", () => {
       await screen.findByRole("button", { name: "Regenerate roadmap" }),
     );
     expect(mocks.post).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Replace roadmap for Backend Engineer?",
+      }),
+    ).toBeInTheDocument();
     fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(dialog).getByRole("button", {
         name: "Regenerate roadmap",
       }),
     );
@@ -278,6 +297,36 @@ describe("Roadmap preparation and evidence", () => {
       />,
     );
     expect(screen.queryByText(/Just below/)).not.toBeInTheDocument();
+  });
+  it("shows an empty topic history dialog with a practice next step", async () => {
+    mocks.get.mockImplementation((path: string) => {
+      if (path.includes("/history")) {
+        return Promise.resolve(
+          ok({ items: [], pagination: { limit: 20, offset: 0, total: 0 } }),
+        );
+      }
+      return Promise.resolve(
+        ok(path.endsWith("/roadmap") ? roadmapFixture() : profileFixture),
+      );
+    });
+    renderScreen();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View topic history" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        "No evaluated answers for this topic yet.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Practice this topic" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining(
+        `/interviews/new/interviewer?roleProfileId=${profileId}&focusItemId=`,
+      ),
+    );
   });
 });
 it("uses bounded generation and catch-up polling", () => {

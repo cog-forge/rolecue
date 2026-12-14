@@ -20,7 +20,7 @@ export function ChoiceCard({
     <label
       htmlFor={htmlFor}
       className={cn(
-        "group/choice flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-3 py-3 transition-[border-color,background-color,box-shadow] duration-[var(--duration-quick)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:border-workspace-accent has-[[data-state=checked]]:bg-workspace-accent/5 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted/50 motion-reduce:transition-none",
+        "group/choice flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-3 py-3 transition-[border-color,background-color,box-shadow] duration-[var(--duration-quick)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:border-brand-primary has-[[data-state=checked]]:bg-brand-primary/10 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted/50 motion-reduce:transition-none",
         className,
       )}
     >

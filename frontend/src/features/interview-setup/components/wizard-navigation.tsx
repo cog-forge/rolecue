@@ -76,7 +76,7 @@ function WizardLinks() {
       aria-label={t("stepsLabel")}
       className={
         roleProfileId && pathname === routes.interviews.new.preflight
-          ? "mx-auto w-full max-w-[60rem]"
+          ? "mx-auto w-full max-w-240"
           : undefined
       }
     >
@@ -106,11 +106,12 @@ function WizardLinks() {
                     aria-hidden="true"
                     className={cn(
                       "relative isolate flex size-6 shrink-0 items-center justify-center rounded-full tabular-nums transition-colors duration-(--duration-fast) motion-reduce:transition-none",
-                      done && "bg-workspace-accent/10 text-workspace-accent",
-                      current && "text-background",
+                      done &&
+                        "bg-brand-secondary text-brand-secondary-foreground",
+                      current && "text-brand-primary-foreground",
                       !done &&
                         !current &&
-                        "border group-hover:border-foreground/40",
+                        "border border-border group-hover:border-foreground/40",
                     )}
                   >
                     {current && (
@@ -119,7 +120,7 @@ function WizardLinks() {
                         transition={
                           reducedMotion ? { duration: 0 } : MOTION_SPRING
                         }
-                        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground"
+                        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-brand-primary"
                       />
                     )}
                     <AnimatePresence mode="wait" initial={false}>

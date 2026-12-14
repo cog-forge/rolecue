@@ -656,3 +656,40 @@ it("invalidates the recruiter avatar picker after a purchase", async () => {
     queryKey: ["recruiter-job-postings", buyerId, "avatars"],
   });
 });
+it("shows status badges with icons and names the target listing in destructive confirmation dialogs", async () => {
+  mocks.get.mockResolvedValue(
+    ok(
+      sellerListing({
+        status: "active",
+        can_edit: false,
+        can_submit: false,
+        can_delist: true,
+      }),
+    ),
+  );
+  mount(<ListingFormScreen id={listingId} />);
+  const liveBadge = await screen.findByText("Live");
+  expect(liveBadge.querySelector("svg")).not.toBeNull();
+  const delistTrigger = screen.getByRole("button", { name: "Delist" });
+  expect(delistTrigger).toHaveAttribute("data-variant", "destructive");
+  fireEvent.click(delistTrigger);
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("Refund Bot");
+  expect(
+    within(dialog).getByRole("button", { name: "Delist" }),
+  ).toHaveAttribute("data-variant", "destructive");
+});
+it("names the listing target and marks reject action destructive in admin review", async () => {
+  mocks.role = "admin";
+  mount(<AdminMarketplaceDetail id={listingId} />);
+  const rejectTrigger = await screen.findByRole("button", {
+    name: "Reject listing",
+  });
+  expect(rejectTrigger).toHaveAttribute("data-variant", "destructive");
+  fireEvent.click(rejectTrigger);
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("Refund Bot");
+  expect(
+    within(dialog).getByRole("button", { name: "Reject listing" }),
+  ).toHaveAttribute("data-variant", "destructive");
+});

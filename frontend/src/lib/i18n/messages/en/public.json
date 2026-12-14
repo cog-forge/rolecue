@@ -155,6 +155,7 @@
   },
   "pages": {
     "navigation": "Public navigation",
+    "footerNavigation": "Footer navigation",
     "pricing": "Pricing",
     "privacy": "Privacy",
     "terms": "Terms",

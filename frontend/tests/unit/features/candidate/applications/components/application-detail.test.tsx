@@ -265,11 +265,13 @@ describe("CandidateApplicationDetail", () => {
     ).toBeInTheDocument();
   });
 
-  it("rejects a malformed id without calling the API", () => {
+  it("rejects a malformed id without calling the API and links back to applications", () => {
     renderDetail("not-a-uuid");
     expect(
       screen.getByRole("heading", { name: "This link isn't valid" }),
     ).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector('a[href="/applications"]')).not.toBeNull();
     expect(mocks.get).not.toHaveBeenCalled();
   });
 });

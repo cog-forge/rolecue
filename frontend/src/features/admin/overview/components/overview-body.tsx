@@ -219,7 +219,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
                     {href ? (
                       <Link
                         href={href}
-                        className="inline-flex items-center gap-1 outline-none underline-offset-4 after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                        className="inline-flex items-center gap-1 rounded-sm underline-offset-4 after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                       >
                         {label}
                         <ArrowUpRight
@@ -267,28 +267,48 @@ export function OverviewBody({ overview }: { overview: Overview }) {
           </p>
         </div>
         <ul className="divide-y divide-border">
-          {operations.map(({ label, value, href, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="group flex min-h-14 items-center gap-3 rounded-md px-1 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-              >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1 text-sm font-medium">
-                  {label}
-                </span>{" "}
-                <span className="shrink-0 text-base font-semibold tabular-nums">
-                  {fmt.number(value)}
-                </span>
-                <ArrowRight
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-                  aria-hidden
-                />
-              </Link>
-            </li>
-          ))}
+          {operations.map(({ label, value, href, icon: Icon }) => {
+            const urgent = value > 0 && href === routes.admin.interviews;
+            const activeCount = value > 0 && !urgent;
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="group flex min-h-14 items-center gap-3 rounded-md px-1 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                >
+                  <span
+                    className={
+                      urgent
+                        ? "grid size-8 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive"
+                        : activeCount
+                          ? "grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-brand-primary-ink"
+                          : "grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                    }
+                  >
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">
+                    {label}
+                  </span>{" "}
+                  <span
+                    className={
+                      urgent
+                        ? "shrink-0 text-base font-semibold text-destructive tabular-nums"
+                        : activeCount
+                          ? "shrink-0 text-base font-semibold text-brand-primary-ink tabular-nums"
+                          : "shrink-0 text-base font-semibold tabular-nums"
+                    }
+                  >
+                    {fmt.number(value)}
+                  </span>
+                  <ArrowRight
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                    aria-hidden
+                  />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
         <div className="mt-auto border-t pt-4">
           <h3 className="text-sm font-medium">{t("attention.accounts")}</h3>

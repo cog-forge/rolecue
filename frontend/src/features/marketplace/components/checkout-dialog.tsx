@@ -164,7 +164,10 @@ function PersonalCheckout({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {receipt && (
-                <CircleCheck aria-hidden className="size-5 text-emerald-600" />
+                <CircleCheck
+                  aria-hidden
+                  className="size-5 text-(--rolecue-status-on-ink)"
+                />
               )}
               {receipt
                 ? t(receipt.replayed ? "purchaseReplay" : "purchaseSuccess")

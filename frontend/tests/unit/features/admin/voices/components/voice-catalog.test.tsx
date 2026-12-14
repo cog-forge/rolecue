@@ -551,6 +551,61 @@ describe("VoiceCatalog", () => {
     expect(
       await screen.findByText("No voices match “zzz”."),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(mocks.push).toHaveBeenCalledWith("/admin/voices", {
+      scroll: false,
+    });
+  });
+
+  it("offers reset filters on an empty status tab and sync CTA on a truly empty catalog", async () => {
+    mocks.get.mockResolvedValue(page([]));
+    mount({ status: "inactive", q: "", page: 1 });
+    expect(
+      await screen.findByText("There are no inactive voices."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(mocks.push).toHaveBeenCalledWith("/admin/voices", {
+      scroll: false,
+    });
+  });
+
+  it("offers a direct sync action when the catalog has no voices yet", async () => {
+    mocks.get.mockResolvedValue(page([]));
+    mocks.post.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          provider: "azure",
+          fetched: 1,
+          added: 1,
+          updated: 0,
+          deactivated: 0,
+          unchanged: 0,
+        },
+      },
+    });
+    mount({ status: "all", q: "", page: 1 });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sync voices now" }),
+    );
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("/admin/voices/sync"),
+    );
+  });
+
+  it("keeps the visible label inside aria-label while reactivating a voice", async () => {
+    mocks.get.mockResolvedValue(page([retired]));
+    mocks.patch.mockReturnValue(new Promise(() => {}));
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Reactivate Cara" }),
+    );
+    const pendingButton = await screen.findByRole("button", {
+      name: "Reactivating… (Cara)",
+    });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveAttribute("aria-busy", "true");
+    expect(pendingButton).toHaveTextContent("Reactivating…");
   });
 
   it("retries after a load error", async () => {

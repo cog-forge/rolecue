@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { AlertCircle, CircleCheck, LoaderCircle } from "lucide-react";
 import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-icon";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
@@ -37,6 +37,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   });
   useShakeInvalidFields(formRef, submitCount);
   const submit = async ({ password }: ResetPasswordValues) => {
+    setMessage("");
     try {
       const result = await authClient.resetPassword({
         newPassword: password,
@@ -66,17 +67,20 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       <div className="w-full text-center">
         <header className="mb-6">
           <RoleCueMark className="mx-auto size-28 object-contain" priority />
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#262626]">
+          <div
+            className="mx-auto mt-3 flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive"
+            aria-hidden
+          >
+            <AlertCircle className="size-5" />
+          </div>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
             {t("unavailable")}
           </h1>
-          <p className="mt-1.5 text-sm leading-6 text-[#595959]">
+          <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
             {t("missing")}
           </p>
         </header>
-        <Button
-          asChild
-          className="h-11 w-full rounded-xl bg-[#262626] text-white transition-colors duration-150 hover:bg-[#1f1f1f] sm:h-12"
-        >
+        <Button asChild className="h-11 w-full rounded-xl sm:h-12">
           <Link href={routes.forgotPassword}>{t("request")}</Link>
         </Button>
       </div>
@@ -87,27 +91,35 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#121814]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
           {t("heading")}
         </h1>
-        <p className="mt-1.5 text-sm text-[#5c5c5c]">{t("help")}</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t("help")}</p>
       </header>
       {complete ? (
         <div
           role="status"
           aria-live="polite"
-          className="text-center text-sm leading-6 text-[#595959] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
+          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
         >
-          {t.rich("complete", {
-            link: (chunks) => (
-              <Link
-                href={routes.login}
-                className="font-semibold text-[#121814] hover:underline"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
+          <span
+            className="flex size-10 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+            aria-hidden
+          >
+            <CircleCheck className="size-5" />
+          </span>
+          <p>
+            {t.rich("complete", {
+              link: (chunks) => (
+                <Link
+                  href={routes.login}
+                  className="rounded-sm font-semibold text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
         </div>
       ) : (
         <form
@@ -121,7 +133,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
           >
             <label
               htmlFor="reset-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               {t("password")}
             </label>
@@ -130,6 +142,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 id="reset-password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
+                disabled={isSubmitting}
                 aria-invalid={!!errors.password}
                 aria-describedby={
                   errors.password
@@ -137,7 +150,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                     : "reset-password-help"
                 }
                 data-auth-input
-                className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 pr-12 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.password ? "is-error" : ""}`}
+                className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.password ? "is-error" : ""}`}
                 {...register("password")}
               />
               <Button
@@ -145,16 +158,20 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => setShowPassword((visible) => !visible)}
+                disabled={isSubmitting}
                 aria-label={showPassword ? t("hide") : t("show")}
                 aria-controls="reset-password"
                 aria-pressed={showPassword}
-                className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-[#595959] hover:text-[#262626]"
+                className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <PasswordVisibilityIcon visible={showPassword} />
               </Button>
             </div>
             {!errors.password && (
-              <p id="reset-password-help" className="text-xs text-[#595959]">
+              <p
+                id="reset-password-help"
+                className="text-xs text-muted-foreground"
+              >
                 {t("help")}
               </p>
             )}
@@ -162,7 +179,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
               <p
                 id="reset-password-error"
                 role="alert"
-                className="t-error-msg text-xs text-destructive"
+                className="t-error-msg text-xs font-medium text-destructive"
               >
                 {errors.password.message}
               </p>
@@ -173,7 +190,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
           >
             <label
               htmlFor="reset-confirm-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               {t("confirm")}
             </label>
@@ -182,6 +199,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 id="reset-confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
+                disabled={isSubmitting}
                 aria-invalid={!!errors.confirmPassword}
                 aria-describedby={
                   errors.confirmPassword
@@ -189,7 +207,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                     : undefined
                 }
                 data-auth-input
-                className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 pr-12 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.confirmPassword ? "is-error" : ""}`}
+                className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.confirmPassword ? "is-error" : ""}`}
                 {...register("confirmPassword")}
               />
               <Button
@@ -197,12 +215,13 @@ export function ResetPasswordForm({ token }: { token?: string }) {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => setShowConfirmPassword((visible) => !visible)}
+                disabled={isSubmitting}
                 aria-label={
                   showConfirmPassword ? t("hideConfirm") : t("showConfirm")
                 }
                 aria-controls="reset-confirm-password"
                 aria-pressed={showConfirmPassword}
-                className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-[#595959] hover:text-[#262626]"
+                className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <PasswordVisibilityIcon visible={showConfirmPassword} />
               </Button>
@@ -211,22 +230,26 @@ export function ResetPasswordForm({ token }: { token?: string }) {
               <p
                 id="reset-confirm-password-error"
                 role="alert"
-                className="t-error-msg text-xs text-destructive"
+                className="t-error-msg text-xs font-medium text-destructive"
               >
                 {errors.confirmPassword.message}
               </p>
             )}
           </div>
           {message && (
-            <p role="alert" className="text-sm text-destructive">
-              {message}
-            </p>
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>{message}</p>
+            </div>
           )}
           <Button
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-11 w-full rounded-xl bg-[#262626] text-white transition-colors duration-150 hover:bg-[#1f1f1f] sm:h-12"
+            className="h-11 w-full rounded-xl sm:h-12"
           >
             {isSubmitting && (
               <LoaderCircle className="animate-spin" aria-hidden />
@@ -236,10 +259,10 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         </form>
       )}
       {!complete && (
-        <p className="mt-5 text-center text-sm text-[#595959]">
+        <p className="mt-5 text-center text-sm text-muted-foreground">
           <Link
             href={routes.forgotPassword}
-            className="font-semibold text-[#121814] hover:underline"
+            className="rounded-sm font-semibold text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("request")}
           </Link>

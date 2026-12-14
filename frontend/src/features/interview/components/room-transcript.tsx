@@ -58,8 +58,8 @@ export function RoomTranscript({
           specular={0.1}
           tint={
             message.from === "user"
-              ? "rgba(24,92,192,.35)"
-              : "rgba(255,255,255,.1)"
+              ? "color-mix(in oklab, var(--brand-primary) 35%, transparent)"
+              : "rgb(255 255 255 / 10%)"
           }
           className="max-w-full text-sm leading-relaxed [--glass-enter-scale:0.98] [--glass-enter-y:4px]"
         >
@@ -80,32 +80,35 @@ export function RoomTranscript({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-medium">{t("title")}</h2>
-          <p className="mt-1 text-[11px] text-white/60">{t("subtitle")}</p>
+          <p className="mt-1 text-xs text-(--rolecue-on-dark-muted)">
+            {t("subtitle")}
+          </p>
         </div>
         <Button
           variant="ghost"
           size="icon"
           aria-label={expanded ? t("reduce") : t("expand")}
+          title={expanded ? t("reduce") : t("expand")}
           aria-expanded={expanded}
           onClick={onExpand}
-          className="size-11 rounded-full text-white/75 hover:bg-white/10 hover:text-white lg:hidden"
+          className="size-11 cursor-pointer rounded-full text-(--rolecue-on-dark-muted) hover:bg-white/10 hover:text-(--rolecue-on-dark) lg:hidden"
         >
           {expanded ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
         </Button>
       </header>
       <MessageScroller
         aria-label={t("title")}
-        className={`h-auto min-h-0 flex-1 [--foreground:#fafafa] [--muted-foreground:#d4d4d8] ${expanded ? "" : "max-lg:[&_[data-slot=message-scroller-viewport]]:py-2"}`}
+        className={`h-auto min-h-0 flex-1 [--foreground:var(--rolecue-on-dark)] [--muted-foreground:var(--rolecue-on-dark-muted)] ${expanded ? "" : "max-lg:[&_[data-slot=message-scroller-viewport]]:py-2"}`}
         messages={messages}
         renderMessage={renderMessage}
         emptyState={
-          <p className="px-1 py-4 text-xs leading-relaxed text-white/60">
+          <p className="px-1 py-4 text-xs leading-relaxed text-(--rolecue-on-dark-muted)">
             {t("empty")}
           </p>
         }
       />
       <footer
-        className={`shrink-0 border-t border-white/10 px-5 py-3 text-[11px] leading-relaxed text-white/65 ${expanded ? "" : "max-lg:hidden"}`}
+        className={`shrink-0 border-t border-white/10 px-5 py-3 text-xs leading-relaxed text-(--rolecue-on-dark-muted) ${expanded ? "" : "max-lg:hidden"}`}
       >
         {recruitment ? t("footerRecruitment") : t("footer")}
       </footer>

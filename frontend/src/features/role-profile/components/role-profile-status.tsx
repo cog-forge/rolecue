@@ -34,9 +34,9 @@ export function RoleProfileStatus({
       className={cn(
         "h-auto min-h-6 max-w-full gap-1.5 py-0.5 whitespace-normal",
         status === "analyzing" &&
-          "bg-workspace-accent/12 text-blue-800 dark:text-blue-200",
+          "bg-brand-secondary text-brand-secondary-foreground",
         status === "review" &&
-          "bg-amber-100/80 text-amber-950 dark:bg-amber-400/15 dark:text-amber-200",
+          "border-border bg-(--rolecue-wash-pink) text-foreground",
       )}
     >
       <Icon aria-hidden="true" />

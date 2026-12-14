@@ -223,4 +223,28 @@ describe("authoritative payment feedback", () => {
     expect(screen.getByText("Payment Pending")).toBeInTheDocument();
     replaceSpy.mockRestore();
   });
+
+  it("provides a tooltip on the icon-only dismiss button and avoids skipped heading levels", () => {
+    renderWithIntl(
+      <PaymentStatusBanner
+        onPaymentReturn={vi.fn()}
+        verification={{
+          ...idle,
+          variables: 123,
+          data: {
+            id: "tx",
+            amount: 100,
+            currency: "COIN",
+            status: "success",
+            payos_order_code: 123,
+          },
+        }}
+      />,
+    );
+    const dismiss = screen.getByRole("button", {
+      name: "Dismiss payment notification",
+    });
+    expect(dismiss).toHaveAttribute("title", "Dismiss payment notification");
+    expect(screen.queryByRole("heading", { level: 4 })).not.toBeInTheDocument();
+  });
 });

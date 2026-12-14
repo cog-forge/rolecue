@@ -477,7 +477,7 @@ export function Settings({ fx }: { fx: Fx | null }) {
           <a
             key={id}
             href={`#${id}`}
-            className="inline-flex min-h-11 items-center rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="inline-flex min-h-11 items-center rounded-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {label}
           </a>

@@ -47,7 +47,7 @@ export function InterviewGuidelines() {
       : null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-7">
+    <section className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -110,7 +110,7 @@ export function InterviewGuidelines() {
           {resetting && save.isError && !denied && (
             <p
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-destructive/30 p-3 text-sm"
+              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
             >
               <CircleAlert
                 className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -133,6 +133,7 @@ export function InterviewGuidelines() {
             <Button
               className={actionClass}
               disabled={save.isPending || !guidelines}
+              aria-busy={save.isPending}
               onClick={() =>
                 guidelines &&
                 save.mutate(
@@ -146,7 +147,10 @@ export function InterviewGuidelines() {
               }
             >
               {save.isPending && (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                <LoaderCircle
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden
+                />
               )}
               {save.isPending ? t("reset.pending") : t("reset.confirm")}
             </Button>
@@ -175,7 +179,11 @@ function Outcome({
     <Reveal key={`${outcome.kind}-${guidelines.version}`}>
       <div
         role={conflict ? "alert" : "status"}
-        className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
+        className={
+          conflict
+            ? "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+            : "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4"
+        }
       >
         <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">
           {conflict ? (
@@ -184,7 +192,10 @@ function Outcome({
               aria-hidden
             />
           ) : (
-            <span className="t-success-check mt-0.5 shrink-0" data-state="in">
+            <span
+              className="t-success-check mt-0.5 shrink-0 text-(--rolecue-status-on-ink)"
+              data-state="in"
+            >
               <svg
                 viewBox="0 0 24 24"
                 width="16"

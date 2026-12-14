@@ -111,7 +111,7 @@ export function HeroCursorGlow() {
         x,
         y,
         background:
-          "radial-gradient(circle, rgb(67 133 225 / 0.19) 0%, rgb(67 133 225 / 0.12) 22%, rgb(67 133 225 / 0.045) 48%, transparent 72%)",
+          "radial-gradient(circle, color-mix(in srgb, var(--rolecue-brand-blue) 19%, transparent) 0%, color-mix(in srgb, var(--rolecue-brand-blue) 12%, transparent) 22%, color-mix(in srgb, var(--rolecue-brand-blue) 4.5%, transparent) 48%, transparent 72%)",
       }}
       transition={{ duration: isVisible ? 0.42 : 0.28, ease: smoothEase }}
     />

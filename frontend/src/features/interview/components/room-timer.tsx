@@ -74,10 +74,12 @@ export function RoomTimer({
     <span
       data-testid="room-timer"
       data-state={timeUp ? "up" : warning ? "warning" : "running"}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] tabular-nums ${
-        timeUp || warning
-          ? "border-amber-300/40 bg-amber-400/15 text-amber-100"
-          : "border-white/15 text-white/80"
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs tabular-nums ${
+        timeUp
+          ? "border-destructive/50 bg-destructive/20 text-(--rolecue-on-dark)"
+          : warning
+            ? "border-primary/50 bg-primary/20 text-(--rolecue-on-dark)"
+            : "border-white/15 text-(--rolecue-on-dark-muted)"
       }`}
     >
       <Timer aria-hidden className="size-3" />

@@ -80,7 +80,7 @@ export function RoomDock({
   ].filter((warning): warning is string => Boolean(warning));
   return (
     <div className="relative z-40 order-3 flex shrink-0 justify-center lg:absolute lg:inset-x-3 lg:bottom-3">
-      <div className="absolute inset-x-0 bottom-full mx-auto mb-2 flex max-h-[45dvh] w-full max-w-[520px] flex-col gap-2 overflow-y-auto overscroll-contain empty:hidden">
+      <div className="absolute inset-x-0 bottom-full mx-auto mb-2 flex max-h-[45dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain empty:hidden">
         {notices}
         {warnings.length > 0 && (
           <div
@@ -180,7 +180,7 @@ export function RoomDock({
             />
             <span
               role="status"
-              className="text-[9px] whitespace-nowrap text-white/65"
+              className="text-xs whitespace-nowrap text-(--rolecue-on-dark-muted)"
             >
               {state.requestPending
                 ? t("micStatus.allow")

@@ -6,12 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import {
+  ArrowRight,
   BriefcaseBusiness,
   Check,
+  CircleAlert,
   LoaderCircle,
   LogOut,
   UserRound,
-  ArrowRight,
 } from "lucide-react";
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { OnboardingFrame } from "./onboarding-frame";
 import {
   getMyProfile,
@@ -92,55 +94,64 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
           onEscapeKeyDown={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
-          overlayClassName="bg-[#172342]/20 dark:bg-black/45 backdrop-blur-[2px] supports-backdrop-filter:backdrop-blur-[2px]"
-          className="max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%_-_1.5rem)] gap-0 overflow-y-auto rounded-[27px] border-0 bg-transparent p-0 shadow-none sm:max-w-[640px]"
+          overlayClassName="bg-foreground/25 dark:bg-background/70 backdrop-blur-xs supports-backdrop-filter:backdrop-blur-xs"
+          className="max-h-[calc(100dvh-1.5rem)] w-[min(40rem,94vw)] max-w-[min(40rem,94vw)] gap-0 overflow-y-auto rounded-2xl border-0 bg-transparent p-0 shadow-none sm:max-w-xl"
         >
           <OnboardingFrame
             imageSrc="/images/onboarding-art-blue.webp"
             topBar={
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => void signOut.signOut()}
                 disabled={signOut.pending}
-                className="h-8 rounded-full border-white/70 bg-white/85 px-3 text-[#1c2848] shadow-sm backdrop-blur-md hover:bg-white dark:border-white/20 dark:bg-[#223451]/90 dark:text-[#eef2ff] dark:hover:bg-[#2f4364]"
+                aria-busy={signOut.pending}
+                className="h-9 rounded-full border-border bg-card/90 px-3 text-foreground shadow-sm backdrop-blur-md hover:bg-card"
               >
-                <LogOut className="size-3.5" aria-hidden />
+                <LogOut className="size-3.5" aria-hidden="true" />
                 {signOut.pending ? t("signingOut") : t("signOut")}
               </Button>
             }
             progress={
               <ol
                 aria-label={t("progress")}
-                className="mx-auto mb-5 flex max-w-[350px] items-center gap-2 text-[11px] font-medium text-[#536079] dark:text-[#aab7cf] sm:mb-6"
+                className="mx-auto mb-5 flex max-w-sm items-center gap-2 text-xs font-medium text-muted-foreground sm:mb-6"
               >
                 <li
                   aria-current={!selected ? "step" : undefined}
-                  className="flex shrink-0 items-center gap-1.5"
+                  className={cn(
+                    "flex shrink-0 items-center gap-1.5",
+                    !selected && "text-foreground",
+                  )}
                 >
-                  <span className="grid size-5 place-items-center rounded-full bg-[#1c2848] text-[10px] text-white dark:bg-[#9abbff] dark:text-[#12213a]">
-                    {selected ? <Check className="size-3" aria-hidden /> : "1"}
+                  <span className="grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {selected ? (
+                      <Check className="size-3" aria-hidden="true" />
+                    ) : (
+                      "1"
+                    )}
                   </span>
                   {t("choose")}
                 </li>
                 <li
                   role="presentation"
-                  className="h-px flex-1 bg-[#b9c0ce] dark:bg-[#45516a]"
-                  aria-hidden
+                  className="h-px flex-1 bg-border"
+                  aria-hidden="true"
                 />
                 <li
                   aria-current={selected ? "step" : undefined}
                   className={cn(
                     "flex shrink-0 items-center gap-1.5",
-                    !selected && "text-[#8790a2] dark:text-[#93a2be]",
+                    selected && "text-foreground",
                   )}
                 >
                   <span
                     className={cn(
-                      "grid size-5 place-items-center rounded-full text-[10px]",
+                      "grid size-5 place-items-center rounded-full text-xs font-semibold",
                       selected
-                        ? "bg-[#1c2848] text-white dark:bg-[#9abbff] dark:text-[#12213a]"
-                        : "bg-[#e7e9ef] text-[#8790a2] dark:bg-[#2a354b] dark:text-[#aab7cf]",
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground",
                     )}
                   >
                     2
@@ -153,13 +164,13 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
               <DialogTitle
                 ref={headingRef}
                 tabIndex={-1}
-                className="text-[25px] leading-tight font-bold tracking-tight text-[#202438] dark:text-[#eef2ff] outline-none sm:text-[30px]"
+                className="rounded-md text-2xl leading-tight font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-3xl"
               >
                 {selected ? t("selectedHeading") : t("welcome")}
               </DialogTitle>
             }
             description={
-              <DialogDescription className="mx-auto max-w-[410px] text-sm leading-relaxed text-[#677084] dark:text-[#aab7cf]">
+              <DialogDescription className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground">
                 {selected
                   ? t("selectedDescription", {
                       role: t(user.role),
@@ -173,7 +184,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                 aria-label={t("choose")}
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (role) choose.mutate(role);
+                  if (role && !choose.isPending) choose.mutate(role);
                 }}
                 className="space-y-5"
               >
@@ -185,6 +196,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                   {(["candidate", "recruiter"] as const).map((value) => {
                     const Icon =
                       value === "candidate" ? UserRound : BriefcaseBusiness;
+                    const checked = role === value;
                     return (
                       <label key={value} className="relative cursor-pointer">
                         <input
@@ -192,18 +204,31 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                           className="peer sr-only"
                           name="role"
                           value={value}
-                          checked={role === value}
+                          checked={checked}
                           onChange={() => setRole(value)}
                         />
-                        <span className="flex h-full flex-col rounded-2xl border border-[#e6e2e8] bg-white/65 p-5 text-left shadow-[0_3px_14px_-10px_rgba(20,33,60,0.25)] transition-all hover:border-[#aeb9d3] hover:bg-white/90 peer-checked:border-[#526fa9] peer-checked:bg-[#edf2fc] peer-checked:ring-1 peer-checked:ring-[#526fa9] peer-focus-visible:ring-2 peer-focus-visible:ring-[#526fa9] peer-focus-visible:ring-offset-2 dark:border-[#3c4962] dark:bg-[#202b40] dark:hover:border-[#6d8dbf] dark:hover:bg-[#273650] dark:peer-checked:border-[#9abbff] dark:peer-checked:bg-[#223451] dark:peer-checked:ring-[#9abbff] dark:peer-focus-visible:ring-[#9abbff] dark:peer-focus-visible:ring-offset-[#182033]">
-                          <Icon
-                            className="mb-4 size-6 text-[#536da3] dark:text-[#9abbff]"
-                            aria-hidden
-                          />
-                          <span className="font-semibold capitalize">
+                        <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-brand-primary/10 peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
+                          <span className="mb-4 flex items-center justify-between gap-2">
+                            <Icon
+                              className="size-6 text-brand-primary-ink"
+                              aria-hidden="true"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "grid size-5 place-items-center rounded-full border",
+                                checked
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-background",
+                              )}
+                            >
+                              {checked && <Check className="size-3" />}
+                            </span>
+                          </span>
+                          <span className="font-semibold capitalize text-foreground">
                             {t(value)}
                           </span>
-                          <span className="mt-2 text-[13px] leading-relaxed text-[#667084] dark:text-[#aab7cf]">
+                          <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                             {value === "candidate"
                               ? t("candidateDescription")
                               : t("recruiterDescription")}
@@ -214,8 +239,17 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                   })}
                 </fieldset>
                 {choose.isError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {onboardingError(choose.error, errorsT)}
+                  <p
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+                  >
+                    <CircleAlert
+                      className="mt-0.5 size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {onboardingError(choose.error, errorsT, t("saveError"))}
+                    </span>
                   </p>
                 )}
                 <div>
@@ -223,34 +257,55 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                     type="submit"
                     size="lg"
                     disabled={!role || choose.isPending}
-                    className="h-12 w-full rounded-xl bg-[#202438] text-sm text-white shadow-[0_8px_22px_-12px_rgba(32,36,56,0.7)] hover:bg-[#323950] dark:bg-[#9abbff] dark:text-[#12213a] dark:hover:bg-[#b9d0ff]"
+                    aria-busy={choose.isPending}
+                    className="h-11 w-full rounded-xl text-sm font-semibold"
                   >
                     {choose.isPending ? (
                       <LoaderCircle
-                        className="size-4 animate-spin"
-                        aria-hidden
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                        aria-hidden="true"
                       />
                     ) : (
-                      <ArrowRight className="size-4" aria-hidden />
+                      <ArrowRight className="size-4" aria-hidden="true" />
                     )}
                     {role ? t("continueAs", { role: t(role) }) : t("continue")}
                   </Button>
                 </div>
               </form>
             ) : profile.isPending ? (
-              <p role="status">{t("loading")}</p>
+              <div role="status" aria-busy="true" className="space-y-5 py-1">
+                <span className="sr-only">{t("loading")}</span>
+                <div className="flex items-center gap-4">
+                  <Skeleton className="size-16 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-56" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-11 w-full rounded-xl" />
+                </div>
+                <Skeleton className="h-11 w-full rounded-xl" />
+              </div>
             ) : profile.error ? (
               <ErrorState
+                variant="inline"
                 description={t("loadError")}
                 onRetry={() => void profile.refetch()}
+                isRetrying={profile.isFetching}
                 retryLabel={t("retry")}
-              ></ErrorState>
+              />
             ) : (
               <OnboardingForm
                 key={user.id + user.role}
                 profile={profile.data}
                 saving={save.isPending}
-                error={save.error ? onboardingError(save.error, errorsT) : null}
+                error={
+                  save.error
+                    ? onboardingError(save.error, errorsT, t("saveError"))
+                    : null
+                }
                 onSave={async (patch, photo) => {
                   try {
                     await save.mutateAsync({ patch, photo });
@@ -261,8 +316,15 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
               />
             )}
             {signOut.error && (
-              <p role="alert" className="mt-4 text-sm text-destructive">
-                {t("signOutError")}
+              <p
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                <CircleAlert
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t("signOutError")}</span>
               </p>
             )}
           </OnboardingFrame>

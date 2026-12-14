@@ -38,7 +38,7 @@ type TransactionToolbarProps = {
   onTimeWindowChange: (window: TimeWindow) => void;
   timeWindowError?: TimeWindowError;
   onReset: () => void;
-  onExportCSV: () => void;
+  onExportCSV?: () => void;
   isExporting?: boolean;
 };
 
@@ -94,20 +94,22 @@ export function TransactionToolbar({
             onClick={onReset}
             className="h-8 gap-1.5 text-xs"
           >
-            <RotateCcw className="size-3.5" />
+            <RotateCcw className="size-3.5" aria-hidden="true" />
             {t("reset")}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onExportCSV}
-            disabled={isExporting}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Download className="size-3.5" />
-            {isExporting ? t("exporting") : t("export")}
-          </Button>
+          {onExportCSV && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onExportCSV}
+              disabled={isExporting}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {isExporting ? t("exporting") : t("export")}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -118,8 +120,11 @@ export function TransactionToolbar({
           onChange={onTimeWindowChange}
           error={timeWindowError}
         />
-        <div className="relative min-w-[16rem] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative w-full min-w-0 sm:min-w-[16rem] sm:flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             type="search"
             value={search}

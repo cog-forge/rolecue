@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChartNoAxesCombined } from "lucide-react";
+import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatScore } from "@/features/report/utils/scoring";
 import type { PracticeQuery } from "../api/dashboard";
@@ -132,6 +133,11 @@ export function PracticeProgressCard({
               icons={[ChartNoAxesCombined]}
               title={t("emptyTitle")}
               description={t("empty")}
+              action={{
+                label: t("startPractice"),
+                href: routes.interviews.root,
+                variant: "outline",
+              }}
               className="min-h-52 px-0! py-6!"
             />
           )}

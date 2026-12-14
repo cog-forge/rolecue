@@ -245,19 +245,21 @@ function PracticeReadiness({
     />
   );
 
+  const profileNotFound =
+    isAxiosError(profile.error) && profile.error.response?.status === 404;
+
   if (
     profile.isError ||
     (profile.data !== undefined && profile.data.status !== "confirmed")
   )
     return (
-      <section className="mx-auto w-full max-w-[60rem] space-y-5">
+      <section className="mx-auto w-full max-w-240 space-y-5">
         {header}
         <ErrorState
           description={
             profile.data
               ? t("readiness.practice.confirm")
-              : isAxiosError(profile.error) &&
-                  profile.error.response?.status === 404
+              : profileNotFound
                 ? t("readiness.practice.notFound")
                 : apiErrorMessage(
                     errors,
@@ -265,6 +267,13 @@ function PracticeReadiness({
                     t("roleProfile.loadFailed"),
                   )
           }
+          onRetry={
+            profile.isError && !profileNotFound
+              ? () => void profile.refetch()
+              : undefined
+          }
+          retryLabel={t("tryAgain")}
+          isRetrying={profile.isFetching}
         >
           <Button
             asChild
@@ -352,7 +361,11 @@ function PracticeReadiness({
               {
                 label: t("readiness.summary.environment"),
                 value: !view ? (
-                  <Skeleton className="h-5 w-20 max-w-full" />
+                  setup.isError ? (
+                    t("readiness.summary.environmentError")
+                  ) : (
+                    <Skeleton className="h-5 w-20 max-w-full" />
+                  )
                 ) : view.environment ? (
                   <RoomName id={view.environment} />
                 ) : (
@@ -397,16 +410,32 @@ function PracticeReadiness({
       roadmap.data.items.some((item) => item.id === focusItemId));
   const actions =
     !resume && !focusReady ? (
-      <div className="space-y-3 rounded-xl border p-5">
-        <p role="status" className="text-sm">
-          {roadmapT(roadmap.isPending ? "loadingFocus" : "unknownFocus")}
-        </p>
-        <Button asChild variant="outline" className="min-h-11">
-          <Link href={routes.roleProfiles.roadmap(roleProfileId)}>
-            {roadmapT("chooseAnotherTopic")}
-          </Link>
-        </Button>
-      </div>
+      roadmap.isError ? (
+        <ErrorState
+          variant="compact"
+          description={roadmapT("unknownFocus")}
+          onRetry={() => void roadmap.refetch()}
+          retryLabel={t("tryAgain")}
+          isRetrying={roadmap.isFetching}
+        >
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={routes.roleProfiles.roadmap(roleProfileId)}>
+              {roadmapT("chooseAnotherTopic")}
+            </Link>
+          </Button>
+        </ErrorState>
+      ) : (
+        <div className="space-y-3 rounded-xl border bg-card p-5">
+          <p role="status" className="text-sm">
+            {roadmapT(roadmap.isPending ? "loadingFocus" : "unknownFocus")}
+          </p>
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={routes.roleProfiles.roadmap(roleProfileId)}>
+              {roadmapT("chooseAnotherTopic")}
+            </Link>
+          </Button>
+        </div>
+      )
     ) : unfinished.isPending || (!resume && setup.isPending) ? (
       <div role="status" className="space-y-3 rounded-xl border bg-card p-5">
         <Skeleton className="h-5 w-40" />
@@ -465,7 +494,7 @@ function PracticeReadiness({
     );
 
   return (
-    <section className="mx-auto w-full max-w-[60rem] space-y-5">
+    <section className="mx-auto w-full max-w-240 space-y-5">
       {header}
       <Suspense fallback={null}>
         <PaymentStatusBanner

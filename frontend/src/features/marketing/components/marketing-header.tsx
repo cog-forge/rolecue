@@ -98,7 +98,7 @@ export function MarketingHeader() {
               </div>
               <span
                 className={cn(
-                  "font-bold tracking-tight text-[#1E2229] transition-[opacity,font-size] duration-300",
+                  "font-bold tracking-tight text-(--rolecue-ink) transition-[opacity,font-size] duration-300 motion-reduce:transition-none",
                   isCompact
                     ? "text-lg max-[600px]:hidden"
                     : "text-xl sm:text-2xl",
@@ -119,7 +119,7 @@ export function MarketingHeader() {
               <LanguageSwitcher
                 className={cn(
                   landingFocus,
-                  "px-2 hover:bg-black/5 max-[760px]:px-1",
+                  "px-2 hover:bg-(--rolecue-surface-soft) max-[760px]:px-1",
                 )}
               />
               <Button
@@ -137,9 +137,10 @@ export function MarketingHeader() {
                 <SheetTrigger asChild>
                   <Button
                     aria-label={t("openNavigation")}
+                    title={t("openNavigation")}
                     className={cn(
                       landingFocus,
-                      "hidden size-11 rounded-lg border-(--rolecue-border) bg-(--rolecue-surface) p-0 text-(--rolecue-ink) shadow-none hover:border-(--rolecue-border-strong) hover:bg-(--rolecue-surface) max-[760px]:inline-flex",
+                      "hidden size-11 cursor-pointer rounded-lg border-(--rolecue-border) bg-(--rolecue-surface) p-0 text-(--rolecue-ink) shadow-none hover:border-(--rolecue-border-strong) hover:bg-(--rolecue-surface-soft) max-[760px]:inline-flex",
                     )}
                     size="icon"
                     type="button"
@@ -163,9 +164,10 @@ export function MarketingHeader() {
                     <SheetClose asChild>
                       <Button
                         aria-label={t("closeNavigation")}
+                        title={t("closeNavigation")}
                         className={cn(
                           landingFocus,
-                          "size-11 rounded-lg text-(--rolecue-ink)",
+                          "size-11 cursor-pointer rounded-lg bg-(--rolecue-surface-soft) text-(--rolecue-ink) hover:bg-(--rolecue-border-soft)",
                         )}
                         size="icon"
                         type="button"

@@ -34,7 +34,7 @@ export function SetupSummaryLine({
           <Link
             href={editHref}
             aria-label={editAriaLabel}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm font-medium text-rolecue-brand underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm font-medium text-rolecue-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {editLabel}
           </Link>

@@ -4,7 +4,13 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import { useTranslations } from "next-intl";
-import { KeyRound, LoaderCircle, Mail } from "lucide-react";
+import {
+  AlertCircle,
+  CircleCheck,
+  KeyRound,
+  LoaderCircle,
+  Mail,
+} from "lucide-react";
 import {
   FacebookIcon,
   GitHubIcon,
@@ -38,7 +44,7 @@ function ProviderIcon({ provider }: { provider: string }) {
     case "github":
       return <GitHubIcon className="text-foreground" />;
     case "facebook":
-      return <FacebookIcon className="text-[#1877f2]" />;
+      return <FacebookIcon className="text-rolecue-brand" />;
     case "credential":
       return <Mail />;
     default:
@@ -116,12 +122,13 @@ export function SignInMethods({
   return (
     <>
       {linkingFailed && (
-        <p
+        <div
           role="alert"
-          className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          {t("methods.linkingFailed")}
-        </p>
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>{t("methods.linkingFailed")}</p>
+        </div>
       )}
       {Boolean(connect.error) && <SecurityRequestError error={connect.error} />}
       <SecurityPanel>
@@ -135,7 +142,12 @@ export function SignInMethods({
             key={account.id}
             icon={<ProviderIcon provider={account.providerId} />}
             title={nameOf(account.providerId)}
-            status={<Badge variant="positive">{t("status.connected")}</Badge>}
+            status={
+              <Badge variant="positive">
+                <CircleCheck aria-hidden />
+                {t("status.connected")}
+              </Badge>
+            }
             description={t("methods.since", {
               date: securityDay(account.createdAt, fmt, t),
             })}
@@ -145,6 +157,12 @@ export function SignInMethods({
                   variant="outline"
                   className="min-h-11"
                   disabled={busy || accounts.length < 2}
+                  aria-describedby={
+                    accounts.length < 2 ? "sign-in-methods-hint" : undefined
+                  }
+                  title={
+                    accounts.length < 2 ? t("methods.lastMethod") : undefined
+                  }
                   aria-label={t("methods.disconnectProvider", {
                     provider: nameOf(account.providerId),
                   })}
@@ -185,7 +203,10 @@ export function SignInMethods({
           />
         ))}
       </SecurityPanel>
-      <p className="text-xs leading-5 text-muted-foreground">
+      <p
+        id="sign-in-methods-hint"
+        className="text-xs leading-5 text-muted-foreground"
+      >
         {accounts.length === 1
           ? t("methods.lastMethod")
           : t("methods.connectHint")}
@@ -199,7 +220,7 @@ export function SignInMethods({
           }
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent showCloseButton={!busy}>
           <DialogHeader>
             <DialogTitle>
               {disconnected

@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import type { ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import {
@@ -97,16 +98,23 @@ export function CostTable({
   headers,
   rows,
   empty = "No records yet.",
+  emptyAction,
   scrollRows = false,
 }: {
   label: string;
   headers: string[];
   rows: { key: string; cells: ReactNode[] }[];
   empty?: string;
+  emptyAction?: ReactNode;
   scrollRows?: boolean;
 }) {
   if (!rows.length)
-    return <p className="text-sm text-muted-foreground">{empty}</p>;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-4">
+        <p className="text-sm text-muted-foreground">{empty}</p>
+        {emptyAction}
+      </div>
+    );
   return (
     <div
       role="region"
@@ -166,7 +174,8 @@ export function DataStatus({ summary }: { summary: Summary }) {
         </p>
       </div>
       {incomplete && (
-        <p className="text-sm font-medium">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-200">
+          <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
           Partial data. Recorded totals may rise.
         </p>
       )}

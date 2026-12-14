@@ -28,7 +28,11 @@ import type {
   CostFilter,
   GroupBy,
 } from "../schemas/ai-costs-schema";
-import { CallDetailSheet, callStatus, CallCost } from "./call-detail-sheet";
+import {
+  CallDetailSheet,
+  CallStatusBadge,
+  CallCost,
+} from "./call-detail-sheet";
 import {
   Comparison,
   CostError,
@@ -234,10 +238,10 @@ export function Analysis({
         </CardHeader>
         <CardContent className="space-y-3">
           <form
-            className="grid grid-cols-2 gap-3 xl:grid-cols-3"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
             onSubmit={apply}
           >
-            <div className="col-span-2 min-w-0 space-y-2 sm:col-span-1">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor={fieldPrefix + "period"}>Time range</Label>
               <Select
                 value={draft.period}
@@ -307,7 +311,7 @@ export function Analysis({
                 </div>
               ),
             )}
-            <div className="flex flex-wrap items-end gap-2 col-span-2 xl:col-span-3">
+            <div className="col-span-full flex flex-wrap items-end gap-2">
               <Button type="submit" className="min-h-11">
                 Apply filters
               </Button>
@@ -475,6 +479,19 @@ export function Analysis({
                 "Data gaps",
               ]}
               empty="No costs match these filters."
+              emptyAction={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDraft(initialDraft());
+                    changeFilter(presetRange("month"));
+                  }}
+                >
+                  Reset filters
+                </Button>
+              }
               rows={breakdown.data.rows.map((row) => ({
                 key: row.key,
                 cells: [
@@ -544,13 +561,26 @@ export function Analysis({
                   "Recorded spend",
                 ]}
                 empty="No provider calls match these filters."
+                emptyAction={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setDraft(initialDraft());
+                      changeFilter(presetRange("month"));
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                }
                 rows={pageData.items.map((call: CallItem) => ({
                   key: call.id,
                   cells: [
                     <Button
                       key="open"
                       variant="link"
-                      aria-label={`View call for ${call.provider} at ${utcTime(call.sent_at)}`}
+                      aria-label={`${call.provider} ${call.model} — View call at ${utcTime(call.sent_at)}`}
                       className="h-auto min-h-11 gap-1.5 whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
                       onClick={(event) => {
                         dialogTrigger.current = event.currentTarget;
@@ -578,7 +608,7 @@ export function Analysis({
                         </p>
                       )}
                     </div>,
-                    callStatus(call),
+                    <CallStatusBadge key="status" call={call} />,
                     <CallCost key="amount" call={call} currency={currency} />,
                   ],
                 }))}

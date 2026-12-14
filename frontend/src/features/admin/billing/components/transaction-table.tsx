@@ -1,19 +1,25 @@
 "use client";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   ArrowDown,
   ArrowUp,
+  Ban,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
+  XCircle,
 } from "lucide-react";
+import { routes } from "@/config/routes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,19 +63,28 @@ type TransactionTableProps = {
   isLoading: boolean;
   sortBy: string;
   sortOrder: "asc" | "desc";
+  hasActiveFilters?: boolean;
+  onResetFilters?: () => void;
   onSortChange: (col: string) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 };
 
-// Status is the only coloured mark in a row: a pale tint with dark text of the same hue.
+// Status is the only coloured mark in a row: semantic token tint + icon + label.
 const statusStyles: Record<string, string> = {
   success:
-    "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  pending: "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  failed: "bg-rose-50 text-rose-900 dark:bg-rose-950 dark:text-rose-200",
+    "bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]",
+  pending: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
+  failed: "bg-destructive/10 text-destructive",
   cancelled: "bg-muted text-muted-foreground",
 };
+
+const statusIcons = {
+  success: CheckCircle2,
+  pending: Clock,
+  failed: XCircle,
+  cancelled: Ban,
+} as const;
 
 const transactionTypes = ["topup", "spend", "refund"] as const;
 type KnownTransactionType = (typeof transactionTypes)[number];
@@ -82,14 +97,17 @@ function StatusPill({ tx }: { tx: AdminTransactionItem }) {
   const t = useTranslations("admin.billing.transactions.table.status");
   // Coin rows are always settled; only PayOS payments can wait, fail or be cancelled.
   const label = tx.type === "topup" ? t(tx.status) : t("settled");
+  const Icon =
+    statusIcons[tx.status as keyof typeof statusIcons] ?? statusIcons.cancelled;
   return (
     <Badge
       variant="outline"
       className={cn(
-        "flex-none border-transparent text-xs font-medium whitespace-nowrap",
+        "inline-flex flex-none items-center gap-1 border-transparent text-xs font-medium whitespace-nowrap",
         statusStyles[tx.status] ?? statusStyles.cancelled,
       )}
     >
+      <Icon className="size-3 shrink-0" aria-hidden="true" />
       {label}
     </Badge>
   );
@@ -161,6 +179,8 @@ export function TransactionTable({
   isLoading,
   sortBy,
   sortOrder,
+  hasActiveFilters = false,
+  onResetFilters,
   onSortChange,
   onPageChange,
   onPageSizeChange,
@@ -171,8 +191,16 @@ export function TransactionTable({
   const describeT = useTranslations("candidate.billing.describe");
   const fmt = useFormatters();
   const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedTx, setSelectedTx] = useState<AdminTransactionItem | null>(
     null,
+  );
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    },
+    [],
   );
 
   // Fetch the authoritative detail via GET /admin/billing/transactions/:id when the drawer opens.
@@ -187,10 +215,14 @@ export function TransactionTable({
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const copyId = (id: string) => {
-    void navigator.clipboard.writeText(id);
+    void navigator.clipboard?.writeText(id);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1500);
   };
+
+  const ariaSort = (col: string): "ascending" | "descending" | "none" =>
+    sortBy !== col ? "none" : sortOrder === "asc" ? "ascending" : "descending";
 
   // A sort glyph on the active column only.
   const sortHeader = (col: string, label: string, align?: "right") => (
@@ -198,7 +230,7 @@ export function TransactionTable({
       type="button"
       onClick={() => onSortChange(col)}
       className={cn(
-        "inline-flex items-center gap-1 font-normal text-muted-foreground hover:text-foreground",
+        "inline-flex cursor-pointer items-center gap-1 rounded-sm font-normal text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         align === "right" && "ml-auto",
       )}
     >
@@ -222,7 +254,10 @@ export function TransactionTable({
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[150px] text-xs">
+              <TableHead
+                className="w-[150px] text-xs"
+                aria-sort={ariaSort("created_at")}
+              >
                 {sortHeader("created_at", t("columns.date"))}
               </TableHead>
               <TableHead className="w-[220px] text-xs font-normal text-muted-foreground">
@@ -231,12 +266,18 @@ export function TransactionTable({
               <TableHead className="text-xs font-normal text-muted-foreground">
                 {t("columns.transaction")}
               </TableHead>
-              <TableHead className="w-[150px] text-right text-xs">
+              <TableHead
+                className="w-[150px] text-right text-xs"
+                aria-sort={ariaSort("amount")}
+              >
                 <span className="flex justify-end">
                   {sortHeader("amount", t("columns.amount"), "right")}
                 </span>
               </TableHead>
-              <TableHead className="w-[140px] text-xs">
+              <TableHead
+                className="w-[140px] text-xs"
+                aria-sort={ariaSort("status")}
+              >
                 {sortHeader("status", t("columns.status"))}
               </TableHead>
             </TableRow>
@@ -252,13 +293,19 @@ export function TransactionTable({
                   <EmptyState
                     variant="plain"
                     title={t("empty")}
-                    description=""
+                    description={hasActiveFilters ? t("emptyHint") : ""}
+                    onResetFilters={
+                      hasActiveFilters ? onResetFilters : undefined
+                    }
                   />
                 </TableCell>
               </TableRow>
             ) : (
               items.map((tx) => {
                 const title = rowTitle(tx, describeT, fmt);
+                const userHref = tx.user_id
+                  ? `${routes.admin.users}/${encodeURIComponent(tx.user_id)}`
+                  : `${routes.admin.users}?search=${encodeURIComponent(tx.user_email || tx.user_name)}`;
                 return (
                   <TableRow
                     key={tx.id}
@@ -275,9 +322,9 @@ export function TransactionTable({
                       {tx.user_name || tx.user_email ? (
                         <>
                           <Link
-                            href={`/admin/accounts?search=${encodeURIComponent(tx.user_email || tx.user_name)}`}
+                            href={userHref}
                             onClick={(e) => e.stopPropagation()}
-                            className="block truncate text-sm text-foreground hover:underline"
+                            className="block truncate rounded-sm text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {tx.user_name || t("unnamedUser")}
                           </Link>
@@ -305,7 +352,7 @@ export function TransactionTable({
                           title: title.title,
                           date: formatDateTime(tx.created_at),
                         })}
-                        className="block text-left text-sm text-foreground hover:underline"
+                        className="block cursor-pointer rounded-sm text-left text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {title.title}
                       </button>
@@ -412,6 +459,16 @@ export function TransactionTable({
 
           {activeDetail && (
             <div className="space-y-6 px-4 pb-6 text-sm">
+              {detailQuery.isError && (
+                <ErrorState
+                  variant="compact"
+                  title={detailT("loadErrorTitle")}
+                  description={detailT("loadErrorHint")}
+                  onRetry={() => void detailQuery.refetch()}
+                  isRetrying={detailQuery.isFetching}
+                  retryLabel={tCommon("actions.retry")}
+                />
+              )}
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">
                   {rowTitle(activeDetail, describeT, fmt).title}
@@ -462,7 +519,7 @@ export function TransactionTable({
                       type="button"
                       onClick={() => copyId(activeDetail.id)}
                       aria-label={detailT("copyId")}
-                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="cursor-pointer rounded p-1 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {copied ? (
                         <Check className="size-3.5" aria-hidden />

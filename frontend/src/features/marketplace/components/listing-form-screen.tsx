@@ -73,7 +73,7 @@ export function ListingFormScreen({ id }: { id?: string }) {
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <MarketplaceBack href={marketplaceRoutes.own} />
       {(id ? listing.isPending : eligible.isPending) ? (
-        <MarketplaceLoading />
+        <MarketplaceLoading variant="detail" />
       ) : (
           id
             ? listing.isError && !listing.data
@@ -240,7 +240,7 @@ function ListingEditor({
       )}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
             {t(snapshot ? "editTitle" : "newTitle")}
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -395,7 +395,7 @@ function ListingEditor({
                   min={priceRange.min}
                   max={priceRange.max}
                   step={1}
-                  className="min-h-11"
+                  className="min-h-11 tabular-nums"
                   placeholder={t("pricePlaceholder")}
                   disabled={pending}
                   aria-invalid={!!errors.price_coins}
@@ -481,7 +481,7 @@ function ListingEditor({
               <dl className="space-y-4 text-sm">
                 <div>
                   <dt className="text-muted-foreground">{t("price")}</dt>
-                  <dd className="mt-1 font-semibold">
+                  <dd className="mt-1 font-semibold tabular-nums">
                     {fmt.coins(snapshot.price_coins)}
                   </dd>
                 </div>
@@ -506,7 +506,7 @@ function ListingEditor({
           </p>
           {snapshot?.can_delist && (
             <Button
-              variant="outline"
+              variant="destructive"
               className="min-h-11 w-full"
               disabled={pending || stale}
               onClick={() => setAction("delist")}
@@ -530,6 +530,7 @@ function ListingEditor({
       {snapshot && action && (
         <ListingActionDialog
           action={action}
+          targetName={snapshot.title}
           onClose={() => setAction(null)}
           onReload={() => void reloadLatest()}
           onConfirm={async () => {

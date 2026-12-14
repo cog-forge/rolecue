@@ -30,7 +30,7 @@ export function AiCostAlertBanner() {
         )}
         <Link
           href={routes.admin.aiCosts}
-          className="group inline-flex min-h-11 w-fit items-center gap-2 font-medium text-foreground underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 w-fit items-center gap-2 rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           View AI Costs
           <ArrowRight

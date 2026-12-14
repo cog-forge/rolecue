@@ -38,6 +38,7 @@
       "scoreValue": "{score}/100",
       "scoreWithheld": "No overall score",
       "emptyTitle": "No practice sessions yet",
+      "startFirst": "Start first session",
       "recent": "Latest sessions",
       "partial": "Partial score"
     },
@@ -83,6 +84,7 @@
       "viewValues": "View scores",
       "emptyTitle": "No complete scores yet",
       "empty": "Complete a practice interview to see your scores over time.",
+      "startPractice": "Start practice",
       "explanation": "Complete practice scores only. Gaps are sessions without a complete score. Different roles and rubrics may assess different skills."
     },
     "focus": {
@@ -91,6 +93,7 @@
       "error": "We couldn't load your latest feedback.",
       "emptyTitle": "Feedback after your first practice",
       "empty": "Your latest feedback will show which skills to focus on next.",
+      "startPractice": "Start practice",
       "description": "The lowest assessed metrics in your latest practice report.",
       "view": "Read feedback",
       "unassessedTitle": "No assessed metrics in this report",
@@ -138,6 +141,7 @@
     "emptyRecruitment": "You have no recruitment interviews yet.",
     "emptyDescription": "Your practice and recruitment interviews will be listed here.",
     "continue": "Continue",
+    "startPractice": "Start practice",
     "dashboard": "Go to the dashboard",
     "list": "Your interviews",
     "pagination": "Interview history pagination",
@@ -174,6 +178,7 @@
   },
   "interviewHub": {
     "title": "Interviews",
+    "description": "Start a practice interview, pick up where you left off, or review recent sessions.",
     "newInterview": "New interview",
     "retry": "Try again",
     "resume": {
@@ -194,6 +199,7 @@
       "startInterview": "Start interview",
       "startLabel": "Start interview: {title}",
       "createFirst": "Add a Role Profile to start practicing.",
+      "emptyTitle": "No practice shortcuts yet",
       "add": "Add a Role Profile",
       "noShortcuts": "Choose New interview to see all profiles available for practice.",
       "manage": "Manage Role Profiles"
@@ -201,7 +207,9 @@
     "recent": {
       "title": "Recent practice",
       "viewAll": "Practice history",
+      "emptyTitle": "No practice sessions yet",
       "empty": "No past practice sessions.",
+      "startAction": "Start practicing",
       "untitled": "Practice interview"
     }
   },
@@ -233,6 +241,7 @@
       "noMatchText": "Try fewer words, or check the employment type is spelled the way the posting uses it.",
       "emptyTitle": "There are no open job postings yet.",
       "emptyText": "Check back soon: new postings appear after approval and funding.",
+      "practiceAction": "Practice interviews",
       "clearSearch": "Clear search",
       "switching": "Loading job postings…",
       "list": "Open job postings, {first}–{last} of {total}",
@@ -767,6 +776,36 @@
       "noteRecruitment": "Not scored. Your questions are shared with the recruiter.",
       "notePractice": "Not scored.",
       "done": "No more questions"
+    },
+    "audioSettings": {
+      "title": "Audio settings",
+      "microphoneInput": "Microphone input",
+      "systemDefault": "System default",
+      "unavailableDevice": "Selected microphone (unavailable)",
+      "localPreviewNote": "Your microphone stays on this device during this preview.",
+      "currentInput": "Current input: {label}",
+      "retryMeter": "Retry input meter",
+      "refreshInputs": "Refresh inputs",
+      "retryMicrophone": "Retry microphone",
+      "stopMicrophone": "Stop microphone",
+      "interviewerView": "Interviewer view",
+      "viewConversation": "Conversation",
+      "viewCloser": "Closer",
+      "resetView": "Reset view"
+    },
+    "selfView": {
+      "regionLabel": "Your camera",
+      "previewLabel": "Your camera preview",
+      "requesting": "Waiting for camera…",
+      "unavailable": "Camera unavailable",
+      "off": "Camera off",
+      "you": "You"
+    },
+    "avatar": {
+      "notSelected": "No interviewer avatar was selected for this room.",
+      "loadError": "We couldn’t load the interviewer avatar.",
+      "named": "Interviewer: {name}",
+      "default": "Your interviewer"
     }
   },
   "avatars": {
@@ -973,7 +1012,8 @@
       },
       "empty": {
         "title": "No Role Profiles yet",
-        "description": "Paste a job description or upload a PDF to create your first profile."
+        "description": "Paste a job description or upload a PDF to create your first profile.",
+        "action": "Create your first Role Profile"
       },
       "noMatches": {
         "title": "No matching profiles",
@@ -1000,6 +1040,7 @@
       "counter": "{count} / 20,000",
       "draftLink": "Open your saved draft",
       "submit": "Analyze role",
+      "selectPdfHint": "Choose a PDF file above to analyze.",
       "cancel": "Cancel",
       "private": "Your Role Profile stays private.",
       "phase": {
@@ -1083,6 +1124,7 @@
       "requirementsTitle": "Technical requirements",
       "requirementsHelp": "Set the expected proficiency for each requirement.",
       "addRequirement": "Add requirement",
+      "maxRequirements": "Maximum of 200 requirements reached.",
       "noteLabel": "Make the practice your own.",
       "noteHelp": "Add topics to focus on or skip, such as “Focus on caching” or “Skip C#”.",
       "notePlaceholder": "What would you like to focus on?",
@@ -1119,7 +1161,7 @@
       "requirementsTitle": "Technical requirements",
       "requirementsHelp": "The requirements and proficiency saved for this role.",
       "proficiencyLabel": "Proficiency for {name}",
-      "sourceLabel": "Source for requirement {number}",
+      "sourceLabel": "From the JD — requirement {number}",
       "fromJd": "From the JD",
       "noteTitle": "Your refinement note",
       "savedTitle": "Your role review is saved.",
@@ -1183,6 +1225,7 @@
       "retry": "Retry",
       "emptyTitle": "No transactions found",
       "emptyNone": "You haven't made any coin transactions yet. Top up coins above to get started.",
+      "emptyAddCoins": "Add your first coins",
       "emptyPage": "No transactions on this page. Try another page or refresh.",
       "emptyFiltered": {
         "in": "No incoming coins posted on this page. Check another page for more transactions.",
@@ -1240,13 +1283,14 @@
     },
     "packages": {
       "loadError": "Unable to load coin packages",
+      "loading": "Loading coin packages…",
       "loadErrorHint": "Please try again in a moment.",
       "retryLoading": "Retry loading packages",
       "emptyTitle": "No packages available",
       "emptyHint": "Please check back later.",
+      "buy": "Buy",
       "buyAria": "Buy {name} with PayOS",
-      "preparing": "Preparing PayOS…",
-      "continue": "Continue"
+      "preparing": "Preparing PayOS…"
     },
     "purchase": {
       "buyCoins": "Buy coins",
@@ -1331,7 +1375,10 @@
       "submitted": "Submitted <time>{date}</time>",
       "recruiterNote": "Recruiter's note: {reason}",
       "viewApplication": "View application",
-      "viewAria": "View application for {title}"
+      "viewAria": "View application for {title}",
+      "startAria": "Start interview for {title}",
+      "resumeAria": "Resume interview for {title}",
+      "switching": "Loading applications…"
     },
     "detail": {
       "back": "Back to my applications",
@@ -1740,19 +1787,20 @@
       "summary": {
         "title": "Your interview",
         "roleProfile": "Role Profile",
-        "changeProfile": "Change Role Profile",
+        "changeProfile": "Edit Role Profile",
         "edit": "Edit",
         "keptLabel": "Interviewer and voice",
         "kept": "Kept from your unfinished interview",
         "interviewer": "Interviewer",
-        "changeInterviewer": "Change interviewer",
+        "changeInterviewer": "Edit interviewer",
         "avatarError": "We couldn't load this avatar.",
         "voice": "Voice",
         "voiceError": "We couldn't load this voice.",
         "jobPosting": "Job posting",
         "companyInterviewer": "Interviewer chosen by the company",
         "notChosen": "Not chosen yet",
-        "environment": "Interview room"
+        "environment": "Interview room",
+        "environmentError": "We couldn't load this room."
       },
       "checking": "Checking for an unfinished interview…",
       "recruitment": {
@@ -2001,6 +2049,7 @@
     "previous": "Previous",
     "next": "Next",
     "historyCount": "{count} answers",
+    "historyPagination": "Topic history pagination",
     "rulesTitle": "How your progress works",
     "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. Scores with fewer questions are provisional. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
     "preparingTitle": "Preparing your roadmap",
@@ -2033,6 +2082,7 @@
     "emptyDescription": "No progress is calculated for an empty plan. You can practise generally or regenerate before your first session.",
     "regenerate": "Regenerate roadmap",
     "regenerateTitle": "Replace this learning roadmap?",
+    "regenerateTitleNamed": "Replace roadmap for {title}?",
     "regenerateDescription": "This replaces all current topics and unused practice questions. It is available only before your first practice session.",
     "cancel": "Cancel",
     "signIn": "Sign in",
@@ -2077,6 +2127,7 @@
     "loadingSuggestion": "Finding your next practice topic…",
     "noReadyTitle": "Your next practice is taking shape",
     "noReadyDescription": "Review your role profiles or open a roadmap below to check its preparation status.",
+    "openProfiles": "Manage role profiles",
     "keepPracticing": "Keep your skills fresh",
     "completedHint": "You have achieved every topic in this roadmap. You can keep practicing with the same role profile.",
     "moreEvidence": "Practice a few more different questions to build enough evidence for this topic.",

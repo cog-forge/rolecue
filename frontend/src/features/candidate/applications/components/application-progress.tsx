@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { Check, Circle, CircleDot, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CandidateApplication } from "../schemas/candidate-application-schema";
 
@@ -6,10 +7,24 @@ const labels = ["applied", "review", "interview", "decision"] as const;
 type StepState = "done" | "current" | "ended" | "upcoming";
 
 const barClass: Record<StepState, string> = {
-  done: "bg-foreground/70",
-  current: "bg-rolecue-brand",
+  done: "bg-foreground/75",
+  current: "bg-brand-primary",
   ended: "bg-destructive",
   upcoming: "bg-muted",
+};
+
+const stepIcon: Record<StepState, LucideIcon> = {
+  done: Check,
+  current: CircleDot,
+  ended: X,
+  upcoming: Circle,
+};
+
+const stepIconClass: Record<StepState, string> = {
+  done: "text-foreground/75",
+  current: "text-brand-primary-ink",
+  ended: "text-destructive",
+  upcoming: "text-muted-foreground/60",
 };
 
 // Where the Application stands. A rejection ends at the step it happened: the final decision after
@@ -62,31 +77,41 @@ export function ApplicationProgress({
       aria-label={t("label")}
       className={cn("grid grid-cols-4 gap-1.5", className)}
     >
-      {labels.map((label, i) => (
-        <li
-          key={label}
-          aria-current={states[i] === "current" ? "step" : undefined}
-          className="min-w-0 space-y-1.5"
-        >
-          <span
-            aria-hidden
-            className={cn("block h-1 rounded-full", barClass[states[i]])}
-          />
-          <span
-            className={cn(
-              "block text-xs break-words",
-              states[i] === "upcoming"
-                ? "text-muted-foreground"
-                : "font-medium text-foreground",
-            )}
+      {labels.map((label, i) => {
+        const state = states[i];
+        const Icon = stepIcon[state];
+        return (
+          <li
+            key={label}
+            aria-current={state === "current" ? "step" : undefined}
+            className="min-w-0 space-y-1.5"
           >
-            {t(`steps.${label}`)}
-            <span className="sr-only">
-              {t("stateAnnounce", { state: t(`state.${states[i]}`) })}
+            <span
+              aria-hidden
+              className={cn("block h-1 rounded-full", barClass[state])}
+            />
+            <span
+              className={cn(
+                "flex items-center gap-1 text-xs break-words",
+                state === "upcoming"
+                  ? "text-muted-foreground"
+                  : "font-medium text-foreground",
+              )}
+            >
+              <Icon
+                aria-hidden
+                className={cn("size-3 shrink-0", stepIconClass[state])}
+              />
+              <span className="min-w-0">
+                {t(`steps.${label}`)}
+                <span className="sr-only">
+                  {t("stateAnnounce", { state: t(`state.${state}`) })}
+                </span>
+              </span>
             </span>
-          </span>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }

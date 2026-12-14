@@ -41,7 +41,7 @@ export function BusinessSettings() {
     <section className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5">
       <header className="flex flex-col gap-3 @min-[52rem]:flex-row @min-[52rem]:items-end @min-[52rem]:justify-between @min-[52rem]:gap-6">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance @2xl:text-4xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem] sm:leading-tight">
             {t("title")}
           </h1>
           <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
@@ -83,7 +83,7 @@ export function BusinessSettings() {
               className={
                 outcome.kind === "conflict"
                   ? "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2"
-                  : "flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-4 py-2"
+                  : "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--rolecue-cue-green)]/30 bg-[var(--rolecue-status-on-bg)]/50 px-4 py-2"
               }
             >
               <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">
@@ -93,7 +93,10 @@ export function BusinessSettings() {
                     aria-hidden
                   />
                 ) : (
-                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <Check
+                    className="mt-0.5 size-4 shrink-0 text-[color:var(--rolecue-cue-green)]"
+                    aria-hidden
+                  />
                 )}
                 <span>
                   {outcome.kind === "conflict"
@@ -102,6 +105,7 @@ export function BusinessSettings() {
                 </span>
               </p>
               <Button
+                type="button"
                 variant="ghost"
                 className="h-11 px-3"
                 onClick={dismissOutcome}

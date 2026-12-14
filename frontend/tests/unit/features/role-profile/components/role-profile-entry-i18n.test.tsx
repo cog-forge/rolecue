@@ -80,4 +80,14 @@ describe("RoleProfileEntry in Vietnamese", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("explains why submit is disabled on the PDF tab before a file is chosen", () => {
+    renderEntry("en");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Upload PDF" }));
+    const submit = screen.getByRole("button", { name: "Analyze role" });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(
+      "Choose a PDF file above to analyze.",
+    );
+  });
 });

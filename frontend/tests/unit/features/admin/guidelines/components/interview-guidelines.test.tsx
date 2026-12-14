@@ -356,6 +356,28 @@ describe("reset to defaults", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.put).not.toHaveBeenCalled();
   });
+
+  it("marks the reset confirm button busy while saving defaults", async () => {
+    mocks.get.mockResolvedValue(settings({ version: 2 }));
+    mocks.put.mockReturnValue(new Promise(() => {}));
+    mount();
+    await screen.findByText("Version 2");
+    fireEvent.click(screen.getByRole("button", { name: "Reset defaults" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Save defaults as a new version",
+      }),
+    );
+    const savingButton = await within(dialog).findByRole("button", {
+      name: "Saving…",
+    });
+    expect(savingButton).toBeDisabled();
+    expect(savingButton).toHaveAttribute("aria-busy", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "Keep current guidelines" }),
+    ).toBeDisabled();
+  });
 });
 
 describe("Vietnamese", () => {

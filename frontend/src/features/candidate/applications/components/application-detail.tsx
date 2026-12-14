@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,9 +57,12 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
     <section className="mx-auto w-full max-w-4xl space-y-6">
       <Link
         href={routes.applications}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <ArrowLeft className="size-4" aria-hidden />
+        <ArrowLeft
+          className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
         {t("back")}
       </Link>
 
@@ -68,10 +71,21 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
           headingLevel={1}
           title={t("invalidTitle")}
           description={t("invalidBody")}
-        ></ErrorState>
+        >
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto min-h-11 whitespace-normal py-2"
+          >
+            <Link href={routes.applications}>{t("back")}</Link>
+          </Button>
+        </ErrorState>
       ) : query.isPending ? (
         <div role="status" className="space-y-4">
-          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-5 w-1/3" />
+          <Skeleton className="h-10 w-full rounded-xl" />
           <Skeleton className="h-48 rounded-xl" />
           <span className="sr-only">{t("loading")}</span>
         </div>
@@ -80,7 +94,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
           headingLevel={1}
           title={t("deniedTitle")}
           description={t("deniedBody")}
-        ></ErrorState>
+        />
       ) : notFound ? (
         <ErrorState
           headingLevel={1}
@@ -90,7 +104,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
           <Button
             asChild
             variant="outline"
-            className="mt-4 h-auto min-h-11 whitespace-normal py-2"
+            className="h-auto min-h-11 whitespace-normal py-2"
           >
             <Link href={routes.applications}>{t("back")}</Link>
           </Button>
@@ -103,7 +117,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
           onRetry={() => void query.refetch()}
           retryLabel={tActions("tryAgain")}
           isRetrying={query.isFetching}
-        ></ErrorState>
+        />
       ) : (
         <ApplicationContent application={query.data} />
       )}
@@ -136,10 +150,10 @@ function ApplicationContent({
   return (
     <div className="space-y-6 duration-300 animate-in fade-in motion-reduce:animate-none">
       <header className="space-y-3">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
+        <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
           {t("eyebrow")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight">
           {application.job_posting_title}
         </h1>
         {application.company_name && (
@@ -159,13 +173,15 @@ function ApplicationContent({
               <CandidateApplicationStatusBadge status={status} />
             </Fact>
             <Fact label={t("facts.submitted")}>
-              <time dateTime={application.created_at}>
+              <time dateTime={application.created_at} className="tabular-nums">
                 {formatSubmitted(application.created_at, fmt)}
               </time>
             </Fact>
             {deadline && (
               <Fact label={t("facts.deadline")}>
-                <time dateTime={deadline}>{formatDeadline(deadline, fmt)}</time>
+                <time dateTime={deadline} className="tabular-nums">
+                  {formatDeadline(deadline, fmt)}
+                </time>
               </Fact>
             )}
             {application.interview && (
@@ -199,15 +215,22 @@ function ApplicationContent({
       </Card>
 
       {application.blocker && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {tInterviewer(`blockers.${application.blocker}`)}
-        </p>
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"
+        >
+          <Info
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          />
+          <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
+        </div>
       )}
       {application.can_start_interview && !passed && (
         <CompanyInterviewer userId={user.id} applicationId={application.id} />
       )}
       {application.can_start_interview && !passed && (
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-xl border border-brand-primary/20 bg-brand-primary/5 p-4 sm:p-5">
           {/* Navigation only: the start (or resume) happens after the microphone check. */}
           <ArrowButton
             aria-describedby="start-interview-note"

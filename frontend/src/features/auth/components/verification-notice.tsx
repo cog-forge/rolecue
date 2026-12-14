@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { LoaderCircle, Mail } from "lucide-react";
+import { AlertCircle, CircleCheck, LoaderCircle, Mail } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { Button } from "@/components/ui/button";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
@@ -25,6 +25,7 @@ export function VerificationNotice({
   const [error, setError] = useState(false);
 
   async function send() {
+    if (sending) return;
     setSending(true);
     setError(false);
     try {
@@ -48,10 +49,10 @@ export function VerificationNotice({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
       <section
         aria-labelledby="verification-title"
-        className="w-full max-w-md rounded-2xl border border-border bg-white p-6 text-center shadow-sm sm:p-8"
+        className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center text-card-foreground shadow-sm sm:p-8"
       >
         <RoleCueMark className="mx-auto size-24 object-contain" />
         <h1
@@ -63,16 +64,26 @@ export function VerificationNotice({
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           {t("description")}
         </p>
-        <p className="mt-3 break-all text-sm font-semibold">{email}</p>
+        <p className="mt-3 break-all text-sm font-semibold text-foreground">
+          {email}
+        </p>
         {sent && (
-          <p role="status" className="mt-4 text-sm text-muted-foreground">
-            {t("checkInbox")}
-          </p>
+          <div
+            role="status"
+            className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-(--rolecue-status-on-bg) px-3 py-2.5 text-sm text-(--rolecue-status-on-ink)"
+          >
+            <CircleCheck className="size-4 shrink-0" aria-hidden />
+            <p>{t("checkInbox")}</p>
+          </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {t("sendError")}
-          </p>
+          <div
+            role="alert"
+            className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+          >
+            <AlertCircle className="size-4 shrink-0" aria-hidden />
+            <p>{t("sendError")}</p>
+          </div>
         )}
         <Button
           className="mt-6 h-11 w-full rounded-xl"

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Check, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Clock, ShieldCheck } from "lucide-react";
 import { UserAvatar } from "@/components/account/user-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { routes } from "@/config/routes";
@@ -38,11 +39,21 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
           </div>
           <div className="space-y-1">
             <dt className="text-muted-foreground">{t("emailStatus")}</dt>
-            <dd className="flex items-center gap-1.5 font-medium">
-              {profile.email_verified && (
-                <Check className="size-4 text-workspace-accent" aria-hidden />
+            <dd>
+              {profile.email_verified ? (
+                <Badge variant="positive" className="gap-1">
+                  <CheckCircle2 className="size-3.5" aria-hidden />
+                  {t("verified")}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="gap-1 text-muted-foreground"
+                >
+                  <Clock className="size-3.5" aria-hidden />
+                  {t("unverified")}
+                </Badge>
               )}
-              {profile.email_verified ? t("verified") : t("unverified")}
             </dd>
           </div>
           <div className="space-y-1">

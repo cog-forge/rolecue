@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, XCircle, AlertCircle, X, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  RefreshCw,
+  X,
+  XCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import type { Transaction } from "../schemas/wallet-schema";
@@ -179,11 +187,21 @@ export function PaymentStatusBanner({
         aria-live="polite"
         className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4"
       >
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+        {checking ? (
+          <Loader2
+            className="mt-0.5 size-5 shrink-0 animate-spin text-brand-primary-ink motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        ) : (
+          <Clock
+            className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
         <div className="flex-1 space-y-1.5">
-          <h4 className="text-sm font-semibold">
+          <p className="text-sm font-semibold">
             {checking ? t("verifyingTitle") : t("pendingTitle")}
-          </h4>
+          </p>
           <p className="text-sm text-muted-foreground">
             {checking ? t("verifyingBody") : t("pendingBody")}
           </p>
@@ -218,12 +236,13 @@ export function PaymentStatusBanner({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           className="cursor-pointer"
           onClick={handleDismiss}
           aria-label={t("dismiss")}
+          title={t("dismiss")}
         >
-          <X className="h-4 w-4" />
+          <X className="size-4" aria-hidden="true" />
         </Button>
       </div>
     );
@@ -234,17 +253,20 @@ export function PaymentStatusBanner({
       <div
         role="alert"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-900 shadow-sm dark:bg-emerald-950/30 dark:text-emerald-200 transition-all duration-300"
+        className="relative overflow-hidden rounded-xl border border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) p-4 text-(--rolecue-status-on-ink) shadow-xs transition-colors duration-200 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 mt-0.5 rounded-full bg-emerald-500/20 p-1 text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-5 w-5 animate-in zoom-in-75 duration-300" />
+          <div className="mt-0.5 shrink-0 rounded-full bg-(--rolecue-cue-green)/15 p-1 text-(--rolecue-status-on-ink)">
+            <CheckCircle2
+              className="size-5 animate-in zoom-in-75 duration-200 motion-reduce:animate-none"
+              aria-hidden="true"
+            />
           </div>
           <div className="flex-1 space-y-1">
-            <h4 className="text-sm font-semibold tracking-tight text-emerald-900 dark:text-emerald-100">
+            <p className="text-sm font-semibold tracking-tight">
               {t("successTitle")}
-            </h4>
-            <p className="text-sm text-emerald-800/90 dark:text-emerald-300/90">
+            </p>
+            <p className="text-sm opacity-90">
               {orderCode
                 ? t("successOrder", { code: orderCode })
                 : t("success")}
@@ -253,12 +275,13 @@ export function PaymentStatusBanner({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={handleDismiss}
             aria-label={t("dismiss")}
-            className="h-8 w-8 p-0 text-emerald-800 hover:bg-emerald-500/20 hover:text-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-100"
+            title={t("dismiss")}
+            className="cursor-pointer text-(--rolecue-status-on-ink) hover:bg-(--rolecue-cue-green)/15 hover:text-(--rolecue-status-on-ink)"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -270,17 +293,17 @@ export function PaymentStatusBanner({
       <div
         role="alert"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 shadow-sm dark:bg-amber-950/30 dark:text-amber-200 transition-all duration-300"
+        className="relative overflow-hidden rounded-xl border border-border bg-muted/60 p-4 text-foreground shadow-xs transition-colors duration-200 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 mt-0.5 rounded-full bg-amber-500/20 p-1 text-amber-600 dark:text-amber-400">
-            <AlertCircle className="h-5 w-5" />
+          <div className="mt-0.5 shrink-0 rounded-full bg-muted p-1 text-muted-foreground">
+            <AlertCircle className="size-5" aria-hidden="true" />
           </div>
           <div className="flex-1 space-y-1">
-            <h4 className="text-sm font-semibold tracking-tight text-amber-900 dark:text-amber-100">
+            <p className="text-sm font-semibold tracking-tight">
               {t("cancelledTitle")}
-            </h4>
-            <p className="text-sm text-amber-800/90 dark:text-amber-300/90">
+            </p>
+            <p className="text-sm text-muted-foreground">
               {orderCode
                 ? t("cancelledOrder", { code: orderCode })
                 : t("cancelled")}
@@ -289,12 +312,13 @@ export function PaymentStatusBanner({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={handleDismiss}
             aria-label={t("dismiss")}
-            className="h-8 w-8 p-0 text-amber-800 hover:bg-amber-500/20 hover:text-amber-950 dark:text-amber-300 dark:hover:bg-amber-500/20 dark:hover:text-amber-100"
+            title={t("dismiss")}
+            className="cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -305,25 +329,27 @@ export function PaymentStatusBanner({
     <div
       role="alert"
       aria-live="assertive"
-      className="relative overflow-hidden rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive shadow-sm dark:bg-destructive/15 transition-all duration-300"
+      className="relative overflow-hidden rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive shadow-xs transition-colors duration-200 motion-reduce:transition-none dark:bg-destructive/15"
     >
       <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 mt-0.5 rounded-full bg-destructive/20 p-1 text-destructive">
-          <XCircle className="h-5 w-5" />
+        <div className="mt-0.5 shrink-0 rounded-full bg-destructive/15 p-1 text-destructive">
+          <XCircle className="size-5" aria-hidden="true" />
         </div>
         <div className="flex-1 space-y-1">
-          <h4 className="text-sm font-semibold tracking-tight">
+          <p className="text-sm font-semibold tracking-tight">
             {result?.status === "failed"
               ? t("failedTitle")
               : t("unverifiedTitle")}
-          </h4>
+          </p>
           <p className="text-sm opacity-90">
             {orderCode ? t("failedOrder", { code: orderCode }) : t("failed")}
           </p>
           {validCode && !result && (
             <Button
+              type="button"
               variant="outline"
               size="sm"
+              className="cursor-pointer"
               onClick={() => onPaymentReturn({ orderCode: validCode })}
             >
               {t("checkAgain")}
@@ -333,12 +359,13 @@ export function PaymentStatusBanner({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           onClick={handleDismiss}
           aria-label={t("dismiss")}
-          className="h-8 w-8 p-0 text-destructive hover:bg-destructive/20"
+          title={t("dismiss")}
+          className="cursor-pointer text-destructive hover:bg-destructive/20"
         >
-          <X className="h-4 w-4" />
+          <X className="size-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

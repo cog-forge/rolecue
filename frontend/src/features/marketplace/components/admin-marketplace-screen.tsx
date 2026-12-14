@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { ArrowUpRight, ClipboardCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  ClipboardCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -118,7 +123,7 @@ export function AdminMarketplaceScreen() {
   return (
     <div className="mx-auto max-w-6xl space-y-7 pb-10">
       <header className="max-w-2xl space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
           {t("reviewQueue")}
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -138,7 +143,7 @@ export function AdminMarketplaceScreen() {
         />
       </div>
       {listings.isPending ? (
-        <MarketplaceLoading />
+        <MarketplaceLoading variant="table" />
       ) : listings.isError ? (
         <MarketplaceError
           error={listings.error}
@@ -164,6 +169,7 @@ export function AdminMarketplaceScreen() {
                 <Link
                   href={marketplaceRoutes.review(item.id)}
                   aria-label={t("reviewListing", { title: item.title })}
+                  title={t("reviewListing", { title: item.title })}
                   className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <ArrowUpRight className="size-4" aria-hidden />
@@ -200,7 +206,7 @@ export function AdminMarketplaceDetail({ id }: { id: string }) {
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <MarketplaceBack href={marketplaceRoutes.admin} />
       {listing.isPending ? (
-        <MarketplaceLoading />
+        <MarketplaceLoading variant="detail" />
       ) : listing.isError && !listing.data ? (
         <MarketplaceError
           error={listing.error}
@@ -256,7 +262,7 @@ function ReviewListing({
     <>
       <header className="space-y-3">
         <ListingStatusBadge status={snapshot.status} />
-        <h1 className="break-words text-3xl font-semibold tracking-tight">
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
           {snapshot.title}
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -334,8 +340,21 @@ function ReviewListing({
         <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-6">
           <ListingPreview path={snapshot.preview_url} title={snapshot.title} />
           <CoinPrice amount={snapshot.price_coins} className="text-xl" />
-          <p className="text-sm text-muted-foreground">
-            {snapshot.asset_ready ? t("assetReady") : t("assetNotReady")}
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            {snapshot.asset_ready ? (
+              <CheckCircle2
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-(--rolecue-status-on-ink)"
+              />
+            ) : (
+              <AlertTriangle
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+              />
+            )}
+            <span>
+              {snapshot.asset_ready ? t("assetReady") : t("assetNotReady")}
+            </span>
           </p>
           {snapshot.status === "pending" && (
             <div className="space-y-2">
@@ -347,7 +366,7 @@ function ReviewListing({
                 {t("approve")}
               </Button>
               <Button
-                variant="outline"
+                variant="destructive"
                 className="min-h-11 w-full"
                 disabled={stale || reloading}
                 onClick={() => setAction("reject")}
@@ -376,6 +395,7 @@ function ReviewListing({
       {action && (
         <ListingActionDialog
           action={action}
+          targetName={snapshot.title}
           onClose={() => setAction(null)}
           onReload={() => void reloadLatest()}
           onConfirm={async (reason) => {

@@ -386,3 +386,70 @@ describe("marketplace trade directions", () => {
     expect(screen.getByText("-20")).toBeVisible();
   });
 });
+
+describe("status affordance, empty CTA and WCAG 2.5.3 refresh label", () => {
+  it("renders distinct icon + text status badges and exposes empty-ledger Add coins CTA", () => {
+    const onAddCoins = vi.fn();
+    const { rerender } = renderWithIntl(
+      <TransactionHistory
+        currentUserId="user"
+        isLoading={false}
+        isFetching={false}
+        error={null}
+        page={1}
+        onPageChange={vi.fn()}
+        onRefresh={vi.fn()}
+        onAddCoins={onAddCoins}
+        data={{ items: [], total: 0, page: 1, page_size: 20 }}
+      />,
+    );
+    const cta = screen.getByRole("button", { name: "Add your first coins" });
+    fireEvent.click(cta);
+    expect(onAddCoins).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <TransactionHistory
+        currentUserId="user"
+        isLoading={false}
+        isFetching={true}
+        error={null}
+        page={1}
+        onPageChange={vi.fn()}
+        onRefresh={vi.fn()}
+        onAddCoins={onAddCoins}
+        data={{
+          items: [
+            {
+              id: "ok",
+              to: "user",
+              amount: 10,
+              currency: "COIN",
+              status: "success",
+              description: "Deposit",
+            },
+            {
+              id: "fail",
+              to: "user",
+              amount: 10,
+              currency: "COIN",
+              status: "failed",
+              description: "Deposit",
+            },
+          ],
+          total: 2,
+          page: 1,
+          page_size: 20,
+        }}
+      />,
+    );
+    // While fetching, accessible name matches visible "Refreshing…" label.
+    expect(screen.getByRole("button", { name: "Refreshing…" })).toBeDisabled();
+    // Status badges contain an SVG icon alongside text.
+    const successBadge = screen
+      .getByText("Success")
+      .closest("[data-slot=badge]");
+    expect(successBadge?.querySelector("svg")).toBeTruthy();
+    const failedBadge = screen.getByText("Failed").closest("[data-slot=badge]");
+    expect(failedBadge?.querySelector("svg")).toBeTruthy();
+  });
+});

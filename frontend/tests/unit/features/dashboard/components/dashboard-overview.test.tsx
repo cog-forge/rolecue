@@ -434,4 +434,58 @@ describe("DashboardOverview", () => {
       within(focus).queryByText("Feedback after your first practice"),
     ).not.toBeInTheDocument();
   });
+
+  it("offers next-step practice links in empty practice activity, progress, and focus cards", async () => {
+    serve({
+      "/interviews": {
+        success: true,
+        data: { items: [], total: 0, page: 1, page_size: 20 },
+      },
+    });
+    renderOverview();
+
+    const activity = screen.getByRole("region", { name: "Practice activity" });
+    expect(
+      await within(activity).findByRole("link", {
+        name: "Start first session",
+      }),
+    ).toHaveAttribute("href", "/interviews");
+
+    const progress = screen.getByRole("region", { name: "Practice progress" });
+    expect(
+      within(progress).getByRole("link", { name: "Start practice" }),
+    ).toHaveAttribute("href", "/interviews");
+
+    const focus = screen.getByRole("region", { name: "What to work on" });
+    expect(
+      within(focus).getByRole("link", { name: "Start practice" }),
+    ).toHaveAttribute("href", "/interviews");
+  });
+
+  it("renders status icons, focus rings on rows, and marks the score chart non-focusable", async () => {
+    serve();
+    renderOverview();
+
+    const appLink = await screen.findByRole("link", {
+      name: "Platform Engineer",
+    });
+    expect(appLink).toHaveClass("focus-visible:ring-3");
+
+    const appSection = screen.getByRole("region", { name: "Applications" });
+    const appBadge = within(appSection).getByText("Interview eligible");
+    expect(appBadge.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+
+    const profileSection = screen.getByRole("region", {
+      name: "Role Profiles",
+    });
+    const profileBadge = within(profileSection).getByText("Ready to practice");
+    expect(
+      profileBadge.querySelector("svg[aria-hidden='true']"),
+    ).not.toBeNull();
+
+    const chart = screen.getByRole("img", {
+      name: "Complete practice scores over recent sessions",
+    });
+    expect(chart.querySelector("[tabindex]")).toBeNull();
+  });
 });

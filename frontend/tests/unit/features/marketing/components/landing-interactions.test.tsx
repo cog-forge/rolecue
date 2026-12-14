@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl as render } from "@tests/helpers/intl";
 import { expect, it, vi } from "vitest";
 import { FaqSection } from "@/features/marketing/components/faq-section";
 import { HeroLottieSequence } from "@/features/marketing/components/hero-lottie-sequence";
 import { RoleCueLanding } from "@/features/marketing/components/rolecue-landing";
+import { landingFocus } from "@/features/marketing/components/rolecue-landing-styles";
 import { WorkWheelSection } from "@/features/marketing/components/work-wheel-section";
 
 // The FAQ quotes the live practice price; these tests are about the copy, so the price read is fixed.
@@ -131,4 +132,41 @@ it("shows the landing header in the active language and offers the language swit
   expect(
     screen.getByRole("button", { name: "Đổi ngôn ngữ: Tiếng Việt" }),
   ).toBeInTheDocument();
+});
+
+it("links to pricing, privacy and terms from a dedicated landing footer landmark", () => {
+  render(<RoleCueLanding />);
+  const footerNav = screen.getByRole("navigation", {
+    name: "Footer navigation",
+  });
+  expect(
+    within(footerNav).getByRole("link", { name: "Pricing" }),
+  ).toHaveAttribute("href", "/pricing");
+  expect(
+    within(footerNav).getByRole("link", { name: "Privacy" }),
+  ).toHaveAttribute("href", "/privacy");
+  expect(
+    within(footerNav).getByRole("link", { name: "Terms" }),
+  ).toHaveAttribute("href", "/terms");
+});
+
+it("uses the defined --ring focus token and renders Lucide stickers instead of emoji in FAQ", () => {
+  expect(landingFocus).toContain("--ring");
+  expect(landingFocus).not.toContain("--rolecue-focus");
+
+  const { container } = render(<FaqSection />);
+  expect(container.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+});
+
+it("advances feature carousel tabs with labelled icon controls", () => {
+  render(<RoleCueLanding />);
+  const nextBtn = screen.getByRole("button", { name: "Next feature" });
+  expect(nextBtn).toHaveAttribute("title", "Next feature");
+  const secondTab = screen.getByRole("tab", {
+    name: /Voice-first conversations/,
+  });
+  expect(secondTab).toHaveAttribute("aria-selected", "false");
+
+  fireEvent.click(nextBtn);
+  expect(secondTab).toHaveAttribute("aria-selected", "true");
 });

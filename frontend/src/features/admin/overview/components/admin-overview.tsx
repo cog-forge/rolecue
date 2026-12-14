@@ -46,6 +46,7 @@ export function AdminOverview() {
     <section className="mx-auto w-full max-w-7xl space-y-6">
       <PageHeader
         title={t("title")}
+        description={t("description")}
         actions={<WindowSelector days={days} />}
         meta={
           overview ? (
@@ -74,9 +75,10 @@ export function AdminOverview() {
         </div>
       ) : denied ? (
         <ErrorState
+          statusCode={403}
           title={t("denied.title")}
           description={t("denied.description")}
-        ></ErrorState>
+        />
       ) : query.isError || !overview ? (
         <ErrorState
           title={t("error.title")}

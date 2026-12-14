@@ -26,6 +26,8 @@
         "all": "No postings match these filters."
       },
       "emptyHint": "New submissions appear here as recruiters send them.",
+      "resetFilters": "Reset filters",
+      "refresh": "Refresh",
       "oneRecruiter": "Showing one recruiter.",
       "showAllRecruiters": "Show all recruiters",
       "loading": "Loading job postings…",
@@ -215,7 +217,6 @@
   },
   "accessAudit": {
     "label": "Recruiter access audit",
-    "eyebrow": "Operations",
     "title": "Access audit",
     "description": "Every time a Recruiter opened a recording, a transcript or a video analysis, newest first. Only who, what and when are shown, never the content.",
     "action": {
@@ -234,7 +235,8 @@
       "showRecruiter": "Show only entries by {name}",
       "showCandidate": "Show only entries about {name}",
       "removeRecruiter": "Remove the recruiter filter",
-      "removeCandidate": "Remove the candidate filter"
+      "removeCandidate": "Remove the candidate filter",
+      "clear": "Clear filters"
     },
     "loading": "Loading the access audit…",
     "loadingLabel": "Loading the access audit",
@@ -260,7 +262,6 @@
     }
   },
   "interviews": {
-    "eyebrow": "Operations",
     "type": {
       "practice": "Practice",
       "recruitment": "Recruitment"
@@ -282,6 +283,7 @@
       }
     },
     "accessDenied": {
+      "title": "Administrator access required",
       "message": "We couldn't confirm your administrator access. Interview data is hidden until access is verified.",
       "retry": "Retry access check"
     },
@@ -357,6 +359,7 @@
   },
   "overview": {
     "title": "Admin dashboard",
+    "description": "Track platform activity, pending moderation items, and account health across reporting periods.",
     "updated": "Last {days} days · Updated {updated}",
     "loading": "Loading admin overview…",
     "loadingWindow": "Loading the last {days} days…",
@@ -441,12 +444,16 @@
     "description": "Manage access to RoleCue. Review accounts and lock or unlock Candidate and Recruiter access.",
     "accessDenied": "We couldn't confirm your administrator access. Account data is hidden until access is verified.",
     "retryAccess": "Retry access check",
+    "systemDefaults": "System defaults",
     "toolbar": {
       "label": "Find accounts",
       "searchLabel": "Search accounts",
       "searchPlaceholder": "Search by name or email…",
       "filterAll": "All accounts",
       "filterLocked": "Locked accounts",
+      "statusFilterLabel": "Account status filter",
+      "statusAll": "All statuses",
+      "statusActive": "Active",
       "lockedHint": "Shows accounts with a restriction that is currently active."
     },
     "status": {
@@ -470,6 +477,13 @@
       "label": "Platform accounts",
       "account": "Account",
       "role": "Role",
+      "coins": "Coins",
+      "coinsTooltip": "Click to credit or debit coins",
+      "quotasConfig": "Quotas & Config",
+      "candidateConfigTooltip": "Click to configure per-user overrides",
+      "recruiterConfigTooltip": "Click to configure Question Bank capacity & overrides",
+      "custom": "Custom",
+      "systemDefaults": "System defaults",
       "lockState": "Lock state",
       "created": "Created",
       "actions": "Actions"
@@ -486,17 +500,23 @@
     },
     "actions": {
       "menu": "Actions for {name}",
+      "configure": "Configure",
+      "configureLabel": "Configure {name}",
+      "adjustCoins": "Adjust coins",
+      "configureOverrides": "Configure quotas & overrides",
       "view": "View details",
       "lock": "Lock account",
       "unlock": "Unlock account",
       "readOnly": "Read only"
     },
     "details": {
+      "backToUsers": "Back to users",
       "title": "Account details",
       "description": "Current account information and access status.",
       "loading": "Loading account details…",
       "loadFailed": "Unable to load account details. Please try again.",
       "retry": "Retry details",
+      "metadataTitle": "Account metadata",
       "accountId": "Account ID",
       "emailVerification": "Email verification",
       "verified": "Verified",
@@ -509,7 +529,158 @@
       "expired": "Previous lock expired on {date}. This account is active; previously revoked sessions remain invalid.",
       "previousReason": "Previous lock reason",
       "recordedReason": "Recorded lock reason",
-      "adminReadOnly": "Administrator accounts are read only and cannot be locked or unlocked here."
+      "adminReadOnly": "Administrator accounts are read only and cannot be locked or unlocked here.",
+      "tabs": {
+        "overview": "Account",
+        "coins": "Coins",
+        "config": "Configuration",
+        "limits": "Limits",
+        "history": "History"
+      },
+      "kpi": {
+        "coinBalance": "Coin balance",
+        "coinsUnit": "{count} coins",
+        "questionBank": "Question Bank",
+        "questionBankChip": "Bank: {active} / {limit}",
+        "activePostings": "Active job postings",
+        "slotAndAi": "Slot price · Daily AI",
+        "slotAndAiValue": "{slot}c · {ai}/day",
+        "practicePrice": "Practice interview price",
+        "freeZeroCoins": "Free (0 coins)",
+        "dailyAiLimit": "Daily AI actions limit",
+        "perDay": "{count} / day",
+        "configMode": "Configuration mode",
+        "customOverridesActive": "Custom overrides active",
+        "inheritingDefaults": "Inheriting system defaults"
+      },
+      "lockFeedback": {
+        "locked": "Account has been locked.",
+        "unlocked": "Account has been unlocked.",
+        "failed": "Could not update account lock."
+      },
+      "coinsPanel": {
+        "title": "Manual coin adjustment",
+        "description": "Recorded atomically in the coin ledger and Admin Audit Log.",
+        "directionLabel": "Adjustment direction",
+        "credit": "Credit (+)",
+        "debit": "Debit (-)",
+        "amountLabel": "Amount (coins)",
+        "amountPlaceholder": "e.g., 500",
+        "exceedsBalance": "Debit exceeds current balance ({balance} coins).",
+        "reasonLabel": "Audit reason",
+        "reasonPlaceholder": "Required for ledger audit (e.g., Enterprise pilot grant, refund for interrupted session)…",
+        "submitWithAmount": "{direction, select, credit {Credit} other {Debit}} {amount} coins",
+        "submitEmpty": "Apply coin adjustment",
+        "previewTitle": "Balance preview",
+        "currentBalance": "Current balance",
+        "currentShort": "Current",
+        "adjustment": "Adjustment",
+        "newBalance": "New balance",
+        "ledgerNote": "Admin adjustments are tagged separately as adjustment in the ledger so they never distort PayOS revenue or refund reports.",
+        "toastSuccess": "{direction, select, credit {Credited} other {Debited}} {amount} coins. New balance: {balance}.",
+        "toastFailed": "Could not adjust coin balance.",
+        "confirmTitle": "{direction, select, credit {Confirm coin credit} other {Confirm coin debit}}",
+        "confirmDescription": "This will {direction, select, credit {credit} other {debit}} {amount} coins for {name} ({email}) and update their balance from {before} to {after} coins.",
+        "confirmAction": "{direction, select, credit {Confirm credit} other {Confirm debit}}",
+        "applying": "Applying…"
+      },
+      "configPanel": {
+        "banner": "Leave any field blank to inherit the live System default from Business Settings. Custom values override system defaults for this account only.",
+        "resetAll": "Reset all defaults",
+        "save": "Save configuration",
+        "saving": "Saving…",
+        "defaultAction": "Default",
+        "customOverride": "Custom override",
+        "systemDefaultBadge": "System default ({value})",
+        "defaultUnitBadge": "Default: {value} {unit}",
+        "systemDefaultPlaceholder": "System default ({value} {unit})",
+        "qBankLabel": "Question Bank capacity",
+        "qBankUsage": "Using {active} / {limit} active questions",
+        "qBankUsageAria": "Question Bank usage",
+        "qBankError": "Enter a whole number from 1 to 50,000, or leave blank for system default.",
+        "overQuotaWarning": "Effective limit ({limit}) is below this recruiter's current {active} active questions. Existing questions will NOT be deleted, but adding, bulk-saving, or restoring will be blocked until they free at least {excess} slots.",
+        "overQuotaConfirm": "I understand this recruiter will be over quota",
+        "maxPostingsLabel": "Max active job postings",
+        "maxPostingsHint": "Currently managing {count} non-closed posting(s). Allowed: 1–1,000.",
+        "maxPostingsUnit": "postings",
+        "maxPostingsError": "Enter a whole number from 1 to 1,000, or leave blank.",
+        "slotPriceLabel": "Recruitment interview slot price",
+        "slotPriceHint": "Custom coin price per interview slot funded by this recruiter. Allowed: 1–1,000.",
+        "coinsUnit": "coins",
+        "slotPriceError": "Enter a whole number from 1 to 1,000, or leave blank.",
+        "practicePriceLabel": "Practice interview price",
+        "practicePriceHint": "Custom coin price per practice session (0 = free scholarship/VIP tier). Allowed: 0–1,000.",
+        "practicePriceError": "Enter a whole number from 0 to 1,000, or leave blank.",
+        "dailyAiLabel": "Daily AI actions limit",
+        "dailyAiHint": "Custom daily AI generation & classification quota for this account. Allowed: 1–10,000.",
+        "dailyAiUnit": "actions/day",
+        "dailyAiError": "Enter a whole number from 1 to 10,000, or leave blank.",
+        "presetsTitle": "Quick plan presets",
+        "plans": {
+          "starter": {
+            "label": "Starter",
+            "desc": "100 Bank · 10 Postings · 100 AI/day"
+          },
+          "growth": {
+            "label": "Growth",
+            "desc": "500 Bank · 50 Postings · 500 AI/day"
+          },
+          "enterprise": {
+            "label": "Enterprise",
+            "desc": "5,000 Bank · 250 Postings · 2,500 AI/day"
+          },
+          "scholarship": {
+            "label": "Scholarship (Free)",
+            "desc": "0 coins/practice · 200 AI/day"
+          },
+          "vip": {
+            "label": "VIP Pro",
+            "desc": "0 coins/practice · 1,000 AI/day"
+          }
+        },
+        "flagsTitle": "Feature flags",
+        "flagsDescription": "Toggle individual product capabilities for this account (enabled by default).",
+        "flags": {
+          "ai_question_categorize": {
+            "label": "AI Question Categorization",
+            "desc": "Allow AI auto-categorization (Topic, Type, Bloom difficulty) when saving to Question Bank."
+          },
+          "ai_question_generate": {
+            "label": "AI Question Generation",
+            "desc": "Allow generating interview questions with AI on job postings."
+          },
+          "bulk_bank_save": {
+            "label": "Bulk Save to Question Bank",
+            "desc": "Allow saving job posting questions into private Question Bank."
+          },
+          "ai_practice_feedback": {
+            "label": "AI Practice Evaluation",
+            "desc": "Allow detailed AI rubric scoring after practice interviews."
+          },
+          "roadmap_access": {
+            "label": "Learning Roadmap",
+            "desc": "Allow personalized skill roadmap tracking."
+          }
+        },
+        "auditNoteLabel": "Audit note (optional)",
+        "auditNotePlaceholder": "e.g., Enterprise plan upgrade, Pilot partner discount…",
+        "toastSaved": "Saved per-user configuration overrides.",
+        "toastReset": "Reset all settings to inherit system defaults.",
+        "toastFailed": "Could not update user configuration.",
+        "resetConfirmTitle": "Reset all overrides to system defaults?",
+        "resetConfirmDescription": "All custom quotas, prices, plan tier, and feature flags for {name} ({email}) will be cleared so the account inherits live Business Settings defaults.",
+        "resetConfirmAction": "Reset all defaults",
+        "resetting": "Resetting…"
+      },
+      "historyPanel": {
+        "loading": "Loading audit history…",
+        "loadFailed": "Could not load audit history.",
+        "emptyTitle": "No changes recorded yet",
+        "emptyDescription": "No admin coin adjustments or configuration overrides have been recorded for this account.",
+        "configUpdate": "Config update",
+        "byActor": "by {name}",
+        "defaultValue": "default"
+      }
     },
     "dialog": {
       "lockDescription": "Prevent this user from signing in and revoke all of their active sessions. A notification email will be sent after the change.",
@@ -614,7 +785,8 @@
       "noMatch": "No voices match “{query}”.",
       "none": "There are no voices in the catalog yet.",
       "byStatus": "{status, select, active {There are no active voices.} inactive {There are no inactive voices.} other {There are no voices.}}",
-      "hint": "Use “{action}” to add voices from the text-to-speech provider."
+      "hint": "Use “{action}” to add voices from the text-to-speech provider.",
+      "syncNow": "Sync voices now"
     },
     "usage": {
       "interviews": "{count, plural, one {# interview} other {# interviews}}",
@@ -641,6 +813,7 @@
       "reactivate": "Reactivate",
       "reactivating": "Reactivating…",
       "reactivateLabel": "Reactivate {name}",
+      "reactivatingLabel": "Reactivating… ({name})",
       "deactivate": "Deactivate",
       "remove": "Remove",
       "deactivateLabel": "Deactivate {name}",
@@ -774,6 +947,7 @@
           "status": "Status"
         },
         "empty": "No transactions match the current filters.",
+        "emptyHint": "Try widening the time window or resetting your active filters.",
         "unnamedUser": "Unnamed user",
         "unknownUser": "Unknown user",
         "system": "System",
@@ -810,7 +984,9 @@
         "payosOrder": "PayOS order",
         "from": "From",
         "to": "To",
-        "ledgerText": "Ledger text"
+        "ledgerText": "Ledger text",
+        "loadErrorTitle": "Could not refresh transaction details",
+        "loadErrorHint": "Showing summary data from the list. Try again to load the latest record."
       }
     },
     "revenue": {
@@ -983,10 +1159,10 @@
       "followUpMax": {
         "label": "Follow-ups per question",
         "options": {
-          "default": "Default",
           "1": "1",
           "2": "2",
-          "3": "3"
+          "3": "3",
+          "default": "Default"
         },
         "effective": "The interviewer will ask at most {count, plural, one {# follow-up} other {# follow-ups}} per question.",
         "capped": "The server's ceiling is {ceiling}, so {chosen} still means at most {ceiling}."
@@ -1308,6 +1484,105 @@
       "conflict": "Someone saved newer settings first, so your changes were not saved. The screen now shows version {version}.",
       "saveFailed": "We couldn't save the settings. Try again.",
       "dismiss": "Dismiss"
+    }
+  },
+  "taxonomy": {
+    "title": "Question Taxonomy & AI Frameworks",
+    "description": "Organize topics (up to {maxDepth} levels) and configure pluggable RAG classification frameworks used by AI categorization.",
+    "tabs": {
+      "label": "Taxonomy views",
+      "topics": "Topic tree",
+      "frameworks": "Classification frameworks (RAG)"
+    },
+    "topics": {
+      "addRootPlaceholder": "Add a new top-level topic (e.g. Software Engineering)…",
+      "addRootLabel": "New top-level topic name",
+      "addTopic": "Add topic",
+      "adding": "Adding…",
+      "addSubtopic": "Subtopic",
+      "addSubtopicPlaceholder": "New subtopic under {name}…",
+      "addSubtopicLabel": "New subtopic name under {name}",
+      "renameInputLabel": "Rename {name}",
+      "confirmSave": "Save",
+      "cancelEdit": "Cancel",
+      "renameAria": "Rename {name}",
+      "deleteAria": "Delete {name}",
+      "toggleAria": "{expanded, select, true {Collapse} other {Expand}} {name}",
+      "questionCount": "{count} Q",
+      "loading": "Loading topics…",
+      "loadErrorTitle": "Could not load topics",
+      "loadErrorHint": "Check your connection and try again.",
+      "emptyTitle": "No topics configured yet",
+      "emptyDescription": "Add your first top-level topic above to start organizing questions.",
+      "toast": {
+        "added": "Added \"{name}\"",
+        "addFailed": "Could not add topic. Check for duplicate names.",
+        "renamed": "Renamed to \"{name}\"",
+        "renameFailed": "Could not rename topic.",
+        "deleted": "Topic removed. Existing questions were kept intact.",
+        "deleteFailed": "Could not delete topic."
+      },
+      "deleteDialog": {
+        "title": "Delete topic?",
+        "description": "Delete \"{name}\"? Existing questions stay intact, and any nested subtopics under it will also be removed.",
+        "descriptionWithChildren": "Delete \"{name}\" and its {count, plural, one {# nested subtopic} other {# nested subtopics}}? Existing questions stay intact.",
+        "cancel": "Cancel",
+        "confirm": "Delete topic",
+        "deleting": "Deleting…"
+      }
+    },
+    "frameworks": {
+      "heading": "RAG classification frameworks",
+      "description": "Manage pluggable difficulty rubrics (such as Bloom's Taxonomy, Webb's DOK, or custom guidelines). Markdown sections are automatically chunked and indexed for AI retrieval.",
+      "add": "Add framework",
+      "defaultBadge": "Default",
+      "chunkCount": "{count} RAG chunks",
+      "setDefault": "Set default",
+      "settingDefault": "Updating…",
+      "editAria": "Edit {name}",
+      "deleteAria": "Delete {name}",
+      "deleteDefaultTitle": "Set another framework as default before deleting",
+      "deleteTitle": "Delete framework",
+      "hideChunks": "Hide indexed RAG chunks",
+      "inspectChunks": "Inspect {count} indexed RAG chunks",
+      "loading": "Loading classification frameworks…",
+      "loadErrorTitle": "Could not load classification frameworks",
+      "loadErrorHint": "Check your connection and try again.",
+      "emptyTitle": "No classification frameworks yet",
+      "emptyDescription": "Add a rubric document so AI categorization can index and retrieve difficulty criteria.",
+      "editor": {
+        "editTitle": "Edit {name}",
+        "createTitle": "Add classification framework",
+        "description": "Use Markdown headings (## Easy — …, ## Medium — …, ## Hard — …) and a Key verbs: list so the RAG chunker indexes each level cleanly.",
+        "nameLabel": "Framework name",
+        "namePlaceholder": "e.g., SFIA Competency Rubric",
+        "sourceLabel": "Reference URL (optional)",
+        "sourcePlaceholder": "https://...",
+        "descLabel": "Short description",
+        "descPlaceholder": "Briefly describe how this framework evaluates question difficulty.",
+        "contentLabel": "Knowledge document (Markdown / Text)",
+        "cancel": "Cancel",
+        "saveEdit": "Save & re-index chunks",
+        "saveCreate": "Create & index chunks",
+        "saving": "Saving…"
+      },
+      "deleteDialog": {
+        "title": "Delete framework?",
+        "description": "Delete \"{name}\" and all {count} indexed RAG chunks? Existing questions in Question Banks are not affected.",
+        "cancel": "Cancel",
+        "confirm": "Delete framework",
+        "deleting": "Deleting…"
+      },
+      "toast": {
+        "created": "Created \"{name}\" ({count} RAG chunks indexed).",
+        "createFailed": "Could not create framework.",
+        "updated": "Updated \"{name}\" ({count} RAG chunks re-indexed).",
+        "updateFailed": "Could not update framework.",
+        "defaultUpdated": "Updated default AI classification framework.",
+        "defaultFailed": "Could not set default framework.",
+        "deleted": "Deleted classification framework.",
+        "deleteFailed": "Could not delete framework."
+      }
     }
   }
 }

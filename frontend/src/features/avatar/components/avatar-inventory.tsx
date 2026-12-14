@@ -14,7 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { Coins, LoaderCircle, RotateCcw } from "lucide-react";
+import { CircleAlert, Coins, LoaderCircle, RotateCcw } from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -174,13 +174,13 @@ function PersonalInventory({
     <section className="mx-auto w-full max-w-6xl space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div className="space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-workspace-accent uppercase">
+          <p className="text-xs font-semibold tracking-widest text-brand-primary-ink uppercase">
             {t("eyebrow")}
           </p>
           <h1
             ref={heading}
             tabIndex={-1}
-            className="text-3xl font-semibold tracking-tight text-balance outline-none sm:text-4xl"
+            className="text-2xl font-semibold tracking-tight text-balance outline-none sm:text-[1.75rem] sm:leading-tight"
           >
             {t("title")}
           </h1>
@@ -443,7 +443,8 @@ function CapacityPanel({
                 })}
               </p>
               {capacity.is_full && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                  <CircleAlert aria-hidden className="size-3.5" />
                   {t("full")}
                 </span>
               )}
@@ -466,6 +467,7 @@ function CapacityPanel({
           size="icon"
           className="size-11"
           aria-label={t("refresh")}
+          title={t("refresh")}
           disabled={fetching}
           onClick={onRefresh}
         >

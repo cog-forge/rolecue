@@ -41,11 +41,15 @@ describe("ForgotPasswordForm", () => {
       await waitFor(() => expect(error).toHaveBeenCalledOnce());
       expect(info).not.toHaveBeenCalled();
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Please check your connection and try again in a moment.",
+      );
       const retry = screen.getByRole("button", { name: "Send reset link" });
       await waitFor(() => expect(retry).toBeEnabled());
       fireEvent.click(retry);
       await waitFor(() => expect(info).toHaveBeenCalledOnce());
       expect(requestPasswordReset).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent(
         "If an account exists",
       );

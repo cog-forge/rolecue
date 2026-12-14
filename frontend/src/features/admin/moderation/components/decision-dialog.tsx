@@ -91,6 +91,7 @@ export function DecisionDialog({
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
+            if (pending) return;
             if (reject)
               void handleSubmit((values) =>
                 onReject(values.reject_reason.trim()),

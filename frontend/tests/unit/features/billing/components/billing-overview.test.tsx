@@ -96,8 +96,12 @@ describe("BillingOverview", () => {
     renderComponent();
 
     expect(
-      screen.getByText("Administrator Accounts Do Not Have a Personal Wallet"),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Administrator Accounts Do Not Have a Personal Wallet",
+      }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
     expect(mocks.get).not.toHaveBeenCalled();
   });
 

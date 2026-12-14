@@ -39,7 +39,7 @@ export function SecurityPanel({
   return (
     <div
       className={cn(
-        "divide-y divide-border/70 rounded-2xl bg-muted px-4 sm:px-5",
+        "divide-y divide-border/70 rounded-xl border border-border bg-card px-4 sm:px-5",
         className,
       )}
     >
@@ -68,7 +68,10 @@ export function SecurityRow({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
           {icon && (
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[18px]">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4.5"
+            >
               {icon}
             </span>
           )}

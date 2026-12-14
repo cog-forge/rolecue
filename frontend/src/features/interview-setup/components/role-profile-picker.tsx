@@ -8,9 +8,16 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { ArrowRight, History, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  History,
+  Plus,
+  TriangleAlert,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -86,7 +93,7 @@ export function RoleProfilePicker({
         />
         <div role="status" className="space-y-3">
           {[0, 1, 2].map((row) => (
-            <Skeleton key={row} className="h-[4.5rem] rounded-xl" />
+            <Skeleton key={row} className="h-18 rounded-xl" />
           ))}
           <span className="sr-only">{t("roleProfile.loading.status")}</span>
         </div>
@@ -145,25 +152,24 @@ export function RoleProfilePicker({
       <section className="space-y-6">
         <SetupHeader
           context={t("context")}
+          title={t("roleProfile.title")}
+          description={t("roleProfile.intro")}
+        />
+        <EmptyState
+          variant="card"
+          icons={[FileText]}
           title={t("roleProfile.empty.title")}
           description={t("roleProfile.empty.description")}
+          action={{
+            label: t("roleProfile.add"),
+            href: routes.roleProfiles.new,
+            icon: Plus,
+          }}
+          secondaryAction={{
+            label: t("roleProfile.empty.openAll"),
+            href: routes.roleProfiles.root,
+          }}
         />
-        <div className="flex flex-wrap gap-3">
-          <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
-            <Link href={routes.roleProfiles.new}>
-              <Plus aria-hidden="true" /> {t("roleProfile.add")}
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2"
-          >
-            <Link href={routes.roleProfiles.root}>
-              {t("roleProfile.empty.openAll")}
-            </Link>
-          </Button>
-        </div>
       </section>
     );
 
@@ -180,9 +186,13 @@ export function RoleProfilePicker({
       {linkProblem && (
         <p
           role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          {linkProblem}
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <span>{linkProblem}</span>
         </p>
       )}
 
@@ -208,7 +218,7 @@ export function RoleProfilePicker({
               <label
                 key={profile.id}
                 htmlFor={inputId}
-                className="group flex min-h-[4.5rem] cursor-pointer items-center gap-4 rounded-xl border bg-card p-4 transition-[border-color,box-shadow] duration-(--duration-fast) ease-(--ease-smooth-out) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-foreground has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--foreground)] motion-reduce:transition-none"
+                className="group flex min-h-18 cursor-pointer items-center gap-4 rounded-xl border bg-card p-4 transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-(--ease-smooth-out) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none"
               >
                 <RadioGroupItem id={inputId} value={profile.id} />
                 <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -232,7 +242,10 @@ export function RoleProfilePicker({
                     </span>
                   </span>
                   {hasUnfinished && (
-                    <Badge variant="secondary" className="h-6 gap-1.5">
+                    <Badge
+                      variant="secondary"
+                      className="h-6 gap-1.5 bg-brand-secondary text-brand-secondary-foreground"
+                    >
                       <History aria-hidden="true" />
                       {t("roleProfile.unfinishedBadge")}
                     </Badge>

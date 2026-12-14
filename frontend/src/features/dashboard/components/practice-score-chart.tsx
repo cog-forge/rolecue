@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
+import { useReducedMotion } from "motion/react";
 import {
   Area,
   AreaChart,
@@ -27,21 +28,23 @@ type ScorePoint = {
 export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
   const t = useTranslations("candidate.dashboard.progress");
   const fmt = useFormatters();
+  const reduce = useReducedMotion();
   const gradient = `practice-${useId().replace(/:/g, "")}`;
   const lastPoint = [...data].reverse().find((item) => item.score !== null);
   return (
     <ChartContainer
+      role="img"
       config={{
         score: {
           label: t("score"),
-          color: "var(--rolecue-brand-blue)",
+          color: "var(--brand-primary)",
         },
       }}
       className="mt-6 h-48 w-full aspect-auto sm:h-52 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
       aria-label={t("chartLabel")}
     >
       <AreaChart
-        accessibilityLayer
+        accessibilityLayer={false}
         data={data}
         margin={{ left: 0, right: 12, top: 12, bottom: 0 }}
       >
@@ -101,7 +104,7 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
           strokeWidth={2.5}
           fill={`url(#${gradient})`}
           connectNulls={false}
-          isAnimationActive="auto"
+          isAnimationActive={!reduce}
           animationBegin={200}
           animationDuration={1200}
           animationEasing="ease-in-out"

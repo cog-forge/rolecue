@@ -4,7 +4,12 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Smartphone } from "lucide-react";
+import {
+  AlertCircle,
+  CircleCheck,
+  CircleDashed,
+  Smartphone,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -110,18 +115,19 @@ export function AccountCredentials({
     );
   if (deniedError)
     return (
-      <p
+      <div
         role="alert"
-        className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm"
+        className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
       >
-        {securityErrorMessage(deniedError, te)}
-      </p>
+        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p>{securityErrorMessage(deniedError, te)}</p>
+      </div>
     );
   return (
     <>
       {current.isPending ? (
         <Skeleton
-          className="h-[12.25rem] rounded-2xl lg:h-24"
+          className="h-48 rounded-xl lg:h-24"
           aria-label={t("summary.loading")}
         />
       ) : current.error ? (
@@ -146,9 +152,17 @@ export function AccountCredentials({
         >
           {current.isPending ? (
             <SecurityPanel>
-              <p role="status" className="py-4 text-sm text-muted-foreground">
-                {t("credentials.loadingAuthenticator")}
-              </p>
+              <div role="status" className="flex items-center gap-3 py-4">
+                <span className="sr-only">
+                  {t("credentials.loadingAuthenticator")}
+                </span>
+                <Skeleton className="size-5 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-3.5 w-64 max-w-full" />
+                </div>
+                <Skeleton className="h-11 w-36" />
+              </div>
             </SecurityPanel>
           ) : current.error ? (
             <SecurityRequestError
@@ -168,6 +182,11 @@ export function AccountCredentials({
                         : "outline"
                     }
                   >
+                    {current.data.user.twoFactorEnabled ? (
+                      <CircleCheck aria-hidden />
+                    ) : (
+                      <CircleDashed aria-hidden />
+                    )}
                     {current.data.user.twoFactorEnabled
                       ? t("status.on")
                       : t("status.off")}
@@ -205,9 +224,19 @@ export function AccountCredentials({
         >
           {accounts.isPending ? (
             <SecurityPanel>
-              <p role="status" className="py-4 text-sm text-muted-foreground">
+              <span role="status" className="sr-only">
                 {t("credentials.loadingMethods")}
-              </p>
+              </span>
+              {[0, 1].map((row) => (
+                <div key={row} className="flex items-center gap-3 py-4">
+                  <Skeleton className="size-5 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3.5 w-48 max-w-full" />
+                  </div>
+                  <Skeleton className="h-11 w-28" />
+                </div>
+              ))}
             </SecurityPanel>
           ) : accounts.error ? (
             <SecurityRequestError

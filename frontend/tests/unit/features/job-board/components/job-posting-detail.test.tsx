@@ -417,4 +417,27 @@ describe("JobPostingDetail", () => {
       screen.queryByRole("button", { name: /apply/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("uses design tokens on the applied button and avoids gap-px border filler in the facts grid", async () => {
+    mocks.get.mockResolvedValue(
+      detail({
+        already_applied: true,
+        employment_type: null,
+        salary_min: null,
+        salary_max: null,
+        interview_duration: null,
+      }),
+    );
+    const { container } = mount();
+    const appliedLink = await screen.findByRole("link", {
+      name: "Applied · View application",
+    });
+    expect(appliedLink.className).toContain("bg-(--rolecue-status-on-bg)");
+    expect(appliedLink.innerHTML).not.toContain("text-emerald-600");
+
+    const factsList = container.querySelector("dl");
+    expect(factsList).not.toBeNull();
+    expect(factsList).toHaveClass("gap-3");
+    expect(factsList).not.toHaveClass("bg-border");
+  });
 });

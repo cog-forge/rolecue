@@ -4,6 +4,7 @@ import { ArrowButton } from "@/components/ui/arrow-button";
 import { useTranslations } from "next-intl";
 
 import { useQuery } from "@tanstack/react-query";
+import { Coins } from "lucide-react";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
@@ -39,12 +40,20 @@ export function WalletCard({ className }: { className?: string }) {
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-3xl font-semibold tracking-tight tabular-nums">
-              {fmt.coinAmount(query.data.balance)}{" "}
-              <span className="text-sm font-medium text-muted-foreground">
-                {t("unit")}
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-secondary text-brand-secondary-foreground"
+              >
+                <Coins className="size-5" />
               </span>
-            </p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {fmt.coinAmount(query.data.balance)}{" "}
+                <span className="text-sm font-medium text-muted-foreground">
+                  {t("unit")}
+                </span>
+              </p>
+            </div>
             <ArrowButton
               variant="outline"
               className="bg-background"

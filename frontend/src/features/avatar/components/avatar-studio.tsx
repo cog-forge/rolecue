@@ -21,6 +21,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getAvaturnProjectUrl } from "@/config/env";
@@ -249,10 +250,10 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       </Button>
       <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div className="space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-workspace-accent uppercase">
+          <p className="text-xs font-semibold tracking-widest text-brand-primary-ink uppercase">
             {t("header.eyebrow")}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
             {t("header.title")}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -267,7 +268,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
             <UserRound className="size-5 text-muted-foreground" />
           </span>
           <div className="flex-1">
-            <p role="status" className="text-xs font-medium">
+            <p role="status" className="text-xs font-medium tabular-nums">
               {capacity.isPending
                 ? t("header.slotsChecking")
                 : capacity.error
@@ -280,7 +281,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                     : t("header.slotsUnavailable")}
             </p>
             {capacity.data && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 {t("header.slotsAvailable", {
                   available: capacity.data.available,
                 })}
@@ -309,23 +310,36 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       </header>
       <StudioJourney current={step} complete={stage === "success"} />
       {!url && (
-        <p role="alert" className="rounded-xl border bg-muted p-4 text-sm">
-          {t("notConfigured")}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border bg-muted p-4 text-sm"
+        >
+          <CircleAlert
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          />
+          <p>{t("notConfigured")}</p>
+        </div>
       )}
       {capacity.data?.is_full &&
         !["processing", "success", "unknown"].includes(stage) && (
           <div
             role="alert"
-            className="space-y-1 rounded-xl border bg-muted p-4 text-sm"
+            className="flex items-start gap-3 rounded-xl border bg-muted p-4 text-sm"
           >
-            <p>{t("inventoryFull.message")}</p>
-            <Link
-              href={routes.avatarStudio}
-              className="font-medium underline underline-offset-4"
-            >
-              {t("inventoryFull.manage")}
-            </Link>
+            <CircleAlert
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+            <div className="space-y-1">
+              <p>{t("inventoryFull.message")}</p>
+              <Link
+                href={routes.avatarStudio}
+                className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("inventoryFull.manage")}
+              </Link>
+            </div>
           </div>
         )}
       {error && (
@@ -590,8 +604,10 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       )}
       <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
         <DialogContent>
-          <DialogTitle>{t("discard.title")}</DialogTitle>
-          <DialogDescription>{t("discard.description")}</DialogDescription>
+          <DialogHeader>
+            <DialogTitle>{t("discard.title")}</DialogTitle>
+            <DialogDescription>{t("discard.description")}</DialogDescription>
+          </DialogHeader>
           <DialogFooter>
             <Button
               className="min-h-11"
@@ -601,6 +617,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
               {t("discard.keep")}
             </Button>
             <Button
+              variant="destructive"
               className="min-h-11"
               onClick={() => {
                 controller.current?.abort();

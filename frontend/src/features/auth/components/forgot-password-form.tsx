@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { AlertCircle, LoaderCircle, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -26,6 +26,7 @@ export function ForgotPasswordForm() {
     [v],
   );
   const [submitted, setSubmitted] = useState(false);
+  const [requestError, setRequestError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const {
     register,
@@ -36,6 +37,7 @@ export function ForgotPasswordForm() {
   });
   useShakeInvalidFields(formRef, submitCount);
   const submit = async ({ email }: ForgotPasswordValues) => {
+    setRequestError("");
     try {
       const result = await authClient.requestPasswordReset({
         email,
@@ -48,6 +50,7 @@ export function ForgotPasswordForm() {
         description: t("toastDescription"),
       });
     } catch {
+      setRequestError(t("errorDescription"));
       gooeyToast.error(t("error"), {
         description: t("errorDescription"),
       });
@@ -58,10 +61,10 @@ export function ForgotPasswordForm() {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#121814]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
           {t("title")}
         </h1>
-        <p className="mt-1.5 text-sm leading-6 text-[#5c5c5c]">
+        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
           {t("description")}
         </p>
       </header>
@@ -69,9 +72,15 @@ export function ForgotPasswordForm() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-xl border border-[#d9d9d9] bg-white p-4 text-center text-sm leading-6 text-[#595959] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
+          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
         >
-          {t("sent")}
+          <span
+            className="flex size-10 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+            aria-hidden
+          >
+            <MailCheck className="size-5" />
+          </span>
+          <p>{t("sent")}</p>
         </div>
       ) : (
         <form
@@ -85,7 +94,7 @@ export function ForgotPasswordForm() {
           >
             <label
               htmlFor="forgot-email"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               {t("email")}
             </label>
@@ -93,27 +102,37 @@ export function ForgotPasswordForm() {
               id="forgot-email"
               type="email"
               autoComplete="email"
+              disabled={isSubmitting}
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? "forgot-email-error" : undefined}
               data-auth-input
-              className={`t-input h-11 rounded-xl border-[#d9d9d9] bg-white px-3.5 text-sm text-[#262626] placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.email ? "is-error" : ""}`}
+              className={`t-input h-11 rounded-xl bg-card px-3.5 text-sm shadow-2xs sm:h-12 ${errors.email ? "is-error" : ""}`}
               {...register("email")}
             />
             {errors.email && (
               <p
                 id="forgot-email-error"
                 role="alert"
-                className="t-error-msg text-xs text-destructive"
+                className="t-error-msg text-xs font-medium text-destructive"
               >
                 {errors.email.message}
               </p>
             )}
           </div>
+          {requestError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>{requestError}</p>
+            </div>
+          )}
           <Button
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-11 w-full rounded-xl bg-[#262626] text-white transition-colors duration-150 hover:bg-[#1f1f1f] sm:h-12"
+            className="h-11 w-full rounded-xl sm:h-12"
           >
             {isSubmitting && (
               <LoaderCircle className="animate-spin" aria-hidden />
@@ -122,10 +141,10 @@ export function ForgotPasswordForm() {
           </Button>
         </form>
       )}
-      <p className="mt-5 text-center text-sm text-[#595959]">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         <Link
           href={routes.login}
-          className="rounded-sm font-semibold text-[#262626] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rolecue-brand"
+          className="rounded-sm font-semibold text-brand-primary-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {t("back")}
         </Link>
