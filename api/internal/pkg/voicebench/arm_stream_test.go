@@ -2,6 +2,7 @@ package voicebench
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 )
@@ -33,10 +34,19 @@ func (f *fakeStream) Close()               {}
 
 // fakeClock advances only when slept on.
 func virtualClock() Clock {
+	var mu sync.Mutex
 	now := time.Unix(1000, 0)
 	return Clock{
-		Now:   func() time.Time { return now },
-		Sleep: func(_ context.Context, d time.Duration) { now = now.Add(d) },
+		Now: func() time.Time {
+			mu.Lock()
+			defer mu.Unlock()
+			return now
+		},
+		Sleep: func(_ context.Context, d time.Duration) {
+			mu.Lock()
+			defer mu.Unlock()
+			now = now.Add(d)
+		},
 	}
 }
 

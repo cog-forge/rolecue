@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,8 +16,9 @@ import (
 
 // fakeVoiceLive speaks just enough of the protocol: after N audio chunks it reports speech, a transcript,
 // audio with visemes and response.done.
-func fakeVoiceLive(t *testing.T, speechAfter, stopAfter int, behave func(c *websocket.Conn, chunks int) bool) (*httptest.Server, *[]map[string]any) {
+func fakeVoiceLive(t *testing.T, speechAfter, stopAfter int, behave func(c *websocket.Conn, chunks int) bool) (*httptest.Server, func() []map[string]any) {
 	t.Helper()
+	var mu sync.Mutex // the handler runs on the server's goroutine; the test reads after the run
 	var received []map[string]any
 	up := websocket.Upgrader{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +38,9 @@ func fakeVoiceLive(t *testing.T, speechAfter, stopAfter int, behave func(c *webs
 			if err := c.ReadJSON(&m); err != nil {
 				return
 			}
+			mu.Lock()
 			received = append(received, m)
+			mu.Unlock()
 			switch m["type"] {
 			case "session.update":
 				_ = c.WriteJSON(map[string]any{"type": "session.updated"})
@@ -56,7 +60,11 @@ func fakeVoiceLive(t *testing.T, speechAfter, stopAfter int, behave func(c *webs
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return srv, &received
+	return srv, func() []map[string]any {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]map[string]any(nil), received...)
+	}
 }
 
 func wsURL(srv *httptest.Server) string { return "ws" + strings.TrimPrefix(srv.URL, "http") }
@@ -96,7 +104,7 @@ func TestVoiceLiveArmMarksAndUsage(t *testing.T) {
 	}
 	// the session asked for viseme output and semantic VAD with the reply switch on
 	var upd map[string]any
-	for _, m := range *got {
+	for _, m := range got() {
 		if m["type"] == "session.update" {
 			upd = m["session"].(map[string]any)
 		}
@@ -112,10 +120,19 @@ func TestVoiceLiveArmMarksAndUsage(t *testing.T) {
 
 // virtualClockWithRealSleep keeps pacing instant (no real sleeping) while time still moves for the stopwatch.
 func virtualClockWithRealSleep() Clock {
+	var mu sync.Mutex // Now is read by the reader goroutine while Sleep runs in the pacer
 	now := time.Now()
 	return Clock{
-		Now:   func() time.Time { return now },
-		Sleep: func(_ context.Context, d time.Duration) { now = now.Add(d) },
+		Now: func() time.Time {
+			mu.Lock()
+			defer mu.Unlock()
+			return now
+		},
+		Sleep: func(_ context.Context, d time.Duration) {
+			mu.Lock()
+			defer mu.Unlock()
+			now = now.Add(d)
+		},
 	}
 }
 
