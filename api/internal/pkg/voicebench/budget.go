@@ -36,6 +36,7 @@ type Tally struct {
 	sessions int
 	usd      float64
 	rows     [][]string
+	entries  []Spend
 }
 
 // NewTally validates the caps.
@@ -61,6 +62,7 @@ func (t *Tally) Charge(c Charge) error {
 	t.chars += c.Characters
 	t.sessions++
 	t.usd += c.USD
+	t.entries = append(t.entries, Spend{Label: c.Label, AudioSeconds: c.AudioSeconds, Characters: c.Characters, USD: c.USD})
 	t.rows = append(t.rows, []string{c.Label, f(c.AudioSeconds), strconv.Itoa(c.Characters), f(c.USD),
 		f(t.audio), strconv.Itoa(t.chars), strconv.Itoa(t.sessions), f(t.usd)})
 	return nil
@@ -81,6 +83,7 @@ func (t *Tally) Refund(c Charge) {
 	t.chars -= c.Characters
 	t.sessions--
 	t.usd -= c.USD
+	t.entries = append(t.entries, Spend{Label: "refund " + c.Label, AudioSeconds: -c.AudioSeconds, Characters: -c.Characters, USD: -c.USD})
 	t.rows = append(t.rows, []string{"refund " + c.Label, f(-c.AudioSeconds), strconv.Itoa(-c.Characters), f(-c.USD),
 		f(t.audio), strconv.Itoa(t.chars), strconv.Itoa(t.sessions), f(t.usd)})
 }
@@ -97,3 +100,10 @@ func (t *Tally) CSV(w io.Writer) error {
 }
 
 func f(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
+
+// Entries returns every charge and refund in order.
+func (t *Tally) Entries() []Spend {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return append([]Spend(nil), t.entries...)
+}

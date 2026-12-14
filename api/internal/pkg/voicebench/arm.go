@@ -31,6 +31,7 @@ type Run struct {
 	ReplyAudioMs                 int64
 	AudioInTokens, AudioOutTok   int
 	Note                         string
+	ClipSHA                      string
 }
 
 // Input is what an arm is asked to do.
@@ -110,6 +111,7 @@ func (r *Runner) Do(ctx context.Context, arm Arm, in Input) Run {
 	r.mu.Unlock()
 	run := arm.Run(ctx, in)
 	run.AudioSeconds = secs
+	run.ClipSHA = in.Clip.SHA256
 	if run.Reason == "quota" {
 		r.mu.Lock()
 		r.stops[arm.Name()] = true

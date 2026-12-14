@@ -145,10 +145,16 @@ func (a *VoiceLiveArm) sessionUpdate() map[string]any {
 	return map[string]any{"type": "session.update", "session": s}
 }
 
-// handshake waits for session.created and session.updated.
+// handshake waits for session.updated.
 func (a *VoiceLiveArm) handshake(ctx context.Context, c *vlConn) error {
+	_, err := a.handshakeRaw(ctx, c)
+	return err
+}
+
+// handshakeRaw sends session.update and returns the body of session.updated.
+func (a *VoiceLiveArm) handshakeRaw(ctx context.Context, c *vlConn) ([]byte, error) {
 	if err := c.send(a.sessionUpdate()); err != nil {
-		return errors.New("connection")
+		return nil, errors.New("connection")
 	}
 	timeout := time.NewTimer(15 * time.Second)
 	defer timeout.Stop()
@@ -156,18 +162,18 @@ func (a *VoiceLiveArm) handshake(ctx context.Context, c *vlConn) error {
 		select {
 		case e, ok := <-c.evs:
 			if !ok {
-				return errors.New("connection")
+				return nil, errors.New("connection")
 			}
 			switch e.Type {
 			case "session.updated":
-				return nil
+				return e.raw, nil
 			case "error":
-				return errors.New(classifyVLError(e.Error.Code))
+				return nil, errors.New(classifyVLError(e.Error.Code))
 			}
 		case <-timeout.C:
-			return errors.New("timeout")
+			return nil, errors.New("timeout")
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil, ctx.Err()
 		}
 	}
 }
