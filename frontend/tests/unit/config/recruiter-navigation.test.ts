@@ -12,7 +12,11 @@ describe("recruiter navigation", () => {
     const own = workspaceNavigation.recruiter.groups
       .filter((g) => g.id === "recruitment")
       .flatMap((g) => g.items);
-    expect(own.map((i) => i.label)).toEqual(["Postings", "Candidates", "Library"]);
+    expect(own.map((i) => i.label)).toEqual([
+      "Postings",
+      "Candidates",
+      "Library",
+    ]);
     expect(items.length).toBeLessThanOrEqual(7);
     expect(items.map((i) => i.label)).not.toContain("New Question");
   });

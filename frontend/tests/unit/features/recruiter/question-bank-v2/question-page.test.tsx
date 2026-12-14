@@ -2,7 +2,10 @@ import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuestionPage } from "@/features/recruiter/question-bank-v2/components/question-page";
 import { qbankKeys } from "@/features/recruiter/question-bank-v2/api/qbank2";
-import type { SearchResult, WorkItem } from "@/features/recruiter/question-bank-v2/api/types";
+import type {
+  SearchResult,
+  WorkItem,
+} from "@/features/recruiter/question-bank-v2/api/types";
 import { newClient, renderWithProviders, USER } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({

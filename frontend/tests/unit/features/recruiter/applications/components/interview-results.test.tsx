@@ -169,9 +169,9 @@ describe("InterviewResultDetail", () => {
     });
 
     mount();
-    expect(
-      await screen.findByTestId("result-reject-reason"),
-    ).toHaveTextContent("Missing system design depth");
+    expect(await screen.findByTestId("result-reject-reason")).toHaveTextContent(
+      "Missing system design depth",
+    );
     expect(
       await screen.findByText("AI suggests: do not hire"),
     ).toBeInTheDocument();
