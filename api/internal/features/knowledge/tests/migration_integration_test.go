@@ -21,9 +21,9 @@ func vectorLiteral(i int) string {
 	return "[" + strings.Join(parts, ",") + "]"
 }
 
-// TestMigration078_Schema checks the reverse-question schema: pgvector, the document library, passages with a
+// TestMigration084_Schema checks the reverse-question schema: pgvector, the document library, passages with a
 // vector and a generated full-text column, the posting links and the reverse exchanges with their checks.
-func TestMigration078_Schema(t *testing.T) {
+func TestMigration084_Schema(t *testing.T) {
 	e := newEnv(t)
 
 	var ext string
