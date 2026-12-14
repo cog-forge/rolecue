@@ -10,7 +10,11 @@ func TestTaskDefaultsAndOverrides(t *testing.T) {
 	c := Config{LLM: LLMConfig{Provider: "gemini", APIKey: "fake", Model: "legacy", Timeout: 30 * time.Second, MaxRetries: 1}}
 	for _, task := range AITasks {
 		p, f := c.TaskLLM(task)
-		if p != c.LLM || len(f) != 0 {
+		want := c.LLM
+		if task == TaskReverseAnswer {
+			want.MaxRetries = 0 // one attempt per entry inside the 5 s reply budget
+		}
+		if p != want || len(f) != 0 {
 			t.Fatal("legacy changed", task)
 		}
 	}

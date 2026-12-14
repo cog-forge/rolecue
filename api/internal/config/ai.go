@@ -268,6 +268,10 @@ func (c *Config) TaskLLM(task Task) (LLMConfig, []LLMConfig) {
 	}
 	if r.MaxRetries != nil {
 		primary.MaxRetries = *r.MaxRetries
+	} else if task == TaskReverseAnswer {
+		// A reverse-question reply has 5 s in all: a same-model retry would cut the time of the call and of the
+		// fallback, so each entry of that route gets one attempt unless the route says otherwise (KAN-416).
+		primary.MaxRetries = 0
 	}
 	// A route that names no model keeps the legacy model of the legacy provider and takes the default of
 	// any other provider.

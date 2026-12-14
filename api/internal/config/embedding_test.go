@@ -71,6 +71,12 @@ func TestReverseAnswerTaskRoute(t *testing.T) {
 	if r := cfg.AI.Route(TaskReverseAnswer); r.Provider != "groq" || r.Timeout != 4*time.Second {
 		t.Fatalf("route = %+v", r)
 	}
+	if primary, fallback := cfg.TaskLLM(TaskReverseAnswer); primary.MaxRetries != 0 || len(fallback) != 0 {
+		t.Fatalf("primary retries %d, fallback %+v: one attempt per entry by default", primary.MaxRetries, fallback)
+	}
+	if primary, _ := cfg.TaskLLM(TaskFollowUp); primary.MaxRetries != 1 {
+		t.Fatalf("follow_up retries %d: other routes keep llm.max_retries", primary.MaxRetries)
+	}
 	found := false
 	for _, task := range AITasks {
 		found = found || task == TaskReverseAnswer
