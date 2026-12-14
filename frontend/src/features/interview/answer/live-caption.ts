@@ -137,8 +137,8 @@ export function createLiveCaption({
       else publish({ listening: true });
     },
     stop() {
+      if (wanted && recognition) recognition.stop();
       wanted = false;
-      if (recognition) recognition.stop();
       publish({ listening: false });
     },
     reset() {

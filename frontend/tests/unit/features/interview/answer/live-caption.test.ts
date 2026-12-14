@@ -14,9 +14,9 @@ beforeEach(() => {
 describe("getSpeechRecognition", () => {
   it("prefers the standard name, then the webkit one", () => {
     expect(getSpeechRecognition({})).toBeNull();
-    expect(getSpeechRecognition({ webkitSpeechRecognition: FakeRecognition })).toBe(
-      FakeRecognition,
-    );
+    expect(
+      getSpeechRecognition({ webkitSpeechRecognition: FakeRecognition }),
+    ).toBe(FakeRecognition);
     class Standard extends FakeRecognition {}
     expect(
       getSpeechRecognition({
@@ -92,6 +92,7 @@ describe("createLiveCaption", () => {
     const caption = setup();
     caption.start();
     FakeRecognition.last()!.emit(["I build", true]);
+    caption.stop();
     caption.stop();
     expect(FakeRecognition.last()!.stopped).toBe(1);
     FakeRecognition.last()!.end();
