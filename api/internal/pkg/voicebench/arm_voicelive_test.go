@@ -28,7 +28,7 @@ func fakeVoiceLive(t *testing.T, speechAfter, stopAfter int, behave func(c *webs
 		if err != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		_ = c.WriteJSON(map[string]any{"type": "session.created"})
 		chunks := 0
 		for {
@@ -153,5 +153,38 @@ func TestVoiceLiveURL(t *testing.T) {
 	}
 	if _, err := VoiceLiveURL("nonsense", "m"); err == nil {
 		t.Fatal("must reject a bad endpoint")
+	}
+}
+
+func TestVoiceLiveWaitsForTheEndOfTheAnswerAndCountsEarlyReplies(t *testing.T) {
+	// the service answers a cut turn after 3 chunks, then hears the rest and transcribes it at the end
+	srv, _ := fakeVoiceLive(t, 0, 0, func(c *websocket.Conn, n int) bool {
+		switch n {
+		case 3:
+			_ = c.WriteJSON(map[string]any{"type": "conversation.item.input_audio_transcription.completed", "transcript": "will we"})
+			_ = c.WriteJSON(map[string]any{"type": "response.created"})
+			_ = c.WriteJSON(map[string]any{"type": "response.audio.delta", "delta": base64.StdEncoding.EncodeToString(make([]byte, 480))})
+			_ = c.WriteJSON(map[string]any{"type": "response.done", "response": map[string]any{}})
+		case 7:
+			_ = c.WriteJSON(map[string]any{"type": "conversation.item.input_audio_transcription.completed", "transcript": "ever forget it"})
+			_ = c.WriteJSON(map[string]any{"type": "response.created"})
+			_ = c.WriteJSON(map[string]any{"type": "response.audio.delta", "delta": base64.StdEncoding.EncodeToString(make([]byte, 480))})
+			_ = c.WriteJSON(map[string]any{"type": "response.done", "response": map[string]any{}})
+		}
+		return true
+	})
+	arm := &VoiceLiveArm{Cfg: VLConfig{URL: wsURL(srv), Key: "k", Reply: true}, Idle: 2 * time.Second} // real clock: arrival times matter
+	a := Concat(Silence(16000, 100), tone(16000, 400, 6000), Silence(16000, 300))
+	s0, e0, _ := SpeechSpan(a)
+	clip := Clip{ID: "x", Group: "vi", Audio: a, Reference: "will we ever forget it", StartMs: s0, EoSMs: e0}
+	run := arm.Run(context.Background(), Input{Clip: clip, Scenario: "S2"})
+	if run.Hypothesis != "will we ever forget it" {
+		t.Fatalf("the run must wait for the rest of the answer: %q", run.Hypothesis)
+	}
+	if PrematureReplies(run.Events, run.Marks.EndOfSpeech) != 1 || PrematureFinals(run.Events, run.Marks.EndOfSpeech) != 1 {
+		t.Fatalf("early reply %d, early final %d, events %+v", PrematureReplies(run.Events, run.Marks.EndOfSpeech), PrematureFinals(run.Events, run.Marks.EndOfSpeech), run.Events)
+	}
+	if run.Marks.ReplyStart == Unset || run.Marks.ReplyStart < run.Marks.EndOfSpeech {
+		t.Fatalf("the reply that counts starts after the end of speech: %+v", run.Marks)
 	}
 }

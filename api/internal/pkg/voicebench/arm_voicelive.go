@@ -41,13 +41,19 @@ func VoiceLiveURL(foundryEndpoint, model string) (string, error) {
 // VoiceLiveArm is arm B. The clip is streamed at real time and the service decides by itself when the turn
 // ended, which is the point of Voice Live.
 type VoiceLiveArm struct {
+	Label  string // arm name in the capture; default "b"
 	Cfg    VLConfig
 	Clock  Clock
 	Settle time.Duration // how long to wait for the reply after the audio, default 12 s
 	Idle   time.Duration // silence after the audio that ends a run with nothing more to say, default 4 s
 }
 
-func (a *VoiceLiveArm) Name() string { return "b" }
+func (a *VoiceLiveArm) Name() string {
+	if a.Label != "" {
+		return a.Label
+	}
+	return "b"
+}
 func (a *VoiceLiveArm) Kind() string { return "voicelive" }
 
 func (a *VoiceLiveArm) Seconds(in Input) float64 { return float64(in.Clip.Audio.DurationMs()) / 1000 }
@@ -129,6 +135,9 @@ func (c *vlConn) close() { _ = c.ws.Close() }
 func (a *VoiceLiveArm) sessionUpdate() map[string]any {
 	td := map[string]any{"type": "azure_semantic_vad", "silence_duration_ms": max(a.Cfg.SilenceMs, 500),
 		"create_response": a.Cfg.Reply, "remove_filler_words": a.Cfg.RemoveFiller, "interrupt_response": true}
+	if a.Cfg.RemoveFiller {
+		td["languages"] = []string{"en"} // improves the filler-word filter, per the Voice Live reference
+	}
 	s := map[string]any{
 		"modalities":                []string{"text", "audio"},
 		"instructions":              a.Cfg.Instructions,
@@ -253,6 +262,8 @@ func (a *VoiceLiveArm) collect(ctx context.Context, c *vlConn, run *Run, writeEr
 	var idleTimer <-chan time.Time
 	var settleTimer <-chan time.Time
 	var pcmBytes int
+	newResponse := true
+	finish := func() { run.ReplyAudioMs = int64(pcmBytes) * 1000 / (24000 * 2) }
 	for {
 		select {
 		case err := <-writeErr:
@@ -269,6 +280,7 @@ func (a *VoiceLiveArm) collect(ctx context.Context, c *vlConn, run *Run, writeEr
 				if run.Reason == "" && run.Marks.Final == Unset {
 					run.Reason = "connection"
 				}
+				finish()
 				return
 			}
 			if audioEnded {
@@ -283,10 +295,15 @@ func (a *VoiceLiveArm) collect(ctx context.Context, c *vlConn, run *Run, writeEr
 				run.Events = append(run.Events, Event{Kind: "partial", AtMs: e.atMs, Text: e.Delta})
 			case "conversation.item.input_audio_transcription.completed":
 				run.Events = append(run.Events, Event{Kind: "final", AtMs: e.atMs, Text: strings.TrimSpace(e.Transcript)})
+			case "response.created":
+				newResponse = true
 			case "response.audio.delta":
-				if run.Marks.ReplyStart == Unset {
-					run.Marks.ReplyStart = e.atMs
+				if newResponse {
+					newResponse = false
 					run.Events = append(run.Events, Event{Kind: "reply_audio", AtMs: e.atMs})
+					if run.Marks.ReplyStart == Unset && e.atMs >= run.Marks.EndOfSpeech {
+						run.Marks.ReplyStart = e.atMs
+					}
 				}
 				if b, err := base64.StdEncoding.DecodeString(e.Delta); err == nil {
 					pcmBytes += len(b)
@@ -294,22 +311,30 @@ func (a *VoiceLiveArm) collect(ctx context.Context, c *vlConn, run *Run, writeEr
 			case "response.animation_viseme.delta":
 				run.Visemes = append(run.Visemes, Viseme{OffsetMs: e.OffsetMs, ID: e.VisemeID})
 			case "response.done":
-				run.AudioInTokens, run.AudioOutTok = usageTokens(e.raw)
-				run.ReplyAudioMs = int64(pcmBytes) * 1000 / (24000 * 2)
-				return
+				in, out := usageTokens(e.raw)
+				run.AudioInTokens += in
+				run.AudioOutTok += out
+				// a reply that finishes before the audio ended answers a cut turn; the answer to the whole is the
+				// one that ends after the end of speech
+				if audioEnded && e.atMs >= run.Marks.EndOfSpeech {
+					finish()
+					return
+				}
 			case "error":
 				run.Reason = classifyVLError(e.Error.Code)
 				if run.Reason == "quota" {
+					finish()
 					return
 				}
 			}
 		case <-idleTimer:
-			run.ReplyAudioMs = int64(pcmBytes) * 1000 / (24000 * 2)
+			finish()
 			return
 		case <-settleTimer:
 			if run.Marks.Final == Unset {
 				run.Reason = "timeout"
 			}
+			finish()
 			return
 		case <-ctx.Done():
 			run.Reason = "canceled"

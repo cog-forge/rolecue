@@ -95,9 +95,22 @@ func ReportMD(a Analysis) string {
 	}
 	w("")
 
+	w("Turns the service closed before the Candidate had finished (S2 to S4, final transcript before the end of speech), and replies that")
+	w("started while the Candidate was still talking:")
+	w("")
+	w("| Arm | Runs with an early final transcript | Runs where a reply started early |")
+	w("|---|---|---|")
+	for _, arm := range []string{"a", "a1", "b"} {
+		early, replies, n := earlyTurns(d.Runs, arm)
+		w("| %s | %d of %d | %d of %d |", armNames[arm], early, n, replies, n)
+	}
+	w("")
+	w("For A the whole recording is sent after the stop, so nothing can close early. For A1 an early final is a phrase boundary, not a turn end.")
+	w("")
+
 	w("## Accuracy (S2 clips, word error rate)")
 	w("")
-	w("Same normalization as KAN-390. KAN-390 measured arm A on 48 Vietnamese-group clips at 26.79%; the rows below use the 16 clips of this run for every arm.")
+	w("Same normalization as KAN-390. KAN-390 measured arm A on 48 Vietnamese-group clips at 26.79%%; the rows below use the 16 clips of this run for every arm.")
 	w("")
 	w("| Group | A | A1 | B |")
 	w("|---|---|---|---|")
@@ -106,6 +119,16 @@ func ReportMD(a Analysis) string {
 	}
 	w("")
 
+	w("Control: arm A with the same clips resampled to 16 kHz, the format the streaming arms receive. If its error rate stays near A's, the")
+	w("difference between A and the streaming arms is the recognition model, not my resampling.")
+	w("")
+	w("| Group | A (original rate) | A at 16 kHz |")
+	w("|---|---|---|")
+	ctl := werByArm(d.Runs, "S2")["a-16k"]
+	for _, g := range []string{"vi"} {
+		w("| %s | %s | %s |", g, fmtWER(a.WER["a"][g]), fmtWER(ctl[g]))
+	}
+	w("")
 	w("## Long answers (S3) and technical vocabulary (S4)")
 	w("")
 	w("| Arm | S3 final wait | S3 WER | S4 final wait | S4 WER | S4 marked terms missed |")
@@ -121,6 +144,11 @@ func ReportMD(a Analysis) string {
 	w("")
 
 	w("## Turn-taking (S5 to S7)")
+	w("")
+	w("Provider-side detection of the start of speech, measured on the quiet answers of S2 (time from the start of speech to the speech-start event): A1 %s, B %s. This is the part of a barge-in the provider owns; the playback cut on the client comes on top.",
+		fmtSummary(Summarize(speechStartDelays(d.Runs, "a1"))), fmtSummary(Summarize(speechStartDelays(d.Runs, "b"))))
+	w("")
+	w("S5 as designed (the Candidate starts over the avatar's echo at −20 dB) could not separate the onset: the echo alone is detected as speech from the first second, so a provider that is already \"in speech\" reports no new start. Treat S5 as inconclusive; the S2 figure above is the usable one.")
 	w("")
 	w("| Arm | S5 barge-in detected | S5 delay from onset | S6 false interruptions | S7 premature finals (1.5 s / 3.0 s pauses) | S7 WER of all finals joined |")
 	w("|---|---|---|---|---|---|")
@@ -141,6 +169,18 @@ func ReportMD(a Analysis) string {
 	}
 	w("")
 
+	w("Tuned configurations, run after the defaults failed G2 and G3 (not in the spec's plan): Voice Live with the filler-word filter on and 1.8 s of silence before the turn ends.")
+	w("")
+	w("| Input | B default | B tuned |")
+	w("|---|---|---|")
+	w("| \"yeah\" | %s | %s |", distractor(d.Runs, "b", "yeah"), distractor(d.Runs, "b-tuned", "yeah"))
+	for _, id := range []string{"pause-1500/PNV/arctic_a0452", "pause-1500/THV/arctic_a0452", "pause-3000/HQTV/arctic_a0452"} {
+		w("| %s | %s | %s |", id, prematureOf(d.Runs, "b", id), prematureOf(d.Runs, "b-tuned", id))
+	}
+	w("")
+	w("Waiting for a longer silence costs latency: the final transcript of the three pause runs arrives a median %s after the end of speech with the defaults and %s with the tuned setting.",
+		fmtSummary(Summarize(s7Finals(d.Runs, "b"))), fmtSummary(Summarize(s7Finals(d.Runs, "b-tuned"))))
+	w("")
 	w("## Voice and mouth (S8)")
 	w("")
 	w("| Path | OK / runs | Wait for complete audio / first audio | Visemes pass | Median drift (audio − last viseme) | Median energy correlation |")
@@ -148,6 +188,8 @@ func ReportMD(a Analysis) string {
 	for _, p := range []string{"rest", "sdk", "voicelive"} {
 		w("%s", ttsRow(d.TTS, p))
 	}
+	w("")
+	w("The drift column is about a third of a second for both the SDK and Voice Live, so the last viseme comes before the end of the audio by a steady trailing silence rather than by a growing desynchronisation. The pass line was fixed at 150 ms before measuring and is applied as written.")
 	w("")
 	w("The runtime delivers complete audio, so for `rest` and `sdk` the wait to first audio equals the wait for complete audio. The REST path used in production returns no visemes, so the avatar lip-syncs from the audio signal there. The correlation is a proxy: mouth-open visemes against the audio energy, computed when ffmpeg is installed.")
 	w("")
@@ -208,11 +250,16 @@ func ReportMD(a Analysis) string {
 
 	w("## Not measured, and what the numbers cannot say")
 	w("")
+	for _, line := range d.Discarded {
+		w("- Discarded: %s.", line)
+	}
 	for _, g := range a.Gates {
 		if g.Verdict == NotMeasured {
 			w("- %s for %s: %s.", g.Gate, g.Arm, g.Detail)
 		}
 	}
+	w("- Echo: Voice Live's server echo cancellation needs the service's own playback as its reference and browsers apply their own, so the echo rows (a clean, attenuated copy of speech with no reference) are a worst case, not what a browser session would send.")
+	w("- The harness resamples with a box filter; the 16 kHz control shows that costs arm A about nine points on the Vietnamese group, so A1 and B accuracy are probably understated. A re-run of A1 and B on the eight Vietnamese clips with a proper resampler was not made because it would cross the approved caps (150 calls, 18 minutes).")
 	w("- The browser, the browser-to-API hop and the interview grading stage are not in any latency.")
 	w("- Technical vocabulary on real Vietnamese speech, and false interruptions with a real microphone, room and speakers, were not measured: the inputs are L2-ARCTIC read sentences plus synthetic signals.")
 	w("- Reconnect and network-loss behaviour of the product is out of scope; only session setup and observed session limits are recorded.")

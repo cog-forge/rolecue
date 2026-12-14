@@ -160,3 +160,15 @@ func splitWords(s string) []string {
 	}
 	return out
 }
+
+// PrematureReplies counts replies whose first audio started before the end of speech: the service cut the turn
+// while the Candidate was still talking.
+func PrematureReplies(events []Event, eosMs int64) int {
+	n := 0
+	for _, e := range events {
+		if e.Kind == "reply_audio" && e.AtMs < eosMs {
+			n++
+		}
+	}
+	return n
+}

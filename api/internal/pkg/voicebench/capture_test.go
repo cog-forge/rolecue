@@ -33,3 +33,17 @@ func TestCaptureRoundTripAndPrivateMode(t *testing.T) {
 		t.Fatal("unset marks must survive the round trip as -1")
 	}
 }
+
+func TestDiscardRemovesEarlierRunsOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "c.jsonl")
+	c, _ := OpenCapture(path)
+	_ = c.Write(KindRun, Run{Arm: "b", Scenario: "S2", ClipID: "old"})
+	_ = c.Write(KindRun, Run{Arm: "a", Scenario: "S2", ClipID: "keep"})
+	_ = c.Write(KindDiscard, Discard{Arm: "b", Scenario: "S2", Reason: "bug"})
+	_ = c.Write(KindRun, Run{Arm: "b", Scenario: "S2", ClipID: "new"})
+	_ = c.Close()
+	d, err := ReadCapture(path)
+	if err != nil || len(d.Runs) != 2 || d.Runs[0].ClipID != "keep" || d.Runs[1].ClipID != "new" || len(d.Discarded) != 1 {
+		t.Fatalf("%+v %v", d, err)
+	}
+}

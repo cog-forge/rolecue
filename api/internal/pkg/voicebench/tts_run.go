@@ -101,7 +101,7 @@ func (p *PCMSynth) Synthesize(ctx context.Context, voice, text string) (Audio, e
 	if err != nil {
 		return Audio{}, errors.New("tts request failed")
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return Audio{}, fmt.Errorf("tts HTTP %d", resp.StatusCode)
 	}

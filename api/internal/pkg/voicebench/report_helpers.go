@@ -208,3 +208,62 @@ func limitsFromRuns(d Data) []string {
 	}
 	return out
 }
+
+// earlyTurns counts, over the S2 to S4 runs of an arm, those with a final transcript before the end of speech and
+// those where a reply started before it.
+func earlyTurns(runs []Run, arm string) (early, replies, n int) {
+	for _, r := range runs {
+		if r.Arm != arm || (r.Scenario != "S2" && r.Scenario != "S3" && r.Scenario != "S4") || r.Status != StatusOK {
+			continue
+		}
+		n++
+		if PrematureFinals(r.Events, r.Marks.EndOfSpeech) > 0 {
+			early++
+		}
+		if PrematureReplies(r.Events, r.Marks.EndOfSpeech) > 0 {
+			replies++
+		}
+	}
+	return early, replies, n
+}
+
+// speechStartDelays is the wait from the start of speech to the first speech-start event, over the S2 runs.
+func speechStartDelays(runs []Run, arm string) []int64 {
+	var out []int64
+	for _, r := range runs {
+		if r.Arm != arm || r.Scenario != "S2" || r.Status != StatusOK {
+			continue
+		}
+		for _, e := range r.Events {
+			if e.Kind == "speech_start" {
+				out = append(out, max(e.AtMs-r.Marks.SpeechStart, 0))
+				break
+			}
+		}
+	}
+	return out
+}
+
+func prematureOf(runs []Run, arm, id string) string {
+	for _, r := range runs {
+		if r.Arm == arm && r.Scenario == "S7" && r.ClipID == id {
+			if r.Status != StatusOK && r.Status != StatusNoSpeech {
+				return "not measured (" + r.Reason + ")"
+			}
+			return fmt.Sprintf("%d early finals", PrematureFinals(r.Events, r.Marks.EndOfSpeech))
+		}
+	}
+	return "not measured"
+}
+
+func s7Finals(runs []Run, arm string) []int64 {
+	var v []int64
+	for _, r := range runs {
+		if r.Arm == arm && r.Scenario == "S7" && r.Status == StatusOK {
+			if x, ok := r.Marks.FinalAfterEOS(); ok {
+				v = append(v, x)
+			}
+		}
+	}
+	return v
+}

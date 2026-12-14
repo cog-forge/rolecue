@@ -16,6 +16,9 @@ const (
 	KindTTS   = "tts"
 	KindProbe = "probe"
 	KindSpend = "spend"
+	// KindDiscard removes the earlier runs of an arm and scenario: a run made invalid by a harness bug. The
+	// money they cost stays in the spend records.
+	KindDiscard = "discard"
 )
 
 // Meta pins what produced a run so the report can state it.
@@ -95,7 +98,12 @@ type Data struct {
 	TTS    []TTSRun
 	Probes []Probe
 	Spend  []Spend
+	// Discarded lists the arm/scenario pairs removed from Runs, so the report can say so.
+	Discarded []string
 }
+
+// Discard names the runs to remove.
+type Discard struct{ Arm, Scenario, Reason string }
 
 // ReadCapture loads a capture file. Later meta records overwrite earlier ones field by field only through
 // the last record, so write the final meta last.
@@ -104,7 +112,7 @@ func ReadCapture(path string) (Data, error) {
 	if err != nil {
 		return Data{}, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var d Data
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 64<<20)
@@ -130,6 +138,21 @@ func ReadCapture(path string) (Data, error) {
 			var p Probe
 			if err = json.Unmarshal(e.Data, &p); err == nil {
 				d.Probes = append(d.Probes, p)
+			}
+		case KindDiscard:
+			var x Discard
+			if err = json.Unmarshal(e.Data, &x); err == nil {
+				kept := d.Runs[:0]
+				removed := 0
+				for _, r := range d.Runs {
+					if r.Arm == x.Arm && r.Scenario == x.Scenario {
+						removed++
+						continue
+					}
+					kept = append(kept, r)
+				}
+				d.Runs = kept
+				d.Discarded = append(d.Discarded, fmt.Sprintf("%s %s: %d runs discarded (%s)", x.Arm, x.Scenario, removed, x.Reason))
 			}
 		case KindSpend:
 			var s Spend

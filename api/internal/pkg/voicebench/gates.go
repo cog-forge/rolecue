@@ -37,8 +37,35 @@ type ArmLatency struct {
 	Runs, OK                                        int
 }
 
+// Effective keeps one run per arm, scenario and clip: the last one that produced a result, or the last attempt when
+// none did, like KAN-390 keeps one measured result per clip. counted[i] says whether runs[i] was kept. Earlier
+// attempts (a first start that was interrupted, a rate-limited try) stay in runs.csv but not in any figure.
+func Effective(runs []Run) (kept []Run, counted []bool) {
+	best := map[string]int{}
+	for i, r := range runs {
+		key := r.Arm + "|" + r.Scenario + "|" + r.ClipID
+		j, seen := best[key]
+		good := r.Status == StatusOK || r.Status == StatusNoSpeech
+		prevGood := seen && (runs[j].Status == StatusOK || runs[j].Status == StatusNoSpeech)
+		if !seen || good || !prevGood {
+			best[key] = i
+		}
+	}
+	counted = make([]bool, len(runs))
+	for _, i := range best {
+		counted[i] = true
+	}
+	for i, r := range runs {
+		if counted[i] {
+			kept = append(kept, r)
+		}
+	}
+	return kept, counted
+}
+
 // Analyze computes the latency, WER, gates and recommendation of a capture.
 func Analyze(d Data) Analysis {
+	d.Runs, _ = Effective(d.Runs)
 	a := Analysis{Data: d, Latency: map[string]ArmLatency{}, WER: map[string]map[string]benchmark.WordCounts{}}
 	a.TTSStandInMs, a.TTSStandInPath = ttsStandIn(d.TTS)
 	for _, arm := range []string{"a", "a1", "b"} {
@@ -69,7 +96,7 @@ func Analyze(d Data) Analysis {
 	}
 	a.WER = werByArm(d.Runs, "S2")
 	a.Gates = gates(a)
-	a.Recommendation = recommend(a.Gates)
+	a.Recommendation = append(recommend(a.Gates), reading(a)...)
 	return a
 }
 
@@ -131,10 +158,40 @@ func gates(a Analysis) []GateResult {
 		}
 	}
 	for _, arm := range []string{"a1", "b"} {
-		g = append(g, g2(a.Data.Runs, arm), g3(a.Data.Runs, arm), g4(a, arm))
+		g = append(g, g1b(a, arm))
+	}
+	for _, arm := range []string{"a1", "b"} {
+		g = append(g, g2(a.Data.Runs, arm), g3(a.Data.Runs, arm), g4(a, arm), g4b(a, arm))
 	}
 	g = append(g, g5(a.Data.TTS, "sdk"), g5(a.Data.TTS, "voicelive"))
 	return g
+}
+
+// g1b is not in the spec: it repeats G1 on the long answers (S3), because the wait of Fast Transcription grows with
+// the length of the recording while a stream's does not, and real answers last 30 to 180 s. It is shown beside G1
+// and does not enter the recommendation rule.
+func g1b(a Analysis, arm string) GateResult {
+	waits := func(arm string) []int64 {
+		var v []int64
+		for _, r := range a.Data.Runs {
+			if r.Arm == arm && r.Scenario == "S3" && r.Status == StatusOK {
+				if x, ok := r.Marks.FinalAfterEOS(); ok {
+					v = append(v, x+int64(a.TTSStandInMs))
+				}
+			}
+		}
+		return v
+	}
+	base, cur := Summarize(waits("a")), Summarize(waits(arm))
+	if base.N == 0 || cur.N == 0 {
+		return GateResult{"G1b latency, long answers (not in the spec)", arm, NotMeasured, "no successful S3 runs to compare"}
+	}
+	ratio := cur.Median / base.Median
+	v := Fail
+	if ratio <= 0.7 {
+		v = Pass
+	}
+	return GateResult{"G1b latency, long answers (not in the spec)", arm, v, fmt.Sprintf("median %.0f ms vs %.0f ms for A on answers of about 28 s (%.0f%% of A; n=%d vs %d)", cur.Median, base.Median, ratio*100, cur.N, base.N)}
 }
 
 func g2(runs []Run, arm string) GateResult {
@@ -199,6 +256,24 @@ func g4(a Analysis, arm string) GateResult {
 		cur.WER(), errs(cur), cur.Reference, base.WER(), errs(base), base.Reference, diff)}
 }
 
+// g4b is not in the spec: it repeats G4 against arm A fed the same 16 kHz audio as the streaming arms, because the
+// harness's own resampler costs A accuracy and the plain G4 would blame the arms for it.
+func g4b(a Analysis, arm string) GateResult {
+	name := "G4b accuracy at equal input (not in the spec)"
+	ctl, ok1 := a.WER["a-16k"]["vi"]
+	cur, ok2 := a.WER[arm]["vi"]
+	if !ok1 || !ok2 || ctl.Reference == 0 || cur.Reference == 0 {
+		return GateResult{name, arm, NotMeasured, "no 16 kHz control for arm A"}
+	}
+	diff := cur.WER() - ctl.WER()
+	v := Pass
+	if diff > 3 {
+		v = Fail
+	}
+	return GateResult{name, arm, v, fmt.Sprintf("Vietnamese group WER %.2f%% (%d/%d words) vs %.2f%% (%d/%d) for A fed the same 16 kHz audio: %+.2f points; pass at +3 or less",
+		cur.WER(), errs(cur), cur.Reference, ctl.WER(), errs(ctl), ctl.Reference, diff)}
+}
+
 func g5(tts []TTSRun, path string) GateResult {
 	n, pass := 0, 0
 	for _, r := range tts {
@@ -235,6 +310,27 @@ func verdictOf(g []GateResult, gate, arm string) string {
 
 // recommend applies the spec's order rule mechanically to the gate results.
 func recommend(g []GateResult) []string {
+	return recommendRule(g)
+}
+
+// reading adds what the numbers say beyond the pre-registered rule, each line from the figures it cites.
+func reading(a Analysis) []string {
+	var out []string
+	if verdictOf(a.Gates, "G1 latency", "a1") == Fail && verdictOf(a.Gates, "G1b latency, long answers (not in the spec)", "a1") == Pass {
+		out = append(out, "Reading, latency: the pre-registered G1 uses 2 to 5 s clips, where Fast Transcription already answers in about half a second, so it cannot show a gain. On the 28 s answers (G1b, not in the spec, n=2) the streaming wait stays near half a second while A's grows, and real interview answers last 30 to 180 s. The gain of streaming is on long answers.")
+	}
+	if ctl, ok := a.WER["a-16k"]["vi"]; ok && ctl.Reference > 0 {
+		base := a.WER["a"]["vi"]
+		out = append(out, fmt.Sprintf("Reading, accuracy: the harness's own 16 kHz resampling costs A %.1f points on the Vietnamese group (%.2f%% to %.2f%%), so G4 against A's original-rate figure over-states the streaming arms' loss. At equal input A1 is %+.1f points and B %+.1f points from A (56 words each, indicative).",
+			ctl.WER()-base.WER(), base.WER(), ctl.WER(), a.WER["a1"]["vi"].WER()-ctl.WER(), a.WER["b"]["vi"].WER()-ctl.WER()))
+	}
+	if x, y := Summarize(speechStartDelays(a.Data.Runs, "a1")), Summarize(speechStartDelays(a.Data.Runs, "b")); x.N > 0 && y.N > 0 {
+		out = append(out, fmt.Sprintf("Reading, barge-in: Voice Live reports the start of speech in a median %.0f ms, the Speech SDK in %.0f ms; the client playback cut is on top of both.", y.Median, x.Median))
+	}
+	return out
+}
+
+func recommendRule(g []GateResult) []string {
 	a1 := map[string]string{}
 	b := map[string]string{}
 	for _, n := range []string{"G1 latency", "G2 no false interruption", "G3 pauses", "G4 accuracy"} {
@@ -269,7 +365,7 @@ func recommend(g []GateResult) []string {
 		out = append(out, "Order: **418 (streaming STT) first, then 419.**")
 	}
 	if b["G1 latency"] == Fail && a1["G1 latency"] == Fail {
-		out = append(out, "Neither streaming path beats the current latency by 30%: change what dominates the wait (grading, TTS synthesis) before building either.")
+		out = append(out, "Spec rule: neither streaming path beats the current latency by 30% on short answers (G1), so by the rule neither is recommended on latency grounds alone.")
 	}
 	if b["G2 no false interruption"] == Fail || b["G3 pauses"] == Fail {
 		out = append(out, "Voice Live fails the interruption or pause gate: use it only for the clarification segment with barge-in disabled and the manual stop kept, or defer 419.")

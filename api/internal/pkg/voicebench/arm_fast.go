@@ -17,17 +17,28 @@ const trailMs = 300
 // is how the interview room works today. Marks are on the clip clock: the request starts at the end of
 // speech, so Final is the end of speech plus the time the call took.
 type FastArm struct {
-	STT   stt.Transcriber
-	Clock func() time.Time
+	STT      stt.Transcriber
+	Clock    func() time.Time
+	Label    string // arm name in the capture; default "a"
+	Resample int    // when set, the upload is resampled to this rate: a control for the 16 kHz the streaming arms get
 }
 
-func (a *FastArm) Name() string { return "a" }
+func (a *FastArm) Name() string {
+	if a.Label != "" {
+		return a.Label
+	}
+	return "a"
+}
 func (a *FastArm) Kind() string { return "fast" }
 
 func (a *FastArm) trimmed(in Input) Audio {
 	end := in.Clip.EoSMs + trailMs
 	n := min(len(in.Clip.Audio.Samples), in.Clip.Audio.msToSamples(end))
-	return Audio{Rate: in.Clip.Audio.Rate, Samples: in.Clip.Audio.Samples[:n]}
+	au := Audio{Rate: in.Clip.Audio.Rate, Samples: in.Clip.Audio.Samples[:n]}
+	if a.Resample > 0 {
+		au = au.Resample(a.Resample)
+	}
+	return au
 }
 
 func (a *FastArm) Seconds(in Input) float64 { return float64(a.trimmed(in).DurationMs()) / 1000 }

@@ -62,7 +62,7 @@ func (t *Tally) Charge(c Charge) error {
 	t.chars += c.Characters
 	t.sessions++
 	t.usd += c.USD
-	t.entries = append(t.entries, Spend{Label: c.Label, AudioSeconds: c.AudioSeconds, Characters: c.Characters, USD: c.USD})
+	t.entries = append(t.entries, Spend(c))
 	t.rows = append(t.rows, []string{c.Label, f(c.AudioSeconds), strconv.Itoa(c.Characters), f(c.USD),
 		f(t.audio), strconv.Itoa(t.chars), strconv.Itoa(t.sessions), f(t.usd)})
 	return nil

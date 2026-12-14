@@ -48,7 +48,8 @@ func TestLoadClipsVerifiesChecksumAndAppendsTail(t *testing.T) {
 }
 
 func TestSeedForIsStable(t *testing.T) {
-	if SeedFor("a") != SeedFor("a") || SeedFor("a") == SeedFor("b") {
+	first := SeedFor("a")
+	if first != SeedFor("a") || first == SeedFor("b") {
 		t.Fatal("seed must be stable and label specific")
 	}
 }

@@ -33,13 +33,13 @@ func writeCSV(header []string, rows [][]string) string {
 }
 
 // RunsCSV is one row per (clip, arm, repeat): the integer marks, the derived waits and the counts.
-func RunsCSV(runs []Run) string {
-	header := []string{"arm", "scenario", "clip_id", "group", "repeat", "status", "reason", "audio_seconds", "speech_start_ms", "eos_ms",
+func RunsCSV(runs []Run, counted []bool) string {
+	header := []string{"counted", "arm", "scenario", "clip_id", "group", "repeat", "status", "reason", "audio_seconds", "speech_start_ms", "eos_ms",
 		"first_partial_ms", "final_ms", "reply_ms", "final_after_eos_ms", "reply_after_eos_ms", "first_partial_after_start_ms",
 		"subst", "del", "ins", "ref_words", "speech_start_events", "partials", "finals", "premature_finals", "barge_in_delay_ms", "interrupted",
 		"partial_changes", "audio_in_tokens", "audio_out_tokens", "reply_audio_ms", "note"}
 	var rows [][]string
-	for _, r := range runs {
+	for i, r := range runs {
 		fa, _ := r.Marks.FinalAfterEOS()
 		ra, _ := r.Marks.ReplyAfterEOS()
 		pa, _ := r.Marks.FirstPartialAfterStart()
@@ -60,14 +60,14 @@ func RunsCSV(runs []Run) string {
 				finals++
 			}
 		}
-		row := []string{r.Arm, r.Scenario, r.ClipID, r.Group, strconv.Itoa(r.Repeat), r.Status, r.Reason, fmt.Sprintf("%.2f", r.AudioSeconds),
+		row := []string{boolStr(counted == nil || counted[i]), r.Arm, r.Scenario, r.ClipID, r.Group, strconv.Itoa(r.Repeat), r.Status, r.Reason, fmt.Sprintf("%.2f", r.AudioSeconds),
 			itoa(r.Marks.SpeechStart), itoa(r.Marks.EndOfSpeech), optMs(r.Marks.FirstPartial), optMs(r.Marks.Final), optMs(r.Marks.ReplyStart),
 			optIf(r.Marks.Final >= 0, fa), optIf(r.Marks.ReplyStart >= 0, ra), optIf(r.Marks.FirstPartial >= 0, pa),
 			"", "", "", "", strconv.Itoa(starts), strconv.Itoa(partials), strconv.Itoa(finals),
 			strconv.Itoa(PrematureFinals(r.Events, r.Marks.EndOfSpeech)), optIf(hasBd && r.Scenario == "S5", bd), boolStr(Interrupted(r.Events)),
 			strconv.Itoa(PartialChanges(r.Events)), strconv.Itoa(r.AudioInTokens), strconv.Itoa(r.AudioOutTok), itoa(r.ReplyAudioMs), r.Note}
 		if scored {
-			row[16], row[17], row[18], row[19] = strconv.Itoa(c.Substitutions), strconv.Itoa(c.Deletions), strconv.Itoa(c.Insertions), strconv.Itoa(c.Reference)
+			row[17], row[18], row[19], row[20] = strconv.Itoa(c.Substitutions), strconv.Itoa(c.Deletions), strconv.Itoa(c.Insertions), strconv.Itoa(c.Reference)
 		}
 		rows = append(rows, row)
 	}
@@ -153,15 +153,16 @@ func TallyCSV(spend []Spend) string {
 	return writeCSV(header, rows)
 }
 
-// WriteEvidence writes the CSVs and report.md of a capture into dir (created, refusing to overwrite).
+// WriteEvidence writes the CSVs and report.md of a capture into dir (created if missing, files replaced).
 func WriteEvidence(dir string, d Data) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	a := Analyze(d)
+	_, counted := Effective(d.Runs)
 	files := map[string]string{
-		"runs.csv": RunsCSV(d.Runs), "scenarios.csv": ScenariosCSV(d.Runs), "visemes.csv": VisemesCSV(d.TTS),
-		"manifest.csv": ManifestCSV(d.Runs), "tally.csv": TallyCSV(d.Spend), "report.md": ReportMD(a),
+		"runs.csv": RunsCSV(d.Runs, counted), "scenarios.csv": ScenariosCSV(a.Data.Runs), "visemes.csv": VisemesCSV(d.TTS),
+		"manifest.csv": ManifestCSV(a.Data.Runs), "tally.csv": TallyCSV(d.Spend), "report.md": ReportMD(a),
 	}
 	for name, body := range files {
 		path := filepath.Join(dir, name)

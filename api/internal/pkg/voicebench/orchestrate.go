@@ -31,6 +31,7 @@ type Speaker interface {
 // Bench wires the arms, the budget and the capture, and runs the two live phases of the spec.
 type Bench struct {
 	Fast, Commit, Free, VL, VLSilent Arm
+	FastResampled, VLTuned           Arm // controls of Phase 3: the Fast upload at 16 kHz, and Voice Live with the turn-taking levers set
 	Speaker                          Speaker
 	TTS                              map[string]tts.Synthesizer // "sdk" and "rest", the runtime paths
 	Synth                            PCMSynthesizer
@@ -96,6 +97,65 @@ func (b *Bench) Phase1(ctx context.Context, c Corpus) error {
 		}
 	}
 	b.runtimeTTS(ctx)
+	return b.finish(nil)
+}
+
+// Phase1b repeats the long answers on arm A, which the free-tier rate limit can refuse after a burst of short
+// requests. Failed first attempts stay in the capture as failures; they are never replaced.
+func (b *Bench) Phase1b(ctx context.Context, c Corpus) error {
+	for _, clip := range c.Long {
+		b.do(ctx, b.Fast, Input{Clip: with(clip, "S3"), Scenario: "S3", Repeat: 2})
+	}
+	return b.finish(nil)
+}
+
+// Phase3 runs the two controls the first results asked for. FastResampled sends the Vietnamese-group clips to Fast
+// Transcription at the 16 kHz the streaming arms get, to tell a resampling effect from a model effect. VLTuned
+// runs Voice Live with the filler-word filter on and a longer silence before the turn ends, on the "yeah" clip and
+// the pause clips, to see whether the documented levers fix the defaults' false interruptions.
+func (b *Bench) Phase3(ctx context.Context, c Corpus) error {
+	for _, clip := range c.S2 {
+		if clip.Group == "vi" {
+			b.do(ctx, b.FastResampled, Input{Clip: with(clip, "S2"), Scenario: "S2", Repeat: 1})
+		}
+	}
+	avatar, err := b.synth(ctx, AvatarVoice, Questions[0])
+	if err != nil {
+		return b.finish(err)
+	}
+	yeah, err := b.synth(ctx, CandidateVoice, "Yeah.")
+	if err != nil {
+		return b.finish(err)
+	}
+	for _, clip := range DistractorClips(avatar, yeah) {
+		if clip.ID == "distractor/yeah" {
+			b.do(ctx, b.VLTuned, Input{Clip: clip, Scenario: "S6"})
+		}
+	}
+	for _, p := range []struct {
+		id string
+		ms int64
+	}{{"PNV/arctic_a0452", 1500}, {"THV/arctic_a0452", 1500}, {"HQTV/arctic_a0452", 3000}} {
+		if clip, ok := find(c.S2, p.id); ok {
+			b.do(ctx, b.VLTuned, Input{Clip: PauseClip(clip, p.ms), Scenario: "S7"})
+		}
+	}
+	return b.finish(nil)
+}
+
+// Phase2b repeats Voice Live on S2 to S4 after a harness fix. The earlier runs of those scenarios are discarded in the
+// capture, with the reason; what they cost stays in the spend records.
+func (b *Bench) Phase2b(ctx context.Context, c Corpus, reason string) error {
+	for _, sc := range []string{"S2", "S3", "S4"} {
+		_ = b.Cap.Write(KindDiscard, Discard{Arm: "b", Scenario: sc, Reason: reason})
+	}
+	b.latency(ctx, []Arm{b.VL}, c)
+	if err := b.techClips(ctx); err != nil {
+		return b.finish(err)
+	}
+	for _, t := range b.tech {
+		b.do(ctx, b.VL, Input{Clip: t, Scenario: "S4"})
+	}
 	return b.finish(nil)
 }
 

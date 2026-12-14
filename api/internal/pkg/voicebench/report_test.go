@@ -2,6 +2,7 @@ package voicebench
 
 import (
 	"encoding/csv"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -9,11 +10,11 @@ import (
 	"testing"
 )
 
-func s2run(arm, group string, eos, finalAfter int64, hyp string) Run {
+func s2run(arm, group string, i int, eos, finalAfter int64, hyp string) Run {
 	m := NewMarks(100, eos)
 	m.Final = eos + finalAfter
 	m.FirstPartial = 400
-	return Run{Arm: arm, Scenario: "S2", ClipID: arm + "/" + group, Group: group, Status: StatusOK, Marks: m, Hypothesis: hyp, Reference: "will we ever forget it",
+	return Run{Arm: arm, Scenario: "S2", ClipID: fmt.Sprintf("%s/%s/%d", arm, group, i), Group: group, Status: StatusOK, Marks: m, Hypothesis: hyp, Reference: "will we ever forget it",
 		Events: []Event{{Kind: "final", AtMs: m.Final, Text: hyp}}}
 }
 
@@ -21,9 +22,9 @@ func fixture() Data {
 	d := Data{Meta: Meta{RunID: "t", Date: "2026-12-14", VoiceLiveTier: "std", Caps: Caps{1080, 150, 3}}}
 	for i := range 4 {
 		d.Runs = append(d.Runs,
-			s2run("a", "vi", 3000, 900+int64(i)*10, "will we ever forget it"),
-			s2run("a1", "vi", 3000, 300, "will we ever forget it"),
-			s2run("b", "vi", 3000, 350, "well we ever forget"),
+			s2run("a", "vi", i, 3000, 900+int64(i)*10, "will we ever forget it"),
+			s2run("a1", "vi", i, 3000, 300, "will we ever forget it"),
+			s2run("b", "vi", i, 3000, 350, "well we ever forget"),
 		)
 	}
 	d.TTS = []TTSRun{{Path: "rest", Question: 1, Status: StatusOK, ElapsedMs: 600}, {Path: "rest", Question: 2, Status: StatusOK, ElapsedMs: 800}}
@@ -90,7 +91,7 @@ func TestRecommendationRule(t *testing.T) {
 	}
 	// both fail G1.
 	g = []GateResult{fail("G1 latency", "a1"), fail("G1 latency", "b")}
-	if r := recommend(g); !strings.Contains(strings.Join(r, " "), "Neither streaming path beats") {
+	if r := recommend(g); !strings.Contains(strings.Join(r, " "), "neither streaming path beats") {
 		t.Fatalf("%v", r)
 	}
 }
@@ -108,7 +109,7 @@ func TestReportTracesToCSV(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(filepath.Join(dir, "runs.csv"))
 	rows, err := csv.NewReader(strings.NewReader(string(raw))).ReadAll()
-	if err != nil || len(rows) != 13 {
+	if err != nil || len(rows) != 13 || rows[0][0] != "counted" {
 		t.Fatalf("rows %d %v", len(rows), err)
 	}
 	col := map[string]int{}
@@ -117,7 +118,7 @@ func TestReportTracesToCSV(t *testing.T) {
 	}
 	var finals []int64
 	for _, r := range rows[1:] {
-		if r[col["arm"]] == "a" && r[col["scenario"]] == "S2" {
+		if r[col["arm"]] == "a" && r[col["scenario"]] == "S2" && r[col["counted"]] == "true" {
 			v, _ := strconv.ParseInt(r[col["final_after_eos_ms"]], 10, 64)
 			finals = append(finals, v)
 		}
@@ -132,5 +133,43 @@ func TestReportTracesToCSV(t *testing.T) {
 	}
 	if strings.Contains(string(md), "api-key") || strings.Contains(string(md), "Ocp-Apim") {
 		t.Fatal("report must hold no credentials")
+	}
+}
+
+func TestEffectiveKeepsTheLastResultPerClip(t *testing.T) {
+	runs := []Run{
+		{Arm: "a", Scenario: "S2", ClipID: "x", Status: StatusOK, Hypothesis: "first"},
+		{Arm: "a", Scenario: "S2", ClipID: "x", Status: StatusError, Reason: "canceled"},
+		{Arm: "a", Scenario: "S2", ClipID: "x", Status: StatusOK, Hypothesis: "second"},
+		{Arm: "a", Scenario: "S3", ClipID: "y", Status: StatusError, Reason: "rate_limited"},
+		{Arm: "a", Scenario: "S3", ClipID: "y", Status: StatusOK, Hypothesis: "retry"},
+		{Arm: "a", Scenario: "S3", ClipID: "z", Status: StatusError, Reason: "rate_limited"},
+		{Arm: "b", Scenario: "S2", ClipID: "x", Status: StatusOK},
+	}
+	kept, counted := Effective(runs)
+	if len(kept) != 4 || counted[0] || counted[1] || !counted[2] || counted[3] || !counted[4] || !counted[5] || !counted[6] {
+		t.Fatalf("kept %d counted %v", len(kept), counted)
+	}
+}
+
+func TestG4bComparesAgainstTheSameInputControl(t *testing.T) {
+	d := fixture()
+	ctl := s2run("a-16k", "vi", 0, 3000, 500, "will we ever forget") // one word wrong of five, like B's hypotheses
+	d.Runs = append(d.Runs, ctl)
+	a := Analyze(d)
+	var got GateResult
+	for _, g := range a.Gates {
+		if g.Gate == "G4b accuracy at equal input (not in the spec)" && g.Arm == "b" {
+			got = g
+		}
+	}
+	if got.Verdict == "" || got.Verdict == NotMeasured {
+		t.Fatalf("G4b must be computed when the control ran: %+v", got)
+	}
+	d.Runs = d.Runs[:len(d.Runs)-1]
+	for _, g := range Analyze(d).Gates {
+		if g.Gate == "G4b accuracy at equal input (not in the spec)" && g.Verdict != NotMeasured {
+			t.Fatalf("without the control G4b is not measured: %+v", g)
+		}
 	}
 }

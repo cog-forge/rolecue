@@ -36,6 +36,7 @@ func main() {
 type options struct {
 	phase, cache, selection, evidence, capture, out, runID, model, voice string
 	live                                                                 bool
+	fastInterval                                                         time.Duration
 	caps                                                                 vb.Caps
 }
 
@@ -53,6 +54,7 @@ func run(ctx context.Context, args []string) error {
 	f.StringVar(&o.runID, "run-id", "", "run id, for example 2026-12-14-japaneast-01")
 	f.StringVar(&o.model, "vl-model", "", "Voice Live model; empty lets -phase probe choose")
 	f.StringVar(&o.voice, "vl-voice", "en-US-AvaNeural", "Voice Live Azure standard voice")
+	f.DurationVar(&o.fastInterval, "fast-interval", 4*time.Second, "minimum spacing between Fast Transcription requests")
 	f.IntVar(&o.caps.AudioSeconds, "max-audio-seconds", 0, "approved cap of audio sent")
 	f.IntVar(&o.caps.Sessions, "max-sessions", 0, "approved cap of provider calls")
 	f.Float64Var(&o.caps.USD, "max-usd", 0, "approved cap of estimated spend, USD")
@@ -180,7 +182,7 @@ func live(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	defer capture.Close()
+	defer func() { _ = capture.Close() }()
 	host := ""
 	if u, err := url.Parse(e.foundryEndpoint); err == nil {
 		host = u.Host
@@ -194,8 +196,8 @@ func live(ctx context.Context, o options) error {
 	if o.phase == "probe" {
 		return probe(ctx, o, e, host, &meta, capture)
 	}
-	if o.phase != "1" && o.phase != "2" {
-		return errors.New("-phase must be probe, 1, 2 or report")
+	if o.phase != "1" && o.phase != "1b" && o.phase != "2" && o.phase != "2b" && o.phase != "3" {
+		return errors.New("-phase must be probe, 1, 1b, 2 or report")
 	}
 	if o.model == "" {
 		return errors.New("pass -vl-model (the model chosen by -phase probe)")
@@ -212,9 +214,16 @@ func live(ctx context.Context, o options) error {
 		return err
 	}
 	var perr error
-	if o.phase == "1" {
+	switch o.phase {
+	case "1":
 		perr = b.Phase1(ctx, c)
-	} else {
+	case "1b":
+		perr = b.Phase1b(ctx, c)
+	case "3":
+		perr = b.Phase3(ctx, c)
+	case "2b":
+		perr = b.Phase2b(ctx, c, "the first attempt stopped reading at the first response.done, before the answer had ended")
+	default:
 		perr = b.Phase2(ctx, c)
 	}
 	for _, s := range tally.Entries() {
@@ -251,17 +260,21 @@ func newBench(o options, e env, tally *vb.Tally, capture *vb.Capture, meta vb.Me
 	if sdk, err := ttssdk.New(ttssdk.Config{Key: e.speechKey, Region: e.region, Timeout: 30 * time.Second}); err == nil {
 		synths["sdk"] = sdk
 	}
+	tuned := silent
+	tuned.SilenceMs, tuned.RemoveFiller = 1800, true
 	return &vb.Bench{
-		Fast:     &vb.FastArm{STT: transcriber},
-		Commit:   &vb.StreamArm{Open: opener, CommitAtEOS: true, Clock: clock},
-		Free:     &vb.StreamArm{Open: opener, Clock: clock},
-		VL:       &vb.VoiceLiveArm{Cfg: vlCfg, Clock: clock},
-		VLSilent: &vb.VoiceLiveArm{Cfg: silent, Clock: clock},
-		Speaker:  &vb.VoiceLiveArm{Cfg: speakCfg, Clock: clock},
-		TTS:      synths,
-		Synth:    &vb.PCMSynth{Key: e.speechKey, Region: e.region},
-		Runner:   vb.NewRunner(tally, map[string]time.Duration{"a": 4 * time.Second}),
-		Cap:      capture, Clock: clock, CacheDir: o.cache,
+		Fast:          &vb.FastArm{STT: transcriber},
+		FastResampled: &vb.FastArm{STT: transcriber, Label: "a-16k", Resample: 16000},
+		VLTuned:       &vb.VoiceLiveArm{Label: "b-tuned", Cfg: tuned, Clock: clock},
+		Commit:        &vb.StreamArm{Open: opener, CommitAtEOS: true, Clock: clock},
+		Free:          &vb.StreamArm{Open: opener, Clock: clock},
+		VL:            &vb.VoiceLiveArm{Cfg: vlCfg, Clock: clock},
+		VLSilent:      &vb.VoiceLiveArm{Cfg: silent, Clock: clock},
+		Speaker:       &vb.VoiceLiveArm{Cfg: speakCfg, Clock: clock},
+		TTS:           synths,
+		Synth:         &vb.PCMSynth{Key: e.speechKey, Region: e.region},
+		Runner:        vb.NewRunner(tally, map[string]time.Duration{"a": o.fastInterval, "a-16k": o.fastInterval}),
+		Cap:           capture, Clock: clock, CacheDir: o.cache,
 		Logf: func(format string, args ...any) { fmt.Printf(format+"\n", args...) },
 	}, nil
 }
@@ -290,7 +303,7 @@ func probe(ctx context.Context, o options, e env, host string, meta *vb.Meta, ca
 	}
 	_ = capture.Write(vb.KindMeta, *meta)
 	if chosen == "" {
-		return errors.New("Voice Live is not usable with any candidate model on this resource; stop and ask before spending elsewhere")
+		return errors.New("voice Live is not usable with any candidate model on this resource; stop and ask before spending elsewhere")
 	}
 	fmt.Printf("\nVoice Live model for the run: %s (price tier %s)\n", chosen, vb.TierOf(chosen))
 	return nil
