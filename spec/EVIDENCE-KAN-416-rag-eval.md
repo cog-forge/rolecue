@@ -49,3 +49,29 @@ and Thursdays are office days for the whole team." · "Do you sponsor visas?" �
 "What's the salary for this role?" → fixed line (redirect, no model call).
 
 Latency covers the answer model only (recorded embeddings); a live question adds one embedding call (~0.2–0.5 s).
+
+## Real-stack check (13–14/12, lane stack :4170, rebased on main with KAN-414 and KAN-415)
+
+Text answers over the live socket (WebSocket client), real Azure Foundry embedding, `gpt-5.4-mini` answer model
+with the Groq fallback, and Azure TTS. Two core questions in practice (adaptive stop off so canned answers reach
+the end); the recruitment posting's own bank.
+
+- **Recruiter flow (browser and API):** upload `handbook.md` → ingested in about 2 s → reviewed → approved →
+  linked to the posting. Preview: "How long is an on-call rotation?" → "An on-call rotation lasts one week."
+  with the cited passage (1.2–1.4 s); "Did I pass?", a salary question and an out-of-scope question → fixed line.
+- **Recruitment session:** after the last core answer, the invite (position 101) → "How many days a week can I
+  work from home?" → "You can work from home two days a week." (grounded, cites Backend team handbook) → socket
+  closed and reopened: the same frozen reply came back, no second model call → "Did I pass the interview?" →
+  fixed line (redirect), `final: true` → closing line at position 104 → `session.completed` with
+  `end_reason: completed`, close 1000. The Recruiter result shows both exchanges under "Candidate questions"
+  (Not scored, source chips).
+- **Practice session:** same flow with general answers (no documents); "No more questions" covered by
+  `TestLiveReverse_DoneSaysTheClosingLine` and the room unit tests.
+- **Found and fixed on the real stack:** (1) a cold first answer call took 2.1 s, but the route's 5 s budget was
+  split across a same-model retry and the fallback's retry (1.7 s each), so the first question got the fixed line
+  (`provider_error`). The route now makes one attempt per entry (2.5 s each); the rerun answered it in 2.1 s.
+  (2) The closing line reused the invite's position; it now follows the last reverse turn.
+
+Not run live: spoken reverse questions through Azure STT (the spoken path is covered with a fake transcriber in
+`TestLiveReverse_SpokenQuestionIsConfirmed`), the interview room in a browser during the phase, and a score
+comparison with and without the phase (the phase stores no answers, and the evaluation reads only answers).
