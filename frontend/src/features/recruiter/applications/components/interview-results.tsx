@@ -162,7 +162,10 @@ export function InterviewResultDetail({
             </>
           )}
           {interview?.completed_at && (
-            <CandidateQuestions postingId={postingId} applicationId={applicationId} />
+            <CandidateQuestions
+              postingId={postingId}
+              applicationId={applicationId}
+            />
           )}
           <Button asChild variant="outline" className="h-11">
             <Link href={routes.recruiter.application(postingId, applicationId)}>
