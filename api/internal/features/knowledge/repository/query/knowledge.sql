@@ -138,14 +138,19 @@ ORDER BY p.embedding <=> @query, p.id
 LIMIT @depth;
 
 -- name: SearchText :many
+-- Any word of the question matches (OR), ranked by how much of it a passage covers: an AND of every word of a
+-- natural question ("How many PTO days do I get?") almost never matches a passage.
+WITH q AS (
+    SELECT to_tsquery('english', replace(plainto_tsquery('english', @question)::text, ' & ', ' | ')) AS query
+)
 SELECT p.id, p.document_id, d.title, p.section_title, p.content
-FROM public.job_posting_documents l
+FROM q, public.job_posting_documents l
 JOIN public.job_postings jp ON jp.id = l.job_posting_id
 JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
 JOIN public.recruiter_document_passages p ON p.document_id = d.id
 WHERE l.job_posting_id = @posting_id AND d.status = 'active' AND d.deleted_at IS NULL
-    AND p.search_tsv @@ websearch_to_tsquery('english', @question)
-ORDER BY ts_rank_cd(p.search_tsv, websearch_to_tsquery('english', @question)) DESC, p.id
+    AND p.search_tsv @@ q.query
+ORDER BY ts_rank_cd(p.search_tsv, q.query) DESC, p.id
 LIMIT @depth;
 
 -- name: ApplicationOwned :one

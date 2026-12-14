@@ -687,21 +687,24 @@ func (q *Queries) RetryDocument(ctx context.Context, arg RetryDocumentParams) (u
 }
 
 const searchText = `-- name: SearchText :many
+WITH q AS (
+    SELECT to_tsquery('english', replace(plainto_tsquery('english', $3)::text, ' & ', ' | ')) AS query
+)
 SELECT p.id, p.document_id, d.title, p.section_title, p.content
-FROM public.job_posting_documents l
+FROM q, public.job_posting_documents l
 JOIN public.job_postings jp ON jp.id = l.job_posting_id
 JOIN public.recruiter_documents d ON d.id = l.document_id AND d.recruiter_id = jp.recruiter_id
 JOIN public.recruiter_document_passages p ON p.document_id = d.id
 WHERE l.job_posting_id = $1 AND d.status = 'active' AND d.deleted_at IS NULL
-    AND p.search_tsv @@ websearch_to_tsquery('english', $2)
-ORDER BY ts_rank_cd(p.search_tsv, websearch_to_tsquery('english', $2)) DESC, p.id
-LIMIT $3
+    AND p.search_tsv @@ q.query
+ORDER BY ts_rank_cd(p.search_tsv, q.query) DESC, p.id
+LIMIT $2
 `
 
 type SearchTextParams struct {
 	PostingID uuid.UUID
-	Question  string
 	Depth     int32
+	Question  string
 }
 
 type SearchTextRow struct {
@@ -712,8 +715,10 @@ type SearchTextRow struct {
 	Content      string
 }
 
+// Any word of the question matches (OR), ranked by how much of it a passage covers: an AND of every word of a
+// natural question ("How many PTO days do I get?") almost never matches a passage.
 func (q *Queries) SearchText(ctx context.Context, arg SearchTextParams) ([]SearchTextRow, error) {
-	rows, err := q.db.Query(ctx, searchText, arg.PostingID, arg.Question, arg.Depth)
+	rows, err := q.db.Query(ctx, searchText, arg.PostingID, arg.Depth, arg.Question)
 	if err != nil {
 		return nil, err
 	}

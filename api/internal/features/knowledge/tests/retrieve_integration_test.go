@@ -119,6 +119,10 @@ func TestSearch_HybridAndScoped(t *testing.T) {
 	if hits[0].PassageID == near && hits[0].Similarity < 0.99 {
 		t.Fatalf("similarity of the identical vector = %v", hits[0].Similarity)
 	}
+	// Stopwords only: the full-text query is empty and matches nothing, without an error.
+	if _, err := e.svc().Search(e.ctx, p, "Is it?", unit(1)); err != nil {
+		t.Fatalf("stopword-only question: %v", err)
+	}
 	if ok, err := e.svc().HasPostingDocuments(e.ctx, p); err != nil || !ok {
 		t.Fatalf("has documents: %v, %v", ok, err)
 	}
