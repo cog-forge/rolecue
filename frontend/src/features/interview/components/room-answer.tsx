@@ -22,6 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
+import { useLiveCaption } from "../answer/use-live-caption";
 import { useSilenceNudge } from "../answer/use-silence-nudge";
 import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type { useMicrophone } from "../audio/use-microphone";
@@ -39,6 +40,7 @@ import {
 } from "../transport/protocol";
 import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomDraft } from "./room-draft";
+import { RoomLiveCaption } from "./room-live-caption";
 import { RoomSkip } from "./room-skip";
 import { RoomReverseDone } from "./room-reverse";
 import { RoomSpeechControls } from "./room-speech-controls";
@@ -253,6 +255,7 @@ function AnswerTurn({
   // The recording runs only while nothing holds it.
   const held =
     paused || skipping || repeating || view.nudge === "playing" || !micReady;
+  const caption = useLiveCaption(recorded.status, held);
   useEffect(() => {
     if (held) recorder.pause();
     else recorder.resume();
@@ -463,6 +466,12 @@ function AnswerTurn({
           {t(micOff ? "answer.micOff" : "answer.paused")}
         </p>
       )}
+      {caption.available &&
+        caption.text !== "" &&
+        !typing &&
+        (recording || preparing || view.sending) && (
+          <RoomLiveCaption text={caption.text} />
+        )}
       {draft && !recording && (
         <RoomDraft
           transcript={draft.transcript}

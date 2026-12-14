@@ -806,6 +806,10 @@
       "loadError": "Không thể tải người phỏng vấn ảo.",
       "named": "Người phỏng vấn: {name}",
       "default": "Người phỏng vấn của bạn"
+    },
+    "liveCaption": {
+      "label": "Chữ tạm",
+      "note": "Từ dịch vụ nhận giọng của trình duyệt. Bản để xác nhận sẽ hiện khi bạn trả lời xong."
     }
   },
   "avatars": {

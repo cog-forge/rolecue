@@ -15,6 +15,7 @@ import type { AppLocale } from "@/lib/i18n/config";
 import { IntlWrapper } from "@tests/helpers/intl";
 import { installMediaFakes } from "../audio/media-fakes";
 import { installRecordingFakes } from "../recording/recording-fakes";
+import { FakeRecognition } from "../answer/fake-recognition";
 import {
   FakeSocket,
   serverMessage,
@@ -1445,4 +1446,73 @@ it("offers a history link when the room link is invalid", () => {
   expect(
     within(alert).getByRole("link", { name: "Back to interview history" }),
   ).toHaveAttribute("href", "/history");
+});
+
+describe("live caption", () => {
+  const note =
+    "From your browser's speech service. The text to confirm comes when you finish.";
+  /** Records question 1 with the browser recognizer available. */
+  async function recordingWithCaption() {
+    FakeRecognition.instances = [];
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
+    installMediaFakes();
+    const calls = installAnswerRecorder();
+    mount();
+    const socket = await connected();
+    fireEvent.click(screen.getByRole("button", { name: "Enable microphone" }));
+    await screen.findByRole("button", { name: "Mute microphone" });
+    await listening(socket);
+    await waitFor(() => expect(calls).toEqual(["start"]));
+    await waitFor(() => expect(FakeRecognition.last()?.started).toBe(1));
+    return { socket, calls };
+  }
+
+  it("shows what the browser hears while recording and hands over to the draft", async () => {
+    const { socket } = await recordingWithCaption();
+    expect(FakeRecognition.last()).toMatchObject({ lang: "en-US" });
+    act(() => FakeRecognition.last()!.emit(["I build", false]));
+    expect(screen.getByText("I build")).toBeVisible();
+    expect(screen.getByText(note)).toBeVisible();
+
+    await recordAndReview(socket, draftData());
+    await waitFor(() =>
+      expect(screen.queryByText("I build")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("I build APIs.")).toBeVisible();
+    // The caption never crosses the socket.
+    expect(JSON.stringify(socket.sentMessages())).not.toContain('I build"');
+  });
+
+  it("starts a fresh caption for each take", async () => {
+    const { socket } = await recordingWithCaption();
+    act(() => FakeRecognition.last()!.emit(["I build", true]));
+    await recordAndReview(socket, draftData());
+    act(() => FakeRecognition.last()!.end());
+    fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+    await waitFor(() => expect(FakeRecognition.instances).toHaveLength(2));
+    act(() => FakeRecognition.last()!.emit(["In Go", false]));
+    expect(screen.getByText("In Go")).toBeVisible();
+    expect(screen.queryByText("I build")).not.toBeInTheDocument();
+  });
+
+  it("stops listening while the question is repeated", async () => {
+    const { socket } = await recordingWithCaption();
+    const recognition = FakeRecognition.last()!;
+    fireEvent.click(screen.getByRole("button", { name: "Repeat question" }));
+    expect(sent(socket, "repeat")).toHaveLength(1);
+    await waitFor(() => expect(recognition.stopped).toBe(1));
+  });
+
+  it("shows no caption without a recognizer", async () => {
+    installMediaFakes();
+    const calls = installAnswerRecorder();
+    mount();
+    const socket = await connected();
+    fireEvent.click(screen.getByRole("button", { name: "Enable microphone" }));
+    await screen.findByRole("button", { name: "Mute microphone" });
+    await listening(socket);
+    await waitFor(() => expect(calls).toEqual(["start"]));
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    expect(screen.queryByText("Live caption")).not.toBeInTheDocument();
+  });
 });

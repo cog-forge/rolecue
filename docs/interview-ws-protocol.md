@@ -574,6 +574,12 @@ whole utterance, and a complete file is a valid container that any decoder accep
 detects the end of speech (`voice-activity.ts`). Streaming partial transcripts can be added in a later
 version without changing turn semantics.
 
+**Live caption (KAN-418):** while the Candidate records, the room shows what the browser's own speech
+recognizer (Web Speech API, `en-US`) hears. It stays on the Candidate's screen and never crosses this
+socket; `answer.draft` remains the only transcript the server stores and grades. Azure real-time STT was
+not used: the [KAN-417 benchmark](benchmarks/voice/2026-12-14-japaneast-01/report.md) found no clear gain
+on short answers, a worse transcript and twice the cost.
+
 ### `answer.text`
 `{ "position": 4, "text": "…" }`. A typed answer (accessibility fallback, or no microphone). Same rules as
 `answer.audio`, without STT. 1 to 8000 characters after trimming.

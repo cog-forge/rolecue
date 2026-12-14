@@ -806,6 +806,10 @@
       "loadError": "We couldn’t load the interviewer avatar.",
       "named": "Interviewer: {name}",
       "default": "Your interviewer"
+    },
+    "liveCaption": {
+      "label": "Live caption",
+      "note": "From your browser's speech service. The text to confirm comes when you finish."
     }
   },
   "avatars": {
