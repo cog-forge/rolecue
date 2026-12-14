@@ -10,7 +10,7 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
-// The recruiter's approved explanation of a question (KAN-414, migration 000077): set, replace, clear, limits.
+// The recruiter's approved explanation of a question (KAN-414, migration 000081): set, replace, clear, limits.
 func TestClarificationFieldSetsReplacesAndClears(t *testing.T) {
 	ctx, pool, svc, core := setup(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
