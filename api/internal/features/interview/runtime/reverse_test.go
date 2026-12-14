@@ -27,7 +27,7 @@ func newReverseFake(questions ...string) *reverseFake {
 }
 
 func (r *reverseFake) ReverseTurn(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (*domain.ReverseTurn, error) {
-	session, err := r.fakeSessions.Get(ctx, candidateID, role, id)
+	session, err := r.Get(ctx, candidateID, role, id)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func (r *reverseFake) ReverseTurn(ctx context.Context, candidateID uuid.UUID, ro
 }
 
 func (r *reverseFake) AskReverse(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position int32, question string) (bool, error) {
-	session, err := r.fakeSessions.Get(ctx, candidateID, role, id)
+	session, err := r.Get(ctx, candidateID, role, id)
 	if err != nil {
 		return false, err
 	}
@@ -206,9 +206,9 @@ func TestLiveReverse_DuplicateAndSkip(t *testing.T) {
 func TestLiveReverse_ReconnectResendsTheStoredTurn(t *testing.T) {
 	h, sessions, c, _ := reverseRoom(t)
 	_, reply := c.ask("q1", 2, "What does the team do?")
-	c.ws.Close()
+	_ = c.ws.Close()
 	again, sync, turn := h.connect()
-	defer again.ws.Close()
+	defer func() { _ = again.ws.Close() }()
 	if turn.Text != reply.Text || turn.Position != reply.Position || turn.Kind != "reverse" || sync.Position == nil || *sync.Position != reply.Position {
 		t.Fatalf("restored turn %+v, sync %+v", turn, sync)
 	}

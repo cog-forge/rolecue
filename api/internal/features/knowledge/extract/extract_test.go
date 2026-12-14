@@ -78,7 +78,7 @@ func TestExtract_Markdown(t *testing.T) {
 }
 
 func TestExtract_TextCleansInvisibleCharacters(t *testing.T) {
-	got, err := New().Extract(context.Background(), domain.MimeText, []byte("Remote​ work is allowed."))
+	got, err := New().Extract(context.Background(), domain.MimeText, []byte("Remote\u200b work is allowed."))
 	if err != nil {
 		t.Fatal(err)
 	}

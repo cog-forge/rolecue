@@ -52,7 +52,7 @@ func (s *embeddingServer) handler(w http.ResponseWriter, r *http.Request) {
 	data := make([]map[string]any, len(req.Input))
 	for i, text := range req.Input {
 		v := make([]float32, s.dims)
-		fmt.Sscanf(text, "text %f", &v[0])
+		_, _ = fmt.Sscanf(text, "text %f", &v[0])
 		data[i] = map[string]any{"index": i, "embedding": v}
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{"data": data, "model": req.Model, "usage": map[string]int{"prompt_tokens": s.promptTk, "total_tokens": s.promptTk}})
