@@ -248,6 +248,11 @@ describe("a new practice interview", () => {
     expect(startButton()).toHaveAccessibleName("Start interview");
     expect(mocks.get).not.toHaveBeenCalledWith("/wallet", expect.anything());
     expect(screen.queryByText("Price")).toBeNull();
+    // Nobody else pays for a free practice session, so the company note must not appear.
+    expect(
+      screen.getByText("This practice session is free."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/company covers/)).toBeNull();
   });
 
   it("does not offer Start when the balance is short, and opens Add coins", async () => {

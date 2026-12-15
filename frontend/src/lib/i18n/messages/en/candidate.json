@@ -1834,6 +1834,7 @@
     },
     "startPanel": {
       "recruitmentNote": "Free for you. The company covers this interview.",
+      "freePracticeNote": "This practice session is free.",
       "price": "Price",
       "balance": "Your balance",
       "balanceValue": "{amount} coins",

@@ -1834,6 +1834,7 @@
     },
     "startPanel": {
       "recruitmentNote": "Miễn phí cho bạn. Công ty chi trả cuộc phỏng vấn này.",
+      "freePracticeNote": "Buổi luyện tập này miễn phí.",
       "price": "Giá",
       "balance": "Số dư của bạn",
       "balanceValue": "{amount} xu",
