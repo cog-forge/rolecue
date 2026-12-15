@@ -65,7 +65,7 @@ type AdminTransactionFilter struct {
 	PageSize    int
 	Search      string
 	Status      string // "", "pending", "success", "failed", "cancelled"
-	Type        string // "", "topup", "spend", "refund"
+	Type        string // "", "topup", "spend", "refund", "adjustment"
 	PackageName string
 	AmountMin   *int64
 	AmountMax   *int64

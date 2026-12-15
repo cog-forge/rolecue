@@ -64,11 +64,16 @@ func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role st
 			return CapacityPurchase{}, err
 		}
 	case errors.Is(err, pgx.ErrNoRows):
-		// The same key was used before: report that purchase, charge nothing.
+		// The same key was used before: reject a conflicting coin count, otherwise report that purchase without charging again.
+		var storedCoins, storedQuestions int
 		if err := tx.QueryRow(ctx, `SELECT id, coins, questions FROM public.bank_capacity_purchases WHERE owner_id = $1 AND idempotency_key = $2`,
-			owner, idempotencyKey).Scan(&id, &coins, &questions); err != nil {
+			owner, idempotencyKey).Scan(&id, &storedCoins, &storedQuestions); err != nil {
 			return CapacityPurchase{}, err
 		}
+		if err := checkCapacityReplay(storedCoins, coins); err != nil {
+			return CapacityPurchase{}, err
+		}
+		coins, questions = storedCoins, storedQuestions
 		out.Replayed = true
 	default:
 		return CapacityPurchase{}, err
@@ -89,4 +94,13 @@ func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role st
 	}
 	out.ID, out.Coins, out.Questions, out.QuestionsPerCoin, out.Limit = id, coins, questions, QuestionsPerCoin, limit
 	return out, nil
+}
+
+// checkCapacityReplay refuses replaying an idempotency key with a different coin amount, matching
+// the inventory and marketplace idempotency contracts.
+func checkCapacityReplay(storedCoins, requestedCoins int) error {
+	if storedCoins != requestedCoins {
+		return invalid("idempotency_key was already used for a different coin amount")
+	}
+	return nil
 }

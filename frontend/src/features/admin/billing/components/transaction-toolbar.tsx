@@ -42,7 +42,13 @@ type TransactionToolbarProps = {
   isExporting?: boolean;
 };
 
-const TABS: TransactionTypeFilter[] = ["all", "topup", "spend", "refund"];
+const TABS: TransactionTypeFilter[] = [
+  "all",
+  "topup",
+  "spend",
+  "refund",
+  "adjustment",
+];
 const STATUSES = ["success", "pending", "failed", "cancelled"] as const;
 
 export function TransactionToolbar({

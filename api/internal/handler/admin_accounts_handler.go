@@ -143,6 +143,18 @@ func (h *AccountsHandler) AdjustWallet(c *gin.Context) {
 	response.OK(c, result)
 }
 
+// UpdateConfig godoc
+// @Summary Replace per-user configuration overrides
+// @Description Admin only. Despite using PATCH, this endpoint applies full-replacement semantics designed for the Admin config form: every override field (question_bank_limit, max_active_job_postings, interview_slot_price_coins, practice_price_coins, daily_ai_actions_limit, plan_tier) is written as supplied, so omitted or null values reset that override to the system default. feature_flags replaces all admin-managed boolean flags (omitted or empty clears them) while preserving non-boolean preference keys.
+// @Tags admin-users
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param id path string true "Account ID"
+// @Param body body domain.UserConfigRequest true "Complete set of per-user overrides (null resets to system default)"
+// @Success 200 {object} response.Envelope{data=domain.Account}
+// @Failure 400,401,403,404,500 {object} response.Envelope
+// @Router /admin/users/{id}/config [patch]
 func (h *AccountsHandler) UpdateConfig(c *gin.Context) {
 	actor, ok := middleware.CurrentUser(c)
 	if !ok {

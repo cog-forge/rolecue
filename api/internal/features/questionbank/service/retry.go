@@ -62,7 +62,7 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 				err = ValidateBank(in, questions)
 			}
 			if err == nil {
-				coverage, coverErr := s.candidateCoverage(ctx, in, questions)
+				coverage, coverErr := s.candidateCoverage(ctx, in, questions, forPosting)
 				if coverErr != nil {
 					// The check itself failed (more metrics than it can search): it must not cost the bank.
 					logger.FromContext(ctx).Warn("question generation coverage check failed", logger.Op("questionbank.generate"),
@@ -106,8 +106,10 @@ func (s *Service) generateWithRetry(ctx context.Context, in domain.GenerationInp
 
 // candidateCoverage applies the shared coverage rule to a validated proposal: each question covers the
 // metrics of the rubric the model chose for it, read from the full criteria of the allowed rubrics (the
-// prompt only carries a bounded summary of them).
-func (s *Service) candidateCoverage(ctx context.Context, in domain.GenerationInput, questions []domain.GeneratedQuestion) (evaluationdomain.Coverage, error) {
+// prompt only carries a bounded summary of them). A recruitment posting asks its whole bank (matching
+// evaluation/repository.BankCoverage and recruitmentQuestions), whereas practice sessions sample up to
+// s.limit(ctx) questions.
+func (s *Service) candidateCoverage(ctx context.Context, in domain.GenerationInput, questions []domain.GeneratedQuestion, forPosting bool) (evaluationdomain.Coverage, error) {
 	metricsOf := make(map[uuid.UUID][]uuid.UUID, len(in.Rubrics))
 	for _, rubric := range in.Rubrics {
 		metricsOf[rubric.ID] = rubric.MetricIDs()
@@ -121,7 +123,11 @@ func (s *Service) candidateCoverage(ctx context.Context, in domain.GenerationInp
 		}
 		bank = append(bank, item)
 	}
-	return evaluationdomain.CheckCoverage(bank, in.ActiveMetrics, s.limit(ctx))
+	effectiveLimit := s.limit(ctx)
+	if forPosting && len(bank) > 0 {
+		effectiveLimit = len(bank)
+	}
+	return evaluationdomain.CheckCoverage(bank, in.ActiveMetrics, effectiveLimit)
 }
 
 // waitBeforeRetry pauses briefly between attempts. It reports false when the context ended meanwhile.

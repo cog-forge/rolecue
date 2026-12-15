@@ -160,6 +160,9 @@ func (s *Service) removeUnreferencedObjects(ctx context.Context, userID uuid.UUI
 	return removed
 }
 
+// activeWorkError formats the refusal when a Recruiter still has live postings or any Application rows on
+// their postings (including decided Applications on closed postings, which require support/Admin handling
+// before erasure because deleting the account would erase those Candidates' history).
 func activeWorkError(w domain.ErasureBlockers) error {
 	return apperror.New(apperror.CodeAccountHasActiveWork, fmt.Sprintf(
 		"close your work before deleting the account: %d open job postings, %d applications on your postings",

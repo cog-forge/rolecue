@@ -361,29 +361,32 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/:id/close-intake", r.applicationHandler.CloseIntake)
 	jobPostings.GET("/:id/interview-capacity", r.applicationHandler.CapacityState)
 	jobPostings.POST("/:id/interview-capacity", r.applicationHandler.FundCapacity)
-	// The final decision and the recruiter evidence reads answer a non-owner with 404 from the
-	// service, so they carry no RequireRole: a role middleware would turn that into a 403.
+	// Role checks live in each service: decision, ai-advice, video-analysis and reverse-questions answer a
+	// non-recruiter role with 403 and another recruiter who does not own the posting with 404. Recording and
+	// transcript below conceal existence from every non-owner (including wrong roles) with 404, so this group
+	// carries no RequireRole middleware.
 	jobPostings.POST("/:id/applications/:applicationId/decision", r.applicationHandler.Decide)
-	// AI hiring advice, on the Recruiter's request only. Like the decision it answers a non-owner with 404 from
-	// the service. Asking runs two models, so it shares the LLM rate limit.
+	// AI hiring advice, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning recruiters).
+	// Asking runs two models, so it shares the LLM rate limit.
 	if r.hiringAdviceHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/ai-advice", r.hiringAdviceHandler.Get)
 		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llm, r.hiringAdviceHandler.Generate)...)
 	}
-	// AI analysis of the recording, on the Recruiter's request only. A non-owner gets 404 from the service. Asking
-	// sends the whole video to the analyzer, so it shares the expensive rate limit.
+	// AI analysis of the recording, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning
+	// recruiters). Asking sends the whole video to the analyzer, so it shares the expensive rate limit.
 	if r.videoAnalysisHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/video-analysis", r.videoAnalysisHandler.Get)
 		jobPostings.POST("/:id/applications/:applicationId/video-analysis", with(limits.expensive, r.videoAnalysisHandler.Request)...)
 	}
 	// Reverse questions (KAN-416): the documents a posting answers from, and the Recruiter's test box, which makes
-	// one model call and so shares the LLM rate limit. A non-owner gets 404 from the service.
+	// one model call and so shares the LLM rate limit (403 for non-recruiters, 404 for non-owning recruiters).
 	if r.knowledgeHandler != nil {
 		jobPostings.GET("/:id/knowledge-documents", r.knowledgeHandler.PostingDocuments)
 		jobPostings.PUT("/:id/knowledge-documents", r.knowledgeHandler.SetPostingDocuments)
 		jobPostings.POST("/:id/reverse-preview", with(limits.llm, r.knowledgeHandler.Preview)...)
 		jobPostings.GET("/:id/applications/:applicationId/reverse-questions", r.knowledgeHandler.CandidateQuestions)
 	}
+	// Recording and transcript answer every non-owner (including wrong roles) with 404 from the service.
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
 	if r.analyticsHandler != nil {

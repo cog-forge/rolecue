@@ -112,11 +112,8 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, apperror.Wrap(apperror.CodeInternal, "failed to generate order code", err)
 	}
 
-	// PayOS description has a 25-character limit.
-	payosDesc := cp.Name
-	if len(payosDesc) > 25 {
-		payosDesc = payosDesc[:25]
-	}
+	// PayOS description has a 25-character limit; truncate by runes so multi-byte UTF-8 characters are never split.
+	payosDesc := truncatePayOSDescription(cp.Name)
 
 	// Internal transaction description stores package name and expected price for verification.
 	dbDescription := fmt.Sprintf("Deposit: %s (%d VND)", cp.Name, cp.PriceVND)
@@ -434,10 +431,10 @@ func ValidateAdminFilter(filter *domain.AdminTransactionFilter, maxPageSize int)
 
 	txType := strings.ToLower(strings.TrimSpace(filter.Type))
 	switch txType {
-	case "", "topup", "spend", "refund":
+	case "", "topup", "spend", "refund", "adjustment":
 		filter.Type = txType
 	default:
-		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, or refund")
+		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, refund, or adjustment")
 	}
 
 	sortBy := strings.ToLower(strings.TrimSpace(filter.SortBy))
@@ -494,4 +491,14 @@ func (s *Service) ListBillingTransactions(ctx context.Context, filter domain.Adm
 
 func (s *Service) GetBillingTransaction(ctx context.Context, id uuid.UUID) (domain.AdminTransactionItem, error) {
 	return s.repo.GetAdminTransactionByID(ctx, id)
+}
+
+// truncatePayOSDescription enforces PayOS's 25-character description limit on rune boundaries so
+// multi-byte UTF-8 package names (e.g. Vietnamese) are never split mid-character.
+func truncatePayOSDescription(name string) string {
+	runes := []rune(name)
+	if len(runes) > 25 {
+		return string(runes[:25])
+	}
+	return name
 }

@@ -679,6 +679,9 @@
         "emptyTitle": "No changes recorded yet",
         "emptyDescription": "No admin coin adjustments or configuration overrides have been recorded for this account.",
         "configUpdate": "Config update",
+        "accountLock": "Account locked",
+        "accountUnlock": "Account unlocked",
+        "entitlementUpdate": "Entitlement update",
         "byActor": "by {name}",
         "defaultValue": "default"
       }
@@ -917,7 +920,8 @@
         "tabs": {
           "topup": "PayOS top-ups",
           "spend": "Coin spending",
-          "refund": "Refunds"
+          "refund": "Refunds",
+          "adjustment": "Adjustments"
         },
         "reset": "Reset Filters",
         "export": "Export CSV",
@@ -958,7 +962,8 @@
         "types": {
           "topup": "PayOS top-up",
           "spend": "Coin spend",
-          "refund": "Coin refund"
+          "refund": "Coin refund",
+          "adjustment": "Admin adjustment"
         },
         "status": {
           "success": "Paid",

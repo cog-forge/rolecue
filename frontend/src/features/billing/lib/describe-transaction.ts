@@ -12,6 +12,9 @@ export type TransactionKind =
   | "interview_slots"
   | "avatar_storage"
   | "refund"
+  | "admin_adjustment"
+  | "question_bank_capacity"
+  | "marketplace_avatar"
   | "other";
 
 export type TransactionDescription = {
@@ -93,6 +96,32 @@ export function describeTransaction(
       kind: "avatar_storage",
       title: t("avatar"),
       detail: avatarSlots(avatar[1], t),
+    };
+  }
+  const adminAdjust = /^Admin adjustment:\s*(.+)$/i.exec(text);
+  if (adminAdjust) {
+    return {
+      kind: "admin_adjustment",
+      title: t("adminAdjustment"),
+      detail: adminAdjust[1].trim(),
+    };
+  }
+  const qbank =
+    /^Question Bank capacity:\s*(\d+)\s+questions?\s+for\s+\d+\s+coin\(s\)$/i.exec(
+      text,
+    );
+  if (qbank) {
+    return {
+      kind: "question_bank_capacity",
+      title: t("questionBankCapacity"),
+      detail: t("questionCount", { count: Number(qbank[1]) }),
+    };
+  }
+  const marketplace = /^Marketplace avatar:\s*(.+)$/i.exec(text);
+  if (marketplace) {
+    return {
+      kind: "marketplace_avatar",
+      title: t("marketplaceAvatar", { title: marketplace[1].trim() }),
     };
   }
   return { kind: "other", title: text || t("other") };

@@ -252,3 +252,34 @@ func TestUncoverableAttemptsOfAPostingLogCountsOnlyNeverQuestionOrMetricNames(t 
 		t.Fatalf("a log line carries question text:\n%s", rendered)
 	}
 }
+
+func TestPostingGenerationCoverageUsesWholeBankInsteadOfPracticeLimit(t *testing.T) {
+	// Four active metrics covered by four separate single-metric rubrics. With questionLimit = 3,
+	// a practice session (sampled to 3 questions) could not cover all 4 metrics, but a recruitment
+	// posting asks every question in the bank (4), so the first proposal must be accepted without retry.
+	repo := readyRepo()
+	mA, mB, mC, mD := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	rA, rB, rC, rD := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	repo.catalog = []domain.RubricOption{
+		{ID: rA, Name: "a", Criteria: []domain.RubricOptionCriterion{{MetricID: mA}}},
+		{ID: rB, Name: "b", Criteria: []domain.RubricOptionCriterion{{MetricID: mB}}},
+		{ID: rC, Name: "c", Criteria: []domain.RubricOptionCriterion{{MetricID: mC}}},
+		{ID: rD, Name: "d", Criteria: []domain.RubricOptionCriterion{{MetricID: mD}}},
+	}
+	repo.active = []uuid.UUID{mA, mB, mC, mD}
+	batch := gradedBatch(4, nil)
+	for i, rid := range []uuid.UUID{rA, rB, rC, rD} {
+		id := rid
+		batch.Questions[i].RubricID = &id
+	}
+	gen := &fakeGenerator{fn: func(int) (domain.GenerationCandidate, error) { return batch, nil }}
+	svc := newService(t, repo, gen, 1, 4)
+	svc.SetQuestionLimit(3)
+
+	if _, err := svc.Generate(context.Background(), uuid.New(), "recruiter", uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if gen.calls != 1 {
+		t.Fatalf("calls = %d, want 1 because recruitment interviews ask the whole 4-question bank", gen.calls)
+	}
+}

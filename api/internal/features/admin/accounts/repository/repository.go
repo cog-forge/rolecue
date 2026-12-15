@@ -79,7 +79,7 @@ func (r *Repository) AdjustWallet(ctx context.Context, actorAdminID, targetUserI
 		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeForbidden, "only Candidate and Recruiter wallets can be adjusted")
 	}
 
-	scopedKey := "adj1:" + req.IdempotencyKey
+	scopedKey := adminAdjustmentKey(targetUserID, req.IdempotencyKey)
 	if existing, err := q.FindAdminAuditByKey(ctx, scopedKey); err == nil {
 		if existing.TargetUserID != targetUserID || existing.DeltaAmount == nil || *existing.DeltaAmount != req.Delta {
 			return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "idempotency key already used for a different adjustment")
@@ -325,4 +325,10 @@ func (r *Repository) RecordLockAudit(ctx context.Context, actorAdminID, targetUs
 		return persistenceError(err)
 	}
 	return nil
+}
+
+// adminAdjustmentKey scopes a client idempotency key to the target account while keeping the
+// adj1: namespace prefix so per-user advisory locks serialize every conflicting write.
+func adminAdjustmentKey(targetUserID uuid.UUID, idempotencyKey string) string {
+	return "adj1:" + targetUserID.String() + ":" + idempotencyKey
 }

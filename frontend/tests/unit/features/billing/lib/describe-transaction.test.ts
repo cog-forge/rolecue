@@ -55,6 +55,26 @@ describe("describeTransaction", () => {
       title: "Avatar storage",
       detail: "1 slot",
     });
+    expect(
+      describeTransaction("Admin adjustment: Support refund credit"),
+    ).toEqual({
+      kind: "admin_adjustment",
+      title: "Admin adjustment",
+      detail: "Support refund credit",
+    });
+    expect(
+      describeTransaction(
+        "Question Bank capacity: 200 questions for 2 coin(s)",
+      ),
+    ).toEqual({
+      kind: "question_bank_capacity",
+      title: "Question Bank capacity",
+      detail: "200 questions",
+    });
+    expect(describeTransaction("Marketplace avatar: Friendly Mentor")).toEqual({
+      kind: "marketplace_avatar",
+      title: "Marketplace avatar: Friendly Mentor",
+    });
   });
 
   it("does not repeat 'pack' when the package name already says it", () => {

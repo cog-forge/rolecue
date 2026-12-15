@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/payos"
@@ -1328,4 +1329,43 @@ func TestDepositSuccessRate_CountsPayOSDepositsOnly(t *testing.T) {
 	assert.Equal(t, 66.7, domain.DepositSuccessRate(2, 3))
 	assert.Equal(t, 100.0, domain.DepositSuccessRate(4, 4))
 	assert.Equal(t, 0.0, domain.DepositSuccessRate(0, 0), "no deposit attempts must not divide by zero")
+}
+
+func TestValidateAdminFilter_AcceptsAdjustmentType(t *testing.T) {
+	f := domain.AdminTransactionFilter{Type: "ADJUSTMENT"}
+	assert.NoError(t, service.ValidateAdminFilter(&f, 100))
+	assert.Equal(t, "adjustment", f.Type)
+
+	bad := domain.AdminTransactionFilter{Type: "unknown"}
+	err := service.ValidateAdminFilter(&bad, 100)
+	assert.True(t, apperror.IsCode(err, apperror.CodeValidation))
+}
+
+func TestCreateDepositCheckout_TruncatesVietnameseDescriptionOnRuneBoundary(t *testing.T) {
+	repo := new(MockRepo)
+	payosClient := new(MockPayOS)
+	svc := service.NewService(repo, payosClient)
+
+	userID := uuid.New()
+	pkgID := uuid.New()
+	// Byte index 25 falls inside a multi-byte Vietnamese character, so byte slicing corrupts UTF-8.
+	pkgName := "Gói Khởi Nghiệp Ưu Đãi Đặc Biệt Tháng 12"
+	repo.On("GetCoinPackageByID", mock.Anything, pkgID).Return(domain.CoinPackage{
+		ID: pkgID, Name: pkgName, PriceVND: 100000, CoinAmount: 100, IsActive: true,
+	}, nil)
+	repo.On("InsertTransaction", mock.Anything, mock.Anything, mock.Anything).Return(domain.Transaction{
+		ID: uuid.New(), Amount: 100, Currency: "VND", Status: domain.StatusPending,
+	}, nil)
+
+	var sentDesc string
+	payosClient.On("CreatePaymentLink", mock.Anything, mock.MatchedBy(func(req payos.CreateLinkRequest) bool {
+		sentDesc = req.Description
+		return true
+	})).Return(payos.CreateLinkResponse{CheckoutURL: "https://payos.test/checkout"}, nil)
+
+	_, err := svc.CreateDepositCheckout(context.Background(), userID, pkgID, "https://app.test/ret", "https://app.test/cancel")
+	assert.NoError(t, err)
+	assert.True(t, utf8.ValidString(sentDesc), "PayOS description must remain valid UTF-8: %q", sentDesc)
+	assert.Equal(t, 25, utf8.RuneCountInString(sentDesc))
+	assert.Equal(t, string([]rune(pkgName)[:25]), sentDesc)
 }

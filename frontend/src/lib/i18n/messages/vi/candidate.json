@@ -1283,6 +1283,10 @@
       "slotsNamed": "Lượt phỏng vấn: {title}",
       "slots": "Lượt phỏng vấn",
       "avatar": "Dung lượng lưu trữ avatar",
+      "adminAdjustment": "Điều chỉnh bởi quản trị viên",
+      "questionBankCapacity": "Dung lượng ngân hàng câu hỏi",
+      "questionCount": "{count} câu hỏi",
+      "marketplaceAvatar": "Avatar chợ giao dịch: {title}",
       "other": "Giao dịch xu",
       "slotCount": "{count} lượt",
       "avatarSlotCount": "{count} ô"

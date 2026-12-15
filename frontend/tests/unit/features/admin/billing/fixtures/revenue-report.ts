@@ -84,4 +84,5 @@ export const octoberReport: RevenueReport = {
   ],
   outstanding_coins: 1258,
   outstanding_value_vnd: 1258000,
+  series_truncated: false,
 };

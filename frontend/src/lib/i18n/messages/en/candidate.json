@@ -1283,6 +1283,10 @@
       "slotsNamed": "Interview slots: {title}",
       "slots": "Interview slots",
       "avatar": "Avatar storage",
+      "adminAdjustment": "Admin adjustment",
+      "questionBankCapacity": "Question Bank capacity",
+      "questionCount": "{count, plural, one {# question} other {# questions}}",
+      "marketplaceAvatar": "Marketplace avatar: {title}",
       "other": "Coin transaction",
       "slotCount": "{count, plural, one {# slot} other {# slots}}",
       "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}"
