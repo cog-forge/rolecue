@@ -4,6 +4,7 @@ import {
   changedKeys,
   settingGroups,
   settingKeys,
+  settingValuesSchema,
   settingUnits,
   toForm,
   toValues,
@@ -31,6 +32,7 @@ const values: SettingValues = {
   clarifications_per_question: 2,
   clarifications_per_session: 8,
   adaptive_interview: true,
+  voice_interrupt_enabled: false,
 };
 const bounds: Record<string, SettingBound> = {
   practice_price_coins: { min: 0, max: 1000 },
@@ -161,11 +163,38 @@ describe("form conversions", () => {
   it("round-trips every value, trimming whitespace", () => {
     const form = toForm(values);
     form.core_questions = "  6 ";
-    expect(toValues(form, true)).toEqual({ ...values, core_questions: 6 });
+    expect(
+      toValues(form, {
+        adaptive_interview: true,
+        voice_interrupt_enabled: false,
+      }),
+    ).toEqual({ ...values, core_questions: 6 });
   });
 
   it("carries the early stop switch (KAN-392)", () => {
-    expect(toValues(toForm(values), false).adaptive_interview).toBe(false);
+    expect(
+      toValues(toForm(values), {
+        adaptive_interview: false,
+        voice_interrupt_enabled: false,
+      }).adaptive_interview,
+    ).toBe(false);
+  });
+
+  it("carries the voice interruption switch (KAN-419)", () => {
+    expect(
+      toValues(toForm(values), {
+        adaptive_interview: true,
+        voice_interrupt_enabled: true,
+      }).voice_interrupt_enabled,
+    ).toBe(true);
+  });
+
+  it("reads an older API without the voice interruption switch as off", () => {
+    const older: Partial<SettingValues> = { ...values };
+    delete older.voice_interrupt_enabled;
+    expect(settingValuesSchema.parse(older).voice_interrupt_enabled).toBe(
+      false,
+    );
   });
 
   it("reports only the settings that differ, in display order", () => {

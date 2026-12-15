@@ -1415,6 +1415,12 @@
         "on": "Bật",
         "off": "Tắt"
       },
+      "voice_interrupt_enabled": {
+        "label": "Ngắt lời bằng giọng nói (luyện tập)",
+        "help": "Ứng viên luyện tập có thể nói chen để hỏi về câu hỏi; người phỏng vấn dừng lại và trả lời. Dùng Azure Voice Live trong lúc người phỏng vấn nói nên có tốn chi phí audio. Phỏng vấn tuyển dụng không bao giờ dùng tính năng này.",
+        "on": "Bật",
+        "off": "Tắt"
+      },
       "question_bank_size": {
         "label": "Số câu mỗi bộ câu hỏi",
         "help": "Số câu hỏi chính được tạo cho một bộ câu hỏi.",

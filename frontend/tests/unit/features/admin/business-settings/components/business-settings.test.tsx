@@ -44,6 +44,7 @@ const defaults = {
   clarifications_per_question: 2,
   clarifications_per_session: 8,
   adaptive_interview: true,
+  voice_interrupt_enabled: false,
 };
 const bounds = {
   practice_price_coins: { min: 0, max: 1000 },
@@ -289,6 +290,39 @@ describe("editing and saving", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(field(/^Practice interview/)).toHaveValue("6");
     expect(saveButton()).toBeDisabled();
+  });
+
+  it("turns voice interruption on, confirms it and saves it with the other values (KAN-419)", async () => {
+    mocks.get.mockResolvedValue(settings({ version: 2 }));
+    mocks.put.mockResolvedValue(
+      settings({
+        version: 3,
+        values: { ...defaults, voice_interrupt_enabled: true },
+      }),
+    );
+    mount();
+    await screen.findByText("Version 2");
+    const toggle = screen.getByRole("switch", {
+      name: "Voice interruption (practice)",
+    });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(saveButton());
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("row", {
+        name: "Voice interruption (practice) Off On",
+      }),
+    ).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save changes" }),
+    );
+    await waitFor(() => expect(mocks.put).toHaveBeenCalledTimes(1));
+    expect(mocks.put).toHaveBeenCalledWith("/admin/business-settings", {
+      expected_version: 2,
+      values: { ...defaults, voice_interrupt_enabled: true },
+    });
   });
 
   it("Keep editing closes the dialog without saving", async () => {

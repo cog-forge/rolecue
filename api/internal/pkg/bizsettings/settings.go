@@ -55,7 +55,8 @@ var (
 	ClarificationsPerSessionBound  = Bound{Min: 0, Max: 50} // 0 switches model rephrasing off
 )
 
-// Values is the complete set of business settings. Every field is a whole number except AdaptiveInterview;
+// Values is the complete set of business settings. Every field is a whole number except the switches
+// AdaptiveInterview and VoiceInterrupt;
 // the timeouts are in minutes.
 type Values struct {
 	PracticePriceCoins         int32 `json:"practice_price_coins"`
@@ -79,6 +80,9 @@ type Values struct {
 	// AdaptiveInterview is the Admin's kill switch for the early stop (KAN-392, on by default): off, a session
 	// asks every core question whatever its steering signals say. The signals are stored either way.
 	AdaptiveInterview bool `json:"adaptive_interview"`
+	// VoiceInterrupt lets a practice Candidate interrupt the interviewer by voice through Azure Voice Live
+	// (KAN-419). Off by default: it spends Voice Live audio.
+	VoiceInterrupt bool `json:"voice_interrupt_enabled"`
 }
 
 // AbandonTimeout is how long an unfinished interview may sit idle before it is ended.

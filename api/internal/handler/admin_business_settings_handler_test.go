@@ -197,3 +197,21 @@ func TestBusinessSettingsSaveReadsTheClarificationCaps(t *testing.T) {
 		t.Fatalf("explicit: status %d values %d / %d", recorder.Code, svc.values.ClarificationsPerQuestion, svc.values.ClarificationsPerSession)
 	}
 }
+
+func TestBusinessSettingsSaveReadsTheVoiceInterruptSwitch(t *testing.T) {
+	admin := &authdomain.User{ID: uuid.New(), Role: "admin"}
+	svc := &fakeBusinessSettings{}
+	recorder, _ := callBusinessSettings(svc, http.MethodPut, "/admin/business-settings", "application/json", validBusinessBody, admin)
+	if recorder.Code != http.StatusOK || svc.values.VoiceInterrupt {
+		t.Fatalf("omitted: status %d voice interrupt %v, want off", recorder.Code, svc.values.VoiceInterrupt)
+	}
+	var body map[string]any
+	_ = json.Unmarshal([]byte(validBusinessBody), &body)
+	body["values"].(map[string]any)["voice_interrupt_enabled"] = true
+	raw, _ := json.Marshal(body)
+	svc = &fakeBusinessSettings{}
+	recorder, _ = callBusinessSettings(svc, http.MethodPut, "/admin/business-settings", "application/json", string(raw), admin)
+	if recorder.Code != http.StatusOK || !svc.values.VoiceInterrupt {
+		t.Fatalf("explicit: status %d voice interrupt %v, want on", recorder.Code, svc.values.VoiceInterrupt)
+	}
+}

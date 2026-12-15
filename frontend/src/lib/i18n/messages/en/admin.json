@@ -1415,6 +1415,12 @@
         "on": "On",
         "off": "Off"
       },
+      "voice_interrupt_enabled": {
+        "label": "Voice interruption (practice)",
+        "help": "Practice candidates can interrupt the interviewer by voice to ask about the question; the interviewer stops and answers. Uses Azure Voice Live while the interviewer speaks, so it spends audio. Recruitment interviews never use it.",
+        "on": "On",
+        "off": "Off"
+      },
       "question_bank_size": {
         "label": "Questions per question bank",
         "help": "How many core questions are generated for one bank.",

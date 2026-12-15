@@ -32,8 +32,12 @@ import {
   settingGroups,
   settingKeys,
   warnedKey,
+  switchKeys,
   toForm,
+  toSwitches,
   toValues,
+  type SwitchKey,
+  type Switches,
   validateForm,
   type BusinessSettings,
   type SettingKey,
@@ -68,18 +72,22 @@ export function BusinessSettingsForm({
   const saveButton = useRef<HTMLButtonElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<SettingsForm>(() => toForm(settings.values));
-  const [adaptive, setAdaptive] = useState(settings.values.adaptive_interview);
+  const [switches, setSwitches] = useState<Switches>(() =>
+    toSwitches(settings.values),
+  );
   // Errors appear after the first save attempt, not while the Admin is still typing.
   const [showErrors, setShowErrors] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   const errors = validateForm(form, settings.bounds);
   const changed = changedKeys(form, settings.values);
-  const adaptiveChanged = adaptive !== settings.values.adaptive_interview;
-  const dirty = changed.length > 0 || adaptiveChanged;
+  const changedSwitches = switchKeys.filter(
+    (key) => switches[key] !== settings.values[key],
+  );
+  const dirty = changed.length > 0 || changedSwitches.length > 0;
   const invalid = Object.keys(errors).length > 0;
   const differsFromDefaults =
-    adaptive !== settings.defaults.adaptive_interview ||
+    switchKeys.some((key) => switches[key] !== settings.defaults[key]) ||
     settingKeys.some(
       (key) => form[key].trim() !== String(settings.defaults[key]),
     );
@@ -152,7 +160,7 @@ export function BusinessSettingsForm({
             disabled={saving || !differsFromDefaults}
             onClick={() => {
               setForm(toForm(settings.defaults));
-              setAdaptive(settings.defaults.adaptive_interview);
+              setSwitches(toSwitches(settings.defaults));
             }}
           >
             <RotateCcw className="hidden size-4 @lg:block" aria-hidden />
@@ -165,7 +173,7 @@ export function BusinessSettingsForm({
             disabled={!dirty || saving}
             onClick={() => {
               setForm(toForm(settings.values));
-              setAdaptive(settings.values.adaptive_interview);
+              setSwitches(toSwitches(settings.values));
               setShowErrors(false);
             }}
           >
@@ -236,14 +244,22 @@ export function BusinessSettingsForm({
                       onChange={(value) => update(key, value)}
                     />
                   ))}
-                  {group.id === "interview" && (
-                    <AdaptiveField
-                      checked={adaptive}
-                      changed={adaptiveChanged}
-                      disabled={saving}
-                      onChange={setAdaptive}
-                    />
-                  )}
+                  {group.id === "interview" &&
+                    switchKeys.map((key) => (
+                      <SwitchField
+                        key={key}
+                        name={key}
+                        checked={switches[key]}
+                        changed={changedSwitches.includes(key)}
+                        disabled={saving}
+                        onChange={(checked) =>
+                          setSwitches((current) => ({
+                            ...current,
+                            [key]: checked,
+                          }))
+                        }
+                      />
+                    ))}
                 </div>
               </section>
             );
@@ -324,27 +340,27 @@ export function BusinessSettingsForm({
                     </td>
                   </tr>
                 ))}
-                {adaptiveChanged && (
-                  <tr>
+                {changedSwitches.map((key) => (
+                  <tr key={key}>
                     <th scope="row" className="py-2.5 pr-2 font-medium">
-                      {t("fields.adaptive_interview.label")}
+                      {t(`fields.${key}.label`)}
                     </th>
                     <td className="px-2 text-right whitespace-nowrap text-muted-foreground">
                       {t(
-                        settings.values.adaptive_interview
-                          ? "fields.adaptive_interview.on"
-                          : "fields.adaptive_interview.off",
+                        settings.values[key]
+                          ? `fields.${key}.on`
+                          : `fields.${key}.off`,
                       )}
                     </td>
                     <td className="pl-2 text-right font-semibold whitespace-nowrap">
                       {t(
-                        adaptive
-                          ? "fields.adaptive_interview.on"
-                          : "fields.adaptive_interview.off",
+                        switches[key]
+                          ? `fields.${key}.on`
+                          : `fields.${key}.off`,
                       )}
                     </td>
                   </tr>
-                )}
+                ))}
               </tbody>
             </table>
           </div>
@@ -363,7 +379,7 @@ export function BusinessSettingsForm({
               type="button"
               className={actionClass}
               disabled={saving || invalid}
-              onClick={() => onSave(toValues(form, adaptive))}
+              onClick={() => onSave(toValues(form, switches))}
             >
               {saving && (
                 <LoaderCircle
@@ -380,13 +396,15 @@ export function BusinessSettingsForm({
   );
 }
 
-// KAN-392: the early stop switch, the one setting that is on or off rather than a number.
-function AdaptiveField({
+// A setting that is on or off rather than a number: the early stop (KAN-392), voice interruption (KAN-419).
+function SwitchField({
+  name,
   checked,
   changed,
   disabled,
   onChange,
 }: {
+  name: SwitchKey;
   checked: boolean;
   changed: boolean;
   disabled: boolean;
@@ -397,24 +415,24 @@ function AdaptiveField({
     <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0 space-y-1.5">
         <Label
-          htmlFor="setting-adaptive_interview"
+          htmlFor={`setting-${name}`}
           className="text-sm leading-snug font-semibold"
         >
-          {t("fields.adaptive_interview.label")}
+          {t(`fields.${name}.label`)}
         </Label>
         <p
-          id="setting-adaptive_interview-help"
+          id={`setting-${name}-help`}
           className="max-w-[62ch] text-sm leading-relaxed text-muted-foreground"
         >
-          {t("fields.adaptive_interview.help")}
+          {t(`fields.${name}.help`)}
         </p>
       </div>
       <div className="flex min-h-11 items-center gap-3">
         <Switch
-          id="setting-adaptive_interview"
+          id={`setting-${name}`}
           checked={checked}
           disabled={disabled}
-          aria-describedby="setting-adaptive_interview-help"
+          aria-describedby={`setting-${name}-help`}
           onCheckedChange={onChange}
         />
         <span
@@ -422,11 +440,7 @@ function AdaptiveField({
             changed ? "text-sm font-semibold" : "text-sm text-muted-foreground"
           }
         >
-          {t(
-            checked
-              ? "fields.adaptive_interview.on"
-              : "fields.adaptive_interview.off",
-          )}
+          {t(checked ? `fields.${name}.on` : `fields.${name}.off`)}
         </span>
       </div>
     </div>
