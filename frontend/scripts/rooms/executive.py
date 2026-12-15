@@ -8,6 +8,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -28,6 +29,29 @@ scene.unit_settings.system = "METRIC"
 
 def xyz(p):
     return Vector((p[0], -p[2], p[1]))
+
+
+def weave_normal():
+    """Periodic two-ply warp/weft height field, tangent-space OpenGL normals."""
+    size = 512
+    y, x = np.indices((size, size)) * (tau / 16)
+    warp = np.cos(x) * (0.6 + 0.35 * np.cos(y / 2))
+    weft = np.cos(y) * (0.6 - 0.35 * np.cos(x / 2))
+    height = warp + weft + 0.08 * np.sin(3 * x + 2 * y)
+    dx = np.roll(height, 1, 1) - np.roll(height, -1, 1)
+    dy = np.roll(height, 1, 0) - np.roll(height, -1, 0)
+    normal = np.stack([dx, dy, np.ones_like(dx)], axis=-1)
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    pixels = np.ones((size, size, 4), dtype=np.float32)
+    pixels[:, :, :3] = normal * 0.5 + 0.5
+    image = bpy.data.images.new("Jacquard", width=size, height=size, alpha=False)
+    image.colorspace_settings.name = "Non-Color"
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    return image
+
+
+weave = weave_normal()
 
 
 def material(name, color, rough=0.52, metal=0, emit=0, wood=False):
@@ -67,20 +91,29 @@ def material(name, color, rough=0.52, metal=0, emit=0, wood=False):
         link(texture(normal_file, -900, -200), n.inputs["Color"])
         bpy.data.images[normal_file].colorspace_settings.name = "Non-Color"
         link(n.outputs[0], shader["Normal"])
+    if name in ("Petrol velvet", "Woven stone", "Linen"):
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = weave
+        tex.location = (-900, -200)
+        n = nodes.new("ShaderNodeNormalMap")
+        n.location = (-500, -200)
+        n.inputs["Strength"].default_value = 0.42 if name == "Woven stone" else 0.19
+        link(tex.outputs[0], n.inputs["Color"])
+        link(n.outputs[0], shader["Normal"])
     if name == "Skyline":
         link(texture("city.webp", -700, 0), shader["Emission Color"])
     return mat
 
 
-walnut = material("Smoked walnut", "6e483d", 0.36, wood=True)
-desk = material("Polished walnut", "d69d7a", 0.28, wood=True)
+walnut = material("Smoked walnut", "513635", 0.43, wood=True)
+desk = material("Polished walnut", "bd8869", 0.39, wood=True)
 oak = material("Parquet", "b59885", 0.54, wood=True)
-bronze = material("Satin bronze", "dfaa66", 0.31, 0.82)
+bronze = material("Satin bronze", "d1a56e", 0.37, 0.78)
 trim = material("Gunmetal", "393138", 0.29, 0.65)
 wall = material("Petrol velvet", "214145", 0.85)
 plaster = material("Linen", "d1beaa", 0.87)
 carpet = material("Woven stone", "827269", 0.98)
-hide = material("Espresso leather", "33242a", 0.49)
+hide = material("Espresso leather", "472d29", 0.43)
 black = material("Ink", "131620", 0.46)
 pages = material("Paper", "dccbb3", 0.85)
 silver = material("Titanium", "847e7e", 0.27, 0.63)
@@ -188,6 +221,19 @@ for i in range(8):
 box(bronze, -1.8, 0.06, 3.05, 0.022, 0.024, 4.45)
 box(light, -1.73, 2.91, 3.35, 0.018, 0.018, 5.05)
 box(walnut, -1.81, 2.98, 3.35, 0.36, 0.1, 5.05)
+# Recessed acoustic panel between two tambour pilasters. Keep the area
+# immediately behind the face quiet, with light grazing the outer edges.
+box(trim, -1.79, 1.5, 4.48, 0.044, 2.95, 1.77)
+box(wall, -1.759, 1.5, 4.48, 0.022, 2.82, 1.12, 0.009)
+for side in (-1, 1):
+    box(bronze, -1.742, 1.5, 4.48 + side * 0.565, 0.01, 2.83, 0.009)
+    box(light, -1.75, 1.5, 4.48 + side * 0.583, 0.008, 2.81, 0.006)
+    for j in range(9):
+        z = 4.48 + side * (0.608 + j * 0.032)
+        box(walnut, -1.734, 1.5, z, 0.061, 2.89, 0.023, 0.005)
+for h in (0.086, 2.914):
+    box(bronze, -1.742, h, 4.48, 0.01, 0.01, 1.14)
+
 # Entry wall detailing, art and a pair of warm sconces.
 for x in (-0.83, 0.772):
     box(trim, x, 1.52, 0.884, 0.064, 0.548, 0.034, 0.008)
@@ -198,6 +244,24 @@ for x in [1.16, 1.94, 2.72, 3.5]:
     box(bronze, x, 1.62, 0.87, 0.006, 2.73, 0.01)
 for x in [-1.67, -1.59, -1.51, -1.43, -1.35, -1.27]:
     box(walnut, x, 1.61, 0.89, 0.046, 2.72, 0.053, 0.004)
+# Framed bas-relief, layered ridgelines in patinated metal and a brass sun.
+box(trim, 1.98, 1.535, 0.916, 1.475, 0.99, 0.058, 0.009)
+box(bronze, 1.98, 1.535, 0.944, 1.455, 0.97, 0.014, 0.003)
+box(plaster, 1.98, 1.535, 0.953, 1.431, 0.946, 0.008)
+tube(bronze, (1.747, 1.748, 0.958), (1.747, 1.748, 0.966), 0.146, n=80)
+patina = material("Verdigris", "527571", 0.63, 0.17)
+for layer, mat in enumerate([patina, wall, trim]):
+    points = []
+    depth = 0.969 + layer * 0.009
+    for j in range(97):
+        u = j / 96
+        h = 1.61 - 0.15 * layer + 0.105 * sin(6 * u + 2.4 * layer)
+        h += 0.038 * sin(15 * u + layer) + 0.007 * cos(45 * u)
+        points.extend([(1.265 + u * 1.43, y, depth) for y in (1.062, h)])
+    mesh(mat, points, [(k, k + 2, k + 3, k + 1) for k in range(0, 192, 2)])
+    for k in range(1, 193, 2):
+        tube(bronze, points[k], points[k + 2], 0.003, n=5)
+
 # Door leaf pivots about the jamb, with a separate latch marker.
 empty("Spawn", (0, 0, 0))
 empty("Seat", (-0.342, 0.473, 4.483))
@@ -257,6 +321,9 @@ for i, c in enumerate([wall, stem, bronze]):
     )
 # Library and illuminated display niches.
 box(walnut, -1.789, 1.38, 3.075, 0.038, 2.72, 0.864)
+# Dark reveal behind the books, with shallow ribs catching the shelf lights.
+for j in range(24):
+    box(walnut, -1.761, 1.56, 2.691 + 0.0334 * j, 0.018, 1.90, 0.029, 0.003)
 for z in (2.64, 3.51):
     box(walnut, -1.623, 1.38, z, 0.38, 2.72, 0.055, 0.004)
     box(bronze, -1.425, 1.38, z, 0.008, 2.72, 0.012)
@@ -354,7 +421,17 @@ for i in range(5):
     column(black, end[0], 0.012, end[2], 0.033, 0.055)
 box(hide, x + 0.045, 0.413, z, 0.49, 0.12, 0.532, 0.047)
 box(hide, x - 0.211, 0.834, z, 0.102, 0.916, 0.603, 0.046, tilt=0.103)
-box(hide, x - 0.154, 1.168, z, 0.063, 0.22, 0.563, 0.028, tilt=0.103)
+# Individually rolled leather channels, side bolsters and raised piping.
+piping = material("Saddle welt", "956645", 0.54)
+for j in range(-3, 4):
+    box(hide, x - 0.157, 0.81, z + j * 0.071, 0.052, 0.56, 0.07, 0.022, tilt=0.103)
+box(hide, x - 0.185, 1.188, z, 0.112, 0.218, 0.59, 0.049, tilt=0.103)
+for side in (-1, 1):
+    edge = z + side * 0.274
+    box(hide, x - 0.151, 0.804, edge, 0.102, 0.59, 0.071, 0.032, tilt=0.103)
+    tube(piping, (x - 0.075, 0.539, edge), (x - 0.129, 1.063, edge), 0.0023)
+    tube(piping, (x - 0.133, 1.146, edge), (x - 0.142, 1.235, edge), 0.002)
+tube(piping, (x - 0.133, 1.145, z - 0.27), (x - 0.133, 1.145, z + 0.27), 0.002)
 for sign in (-1, 1):
     box(bronze, x + 0.055, 0.562, z + sign * 0.272, 0.047, 0.238, 0.028, 0.009)
     box(hide, x + 0.1, 0.674, z + sign * 0.285, 0.348, 0.054, 0.09, 0.021)
@@ -442,17 +519,26 @@ laptop(black, 0.127, 0.883, 0, 0.004, 0.194, 0.308, 0.001, -0.30)
 screen = material("Display", "182735", 0.23, 0, 0.42)
 laptop(screen, 0.124, 0.884, 0, 0.001, 0.177, 0.296, 0, -0.30)
 laptop(trim, 0.150, 0.974, 0, 0.002, 0.004, 0.005, 0, -0.30)
+# A leather coaster with a turned metal lip anchors the tumbler.
+column(hide, 0.46, 0.769, z - 0.496, 0.061, 0.004, n=48)
+column(bronze, 0.46, 0.771, z - 0.496, 0.062, 0.001, n=48)
 crystal = material("Crystal", "dce9f0", 0.09, 0.22)
-crystal.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.24
-column(crystal, 0.46, 0.77, z - 0.496, 0.038, 0.134, 0.044)
-column(crystal, 0.46, 0.775, z - 0.496, 0.037, 0.077, 0.041)
-for y, r in [(0.902, 0.043), (0.849, 0.041), (0.778, 0.038)]:
+crystal.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.15
+column(crystal, 0.46, 0.773, z - 0.496, 0.038, 0.131, 0.044, n=64)
+# Faceted foot and rolled lip of the tumbler.
+for j in range(24):
+    angle = j * tau / 24
+    start = (0.46 + 0.038 * cos(angle), 0.775, z - 0.496 + 0.038 * sin(angle))
+    end = (0.46 + 0.039 * cos(angle), 0.801, z - 0.496 + 0.039 * sin(angle))
+    tube(crystal, start, end, 0.0025, 0.0005, n=5)
+column(crystal, 0.46, 0.781, z - 0.496, 0.037, 0.068, 0.041, n=64)
+for y, r in [(0.904, 0.044), (0.849, 0.041), (0.778, 0.038)]:
     for i in range(32):
 
         def rim(t, r=r, y=y):
             return (0.46 + r * cos(t), y, z - 0.496 + r * sin(t))
 
-        tube(silver, rim(i * tau / 32), rim((i + 1) * tau / 32), 0.00085, n=5)
+        tube(crystal, rim(i * tau / 32), rim((i + 1) * tau / 32), 0.00085, n=5)
 
 # Indoor olive. Individual folded leaves intercept sunlight and cast shadows.
 x, z = -1.07, 5.428
@@ -540,6 +626,8 @@ def branch(start, direction, length, width, depth):
                 )
 
 
+olive = empty("Olive", (x, 0.448, z))
+parent = olive
 for i in range(4):
     a = i * 2.4
     branch(
@@ -549,6 +637,8 @@ for i in range(4):
         0.017,
         3,
     )
+
+parent = None
 
 # Batch geometry by material and movable owner. Bake small edge radii and
 # project UVs in world units so boards share a consistent grain scale.
@@ -568,7 +658,7 @@ for (owner, mat, bevel, smooth), (verts, faces) in groups.items():
         bm.to_mesh(data)
         bm.free()
     data.update()
-    if mat in (oak, walnut, desk, city, hide):
+    if mat in (oak, walnut, desk, city, hide, carpet, wall, plaster):
         uv = data.uv_layers.new()
         for poly in data.polygons:
             for idx in poly.loop_indices:
@@ -582,13 +672,16 @@ for (owner, mat, bevel, smooth), (verts, faces) in groups.items():
                     coord = (a * 0.62, b * 0.62)
                 else:
                     coord = ((a + b) * 0.46, c * 0.46)
-                uv.data[idx].uv = tuple(c * 4 for c in coord) if mat == hide else coord
+                scale = 4 if mat in (hide, carpet) else 7 if mat in (wall, plaster) else 1
+                uv.data[idx].uv = tuple(value * scale for value in coord)
     if smooth:
         for poly in data.polygons:
             poly.use_smooth = len(poly.vertices) == 4
     ob = bpy.data.objects.new(mat.name, data)
     scene.collection.objects.link(ob)
     ob.parent = owner
+    if owner == olive:
+        ob.location = -olive.location
     data.materials.append(mat)
     if bevel:
         for poly in data.polygons:
@@ -643,7 +736,7 @@ def contact_surface(mat, x, y, z, width, depth, nx, nz, radius):
     uv = data.uv_layers.new()
     for idx, loop in enumerate(data.loops):
         a, b, _ = verts[loop.vertex_index]
-        factor = 0.62 * (4 if mat == hide else 1)
+        factor = 0.62 * (4 if mat in (hide, carpet) else 1)
         uv.data[idx].uv = (a * factor, b * factor)
     data.materials.append(mat)
     ob = bpy.data.objects.new("Contact " + mat.name, data)
@@ -655,6 +748,26 @@ contact_surface(desk, 0.666, 0.7685, 4.483, 0.886, 2.084, 39, 91, 0.15)
 contact_surface(hide, 0.47, 0.7765, 4.483, 0.363, 0.71, 24, 57, 0.065)
 for h in [0.6, 1.07, 1.54, 2.01]:
     contact_surface(walnut, -1.60, h + 0.0226, 3.075, 0.35, 0.805, 11, 26, 0.16)
+# Bevel widths require separate construction batches, not separate draws.
+# Freeze weighted normals before joining. Keep contact layers (COLOR_0)
+# separate, and never weld across a hinge, moving chair or plant pivot.
+batches = {}
+for obj in list(scene.objects):
+    if obj.type != "MESH":
+        continue
+    if obj.modifiers:
+        with bpy.context.temp_override(object=obj, active_object=obj):
+            bpy.ops.object.modifier_apply(modifier="Face normals")
+    key = (obj.parent, obj.data.materials[0], bool(obj.data.color_attributes))
+    batches.setdefault(key, []).append(obj)
+
+for objects in batches.values():
+    if len(objects) < 2:
+        continue
+    active = next((obj for obj in objects if obj.data.has_custom_normals), objects[0])
+    with bpy.context.temp_override(active_object=active, selected_editable_objects=objects):
+        bpy.ops.object.join()
+
 bpy.ops.file.pack_all()
 bpy.ops.export_scene.gltf(
     filepath=str(output / "room.glb"),

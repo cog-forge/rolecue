@@ -6,6 +6,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   VectorKeyframeTrack,
+  Vector3,
 } from "three";
 import {
   VRM,
@@ -151,6 +152,31 @@ describe("AvatarDirector", () => {
     director.update(0.05, { state: "speaking", mouth: { sample } });
     expect(vrm.expressionManager?.getValue("aa")).toBe(0);
     expect(vrm.expressionManager?.getValue("jawOpen")).toBe(0);
+    director.dispose();
+  });
+  it("nods during sustained seated listening while respecting reduced motion", () => {
+    const vrm = model();
+    const director = new AvatarDirector(vrm, () => 0.5, null);
+    const head = vrm.humanoid.getNormalizedBoneNode("head")!;
+    const eye = new Vector3(1.71, 1.3, 4.48);
+    function peak(candidateSpeaking: boolean, reduced: boolean) {
+      let pitch = 0;
+      for (let i = 0; i < 300; i++) {
+        // The room player restores the sampled pose before each live update.
+        head.quaternion.identity();
+        director.updateSeated(
+          1 / 60,
+          { state: "listening", candidateSpeaking },
+          reduced,
+          eye,
+        );
+        pitch = Math.max(pitch, head.rotation.x);
+      }
+      return pitch;
+    }
+    expect(peak(false, false)).toBe(0);
+    expect(peak(true, false)).toBeCloseTo(0.045, 3);
+    expect(peak(true, true)).toBe(0);
     director.dispose();
   });
   it("keeps pose bounded across a simulated 30 minute interview and restores it on disposal", () => {

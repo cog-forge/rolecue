@@ -28,14 +28,21 @@ export const executive: RoomPack = {
   environment: "/rooms/executive/lighting.hdr",
   sky: "Skyline",
   unshadowed: ["Skyline", "Linen", "Crystal", "Warm strip"],
-  reflection: 0.28,
+  reflection: 0.34,
   sun: [3.5, 4.1, 9],
-  sunColor: "#ffc991",
-  sunPower: 2.65,
+  sunColor: "#ffdbb4",
+  sunPower: 2.15,
   target: [0, 0.95, 3.45],
-  ambient: ["#fff2e4", "#ac8068", 0.65],
-  fill: { position: [4, 2, -1], color: "#e1ecff", intensity: 0.69 },
+  ambient: ["#fff3e7", "#ae857a", 0.53],
+  fill: { position: [4, 2, -1], color: "#e1ecff", intensity: 0.78 },
   lamps: [
+    // A concealed warm return on each edge of the woven wall panel.
+    ...[3.9, 5.06].map((z) => ({
+      position: [-1.46, 1.92, z] as Point,
+      color: "#ffbf79",
+      intensity: 0.16,
+      distance: 1.38,
+    })),
     {
       position: [0.35, 1.95, -0.35],
       color: "#ffe2bd",

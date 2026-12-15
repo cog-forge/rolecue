@@ -32,6 +32,11 @@ const eyeDepth = `
 
 const shading = {
   "v1:skin": `
+    // Soft backscatter at grazing angles, strongest along lit ear and
+    // cheek contours. Use the smooth normal so pores do not sparkle.
+    float edge = 1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir));
+    float scatter = edge * edge * saturate(dot(nonPerturbedNormal, keyDirection) + 0.24);
+    outgoingLight += diffuseColor.rgb * vec3(0.24, 0.072, 0.038) * keyColor * scatter;
     #ifdef USE_ROUGHNESSMAP
       // Keep highlights on moist surfaces narrow and let dry skin stay matte.
       float wet = 1.0 - smoothstep(0.36, 0.57, texelRoughness.g);
@@ -57,10 +62,15 @@ const shading = {
       strand *= inversesqrt(max(len2, 1e-5));
       vec3 halfDir = normalize(keyDirection + geometryViewDir);
       float along = dot(strand, halfDir);
-      float sheen = pow(saturate(1.0 - along * along), 24.0);
+      // A narrow primary highlight and a broader shifted, pigmented lobe.
+      float width = max(fwidth(along), 0.001);
+      float sheen = pow(saturate(1.0 - along * along), 36.0);
+      float shifted = along - 0.19;
+      float secondary = pow(saturate(1.0 - shifted * shifted), 12.0);
       vec3 tint = mix(vec3(1.0), sqrt(diffuseColor.rgb), 0.55);
-      outgoingLight += keyColor * tint * sheen * saturate(dot(normal, keyDirection))
-        * smoothstep(0.0, 0.02, len2) * 0.025;
+      outgoingLight += keyColor * (tint * sheen * 0.028 + diffuseColor.rgb * secondary * 0.07)
+        * saturate(dot(normal, keyDirection)) * smoothstep(0.0, 0.02, len2)
+        / (1.0 + 4.0 * width);
     #endif
   `,
 };

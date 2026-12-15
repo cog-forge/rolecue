@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo } from "react";
-import { useLoader, useThree } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
   EquirectangularReflectionMapping,
   Mesh,
@@ -9,6 +9,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { useReducedMotion } from "motion/react";
 import { roomAnchors } from "./anchors";
 
 import type { RoomPack } from "./packs";
@@ -24,7 +25,12 @@ export function useRoom(pack: RoomPack) {
         o.receiveShadow = o.material.name !== pack.sky;
       }
     });
-    return { root, pack, ...roomAnchors(root) };
+    return {
+      root,
+      pack,
+      olive: root.getObjectByName("Olive"),
+      ...roomAnchors(root),
+    };
   }, [scene, pack]);
 }
 
@@ -41,7 +47,18 @@ function mountLighting(scene: Scene, hdr: Texture, reflection: number) {
 }
 
 export function Interior({ room }: { room: ReturnType<typeof useRoom> }) {
-  const { root, pack } = room;
+  const { root, pack, olive } = room;
+  const reduced = useReducedMotion();
+  useFrame(({ clock }) => {
+    if (!olive) return;
+    // Two slow gusts flex the crown around the soil line. The tree is
+    // cloned per room, so preview and interview clocks stay independent.
+    const t = clock.elapsedTime;
+    const angle = reduced
+      ? 0
+      : 0.006 * Math.sin(1.31 * t) + 0.003 * Math.sin(2.17 * t);
+    olive.rotation.set(0, 0, angle);
+  });
   const hdr = useLoader(HDRLoader, pack.environment);
   const scene = useThree((s) => s.scene);
   useLayoutEffect(
@@ -75,7 +92,8 @@ export function Interior({ room }: { room: ReturnType<typeof useRoom> }) {
         shadow-camera-far={16}
         shadow-normalBias={0.003}
         shadow-bias={-0.00015}
-        shadow-radius={3}
+        shadow-radius={4}
+        shadow-intensity={0.84}
       />
       <directionalLight {...pack.fill} />
     </>
