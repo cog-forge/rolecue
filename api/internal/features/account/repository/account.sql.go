@@ -168,6 +168,15 @@ func (q *Queries) DeleteOwnedAvatars(ctx context.Context, id uuid.UUID) ([]uuid.
 	return items, nil
 }
 
+const deleteOwnedCandidateGoals = `-- name: DeleteOwnedCandidateGoals :exec
+DELETE FROM public.candidate_goals WHERE candidate_id = $1
+`
+
+func (q *Queries) DeleteOwnedCandidateGoals(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnedCandidateGoals, id)
+	return err
+}
+
 const deleteOwnedInventories = `-- name: DeleteOwnedInventories :exec
 DELETE FROM public.inventories WHERE user_id = $1
 `
@@ -220,6 +229,15 @@ DELETE FROM public.metrics_percentage WHERE job_posting_id IN (SELECT jp.id FROM
 
 func (q *Queries) DeleteOwnedPostingMetrics(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteOwnedPostingMetrics, id)
+	return err
+}
+
+const deleteOwnedRecruiterGoals = `-- name: DeleteOwnedRecruiterGoals :exec
+DELETE FROM public.recruiter_goals WHERE recruiter_id = $1
+`
+
+func (q *Queries) DeleteOwnedRecruiterGoals(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnedRecruiterGoals, id)
 	return err
 }
 
@@ -303,6 +321,15 @@ DELETE FROM public.score_details WHERE interview_id = ANY($1::uuid[])
 
 func (q *Queries) DeleteScoreDetails(ctx context.Context, interviewIds []uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteScoreDetails, interviewIds)
+	return err
+}
+
+const deleteTurnTelemetry = `-- name: DeleteTurnTelemetry :exec
+DELETE FROM public.turn_telemetry WHERE interview_id = ANY($1::uuid[])
+`
+
+func (q *Queries) DeleteTurnTelemetry(ctx context.Context, interviewIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTurnTelemetry, interviewIds)
 	return err
 }
 

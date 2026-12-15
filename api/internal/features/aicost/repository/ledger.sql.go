@@ -42,20 +42,22 @@ func (q *Queries) CloseCall(ctx context.Context, arg CloseCallParams) (int64, er
 }
 
 const findCallByRef = `-- name: FindCallByRef :one
-SELECT id, operation_id, task, interview_id, provider, model, region, ref, sent_at
+SELECT id, operation_id, task, interview_id, actor_user_id, billed_user_id, provider, model, region, ref, sent_at
 FROM public.ai_usage_calls WHERE ref = $1
 `
 
 type FindCallByRefRow struct {
-	ID          uuid.UUID
-	OperationID uuid.UUID
-	Task        string
-	InterviewID *uuid.UUID
-	Provider    string
-	Model       string
-	Region      string
-	Ref         *string
-	SentAt      pgtype.Timestamptz
+	ID           uuid.UUID
+	OperationID  uuid.UUID
+	Task         string
+	InterviewID  *uuid.UUID
+	ActorUserID  *uuid.UUID
+	BilledUserID *uuid.UUID
+	Provider     string
+	Model        string
+	Region       string
+	Ref          *string
+	SentAt       pgtype.Timestamptz
 }
 
 func (q *Queries) FindCallByRef(ctx context.Context, ref *string) (FindCallByRefRow, error) {
@@ -66,6 +68,8 @@ func (q *Queries) FindCallByRef(ctx context.Context, ref *string) (FindCallByRef
 		&i.OperationID,
 		&i.Task,
 		&i.InterviewID,
+		&i.ActorUserID,
+		&i.BilledUserID,
 		&i.Provider,
 		&i.Model,
 		&i.Region,
@@ -77,20 +81,42 @@ func (q *Queries) FindCallByRef(ctx context.Context, ref *string) (FindCallByRef
 
 const insertCall = `-- name: InsertCall :exec
 
-INSERT INTO public.ai_usage_calls (id, operation_id, task, interview_id, provider, model, region, status, sent_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, 'sent', $8)
+WITH interview_owner AS (
+    SELECT i.type,
+           COALESCE(rp.candidate_id, a.candidate_id) AS candidate_id,
+           jp.recruiter_id
+    FROM public.interviews i
+    LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
+    LEFT JOIN public.applications a ON a.id = i.application_id
+    LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE i.id = $4
+)
+INSERT INTO public.ai_usage_calls (
+    id, operation_id, task, interview_id, actor_user_id, billed_user_id, provider, model, region, status, sent_at
+)
+SELECT $1, $2, $3, $4,
+       COALESCE($5::uuid, io.candidate_id),
+       CASE
+           WHEN io.type = 'recruitment' THEN io.recruiter_id
+           ELSE COALESCE($6::uuid, io.candidate_id)
+       END,
+       $7, $8, $9, 'sent', $10
+FROM (SELECT 1) AS one
+LEFT JOIN interview_owner io ON true
 ON CONFLICT (id) DO NOTHING
 `
 
 type InsertCallParams struct {
-	ID          uuid.UUID
-	OperationID uuid.UUID
-	Task        string
-	InterviewID *uuid.UUID
-	Provider    string
-	Model       string
-	Region      string
-	SentAt      pgtype.Timestamptz
+	ID           uuid.UUID
+	OperationID  uuid.UUID
+	Task         string
+	InterviewID  *uuid.UUID
+	ActorUserID  *uuid.UUID
+	BilledUserID *uuid.UUID
+	Provider     string
+	Model        string
+	Region       string
+	SentAt       pgtype.Timestamptz
 }
 
 // The AI usage ledger (KAN-396).
@@ -100,6 +126,8 @@ func (q *Queries) InsertCall(ctx context.Context, arg InsertCallParams) error {
 		arg.OperationID,
 		arg.Task,
 		arg.InterviewID,
+		arg.ActorUserID,
+		arg.BilledUserID,
 		arg.Provider,
 		arg.Model,
 		arg.Region,

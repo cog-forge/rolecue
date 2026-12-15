@@ -119,6 +119,7 @@ import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { QuestionPeek } from "./question-peek";
+import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
 import { SavedFiltersMenu } from "./saved-filters-menu";
 import { UsageBanner, useBankUsage } from "./usage-banner";
 
@@ -562,6 +563,8 @@ export function QuestionBankWorkspace() {
       />
 
       <UsageBanner />
+
+      <ReusableBankCalibrationStrip />
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 max-w-full">

@@ -18,6 +18,7 @@ import type { ApplicationInterview } from "../schemas/application-detail-schema"
 import { groupByQuestion } from "@/features/report/utils/question-groups";
 import { useApplicationErrorMessage } from "../utils/application-errors";
 import { VideoAnalysis } from "./video-analysis";
+import { VideoQuestionTimelineCard } from "@/features/analytics/components/video-question-timeline-card";
 import { useVideoAnalysisState } from "../utils/use-video-analysis";
 
 // Evidence is loaded for the selected result. The browser reads video metadata and waits for playback. When the
@@ -175,6 +176,13 @@ export function InterviewEvidence({
           transcript
         )}
       </div>
+      {analysisOn && (
+        <VideoQuestionTimelineCard
+          postingId={postingId}
+          applicationId={applicationId}
+          onSeek={seek}
+        />
+      )}
       {analysisOn && transcript}
     </div>
   );

@@ -28,6 +28,11 @@ type AnswerDraft struct {
 	Audio time.Duration
 	// Take numbers the recordings of this draft: 1 for the first one.
 	Take int32
+	// Telemetry fields preserved on the draft until ConfirmDraft copies them to turn_telemetry.
+	ReplaceCount     int32
+	AppendCount      int32
+	ClientThinkingMs *int32
+	WasHeld          bool
 }
 
 // For reports whether the draft belongs to this open question.
@@ -44,11 +49,13 @@ func (d AnswerDraft) Reviewed(seen AnswerDraft) bool {
 // Take is one transcribed recording. Append adds it to the draft instead of replacing it, and Base is the
 // draft's Take it builds on, 0 without a draft: it makes a resent recording harmless.
 type Take struct {
-	Text          string
-	Audio         time.Duration
-	LowConfidence bool
-	Append        bool
-	Base          int32
+	Text             string
+	Audio            time.Duration
+	LowConfidence    bool
+	Append           bool
+	Base             int32
+	ClientThinkingMs *int32
+	WasHeld          bool
 }
 
 // NextDraft applies one recording to the stored draft of the open question. A stored draft of another
@@ -60,6 +67,7 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take) (AnswerDr
 	next := AnswerDraft{
 		Position: question.Position, Kind: question.Kind, Question: question.Text, AskedAt: question.AskedAt,
 		Transcript: take.Text, Audio: take.Audio, LowConfidence: take.LowConfidence, Take: 1,
+		ClientThinkingMs: take.ClientThinkingMs, WasHeld: take.WasHeld,
 	}
 	var base int32
 	if stored != nil {
@@ -72,10 +80,19 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take) (AnswerDr
 		return next, nil
 	}
 	next.Take = stored.Take + 1
+	next.WasHeld = stored.WasHeld || take.WasHeld
+	if stored.ClientThinkingMs != nil {
+		next.ClientThinkingMs = stored.ClientThinkingMs
+	}
 	if take.Append {
 		next.Transcript = stored.Transcript + " " + take.Text
 		next.Audio = stored.Audio + take.Audio
 		next.LowConfidence = stored.LowConfidence || take.LowConfidence
+		next.ReplaceCount = stored.ReplaceCount
+		next.AppendCount = stored.AppendCount + 1
+	} else {
+		next.ReplaceCount = stored.ReplaceCount + 1
+		next.AppendCount = stored.AppendCount
 	}
 	if utf8.RuneCountInString(next.Transcript) > MaxAnswerLength {
 		return AnswerDraft{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("answer must be at most %d characters", MaxAnswerLength))

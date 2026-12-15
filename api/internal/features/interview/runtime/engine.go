@@ -499,6 +499,9 @@ func (c *conn) repeat(ctx context.Context, id string, asked Repeat) {
 	c.repeating = pending
 	lead := domain.RepeatLead(c.stream.repeats)
 	c.stream.repeats++
+	if c.current != nil {
+		c.stream.positionRepeats[c.current.Position]++
+	}
 	say := c.turnSpeech(domain.Delivery{
 		Question: c.current, QuestionCount: c.questionCount, ProviderVoiceID: c.voice, Deadline: c.deadline,
 	}, lead, domain.ReactionNeutral)
@@ -671,7 +674,7 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		if !c.answerAllowed(msg.ID, answer.Position) {
 			return false
 		}
-		return c.processAnswer(ctx, msg.ID, answer.Position, nil, answer.Text)
+		return c.processAnswer(ctx, msg.ID, answer.Position, nil, answer.Text, answer.ClientThinkingMs, answer.WasHeld)
 	case TypeAnswerConfirm:
 		var asked AnswerConfirm
 		if decodeStrict(msg.Data, &asked) != nil {
@@ -759,7 +762,11 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 		if !c.recordingAllowed(id, chunk.BaseTake) {
 			return false
 		}
-		c.buffer = &answerBuffer{id: id, position: chunk.Position, mediaType: mediaType, appends: chunk.Mode == ModeAppend, base: chunk.BaseTake}
+		c.buffer = &answerBuffer{
+			id: id, position: chunk.Position, mediaType: mediaType,
+			appends: chunk.Mode == ModeAppend, base: chunk.BaseTake,
+			clientThinkingMs: chunk.ClientThinkingMs, wasHeld: chunk.WasHeld,
+		}
 	}
 	result, code := c.buffer.add(chunk)
 	switch {
@@ -770,16 +777,22 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 	case result != chunkComplete:
 		return false
 	}
-	spoken := recording{audio: Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType}, appends: c.buffer.appends, base: c.buffer.base}
+	spoken := recording{
+		audio:   Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType},
+		appends: c.buffer.appends, base: c.buffer.base,
+		clientThinkingMs: c.buffer.clientThinkingMs, wasHeld: c.buffer.wasHeld,
+	}
 	c.buffer = nil
-	return c.processAnswer(ctx, id, chunk.Position, &spoken, "")
+	return c.processAnswer(ctx, id, chunk.Position, &spoken, "", spoken.clientThinkingMs, spoken.wasHeld)
 }
 
 // recording is one whole spoken answer and how it applies to the open draft.
 type recording struct {
-	audio   Audio
-	appends bool
-	base    int32
+	audio            Audio
+	appends          bool
+	base             int32
+	clientThinkingMs *int32
+	wasHeld          bool
 }
 
 // recordingAllowed checks a new recording against the draft it builds on, before any transcription.
@@ -837,6 +850,7 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	if c.inReverse() {
 		return c.reverseAnswer(work, id, draft.Position, draft.Transcript)
 	}
+	work = c.withTurnTelemetry(work, draft.Position, draft.ClientThinkingMs, draft.WasHeld)
 	session, err := c.engine.sessions.ConfirmDraft(work, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
 	if err != nil {
 		return c.answerFailed(work, id, err)
@@ -844,10 +858,24 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	return c.answerStored(work, id, draft.Position, session, draft.Transcript)
 }
 
+func (c *conn) withTurnTelemetry(ctx context.Context, position int32, clientThinkingMs *int32, wasHeld bool) context.Context {
+	hadReconnect := c.lease != nil && c.lease.resumed && !c.lease.resumedConsumed
+	if hadReconnect {
+		c.lease.resumedConsumed = true
+	}
+	return domain.WithTurnTelemetry(ctx, domain.TurnTelemetryMeta{
+		ClientThinkingMs: clientThinkingMs,
+		WasHeld:          wasHeld,
+		RepeatCount:      int32(c.stream.positionRepeats[position]),
+		NudgeCount:       int32(c.stream.nudges[position]),
+		HadReconnect:     hadReconnect,
+	})
+}
+
 // processAnswer takes one answer: a typed one is stored and the session moves on; a spoken one is
 // transcribed into the draft the Candidate reviews. The work runs on a context detached from the socket: an
 // answer that fully arrived is kept even if the socket drops meanwhile, so the reconnect continues after it.
-func (c *conn) processAnswer(ctx context.Context, id string, position int32, spoken *recording, text string) bool {
+func (c *conn) processAnswer(ctx context.Context, id string, position int32, spoken *recording, text string, clientThinkingMs *int32, wasHeld bool) bool {
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
 	c.setState(StateProcessing, id)
@@ -864,6 +892,7 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 		return c.draftAnswer(work, id, *spoken)
 	}
 
+	work = c.withTurnTelemetry(work, position, clientThinkingMs, wasHeld)
 	var session domain.Session
 	var err error
 	if c.current.Kind == domain.TurnFollowUp {
@@ -894,6 +923,7 @@ func (c *conn) skip(ctx context.Context, id string, asked AnswerSkip) bool {
 
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 	defer cancel()
+	work = c.withTurnTelemetry(work, asked.Position, nil, false)
 	session, err := c.engine.sessions.Skip(work, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current)
 	if err != nil {
 		return c.answerFailed(work, id, err)
@@ -944,7 +974,8 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 	}
 	draft, err := c.engine.sessions.SaveDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current, domain.Take{
 		Text: transcript.Text, Audio: transcript.Duration, Append: spoken.appends, Base: spoken.base,
-		LowConfidence: stt.BelowConfidence(transcript.Confidence, c.engine.sttConfidenceThreshold),
+		LowConfidence:    stt.BelowConfidence(transcript.Confidence, c.engine.sttConfidenceThreshold),
+		ClientThinkingMs: spoken.clientThinkingMs, WasHeld: spoken.wasHeld,
 	})
 	if err != nil {
 		return c.answerFailed(ctx, id, err)
@@ -952,7 +983,8 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 	c.stream.accept(id)
 	c.draft = &draft
 	if c.timeRanOut(ctx) {
-		session, err := c.engine.sessions.ConfirmDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
+		confirmCtx := c.withTurnTelemetry(ctx, draft.Position, draft.ClientThinkingMs, draft.WasHeld)
+		session, err := c.engine.sessions.ConfirmDraft(confirmCtx, c.p.CandidateID, c.p.Role, c.p.SessionID, draft)
 		if err != nil {
 			// The recording is applied, so a resend of it is only acknowledged: the room needs the
 			// draft to confirm it.

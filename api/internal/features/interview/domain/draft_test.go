@@ -20,20 +20,22 @@ func TestNextDraft(t *testing.T) {
 		return draft
 	}
 	tests := []struct {
-		name       string
-		stored     *AnswerDraft
-		take       Take
-		wantErr    error
-		wantTake   int32
-		wantText   string
-		wantSpeech time.Duration
+		name        string
+		stored      *AnswerDraft
+		take        Take
+		wantErr     error
+		wantTake    int32
+		wantReplace int32
+		wantAppend  int32
+		wantText    string
+		wantSpeech  time.Duration
 	}{
 		{name: "first recording", take: Take{Text: "a", Audio: 2 * time.Second}, wantTake: 1, wantText: "a", wantSpeech: 2 * time.Second},
 		{name: "builds on a draft that is gone", take: Take{Text: "a", Base: 1}, wantErr: ErrDraftOutOfDate},
-		{name: "record again", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Base: 1}, wantTake: 2, wantText: "b", wantSpeech: 3 * time.Second},
-		{name: "add more", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Append: true, Base: 1}, wantTake: 2, wantText: "a b", wantSpeech: 5 * time.Second},
+		{name: "record again", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Base: 1}, wantTake: 2, wantReplace: 1, wantText: "b", wantSpeech: 3 * time.Second},
+		{name: "add more", stored: stored(1), take: Take{Text: "b", Audio: 3 * time.Second, Append: true, Base: 1}, wantTake: 2, wantAppend: 1, wantText: "a b", wantSpeech: 5 * time.Second},
 		{name: "older base", stored: stored(1), take: Take{Text: "b"}, wantErr: ErrDraftOutOfDate},
-		{name: "a late take is still accepted", stored: stored(40), take: Take{Text: "b", Base: 40}, wantTake: 41, wantText: "b"},
+		{name: "a late take is still accepted", stored: stored(40), take: Take{Text: "b", Base: 40}, wantTake: 41, wantReplace: 1, wantText: "b"},
 		{name: "draft of another position", stored: stored(1, func(d *AnswerDraft) { d.Position = 2 }), take: Take{Text: "new"}, wantTake: 1, wantText: "new"},
 		{name: "draft of another kind", stored: stored(1, func(d *AnswerDraft) { d.Kind = TurnFollowUp }), take: Take{Text: "new"}, wantTake: 1, wantText: "new"},
 	}
@@ -46,7 +48,7 @@ func TestNextDraft(t *testing.T) {
 			if tc.wantErr != nil {
 				return
 			}
-			want := AnswerDraft{Position: 1, Kind: TurnCore, Question: "Q1", AskedAt: asked, Transcript: tc.wantText, Audio: tc.wantSpeech, Take: tc.wantTake}
+			want := AnswerDraft{Position: 1, Kind: TurnCore, Question: "Q1", AskedAt: asked, Transcript: tc.wantText, Audio: tc.wantSpeech, Take: tc.wantTake, ReplaceCount: tc.wantReplace, AppendCount: tc.wantAppend}
 			if got != want {
 				t.Fatalf("draft = %+v, want %+v", got, want)
 			}

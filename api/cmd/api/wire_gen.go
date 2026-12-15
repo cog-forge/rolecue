@@ -358,7 +358,10 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	adminAICostHandler := provider.ProvideAICostHandler(config, repository26, alerts)
 	reusableBankHandler := provider.ProvideReusableBankHandler(service6, qbank2Service)
 	knowledgeHandler := provider.ProvideKnowledgeHandler(service16)
-	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler, knowledgeHandler)
+	repository27 := provider.ProvideAnalyticsRepository(pool)
+	service25 := provider.ProvideAnalyticsService(repository27)
+	analyticsHandler := provider.ProvideAnalyticsHandler(service25)
+	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler, knowledgeHandler, analyticsHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)
 	tracer, cleanup5, err := provider.ProvideTracer(config, logger)
 	if err != nil {

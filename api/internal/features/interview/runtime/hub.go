@@ -50,6 +50,8 @@ type sessionStream struct {
 	reverseDraft *domain.AnswerDraft
 	// repeats counts the repeats asked on this stream, under turn: it picks the next lead-in line.
 	repeats int
+	// positionRepeats counts repeats per question position, under turn, for turn_telemetry.
+	positionRepeats map[int32]int
 	// clarifies counts the clarifications asked on this stream, under turn: it picks the next lead-in line.
 	clarifies int
 	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
@@ -71,11 +73,12 @@ type sessionStream struct {
 // lease is one socket's hold on a session stream. ended closes when the session ended outside this
 // socket (the Candidate left over REST, another instance, or the System Handler abandoned it).
 type lease struct {
-	stream     *sessionStream
-	superseded chan struct{}
-	ended      chan struct{}
-	endOnce    sync.Once
-	resumed    bool
+	stream          *sessionStream
+	superseded      chan struct{}
+	ended           chan struct{}
+	endOnce         sync.Once
+	resumed         bool
+	resumedConsumed bool
 }
 
 func (l *lease) end() { l.endOnce.Do(func() { close(l.ended) }) }
@@ -124,7 +127,12 @@ func (h *Hub) attach(sessionID uuid.UUID) (*lease, error) {
 	}
 	stream, ok := h.streams[sessionID]
 	if !ok {
-		stream = &sessionStream{id: uuid.NewString(), seen: make(map[string]struct{}), nudges: make(map[int32]int)}
+		stream = &sessionStream{
+			id:              uuid.NewString(),
+			seen:            make(map[string]struct{}),
+			positionRepeats: make(map[int32]int),
+			nudges:          make(map[int32]int),
+		}
 		h.streams[sessionID] = stream
 	}
 	if stream.current != nil {

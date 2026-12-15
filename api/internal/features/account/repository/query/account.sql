@@ -99,6 +99,9 @@ DELETE FROM public.roadmap_assessments WHERE interview_id = ANY(@interview_ids::
 -- name: DeleteInterviewQuestions :exec
 DELETE FROM public.interview_questions WHERE interview_id = ANY(@interview_ids::uuid[]);
 
+-- name: DeleteTurnTelemetry :exec
+DELETE FROM public.turn_telemetry WHERE interview_id = ANY(@interview_ids::uuid[]);
+
 -- name: DeleteConversationTurns :exec
 DELETE FROM public.conversation_turns WHERE interview_id = ANY(@interview_ids::uuid[]);
 
@@ -121,6 +124,9 @@ WHERE candidate_id = @id OR job_posting_id IN (SELECT jp.id FROM public.job_post
 -- name: DeleteOwnedPostingMetrics :exec
 DELETE FROM public.metrics_percentage WHERE job_posting_id IN (SELECT jp.id FROM public.job_postings jp WHERE jp.recruiter_id = @id);
 
+-- name: DeleteOwnedRecruiterGoals :exec
+DELETE FROM public.recruiter_goals WHERE recruiter_id = @id;
+
 -- name: DeleteOwnedJobPostings :exec
 DELETE FROM public.job_postings WHERE recruiter_id = @id;
 
@@ -129,6 +135,9 @@ DELETE FROM public.job_postings WHERE recruiter_id = @id;
 -- Description right after (KAN-356).
 -- name: DeleteOwnedRoadmaps :exec
 DELETE FROM public.roadmaps WHERE role_profile_id IN (SELECT rp.id FROM public.role_profiles rp WHERE rp.candidate_id = @id);
+
+-- name: DeleteOwnedCandidateGoals :exec
+DELETE FROM public.candidate_goals WHERE candidate_id = @id;
 
 -- name: DeleteOwnedRoleProfiles :exec
 DELETE FROM public.role_profiles WHERE candidate_id = @id;

@@ -36,10 +36,12 @@ var defaultRecorder atomic.Pointer[Recorder]
 func SetDefault(r *Recorder) { defaultRecorder.Store(r) }
 
 type (
-	recorderKey  struct{}
-	taskKey      struct{}
-	interviewKey struct{}
-	operationKey struct{}
+	recorderKey   struct{}
+	taskKey       struct{}
+	interviewKey  struct{}
+	operationKey  struct{}
+	actorUserKey  struct{}
+	billedUserKey struct{}
 )
 
 // WithRecorder makes calls under ctx use r instead of the default.
@@ -63,6 +65,13 @@ func WithDefaultTask(ctx context.Context, task string) context.Context {
 // WithInterview attributes the calls under ctx to an interview session.
 func WithInterview(ctx context.Context, id uuid.UUID) context.Context {
 	return context.WithValue(ctx, interviewKey{}, id)
+}
+
+// WithUsers attributes the calls under ctx to an actor account and a billed account.
+// Either ID may be uuid.Nil (for example, billedID = uuid.Nil for admin/system operations).
+func WithUsers(ctx context.Context, actorID, billedID uuid.UUID) context.Context {
+	ctx = context.WithValue(ctx, actorUserKey{}, actorID)
+	return context.WithValue(ctx, billedUserKey{}, billedID)
 }
 
 // WithOperation gives the calls under ctx one correlation ID, keeping one already set.
@@ -98,6 +107,8 @@ func Start(ctx context.Context, provider, model, region string) *Handle {
 		c.Task = task
 	}
 	c.InterviewID, _ = ctx.Value(interviewKey{}).(uuid.UUID)
+	c.ActorUserID, _ = ctx.Value(actorUserKey{}).(uuid.UUID)
+	c.BilledUserID, _ = ctx.Value(billedUserKey{}).(uuid.UUID)
 	if op, ok := ctx.Value(operationKey{}).(uuid.UUID); ok {
 		c.OperationID = op
 	} else {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -351,6 +352,23 @@ func (r *Repository) appendAnswer(ctx context.Context, candidateID, id uuid.UUID
 
 // insertTurn stores one answer. A stored answer, spoken or typed, drops the session's draft.
 func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParams) error {
+	return insertTurnWithDraft(ctx, q, params, nil, false)
+}
+
+func insertTurnWithDraft(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft, confirmedVoice bool) error {
+	// If skipping or submitting text while a draft exists for this position, read the draft's telemetry
+	// before DeleteAnswerDraft removes it, without misclassifying a typed answer as voice.
+	if draft == nil {
+		if row, err := q.GetAnswerDraft(ctx, params.InterviewID); err == nil && row.Position == params.Position {
+			draft = &domain.AnswerDraft{
+				Position: row.Position, Kind: domain.TurnKind(row.Kind), Question: row.Question,
+				AskedAt: row.AskedAt.Time, Transcript: row.Transcript,
+				Audio: time.Duration(row.AudioMs) * time.Millisecond, Take: row.Take,
+				LowConfidence: row.LowConfidence, ReplaceCount: row.ReplaceCount, AppendCount: row.AppendCount,
+				ClientThinkingMs: row.ClientThinkingMs, WasHeld: row.WasHeld,
+			}
+		}
+	}
 	if err := q.DeleteAnswerDraft(ctx, params.InterviewID); err != nil {
 		return internal(err)
 	}
@@ -358,6 +376,66 @@ func insertTurn(ctx context.Context, q *Queries, params InsertInterviewTurnParam
 		return internal(err)
 	}
 	if err := q.InsertInterviewTurn(ctx, params); err != nil {
+		return internal(err)
+	}
+	return writeTurnTelemetry(ctx, q, params, draft, confirmedVoice)
+}
+
+func writeTurnTelemetry(ctx context.Context, q *Queries, params InsertInterviewTurnParams, draft *domain.AnswerDraft, confirmedVoice bool) error {
+	meta := domain.TurnTelemetryFromContext(ctx)
+	inputMode := "text"
+	if params.Skipped {
+		inputMode = "skipped"
+	} else if confirmedVoice {
+		inputMode = "voice"
+	}
+	var speakingMs *int32
+	var retakeCount, replaceCount, appendCount int32
+	var lowConfidence, wasHeld bool
+	clientThinkingMs := meta.ClientThinkingMs
+	wasHeld = meta.WasHeld
+
+	if draft != nil {
+		if confirmedVoice {
+			if ms := draft.Audio.Milliseconds(); ms > 0 {
+				v := int32(ms)
+				speakingMs = &v
+			}
+			if draft.Take > 1 {
+				retakeCount = draft.Take - 1
+			}
+			replaceCount = draft.ReplaceCount
+			appendCount = draft.AppendCount
+			lowConfidence = draft.LowConfidence
+		}
+		wasHeld = wasHeld || draft.WasHeld
+		if draft.ClientThinkingMs != nil && clientThinkingMs == nil {
+			clientThinkingMs = draft.ClientThinkingMs
+		}
+	}
+	if clientThinkingMs != nil && *clientThinkingMs < 0 {
+		clientThinkingMs = nil
+	}
+	var wordCount int32
+	if params.Answer != nil {
+		wordCount = int32(len(strings.Fields(*params.Answer)))
+	}
+	if err := q.UpsertTurnTelemetry(ctx, UpsertTurnTelemetryParams{
+		InterviewID:        params.InterviewID,
+		Position:           params.Position,
+		InputMode:          inputMode,
+		SpeakingDurationMs: speakingMs,
+		ClientThinkingMs:   clientThinkingMs,
+		RetakeCount:        retakeCount,
+		ReplaceCount:       replaceCount,
+		AppendCount:        appendCount,
+		RepeatCount:        max(meta.RepeatCount, 0),
+		NudgeCount:         max(meta.NudgeCount, 0),
+		LowConfidence:      lowConfidence,
+		WasHeld:            wasHeld,
+		HadReconnect:       meta.HadReconnect,
+		WordCount:          wordCount,
+	}); err != nil {
 		return internal(err)
 	}
 	return nil

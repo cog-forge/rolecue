@@ -155,6 +155,22 @@ function AnswerTurn({
   // How the next recording applies to the draft, and how long it may run.
   const mode = useRef<AnswerMode>("replace");
   const [limitMs, setLimitMs] = useState(MAX_ANSWER_DURATION_MS);
+  // Client-side turn telemetry (H1): measure thinking time from listening start to first speech/typing,
+  // and flag whether the turn was ever held/paused so backend P50 reflex analytics can exclude held turns.
+  const listeningAtRef = useRef<number | null>(null);
+  const firstInputAtRef = useRef<number | null>(null);
+  const wasHeldRef = useRef(false);
+  const buildTelemetry = () => ({
+    clientThinkingMs:
+      listeningAtRef.current !== null && firstInputAtRef.current !== null
+        ? Math.min(
+            60_000,
+            Math.max(0, firstInputAtRef.current - listeningAtRef.current),
+          )
+        : undefined,
+    wasHeld: wasHeldRef.current || undefined,
+  });
+
   // A finished recording is being read: it is not sent yet, but the draft on screen is already old.
   const [preparing, setPreparing] = useState(false);
   const { snapshot: recorded, recorder } = useAnswerRecorder((recording) => {
@@ -169,7 +185,7 @@ function AnswerTurn({
         (answer) => {
           if (!currentQuestion()) return;
           if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
-          else if (session.submitAudio(answer, mode.current))
+          else if (session.submitAudio(answer, mode.current, buildTelemetry()))
             setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
           // The question moved on or an earlier answer is still pending: say so, never drop it silently.
           else setNotice("rejected");
@@ -262,6 +278,26 @@ function AnswerTurn({
   }, [held, recording, recorder]);
 
   const speaking = mic.activity === "speaking";
+  useEffect(() => {
+    if (listening && listeningAtRef.current === null) {
+      listeningAtRef.current = Date.now();
+    }
+  }, [listening]);
+  useEffect(() => {
+    if (
+      listeningAtRef.current !== null &&
+      firstInputAtRef.current === null &&
+      (speaking || text.trim().length > 0)
+    ) {
+      firstInputAtRef.current = Date.now();
+    }
+  }, [speaking, text]);
+  useEffect(() => {
+    // Only flag deliberate pause or repeat as held — never !micReady, skipping, or nudge (avoids survivorship bias).
+    if (listening && (paused || repeating)) {
+      wasHeldRef.current = true;
+    }
+  }, [listening, paused, repeating]);
   // The Candidate is on a recording they could start talking into: only then is a nudge wanted.
   const silentTurn =
     listening &&
@@ -367,7 +403,7 @@ function AnswerTurn({
     onTypingChange(open);
   }
   function sendText() {
-    if (session.submitText(text)) setText("");
+    if (session.submitText(text, buildTelemetry())) setText("");
   }
 
   // Only input that was here when the connection dropped can be continued: after a reload the recording

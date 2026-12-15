@@ -12,14 +12,18 @@ import { Analysis, presetRange } from "./analysis";
 import { CostError } from "./cost-ui";
 import { Overview } from "./overview";
 import { Settings } from "./settings";
+import { AdminUnitEconomicsPanel } from "@/features/analytics/components/admin-unit-economics-panel";
+import { AdminOpsTelemetryPanel } from "@/features/analytics/components/admin-ops-telemetry-panel";
 
-const tabs = ["overview", "analysis", "settings"] as const;
+const tabs = ["overview", "analysis", "economics", "settings"] as const;
 
 export function AiCosts() {
   const params = useSearchParams();
   const requestedTab = params.get("tab");
   const tab =
-    requestedTab === "analysis" || requestedTab === "settings"
+    requestedTab === "analysis" ||
+    requestedTab === "economics" ||
+    requestedTab === "settings"
       ? requestedTab
       : "overview";
   const [currency, setCurrency] = useState<Currency>("usd");
@@ -137,6 +141,10 @@ export function AiCosts() {
             to={reportTo}
             task={reportTask}
           />
+        </TabsContent>
+        <TabsContent value="economics" className="min-w-0 space-y-5">
+          <AdminOpsTelemetryPanel />
+          <AdminUnitEconomicsPanel />
         </TabsContent>
         <TabsContent value="settings" className="min-w-0">
           <Settings fx={summary.data?.fx ?? null} />

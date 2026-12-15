@@ -83,6 +83,18 @@ type ExportRoleProfile struct {
 	CreatedAt time.Time `json:"created_at"`
 	// Roadmap is the Profile's Learning Roadmap (KAN-356): its topics and the practice answers linked to them.
 	Roadmap *ExportRoadmap `json:"roadmap,omitempty"`
+	// Goal is the Candidate's practice goal attached to this Role Profile.
+	Goal *ExportCandidateGoal `json:"goal,omitempty"`
+}
+
+// ExportCandidateGoal is a Candidate's practice goal for a Role Profile.
+type ExportCandidateGoal struct {
+	WeeklySessionsTarget int32       `json:"weekly_sessions_target"`
+	TargetScore          float64     `json:"target_score"`
+	TargetDate           *string     `json:"target_date,omitempty"`
+	PriorityItemIDs      []uuid.UUID `json:"priority_item_ids"`
+	CreatedAt            time.Time   `json:"created_at"`
+	UpdatedAt            time.Time   `json:"updated_at"`
 }
 
 // ExportRoadmap is the Learning Roadmap of one Role Profile. It holds structure and links only: the practice
@@ -167,13 +179,30 @@ type ExportInterview struct {
 
 // ExportTurn is one question and the Candidate's answer.
 type ExportTurn struct {
-	Position   int32      `json:"position"`
-	Kind       string     `json:"kind" enums:"core,follow_up"`
-	Question   string     `json:"question"`
-	Answer     *string    `json:"answer"`
-	Feedback   *string    `json:"feedback,omitempty"`
-	AskedAt    *time.Time `json:"asked_at"`
-	AnsweredAt *time.Time `json:"answered_at"`
+	Position   int32                `json:"position"`
+	Kind       string               `json:"kind" enums:"core,follow_up"`
+	Question   string               `json:"question"`
+	Answer     *string              `json:"answer"`
+	Feedback   *string              `json:"feedback,omitempty"`
+	AskedAt    *time.Time           `json:"asked_at"`
+	AnsweredAt *time.Time           `json:"answered_at"`
+	Telemetry  *ExportTurnTelemetry `json:"telemetry,omitempty"`
+}
+
+// ExportTurnTelemetry holds per-turn practice telemetry (omitted for recruitment interviews).
+type ExportTurnTelemetry struct {
+	InputMode          string `json:"input_mode"`
+	SpeakingDurationMs *int32 `json:"speaking_duration_ms,omitempty"`
+	ClientThinkingMs   *int32 `json:"client_thinking_ms,omitempty"`
+	RetakeCount        int32  `json:"retake_count"`
+	ReplaceCount       int32  `json:"replace_count"`
+	AppendCount        int32  `json:"append_count"`
+	RepeatCount        int32  `json:"repeat_count"`
+	NudgeCount         int32  `json:"nudge_count"`
+	LowConfidence      bool   `json:"low_confidence"`
+	WasHeld            bool   `json:"was_held"`
+	HadReconnect       bool   `json:"had_reconnect"`
+	WordCount          int32  `json:"word_count"`
 }
 
 // ExportScore is one session metric of a practice interview. Score is null for a weighted metric no graded
@@ -200,15 +229,28 @@ type ExportCriterion struct {
 
 // ExportPosting is one of a Recruiter's own Job Postings.
 type ExportPosting struct {
-	ID             uuid.UUID  `json:"id"`
-	Title          string     `json:"title"`
-	Status         string     `json:"status"`
-	Location       *string    `json:"location"`
-	EmploymentType *string    `json:"employment_type"`
-	SalaryMin      *int32     `json:"salary_min"`
-	SalaryMax      *int32     `json:"salary_max"`
-	CreatedAt      time.Time  `json:"created_at"`
-	PublishedAt    *time.Time `json:"published_at"`
+	ID             uuid.UUID            `json:"id"`
+	Title          string               `json:"title"`
+	Status         string               `json:"status"`
+	Location       *string              `json:"location"`
+	EmploymentType *string              `json:"employment_type"`
+	SalaryMin      *int32               `json:"salary_min"`
+	SalaryMax      *int32               `json:"salary_max"`
+	CreatedAt      time.Time            `json:"created_at"`
+	PublishedAt    *time.Time           `json:"published_at"`
+	Goal           *ExportRecruiterGoal `json:"goal,omitempty"`
+}
+
+// ExportRecruiterGoal is a Recruiter's hiring goal for a Job Posting.
+type ExportRecruiterGoal struct {
+	TargetHires        int32     `json:"target_hires"`
+	TargetDeadline     string    `json:"target_deadline"`
+	MinScoreThreshold  float64   `json:"min_score_threshold"`
+	TargetApplications *int32    `json:"target_applications,omitempty"`
+	TargetInterviewed  *int32    `json:"target_interviewed,omitempty"`
+	TargetQualified    *int32    `json:"target_qualified,omitempty"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // ExportRecruiterQuestion is one question in a Recruiter's private reusable Question Bank (WS-1A).

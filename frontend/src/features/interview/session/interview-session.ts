@@ -99,6 +99,11 @@ interface PlaybackPort {
   play(turn: InterviewerTurn, onDone: () => void): void;
   stop(): void;
 }
+export interface TurnTelemetryInput {
+  clientThinkingMs?: number;
+  wasHeld?: boolean;
+}
+
 /** The answer and the turn it answers (`turnKey`): a position alone can be reused (see `turnKey`). */
 type PendingAnswer = {
   id: string;
@@ -107,12 +112,19 @@ type PendingAnswer = {
   /** The socket took it at least once. A held answer that was never sent cannot be on the server. */
   sent?: boolean;
 } & (
-  | { kind: "text"; text: string }
+  | {
+      kind: "text";
+      text: string;
+      clientThinkingMs?: number;
+      wasHeld?: boolean;
+    }
   | {
       kind: "audio";
       audio: RecordedAnswer;
       mode: AnswerMode;
       baseTake: number;
+      clientThinkingMs?: number;
+      wasHeld?: boolean;
     }
   | { kind: "confirm"; take: number; transcript: string }
   | { kind: "skip" }
@@ -171,7 +183,18 @@ function pendingMessages(pending: PendingAnswer): ClientMessage[] {
   switch (pending.kind) {
     case "text":
       return [
-        { id, type: "answer.text", data: { position, text: pending.text } },
+        {
+          id,
+          type: "answer.text",
+          data: {
+            position,
+            text: pending.text,
+            ...(typeof pending.clientThinkingMs === "number"
+              ? { client_thinking_ms: pending.clientThinkingMs }
+              : {}),
+            ...(pending.wasHeld ? { was_held: true } : {}),
+          },
+        },
       ];
     case "skip":
       return [{ id, type: "answer.skip", data: { position } }];
@@ -183,6 +206,10 @@ function pendingMessages(pending: PendingAnswer): ClientMessage[] {
       return answerAudioMessages(id, position, pending.audio, {
         mode: pending.mode,
         base_take: pending.baseTake,
+        ...(typeof pending.clientThinkingMs === "number"
+          ? { client_thinking_ms: pending.clientThinkingMs }
+          : {}),
+        ...(pending.wasHeld ? { was_held: true } : {}),
       });
   }
 }
@@ -646,7 +673,7 @@ export function createInterviewSession({
       });
       connect();
     },
-    submitText(text: string) {
+    submitText(text: string, telemetry?: TurnTelemetryInput) {
       const trimmed = text.trim();
       if (!answerable() || !trimmed || trimmed.length > MAX_ANSWER_TEXT_LENGTH)
         return false;
@@ -657,12 +684,18 @@ export function createInterviewSession({
         turn: view.turn && turnKey(view.turn),
         kind: "text",
         text: trimmed,
+        clientThinkingMs: telemetry?.clientThinkingMs,
+        wasHeld: telemetry?.wasHeld,
       };
       sendPending();
       return true;
     },
     /** Sends one recording: it becomes the draft, replaces it or is appended to it. */
-    submitAudio(audio: RecordedAnswer, mode: AnswerMode = "replace") {
+    submitAudio(
+      audio: RecordedAnswer,
+      mode: AnswerMode = "replace",
+      telemetry?: TurnTelemetryInput,
+    ) {
       if (!answerable() || view.position === null || audio.chunks.length === 0)
         return false;
       pending = {
@@ -673,6 +706,8 @@ export function createInterviewSession({
         audio,
         mode,
         baseTake: openDraft()?.take ?? 0,
+        clientThinkingMs: telemetry?.clientThinkingMs,
+        wasHeld: telemetry?.wasHeld,
       };
       sendPending();
       return true;

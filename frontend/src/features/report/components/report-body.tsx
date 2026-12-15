@@ -26,6 +26,7 @@ import {
   ScoringSummary,
 } from "./report-scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { PostSessionDeltaCard } from "@/features/analytics/components/post-session-delta-card";
 
 // The tag name in the message becomes a <time> element carrying the machine-readable instant.
 function timeTag(iso: string) {
@@ -91,6 +92,9 @@ export function ReportBody({
           <AlertTitle>{t("flagged.title")}</AlertTitle>
           <AlertDescription>{t("flagged.description")}</AlertDescription>
         </Alert>
+      )}
+      {finished && type === "practice" && !report.injection_flagged && (
+        <PostSessionDeltaCard interviewId={report.interview_id} />
       )}
 
       <EndNotice report={report} />

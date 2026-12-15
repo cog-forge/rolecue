@@ -1,8 +1,28 @@
 -- The AI usage ledger (KAN-396).
 
 -- name: InsertCall :exec
-INSERT INTO public.ai_usage_calls (id, operation_id, task, interview_id, provider, model, region, status, sent_at)
-VALUES (@id, @operation_id, @task, @interview_id, @provider, @model, @region, 'sent', @sent_at)
+WITH interview_owner AS (
+    SELECT i.type,
+           COALESCE(rp.candidate_id, a.candidate_id) AS candidate_id,
+           jp.recruiter_id
+    FROM public.interviews i
+    LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
+    LEFT JOIN public.applications a ON a.id = i.application_id
+    LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE i.id = @interview_id
+)
+INSERT INTO public.ai_usage_calls (
+    id, operation_id, task, interview_id, actor_user_id, billed_user_id, provider, model, region, status, sent_at
+)
+SELECT @id, @operation_id, @task, @interview_id,
+       COALESCE(sqlc.narg('actor_user_id')::uuid, io.candidate_id),
+       CASE
+           WHEN io.type = 'recruitment' THEN io.recruiter_id
+           ELSE COALESCE(sqlc.narg('billed_user_id')::uuid, io.candidate_id)
+       END,
+       @provider, @model, @region, 'sent', @sent_at
+FROM (SELECT 1) AS one
+LEFT JOIN interview_owner io ON true
 ON CONFLICT (id) DO NOTHING;
 
 -- Closes a call once: a second completion finds it no longer 'sent' and changes nothing.
@@ -42,5 +62,5 @@ WHERE c.id = @id;
 UPDATE public.ai_usage_calls SET ref = @ref WHERE id = @id AND status = 'sent';
 
 -- name: FindCallByRef :one
-SELECT id, operation_id, task, interview_id, provider, model, region, ref, sent_at
+SELECT id, operation_id, task, interview_id, actor_user_id, billed_user_id, provider, model, region, ref, sent_at
 FROM public.ai_usage_calls WHERE ref = @ref;

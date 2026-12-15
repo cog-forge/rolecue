@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminAccountUsageCard } from "@/features/analytics/components/admin-account-usage-card";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -342,6 +343,7 @@ export function AccountDetailPage({
               <TabsTrigger value="overview">
                 {t("details.tabs.overview")}
               </TabsTrigger>
+              <TabsTrigger value="usage">Usage &amp; AI Cost</TabsTrigger>
               {canManageCoins && (
                 <TabsTrigger value="coins">
                   {t("details.tabs.coins")}
@@ -441,6 +443,9 @@ export function AccountDetailPage({
               )}
             </TabsContent>
 
+            <TabsContent value="usage">
+              <AdminAccountUsageCard userId={user.id} />
+            </TabsContent>
             {canManageCoins && (
               <TabsContent value="coins">
                 <AccountCoinsPanel

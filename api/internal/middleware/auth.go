@@ -8,6 +8,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/config"
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
 	authservice "github.com/cog-forge/rolecue/api/internal/features/auth/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -48,6 +49,11 @@ func RequireAuth(service authservice.Authenticator, cors config.CORSConfig) gin.
 		}
 		c.Set(currentUserIDKey, user.ID)
 		c.Set(currentUserKey, user)
+		billedID := user.ID
+		if user.Role == "admin" {
+			billedID = uuid.Nil
+		}
+		c.Request = c.Request.WithContext(aiusage.WithUsers(c.Request.Context(), user.ID, billedID))
 		c.Next()
 	}
 }

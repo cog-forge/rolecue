@@ -319,13 +319,15 @@ type TurnPlayed struct {
 // BaseTake are read on chunk 0: how the recording applies to the open draft, and the draft's take it builds
 // on (0 without one), which makes a resent recording harmless.
 type AnswerAudio struct {
-	Position int32  `json:"position"`
-	Chunk    int    `json:"chunk"`
-	Final    bool   `json:"final"`
-	MimeType string `json:"mime_type,omitempty"`
-	Audio    []byte `json:"audio"`
-	Mode     string `json:"mode,omitempty"`
-	BaseTake int32  `json:"base_take,omitempty"`
+	Position         int32  `json:"position"`
+	Chunk            int    `json:"chunk"`
+	Final            bool   `json:"final"`
+	MimeType         string `json:"mime_type,omitempty"`
+	Audio            []byte `json:"audio"`
+	Mode             string `json:"mode,omitempty"`
+	BaseTake         int32  `json:"base_take,omitempty"`
+	ClientThinkingMs *int32 `json:"client_thinking_ms,omitempty"`
+	WasHeld          bool   `json:"was_held,omitempty"`
 }
 
 // AnswerConfirm stores the draft the Candidate reviewed: the one of this position at this take.
@@ -351,8 +353,10 @@ type AnswerSkip struct {
 
 // AnswerText is a typed answer.
 type AnswerText struct {
-	Position int32  `json:"position"`
-	Text     string `json:"text"`
+	Position         int32  `json:"position"`
+	Text             string `json:"text"`
+	ClientThinkingMs *int32 `json:"client_thinking_ms,omitempty"`
+	WasHeld          bool   `json:"was_held,omitempty"`
 }
 
 // empty is the data of a message that carries none.

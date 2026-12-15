@@ -38,6 +38,7 @@ import { RoleProfileStatus } from "./role-profile-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { RoleReviewForm } from "./role-review-form";
 import { RoleReviewSummary } from "./role-review-summary";
+import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
 
 type ReviewAction = {
   kind: "save" | "confirm";
@@ -298,7 +299,10 @@ export function RoleProfileDetail({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">{t("retryHint")}</p>
         </div>
       ) : (
-        <RoleReviewSummary profile={profile} />
+        <>
+          <RoleReviewSummary profile={profile} />
+          <CandidateGoalInsightsPanel roleProfileId={profile.id} />
+        </>
       )}
       {!reviewing && original}
     </section>

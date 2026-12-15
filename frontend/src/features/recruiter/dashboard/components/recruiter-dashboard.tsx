@@ -45,6 +45,7 @@ import { AttentionCard, type TodoRowProps } from "./attention-card";
 import { KpiCard } from "./kpi-card";
 import { PipelineCard } from "./pipeline-card";
 import { TopPostingsCard } from "./top-postings-card";
+import { AccountUsageCard } from "@/features/analytics/components/account-usage-card";
 
 const postingsHref = (status: ListStatus) =>
   `${routes.recruiter.jobPostings}${listSearch({ ...defaultListFilters, status })}`;
@@ -327,6 +328,7 @@ export function RecruiterDashboard() {
           )}
         </BentoGrid>
       )}
+      {!denied && <AccountUsageCard />}
     </section>
   );
 }
