@@ -256,6 +256,9 @@ export function createInterviewSession({
   // The pending answer may not have reached the server (send failed or the socket dropped).
   let unconfirmed = false;
   let unsubscribe: (() => void) | null = null;
+  // True once stop() ran. A session that never started (the camera gate or the intro keeps it from
+  // connecting) is not disposed, so leaving it still has to show the end.
+  let disposed = false;
   // The command id of the repeat in progress; an answer to any other id is stale and never plays.
   let repeatId: string | null = null;
   // The same for the nudge, and the position the server said has no more of them.
@@ -689,6 +692,7 @@ export function createInterviewSession({
     },
     start() {
       if (unsubscribe) return;
+      disposed = false;
       const subscriptions = [
         transport.subscribe(handle),
         transport.subscribeStatus(onStatus),
@@ -817,7 +821,7 @@ export function createInterviewSession({
       try {
         ended = await endSession();
       } catch (error) {
-        if (!unsubscribe) return false;
+        if (disposed) return false;
         // The recruitment window closed meanwhile: the session cannot be ended or continued.
         if (readApiError(error).code === "APPLICATION_NOT_ELIGIBLE") {
           publish({
@@ -831,7 +835,7 @@ export function createInterviewSession({
         publish({ leaving: "failed" });
         return false;
       }
-      if (!unsubscribe) return false;
+      if (disposed) return false;
       publish({
         leaving: "idle",
         draft: null,
@@ -974,6 +978,7 @@ export function createInterviewSession({
       }
       unsubscribe?.();
       unsubscribe = null;
+      disposed = true;
       transport.disconnect();
       silence();
       pending = null;
