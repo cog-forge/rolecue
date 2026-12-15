@@ -115,3 +115,22 @@ func validNonce(s string) bool {
 	}
 	return true
 }
+
+// serverKeyPrefixes are the idempotency key prefixes the server writes itself: the Admin adjustment
+// ("adj1:", which the Admin wallet reports read to classify a row) and the question bank capacity purchase.
+// A client key that starts with one would be classified, or replayed, as the wrong kind of transaction.
+var serverKeyPrefixes = []string{"adj1:", "qbank-capacity-"}
+
+// IsReservedKey reports whether a client may not use key: it is in the Marketplace namespace or starts with a
+// prefix the server writes itself. Operations that accept client keys use it to refuse those.
+func IsReservedKey(key string) bool {
+	if IsMarketplaceKey(key) {
+		return true
+	}
+	for _, prefix := range serverKeyPrefixes {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}

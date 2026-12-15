@@ -194,10 +194,11 @@ func (h *InventoryHandler) Get(c *gin.Context) {
 }
 
 // validPurchaseKey accepts an absent key (empty) or up to maxIdempotencyKeyLength printable ASCII bytes. The
-// Marketplace namespace (mkt1:) belongs to the avatar checkout and is refused here, so a slot purchase can never
-// answer to a Marketplace key (api/docs/marketplace-checkout-api.md).
+// Marketplace namespace (mkt1:) belongs to the avatar checkout and the Admin and capacity prefixes to the server;
+// they are refused here, so a slot purchase can never answer to one of their keys
+// (api/docs/marketplace-checkout-api.md).
 func validPurchaseKey(key string) bool {
-	if len(key) > maxIdempotencyKeyLength || ledger.IsMarketplaceKey(key) {
+	if len(key) > maxIdempotencyKeyLength || ledger.IsReservedKey(key) {
 		return false
 	}
 	for i := 0; i < len(key); i++ {
@@ -236,8 +237,8 @@ func (h *InventoryHandler) PurchaseSlot(c *gin.Context) {
 		return
 	}
 	key := strings.TrimSpace(c.GetHeader("Idempotency-Key"))
-	if ledger.IsMarketplaceKey(key) {
-		response.Error(c, apperror.New(apperror.CodeValidation, "Idempotency-Key prefix mkt1: is reserved for Marketplace purchases"))
+	if ledger.IsReservedKey(key) {
+		response.Error(c, apperror.New(apperror.CodeValidation, "Idempotency-Key prefix is reserved for the server (mkt1:, adj1:, qbank-capacity-)"))
 		return
 	}
 	if !validPurchaseKey(key) {
