@@ -13,8 +13,15 @@ func ProvideAccountRepository(pool *pgxpool.Pool) *accountrepository.Repository 
 	return accountrepository.NewRepository(pool)
 }
 
+// ProvideAccountService gives account erasure the Application service, which closes and refunds the postings
+// whose last live Application the erased Candidate owned.
 func ProvideAccountService(repo *accountrepository.Repository, store storage.Store, applications *applicationservice.Service) *accountservice.Service {
-	return accountservice.NewService(repo, store, applications)
+	// A nil *Service stored in the interface would not be nil, so the settler is left unset instead.
+	var settler accountservice.PostingSettler
+	if applications != nil {
+		settler = applications
+	}
+	return accountservice.NewService(repo, store, settler)
 }
 
 func ProvideAccountHandler(svc *accountservice.Service) *accounthandler.Handler {

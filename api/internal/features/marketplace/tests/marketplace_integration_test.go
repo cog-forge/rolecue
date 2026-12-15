@@ -650,6 +650,16 @@ func (b *previewBucket) PutAt(_ context.Context, key string, body io.ReadSeeker,
 	return nil
 }
 
+func (b *previewBucket) Head(_ context.Context, key string) (storage.ObjectInfo, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	data, ok := b.objects[key]
+	if !ok {
+		return storage.ObjectInfo{}, storage.ErrNotFound
+	}
+	return storage.ObjectInfo{Size: int64(len(data))}, nil
+}
+
 func TestSellerSavesAndHealsThePreviewOfTheirListing(t *testing.T) {
 	w := newWorld(t)
 	bucket := &previewBucket{}
