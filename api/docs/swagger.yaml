@@ -62,7 +62,6 @@ definitions:
     - LIMIT_REQUEST_NOT_FOUND
     - QUESTION_BANK_FIELD_INVALID
     - QUESTION_BANK_FILTER_INVALID
-    - RQL_SYNTAX_ERROR
     - QUESTION_BANK_PREVIEW_EXPIRED
     - QUESTION_BANK_RESTORE_CONFLICT
     - WALLET_NOT_FOUND
@@ -221,7 +220,6 @@ definitions:
     - CodeLimitRequestNotFound
     - CodeQuestionBankFieldInvalid
     - CodeQuestionBankFilterInvalid
-    - CodeRQLSyntaxError
     - CodeQuestionBankPreviewExpired
     - CodeQuestionBankRestoreConflict
     - CodeWalletNotFound
@@ -4424,16 +4422,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice

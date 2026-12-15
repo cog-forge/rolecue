@@ -15017,7 +15017,6 @@ const docTemplate = `{
                 "LIMIT_REQUEST_NOT_FOUND",
                 "QUESTION_BANK_FIELD_INVALID",
                 "QUESTION_BANK_FILTER_INVALID",
-                "RQL_SYNTAX_ERROR",
                 "QUESTION_BANK_PREVIEW_EXPIRED",
                 "QUESTION_BANK_RESTORE_CONFLICT",
                 "WALLET_NOT_FOUND",
@@ -15176,7 +15175,6 @@ const docTemplate = `{
                 "CodeLimitRequestNotFound",
                 "CodeQuestionBankFieldInvalid",
                 "CodeQuestionBankFilterInvalid",
-                "CodeRQLSyntaxError",
                 "CodeQuestionBankPreviewExpired",
                 "CodeQuestionBankRestoreConflict",
                 "CodeWalletNotFound",
@@ -21080,16 +21078,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {

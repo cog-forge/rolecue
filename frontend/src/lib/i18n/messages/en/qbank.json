@@ -70,7 +70,6 @@
       "reset": "Reset to defaults"
     },
     "advancedNotice": "This filter uses OR / NOT / grouping, so the simple panel is hidden.",
-    "editInRql": "Edit in RQL",
     "bulk": {
       "title": "Bulk actions",
       "selected": "{count} selected",
@@ -145,8 +144,7 @@
     "button": "Filter",
     "modes": {
       "basic": "Basic",
-      "advanced": "Advanced",
-      "rql": "RQL"
+      "advanced": "Advanced"
     },
     "advancedNotice": "This filter uses OR / NOT rules, so it is shown in the Advanced tab.",
     "done": "Done",
@@ -170,10 +168,6 @@
     "dialogDescription": "Choose fields and values, then press Apply.",
     "removeField": "Remove {name} from the list",
     "removeFieldTip": "Remove field (clears its values)"
-  },
-  "rql": {
-    "label": "RQL query",
-    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC"
   },
   "detail": {
     "title": "Question",
@@ -602,7 +596,7 @@
         "pinned": "Show by default",
         "pinnedAria": "Show {name} when the filter opens",
         "pinNeedsAvailable": "Make the field available first",
-        "footnote": "A field you turn off here still works in saved filters and in RQL queries; it is only left out of the filter pickers."
+        "footnote": "A field you turn off here still works in saved filters; it is only left out of the filter pickers."
       }
     }
   },

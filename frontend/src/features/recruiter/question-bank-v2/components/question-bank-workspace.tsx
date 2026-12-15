@@ -69,9 +69,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   bulkEdit,
   bulkRestore,
-  getFieldOptions,
   getFields,
-  parseRql,
   patchQuestion,
   qbankKeys,
   searchQuestions,
@@ -101,7 +99,6 @@ import {
   removeClause,
   selectableFields,
   setClause,
-  toRql,
 } from "../filters/ast";
 import { ActiveFilterBar } from "../filters/active-filter-bar";
 import { FilterPanel } from "../filters/filter-panel";
@@ -357,49 +354,6 @@ export function QuestionBankWorkspace() {
     savePrefs.mutate({ ...prefs, view: { ...prefs.view, columns: next } });
   const showColumn = (c: ColumnKey) => columns.includes(c);
 
-  // ---- basic panel or RQL ----
-  const [mode, setMode] = useState<"basic" | "rql">("basic");
-  const [rql, setRql] = useState("");
-  const [rqlError, setRqlError] = useState<string | null>(null);
-
-  const labelNames = useQuery({
-    queryKey: qbankKeys.options(user.id, "labels", {}, ""),
-    queryFn: ({ signal }) => getFieldOptions("labels", {}, "", signal),
-    staleTime: 60_000,
-  });
-  const nameLookup = useCallback(
-    (field: string, value: string) => {
-      if (field === "labels")
-        return labelNames.data?.find((o) => o.id === value)?.label ?? value;
-      if (field === "level") return bank.label("seniority", value) || value;
-      if (field === "difficulty")
-        return bank.label("difficulty", value) || value;
-      if (field === "question_type")
-        return bank.label("question_type", value) || value;
-      if (field === "status") return bank.label("status", value) || value;
-      return value;
-    },
-    [labelNames.data, bank],
-  );
-
-  const openRql = () => {
-    setRql(toRql(filter, sort, nameLookup));
-    setRqlError(null);
-    setMode("rql");
-  };
-  const runRql = useMutation({
-    mutationFn: () => parseRql(rql),
-    onSuccess: (res) => {
-      setRqlError(null);
-      const s = res.sort?.[0];
-      replace({
-        f: encodeAst(res.filter) || null,
-        sort: s ? encodeSort(s) : null,
-      });
-    },
-    onError: (e) => setRqlError(errorMessage(e)),
-  });
-
   // ---- pinned fields ----
   const pin = useMutation({
     mutationFn: (keys: string[]) => setPinnedFields(keys),
@@ -635,17 +589,6 @@ export function QuestionBankWorkspace() {
             filter={filter}
             onChange={setFilter}
             onTogglePin={togglePin}
-            rql={rql}
-            onRqlChange={setRql}
-            onRqlRun={() =>
-              runRql.mutateAsync().then(
-                () => true,
-                () => false,
-              )
-            }
-            onOpenRql={openRql}
-            rqlError={rqlError}
-            rqlRunning={runRql.isPending}
           />
         )}
 

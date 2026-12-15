@@ -80,7 +80,7 @@ type FieldDescriptor struct {
 	Operators []string `json:"operators"`
 	Source    string   `json:"source" enums:"builtin,custom"`
 	Pinned    bool     `json:"pinned"`
-	// Hidden fields are left out of the filter UI by the account's choice; saved filters and RQL still use them.
+	// Hidden fields are left out of the filter UI by the account's choice; saved filters still use them.
 	Hidden   bool          `json:"hidden"`
 	Sortable bool          `json:"sortable"`
 	Options  []FieldOption `json:"options,omitempty"`
@@ -89,8 +89,6 @@ type FieldDescriptor struct {
 type field struct {
 	desc    FieldDescriptor
 	compile func(b *builder, op string, vals []string) (string, error)
-	// resolve maps a human value (RQL) to the stored value (label slug -> id). Nil keeps the value.
-	resolve func(raw string) (string, bool)
 }
 
 // Registry maps field keys to their definitions for one owner.
@@ -486,35 +484,21 @@ func BuildRegistry(defs []FieldDefinition, labels []Label, sets OptionSets) *Reg
 	levelKeys := keysOf(sets[KindSeniority], true)
 	sources := map[string]struct{}{"manual": {}, "job_posting": {}, "practice_interview": {}}
 
-	labelByName := map[string]string{}
-	for _, l := range labels {
-		labelByName[strings.ToLower(l.Slug)] = l.ID.String()
-		labelByName[strings.ToLower(l.Name)] = l.ID.String()
-	}
-	lookup := func(m map[string]string) func(string) (string, bool) {
-		return func(raw string) (string, bool) {
-			if uuidRe.MatchString(raw) {
-				return raw, true
-			}
-			v, ok := m[strings.ToLower(raw)]
-			return v, ok
-		}
-	}
 	enumOps := []string{"in", "not_in", "empty", "not_empty"}
 
 	r.add(&field{desc: FieldDescriptor{Key: "status", Name: "Status", Type: "enum", Operators: []string{"in", "not_in"}, Source: "builtin",
 		Options: descriptors(sets[KindStatus])},
-		compile: statusCompile(customStatuses), resolve: byNameLookup(sets[KindStatus])})
+		compile: statusCompile(customStatuses)})
 	r.add(&field{desc: FieldDescriptor{Key: "labels", Name: "Labels", Type: "multi_ref", Operators: []string{"in", "all", "not_in", "empty", "not_empty"}, Source: "builtin"},
-		compile: labelsCompile, resolve: lookup(labelByName)})
+		compile: labelsCompile})
 	r.add(&field{desc: FieldDescriptor{Key: "difficulty", Name: "Difficulty", Type: "enum", Operators: enumOps, Source: "builtin",
 		Options: descriptors(sets[KindDifficulty])},
-		compile: enumCompile("rq.difficulty", difficulties), resolve: byNameLookup(sets[KindDifficulty])})
+		compile: enumCompile("rq.difficulty", difficulties)})
 	r.add(&field{desc: FieldDescriptor{Key: "question_type", Name: "Question type", Type: "enum", Operators: enumOps, Source: "builtin",
 		Options: descriptors(sets[KindQuestionType])},
-		compile: enumCompile("rq.question_type", types), resolve: byNameLookup(sets[KindQuestionType])})
+		compile: enumCompile("rq.question_type", types)})
 	r.add(&field{desc: FieldDescriptor{Key: "level", Name: "Seniority level", Type: "ref", Operators: enumOps, Source: "builtin"},
-		compile: levelCompile(levelKeys), resolve: levelResolve(sets[KindSeniority])})
+		compile: levelCompile(levelKeys)})
 	r.add(&field{desc: FieldDescriptor{Key: "topic", Name: "Topic", Type: "ref", Operators: []string{"in", "not_in", "empty", "not_empty"}, Source: "builtin"},
 		compile: topicCompile})
 	r.add(&field{desc: FieldDescriptor{Key: "scoring_guide", Name: "Scoring guide", Type: "ref", Operators: enumOps, Source: "builtin"},
@@ -910,16 +894,5 @@ func levelCompile(allowed map[string]struct{}) func(*builder, string, []string) 
 			}
 		}
 		return inner(b, op, vals)
-	}
-}
-
-// levelResolve maps a typed level (id or display name) to the level id.
-func levelResolve(list []Option) func(string) (string, bool) {
-	byName := byNameLookup(list)
-	return func(raw string) (string, bool) {
-		if uuidRe.MatchString(raw) {
-			return raw, true
-		}
-		return byName(raw)
 	}
 }

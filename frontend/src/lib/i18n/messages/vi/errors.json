@@ -146,7 +146,6 @@
     "LIMIT_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu này.",
     "QUESTION_BANK_FIELD_INVALID": "Giá trị của một trường không hợp lệ hoặc còn thiếu trường bắt buộc.",
     "QUESTION_BANK_FILTER_INVALID": "Bộ lọc này không hợp lệ.",
-    "RQL_SYNTAX_ERROR": "Truy vấn RQL có lỗi cú pháp.",
     "QUESTION_BANK_PREVIEW_EXPIRED": "Bản xem trước đã hết hạn. Hãy bắt đầu lưu lại.",
     "QUESTION_BANK_RESTORE_CONFLICT": "Đã có câu hỏi giống hệt đang dùng.",
     "QUESTION_BANK_ARCHIVED": "Hãy khôi phục câu hỏi đã lưu trữ này trước khi chỉnh sửa.",

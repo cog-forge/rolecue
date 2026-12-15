@@ -103,7 +103,7 @@ export type FieldDescriptor = {
   operators: string[];
   source: "builtin" | "custom";
   pinned: boolean;
-  /** Left out of the filter UI by the account's choice; saved filters and RQL still use it. */
+  /** Left out of the filter UI by the account's choice; saved filters still use it. */
   hidden: boolean;
   sortable: boolean;
   options?: FieldOption[];

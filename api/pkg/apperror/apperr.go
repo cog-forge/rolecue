@@ -74,7 +74,6 @@ const (
 	CodeLimitRequestNotFound        Code = "LIMIT_REQUEST_NOT_FOUND"
 	CodeQuestionBankFieldInvalid    Code = "QUESTION_BANK_FIELD_INVALID"
 	CodeQuestionBankFilterInvalid   Code = "QUESTION_BANK_FILTER_INVALID"
-	CodeRQLSyntaxError              Code = "RQL_SYNTAX_ERROR"
 	CodeQuestionBankPreviewExpired  Code = "QUESTION_BANK_PREVIEW_EXPIRED"
 	CodeQuestionBankRestoreConflict Code = "QUESTION_BANK_RESTORE_CONFLICT"
 

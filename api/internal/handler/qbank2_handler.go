@@ -107,50 +107,6 @@ func (h *QBank2Handler) FieldOptions(c *gin.Context) {
 	response.OK(c, res)
 }
 
-func (h *QBank2Handler) RQLParse(c *gin.Context) {
-	userID, role, ok := reusableBankUser(c)
-	if !ok {
-		return
-	}
-	var req struct {
-		Query string `json:"query"`
-	}
-	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &req) {
-		return
-	}
-	res, err := h.svc.ParseRQL(c.Request.Context(), userID, role, req.Query)
-	if err != nil {
-		response.Error(c, err)
-		return
-	}
-	response.OK(c, res)
-}
-
-func (h *QBank2Handler) RQLSuggest(c *gin.Context) {
-	userID, role, ok := reusableBankUser(c)
-	if !ok {
-		return
-	}
-	pos := -1
-	if p := c.Query("pos"); p != "" {
-		n := 0
-		for _, ch := range p {
-			if ch < '0' || ch > '9' || n > 100000 {
-				qb2Bad(c, "invalid pos")
-				return
-			}
-			n = n*10 + int(ch-'0')
-		}
-		pos = n
-	}
-	res, err := h.svc.SuggestRQL(c.Request.Context(), userID, role, c.Query("q"), pos)
-	if err != nil {
-		response.Error(c, err)
-		return
-	}
-	response.OK(c, gin.H{"suggestions": res})
-}
-
 // ---- saved filters ----
 
 type savedFilterBody struct {

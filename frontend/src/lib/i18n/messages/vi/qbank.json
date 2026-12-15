@@ -70,7 +70,6 @@
       "reset": "Đặt lại mặc định"
     },
     "advancedNotice": "Bộ lọc này dùng OR / NOT / nhóm nên bảng lọc đơn giản bị ẩn.",
-    "editInRql": "Sửa bằng RQL",
     "bulk": {
       "title": "Thao tác hàng loạt",
       "selected": "Đã chọn {count}",
@@ -145,8 +144,7 @@
     "button": "Bộ lọc",
     "modes": {
       "basic": "Cơ bản",
-      "advanced": "Nâng cao",
-      "rql": "RQL"
+      "advanced": "Nâng cao"
     },
     "advancedNotice": "Bộ lọc này dùng quy tắc OR / NOT nên được hiển thị ở tab Nâng cao.",
     "done": "Xong",
@@ -170,10 +168,6 @@
     "dialogDescription": "Chọn trường và giá trị, rồi bấm Áp dụng.",
     "removeField": "Xóa {name} khỏi danh sách",
     "removeFieldTip": "Xóa trường (và bỏ các giá trị đã chọn)"
-  },
-  "rql": {
-    "label": "Truy vấn RQL",
-    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC"
   },
   "detail": {
     "title": "Câu hỏi",
@@ -602,7 +596,7 @@
         "pinned": "Hiện sẵn",
         "pinnedAria": "Hiện {name} khi mở bộ lọc",
         "pinNeedsAvailable": "Hãy cho phép dùng trường này trước",
-        "footnote": "Trường bạn tắt ở đây vẫn hoạt động trong bộ lọc đã lưu và truy vấn RQL; chỉ không xuất hiện trong danh sách chọn của bộ lọc."
+        "footnote": "Trường bạn tắt ở đây vẫn hoạt động trong bộ lọc đã lưu; chỉ không xuất hiện trong danh sách chọn của bộ lọc."
       }
     }
   },

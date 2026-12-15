@@ -146,7 +146,6 @@
     "LIMIT_REQUEST_NOT_FOUND": "We could not find this request.",
     "QUESTION_BANK_FIELD_INVALID": "A field value is not valid, or a required field is missing.",
     "QUESTION_BANK_FILTER_INVALID": "This filter is not valid.",
-    "RQL_SYNTAX_ERROR": "The RQL query has a syntax error.",
     "QUESTION_BANK_PREVIEW_EXPIRED": "This save preview expired. Start the save again.",
     "QUESTION_BANK_RESTORE_CONFLICT": "An identical active question already exists.",
     "QUESTION_BANK_ARCHIVED": "Restore this archived question before editing it.",

@@ -405,8 +405,6 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.GET("/question-bank/fields", qb.Fields)
 		recruiter.PUT("/question-bank/pinned-fields", qb.SetPinned)
 		recruiter.GET("/question-bank/fields/:key/options", qb.FieldOptions)
-		recruiter.POST("/question-bank/rql/parse", qb.RQLParse)
-		recruiter.GET("/question-bank/rql/suggest", qb.RQLSuggest)
 		recruiter.GET("/question-bank/saved-filters", qb.ListSavedFilters)
 		recruiter.POST("/question-bank/saved-filters", qb.CreateSavedFilter)
 		recruiter.PATCH("/question-bank/saved-filters/:id", qb.UpdateSavedFilter)

@@ -43,7 +43,7 @@ type PrefView struct {
 	Columns   []string `json:"columns"`
 }
 
-// PrefFilterFields hides filter fields and orders the rest. Hidden fields still work in saved filters and RQL.
+// PrefFilterFields hides filter fields and orders the rest. Hidden fields still work in saved filters.
 type PrefFilterFields struct {
 	Hidden []string `json:"hidden"`
 	Order  []string `json:"order"`

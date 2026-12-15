@@ -27,10 +27,9 @@ import { cn } from "@/lib/utils";
 import type { FieldDescriptor, FilterNode } from "../api/types";
 import { clausesOf, countClauses, isBasic, removeClause } from "./ast";
 import { FieldEditor } from "./filter-bar";
-import { RqlEditor } from "./rql-editor";
 import { useValueNames } from "./use-value-names";
 
-type Mode = "basic" | "advanced" | "rql";
+type Mode = "basic" | "advanced";
 
 const TAB_ON =
   "cursor-pointer data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:shadow-sm";
@@ -40,21 +39,12 @@ type Props = {
   filter: FilterNode;
   onChange: (next: FilterNode) => void;
   onTogglePin: (key: string, pinned: boolean) => void;
-  rql?: string;
-  onRqlChange?: (v: string) => void;
-  /** Runs the RQL text; resolves false when it has an error (the panel then stays open). */
-  onRqlRun?: () => Promise<boolean> | void;
-  onOpenRql?: () => void;
-  rqlError?: string | null;
-  rqlRunning?: boolean;
-  /** Pickers hide the RQL tab. */
-  hideRql?: boolean;
   /** "dialog" opens a centred popup that applies only on Apply; "popover" (default) applies as you click. */
   variant?: "popover" | "dialog";
 };
 
 // One Filter button that opens a Jira-style panel: Basic (field list + values), Advanced (rules joined by
-// AND / OR) and RQL (text query). Saved filters sit at the top right. Fields can be pinned to the list.
+// AND / OR). Saved filters sit at the top right. Fields can be pinned to the list.
 export function FilterPanel(props: Props) {
   const t = useTranslations("qbank.filters");
   const [open, setOpen] = useState(false);
@@ -95,7 +85,6 @@ export function FilterPanel(props: Props) {
   const count = countClauses(draft);
 
   const switchMode = (m: Mode) => {
-    if (m === "rql") p.onOpenRql?.();
     setMode(m);
   };
 
@@ -110,11 +99,6 @@ export function FilterPanel(props: Props) {
             <TabsTrigger value="advanced" className={TAB_ON}>
               {t("modes.advanced")}
             </TabsTrigger>
-            {!p.hideRql && (
-              <TabsTrigger value="rql" className={TAB_ON}>
-                {t("modes.rql")}
-              </TabsTrigger>
-            )}
           </TabsList>
         </Tabs>
       </div>
@@ -142,15 +126,6 @@ export function FilterPanel(props: Props) {
           paneClass={paneClass}
         />
       )}
-      {mode === "rql" && (
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <RqlEditor
-            value={p.rql ?? ""}
-            onChange={p.onRqlChange ?? (() => {})}
-            error={p.rqlError ?? null}
-          />
-        </div>
-      )}
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2">
         <div className="flex items-center gap-2">
@@ -171,13 +146,7 @@ export function FilterPanel(props: Props) {
         <Button
           size="sm"
           className="min-w-24 bg-brand-primary text-brand-primary-foreground shadow-sm hover:bg-brand-primary/90"
-          disabled={mode === "rql" && (props.rqlRunning ?? false)}
-          onClick={async () => {
-            if (mode === "rql") {
-              const ok = await props.onRqlRun?.();
-              if (ok !== false) setOpen(false);
-              return;
-            }
+          onClick={() => {
             flush();
             setOpen(false);
           }}

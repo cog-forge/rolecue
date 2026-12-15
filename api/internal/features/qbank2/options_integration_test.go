@@ -261,17 +261,6 @@ func TestCustomStatusWorkflow(t *testing.T) {
 	if got := filter("in", "in_review", "blocked"); len(got) != 3 {
 		t.Errorf("two custom statuses: %d", len(got))
 	}
-	// RQL accepts the status by key and by display name.
-	for _, q := range []string{`status = in_review`, `status = "In review"`, `status in ("in review", blocked)`} {
-		parsed, err := svc.ParseRQL(ctx, owner, "recruiter", q)
-		if err != nil {
-			t.Errorf("rql %q: %v", q, err)
-			continue
-		}
-		if res, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: parsed.Filter}); err != nil || len(res.Items) < 2 {
-			t.Errorf("rql %q: %v %d", q, err, len(res.Items))
-		}
-	}
 
 	res, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{})
 	if err != nil {
@@ -429,17 +418,10 @@ func TestCustomDifficultyAndTypeOnQuestions(t *testing.T) {
 		t.Errorf("another account's filter value: %v", err)
 	}
 
-	// Filters: by key, and RQL by display name.
+	// Filters by key.
 	res, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: qbank2.Node{Field: "difficulty", Op: "in", Values: []string{"expert"}}})
 	if err != nil || len(res.Items) != 1 || res.Items[0].ID != q1.ID {
 		t.Fatalf("filter: %v %+v", err, res)
-	}
-	parsed, err := svc.ParseRQL(ctx, owner, "recruiter", `difficulty = Expert AND question_type = "Case study"`)
-	if err != nil {
-		t.Fatalf("rql: %v", err)
-	}
-	if res, err = svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: parsed.Filter}); err != nil || len(res.Items) != 1 {
-		t.Fatalf("rql search: %v %+v", err, res)
 	}
 	// The facet lists every value in configured order, with colours and counts.
 	facet, err := svc.Options(ctx, owner, "recruiter", "difficulty", "", qbank2.Node{})
@@ -616,13 +598,6 @@ func TestCustomSeniorityIsPrivate(t *testing.T) {
 	}
 	if _, err := svc.SearchItems(ctx, other, "recruiter", qbank2.SearchRequest{Filter: qbank2.Node{Field: "level", Op: "in", Values: []string{staff.Key}}}); !apperror.IsCode(err, apperror.CodeQuestionBankFilterInvalid) {
 		t.Errorf("another account filtering by a level it does not own: %v", err)
-	}
-	parsed, err := svc.ParseRQL(ctx, owner, "recruiter", `level = "Staff engineer"`)
-	if err != nil {
-		t.Fatalf("rql by display name: %v", err)
-	}
-	if res, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: parsed.Filter}); err != nil || len(res.Items) != 1 {
-		t.Errorf("rql: %v %+v", err, res)
 	}
 	facet, _ := svc.Options(ctx, owner, "recruiter", "level", "", qbank2.Node{})
 	var staffCount int64 = -1
@@ -978,12 +953,9 @@ func TestFilterFieldConfiguration(t *testing.T) {
 	if !hidden["answer_time"] || !hidden["used"] || len(hidden) != 2 {
 		t.Errorf("hidden: %v", hidden)
 	}
-	// Hidden fields still filter and parse: they are only removed from the pickers.
+	// Hidden fields still filter: they are only removed from the pickers.
 	if _, err := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: qbank2.Node{Field: "used", Op: "gte", Values: []string{"0"}}}); err != nil {
 		t.Errorf("hidden field no longer filters: %v", err)
-	}
-	if _, err := svc.ParseRQL(ctx, owner, "recruiter", `used >= 0`); err != nil {
-		t.Errorf("hidden field no longer parses: %v", err)
 	}
 	// A custom field joins the end of an ordered list, and a deleted one is dropped from the saved order.
 	admin := seedUser(t, ctx, pool, "admin")

@@ -341,21 +341,3 @@ func descriptors(list []Option) []FieldOption {
 	}
 	return out
 }
-
-// byNameLookup resolves a typed value (an RQL literal) to a key by key, then by display name.
-func byNameLookup(list []Option) func(string) (string, bool) {
-	byKey := make(map[string]string, len(list))
-	byName := make(map[string]string, len(list))
-	for _, o := range list {
-		byKey[strings.ToLower(o.Key)] = o.Key
-		byName[strings.ToLower(o.Name)] = o.Key
-	}
-	return func(raw string) (string, bool) {
-		l := strings.ToLower(strings.TrimSpace(raw))
-		if k, ok := byKey[l]; ok {
-			return k, true
-		}
-		k, ok := byName[l]
-		return k, ok
-	}
-}

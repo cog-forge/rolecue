@@ -87,7 +87,6 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeLimitRequestNotFound:             http.StatusNotFound,
 	apperror.CodeQuestionBankFieldInvalid:         http.StatusUnprocessableEntity,
 	apperror.CodeQuestionBankFilterInvalid:        http.StatusBadRequest,
-	apperror.CodeRQLSyntaxError:                   http.StatusBadRequest,
 	apperror.CodeQuestionBankPreviewExpired:       http.StatusGone,
 	apperror.CodeQuestionBankRestoreConflict:      http.StatusConflict,
 	apperror.CodeRoadmapGenerating:                http.StatusConflict,

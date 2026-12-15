@@ -37,7 +37,7 @@ Admin changes it with the existing entitlement screens; usage is shown to the ac
 6. **Tenant isolation.** Options live in `bank_options (owner_id, kind, key)`; a custom level is a `levels` row with
    `owner_id`. A level name cannot shadow a system level (a trigger enforces it, because job description extraction resolves
    levels by name). The reusable-bank `LevelExists` check accepts only system levels and the caller's own.
-7. **Hidden filter fields still work** in saved filters and RQL; they are only left out of the pickers, and a hidden field with an
+7. **Hidden filter fields still work** in saved filters; they are only left out of the pickers, and a hidden field with an
    active rule stays editable.
 8. **Required fields** are enforced on manual create and on edits that would empty the field. Questions imported from a job
    posting or created by AI classification are not blocked (they pass through bulk-save).

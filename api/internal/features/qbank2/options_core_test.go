@@ -276,7 +276,7 @@ func TestCheckReplacement(t *testing.T) {
 	}
 }
 
-func TestDescriptorsAndLookup(t *testing.T) {
+func TestDescriptors(t *testing.T) {
 	list := mergeOptions(KindDifficulty, sampleDifficulty(), []optionRow{
 		{Key: "easy", Name: "Beginner", Position: 0},
 		{Key: "hard", Name: "Hard", Hidden: true, Position: 20},
@@ -284,15 +284,6 @@ func TestDescriptorsAndLookup(t *testing.T) {
 	d := descriptors(list)
 	if len(d) != 2 || d[0].ID != "easy" || d[0].Label != "Beginner" || d[0].Color == "" {
 		t.Fatalf("descriptors: %+v", d)
-	}
-	look := byNameLookup(list)
-	for in, want := range map[string]string{"easy": "easy", "Beginner": "easy", " beginner ": "easy", "HARD": "hard", "medium": "medium"} {
-		if got, ok := look(in); !ok || got != want {
-			t.Errorf("lookup(%q) = %q, %v", in, got, ok)
-		}
-	}
-	if _, ok := look("expert"); ok {
-		t.Error("unknown value resolved")
 	}
 }
 

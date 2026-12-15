@@ -1,7 +1,7 @@
 import type { FilterNode, SortSpec } from "../api/types";
 
 // The Basic panel edits a flat AND of one clause per field. Anything richer (OR, NOT, nesting) is
-// "advanced": it is kept intact, shown as RQL, and never silently flattened.
+// "advanced": it is kept intact, shown in Advanced, and never silently flattened.
 
 export const EMPTY_FILTER: FilterNode = {};
 
@@ -111,72 +111,6 @@ export function decodeSort(
   const [field, dir] = raw.split(":");
   if (!field || (dir !== "asc" && dir !== "desc")) return undefined;
   return { field, dir };
-}
-
-// ---- RQL text (Basic -> Advanced) ----
-
-export type NameLookup = (field: string, value: string) => string;
-
-function rqlValue(v: string): string {
-  return /^[A-Za-z0-9_.\-#+/]+$/.test(v) ? v : `"${v.replace(/"/g, "")}"`;
-}
-
-const OP_SYMBOL: Record<string, string> = {
-  eq: "=",
-  ne: "!=",
-  gt: ">",
-  gte: ">=",
-  lt: "<",
-  lte: "<=",
-  contains: "~",
-};
-
-export function clauseToRql(c: Clause, name: NameLookup): string {
-  const vals = c.values.map((v) => rqlValue(name(c.field, v)));
-  switch (c.op) {
-    case "in":
-      return vals.length === 1 && c.field !== "labels"
-        ? `${c.field} = ${vals[0]}`
-        : `${c.field} IN (${vals.join(", ")})`;
-    case "all":
-      return `${c.field} ALL (${vals.join(", ")})`;
-    case "not_in":
-      return `${c.field} NOT IN (${vals.join(", ")})`;
-    case "empty":
-      return `${c.field} IS EMPTY`;
-    case "not_empty":
-      return `${c.field} IS NOT EMPTY`;
-    case "within_last":
-      return `${c.field} >= -${c.values[0]}`;
-    case "between":
-      return `${c.field} >= ${rqlValue(c.values[0] ?? "")} AND ${c.field} <= ${rqlValue(c.values[1] ?? "")}`;
-    default:
-      return `${c.field} ${OP_SYMBOL[c.op] ?? "="} ${vals[0] ?? ""}`;
-  }
-}
-
-export function nodeToRql(f: FilterNode, name: NameLookup, top = true): string {
-  if (isEmptyFilter(f)) return "";
-  if (f.field)
-    return clauseToRql(
-      { field: f.field, op: f.op ?? "in", values: f.values ?? [] },
-      name,
-    );
-  if (f.not) return `NOT (${nodeToRql(f.not, name, false)})`;
-  const list = f.and ?? f.or ?? [];
-  const sep = f.and ? " AND " : " OR ";
-  const text = list.map((c) => nodeToRql(c, name, false)).join(sep);
-  return top || f.and?.length === 1 ? text : `(${text})`;
-}
-
-export function toRql(
-  f: FilterNode,
-  sort: SortSpec | undefined,
-  name: NameLookup,
-): string {
-  const where = nodeToRql(f, name);
-  const order = sort ? ` ORDER BY ${sort.field} ${sort.dir.toUpperCase()}` : "";
-  return `${where}${order}`.trim();
 }
 
 /**
