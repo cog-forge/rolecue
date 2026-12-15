@@ -39,3 +39,24 @@ func TestSetLockKeepsLimitsBetterAuthDoesNotReturn(t *testing.T) {
 		}
 	}
 }
+
+type fakeEntitlements struct{ limit int64 }
+
+func (fakeEntitlements) Invalidate(uuid.UUID) {}
+func (f fakeEntitlements) Int(context.Context, uuid.UUID, string) (int64, string, error) {
+	return f.limit, "override", nil
+}
+
+// The detail shows the limit the question bank enforces (overrides, plan, purchased capacity), not just the
+// user_configs value the query reads.
+func TestGetShowsTheEffectiveQuestionBankLimit(t *testing.T) {
+	repo := &accountRepository{account: domain.Account{ID: uuid.New(), Role: "recruiter", QuestionBankLimit: 100}}
+	svc := New(repo, partialAuth{})
+	if got, err := svc.Get(context.Background(), repo.account.ID); err != nil || got.QuestionBankLimit != 100 {
+		t.Fatalf("without entitlements: limit = %d, err = %v, want the stored 100", got.QuestionBankLimit, err)
+	}
+	svc.SetEntitlementInvalidator(fakeEntitlements{limit: 350})
+	if got, err := svc.Get(context.Background(), repo.account.ID); err != nil || got.QuestionBankLimit != 350 {
+		t.Fatalf("with entitlements: limit = %d, err = %v, want the effective 350", got.QuestionBankLimit, err)
+	}
+}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -59,6 +60,15 @@ type AuthAdmin interface {
 type EntitlementInvalidator interface {
 	Invalidate(userID uuid.UUID)
 }
+
+// EntitlementReader returns the effective integer entitlement of a user and where it came from.
+type EntitlementReader interface {
+	Int(ctx context.Context, userID uuid.UUID, key string) (int64, string, error)
+}
+
+// questionBankLimitKey is the entitlement the question bank enforces: overrides, plan and defaults, plus the
+// questions the Recruiter bought.
+const questionBankLimitKey = "qbank.max_active_questions"
 
 type Service struct {
 	repository   Repository
@@ -187,7 +197,18 @@ func (s *Service) UpdateConfig(ctx context.Context, actorAdminID, targetUserID u
 }
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (domain.Account, error) {
-	return s.repository.Get(ctx, id)
+	account, err := s.repository.Get(ctx, id)
+	if err != nil {
+		return account, err
+	}
+	// The query knows only user_configs and the system default. The limit the bank enforces also counts
+	// entitlement overrides, the plan and purchased capacity, so the detail asks for that one.
+	if reader, ok := s.entitlements.(EntitlementReader); ok {
+		if limit, _, err := reader.Int(ctx, id, questionBankLimitKey); err == nil && limit > 0 && limit <= math.MaxInt32 {
+			account.QuestionBankLimit = int32(limit)
+		}
+	}
+	return account, nil
 }
 
 func (s *Service) ListAuditLogs(ctx context.Context, targetUserID uuid.UUID) ([]domain.AuditLogEntry, error) {
