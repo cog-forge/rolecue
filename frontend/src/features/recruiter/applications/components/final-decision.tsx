@@ -16,6 +16,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { walletKeys } from "@/features/billing/api/wallet";
+import { capacityKeys } from "@/features/recruiter/capacity/api/capacity";
 import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import {
@@ -110,6 +112,10 @@ export function FinalDecision({
       queryKey: [...applicationKeys.all(user.id), "posting"],
     });
     void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
+    // The last decision can close the posting and refund its unused slots, so the balance and the capacity
+    // panel change without the Recruiter doing anything else.
+    void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
+    void cache.invalidateQueries({ queryKey: capacityKeys.all(user.id) });
   };
   const onFailure = (failure: unknown) => {
     // A role or lock change shows up as 401/403; let the session gate re-check access.
