@@ -5145,6 +5145,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/interviews/{id}/listen": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate only, your own open practice session, with voice interruption turned on by an Admin (KAN-419). Upgrades to subprotocol rolecue.listen.v1: the browser streams 16 kHz mono PCM16 while the interviewer speaks and receives speech start, speech stop and the transcript from Azure Voice Live. Nothing is stored. Errors before the upgrade: VALIDATION_ERROR, INVALID_TOKEN, FORBIDDEN (untrusted Origin, not a Candidate, recruitment, ended session, switched off), INTERVIEW_NOT_FOUND.",
+                "tags": [
+                    "interviews"
+                ],
+                "summary": "Open the voice interruption listen socket",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "rolecue.listen.v1",
+                        "name": "Sec-WebSocket-Protocol",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Interview session ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/interviews/{id}/live": {
             "get": {
                 "security": [
@@ -15350,6 +15417,10 @@ const docTemplate = `{
                 },
                 "stale_recording_grace_minutes": {
                     "type": "integer"
+                },
+                "voice_interrupt_enabled": {
+                    "description": "VoiceInterrupt lets a practice Candidate interrupt the interviewer by voice through Azure Voice Live\n(KAN-419). Off by default: it spends Voice Live audio.",
+                    "type": "boolean"
                 }
             }
         },
@@ -21080,16 +21151,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {
@@ -21595,6 +21666,10 @@ const docTemplate = `{
                 },
                 "stale_recording_grace_minutes": {
                     "type": "integer"
+                },
+                "voice_interrupt_enabled": {
+                    "description": "VoiceInterrupt turns voice interruption on (KAN-419). Optional: an older client that does not send it keeps\nit off, its default.",
+                    "type": "boolean"
                 }
             }
         },

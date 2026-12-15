@@ -1,6 +1,6 @@
 # KAN-419 · Interrupt the interviewer by voice (Azure Voice Live)
 
-**Status:** approved 2026-12-15, option A (Azure Voice Live, kept narrow), D1–D7 as proposed. Plan:
+**Status:** implemented 2026-12-15 (real-stack check pending), option A (Azure Voice Live, kept narrow), D1–D7 as proposed. Plan:
 [PLAN-KAN-419-voice-live.md](PLAN-KAN-419-voice-live.md).
 [Jira KAN-419](https://sp26-sep490.atlassian.net/browse/KAN-419). Part of the
 [interview realism spec](SPEC-KAN-388-interview-realism.md) (Azure Voice Live). Builds on

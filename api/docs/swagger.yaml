@@ -373,6 +373,11 @@ definitions:
         type: integer
       stale_recording_grace_minutes:
         type: integer
+      voice_interrupt_enabled:
+        description: |-
+          VoiceInterrupt lets a practice Candidate interrupt the interviewer by voice through Azure Voice Live
+          (KAN-419). Off by default: it spends Voice Live audio.
+        type: boolean
     type: object
   domain.AccessAuditEntry:
     properties:
@@ -4424,16 +4429,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -4781,6 +4786,11 @@ definitions:
         type: integer
       stale_recording_grace_minutes:
         type: integer
+      voice_interrupt_enabled:
+        description: |-
+          VoiceInterrupt turns voice interruption on (KAN-419). Optional: an older client that does not send it keeps
+          it off, its default.
+        type: boolean
     type: object
   handler.BusinessSettingsView:
     properties:
@@ -9104,6 +9114,56 @@ paths:
       security:
       - SessionCookie: []
       summary: Read the company interviewer during your recruitment session
+      tags:
+      - interviews
+  /interviews/{id}/listen:
+    get:
+      description: 'Candidate only, your own open practice session, with voice interruption
+        turned on by an Admin (KAN-419). Upgrades to subprotocol rolecue.listen.v1:
+        the browser streams 16 kHz mono PCM16 while the interviewer speaks and receives
+        speech start, speech stop and the transcript from Azure Voice Live. Nothing
+        is stored. Errors before the upgrade: VALIDATION_ERROR, INVALID_TOKEN, FORBIDDEN
+        (untrusted Origin, not a Candidate, recruitment, ended session, switched off),
+        INTERVIEW_NOT_FOUND.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: rolecue.listen.v1
+        in: header
+        name: Sec-WebSocket-Protocol
+        required: true
+        type: string
+      - description: Interview session ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "101":
+          description: Switching Protocols
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Open the voice interruption listen socket
       tags:
       - interviews
   /interviews/{id}/live:
