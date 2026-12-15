@@ -68,6 +68,9 @@ type BusinessSettingsInput struct {
 	// (KAN-414). Optional like AdaptiveInterview: an older client that does not send them keeps the defaults.
 	ClarificationsPerQuestion *int32 `json:"clarifications_per_question"`
 	ClarificationsPerSession  *int32 `json:"clarifications_per_session"`
+	// VoiceInterrupt turns voice interruption on (KAN-419). Optional: an older client that does not send it keeps
+	// it off, its default.
+	VoiceInterrupt *bool `json:"voice_interrupt_enabled"`
 }
 
 // inputSlot pairs one request field with the value it fills.
@@ -103,6 +106,7 @@ func (in BusinessSettingsInput) values() (bizsettings.Values, string) {
 		*slot.out = *slot.in
 	}
 	v.AdaptiveInterview = in.AdaptiveInterview == nil || *in.AdaptiveInterview
+	v.VoiceInterrupt = in.VoiceInterrupt != nil && *in.VoiceInterrupt
 	v.ClarificationsPerQuestion, v.ClarificationsPerSession = bizsettings.DefaultClarificationsPerQuestion, bizsettings.DefaultClarificationsPerSession
 	if in.ClarificationsPerQuestion != nil {
 		v.ClarificationsPerQuestion = *in.ClarificationsPerQuestion

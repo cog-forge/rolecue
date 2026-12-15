@@ -217,11 +217,12 @@ func (a *TaskAdapter) Signal(ctx context.Context, in id.SignalContext) (id.Signa
 // Clarify rephrases an open practice question (KAN-414) on the follow-up route. Its usage is counted as its own
 // task, apart from the follow-up decisions and the steering signal. The reply is decoded and guarded inside every
 // provider attempt, so a rephrasing that leaks or repeats the question falls back to the next provider.
-func (a *TaskAdapter) Clarify(ctx context.Context, in id.ClarifyInput) (string, error) {
-	return Run(aiusage.WithTask(ctx, "interview_clarify"), a.route, func(ctx context.Context, m model.BaseChatModel) (string, error) {
+// An off-topic reply (KAN-419) is a successful attempt, so it never falls back to the next provider.
+func (a *TaskAdapter) Clarify(ctx context.Context, in id.ClarifyInput) (id.Rephrase, error) {
+	return Run(aiusage.WithTask(ctx, "interview_clarify"), a.route, func(ctx context.Context, m model.BaseChatModel) (id.Rephrase, error) {
 		c, err := ip.NewClarifier(m)
 		if err != nil {
-			return "", err
+			return id.Rephrase{}, err
 		}
 		text, err := c.Clarify(ctx, in)
 		if a.route.legacy {

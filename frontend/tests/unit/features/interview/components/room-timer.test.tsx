@@ -31,6 +31,8 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     repeat: "idle",
     clarifying: false,
     clarifyLine: null,
+    voiceInterrupt: false,
+    voiceTurn: null,
     nudge: "idle",
     nudgeLine: null,
     evaluationStatus: null,

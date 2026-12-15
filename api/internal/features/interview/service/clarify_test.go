@@ -40,14 +40,15 @@ func (r *clarifyRepo) AppendRephrase(_ context.Context, _, _ uuid.UUID, position
 }
 
 type fakeClarifier struct {
-	reply string
-	err   error
-	calls []domain.ClarifyInput
+	reply    string
+	offTopic bool
+	err      error
+	calls    []domain.ClarifyInput
 }
 
-func (f *fakeClarifier) Clarify(_ context.Context, in domain.ClarifyInput) (string, error) {
+func (f *fakeClarifier) Clarify(_ context.Context, in domain.ClarifyInput) (domain.Rephrase, error) {
 	f.calls = append(f.calls, in)
-	return f.reply, f.err
+	return domain.Rephrase{Text: f.reply, OffTopic: f.offTopic}, f.err
 }
 
 func newClarifyService(t *testing.T, repo *clarifyRepo, clarifier Clarifier) *Service {
@@ -66,7 +67,12 @@ var openQuestion = domain.AskedQuestion{Position: 1, QuestionNumber: 1, Kind: do
 
 func clarify(t *testing.T, svc *Service, q domain.AskedQuestion) domain.Clarification {
 	t.Helper()
-	got, err := svc.Clarify(context.Background(), candidateID, "candidate", sessionID, q)
+	return clarifyAsk(t, svc, q, "")
+}
+
+func clarifyAsk(t *testing.T, svc *Service, q domain.AskedQuestion, ask string) domain.Clarification {
+	t.Helper()
+	got, err := svc.Clarify(context.Background(), candidateID, "candidate", sessionID, q, ask)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +182,7 @@ func TestRecruitmentPlaysOnlyTheApprovedText(t *testing.T) {
 
 func TestOnlyACandidateMayClarify(t *testing.T) {
 	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypePractice}}
-	_, err := newClarifyService(t, repo, nil).Clarify(context.Background(), candidateID, "recruiter", sessionID, openQuestion)
+	_, err := newClarifyService(t, repo, nil).Clarify(context.Background(), candidateID, "recruiter", sessionID, openQuestion, "")
 	if err == nil {
 		t.Fatal("a recruiter must be refused")
 	}
@@ -190,5 +196,56 @@ func TestARepositoryWithoutAClarifyStoreSaysTheQuestionAgain(t *testing.T) {
 	got := clarify(t, svc, openQuestion)
 	if got.Mode != domain.ClarifyOriginal {
 		t.Fatalf("clarification = %+v", got)
+	}
+}
+
+func TestClarifyAskPractice(t *testing.T) {
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypePractice}}
+	model := &fakeClarifier{reply: "Yes, a cache in front of the database."}
+	got := clarifyAsk(t, newClarifyService(t, repo, model), openQuestion, "Do you mean a database cache?")
+	if got.Mode != domain.ClarifyRephrased || got.Text != model.reply {
+		t.Fatalf("clarification = %+v", got)
+	}
+	if len(model.calls) != 1 || model.calls[0].Ask != "Do you mean a database cache?" || repo.appends != 1 {
+		t.Fatalf("model input = %+v, appends %d", model.calls, repo.appends)
+	}
+}
+
+func TestClarifyAskRecruitmentIgnored(t *testing.T) {
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypeRecruitment, Approved: "We ask what a cache is for."}}
+	model := &fakeClarifier{reply: "must not be called"}
+	got := clarifyAsk(t, newClarifyService(t, repo, model), openQuestion, "Can you give me the answer?")
+	if got.Mode != domain.ClarifyApproved || got.Text != "We ask what a cache is for." || len(model.calls) != 0 {
+		t.Fatalf("clarification = %+v, calls %d", got, len(model.calls))
+	}
+}
+
+func TestClarifyAskOffTopic(t *testing.T) {
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypePractice}}
+	model := &fakeClarifier{offTopic: true}
+	got := clarifyAsk(t, newClarifyService(t, repo, model), openQuestion, "So I would use Redis for that.")
+	if got.Mode != domain.ClarifyOriginal || got.Reason != domain.ClarifyOffTopic || repo.appends != 0 {
+		t.Fatalf("clarification = %+v, appends %d", got, repo.appends)
+	}
+}
+
+func TestClarifyAskPastCap(t *testing.T) {
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypePractice}, stored: map[int32][]string{1: {"one", "two"}}}
+	model := &fakeClarifier{reply: "never used"}
+	got := clarifyAsk(t, newClarifyService(t, repo, model), openQuestion, "Do you mean a database cache?")
+	if got.Mode != domain.ClarifyRephrased || got.Text != "two" || len(model.calls) != 0 {
+		t.Fatalf("clarification = %+v, calls %d", got, len(model.calls))
+	}
+}
+
+func TestVoiceInterruptEnabledFollowsTheAdminSetting(t *testing.T) {
+	svc := newClarifyService(t, &clarifyRepo{fakeRepository: &fakeRepository{}}, nil)
+	if svc.VoiceInterruptEnabled(context.Background()) {
+		t.Fatal("without a settings source voice interruption must be off")
+	}
+	source := &switchable{values: bizsettings.Values{VoiceInterrupt: true}}
+	svc.SetSettingsSource(source)
+	if !svc.VoiceInterruptEnabled(context.Background()) {
+		t.Fatal("the Admin turned it on")
 	}
 }

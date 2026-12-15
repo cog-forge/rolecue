@@ -11,6 +11,7 @@ import { textTurn } from "../transport/fake-socket";
 class FakeAudio {
   src = "";
   ended = false;
+  volume = 1;
   onplaying: (() => void) | null = null;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -56,6 +57,34 @@ afterEach(() => {
 });
 
 describe("createInterviewerPlayback", () => {
+  it("ducks, holds and continues the same turn without finishing it (KAN-419)", async () => {
+    const playback = createInterviewerPlayback(createAudio);
+    const onDone = vi.fn();
+    playback.play(audioTurn(1), onDone);
+    const element = elements[0];
+    await Promise.resolve();
+    playback.duck(0.2);
+    expect(element.volume).toBe(0.2);
+    playback.hold();
+    expect(element.pause).toHaveBeenCalledTimes(1);
+    playback.unhold();
+    expect(element.play).toHaveBeenCalledTimes(2);
+    expect(onDone).not.toHaveBeenCalled();
+    // A new turn starts at full volume.
+    playback.play(audioTurn(2), vi.fn());
+    expect(element.volume).toBe(1);
+  });
+
+  it("does not continue a turn that was replaced or stopped after a hold", () => {
+    const playback = createInterviewerPlayback(createAudio);
+    playback.play(audioTurn(1), vi.fn());
+    const element = elements[0];
+    playback.hold();
+    playback.stop();
+    playback.unhold();
+    expect(element.play).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["unavailable", "no_voice"] as const)(
     "a %s turn is shown as text and finishes at once",
     (status) => {

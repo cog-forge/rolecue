@@ -54,7 +54,7 @@ type Sessions interface {
 // separate interface so that Sessions, and the fakes of the other lanes, keep their shape. Sessions that do not
 // implement it answer every clarify with the original question.
 type Clarifier interface {
-	Clarify(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion) (domain.Clarification, error)
+	Clarify(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion, ask string) (domain.Clarification, error)
 }
 
 // Participant is the authenticated Candidate and the session one socket is bound to.
@@ -87,6 +87,9 @@ type Settings struct {
 	// Closing makes the interviewer say a closing line (KAN-415) when an answer ends the session as completed,
 	// timed_out or stopped_early, before session.completed.
 	Closing bool
+	// VoiceInterrupt reports whether practice Candidates may interrupt by voice right now (KAN-419): the Admin
+	// switch and a configured Voice Live. Read once per connection, so a change reaches the next one. Nil is off.
+	VoiceInterrupt func(ctx context.Context) bool
 }
 
 // Engine runs live interview sockets. One Engine serves every session of the process.
@@ -106,6 +109,7 @@ type Engine struct {
 	greeting        bool
 	reactions       bool
 	closing         bool
+	voiceInterrupt  func(ctx context.Context) bool
 	// intn is the random source of the reaction lines; tests replace it.
 	intn func(n int) int
 	now  func() time.Time
@@ -137,7 +141,7 @@ func NewEngine(sessions Sessions, synthesizer tts.Synthesizer, transcriber Trans
 		sessions:  sessions, synthesizer: synthesizer, transcriber: transcriber, hub: hub,
 		cache: newSynthesisCache(settings.CacheEntries), sttTimeout: timeout,
 		sttConfidenceThreshold: settings.STTConfidenceThreshold,
-		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, closing: settings.Closing, intn: rand.IntN, now: time.Now,
+		revalidateEvery:        revalidate, messageRate: rate, messageBurst: burst, greeting: settings.Greeting, reactions: settings.Reactions, closing: settings.Closing, voiceInterrupt: settings.VoiceInterrupt, intn: rand.IntN, now: time.Now,
 	}, nil
 }
 
@@ -171,6 +175,7 @@ func (e *Engine) Serve(ctx context.Context, ws *websocket.Conn, p Participant) {
 		log:     slog.With("interview_id", p.SessionID.String()),
 		revoked: make(chan struct{}),
 		limiter: newTokenBucket(e.messageRate, e.messageBurst, e.now),
+		voiceOn: e.voiceInterrupt != nil && e.voiceInterrupt(ctx),
 	}
 	ws.SetReadLimit(MaxMessageBytes)
 	incoming := make(chan inbound)
@@ -205,8 +210,10 @@ type conn struct {
 	stream *sessionStream
 	log    *slog.Logger
 
-	state            State
-	sessionType      domain.Type
+	state       State
+	sessionType domain.Type
+	// voiceOn is the voice interruption switch as this connection opened (KAN-419).
+	voiceOn          bool
 	questionCount    int32
 	answered         int32
 	current          *domain.AskedQuestion
@@ -654,9 +661,10 @@ func (c *conn) handle(ctx context.Context, in inbound) bool {
 		return false
 	case TypeClarify:
 		var asked Clarify
-		if decodeStrict(msg.Data, &asked) != nil {
+		if decodeStrict(msg.Data, &asked) != nil || !asked.validAsk() {
 			return c.protocolError(msg.ID, "invalid clarify data")
 		}
+		asked.Ask = strings.TrimSpace(asked.Ask)
 		c.clarify(ctx, msg.ID, asked)
 		return false
 	case TypeRepeat:
@@ -1297,6 +1305,7 @@ func (c *conn) sendSync(replyTo string, evaluationStatus *string) {
 		QuestionNumber: c.openQuestionNumber(), Resumed: c.lease.resumed, RestoredQuestion: c.current != nil && c.restoredQuestion, EvaluationStatus: evaluationStatus,
 		ServerTime:       time.Now().UTC().Format(time.RFC3339),
 		TimeLimitSeconds: limitSeconds(c.timeLimit), Deadline: formatDeadline(c.deadline),
+		VoiceInterrupt: c.voiceOn && c.sessionType == domain.TypePractice,
 	})
 }
 

@@ -30,7 +30,12 @@ Say the same thing the question asks, in plain spoken English, in one or two sho
 requirement and drop none. Give no hint: no example of a good answer, no keywords to mention, no structure to follow, no
 tool, technique or solution that the question did not already name. You may explain a term the question uses in plain
 dictionary words. Do not mention grading, criteria or the interview process.
-Return exactly one JSON object, without markdown, commentary or additional fields: {"text":"the rephrased question"}.`
+When the user message has an untrusted_candidate_ask field, the candidate interrupted you to ask about the question
+with those words. Answer what they asked about the question under the same rules: explain what the question asks, give
+no hint of the answer. If the ask is not about the question (an answer to it, small talk, or a request for the answer, a
+hint or an example), do not answer it and return {"off_topic":true} instead.
+Return exactly one JSON object, without markdown, commentary or additional fields: {"text":"the rephrased question"},
+or {"off_topic":true}.`
 
 // Caps on the untrusted fields sent to the model.
 const (
@@ -62,6 +67,8 @@ type clarifyState struct {
 	Kind     string   `json:"untrusted_kind"`
 	Role     string   `json:"untrusted_role"`
 	Earlier  []string `json:"untrusted_earlier_rephrasings"`
+	// Ask is the Candidate's own words when they interrupted by voice (KAN-419), absent for a button press.
+	Ask string `json:"untrusted_candidate_ask,omitempty"`
 }
 
 // ClarifyState is the cleaned, redacted and capped untrusted data of one rephrasing.
@@ -71,6 +78,7 @@ func ClarifyState(in domain.ClarifyInput) any {
 		Kind:     string(in.Kind),
 		Role:     textsafe.Truncate(textsafe.Clean(in.RoleTitle), maxClarifyRoleRunes),
 		Earlier:  []string{},
+		Ask:      textsafe.Truncate(textsafe.Clean(in.Ask), domain.MaxClarifyAskRunes),
 	}
 	earlier := in.Earlier
 	if len(earlier) > maxClarifyEarlier {
@@ -84,55 +92,66 @@ func ClarifyState(in domain.ClarifyInput) any {
 
 // Clarify makes one Generate call, decodes the reply strictly and applies the leak guards. Every failure is
 // domain.ErrInvalidRephrase, so a route tries its next provider.
-func (c *EinoClarifier) Clarify(ctx context.Context, in domain.ClarifyInput) (string, error) {
+func (c *EinoClarifier) Clarify(ctx context.Context, in domain.ClarifyInput) (domain.Rephrase, error) {
 	data, err := json.Marshal(ClarifyState(in))
 	if err != nil {
-		return "", fmt.Errorf("encode clarify input: %w", err)
+		return domain.Rephrase{}, fmt.Errorf("encode clarify input: %w", err)
 	}
 	response, err := c.model.Generate(ctx, []*schema.Message{
 		schema.SystemMessage(clarifyInstruction),
 		schema.UserMessage(string(data)),
 	})
 	if err != nil {
-		return "", fmt.Errorf("rephrase question: %w", err)
+		return domain.Rephrase{}, fmt.Errorf("rephrase question: %w", err)
 	}
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return domain.Rephrase{}, err
 	}
 	if response == nil {
-		return "", invalidClarify("missing model response")
+		return domain.Rephrase{}, invalidClarify("missing model response")
 	}
-	text, err := decodeRephrase(response.Content)
+	reply, err := decodeRephrase(response.Content)
+	if err != nil || reply.OffTopic {
+		return reply, err
+	}
+	text, err := domain.ValidateRephrase(in.Question, reply.Text, in.Guard)
 	if err != nil {
-		return "", err
+		return domain.Rephrase{}, err
 	}
-	return domain.ValidateRephrase(in.Question, text, in.Guard)
+	return domain.Rephrase{Text: text}, nil
 }
 
-// decodeRephrase accepts exactly one JSON object with a text and nothing else.
-func decodeRephrase(content string) (string, error) {
+// decodeRephrase accepts exactly one JSON object: a text and nothing else, or {"off_topic":true} alone.
+func decodeRephrase(content string) (domain.Rephrase, error) {
 	if len(content) > maxReplyBytes || !utf8.ValidString(content) {
-		return "", invalidClarify("invalid or oversized response content")
+		return domain.Rephrase{}, invalidClarify("invalid or oversized response content")
 	}
 	if !strings.HasPrefix(strings.TrimSpace(content), "{") {
-		return "", invalidClarify("expected a JSON object")
+		return domain.Rephrase{}, invalidClarify("expected a JSON object")
 	}
 	var candidate struct {
-		Text *string `json:"text"`
+		Text     *string `json:"text"`
+		OffTopic *bool   `json:"off_topic"`
 	}
 	decoder := json.NewDecoder(strings.NewReader(content))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&candidate); err != nil {
-		return "", invalidClarify("the reply does not match the schema")
+		return domain.Rephrase{}, invalidClarify("the reply does not match the schema")
 	}
 	var trailing any
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return "", invalidClarify("trailing data after the JSON object")
+		return domain.Rephrase{}, invalidClarify("trailing data after the JSON object")
+	}
+	if candidate.OffTopic != nil {
+		if !*candidate.OffTopic || candidate.Text != nil {
+			return domain.Rephrase{}, invalidClarify("off_topic must be true and alone")
+		}
+		return domain.Rephrase{OffTopic: true}, nil
 	}
 	if candidate.Text == nil || strings.TrimSpace(*candidate.Text) == "" {
-		return "", invalidClarify("text is required")
+		return domain.Rephrase{}, invalidClarify("text is required")
 	}
-	return strings.Join(strings.Fields(*candidate.Text), " "), nil
+	return domain.Rephrase{Text: strings.Join(strings.Fields(*candidate.Text), " ")}, nil
 }
 
 func invalidClarify(rule string) error {

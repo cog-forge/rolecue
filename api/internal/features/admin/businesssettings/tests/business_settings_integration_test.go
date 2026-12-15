@@ -125,6 +125,8 @@ func TestSaveRoundTripsEveryValueAndRecordsTheAuthor(t *testing.T) {
 		ReusableQuestionBankLimit: 100, MaxActiveJobPostings: 20, DailyAIActionsLimit: 100,
 		// The early stop switch round-trips off (KAN-392); it defaults to on.
 		AdaptiveInterview: false,
+		// Voice interruption round-trips on (KAN-419); it defaults to off.
+		VoiceInterrupt: true,
 	}
 	saved, err := e.svc.Save(e.ctx, e.admin, "admin", base, v)
 	if err != nil {

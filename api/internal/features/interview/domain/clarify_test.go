@@ -91,3 +91,13 @@ func TestClarifyAllowsAModelRephrasingUnderBothCaps(t *testing.T) {
 		}
 	}
 }
+
+func TestClarifyLeadOffTopic(t *testing.T) {
+	c := Clarification{Mode: ClarifyOriginal, Reason: ClarifyOffTopic}
+	if got := ClarifyLead(c, 2); got != "Let me finish the question first." {
+		t.Fatalf("ClarifyLead = %q", got)
+	}
+	if got := c.Spoken("How would you scale a queue?", 0); got != "Let me finish the question first. How would you scale a queue?" {
+		t.Fatalf("Spoken = %q", got)
+	}
+}

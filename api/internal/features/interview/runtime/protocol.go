@@ -6,7 +6,11 @@ package runtime
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 )
 
 // Subprotocol is the WebSocket subprotocol of protocol version 1. A client must offer it.
@@ -170,6 +174,9 @@ type SessionSync struct {
 	ServerTime       string  `json:"server_time"`
 	TimeLimitSeconds *int32  `json:"time_limit_seconds"`
 	Deadline         *string `json:"deadline"`
+	// VoiceInterrupt is true when the Candidate may interrupt the interviewer by voice (KAN-419): practice, the
+	// Admin switch on and Voice Live configured.
+	VoiceInterrupt bool `json:"voice_interrupt"`
 }
 
 // StateChange announces a server state.
@@ -287,6 +294,19 @@ type Repeat struct {
 // Clarify asks for the open question at the position to be explained: the Candidate did not understand it.
 type Clarify struct {
 	Position int32 `json:"position"`
+	// Ask is what the Candidate said when they interrupted by voice (KAN-419): optional, 1 to
+	// domain.MaxClarifyAskRunes characters after trimming, used only by a practice rephrasing.
+	Ask string `json:"ask,omitempty"`
+}
+
+// validAsk is true for no ask, or one of 1 to domain.MaxClarifyAskRunes characters after trimming. A present but
+// blank ask is refused: omitempty sends none.
+func (c Clarify) validAsk() bool {
+	if c.Ask == "" {
+		return true
+	}
+	n := utf8.RuneCountInString(strings.TrimSpace(c.Ask))
+	return n > 0 && n <= domain.MaxClarifyAskRunes
 }
 
 // InterviewerClarify is that explanation, spoken like a turn. Position, QuestionNumber and Kind are the open

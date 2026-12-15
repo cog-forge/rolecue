@@ -37,7 +37,7 @@ func (c *conn) clarify(ctx context.Context, id string, asked Clarify) {
 		result := domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText}
 		if engine.clarifier != nil {
 			var err error
-			if result, err = engine.clarifier.Clarify(ctx, p.CandidateID, p.Role, p.SessionID, question); err != nil {
+			if result, err = engine.clarifier.Clarify(ctx, p.CandidateID, p.Role, p.SessionID, question, asked.Ask); err != nil {
 				log.Warn("clarification failed, saying the question again", "error", err)
 				result = domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyModelUnavailable}
 			}

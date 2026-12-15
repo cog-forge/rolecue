@@ -58,6 +58,8 @@ const sessionSyncSchema = z.object({
   // §3.2 time limit (recruitment only). Optional so an older server still parses.
   time_limit_seconds: z.number().int().positive().nullish().catch(null),
   deadline,
+  // KAN-419: the Candidate may interrupt the interviewer by voice. Optional so an older server still parses.
+  voice_interrupt: z.boolean().optional().catch(false),
 });
 const stateChangeSchema = z.object({
   state: serverStateSchema,
@@ -233,7 +235,7 @@ export type ClientMessage =
   | { id: string; type: "ready"; data: Record<string, never> }
   | { id: string; type: "repeat"; data: { position: number } }
   | { id: string; type: "nudge"; data: { position: number } }
-  | { id: string; type: "clarify"; data: { position: number } }
+  | { id: string; type: "clarify"; data: { position: number; ask?: string } }
   | { id: string; type: "reverse.done"; data: { position: number } }
   | { id?: string; type: "ping"; data: Record<string, never> };
 

@@ -527,6 +527,8 @@ func (r *Router) Setup() *gin.Engine {
 	// The live interview socket (docs/interview-ws-protocol.md). It checks Origin itself, because
 	// RequireAuth checks it only for writes and a WebSocket handshake is a GET.
 	interviews.GET("/:id/live", r.interviewHandlers.Live.Live)
+	// Voice interruption (KAN-419): the browser streams the mic here while the interviewer speaks.
+	interviews.GET("/:id/listen", r.interviewHandlers.Live.Listen)
 	interviews.GET("/:id/report", r.interviewHandlers.Report.Get)
 	if r.analyticsHandler != nil {
 		interviews.GET("/:id/delta", middleware.RequireRole("candidate"), r.analyticsHandler.InterviewDelta)

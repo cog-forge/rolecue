@@ -128,6 +128,8 @@ export const settingValuesSchema = z.object({
   clarifications_per_session: wholeNumber.default(8),
   // KAN-392: the early stop switch. The one setting that is not a number; an older API without it means on.
   adaptive_interview: z.boolean().default(true),
+  // KAN-419: voice interruption in practice (Azure Voice Live); an older API without it means off.
+  voice_interrupt_enabled: z.boolean().default(false),
 });
 export type SettingValues = z.infer<typeof settingValuesSchema>;
 
@@ -197,16 +199,31 @@ export function validateForm(
   return errors;
 }
 
-// The request values of a form that passed validateForm, with the early stop switch.
+// The settings that are on or off rather than a number, in display order.
+export const switchKeys = [
+  "adaptive_interview",
+  "voice_interrupt_enabled",
+] as const;
+export type SwitchKey = (typeof switchKeys)[number];
+export type Switches = Record<SwitchKey, boolean>;
+
+export function toSwitches(values: SettingValues): Switches {
+  return {
+    adaptive_interview: values.adaptive_interview,
+    voice_interrupt_enabled: values.voice_interrupt_enabled,
+  };
+}
+
+// The request values of a form that passed validateForm, with the switches.
 export function toValues(
   form: SettingsForm,
-  adaptiveInterview: boolean,
+  switches: Switches,
 ): SettingValues {
   return {
     ...(Object.fromEntries(
       settingKeys.map((key) => [key, Number(form[key].trim())]),
-    ) as Omit<SettingValues, "adaptive_interview">),
-    adaptive_interview: adaptiveInterview,
+    ) as Omit<SettingValues, SwitchKey>),
+    ...switches,
   };
 }
 

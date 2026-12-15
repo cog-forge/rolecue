@@ -363,6 +363,9 @@ First message of every connection.
   one. Additive: older clients ignore it.
 - `deadline`: when the time runs out, RFC 3339 UTC; `null` without a limit and until the first question is
   delivered. Compare it with `server_time`, never with the client clock alone.
+- `voice_interrupt`: true when the Candidate may interrupt the interviewer by voice (KAN-419, §11): a practice
+  session, the Admin switch on and Azure Voice Live configured. Read when the connection opens. Additive: older
+  clients ignore it.
 
 ### `state`
 `{ "state": "listening", "position": 4 }`
@@ -620,7 +623,11 @@ until the repeat ends, so the interviewer's voice is not part of the answer. Whe
 the recording goes on and the Candidate may ask again.
 
 ### `clarify`
-`{ "position": 4 }`, with an `id` (KAN-414). The Candidate did not understand the open core question or follow-up
+`{ "position": 4 }` or `{ "position": 4, "ask": "Do you mean the cache layer?" }`, with an `id` (KAN-414).
+`ask` (KAN-419) is what the Candidate said when they interrupted by voice: optional, 1 to 300 characters after
+trimming (otherwise `PROTOCOL_ERROR`). Practice gives it to the model, which answers the ask about the question
+under the same rules, or says "Let me finish the question first." and the question again (`mode` `original`) when
+the ask is not about the question. Recruitment ignores it. It is never stored or logged. The Candidate did not understand the open core question or follow-up
 and asks for it to be explained, not heard again (that is `repeat`). Accepted exactly where `repeat` is: in
 `interviewer_speaking` and `listening`, without a limit on the command; the server answers with
 `interviewer.clarify`. For the greeting, another position or another state it is `INVALID_STATE`. It writes no
@@ -757,3 +764,28 @@ type Transcript struct {
 | `INTERVIEW_FOLLOW_UP_LIMIT` | `1` | Most follow-ups after one core question (0 to 3). `0` turns follow-ups off: core questions only. Follow-ups also stay off when no LLM is configured. |
 | `INTERVIEW_FOLLOW_UP_TIMEOUT` | `5s` | Bound for one follow-up decision (1s to 15s); after it the next core question follows. |
 | `JOBS_ABANDONED_SESSIONS_TIMEOUT` | `15m` | Inactivity after which the System Handler ends a session as `abandoned` (30s to 24h; §3.1). `JOBS_ABANDONED_SESSIONS_ENABLED` and `_INTERVAL` (`1m`) switch and pace the job. |
+
+## 11. Listen socket (KAN-419)
+
+Voice interruption of the interviewer, practice only. Spec: [SPEC-KAN-419](../spec/SPEC-KAN-419-voice-live.md).
+
+```
+GET {NEXT_PUBLIC_API_BASE_URL}/interviews/{id}/listen
+Sec-WebSocket-Protocol: rolecue.listen.v1
+```
+
+- Same checks before the upgrade as §1, plus: the session is a practice session, still open, and
+  `session.sync.voice_interrupt` would be true; otherwise `403`. One listen socket per session: a newer one
+  closes the older with `4001`. A client that did not offer the subprotocol is closed with `4000`.
+- Client to server: text frames `{"type":"start","position":4}` and `{"type":"stop"}` around each interviewer
+  speech of an open core question or follow-up (the turn, its repeat or its clarification), and binary frames
+  of 16 kHz mono PCM16 in between (100 ms each; at most 64 KiB a frame). Audio outside `start`/`stop` is dropped.
+- Server to client: `{"type":"speech.started"}`, `{"type":"speech.stopped"}`, `{"type":"transcript","text":"…"}`,
+  and `{"type":"unavailable","reason":"quota|auth|service|limit"}` after which nothing more is relayed.
+- The API holds one Azure Voice Live session per socket as a listener (no reply, voice or visemes), reopens it
+  once when it drops, and stops after 15 minutes of audio (`limit`). The socket closes with `1000` when the
+  interview ends. Audio and transcripts are never stored or logged; the audio seconds are billed to the
+  interview in the AI cost ledger as `interview_listen`.
+- The browser decides with fixed rules (echo of the interviewer, fillers, a repeat request, otherwise an ask)
+  and sends `repeat` or `clarify` with `ask` on the main socket. RoleCue keeps the open question, the stored
+  answers and the deadline.

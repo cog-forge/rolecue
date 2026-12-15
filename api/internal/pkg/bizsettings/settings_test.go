@@ -77,6 +77,9 @@ func TestDefaultsCarryTheStartupConfig(t *testing.T) {
 	if !v.AdaptiveInterview {
 		t.Error("the early stop must be on by default")
 	}
+	if v.VoiceInterrupt {
+		t.Error("voice interruption must be off by default (KAN-419)")
+	}
 	if v.AbandonedSessionMinutes != 2 {
 		t.Errorf("90s must round up to 2 minutes, got %d", v.AbandonedSessionMinutes)
 	}

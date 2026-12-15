@@ -39,6 +39,10 @@ import {
 import type { SessionRecorderSnapshot } from "../recording/session-recorder";
 import { useRoomEntrance } from "../session/room-entrance";
 import { useInterviewSession } from "../session/use-interview-session";
+import {
+  VoiceInterruptContext,
+  useVoiceInterrupt,
+} from "../session/use-voice-interrupt";
 import type { CameraSnapshot } from "../video/camera-capture";
 import { useCamera } from "../video/use-camera";
 import { InterviewerAvatar } from "./interviewer-avatar";
@@ -243,6 +247,13 @@ function LiveRoom({
     interviewId,
     canStart && !entrance.pending,
   );
+  // Practice only, and only when an Admin turned it on (KAN-419).
+  const voiceInterrupt = useVoiceInterrupt({
+    interviewId,
+    view,
+    session,
+    stream: microphone.snapshot.stream,
+  });
   const playbackController = useInterviewerPlaybackController();
   const playback = useInterviewerPlayback();
   const playbackStatus = useInterviewerPlaybackStatus();
@@ -314,267 +325,272 @@ function LiveRoom({
       ? { state: "fallback", reason: "unsupported" }
       : { state: "loading", progress: 0 };
   return (
-    <TooltipProvider delayDuration={250}>
-      <section
-        aria-label={t("label")}
-        data-background={defaultRoom.id}
-        data-scene-status={roomSceneStatus.state}
-        data-performance-state={performance.state}
-        className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-(--rolecue-surface-dark) px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-(--rolecue-on-dark) lg:gap-3 lg:p-4 xl:p-6"
-      >
-        <h1 className="sr-only">{t("label")}</h1>
-        <header
-          inert={fullscreen}
-          className={`flex shrink-0 items-center justify-between gap-3 motion-safe:transition-opacity motion-safe:duration-300 ${fullscreen ? "opacity-0" : "opacity-100"}`}
+    <VoiceInterruptContext.Provider value={voiceInterrupt}>
+      <TooltipProvider delayDuration={250}>
+        <section
+          aria-label={t("label")}
+          data-background={defaultRoom.id}
+          data-scene-status={roomSceneStatus.state}
+          data-performance-state={performance.state}
+          className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-(--rolecue-surface-dark) px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-(--rolecue-on-dark) lg:gap-3 lg:p-4 xl:p-6"
         >
-          <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/85 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-(--rolecue-surface-dark-raised)">
-            <span className="font-medium">
-              {t(`type.${sessionType ?? "unknown"}`)}
-            </span>
-            {view.questionNumber !== null && view.questionCount !== null && (
-              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted) tabular-nums">
-                {view.turn?.kind === "reverse"
-                  ? t("reverse.label")
-                  : view.questionNumber === 0
-                    ? t("greeting.label")
-                    : t("progress", {
-                        position: view.questionNumber,
-                        count: view.questionCount,
-                      })}
+          <h1 className="sr-only">{t("label")}</h1>
+          <header
+            inert={fullscreen}
+            className={`flex shrink-0 items-center justify-between gap-3 motion-safe:transition-opacity motion-safe:duration-300 ${fullscreen ? "opacity-0" : "opacity-100"}`}
+          >
+            <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/85 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-(--rolecue-surface-dark-raised)">
+              <span className="font-medium">
+                {t(`type.${sessionType ?? "unknown"}`)}
               </span>
-            )}
-            <RoomTimer view={view} />
-            {view.turn?.kind === "follow_up" &&
-              view.turn.position === view.position && (
-                <span
-                  data-testid="follow-up-label"
-                  className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark)"
-                >
-                  {t("followUp.label")}
+              {view.questionNumber !== null && view.questionCount !== null && (
+                <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted) tabular-nums">
+                  {view.turn?.kind === "reverse"
+                    ? t("reverse.label")
+                    : view.questionNumber === 0
+                      ? t("greeting.label")
+                      : t("progress", {
+                          position: view.questionNumber,
+                          count: view.questionCount,
+                        })}
                 </span>
               )}
-            {recordingOn && recordingMode === "live" && !completed && (
-              <RecordingIndicator
-                recording={recording.recorder.status === "recording"}
-              />
-            )}
-            {scripted && (
-              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted)">
-                {t("preview")}
-              </span>
-            )}
-          </div>
-          <RoomLeave
-            live={canLeave}
-            sessionType={sessionType}
-            submitting={view.leaving === "submitting"}
-            onLeave={() => {
-              entrance.finish();
-              void session.leave();
-            }}
-          />
-        </header>
-        <div
-          className={`relative flex min-h-0 flex-1 flex-col gap-2 lg:grid lg:gap-3 ${
-            transcriptOpen
-              ? "lg:grid-cols-[minmax(0,1fr)_clamp(18rem,30%,27rem)]"
-              : "lg:grid-cols-[minmax(0,1fr)_clamp(12rem,18%,16rem)]"
-          }`}
-        >
-          <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:rounded-2xl lg:border lg:border-white/15 lg:bg-(--rolecue-surface-dark-raised)">
-            <div className="relative min-h-0 flex-1">
-              <div
-                ref={stage}
-                aria-label={t("stage")}
-                className={`inset-0 overflow-hidden ${fullscreen ? "fixed z-50" : "absolute rounded-2xl"}`}
-              >
-                {waitingForStage ? (
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 flex items-center justify-center bg-(--rolecue-surface-dark-raised) p-6"
+              <RoomTimer view={view} />
+              {view.turn?.kind === "follow_up" &&
+                view.turn.position === view.position && (
+                  <span
+                    data-testid="follow-up-label"
+                    className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark)"
                   >
-                    <Skeleton className="h-32 w-32 rounded-full bg-white/10" />
-                  </div>
-                ) : available ? (
-                  <InterviewerAvatar
-                    executive={executive}
-                    performance={performance}
-                    onDirectorReady={onDirectorReady}
-                    userId={userId}
-                    session={details.data}
-                    atmosphere="warm"
-                    cameraView={cameraView}
-                    viewResetSignal={reset}
-                    onReadyChange={setSceneReady}
-                    backgroundSrc={defaultRoom.image}
-                    onEnvironmentStatusChange={setSceneStatus}
-                  />
-                ) : (
-                  <StudioBackdrop immersive src={defaultRoom.image} />
+                    {t("followUp.label")}
+                  </span>
                 )}
-                {loading && <RoomLoading />}
-                {fullscreen && introducing && (
-                  <Button
-                    type="button"
-                    className="absolute right-4 top-4 z-60 min-h-11 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
-                    onClick={entrance.skip}
-                  >
-                    {t("skipIntro")}
-                  </Button>
-                )}
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-(--rolecue-surface-dark)/25 via-transparent to-(--rolecue-surface-dark)/40"
+              {recordingOn && recordingMode === "live" && !completed && (
+                <RecordingIndicator
+                  recording={recording.recorder.status === "recording"}
                 />
-              </div>
+              )}
+              {scripted && (
+                <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted)">
+                  {t("preview")}
+                </span>
+              )}
             </div>
-            {(details.isError || !validId) && (
-              <div
-                role="alert"
-                className={`absolute inset-x-3 top-3 z-30 max-w-sm space-y-3 rounded-2xl p-4 text-sm ${roomGlass}`}
-              >
-                <p className="flex items-start gap-2">
-                  <CircleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-destructive"
-                  />
-                  <span>{validId ? t("detailsError") : t("invalidLink")}</span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {validId && (
-                    <Button
-                      variant="secondary"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        void details.refetch();
-                      }}
+            <RoomLeave
+              live={canLeave}
+              sessionType={sessionType}
+              submitting={view.leaving === "submitting"}
+              onLeave={() => {
+                entrance.finish();
+                void session.leave();
+              }}
+            />
+          </header>
+          <div
+            className={`relative flex min-h-0 flex-1 flex-col gap-2 lg:grid lg:gap-3 ${
+              transcriptOpen
+                ? "lg:grid-cols-[minmax(0,1fr)_clamp(18rem,30%,27rem)]"
+                : "lg:grid-cols-[minmax(0,1fr)_clamp(12rem,18%,16rem)]"
+            }`}
+          >
+            <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:rounded-2xl lg:border lg:border-white/15 lg:bg-(--rolecue-surface-dark-raised)">
+              <div className="relative min-h-0 flex-1">
+                <div
+                  ref={stage}
+                  aria-label={t("stage")}
+                  className={`inset-0 overflow-hidden ${fullscreen ? "fixed z-50" : "absolute rounded-2xl"}`}
+                >
+                  {waitingForStage ? (
+                    <div
+                      aria-hidden
+                      className="absolute inset-0 flex items-center justify-center bg-(--rolecue-surface-dark-raised) p-6"
                     >
-                      <RotateCcw aria-hidden />
-                      {t("retryInterviewer")}
+                      <Skeleton className="h-32 w-32 rounded-full bg-white/10" />
+                    </div>
+                  ) : available ? (
+                    <InterviewerAvatar
+                      executive={executive}
+                      performance={performance}
+                      onDirectorReady={onDirectorReady}
+                      userId={userId}
+                      session={details.data}
+                      atmosphere="warm"
+                      cameraView={cameraView}
+                      viewResetSignal={reset}
+                      onReadyChange={setSceneReady}
+                      backgroundSrc={defaultRoom.image}
+                      onEnvironmentStatusChange={setSceneStatus}
+                    />
+                  ) : (
+                    <StudioBackdrop immersive src={defaultRoom.image} />
+                  )}
+                  {loading && <RoomLoading />}
+                  {fullscreen && introducing && (
+                    <Button
+                      type="button"
+                      className="absolute right-4 top-4 z-60 min-h-11 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
+                      onClick={entrance.skip}
+                    >
+                      {t("skipIntro")}
                     </Button>
                   )}
-                  <Button
-                    asChild
-                    variant="ghost"
-                    className="cursor-pointer text-(--rolecue-on-dark) hover:bg-white/10 hover:text-(--rolecue-on-dark)"
-                  >
-                    <Link href={routes.history}>{t("end.history")}</Link>
-                  </Button>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-(--rolecue-surface-dark)/25 via-transparent to-(--rolecue-surface-dark)/40"
+                  />
                 </div>
               </div>
-            )}
-            <RoomDock
-              concealed={fullscreen}
-              notices={
-                <>
-                  {recordingMode === "live" && !recording.recorder.started && (
-                    <RecordingGate
-                      recorder={recording.recorder}
-                      onRetry={recording.retryCamera}
+              {(details.isError || !validId) && (
+                <div
+                  role="alert"
+                  className={`absolute inset-x-3 top-3 z-30 max-w-sm space-y-3 rounded-2xl p-4 text-sm ${roomGlass}`}
+                >
+                  <p className="flex items-start gap-2">
+                    <CircleAlert
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-destructive"
                     />
-                  )}
-                  {recordingMode === "live" &&
-                    recording.recorder.started &&
-                    !completed &&
-                    !interrupted && (
-                      <RecordingNotice
-                        recorder={recording.recorder}
-                        onResume={recording.retryCamera}
+                    <span>
+                      {validId ? t("detailsError") : t("invalidLink")}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {validId && (
+                      <Button
+                        variant="secondary"
+                        className="cursor-pointer"
+                        onClick={() => {
+                          void details.refetch();
+                        }}
+                      >
+                        <RotateCcw aria-hidden />
+                        {t("retryInterviewer")}
+                      </Button>
+                    )}
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="cursor-pointer text-(--rolecue-on-dark) hover:bg-white/10 hover:text-(--rolecue-on-dark)"
+                    >
+                      <Link href={routes.history}>{t("end.history")}</Link>
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <RoomDock
+                concealed={fullscreen}
+                notices={
+                  <>
+                    {recordingMode === "live" &&
+                      !recording.recorder.started && (
+                        <RecordingGate
+                          recorder={recording.recorder}
+                          onRetry={recording.retryCamera}
+                        />
+                      )}
+                    {recordingMode === "live" &&
+                      recording.recorder.started &&
+                      !completed &&
+                      !interrupted && (
+                        <RecordingNotice
+                          recorder={recording.recorder}
+                          onResume={recording.retryCamera}
+                        />
+                      )}
+                    {view.closing === "playing" && (
+                      <RoomClosingSkip session={session} />
+                    )}
+                    {validId && !introducing && (
+                      <RoomStatus
+                        view={
+                          endReason === view.endReason
+                            ? view
+                            : { ...view, endReason }
+                        }
+                        interviewId={interviewId}
+                        playback={playbackStatus}
+                        onPlay={() => playbackController.resume()}
+                        onRetry={() => {
+                          if (recordingMode === "live") recording.retryCamera();
+                          session.retry();
+                        }}
+                        completion={
+                          recordingOn ? (
+                            <RecordingUploadPanel
+                              upload={recording.upload}
+                              interviewId={interviewId}
+                              onRetry={recording.retryUpload}
+                              onGiveUp={recording.giveUp}
+                            />
+                          ) : undefined
+                        }
                       />
                     )}
-                  {view.closing === "playing" && (
-                    <RoomClosingSkip session={session} />
-                  )}
-                  {validId && !introducing && (
-                    <RoomStatus
-                      view={
-                        endReason === view.endReason
-                          ? view
-                          : { ...view, endReason }
-                      }
-                      interviewId={interviewId}
-                      playback={playbackStatus}
-                      onPlay={() => playbackController.resume()}
-                      onRetry={() => {
-                        if (recordingMode === "live") recording.retryCamera();
-                        session.retry();
-                      }}
-                      completion={
-                        recordingOn ? (
-                          <RecordingUploadPanel
-                            upload={recording.upload}
-                            interviewId={interviewId}
-                            onRetry={recording.retryUpload}
-                            onGiveUp={recording.giveUp}
-                          />
-                        ) : undefined
-                      }
+                  </>
+                }
+                answer={
+                  validId && (
+                    <RoomAnswer
+                      view={view}
+                      session={session}
+                      microphone={microphone}
                     />
-                  )}
-                </>
-              }
-              answer={
-                validId && (
-                  <RoomAnswer
-                    view={view}
-                    session={session}
-                    microphone={microphone}
-                  />
-                )
-              }
-              microphone={microphone}
-              transcriptOpen={transcriptOpen}
-              onTranscriptToggle={() => setTranscriptOpen((value) => !value)}
-              camera={camera}
-              cameraView={cameraView}
-              onCameraViewChange={setCameraView}
-              sceneReady={available && sceneReady}
-              onReset={() => setReset((value) => value + 1)}
-              recordingCamera={
-                recordingOn
-                  ? {
-                      status: recording.recorder.status,
-                      live:
-                        recordingMode === "live" &&
-                        !completed &&
-                        !interrupted &&
-                        recording.recorder.started &&
-                        !recording.recorder.limitReached,
-                      onResume: recording.retryCamera,
-                    }
-                  : undefined
-              }
-            />
-          </div>
-          <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3">
-            {/* Keep the scroller measurable so it can follow new messages while hidden. */}
-            <div
-              id="room-transcript"
-              data-open={transcriptOpen}
-              inert={fullscreen || !transcriptOpen}
-              aria-hidden={!transcriptOpen}
-              className={`motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${fullscreen ? "translate-x-4 opacity-0" : opening && !entrance.skipping ? "delay-200" : ""} order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
-            >
-              <RoomTranscript
-                entries={view.transcript}
-                recruitment={sessionType === "recruitment"}
-                expanded={expanded}
-                onExpand={() => setExpanded((value) => !value)}
+                  )
+                }
+                microphone={microphone}
+                transcriptOpen={transcriptOpen}
+                onTranscriptToggle={() => setTranscriptOpen((value) => !value)}
+                camera={camera}
+                cameraView={cameraView}
+                onCameraViewChange={setCameraView}
+                sceneReady={available && sceneReady}
+                onReset={() => setReset((value) => value + 1)}
+                recordingCamera={
+                  recordingOn
+                    ? {
+                        status: recording.recorder.status,
+                        live:
+                          recordingMode === "live" &&
+                          !completed &&
+                          !interrupted &&
+                          recording.recorder.started &&
+                          !recording.recorder.limitReached,
+                        onResume: recording.retryCamera,
+                      }
+                    : undefined
+                }
               />
             </div>
-            <RoomSelfView
-              concealed={fullscreen}
-              delayed={opening && !entrance.skipping}
-              camera={
-                recordingOn
-                  ? recordingSelfView(recording.recorder)
-                  : camera.snapshot
-              }
-              hideOnMobile={transcriptOpen && expanded}
-            />
+            <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3">
+              {/* Keep the scroller measurable so it can follow new messages while hidden. */}
+              <div
+                id="room-transcript"
+                data-open={transcriptOpen}
+                inert={fullscreen || !transcriptOpen}
+                aria-hidden={!transcriptOpen}
+                className={`motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${fullscreen ? "translate-x-4 opacity-0" : opening && !entrance.skipping ? "delay-200" : ""} order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
+              >
+                <RoomTranscript
+                  entries={view.transcript}
+                  recruitment={sessionType === "recruitment"}
+                  expanded={expanded}
+                  onExpand={() => setExpanded((value) => !value)}
+                />
+              </div>
+              <RoomSelfView
+                concealed={fullscreen}
+                delayed={opening && !entrance.skipping}
+                camera={
+                  recordingOn
+                    ? recordingSelfView(recording.recorder)
+                    : camera.snapshot
+                }
+                hideOnMobile={transcriptOpen && expanded}
+              />
+            </div>
           </div>
-        </div>
-      </section>
-    </TooltipProvider>
+        </section>
+      </TooltipProvider>
+    </VoiceInterruptContext.Provider>
   );
 }

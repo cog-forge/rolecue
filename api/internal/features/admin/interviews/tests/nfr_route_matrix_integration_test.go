@@ -157,7 +157,7 @@ func matrixRequest(t *testing.T, engine *gin.Engine, f matrixFixtures, route str
 	if actor != uuid.Nil {
 		req.AddCookie(&http.Cookie{Name: "nfr.session_token", Value: actor.String()})
 	}
-	if strings.HasSuffix(path, "/live") {
+	if strings.HasSuffix(path, "/live") || strings.HasSuffix(path, "/listen") {
 		req.Header.Set("Connection", "Upgrade")
 		req.Header.Set("Upgrade", "websocket")
 		req.Header.Set("Sec-WebSocket-Version", "13")

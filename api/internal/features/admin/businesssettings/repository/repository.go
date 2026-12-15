@@ -43,6 +43,7 @@ func (r *Repository) Current(ctx context.Context) (domain.Stored, bool, error) {
 			AbandonedSessionMinutes: row.AbandonedSessionMinutes, StaleRecordingGraceMinutes: row.StaleRecordingGraceMinutes,
 			ReusableQuestionBankLimit: row.ReusableQuestionBankLimit, MaxActiveJobPostings: row.MaxActiveJobPostings,
 			DailyAIActionsLimit: row.DailyAiActionsLimit, AdaptiveInterview: row.AdaptiveInterview,
+			VoiceInterrupt:            row.VoiceInterruptEnabled,
 			ClarificationsPerQuestion: row.ClarificationsPerQuestion, ClarificationsPerSession: row.ClarificationsPerSession,
 		},
 	}, true, nil
@@ -80,6 +81,7 @@ func (r *Repository) Save(ctx context.Context, adminID uuid.UUID, expectedVersio
 			AbandonedSessionMinutes: values.AbandonedSessionMinutes, StaleRecordingGraceMinutes: values.StaleRecordingGraceMinutes,
 			ReusableQuestionBankLimit: values.ReusableQuestionBankLimit, MaxActiveJobPostings: values.MaxActiveJobPostings,
 			DailyAiActionsLimit: values.DailyAIActionsLimit, AdaptiveInterview: values.AdaptiveInterview,
+			VoiceInterruptEnabled:     values.VoiceInterrupt,
 			ClarificationsPerQuestion: values.ClarificationsPerQuestion, ClarificationsPerSession: values.ClarificationsPerSession,
 			UpdatedBy: adminID,
 		})

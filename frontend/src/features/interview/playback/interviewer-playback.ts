@@ -56,6 +56,8 @@ export function createInterviewerPlayback(
   let url: string | null = null;
   let done: (() => void) | null = null;
   let generation = 0;
+  /** A turn paused by a voice interruption (KAN-419), which unhold() may continue. */
+  let held = false;
   const listeners = new Set<() => void>();
 
   function publish(patch: Partial<PlaybackSnapshot>) {
@@ -71,6 +73,7 @@ export function createInterviewerPlayback(
   }
   function release() {
     generation++;
+    held = false;
     done = null;
     if (audio) {
       audio.onplaying = audio.onended = audio.onerror = audio.onpause = null;
@@ -128,6 +131,8 @@ export function createInterviewerPlayback(
       // A turn whose audio cannot be decoded still continues: the caption carries the question.
       element.onerror = () => finish(current);
       element.src = url;
+      element.volume = 1;
+      held = false;
       publish({ audio: element, turn, playing: false, status: "loading" });
       start(current);
     },
@@ -137,6 +142,26 @@ export function createInterviewerPlayback(
         publish({ status: "loading" });
         start(generation);
       }
+    },
+    /** Voice interruption (KAN-419): lowers the volume of the turn playing; 1 restores it. */
+    duck(level: number) {
+      if (audio) audio.volume = level;
+    },
+    /** Voice interruption: pauses the turn where it is, without finishing it. */
+    hold() {
+      if (
+        !audio ||
+        (snapshot.status !== "playing" && snapshot.status !== "loading")
+      )
+        return;
+      held = true;
+      audio.pause();
+    },
+    /** Continues a held turn from where it paused; nothing after the turn was replaced or stopped. */
+    unhold() {
+      if (!held) return;
+      held = false;
+      start(generation);
     },
     /** Interruption or reconnect: silence now, keep the turn as the caption, never call onDone. */
     stop() {
