@@ -41,23 +41,32 @@ func (r *Repository) slotPrice(ctx context.Context) int32 {
 	return domain.PricePerInterviewSlot
 }
 
+// rowQuerier is the subset of pgx.Tx needed to read per-user config overrides.
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // postingSlotPrice is the price per slot of a locked posting: the price it was funded at, or 1 for a posting
 // funded before prices were configurable; an unfunded posting shows what funding costs now, honoring any
 // per-recruiter override in user_configs before falling back to the live system default.
-func (r *Repository) postingSlotPrice(ctx context.Context, tx pgx.Tx, recruiterID uuid.UUID, slot, stored *int32) int32 {
+func (r *Repository) postingSlotPrice(ctx context.Context, tx rowQuerier, recruiterID uuid.UUID, slot, stored *int32) (int32, error) {
 	if slot == nil {
 		if tx != nil && recruiterID != uuid.Nil {
 			var override *int32
-			if err := tx.QueryRow(ctx, `SELECT interview_slot_price_coins FROM public.user_configs WHERE user_id = $1`, recruiterID).Scan(&override); err == nil && override != nil && *override > 0 {
-				return *override
+			err := tx.QueryRow(ctx, `SELECT interview_slot_price_coins FROM public.user_configs WHERE user_id = $1`, recruiterID).Scan(&override)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return 0, internal(err)
+			}
+			if err == nil && override != nil && *override > 0 {
+				return *override, nil
 			}
 		}
-		return r.slotPrice(ctx)
+		return r.slotPrice(ctx), nil
 	}
 	if stored == nil {
-		return domain.PricePerInterviewSlot
+		return domain.PricePerInterviewSlot, nil
 	}
-	return *stored
+	return *stored, nil
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {

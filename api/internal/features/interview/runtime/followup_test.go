@@ -316,6 +316,10 @@ func (r *memoryRepository) ListTimedOut(context.Context, time.Time, time.Time, i
 	return nil, nil
 }
 
+func (r *memoryRepository) ListEvaluationRetries(context.Context, int32) ([]domain.SessionRef, error) {
+	return nil, nil
+}
+
 func (r *memoryRepository) ReleaseEvaluationClaim(context.Context, uuid.UUID) error { return nil }
 
 func (r *memoryRepository) Existing(context.Context, domain.CreateParams) (domain.Session, bool, error) {

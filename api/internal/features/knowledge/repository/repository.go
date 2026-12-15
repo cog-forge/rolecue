@@ -361,6 +361,15 @@ func (r *Repository) CandidateQuestions(ctx context.Context, recruiterID, postin
 	if err != nil {
 		return nil, persistenceError(err)
 	}
+	// The Candidate's own words are read here, so the read is audited like a transcript read (KAN-296) and fails
+	// closed: no audit row, no questions. An interview with nothing to read leaves no row.
+	if len(rows) > 0 {
+		if err := r.queries.InsertCandidateQuestionsAccess(ctx, InsertCandidateQuestionsAccessParams{
+			RecruiterID: recruiterID, ApplicationID: &applicationID,
+		}); err != nil {
+			return nil, persistenceError(err)
+		}
+	}
 	out := make([]domain.CandidateQuestion, 0, len(rows))
 	for _, row := range rows {
 		q := domain.CandidateQuestion{Question: row.Question, Documents: []string{}}

@@ -46,6 +46,12 @@ type WalletRepository interface {
 	GetCoinTotals(ctx context.Context) (outstanding, allTimeRevenueVND, allTimeCoinsSold int64, err error)
 }
 
+// UserExistsChecker lets payment settlement detect an erased recipient account before attempting to
+// credit its wallet (which would fail with a foreign-key violation and cause PayOS to retry forever).
+type UserExistsChecker interface {
+	UserExists(ctx context.Context, q *repository.Queries, userID uuid.UUID) (bool, error)
+}
+
 type PayOSClient interface {
 	CreatePaymentLink(ctx context.Context, req payos.CreateLinkRequest) (payos.CreateLinkResponse, error)
 	VerifyWebhookData(body []byte) (*payos.WebhookData, error)
@@ -333,7 +339,28 @@ func (s *Service) processPaymentStatus(
 				return domain.Transaction{}, apperror.New(apperror.CodePayOSError, fmt.Sprintf("amount paid %d VND is less than expected %d VND", payment.AmountPaid, expectedVND))
 			}
 		}
-		// Payment confirmed by PayOS.
+		// Payment confirmed by PayOS. If the recipient erased their account while the payment was in
+		// flight, mark the order failed and log for manual reconciliation instead of failing on the
+		// wallets.user_id foreign key constraint.
+		if txRecord.To != nil {
+			if checker, ok := s.repo.(UserExistsChecker); ok {
+				exists, err := checker.UserExists(ctx, q, *txRecord.To)
+				if err != nil {
+					return domain.Transaction{}, err
+				}
+				if !exists {
+					logger.FromContext(ctx).Error("payos paid order recipient account was erased; marked failed for reconciliation",
+						logger.Op(op),
+						zap.Int64("order_code", payment.OrderCode),
+						zap.String("transaction_id", txRecord.ID.String()),
+						zap.String("user_id", txRecord.To.String()),
+						zap.Int32("amount_coins", txRecord.Amount),
+						zap.Int("amount_vnd", payment.AmountPaid),
+					)
+					return s.repo.UpdateTransactionStatus(ctx, q, txRecord.ID, domain.StatusFailed)
+				}
+			}
+		}
 		updated, err := s.repo.UpdateTransactionStatus(ctx, q, txRecord.ID, domain.StatusSuccess)
 		if err != nil {
 			return domain.Transaction{}, err

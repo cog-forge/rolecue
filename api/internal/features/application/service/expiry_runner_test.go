@@ -120,3 +120,116 @@ func TestNewExpiryRunnerRequiresAJob(t *testing.T) {
 		t.Fatal("a runner without a job must be refused")
 	}
 }
+
+type panickingJob struct {
+	passes atomic.Int32
+}
+
+func (j *panickingJob) AutoRejectExpired(_ context.Context, _ time.Time) (int, error) {
+	if j.passes.Add(1) == 1 {
+		panic("unexpected failure in expiry pass")
+	}
+	return 0, nil
+}
+
+func TestExpiryRunnerRecoversPanicAndKeepsRunning(t *testing.T) {
+	job := &panickingJob{}
+	runner, err := NewExpiryRunner(job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := runAsync(ctx, runner, time.Millisecond, time.Now)
+
+	deadline := time.After(5 * time.Second)
+	for job.passes.Load() < 3 {
+		select {
+		case <-deadline:
+			t.Fatalf("passes after a panic = %d, want runner to recover and continue", job.passes.Load())
+		case <-time.After(time.Millisecond):
+		}
+	}
+	cancel()
+	<-done
+}
+
+type deadlineInspectingJob struct {
+	hasDeadline atomic.Bool
+	got         chan struct{}
+}
+
+func (j *deadlineInspectingJob) AutoRejectExpired(ctx context.Context, _ time.Time) (int, error) {
+	if _, ok := ctx.Deadline(); ok {
+		j.hasDeadline.Store(true)
+	}
+	select {
+	case j.got <- struct{}{}:
+	default:
+	}
+	return 0, nil
+}
+
+func TestExpiryRunnerAppliesPerPassTimeout(t *testing.T) {
+	job := &deadlineInspectingJob{got: make(chan struct{}, 1)}
+	runner, err := NewExpiryRunner(job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	runner.Start(ctx, time.Hour, time.Now)
+	select {
+	case <-job.got:
+	case <-time.After(5 * time.Second):
+		t.Fatal("expiry pass did not run")
+	}
+	cancel()
+	stopCtx, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stopCancel()
+	if err := runner.Stop(stopCtx); err != nil {
+		t.Fatalf("Stop() = %v, want nil", err)
+	}
+	if !job.hasDeadline.Load() {
+		t.Fatal("expiry pass received context without deadline")
+	}
+}
+
+type blockingJob struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (j *blockingJob) AutoRejectExpired(_ context.Context, _ time.Time) (int, error) {
+	select {
+	case j.started <- struct{}{}:
+	default:
+	}
+	<-j.release
+	return 0, nil
+}
+
+func TestExpiryRunnerStopWaitsForInFlightPass(t *testing.T) {
+	job := &blockingJob{started: make(chan struct{}, 1), release: make(chan struct{})}
+	runner, err := NewExpiryRunner(job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	runner.Start(ctx, time.Hour, time.Now)
+	<-job.started
+	cancel()
+
+	shortCtx, shortCancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer shortCancel()
+	if err := runner.Stop(shortCtx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Stop() while blocked = %v, want DeadlineExceeded", err)
+	}
+
+	close(job.release)
+	stopCtx, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stopCancel()
+	if err := runner.Stop(stopCtx); err != nil {
+		t.Fatalf("Stop() after release = %v, want nil", err)
+	}
+}

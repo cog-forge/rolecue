@@ -31,6 +31,7 @@ const defaultRecordingGrace = 5 * time.Minute
 const (
 	jobAbandonedSessions   = "interview.abandoned_sessions"
 	jobTimedOutSessions    = "interview.timed_out_sessions"
+	jobEvaluationRetry     = "interview.evaluation_retry"
 	jobStaleRecordings     = "interview.stale_recordings"
 	jobRecordingRetention  = "interview.recording_retention"
 	jobCVRetention         = "application.cv_retention"
@@ -84,6 +85,12 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.AbandonedSessions.Enabled, jobs.Job{
 			Name: jobTimedOutSessions, Interval: settings.AbandonedSessions.Interval,
 			Run: countRun(jobTimedOutSessions, "ended", interviews.EndTimedOut),
+		}},
+		// Re-runs the evaluation of a completed recruitment interview whose run failed or died with its process,
+		// so recovery (N-6) does not wait for a Candidate to complete again. Shares the abandonment switch and pace.
+		{settings.AbandonedSessions.Enabled, jobs.Job{
+			Name: jobEvaluationRetry, Interval: settings.AbandonedSessions.Interval,
+			Run: countRun(jobEvaluationRetry, "retried", interviews.RetryEvaluations),
 		}},
 		{settings.StaleRecordings.Enabled, jobs.Job{
 			Name: jobStaleRecordings, Interval: settings.StaleRecordings.Interval,

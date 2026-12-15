@@ -8,12 +8,14 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/application/service"
 )
 
-// The application Repository provides the final decision and the expiry pass. The assertions fail the
-// build when either method goes missing, instead of at the first request.
+// The application Repository provides the final decision, expiry, reminder and cache-scope lookups.
+// The assertions fail the build when any optional interface drifts instead of degrading at runtime.
 var (
-	_ service.DecisionRepository = (*repository.Repository)(nil)
-	_ service.ExpiryRepository   = (*repository.Repository)(nil)
-	_ service.ReminderRepository = (*repository.Repository)(nil)
+	_ service.DecisionRepository   = (*repository.Repository)(nil)
+	_ service.ExpiryRepository     = (*repository.Repository)(nil)
+	_ service.ExpiryIDsRepository  = (*repository.Repository)(nil)
+	_ service.ReminderRepository   = (*repository.Repository)(nil)
+	_ service.CacheScopeRepository = (*repository.Repository)(nil)
 )
 
 // ProvideApplicationExpiryRunner builds the auto-reject runner over the application service. The
@@ -26,5 +28,5 @@ func ProvideApplicationExpiryRunner(svc *service.Service) (*service.ExpiryRunner
 // after the runner is built, with the context that is cancelled on shutdown.
 func StartApplicationExpiryRunner(ctx context.Context, runner *service.ExpiryRunner) {
 	// A zero time asks the repository to compare deadlines with the database clock.
-	go runner.Run(ctx, service.ExpiryInterval, func() time.Time { return time.Time{} })
+	runner.Start(ctx, service.ExpiryInterval, func() time.Time { return time.Time{} })
 }

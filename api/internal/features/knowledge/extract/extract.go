@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/subproc"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 )
 
@@ -159,8 +160,7 @@ func (poppler) Run(ctx context.Context, data []byte) (string, int, error) {
 	defer cancel()
 
 	info := &capWriter{limit: 64 << 10}
-	cmd := exec.CommandContext(ctx, pdfinfo, path)
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	cmd := popplerCommand(ctx, pdfinfo, path)
 	cmd.Stdout = info
 	if err := cmd.Run(); err != nil {
 		return "", 0, fmt.Errorf("pdfinfo failed: %s", exitClass(err))
@@ -174,7 +174,7 @@ func (poppler) Run(ctx context.Context, data []byte) (string, int, error) {
 	}
 
 	text := &capWriter{limit: maxPDFTextBytes}
-	cmd = exec.CommandContext(ctx, pdftotext, "-enc", "UTF-8", "-nopgbrk", path, "-")
+	cmd = popplerCommand(ctx, pdftotext, "-enc", "UTF-8", "-nopgbrk", path, "-")
 	cmd.Stdout = text
 	if err := cmd.Run(); err != nil {
 		return "", 0, fmt.Errorf("pdftotext failed: %s", exitClass(err))
@@ -195,4 +195,12 @@ func exitClass(err error) string {
 	default:
 		return "run_failed"
 	}
+}
+
+// popplerCommand builds a Poppler subprocess with a scrubbed environment so untrusted PDFs never run
+// with API credentials in the child environment.
+func popplerCommand(ctx context.Context, binary string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Env = subproc.MinimalEnv("LC_ALL=C")
+	return cmd
 }

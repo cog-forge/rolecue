@@ -13,6 +13,7 @@ func prodConfig() Config {
 	cfg.Auth.PublicURL = "https://rolecue.example"
 	cfg.Auth.SecureCookies = true
 	cfg.Auth.CookieDomain = "rolecue.example"
+	cfg.RateLimit.Enabled = true
 	cfg.Database = DatabaseConfig{Host: "db.internal", Port: 5432, User: "rolecue", Password: "s3cret-value", Name: "rolecue", SSLMode: "disable"}
 	return cfg
 }
@@ -138,4 +139,12 @@ func assertValidate(t *testing.T, cfg Config, wantErr string) {
 	case wantErr != "" && (err == nil || !strings.Contains(err.Error(), wantErr)):
 		t.Fatalf("Validate() = %v, want error containing %q", err, wantErr)
 	}
+}
+
+func TestProductionRequiresRateLimiting(t *testing.T) {
+	cfg := prodConfig()
+	cfg.RateLimit.Enabled = false
+	assertValidate(t, cfg, "rate_limit.enabled")
+	cfg.App.Environment = "development"
+	assertValidate(t, cfg, "")
 }

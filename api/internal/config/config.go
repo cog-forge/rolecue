@@ -668,6 +668,10 @@ func (c *Config) Validate() error {
 		if err := c.Database.validateProduction(); err != nil {
 			return err
 		}
+		// A production boot with limiters off would run unthrottled with no signal, so refuse it.
+		if !c.RateLimit.Enabled {
+			return errors.New("production requires rate_limit.enabled (RATE_LIMIT_ENABLED=true)")
+		}
 	}
 	if c.CORS.AllowCredentials {
 		if len(c.CORS.AllowOrigins) == 0 {

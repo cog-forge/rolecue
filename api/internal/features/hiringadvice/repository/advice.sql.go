@@ -79,6 +79,24 @@ func (q *Queries) GetApplicationAdvice(ctx context.Context, applicationID uuid.U
 	return i, err
 }
 
+const insertAdviceAccess = `-- name: InsertAdviceAccess :exec
+INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+VALUES ($1, $2, $3, 'transcript_view')
+`
+
+type InsertAdviceAccessParams struct {
+	RecruiterID   uuid.UUID
+	ApplicationID uuid.UUID
+	InterviewID   uuid.UUID
+}
+
+// A Recruiter reading the stored advice is audited like reading the transcript it summarizes (KAN-296):
+// the advice is built from the interview's answers and scores. Same table and action as the transcript read.
+func (q *Queries) InsertAdviceAccess(ctx context.Context, arg InsertAdviceAccessParams) error {
+	_, err := q.db.Exec(ctx, insertAdviceAccess, arg.RecruiterID, arg.ApplicationID, arg.InterviewID)
+	return err
+}
+
 const insertApplicationAdvice = `-- name: InsertApplicationAdvice :exec
 INSERT INTO public.application_ai_advice
     (application_id, verdict, confidence, summary, strengths, concerns, explanation_source, decision_model, created_at)

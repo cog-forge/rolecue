@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/subproc"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"go.uber.org/zap"
 )
@@ -93,8 +94,7 @@ func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err e
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	metadata := exec.CommandContext(ctx, info, path)
-	metadata.Env = append(os.Environ(), "LC_ALL=C")
+	metadata := popplerCommand(ctx, info, path)
 	var details limitWriter
 	metadata.Stdout = &details
 	if err = metadata.Run(); err != nil || details.overflow {
@@ -110,7 +110,7 @@ func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err e
 		}
 	}
 	tool = "pdftotext"
-	cmd := exec.CommandContext(ctx, pdftotext, "-layout", "-enc", "UTF-8", "-nopgbrk", path, "-")
+	cmd := popplerCommand(ctx, pdftotext, "-layout", "-enc", "UTF-8", "-nopgbrk", path, "-")
 	var output limitWriter
 	cmd.Stdout = &output
 	// Discard stderr: it can contain document text and internal paths.
@@ -127,4 +127,12 @@ func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err e
 		return "", apperror.New(apperror.CodeInvalidPDF, "This PDF has no readable text. Scanned PDFs need OCR; paste your JD text instead.")
 	}
 	return NormalizeInput(output.String())
+}
+
+// popplerCommand builds a Poppler subprocess with a scrubbed environment so untrusted PDFs never run
+// with API credentials in the child environment.
+func popplerCommand(ctx context.Context, binary string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Env = subproc.MinimalEnv("LC_ALL=C")
+	return cmd
 }

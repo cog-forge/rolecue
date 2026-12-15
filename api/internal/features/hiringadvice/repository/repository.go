@@ -63,6 +63,16 @@ func (r *Repository) Get(ctx context.Context, applicationID uuid.UUID) (*domain.
 	}, nil
 }
 
+// RecordAccess writes the audit row of a Recruiter reading stored advice, which summarizes the interview.
+func (r *Repository) RecordAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error {
+	if err := r.queries.InsertAdviceAccess(ctx, InsertAdviceAccessParams{
+		RecruiterID: recruiterID, ApplicationID: applicationID, InterviewID: interviewID,
+	}); err != nil {
+		return persistenceError(err)
+	}
+	return nil
+}
+
 // Save keeps the advice unless one is stored already, and returns the stored one: of two requests that raced,
 // both answer with the first.
 func (r *Repository) Save(ctx context.Context, advice domain.Stored) (domain.Stored, error) {

@@ -42,6 +42,7 @@ type Repository interface {
 	End(ctx context.Context, params domain.EndParams) (domain.EndResult, error)
 	ListAbandoned(ctx context.Context, now, idleBefore time.Time, limit int32) ([]domain.SessionRef, error)
 	ListTimedOut(ctx context.Context, now, deadlineBefore time.Time, limit int32) ([]domain.SessionRef, error)
+	ListEvaluationRetries(ctx context.Context, limit int32) ([]domain.SessionRef, error)
 	MarkEvaluationFailed(ctx context.Context, id uuid.UUID) error
 	ReleaseEvaluationClaim(ctx context.Context, id uuid.UUID) error
 	Deliver(ctx context.Context, candidateID, id uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error)
@@ -737,6 +738,38 @@ func (s *Service) EndTimedOut(ctx context.Context, now time.Time) (int, error) {
 		}
 		return domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: cause}
 	})
+}
+
+// RetryEvaluations is the System Handler's evaluation recovery job (N-6): it runs, through the same end path
+// as a completion, the evaluation of every completed recruitment interview whose last run failed or died
+// with its process. The repository claims each evaluation once and caps the attempts, so a poison interview
+// stops being retried. It returns how many evaluations it started; running it again is harmless.
+func (s *Service) RetryEvaluations(ctx context.Context, _ time.Time) (int, error) {
+	refs, err := s.repository.ListEvaluationRetries(ctx, abandonBatch)
+	if err != nil {
+		return 0, err
+	}
+	started := 0
+	var failures []error
+	for _, ref := range refs {
+		result, err := s.end(ctx, domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem})
+		if err != nil {
+			if ctx.Err() != nil {
+				return started, ctx.Err()
+			}
+			logger.FromContext(ctx).Warn("interview evaluation could not be retried",
+				logger.Op("interview.evaluation_retry"), logger.String("interview_id", ref.ID.String()), logger.Cause(err))
+			failures = append(failures, err)
+			continue
+		}
+		if result.StartEvaluation {
+			started++
+		}
+	}
+	if len(failures) > 0 {
+		return started, fmt.Errorf("%d of %d interview evaluations could not be retried: %w", len(failures), len(refs), errors.Join(failures...))
+	}
+	return started, nil
 }
 
 // endAll ends the listed sessions for the System Handler. A failure on one session is logged and does not

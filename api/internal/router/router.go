@@ -256,7 +256,7 @@ func (r *Router) Setup() *gin.Engine {
 
 	inventory := router.Group("/inventory", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate", "recruiter"))
 	inventory.GET("", r.inventoryHandler.Summary)
-	inventory.POST("/purchase", r.inventoryHandler.PurchaseSlot)
+	inventory.POST("/purchase", with(limits.expensive, r.inventoryHandler.PurchaseSlot)...)
 	inventory.GET("/avatars", r.inventoryHandler.List)
 	inventory.GET("/avatars/:id", r.inventoryHandler.Get)
 	inventory.DELETE("/avatars/:id", r.inventoryHandler.Delete)
@@ -268,7 +268,7 @@ func (r *Router) Setup() *gin.Engine {
 		market.GET("/listings/:id", r.marketplaceHandler.CatalogItem)
 		market.GET("/listings/:id/preview", r.marketplaceHandler.CatalogPreview)
 		market.GET("/listings/:id/preview-model", with(limits.expensive, r.marketplaceHandler.CatalogModelPreview)...)
-		market.POST("/listings/:id/purchase", r.marketplaceHandler.Purchase)
+		market.POST("/listings/:id/purchase", with(limits.expensive, r.marketplaceHandler.Purchase)...)
 		market.GET("/eligible-avatars", r.marketplaceHandler.EligibleAvatars)
 		market.GET("/my-listings", r.marketplaceHandler.MyListings)
 		market.POST("/my-listings", r.marketplaceHandler.Create)
@@ -282,7 +282,7 @@ func (r *Router) Setup() *gin.Engine {
 	}
 
 	profilesJD := router.Group("/role-profiles", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding())
-	profilesJD.POST("", r.roleProfileHandler.Create)
+	profilesJD.POST("", with(limits.expensive, r.roleProfileHandler.Create)...)
 	profilesJD.POST("/uploads", with(limits.expensive, r.roleProfileHandler.CreateUpload)...)
 	profilesJD.POST("/uploads/:id/complete", with(limits.expensive, r.roleProfileHandler.CompleteUpload)...)
 	profilesJD.GET("", r.roleProfileHandler.List)
@@ -334,7 +334,7 @@ func (r *Router) Setup() *gin.Engine {
 	router.POST("/wallet/webhook/payos", r.walletHandler.HandlePayOSWebhook)
 
 	jobPostings := router.Group("/job-postings", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding())
-	jobPostings.POST("", r.jobPostingHandler.Create)
+	jobPostings.POST("", with(limits.expensive, r.jobPostingHandler.Create)...)
 	jobPostings.POST("/extract", with(limits.llm, r.jobPostingHandler.Extract)...)
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
 	jobPostings.GET("", r.jobPostingHandler.List)
@@ -502,7 +502,8 @@ func (r *Router) Setup() *gin.Engine {
 	jobBoard := router.Group("/job-board", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 	jobBoard.GET("", r.jobBoardHandler.List)
 	jobBoard.GET("/:id", r.jobBoardHandler.Get)
-	jobBoard.POST("/:id/applications", r.applicationHandler.Apply)
+	// Submitting an application uploads up to 5 MB to S3 before the DB insert, so rate-limit it as expensive.
+	jobBoard.POST("/:id/applications", with(limits.expensive, r.applicationHandler.Apply)...)
 
 	// The Candidate's own Applications. /recruiter/applications is the Recruiter's view.
 	candidateApplications := router.Group("/applications", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
@@ -517,7 +518,7 @@ func (r *Router) Setup() *gin.Engine {
 	// Completing a session can start an LLM evaluation, so it is limited per user on top of the attempts
 	// cap (KAN-259): a burst of five covers double clicks and reconnects, then one every 12 seconds.
 	completeLimiter := middleware.NewUserRateLimiter(12*time.Second, 5)
-	interviews.POST("", r.interviewHandlers.Sessions.Create)
+	interviews.POST("", with(limits.expensive, r.interviewHandlers.Sessions.Create)...)
 	// The preflight speech check runs a short recording through the live speech-to-text engine. It costs
 	// provider time without an LLM call, so it takes the expensive chain (per-IP and per-user limits).
 	interviews.POST("/speech-check", with(limits.expensive, r.interviewHandlers.SpeechCheck.Check)...)

@@ -310,6 +310,26 @@ WHERE i.completed_at IS NULL
 ORDER BY i.started_at, i.id
 LIMIT @batch_size;
 
+-- Completed recruitment interviews whose evaluation needs another run and has attempts left, oldest first,
+-- with their owner: a failed evaluation not claimed for @retry_after_seconds (so a provider outage does not
+-- burn every attempt in a minute), or a pending one whose claim is older than @stale_seconds (the run died
+-- with its process). The list is a hint: End claims the evaluation under the session lock, so one caller
+-- runs it. Practice sessions are left to their owner, because a retry spends the owner's LLM budget.
+-- name: ListEvaluationRetryInterviews :many
+SELECT i.id, a.candidate_id
+FROM public.interviews i
+JOIN public.applications a ON a.id = i.application_id
+WHERE i.completed_at IS NOT NULL
+  AND i.evaluation_attempts < @max_attempts::int
+  AND ((i.evaluation_status = 'failed'
+        AND (i.evaluation_claimed_at IS NULL
+             OR i.evaluation_claimed_at < statement_timestamp() - make_interval(secs => @retry_after_seconds::float8)))
+       OR (i.evaluation_status = 'pending'
+           AND (i.evaluation_claimed_at IS NULL
+                OR i.evaluation_claimed_at < statement_timestamp() - make_interval(secs => @stale_seconds::float8))))
+ORDER BY i.completed_at, i.id
+LIMIT @batch_size;
+
 -- Only an Application still waiting for its interview moves on. An Application already interviewed,
 -- or one the Recruiter decided meanwhile, is left as it is.
 -- name: MarkApplicationInterviewed :exec

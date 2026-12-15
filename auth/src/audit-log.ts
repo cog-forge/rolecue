@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { createAuthMiddleware } from "better-auth/api";
+import { clientIpFromForwardedFor } from "./client-ip";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 
 // Structured auth audit events (KAN-290). Better Auth's own logger stays disabled because it can print
@@ -68,23 +69,25 @@ function errorCode(returned: unknown): string | undefined {
   return "UNKNOWN_ERROR";
 }
 
-function cleanIp(value: unknown) {
-  const first = typeof value === "string" ? value.split(",")[0].trim() : "";
-  return /^[0-9a-fA-F:.]{2,45}$/.test(first) ? first : undefined;
-}
-
-function requestIp(headers: Headers | undefined) {
-  return cleanIp(
-    headers?.get("x-forwarded-for") ?? headers?.get("x-real-ip") ?? undefined,
-  );
+function requestIp(
+  headers: Headers | undefined,
+  trustedProxies: readonly string[],
+) {
+  // Same resolution as the rate limiter, so the audit never records an address the client chose.
+  const forwarded = headers?.get("x-forwarded-for");
+  if (forwarded != null)
+    return clientIpFromForwardedFor(forwarded, trustedProxies);
+  return clientIpFromForwardedFor(headers?.get("x-real-ip"), trustedProxies);
 }
 
 export function createAuditLog(options: {
   secret: string;
   sink?: AuditSink;
   now?: () => Date;
+  trustedProxies?: readonly string[];
 }) {
   const sink = options.sink ?? consoleSink;
+  const trustedProxies = options.trustedProxies ?? [];
   const hashEmail = createEmailHasher(options.secret);
   const now = options.now ?? (() => new Date());
   const emit = (event: Omit<AuditEvent, "at">) => {
@@ -100,7 +103,7 @@ export function createAuditLog(options: {
     const returned: unknown = ctx.context.returned;
     const code = errorCode(returned);
     const failed = code !== undefined;
-    const ip = requestIp(ctx.headers);
+    const ip = requestIp(ctx.headers, trustedProxies);
     const body = asRecord(ctx.body);
     const emailHash = hashEmail(body?.email);
     const returnedUser = asRecord(asRecord(returned)?.user);

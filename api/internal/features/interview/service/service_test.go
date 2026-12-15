@@ -68,6 +68,8 @@ type fakeRepository struct {
 	timedOutRefs   []domain.SessionRef
 	timedOutErr    error
 	timedOutNow    time.Time
+	retryRefs      []domain.SessionRef
+	retryErr       error
 	timedOutBefore time.Time
 
 	appendCandidate uuid.UUID
@@ -179,6 +181,10 @@ func (r *fakeRepository) ListAbandoned(_ context.Context, now, idleBefore time.T
 func (r *fakeRepository) ListTimedOut(_ context.Context, now, deadlineBefore time.Time, _ int32) ([]domain.SessionRef, error) {
 	r.timedOutNow, r.timedOutBefore = now, deadlineBefore
 	return r.timedOutRefs, r.timedOutErr
+}
+
+func (r *fakeRepository) ListEvaluationRetries(_ context.Context, _ int32) ([]domain.SessionRef, error) {
+	return r.retryRefs, r.retryErr
 }
 
 func (r *fakeRepository) Deliver(_ context.Context, _, _ uuid.UUID, defaultProviderVoiceID string) (domain.Delivery, error) {

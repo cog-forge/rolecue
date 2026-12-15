@@ -800,6 +800,30 @@ func (r *Repository) ListTimedOut(ctx context.Context, now, deadlineBefore time.
 	return refs, nil
 }
 
+// evaluationRetryAfter is how long a failed evaluation rests before the System Handler retries it, so a
+// provider outage does not use all the attempts within a few job runs.
+const evaluationRetryAfter = 5 * time.Minute
+
+// ListEvaluationRetries returns up to limit completed recruitment sessions whose evaluation failed or whose
+// run died, and that have attempts left, with their owners, for the System Handler. The list is a hint:
+// End claims the evaluation under the session lock.
+func (r *Repository) ListEvaluationRetries(ctx context.Context, limit int32) ([]domain.SessionRef, error) {
+	rows, err := r.queries.ListEvaluationRetryInterviews(ctx, ListEvaluationRetryInterviewsParams{
+		MaxAttempts:       domain.EvaluationMaxAttempts,
+		RetryAfterSeconds: evaluationRetryAfter.Seconds(),
+		StaleSeconds:      evaluationStaleAfter.Seconds(),
+		BatchSize:         limit,
+	})
+	if err != nil {
+		return nil, internal(err)
+	}
+	refs := make([]domain.SessionRef, 0, len(rows))
+	for _, row := range rows {
+		refs = append(refs, domain.SessionRef{ID: row.ID, CandidateID: row.CandidateID})
+	}
+	return refs, nil
+}
+
 // ReleaseEvaluationClaim undoes a claim whose run was refused before it started, so the refusal does not
 // use up one of the allowed attempts.
 func (r *Repository) ReleaseEvaluationClaim(ctx context.Context, id uuid.UUID) error {
@@ -895,12 +919,9 @@ func startPractice(ctx context.Context, tx pgx.Tx, q *Queries, random domain.Ran
 	if err := insertQuestions(ctx, q, interviewID, questions); err != nil {
 		return uuid.Nil, err
 	}
-	effectivePracticeCoins := p.PracticeCoins
-	if p.CandidateID != uuid.Nil {
-		var overridePrice *int32
-		if err := tx.QueryRow(ctx, `SELECT practice_price_coins FROM public.user_configs WHERE user_id = $1`, p.CandidateID).Scan(&overridePrice); err == nil && overridePrice != nil {
-			effectivePracticeCoins = *overridePrice
-		}
+	effectivePracticeCoins, err := resolvePracticeCoins(ctx, tx, p.CandidateID, p.PracticeCoins)
+	if err != nil {
+		return uuid.Nil, err
 	}
 	if effectivePracticeCoins > 0 {
 		description := fmt.Sprintf("Practice interview %s", interviewID)
@@ -909,6 +930,31 @@ func startPractice(ctx context.Context, tx pgx.Tx, q *Queries, random domain.Ran
 		}
 	}
 	return interviewID, nil
+}
+
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// resolvePracticeCoins applies any per-Candidate practice price override from user_configs.
+// Only pgx.ErrNoRows falls back to the default; any other query error is propagated so an aborted
+// transaction is never silently masked.
+func resolvePracticeCoins(ctx context.Context, q rowQuerier, candidateID uuid.UUID, fallback int32) (int32, error) {
+	if q == nil || candidateID == uuid.Nil {
+		return fallback, nil
+	}
+	var overridePrice *int32
+	err := q.QueryRow(ctx, `SELECT practice_price_coins FROM public.user_configs WHERE user_id = $1`, candidateID).Scan(&overridePrice)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fallback, nil
+		}
+		return 0, internal(err)
+	}
+	if overridePrice != nil {
+		return *overridePrice, nil
+	}
+	return fallback, nil
 }
 
 // startRecruitment creates a recruitment session for an interview_eligible Application inside its
