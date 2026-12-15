@@ -16,7 +16,7 @@ SELECT pg_try_advisory_xact_lock(hashtextextended(@lock_key::text, 0))::boolean 
 SELECT DISTINCT a.job_posting_id
 FROM public.applications a
 WHERE a.status = 'interview_eligible'
-  AND a.interview_deadline < sqlc.arg(now)::timestamptz
+  AND a.interview_deadline < COALESCE(sqlc.narg(now)::timestamptz, statement_timestamp())
   AND NOT EXISTS (
       SELECT 1 FROM public.interviews i
       WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
@@ -33,7 +33,7 @@ FROM public.interviews i
 JOIN public.applications a ON a.id = i.application_id
 WHERE a.job_posting_id = sqlc.arg(job_posting_id)
   AND a.status = 'interview_eligible'
-  AND a.interview_deadline < sqlc.arg(now)::timestamptz
+  AND a.interview_deadline < COALESCE(sqlc.narg(now)::timestamptz, statement_timestamp())
   AND i.completed_at IS NULL
 ORDER BY i.id
 FOR UPDATE OF i;
@@ -46,7 +46,7 @@ UPDATE public.applications a
 SET status = 'rejected', reject_reason = sqlc.narg(reject_reason), updated_at = statement_timestamp(), decided_at = statement_timestamp()
 WHERE a.job_posting_id = sqlc.arg(job_posting_id)
   AND a.status = 'interview_eligible'
-  AND a.interview_deadline < sqlc.arg(now)::timestamptz
+  AND a.interview_deadline < COALESCE(sqlc.narg(now)::timestamptz, statement_timestamp())
   AND NOT EXISTS (
       SELECT 1 FROM public.interviews i
       WHERE i.application_id = a.id AND i.completed_at IS NOT NULL

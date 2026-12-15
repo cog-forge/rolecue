@@ -35,7 +35,8 @@ func (r *Repository) AutoRejectExpired(ctx context.Context, now time.Time) (int,
 // it rejected (KAN-219).
 func (r *Repository) AutoRejectExpiredIDs(ctx context.Context, now time.Time) ([]uuid.UUID, error) {
 	var rejected []uuid.UUID
-	at := pgtype.Timestamptz{Time: now, Valid: true}
+	// A zero now means the database clock: deadlines are set with it, so the pass must judge them by it.
+	at := pgtype.Timestamptz{Time: now, Valid: !now.IsZero()}
 	reason := domain.ExpiryRejectReason
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)

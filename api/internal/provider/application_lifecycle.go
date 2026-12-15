@@ -25,5 +25,6 @@ func ProvideApplicationExpiryRunner(svc *service.Service) (*service.ExpiryRunner
 // StartApplicationExpiryRunner runs the expiry pass in the background until ctx is done. Call it once
 // after the runner is built, with the context that is cancelled on shutdown.
 func StartApplicationExpiryRunner(ctx context.Context, runner *service.ExpiryRunner) {
-	go runner.Run(ctx, service.ExpiryInterval, time.Now)
+	// A zero time asks the repository to compare deadlines with the database clock.
+	go runner.Run(ctx, service.ExpiryInterval, func() time.Time { return time.Time{} })
 }
