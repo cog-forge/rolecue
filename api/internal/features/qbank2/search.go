@@ -123,7 +123,6 @@ func (b *builder) arg(v any) string {
 }
 
 var (
-	uuidRe   = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
 	withinRe = regexp.MustCompile(`^([0-9]{1,4})([dwmy])$`)
 )
 
