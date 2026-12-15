@@ -59,6 +59,16 @@ it("rejects an answer that is not a setup view", async () => {
   await expect(getSavedSetup(practice)).rejects.toThrow();
 });
 
-it("offers the same room ids as the backend catalog", () => {
-  expect(roomBackgrounds.map((room) => room.id)).toEqual(["executive-3d"]);
+it("keeps Executive first and scopes assets to each unique room", () => {
+  expect(roomBackgrounds[0].id).toBe("executive-3d");
+  expect(new Set(roomBackgrounds.map((room) => room.id)).size).toBe(
+    roomBackgrounds.length,
+  );
+  for (const room of roomBackgrounds) {
+    expect(room.id).toBe(room.scene + "-3d");
+    expect(room.pack.asset).toBe("/rooms/" + room.scene + "/room.glb");
+    expect(room.pack.environment).toBe(
+      "/rooms/" + room.scene + "/lighting.hdr",
+    );
+  }
 });

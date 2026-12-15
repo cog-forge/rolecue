@@ -1,4 +1,5 @@
 "use client";
+import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
 import { markRoomStart } from "@/features/interview/session/room-entrance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AiLoader } from "@/components/ui/ai-loader";
@@ -106,11 +107,12 @@ export function StartPanel({
   const user = useSessionUser();
   const router = useRouter();
   const cache = useQueryClient();
-  const newRoom = plan.kind === "new" && environment === "executive-3d";
+  const room = roomBackgrounds.find((item) => item.id === environment);
+  const newRoom = plan.kind === "new" && room;
   useEffect(() => {
     if (!newRoom || !canRenderEnvironments()) return;
     void import("@/components/avatar-viewer/preload-room")
-      .then(({ preloadRoom }) => preloadRoom(cache))
+      .then(({ preloadRoom }) => preloadRoom(cache, newRoom.pack))
       .catch(() => {});
   }, [cache, newRoom]);
   const ids = useId();
@@ -190,7 +192,7 @@ export function StartPanel({
         current.kind === "new" &&
           !existing &&
           session.completed_at === null &&
-          environment === "executive-3d",
+          !!room,
       );
       router.push(routes.interviews.room(session.id));
     },

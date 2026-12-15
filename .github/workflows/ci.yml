@@ -64,6 +64,10 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --cwd frontend --frozen-lockfile --ignore-scripts
+      - name: Validate room assets and generated catalogs
+        run: |
+          python3 -m unittest discover -s frontend/scripts/rooms
+          python3 frontend/scripts/rooms/pipeline.py check
       - run: make frontend-check
       - name: Dependency vulnerability audit
         run: make frontend-audit

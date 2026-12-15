@@ -1,3 +1,8 @@
+import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
+import {
+  getSavedSetup,
+  type SetupTarget,
+} from "@/features/interview-setup/api/saved-setup";
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
 
@@ -33,10 +38,32 @@ const envelope = z.object({
   success: z.literal(true),
   data: roomDetailsSchema,
 });
-export async function getRoomDetails(id: string, signal?: AbortSignal) {
+export async function getRoomDetails(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RoomDetails & { environment?: string | null }> {
   const response = await apiClient.get<unknown>(
     `/interviews/${encodeURIComponent(id)}`,
     { signal },
   );
-  return envelope.parse(response.data).data;
+  const details = envelope.parse(response.data).data;
+  if (roomBackgrounds.length < 2) return details;
+  let target: SetupTarget | undefined;
+  if (details.type === "practice" && details.role_profile_id)
+    target = { mode: "practice", roleProfileId: details.role_profile_id };
+  if (details.type === "recruitment" && details.application_id)
+    target = { mode: "recruitment", applicationId: details.application_id };
+  if (!target) return details;
+  // A deleted draft or unavailable setup must never block a live interview.
+  try {
+    const timeout = AbortSignal.timeout(2500);
+    const setup = await getSavedSetup(
+      target,
+      signal ? AbortSignal.any([signal, timeout]) : timeout,
+    );
+    return { ...details, environment: setup.environment };
+  } catch {
+    signal?.throwIfAborted();
+    return details;
+  }
 }

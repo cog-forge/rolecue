@@ -22329,9 +22329,6 @@
                 },
                 "environment": {
                     "type": "string",
-                    "enum": [
-                        "executive-3d"
-                    ],
                     "example": "executive-3d"
                 },
                 "voice_id": {
@@ -22428,9 +22425,6 @@
             "properties": {
                 "environment": {
                     "type": "string",
-                    "enum": [
-                        "executive-3d"
-                    ],
                     "example": "executive-3d"
                 }
             }

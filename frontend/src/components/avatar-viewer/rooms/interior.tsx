@@ -1,15 +1,17 @@
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
   EquirectangularReflectionMapping,
   Mesh,
   Object3D,
   type Scene,
+  type DirectionalLight,
   type Texture,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { useReducedMotion } from "motion/react";
+import { sunlight } from "./daylight";
 import { roomAnchors } from "./anchors";
 
 import type { RoomPack } from "./packs";
@@ -49,7 +51,10 @@ function mountLighting(scene: Scene, hdr: Texture, reflection: number) {
 export function Interior({ room }: { room: ReturnType<typeof useRoom> }) {
   const { root, pack, olive } = room;
   const reduced = useReducedMotion();
+  const sun = useRef<DirectionalLight>(null);
   useFrame(({ clock }) => {
+    if (sun.current && pack.cloudAttenuation)
+      sun.current.intensity = sunlight(pack, clock.elapsedTime, !!reduced);
     if (!olive) return;
     // Two slow gusts flex the crown around the soil line. The tree is
     // cloned per room, so preview and interview clocks stay independent.
@@ -79,6 +84,7 @@ export function Interior({ room }: { room: ReturnType<typeof useRoom> }) {
       ))}
       <hemisphereLight args={pack.ambient} />
       <directionalLight
+        ref={sun}
         position={pack.sun}
         target={target}
         color={pack.sunColor}

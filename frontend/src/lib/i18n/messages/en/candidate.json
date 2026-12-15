@@ -753,10 +753,7 @@
       "title": "A change of scenery",
       "group": "Room background",
       "badge": "3D",
-      "sceneLabel": "{name} (3D room)",
-      "options": {
-        "executive-3d": "Executive Prestige"
-      }
+      "sceneLabel": "{name} (3D room)"
     },
     "timer": {
       "remaining": "{time} left",

@@ -63,10 +63,7 @@ import { SetupSummaryLine } from "./setup-summary-line";
 import { StartPanel } from "./start-panel";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import {
-  roomBackgrounds,
-  type RoomBackgroundId,
-} from "@/features/interview/components/room-backgrounds";
+import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
 
 // Step 5: review the saved setup, check the microphone, then start or resume.
 export function InterviewReadiness(params: SetupParams) {
@@ -224,7 +221,7 @@ function PracticeReadiness({
     const detail = avatar.data;
     if (
       !detail ||
-      view?.environment !== "executive-3d" ||
+      !roomBackgrounds.some((item) => item.id === view?.environment) ||
       !canRenderEnvironments()
     )
       return;
@@ -766,8 +763,5 @@ function TimeLeft({ deadline }: { deadline: string }) {
 
 // The room name, from the room picker's own catalog.
 function RoomName({ id }: { id: string }) {
-  const t = useTranslations("candidate.interviewRoom.background");
-  return roomBackgrounds.some((room) => room.id === id)
-    ? t(`options.${id as RoomBackgroundId}`)
-    : id;
+  return roomBackgrounds.find((room) => room.id === id)?.title ?? id;
 }

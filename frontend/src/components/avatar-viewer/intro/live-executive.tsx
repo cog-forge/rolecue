@@ -86,6 +86,7 @@ export default function LiveExecutive({
   return (
     <>
       <EntranceScene
+        pack={entrance.pack}
         model={model}
         preview={{ clip: motion.data, time: clock }}
         director={director}

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
 import { poseDossier } from "@/components/avatar-viewer/intro/dossier";
 import { roomAnchors } from "@/components/avatar-viewer/rooms/anchors";
 import { readFile } from "node:fs/promises";
@@ -195,19 +196,19 @@ describe("entrance VRMA", () => {
   });
 });
 
-describe("Executive Prestige contacts", () => {
+describe.each(roomBackgrounds)("$title contacts", ({ pack }) => {
   it.each([0.91, 1.1])(
     "keeps room geometry fixed for rig scale %s",
     async (scale) => {
-      const bytes = await readFile("public/rooms/executive/room.glb");
+      const bytes = await readFile("public" + pack.asset);
       const json = JSON.parse(
         bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString(),
       );
       expect(json.skins).toBeUndefined();
       expect(json.animations).toBeUndefined();
-      expect(json.images.every((image: { uri?: string }) => !image.uri)).toBe(
-        true,
-      );
+      expect(
+        (json.images ?? []).every((image: { uri?: string }) => !image.uri),
+      ).toBe(true);
       const root = new Group();
       function add(index: number, parent: Group) {
         const node = json.nodes[index],

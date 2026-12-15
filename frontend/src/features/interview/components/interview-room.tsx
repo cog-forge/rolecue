@@ -61,7 +61,7 @@ import {
   RecordingNotice,
   RecordingUploadPanel,
 } from "./room-recording";
-import { defaultRoom } from "./room-backgrounds";
+import { defaultRoom, roomBackgrounds } from "./room-backgrounds";
 import type { CameraView } from "./room-audio-settings";
 
 /** Ends after which the session may still be running on the server, so Leave can still end it. A
@@ -235,13 +235,17 @@ function LiveRoom({
       },
     );
   }, [fullscreen, sceneStatus.state, entrance.skipping]);
+  const room =
+    roomBackgrounds.find((item) => item.id === details.data?.environment) ??
+    defaultRoom;
   const executive = useMemo(
     () => ({
+      pack: room.pack,
       entering: introducing,
       finish: entrance.finish,
       onSeated: entrance.onSeated,
     }),
-    [introducing, entrance.finish, entrance.onSeated],
+    [room, introducing, entrance.finish, entrance.onSeated],
   );
   const { view, session } = useInterviewSession(
     interviewId,
@@ -329,7 +333,7 @@ function LiveRoom({
       <TooltipProvider delayDuration={250}>
         <section
           aria-label={t("label")}
-          data-background={defaultRoom.id}
+          data-background={room.id}
           data-scene-status={roomSceneStatus.state}
           data-performance-state={performance.state}
           className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-(--rolecue-surface-dark) px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-(--rolecue-on-dark) lg:gap-3 lg:p-4 xl:p-6"
@@ -418,11 +422,11 @@ function LiveRoom({
                       cameraView={cameraView}
                       viewResetSignal={reset}
                       onReadyChange={setSceneReady}
-                      backgroundSrc={defaultRoom.image}
+                      backgroundSrc={room.image}
                       onEnvironmentStatusChange={setSceneStatus}
                     />
                   ) : (
-                    <StudioBackdrop immersive src={defaultRoom.image} />
+                    <StudioBackdrop immersive src={room.image} />
                   )}
                   {loading && <RoomLoading />}
                   {fullscreen && introducing && (

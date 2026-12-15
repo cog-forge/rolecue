@@ -5259,8 +5259,6 @@ definitions:
         format: uuid
         type: string
       environment:
-        enum:
-        - executive-3d
         example: executive-3d
         type: string
       voice_id:
@@ -5326,8 +5324,6 @@ definitions:
   handler.RecruitmentSetupRequest:
     properties:
       environment:
-        enum:
-        - executive-3d
         example: executive-3d
         type: string
     type: object

@@ -1,4 +1,4 @@
-# Executive Prestige · Phase 3
+# Executive Prestige và template phòng phỏng vấn
 
 ## Duyệt phòng
 
@@ -17,16 +17,41 @@ Hai trang duyệt này trả 404 trên bản production. Chế độ **Theo chuy
 Chạy từ thư mục frontend bằng Blender 5.3.1 trong một tiến trình riêng. Lệnh tạo lại tệp GLB cùng bản Blender có vật liệu đóng gói. Không cần VRM, Mixamo hay add-on VRM.
 
 ```sh
-blender -b --factory-startup -P scripts/rooms/executive.py
+python3 scripts/rooms/pipeline.py build executive
 ```
 
-- `scripts/rooms/executive.py` dựng kiến trúc, nội thất, UV và vật liệu. Tia dò trong BVH tính bóng tiếp xúc tĩnh trên thảm, mặt bàn, tấm lót và kệ. Màu đỉnh lưu kết quả cho trình duyệt.
+- `scripts/rooms/environments/executive/scene.py` dựng kiến trúc và nội thất. `scripts/rooms/builder.py` cung cấp hình học, UV, vật liệu, mốc tương tác, gom mesh và xuất GLB. Tia dò trong BVH tính bóng tiếp xúc tĩnh trên thảm, mặt bàn, tấm lót và kệ. Màu đỉnh lưu kết quả cho trình duyệt.
 - `.cache/executive/executive.blend` là tệp dựng cảnh. Lưu bản chỉnh tay ở tên riêng trước khi chạy lại.
-- `public/rooms/executive/room.glb` chứa geometry, texture và các điểm tương tác. Avatar và chuyển động không nằm trong GLB.
-- `src/components/avatar-viewer/rooms/packs.ts` khai báo tài nguyên, ánh sáng, vật liệu bỏ qua khi đổ bóng và các góc máy kiểm tra. WebGL dùng HDR cho phản xạ, đèn cửa sổ có bản đồ bóng động và đèn cục bộ cho giá sách, cửa vào. Đèn Cycles trong Blender chỉ phục vụ xem trước.
+- `.cache/executive/room.glb` là bản thử. Dùng thêm `--publish` để thay `public/rooms/executive/room.glb` sau khi kiểm tra. Lệnh cũ `blender -b --factory-startup -P scripts/rooms/executive.py` vẫn ghi bản public. GLB chứa geometry, texture và các điểm tương tác. Avatar và chuyển động không nằm trong GLB.
+- `src/components/avatar-viewer/rooms/styles/executive.ts` khai báo ánh sáng, vật liệu bỏ qua khi đổ bóng và các góc máy kiểm tra. WebGL dùng HDR cho phản xạ, đèn cửa sổ có bản đồ bóng động và đèn cục bộ cho giá sách, cửa vào. Đèn Cycles trong Blender chỉ phục vụ xem trước.
 - Mỗi canvas dùng một bản sao cây đối tượng với trạng thái cửa riêng. Các bản sao dùng chung texture và bộ đệm hình học.
 
-## Thêm phòng tương thích
+## Tạo phòng mới
+
+Chạy từ `frontend` với Python 3 và Blender trong PATH. Ví dụ dưới đây dùng mã `silicon-valley`. Thư mục và ID cần ổn định vì các thiết lập đã lưu dùng ID `silicon-valley-3d`.
+
+```sh
+python3 scripts/rooms/pipeline.py new silicon-valley "Silicon Valley"
+python3 scripts/rooms/pipeline.py build silicon-valley
+```
+
+1. Lệnh `new` chép thiết kế và cấu hình ánh sáng Executive làm bản nháp. Thay kiến trúc, nội thất, vật liệu và đèn xem thử trong `scripts/rooms/environments/silicon-valley/scene.py`. Chỉnh đèn WebGL, vật liệu bỏ bóng và camera trong `src/components/avatar-viewer/rooms/styles/silicon-valley.ts`. Các phòng dùng chung 12 mốc trong `builder.ANCHOR_DEFAULTS`. Để thay vị trí riêng, dùng `empty` thay cho `anchor` tại mốc đó và dịch hình học tương ứng.
+2. Dựng lại và xem `.cache/silicon-valley/silicon-valley.blend`. Dùng `build silicon-valley --publish` để ghi GLB vào `public/rooms/silicon-valley/`. Chuẩn bị riêng `lighting.hdr`, ảnh dự phòng `still.webp` và ảnh thu nhỏ `thumb.webp` trong cùng thư mục. Đây là thao tác trên máy cục bộ.
+3. Đổi `enabled` thành `true` trong `scripts/rooms/environments/silicon-valley/room.json` rồi chạy các lệnh bên dưới. `sync` tạo lại `room-backgrounds.ts` và `api/internal/features/interviewsetup/domain/environments_generated.go`. Giữ cả hai tệp trong cùng thay đổi với asset và nguồn. Phòng tắt không xuất hiện trong danh mục.
+4. Trước khi triển khai, chọn phòng trong `/dev/room` và duyệt với ít nhất hai VRM. Kiểm tra góc ứng viên, đường đi, tay nắm, ghế, vị trí viết, ánh sáng, ảnh dự phòng và FPS. Nếu cần loại khỏi danh mục, tắt `enabled` và chạy lại `sync`.
+
+```sh
+python3 scripts/rooms/pipeline.py sync
+python3 scripts/rooms/pipeline.py check
+python3 -m unittest discover -s scripts/rooms
+bun run test tests/unit/components/avatar-viewer/motions/entrance.test.ts
+```
+
+CI kiểm tra cấu trúc GLB, mốc, định dạng đầu tệp HDR/WebP và độ đồng bộ danh mục. Kiểm thử chuyển động chạy trên từng phòng đã bật. Những bước này chưa đánh giá hình ảnh, va chạm toàn cảnh hoặc hiệu năng GPU.
+
+Khi có nhiều phòng, phiên phỏng vấn đọc thiết lập hiện tại của hồ sơ luyện tập hoặc đơn ứng tuyển. Phiên mở lại có thể dùng phòng mới nếu người dùng đã đổi thiết lập. Khi thiếu thiết lập, mã phòng cũ hoặc truy vấn gặp lỗi, ứng dụng dùng Executive.
+
+## Quy ước tương tác
 
 Dùng mét, trục +Y hướng lên sau khi xuất glTF. Đoạn chuyển động hiện có đi theo +Z và ngồi quay mặt về +X. Dùng các Empty sau, giữ nguyên tên khi xuất. Đặt các điểm trong hệ tọa độ phòng, không xoay hoặc đổi tỷ lệ node gốc. Cửa có pivot thẳng đứng, không xoay khi đóng.
 
@@ -43,7 +68,7 @@ Dùng mét, trục +Y hướng lên sau khi xuất glTF. Đoạn chuyển độn
 | DeskFocus         | Điểm nhìn trên sổ cá nhân, cách mặt bàn 21 mm                                |
 | Window            | Nguồn âm thành phố và hướng đo sáng                                          |
 
-Tạo cấu hình RoomPack và truyền vào EntranceScene. Các điểm gắn điều chỉnh đường đi, IK và độ cao ngồi. Giữ lối đi thông thoáng và kiểm tra tầm với trên nhiều rig. Phòng có đường đi rẽ khác hoặc ghế thiếu tay vịn cần motion tương ứng. Hệ thống hiện chưa tự tìm đường hoặc giải va chạm tổng quát.
+Danh mục ghép cấu hình với đường dẫn GLB và HDR thành `RoomPack` cho `EntranceScene`. Các điểm gắn điều chỉnh đường đi, IK và độ cao ngồi. Giữ lối đi thông thoáng và kiểm tra tầm với trên nhiều rig. Phòng có đường đi rẽ khác hoặc ghế thiếu tay vịn cần motion tương ứng. Hệ thống hiện chưa tự tìm đường hoặc giải va chạm tổng quát.
 
 ## Nguồn
 

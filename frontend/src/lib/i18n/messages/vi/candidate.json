@@ -753,10 +753,7 @@
       "title": "Đổi khung cảnh",
       "group": "Phông nền phòng phỏng vấn",
       "badge": "3D",
-      "sceneLabel": "{name} (phòng 3D)",
-      "options": {
-        "executive-3d": "Executive Prestige"
-      }
+      "sceneLabel": "{name} (phòng 3D)"
     },
     "timer": {
       "remaining": "Còn {time}",
