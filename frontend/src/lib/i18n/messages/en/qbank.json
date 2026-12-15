@@ -374,7 +374,7 @@
   },
   "settings": {
     "title": "Question Bank settings",
-    "description": "Organise topics and labels, rename statuses and other values, and set your defaults and filters.",
+    "description": "Organise topics and labels, rename difficulty, question types and seniority, and set your defaults and filters.",
     "back": "Question Bank",
     "labels": {
       "title": "Labels",

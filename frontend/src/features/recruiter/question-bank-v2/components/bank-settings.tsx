@@ -9,7 +9,6 @@ import { gooeyToast } from "goey-toast";
 import {
   FilePlus2,
   FolderTree,
-  CircleDot,
   Gauge,
   GraduationCap,
   LayoutList,
@@ -84,7 +83,7 @@ const GROUPS = [
   { id: "organise", tabs: ["topics", "labels", "fields"] },
   {
     id: "values",
-    tabs: ["status", "difficulty", "question_type", "seniority"],
+    tabs: ["difficulty", "question_type", "seniority"],
   },
   {
     id: "preferences",
@@ -100,7 +99,6 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   topics: FolderTree,
   labels: Tags,
   fields: ListChecks,
-  status: CircleDot,
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,

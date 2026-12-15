@@ -374,7 +374,7 @@
   },
   "settings": {
     "title": "Cài đặt ngân hàng câu hỏi",
-    "description": "Sắp xếp chủ đề và nhãn, đổi tên trạng thái và các giá trị khác, đặt mặc định và bộ lọc của bạn.",
+    "description": "Sắp xếp chủ đề và nhãn, đổi tên độ khó, loại câu hỏi và cấp độ, đặt mặc định và bộ lọc của bạn.",
     "back": "Ngân hàng câu hỏi",
     "labels": {
       "title": "Nhãn",

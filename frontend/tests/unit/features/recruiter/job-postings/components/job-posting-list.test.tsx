@@ -92,6 +92,17 @@ beforeEach(() => {
   mocks.get.mockReset();
 });
 
+// The quota banner asks its own endpoint; this keeps that call out of a test that scripts the list calls in order.
+function serveList(quota = { active: 1, limit: 20 }) {
+  const list = vi.fn();
+  mocks.get.mockImplementation((url: string, ...rest: unknown[]) =>
+    url === "/job-postings/quota"
+      ? Promise.resolve({ data: { success: true, data: quota } })
+      : list(url, ...rest),
+  );
+  return list;
+}
+
 describe("JobPostingList", () => {
   it("loads, then lists own postings with status and links", async () => {
     mocks.get.mockResolvedValue(
@@ -133,7 +144,12 @@ describe("JobPostingList", () => {
 
   it("sends status, search and page to the API and keeps them in links", async () => {
     mocks.get.mockResolvedValue(page([summary(0)], 45));
-    mount({ status: "pending", search: "Go", page: 2 });
+    mount({
+      status: "pending",
+      search: "Go",
+      sort: "updated_desc" as const,
+      page: 2,
+    });
     await screen.findByRole("table");
     expect(mocks.get).toHaveBeenCalledWith("/job-postings", {
       params: {
@@ -171,7 +187,7 @@ describe("JobPostingList", () => {
   });
 
   it("changes the status filter through the History API instead of a route navigation", async () => {
-    mocks.get
+    serveList()
       .mockResolvedValueOnce(page([summary(0)]))
       .mockReturnValueOnce(new Promise(() => {}));
     mount();
@@ -208,7 +224,12 @@ describe("JobPostingList", () => {
 
   it("shows a filtered empty state with a way back to all postings", async () => {
     mocks.get.mockResolvedValue(page([]));
-    mount({ status: "all", search: "Rust", page: 1 });
+    mount({
+      status: "all",
+      search: "Rust",
+      sort: "updated_desc" as const,
+      page: 1,
+    });
     expect(
       await screen.findByText("No postings match “Rust”."),
     ).toBeInTheDocument();
@@ -218,7 +239,7 @@ describe("JobPostingList", () => {
   });
 
   it("shows an error with a retry", async () => {
-    mocks.get
+    const list = serveList()
       .mockRejectedValueOnce(failure(500))
       .mockResolvedValueOnce(page([summary(0)]));
     mount();
@@ -227,7 +248,19 @@ describe("JobPostingList", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the posting quota and blocks creating at the limit", async () => {
+    serveList({ active: 20, limit: 20 }).mockResolvedValue(page([summary(0)]));
+    mount();
+    expect(
+      await screen.findByText("20 of 20 active postings"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/limit reached/i);
+    expect(
+      screen.getByRole("button", { name: "Create job posting" }),
+    ).toBeDisabled();
   });
 
   it("treats 403 as an access problem and re-checks the session", async () => {
@@ -247,7 +280,12 @@ describe("JobPostingList", () => {
 
   it("offers the first page when the page is past the end", async () => {
     mocks.get.mockResolvedValue(page([], 30));
-    mount({ status: "all", search: "", page: 5 });
+    mount({
+      status: "all",
+      search: "",
+      sort: "updated_desc" as const,
+      page: 5,
+    });
     expect(
       await screen.findByText("This page is past the end of the list."),
     ).toBeInTheDocument();
@@ -291,7 +329,15 @@ describe("JobPostingList", () => {
 
   it("words the empty states and the fund link in Vietnamese", async () => {
     mocks.get.mockResolvedValue(page([]));
-    mount({ status: "approved", search: "", page: 1 }, "vi");
+    mount(
+      {
+        status: "approved",
+        search: "",
+        sort: "updated_desc" as const,
+        page: 1,
+      },
+      "vi",
+    );
 
     expect(
       await screen.findByText("Không có tin nào đang chờ nạp lượt."),

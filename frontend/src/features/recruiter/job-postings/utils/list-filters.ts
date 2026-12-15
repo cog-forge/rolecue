@@ -8,10 +8,21 @@ export const LIST_PAGE_SIZE = 20;
 export const SEARCH_MAX = 200;
 // Go takes the offset as an int32, so the page stays within it.
 const PAGE_MAX = Math.floor(2_147_483_647 / LIST_PAGE_SIZE) + 1;
+export const postingSorts = [
+  "updated_desc",
+  "updated_asc",
+  "created_desc",
+  "created_asc",
+  "title_asc",
+  "title_desc",
+] as const;
+export type PostingSort = (typeof postingSorts)[number];
+export const DEFAULT_SORT: PostingSort = "updated_desc";
 export type ListStatus = PostingStatus | "all" | "approved" | "draft";
 export type ListFilters = Readonly<{
   status: ListStatus;
   search: string;
+  sort: PostingSort;
   page: number;
 }>;
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -19,6 +30,7 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export const defaultListFilters: ListFilters = {
   status: "all",
   search: "",
+  sort: DEFAULT_SORT,
   page: 1,
 };
 
@@ -31,6 +43,7 @@ export function parseListFilters(params: SearchParams): ListFilters {
   const status = single(params.status);
   const page = Number(single(params.page));
   const search = (single(params.q) ?? "").trim();
+  const sort = single(params.sort);
   const normalizedStatus = status === "preparing" ? "draft" : status;
   return {
     status:
@@ -40,6 +53,9 @@ export function parseListFilters(params: SearchParams): ListFilters {
         ? (normalizedStatus as ListStatus)
         : "all",
     search: Array.from(search).length <= SEARCH_MAX ? search : "",
+    sort: (postingSorts as readonly string[]).includes(sort ?? "")
+      ? (sort as PostingSort)
+      : DEFAULT_SORT,
     page: Number.isInteger(page) && page > 0 && page <= PAGE_MAX ? page : 1,
   };
 }
@@ -49,6 +65,7 @@ export function listSearch(filters: ListFilters) {
   const params = new URLSearchParams();
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.search) params.set("q", filters.search);
+  if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
   const query = params.toString();
   return query ? `?${query}` : "";
@@ -69,5 +86,6 @@ export function listApiParams(filters: ListFilters) {
     params.review_submitted = filters.status === "pending" ? "true" : "false";
   }
   if (filters.search) params.search = filters.search;
+  if (filters.sort !== DEFAULT_SORT) params.sort = filters.sort;
   return params;
 }

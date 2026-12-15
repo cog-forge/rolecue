@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import {
+  defaultListFilters,
   listApiParams,
   type ListStatus,
 } from "@/features/recruiter/job-postings/utils/list-filters";
@@ -34,7 +35,7 @@ const exact = (count: number): Todo => ({
 export async function countPostings(status: ListStatus, signal?: AbortSignal) {
   const response = await apiClient.get<unknown>("/job-postings", {
     params: {
-      ...listApiParams({ status, search: "", page: 1 }),
+      ...listApiParams({ ...defaultListFilters, status }),
       limit: 1,
       offset: 0,
     },
