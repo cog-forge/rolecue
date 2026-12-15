@@ -486,7 +486,8 @@ export function AccountDetailPage({
 
           {lockOpen && (
             <AccountLockDialog
-              user={user}
+              // An expired lock is not a lock: the dialog offers Lock again, as the list does.
+              user={{ ...user, banned: locked }}
               pending={lockMutation.isPending}
               blocked={lockMutation.isPending}
               error={lockError}
