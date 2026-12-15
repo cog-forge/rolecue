@@ -1,5 +1,6 @@
 "use client";
 
+import { requiredStar } from "@/components/ui/required-mark";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -143,7 +144,11 @@ export function GradingEditor({
             }
           >
             {question.grading_incomplete ? (
-              t("needsConfiguration")
+              <>
+                {t("needsConfiguration")}
+                {question.grading_issues.length > 0 &&
+                  ` · ${question.grading_issues.map((issue) => t(`issues.${issue}`)).join(" · ")}`}
+              </>
             ) : (
               <span className="inline-flex items-center gap-1">
                 <Check className="size-3.5" aria-hidden />
@@ -298,7 +303,10 @@ export function GradingEditor({
               </p>
             </div>
             <div className="space-y-2">
-              <label htmlFor={`${id}-answer`} className="text-sm font-medium">
+              <label
+                htmlFor={`${id}-answer`}
+                className={cn("text-sm font-medium", requiredStar)}
+              >
                 {t("answer")}
               </label>
               <Textarea
@@ -307,6 +315,7 @@ export function GradingEditor({
                 className="min-h-36 rounded-xl bg-card text-[15px] leading-relaxed"
                 disabled={save.isPending || disabled}
                 {...form.register("expected_answer")}
+                aria-required
                 aria-invalid={!!form.formState.errors.expected_answer}
                 aria-describedby={`${id}-guidance ${id}-counter${form.formState.errors.expected_answer ? ` ${id}-error` : ""}`}
               />
