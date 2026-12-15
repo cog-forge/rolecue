@@ -46,7 +46,6 @@ ci: check
 	$(MAKE) frontend-audit
 
 # User-approved, tooling-only exception. It expires after 2027-01-16 UTC (extended 60 days from 2026-11-17: braces 3.0.3 is still resolved; see docs/security-notes.md).
-# Picomatch has no patched npm release. Recheck GHSA-fc5q-39xc-vjpf before 2026-12-18 UTC.
 # These exceptions apply only to lockfile audits; image scanning is unchanged.
 frontend-audit auth-audit:
 	@set --; \
@@ -54,10 +53,6 @@ frontend-audit auth-audit:
 	if [ "$@" = frontend-audit ] && [ "$$today" -le 20270116 ]; then \
 		echo 'Temporary braces exception: GHSA-vfj7-8cjw-p6xm, expires 2027-01-16 UTC'; \
 		set -- "$$@" --ignore GHSA-vfj7-8cjw-p6xm; \
-	fi; \
-	if [ "$$today" -le 20261218 ]; then \
-		echo 'Temporary picomatch exception: GHSA-fc5q-39xc-vjpf, expires 2026-12-18 UTC'; \
-		set -- "$$@" --ignore GHSA-fc5q-39xc-vjpf; \
 	fi; \
 	cd "$(@:-audit=)" && bun audit --audit-level=high "$$@"
 

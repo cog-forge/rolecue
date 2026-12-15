@@ -447,12 +447,10 @@ model and fails when an injected answer earns high points or is not flagged. It 
 - **Not verified:** the suite and the workflow were not run (no API key, no network eval). The promptfoo
   version default, the Gemini provider id and the variable templating were written from documentation.
 
-### Temporary picomatch dependency audit exception
+### Picomatch dependency audit exception (removed)
 
-The auth and frontend lockfile audits allow GHSA-fc5q-39xc-vjpf through
-2026-12-18 UTC while no patched npm release is available. The auth production
-install omits optional peers, including the Vitest chain that pulled in
-picomatch. This exception applies to the Bun lockfile audits only. Image scans
-retain their existing policy, and Next.js also ships its own compiled matcher.
-Recheck upstream and remove the exception as soon as patched dependencies can
-be resolved.
+The auth and frontend lockfile audits used to allow GHSA-fc5q-39xc-vjpf through
+2026-12-18 UTC while no patched npm release was available. GitHub has since withdrawn
+that advisory and the npm audit endpoint returns nothing for picomatch 4.0.7 or 2.3.2,
+so the exception was removed from the `Makefile` before it expired. If an audit reports
+picomatch again, fix it by upgrading, or add a dated exception here and in the `Makefile`.
