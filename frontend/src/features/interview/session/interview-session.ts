@@ -77,6 +77,11 @@ export interface InterviewSessionView {
   clarifying: boolean;
   /** The last clarification, for its caption; it never replaces the question and is not in the transcript. */
   clarifyLine: { position: number; mode: ClarifyMode; text: string } | null;
+  /** KAN-419: the server offers voice interruption for this session (practice, Admin switch, Voice Live). */
+  voiceInterrupt: boolean;
+  /** The interviewer speech the room may listen over right now: an open core question or follow-up, its
+   * repeat or its clarification, while it plays. Null otherwise. */
+  voiceTurn: InterviewerTurn | null;
   nudge: NudgeStatus;
   /** The last line said over silence, for its caption; it never replaces the question. */
   nudgeLine: { position: number; attempt: number; text: string } | null;
@@ -163,6 +168,8 @@ const INITIAL: InterviewSessionView = {
   repeat: "idle",
   clarifying: false,
   clarifyLine: null,
+  voiceInterrupt: false,
+  voiceTurn: null,
   nudge: "idle",
   nudgeLine: null,
   evaluationStatus: null,
@@ -212,6 +219,13 @@ function pendingMessages(pending: PendingAnswer): ClientMessage[] {
         ...(pending.wasHeld ? { was_held: true } : {}),
       });
   }
+}
+
+const MAX_ASK_CHARS = 300;
+
+function voiceAsk(position: number, ask: string | undefined) {
+  const trimmed = ask?.trim().slice(0, MAX_ASK_CHARS);
+  return trimmed ? { position, ask: trimmed } : { position };
 }
 
 /** Drives one room from the server's messages. The server decides every phase; this only
@@ -268,6 +282,25 @@ export function createInterviewSession({
   function sendAll(messages: ClientMessage[]) {
     return messages.every((message) => transport.send(message));
   }
+  /** Silences the interviewer; nothing is left to listen over. */
+  function silence() {
+    playback.stop();
+    if (view.voiceTurn) publish({ voiceTurn: null });
+  }
+  /** Plays interviewer speech; `listenable` speech may be interrupted by voice while it plays (KAN-419). */
+  function speak(
+    turn: InterviewerTurn,
+    listenable: boolean,
+    onDone: () => void,
+  ) {
+    publish({ voiceTurn: listenable ? turn : null });
+    playback.play(turn, () => {
+      if (view.voiceTurn === turn) publish({ voiceTurn: null });
+      onDone();
+    });
+  }
+  const listenable = (turn: InterviewerTurn) =>
+    turn.kind === "core" || turn.kind === "follow_up";
   /** Forgets the repeat in progress. The caller decides what happens to the audio. */
   function cancelRepeat() {
     repeatId = null;
@@ -288,7 +321,7 @@ export function createInterviewSession({
    * close that follow it at once) must not cut it. Skip and the cap end it through finishClosing. */
   function stopPlayback() {
     if (view.closing === "playing") return;
-    playback.stop();
+    silence();
   }
   function finishClosing() {
     if (closingTimer !== null) {
@@ -312,11 +345,11 @@ export function createInterviewSession({
       phase: transition(view.phase, "ASSETS_READY"),
     });
     closingTimer = setTimeout(() => {
-      playback.stop();
+      silence();
       finishClosing();
     }, CLOSING_CAP_MS);
     // It takes no answer, so there is no turn.played: the end of the speech only ends the closing.
-    playback.play(turn, finishClosing);
+    speak(turn, false, finishClosing);
   }
   /** The interviewer finished (or was stopped): an open turn not yet reported as played is now. */
   function finishSpeaking() {
@@ -332,7 +365,7 @@ export function createInterviewSession({
     if (!pending) return;
     // Answering silences a repeat or a nudge that is still being said.
     if (repeatId !== null || nudgeId !== null) {
-      playback.stop();
+      silence();
       cancelAside();
     }
     const messages = pendingMessages(pending);
@@ -415,6 +448,7 @@ export function createInterviewSession({
           answeredCount: data.answered_count,
           recovery,
           evaluationStatus: data.evaluation_status,
+          voiceInterrupt: data.voice_interrupt === true,
         });
         enterServerState(data.state, data.position);
         return;
@@ -454,7 +488,7 @@ export function createInterviewSession({
         });
         // A turn re-sent after a reconnect that already played is acknowledged without replaying it.
         if (played.has(turnKey(turn))) reportPlayed(turn);
-        else playback.play(turn, () => reportPlayed(turn));
+        else speak(turn, listenable(turn), () => reportPlayed(turn));
         return;
       }
       case "interviewer.repeat": {
@@ -465,7 +499,7 @@ export function createInterviewSession({
         if (!spoken) return;
         // Published first: a turn without audio ends inside play().
         publish({ repeat: "playing" });
-        playback.play(spoken, finishSpeaking);
+        speak(spoken, listenable(spoken), finishSpeaking);
         return;
       }
       case "interviewer.clarify": {
@@ -479,7 +513,7 @@ export function createInterviewSession({
         }
         // Published first: a turn without audio ends inside play().
         publish({ repeat: "playing" });
-        playback.play(message.data, finishSpeaking);
+        speak(message.data, listenable(message.data), finishSpeaking);
         return;
       }
       case "interviewer.nudge": {
@@ -490,7 +524,7 @@ export function createInterviewSession({
           nudge: spoken ? "playing" : "idle",
           nudgeLine: { position, attempt, text },
         });
-        if (spoken) playback.play(message.data, finishSpeaking);
+        if (spoken) speak(message.data, false, finishSpeaking);
         else nudgeId = null;
         return;
       }
@@ -770,7 +804,7 @@ export function createInterviewSession({
         return false;
       pending = null;
       unconfirmed = false;
-      playback.stop();
+      silence();
       cancelAside();
       // The draft stays: the server drops it only if the session really ends.
       publish({
@@ -841,14 +875,15 @@ export function createInterviewSession({
         })
       )
         return false;
-      playback.stop();
+      silence();
       cancelNudge();
       repeatId = id;
       publish({ repeat: "requested" });
       return true;
     },
-    /** Asks for the open question to be explained: the Candidate did not understand it (KAN-414). */
-    clarifyQuestion() {
+    /** Asks for the open question to be explained: the Candidate did not understand it (KAN-414). `ask` is
+     * what they said when they interrupted by voice (KAN-419). */
+    clarifyQuestion(ask?: string) {
       const turn = view.turn;
       if (
         !turn ||
@@ -868,11 +903,11 @@ export function createInterviewSession({
         !transport.send({
           id,
           type: "clarify",
-          data: { position: turn.position },
+          data: voiceAsk(turn.position, ask),
         })
       )
         return false;
-      playback.stop();
+      silence();
       cancelNudge();
       repeatId = id;
       publish({ repeat: "requested", clarifying: true });
@@ -917,14 +952,14 @@ export function createInterviewSession({
     },
     /** Silences the interviewer: the greeting, a question or its repeat. The text stays shown. */
     stopSpeaking() {
-      playback.stop();
+      silence();
       finishSpeaking();
       finishClosing();
     },
     /** Skips the closing line: it stops at once and the room may open the report. */
     skipClosing() {
       if (view.closing !== "playing") return;
-      playback.stop();
+      silence();
       finishClosing();
     },
     /** Sends the failed answer again with the same id (allowed: failed commands are not remembered). */
@@ -940,7 +975,7 @@ export function createInterviewSession({
       unsubscribe?.();
       unsubscribe = null;
       transport.disconnect();
-      playback.stop();
+      silence();
       pending = null;
       unconfirmed = false;
       repeatId = null;

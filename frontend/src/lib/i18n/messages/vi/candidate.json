@@ -526,7 +526,8 @@
     "speech": {
       "repeat": "Nhắc lại câu hỏi",
       "clarify": "Giải thích câu hỏi",
-      "stop": "Dừng phát"
+      "stop": "Dừng phát",
+      "voiceInterrupt": "Ngắt lời bằng giọng nói. Hãy đeo tai nghe để micro không thu giọng người phỏng vấn."
     },
     "closing": {
       "skip": "Bỏ qua"

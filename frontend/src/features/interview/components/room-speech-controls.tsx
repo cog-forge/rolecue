@@ -1,5 +1,6 @@
 "use client";
 import {
+  AudioLines,
   CircleStop,
   Loader2,
   MessageCircleQuestionMark,
@@ -13,6 +14,7 @@ import type {
   InterviewSession,
   InterviewSessionView,
 } from "../session/interview-session";
+import { useVoiceInterruptToggle } from "../session/use-voice-interrupt";
 import { RoomControlButton } from "./room-control-button";
 
 /** Hear the open question again, or silence the interviewer (a nudge included). */
@@ -25,6 +27,7 @@ export function RoomSpeechControls({
 }) {
   const t = useTranslations("candidate.interviewRoom.speech");
   const playback = useInterviewerPlaybackStatus();
+  const voice = useVoiceInterruptToggle();
   const speaking =
     playback === "loading" ||
     playback === "playing" ||
@@ -65,6 +68,14 @@ export function RoomSpeechControls({
             view.connection !== "connected"
           }
           onClick={() => session.clarifyQuestion()}
+        />
+      )}
+      {voice?.offered && (
+        <RoomControlButton
+          icon={AudioLines}
+          label={t("voiceInterrupt")}
+          aria-pressed={voice.enabled}
+          onClick={() => voice.setEnabled(!voice.enabled)}
         />
       )}
       {speaking && (

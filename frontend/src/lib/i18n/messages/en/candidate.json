@@ -526,7 +526,8 @@
     "speech": {
       "repeat": "Repeat question",
       "clarify": "Clarify the question",
-      "stop": "Stop"
+      "stop": "Stop",
+      "voiceInterrupt": "Interrupt by voice. Use headphones so the interviewer's voice is not picked up."
     },
     "closing": {
       "skip": "Skip"

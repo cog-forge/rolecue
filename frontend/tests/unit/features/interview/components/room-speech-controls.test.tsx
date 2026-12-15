@@ -9,6 +9,10 @@ import type {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { textTurn } from "../transport/fake-socket";
 import { renderWithIntl } from "@tests/helpers/intl";
+import {
+  VoiceInterruptContext,
+  type VoiceInterruptToggle,
+} from "@/features/interview/session/use-voice-interrupt";
 
 // The Clarify button next to Repeat (KAN-414): visible whenever a question is open, one aside at a time.
 
@@ -32,6 +36,8 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     repeat: "idle",
     clarifying: false,
     clarifyLine: null,
+    voiceInterrupt: false,
+    voiceTurn: null,
     nudge: "idle",
     nudgeLine: null,
     evaluationStatus: null,
@@ -120,5 +126,46 @@ describe("Clarify button", () => {
     expect(
       screen.getByRole("button", { name: "Clarify the question" }),
     ).toBeDisabled();
+  });
+});
+
+describe("Interrupt by voice toggle (KAN-419)", () => {
+  function renderToggle(toggle: VoiceInterruptToggle | null) {
+    renderWithIntl(
+      <TooltipProvider>
+        <VoiceInterruptContext.Provider value={toggle}>
+          <Toolbar.Root>
+            <RoomSpeechControls
+              view={view()}
+              session={
+                {
+                  clarifyQuestion: vi.fn(),
+                  repeatQuestion: vi.fn(),
+                  stopSpeaking: vi.fn(),
+                } as unknown as InterviewSession
+              }
+            />
+          </Toolbar.Root>
+        </VoiceInterruptContext.Provider>
+      </TooltipProvider>,
+    );
+  }
+  const name = /^Interrupt by voice/;
+
+  it("is a pressed toggle with the headphones hint that switches it off", () => {
+    const setEnabled = vi.fn();
+    renderToggle({ offered: true, enabled: true, setEnabled });
+    const toggle = screen.getByRole("button", { name });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveAccessibleName(/headphones/);
+    fireEvent.click(toggle);
+    expect(setEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it("is hidden when the room does not offer it", () => {
+    renderToggle({ offered: false, enabled: true, setEnabled: vi.fn() });
+    expect(screen.queryByRole("button", { name })).toBeNull();
+    renderToggle(null);
+    expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
