@@ -15,7 +15,7 @@ import (
 // spec/SPEC-KAN-414-clarify-question.md). Implementations must honour ctx and apply the leak guards
 // (domain.ValidateRephrase); the service bounds the call either way.
 type Clarifier interface {
-	Clarify(ctx context.Context, in domain.ClarifyInput) (string, error)
+	Clarify(ctx context.Context, in domain.ClarifyInput) (domain.Rephrase, error)
 }
 
 // ClarifyStore is the part of the repository that clarifying needs. It is optional so that the Repository
@@ -98,7 +98,7 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 	}
 	work, cancel := context.WithTimeout(ctx, clarifyTimeout)
 	defer cancel()
-	text, err := s.clarifier.Clarify(work, domain.ClarifyInput{
+	reply, err := s.clarifier.Clarify(work, domain.ClarifyInput{
 		Question: question.Text, Kind: question.Kind, RoleTitle: read.RoleTitle, Earlier: read.Earlier, Guard: read.Guard,
 	})
 	if err != nil {
@@ -109,6 +109,7 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 		level("interview clarification failed", logger.Op("interview.clarify"), logger.Cause(err))
 		return replay(domain.ClarifyModelUnavailable)
 	}
+	text := reply.Text
 	texts, stored, err := store.AppendRephrase(ctx, candidateID, id, question.Position, text, perQuestion, perSession)
 	switch {
 	case err != nil:

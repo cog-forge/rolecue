@@ -28,6 +28,9 @@ const (
 	ClarifyNoReason         ClarifyReason = ""
 	ClarifyNoText           ClarifyReason = "no_text"
 	ClarifyModelUnavailable ClarifyReason = "model_unavailable"
+	// ClarifyOffTopic is a voice ask that is not about the question (KAN-419): an early answer, small talk or a
+	// request for the answer. The interviewer finishes the question instead.
+	ClarifyOffTopic ClarifyReason = "off_topic"
 )
 
 // Clarification is what the interviewer says when the Candidate asks for the question to be explained. Text is
@@ -51,6 +54,7 @@ var (
 	}
 	unavailableLead = "Sorry, I could not put it another way just now. Here is the question again."
 	noTextLead      = "I do not have more to add on this one, so here is the question again."
+	offTopicLead    = "Let me finish the question first."
 )
 
 // ClarifyLead is the fixed line before the n-th clarification of a stream (from 0). The lines of a mode
@@ -62,8 +66,11 @@ func ClarifyLead(c Clarification, n int) string {
 	case ClarifyApproved:
 		return approvedLeads[n%len(approvedLeads)]
 	}
-	if c.Reason == ClarifyModelUnavailable {
+	switch c.Reason {
+	case ClarifyModelUnavailable:
 		return unavailableLead
+	case ClarifyOffTopic:
+		return offTopicLead
 	}
 	return noTextLead
 }
@@ -82,6 +89,8 @@ const (
 	MaxRephraseWords      = 60
 	MaxClarificationRunes = 600
 	copyRunWords          = 4
+	// MaxClarifyAskRunes bounds the Candidate's own words sent with a voice clarify (KAN-419).
+	MaxClarifyAskRunes = 300
 )
 
 // ErrInvalidRephrase marks a model reply the guards refuse. The errors name the rule, never the content.
@@ -152,6 +161,15 @@ type ClarifyInput struct {
 	// Earlier are the rephrasings already made of this question, oldest first, so the next one differs.
 	Earlier []string
 	Guard   []string
+	// Ask is what the Candidate said when they interrupted by voice (KAN-419); empty for a button press.
+	Ask string
+}
+
+// Rephrase is a model's answer to a clarify: the words to say, or OffTopic when the Candidate's ask is not about
+// the question (KAN-419).
+type Rephrase struct {
+	Text     string
+	OffTopic bool
 }
 
 // ClarifyContext is what the service reads about the open question to decide and make a clarification. Approved

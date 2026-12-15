@@ -40,14 +40,15 @@ func (r *clarifyRepo) AppendRephrase(_ context.Context, _, _ uuid.UUID, position
 }
 
 type fakeClarifier struct {
-	reply string
-	err   error
-	calls []domain.ClarifyInput
+	reply    string
+	offTopic bool
+	err      error
+	calls    []domain.ClarifyInput
 }
 
-func (f *fakeClarifier) Clarify(_ context.Context, in domain.ClarifyInput) (string, error) {
+func (f *fakeClarifier) Clarify(_ context.Context, in domain.ClarifyInput) (domain.Rephrase, error) {
 	f.calls = append(f.calls, in)
-	return f.reply, f.err
+	return domain.Rephrase{Text: f.reply, OffTopic: f.offTopic}, f.err
 }
 
 func newClarifyService(t *testing.T, repo *clarifyRepo, clarifier Clarifier) *Service {
