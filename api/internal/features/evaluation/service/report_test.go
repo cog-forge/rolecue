@@ -265,3 +265,28 @@ func TestReportCarriesTheDifficultyOfTheAskedQuestion(t *testing.T) {
 		})
 	}
 }
+
+// A Recruiter reading the report reads every question and answer, so it is audited like a transcript read
+// (KAN-296); a Candidate reading their own practice report is not.
+func TestReportRecruiterReadIsAuditedAndFailsClosed(t *testing.T) {
+	repo := evaluatedRepository(evaluatedRecord(completedRecruitmentRecord(), ptr(62.0), "complete", nil))
+	report := reportFor(t, repo, scoringRecruiterID, recruiterRole)
+	if repo.auditCalls != 1 || len(report.Questions) == 0 {
+		t.Fatalf("audit calls = %d, questions = %d, want one audit row and the text", repo.auditCalls, len(report.Questions))
+	}
+
+	failing := evaluatedRepository(evaluatedRecord(completedRecruitmentRecord(), ptr(62.0), "complete", nil))
+	failing.auditErr = errors.New("audit write failed")
+	got, err := newScoringForTest(t, failing, pointsGrader(nil)).Report(context.Background(), scoringRecruiterID, recruiterRole, scoringInterviewID)
+	if err == nil || len(got.Questions) != 0 {
+		t.Fatalf("report = %+v, err = %v, want no text when the audit row cannot be written", got, err)
+	}
+
+	practice := evaluatedRepository(evaluatedRecord(completedPracticeRecord(), ptr(62.0), "complete", nil))
+	reportFor(t, practice, scoringCandidateID, candidateRole)
+	denied := evaluatedRepository(evaluatedRecord(completedRecruitmentRecord(), ptr(62.0), "complete", nil))
+	_, _ = newScoringForTest(t, denied, pointsGrader(nil)).Report(context.Background(), scoringOtherRecruiter, recruiterRole, scoringInterviewID)
+	if practice.auditCalls != 0 || denied.auditCalls != 0 {
+		t.Fatalf("audit calls practice=%d denied=%d, want 0: only the owning Recruiter's read is audited", practice.auditCalls, denied.auditCalls)
+	}
+}

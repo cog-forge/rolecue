@@ -45,6 +45,8 @@ type InterviewRepository interface {
 	MarkInterviewEvaluationFailed(ctx context.Context, interviewID uuid.UUID) error
 	ListMetrics(ctx context.Context) ([]domain.Metric, error)
 	ListWeights(ctx context.Context, postingID uuid.UUID) ([]domain.Weight, error)
+	// RecordTranscriptRead audits a Recruiter reading the question-and-answer text of a recruitment interview.
+	RecordTranscriptRead(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
 
 // Scoring evaluates completed interviews and builds their reports. It is separate from Service, which

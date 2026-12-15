@@ -65,7 +65,7 @@ const getInterviewRecord = `-- name: GetInterviewRecord :one
 
 SELECT i.id, i.type::text AS type, i.started_at, i.completed_at, i.end_reason, i.evaluation_status,
        i.score, i.score_outcome, i.score_withheld_reason, i.feedback, i.injection_flagged,
-       COALESCE(rp.candidate_id, a.candidate_id)::uuid AS candidate_id, a.job_posting_id, jp.recruiter_id,
+       COALESCE(rp.candidate_id, a.candidate_id)::uuid AS candidate_id, a.id AS application_id, a.job_posting_id, jp.recruiter_id,
        (SELECT count(*) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::int AS question_count
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
@@ -87,6 +87,7 @@ type GetInterviewRecordRow struct {
 	Feedback            *string
 	InjectionFlagged    bool
 	CandidateID         uuid.UUID
+	ApplicationID       pgtype.UUID
 	JobPostingID        pgtype.UUID
 	RecruiterID         pgtype.UUID
 	QuestionCount       int32
@@ -116,6 +117,7 @@ func (q *Queries) GetInterviewRecord(ctx context.Context, id uuid.UUID) (GetInte
 		&i.Feedback,
 		&i.InjectionFlagged,
 		&i.CandidateID,
+		&i.ApplicationID,
 		&i.JobPostingID,
 		&i.RecruiterID,
 		&i.QuestionCount,
@@ -177,6 +179,24 @@ func (q *Queries) InsertCriterionScore(ctx context.Context, arg InsertCriterionS
 		arg.EvidenceTurnPosition,
 		arg.Feedback,
 	)
+	return err
+}
+
+const insertReportTranscriptAccess = `-- name: InsertReportTranscriptAccess :exec
+INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+VALUES ($1, $2, $3, 'transcript_view')
+`
+
+type InsertReportTranscriptAccessParams struct {
+	RecruiterID   uuid.UUID
+	ApplicationID uuid.UUID
+	InterviewID   uuid.UUID
+}
+
+// A Recruiter reading the question-and-answer text through the report is audited like reading the
+// transcript (KAN-296). Same table and action as the interview feature's transcript read.
+func (q *Queries) InsertReportTranscriptAccess(ctx context.Context, arg InsertReportTranscriptAccessParams) error {
+	_, err := q.db.Exec(ctx, insertReportTranscriptAccess, arg.RecruiterID, arg.ApplicationID, arg.InterviewID)
 	return err
 }
 

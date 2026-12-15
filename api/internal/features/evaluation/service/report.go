@@ -44,6 +44,16 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 	if !full {
 		return report, nil
 	}
+	// The report carries every question and answer, so a Recruiter's read is audited like a transcript read
+	// (KAN-296), and fails closed: no audit row, no text.
+	if role == recruiterRole {
+		if record.ApplicationID == nil {
+			return domain.Report{}, domain.ErrInterviewNotFound
+		}
+		if err := s.repository.RecordTranscriptRead(ctx, userID, *record.ApplicationID, interviewID); err != nil {
+			return domain.Report{}, err
+		}
+	}
 	flagged := record.InjectionFlagged
 	report.InjectionFlagged = &flagged
 	turns, err := s.repository.InterviewTurns(ctx, interviewID)

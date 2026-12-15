@@ -14,10 +14,11 @@ import (
 // (Scoring-Rubrics-Spec section 2): R01 has C01 (2 points) and C02 (3 points) on Technical Accuracy and C03
 // (5 points) on Problem-Solving.
 var (
-	scoringInterviewID = uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-	scoringCandidateID = uuid.MustParse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
-	scoringRecruiterID = uuid.MustParse("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
-	scoringPostingID   = uuid.MustParse("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
+	scoringInterviewID   = uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+	scoringCandidateID   = uuid.MustParse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+	scoringRecruiterID   = uuid.MustParse("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
+	scoringPostingID     = uuid.MustParse("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
+	scoringApplicationID = uuid.MustParse("99999999-9999-4999-8999-999999999999")
 
 	metricAccuracy = domain.Metric{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000a1"), Name: "Technical Accuracy"}
 	metricSolving  = domain.Metric{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000a2"), Name: "Problem-Solving"}
@@ -43,6 +44,9 @@ type fakeInterviewRepository struct {
 
 	saveErr error
 	markErr error
+
+	auditCalls int
+	auditErr   error
 
 	saved     *domain.Evaluation
 	saveCalls int
@@ -92,6 +96,11 @@ func (f *fakeInterviewRepository) ListMetrics(context.Context) ([]domain.Metric,
 
 func (f *fakeInterviewRepository) ListWeights(context.Context, uuid.UUID) ([]domain.Weight, error) {
 	return f.weights, nil
+}
+
+func (f *fakeInterviewRepository) RecordTranscriptRead(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	f.auditCalls++
+	return f.auditErr
 }
 
 // fakeGrader validates the reply its respond function builds for each question, like the routed adapter
@@ -198,6 +207,7 @@ func completedRecruitmentRecord() *domain.InterviewRecord {
 	record := completedPracticeRecord()
 	record.Type = domain.InterviewTypeRecruitment
 	record.PostingID = &scoringPostingID
+	record.ApplicationID = &scoringApplicationID
 	record.RecruiterID = &scoringRecruiterID
 	return record
 }

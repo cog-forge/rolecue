@@ -53,6 +53,7 @@ type InterviewRecord struct {
 	// InjectionFlagged is set when the evaluation could not fully trust the Candidate's answers (KAN-253).
 	InjectionFlagged bool
 	CandidateID      uuid.UUID
+	ApplicationID    *uuid.UUID
 	PostingID        *uuid.UUID
 	RecruiterID      *uuid.UUID
 }
