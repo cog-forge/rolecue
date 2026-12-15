@@ -67,6 +67,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /interviews/:id":                                           {access: "candidate", ownerScoped: true, fixture: "practice session", ownerDenial: matrixConcealedOwner},
 	"GET /interviews/:id/interviewer":                               {access: "candidate", ownerScoped: true, fixture: "active recruitment session", ownerDenial: matrixConcealedOwner},
 	"GET /interviews/:id/live":                                      {access: "candidate", ownerScoped: true, fixture: "practice session", ownerDenial: matrixConcealedOwner},
+	"GET /interviews/:id/listen":                                    {access: "candidate", ownerScoped: true, fixture: "practice session", ownerDenial: matrixConcealedOwner},
 	"GET /interviews/:id/recording":                                 {access: "candidate", ownerScoped: true, fixture: "recruitment session", ownerDenial: matrixConcealedOwner},
 	"GET /interviews/:id/report":                                    {access: "onboarded-session", ownerScoped: true, fixture: "interview report", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"GET /inventory":                                                {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
