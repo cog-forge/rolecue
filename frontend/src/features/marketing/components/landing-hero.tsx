@@ -89,7 +89,7 @@ export function LandingHero() {
               <span className={cn(headline, "text-(--rolecue-ink)")}>
                 {t("headlineLeft")}
               </span>
-              <div className="relative mt-8 hidden w-48 border-b border-white/90 pb-3 text-left min-[1180px]:block">
+              <div className="relative mt-8 hidden w-48 border-b border-(--rolecue-surface)/90 pb-3 text-left min-[1180px]:block">
                 <span className="block text-base font-semibold text-(--rolecue-ink)">
                   {t("roleBasedTitle")}
                 </span>
@@ -97,21 +97,21 @@ export function LandingHero() {
                   {t("roleBasedText")}
                 </span>
                 <svg
-                  className="pointer-events-none absolute top-1/2 left-full h-12 w-28 -translate-y-1/2"
+                  className="pointer-events-none absolute top-1/2 left-full h-12 w-28 -translate-y-1/2 text-(--rolecue-surface)"
                   viewBox="0 0 112 48"
                   fill="none"
                 >
                   <path
                     d="M 0 24 H 72 L 101 8"
-                    stroke="white"
+                    stroke="currentColor"
                     strokeOpacity="0.9"
                   />
-                  <circle cx="105" cy="6" r="4" fill="white" />
+                  <circle cx="105" cy="6" r="4" fill="currentColor" />
                   <circle
                     cx="105"
                     cy="6"
                     r="6.5"
-                    stroke="white"
+                    stroke="currentColor"
                     strokeOpacity="0.65"
                   />
                 </svg>
@@ -126,7 +126,7 @@ export function LandingHero() {
               className="z-10 flex flex-col items-center min-[1024px]:translate-y-14 min-[1024px]:items-end min-[1024px]:pr-[clamp(2rem,4vw,4.5rem)] min-[1024px]:text-right"
               delay={0.42}
             >
-              <div className="relative mb-8 hidden w-44 border-b border-white/90 pb-3 min-[1180px]:block">
+              <div className="relative mb-8 hidden w-44 border-b border-(--rolecue-surface)/90 pb-3 min-[1180px]:block">
                 <span className="block text-base font-semibold text-(--rolecue-ink)">
                   {t("feedbackTitle")}
                 </span>
@@ -134,21 +134,21 @@ export function LandingHero() {
                   {t("feedbackText")}
                 </span>
                 <svg
-                  className="pointer-events-none absolute top-1/2 right-full h-12 w-28 -translate-y-1/2"
+                  className="pointer-events-none absolute top-1/2 right-full h-12 w-28 -translate-y-1/2 text-(--rolecue-surface)"
                   viewBox="0 0 112 48"
                   fill="none"
                 >
                   <path
                     d="M 112 24 H 40 L 11 40"
-                    stroke="white"
+                    stroke="currentColor"
                     strokeOpacity="0.9"
                   />
-                  <circle cx="7" cy="42" r="4" fill="white" />
+                  <circle cx="7" cy="42" r="4" fill="currentColor" />
                   <circle
                     cx="7"
                     cy="42"
                     r="6.5"
-                    stroke="white"
+                    stroke="currentColor"
                     strokeOpacity="0.65"
                   />
                 </svg>
@@ -160,9 +160,9 @@ export function LandingHero() {
           </div>
         </div>
 
-        <div className="relative z-30 grid grid-cols-2 items-end gap-x-6 gap-y-12 px-5 pt-8 pb-8 sm:px-8 min-[1024px]:grid-cols-[1fr_auto_1fr] min-[1024px]:gap-8 min-[1024px]:px-[clamp(2rem,4vw,4.5rem)] min-[1024px]:pt-4">
+        <div className="relative z-30 grid grid-cols-1 items-end gap-x-6 gap-y-8 px-5 pt-8 pb-8 sm:grid-cols-2 sm:gap-y-12 sm:px-8 min-[1024px]:grid-cols-[1fr_auto_1fr] min-[1024px]:gap-8 min-[1024px]:px-[clamp(2rem,4vw,4.5rem)] min-[1024px]:pt-4">
           <HeroEntrance
-            className="relative order-2 w-full max-w-60 border-t border-(--rolecue-border) pt-4 min-[1024px]:-top-6 min-[1024px]:order-1"
+            className="relative order-2 w-full sm:max-w-60 border-t border-(--rolecue-border) pt-4 min-[1024px]:-top-6 min-[1024px]:order-1"
             delay={0.58}
           >
             <p className="m-0 text-sm font-semibold tracking-tight text-(--rolecue-ink) sm:text-base">
@@ -174,7 +174,7 @@ export function LandingHero() {
           </HeroEntrance>
 
           <HeroEntrance
-            className="order-1 col-span-2 flex flex-col items-center text-center min-[1024px]:order-2 min-[1024px]:col-span-1"
+            className="order-1 flex flex-col items-center text-center sm:col-span-2 min-[1024px]:order-2 min-[1024px]:col-span-1"
             delay={0.7}
           >
             <p className="m-0 text-base font-medium tracking-tight text-(--rolecue-ink) sm:text-lg">
@@ -182,7 +182,7 @@ export function LandingHero() {
             </p>
             <LandingCtaLink
               href={routes.interviews.new.jobDescription}
-              className="mt-5 h-14 min-w-60 justify-between gap-5 rounded-full py-1.5 pr-1.5 pl-6 text-base"
+              className="mt-5 h-14 min-w-60 max-w-full justify-between gap-5 rounded-full py-1.5 pr-1.5 pl-6 text-base"
             >
               {t("start")}
               <SlideArrow className="size-10 rounded-full bg-(--rolecue-on-primary) text-(--rolecue-button-primary)" />
@@ -190,7 +190,7 @@ export function LandingHero() {
           </HeroEntrance>
 
           <HeroEntrance
-            className="relative order-3 w-full max-w-60 justify-self-end border-t border-(--rolecue-border) pt-4 min-[1024px]:-top-6"
+            className="relative order-3 w-full sm:max-w-60 sm:justify-self-end border-t border-(--rolecue-border) pt-4 min-[1024px]:-top-6"
             delay={0.66}
           >
             <p className="m-0 text-xs font-medium tracking-[0.12em] text-(--rolecue-ink-muted) uppercase">

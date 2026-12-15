@@ -38,6 +38,7 @@
       "scoreValue": "{score}/100",
       "scoreWithheld": "Chưa có điểm tổng",
       "emptyTitle": "Chưa có buổi luyện tập nào",
+      "startFirst": "Bắt đầu buổi đầu tiên",
       "recent": "Các buổi gần nhất",
       "partial": "Điểm một phần"
     },
@@ -83,6 +84,7 @@
       "viewValues": "Xem điểm",
       "emptyTitle": "Chưa có điểm hoàn chỉnh",
       "empty": "Hoàn thành một buổi luyện tập để theo dõi điểm số qua từng lần.",
+      "startPractice": "Bắt đầu luyện tập",
       "explanation": "Chỉ hiển thị điểm hoàn chỉnh. Khoảng trống là buổi chưa có điểm hoàn chỉnh. Các vai trò và rubric có thể đánh giá những kỹ năng khác nhau."
     },
     "focus": {
@@ -91,6 +93,7 @@
       "error": "Không thể tải phản hồi gần nhất của bạn.",
       "emptyTitle": "Phản hồi sau buổi luyện tập đầu tiên",
       "empty": "Phản hồi gần nhất sẽ giúp bạn biết nên luyện kỹ năng nào tiếp theo.",
+      "startPractice": "Bắt đầu luyện tập",
       "description": "Các tiêu chí có điểm thấp nhất trong báo cáo luyện tập gần nhất.",
       "view": "Đọc phản hồi",
       "unassessedTitle": "Báo cáo chưa có tiêu chí được chấm",
@@ -138,6 +141,7 @@
     "emptyRecruitment": "Bạn chưa có buổi phỏng vấn tuyển dụng nào.",
     "emptyDescription": "Các buổi phỏng vấn luyện tập và tuyển dụng sẽ xuất hiện tại đây.",
     "continue": "Tiếp tục",
+    "startPractice": "Bắt đầu luyện tập",
     "dashboard": "Về trang tổng quan",
     "list": "Các buổi phỏng vấn của bạn",
     "pagination": "Phân trang lịch sử phỏng vấn",
@@ -174,6 +178,7 @@
   },
   "interviewHub": {
     "title": "Phỏng vấn",
+    "description": "Bắt đầu luyện phỏng vấn, tiếp tục phiên đang dở hoặc xem lại các buổi gần đây.",
     "newInterview": "Phỏng vấn mới",
     "retry": "Thử lại",
     "resume": {
@@ -194,6 +199,7 @@
       "startInterview": "Bắt đầu phỏng vấn",
       "startLabel": "Bắt đầu phỏng vấn: {title}",
       "createFirst": "Thêm hồ sơ vị trí để bắt đầu luyện tập.",
+      "emptyTitle": "Chưa có lối tắt luyện tập",
       "add": "Thêm hồ sơ vị trí",
       "noShortcuts": "Chọn Phỏng vấn mới để xem tất cả hồ sơ có thể dùng để luyện tập.",
       "manage": "Quản lý hồ sơ vị trí"
@@ -201,7 +207,9 @@
     "recent": {
       "title": "Luyện tập gần đây",
       "viewAll": "Lịch sử luyện tập",
+      "emptyTitle": "Chưa có buổi luyện tập nào",
       "empty": "Chưa có buổi luyện tập nào đã kết thúc.",
+      "startAction": "Bắt đầu luyện tập",
       "untitled": "Phỏng vấn thử"
     }
   },
@@ -233,6 +241,7 @@
       "noMatchText": "Hãy thử dùng ít từ khóa hơn, hoặc kiểm tra xem loại hình công việc có được viết đúng như trong tin tuyển dụng không.",
       "emptyTitle": "Hiện chưa có tin tuyển dụng nào đang mở.",
       "emptyText": "Hãy quay lại sau: tin tuyển dụng mới sẽ xuất hiện sau khi được duyệt và nạp quỹ.",
+      "practiceAction": "Luyện tập phỏng vấn",
       "clearSearch": "Xóa tìm kiếm",
       "switching": "Đang tải các tin tuyển dụng…",
       "list": "Tin tuyển dụng đang mở, {first}–{last} trên {total}",
@@ -768,6 +777,36 @@
       "notePractice": "Không tính điểm.",
       "done": "Không còn câu hỏi"
     },
+    "audioSettings": {
+      "title": "Cài đặt âm thanh",
+      "microphoneInput": "Đầu vào micro",
+      "systemDefault": "Mặc định hệ thống",
+      "unavailableDevice": "Micro đã chọn (không khả dụng)",
+      "localPreviewNote": "Micro của bạn chỉ hoạt động trên thiết bị này trong bản xem trước.",
+      "currentInput": "Đầu vào hiện tại: {label}",
+      "retryMeter": "Thử lại mức âm lượng",
+      "refreshInputs": "Làm mới danh sách micro",
+      "retryMicrophone": "Thử lại micro",
+      "stopMicrophone": "Dừng micro",
+      "interviewerView": "Góc nhìn người phỏng vấn",
+      "viewConversation": "Đối thoại",
+      "viewCloser": "Cận cảnh",
+      "resetView": "Đặt lại góc nhìn"
+    },
+    "selfView": {
+      "regionLabel": "Camera của bạn",
+      "previewLabel": "Xem trước camera của bạn",
+      "requesting": "Đang chờ camera…",
+      "unavailable": "Camera không khả dụng",
+      "off": "Camera đang tắt",
+      "you": "Bạn"
+    },
+    "avatar": {
+      "notSelected": "Chưa chọn người phỏng vấn ảo cho phòng này.",
+      "loadError": "Không thể tải người phỏng vấn ảo.",
+      "named": "Người phỏng vấn: {name}",
+      "default": "Người phỏng vấn của bạn"
+    },
     "liveCaption": {
       "label": "Chữ tạm",
       "note": "Từ dịch vụ nhận giọng của trình duyệt. Bản để xác nhận sẽ hiện khi bạn trả lời xong."
@@ -977,7 +1016,8 @@
       },
       "empty": {
         "title": "Chưa có hồ sơ vị trí",
-        "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên."
+        "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên.",
+        "action": "Tạo hồ sơ vị trí đầu tiên"
       },
       "noMatches": {
         "title": "Không tìm thấy hồ sơ phù hợp",
@@ -1004,6 +1044,7 @@
       "counter": "{count} / 20.000",
       "draftLink": "Mở bản nháp đã lưu",
       "submit": "Phân tích vị trí",
+      "selectPdfHint": "Hãy chọn một tệp PDF ở trên để phân tích.",
       "cancel": "Hủy",
       "private": "Hồ sơ vị trí của bạn được giữ riêng tư.",
       "phase": {
@@ -1087,6 +1128,7 @@
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "requirementsHelp": "Chọn mức thành thạo cần thiết cho từng yêu cầu.",
       "addRequirement": "Thêm yêu cầu",
+      "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
       "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
       "noteHelp": "Thêm chủ đề muốn tập trung hoặc bỏ qua, ví dụ “Tập trung vào bộ nhớ đệm” hoặc “Bỏ qua C#”.",
       "notePlaceholder": "Bạn muốn tập trung vào điều gì?",
@@ -1123,7 +1165,7 @@
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "requirementsHelp": "Các yêu cầu và mức thành thạo đã lưu cho vị trí này.",
       "proficiencyLabel": "Mức thành thạo cho {name}",
-      "sourceLabel": "Nguồn của yêu cầu {number}",
+      "sourceLabel": "Từ JD — yêu cầu {number}",
       "fromJd": "Từ JD",
       "noteTitle": "Ghi chú tinh chỉnh của bạn",
       "savedTitle": "Bản xem lại vị trí của bạn đã được lưu.",
@@ -1164,6 +1206,9 @@
       "refreshing": "Đang làm mới…",
       "filterScope": "Bộ lọc chỉ áp dụng cho các giao dịch trên trang này.",
       "filterLabel": "Lọc giao dịch trên trang này",
+      "currentPageOnly": "Chỉ trang hiện tại",
+      "pageSummary": "Trang {page}/{pages} (tổng {total})",
+      "showAllOnPage": "Hiện tất cả trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
         "in": "Xu vào",
@@ -1184,6 +1229,7 @@
       "retry": "Thử lại",
       "emptyTitle": "Không tìm thấy giao dịch nào",
       "emptyNone": "Bạn chưa có giao dịch xu nào. Hãy nạp xu ở trên để bắt đầu.",
+      "emptyAddCoins": "Nạp xu ngay",
       "emptyPage": "Không có giao dịch nào trên trang này. Hãy thử trang khác hoặc làm mới.",
       "emptyFiltered": {
         "in": "Trang này chưa có khoản xu nào được cộng. Bạn có thể xem các trang khác.",
@@ -1241,13 +1287,14 @@
     },
     "packages": {
       "loadError": "Không thể tải các gói xu",
+      "loading": "Đang tải các gói xu…",
       "loadErrorHint": "Vui lòng thử lại sau giây lát.",
       "retryLoading": "Thử tải lại các gói",
       "emptyTitle": "Chưa có gói nào",
       "emptyHint": "Vui lòng quay lại sau.",
+      "buy": "Mua",
       "buyAria": "Mua {name} bằng PayOS",
-      "preparing": "Đang chuẩn bị PayOS…",
-      "continue": "Tiếp tục"
+      "preparing": "Đang chuẩn bị PayOS…"
     },
     "purchase": {
       "buyCoins": "Mua xu",
@@ -1261,6 +1308,10 @@
       "pendingTitle": "Thanh toán đang chờ xử lý",
       "verifyingBody": "Đang kiểm tra thanh toán của bạn với đơn vị thanh toán. Vui lòng đợi.",
       "pendingBody": "Thanh toán của bạn chưa được xác nhận. Xu chưa được cộng vào tài khoản.",
+      "autoChecking": "Đang tự động kiểm tra… ({attempt}/{max})",
+      "autoCheckStopped": "Đã tạm dừng tự động kiểm tra. Nhấn Kiểm tra lại để xác minh lại đơn hàng này.",
+      "minimizedPending": "Đơn hàng #{code} vẫn đang chờ xác minh.",
+      "showDetails": "Kiểm tra trạng thái",
       "checkAgain": "Kiểm tra lại",
       "dismiss": "Đóng thông báo thanh toán",
       "successTitle": "Thanh toán thành công",
@@ -1328,7 +1379,10 @@
       "submitted": "Đã nộp <time>{date}</time>",
       "recruiterNote": "Ghi chú của nhà tuyển dụng: {reason}",
       "viewApplication": "Xem đơn ứng tuyển",
-      "viewAria": "Xem đơn ứng tuyển cho {title}"
+      "viewAria": "Xem đơn ứng tuyển cho {title}",
+      "startAria": "Bắt đầu phỏng vấn cho {title}",
+      "resumeAria": "Tiếp tục phỏng vấn cho {title}",
+      "switching": "Đang tải đơn ứng tuyển…"
     },
     "detail": {
       "back": "Quay lại đơn ứng tuyển của tôi",
@@ -1737,19 +1791,20 @@
       "summary": {
         "title": "Cuộc phỏng vấn của bạn",
         "roleProfile": "Hồ sơ vị trí",
-        "changeProfile": "Đổi hồ sơ vị trí",
+        "changeProfile": "Sửa hồ sơ vị trí",
         "edit": "Sửa",
         "keptLabel": "Người phỏng vấn và giọng nói",
         "kept": "Giữ nguyên từ cuộc phỏng vấn chưa hoàn thành của bạn",
         "interviewer": "Người phỏng vấn",
-        "changeInterviewer": "Đổi người phỏng vấn",
+        "changeInterviewer": "Sửa người phỏng vấn",
         "avatarError": "Không thể tải avatar này.",
         "voice": "Giọng nói",
         "voiceError": "Không thể tải giọng nói này.",
         "jobPosting": "Tin tuyển dụng",
         "companyInterviewer": "Người phỏng vấn do công ty chọn",
         "notChosen": "Chưa chọn",
-        "environment": "Phòng phỏng vấn"
+        "environment": "Phòng phỏng vấn",
+        "environmentError": "Không thể tải phòng phỏng vấn này."
       },
       "checking": "Đang kiểm tra cuộc phỏng vấn chưa hoàn thành…",
       "recruitment": {
@@ -1998,6 +2053,7 @@
     "previous": "Trước",
     "next": "Tiếp",
     "historyCount": "{count} câu trả lời",
+    "historyPagination": "Phân trang lịch sử chủ đề",
     "rulesTitle": "Cách tính tiến độ",
     "rules": "Mỗi chủ đề cần {count} câu hỏi khác nhau và điểm trung bình từ {threshold}. Mỗi câu chỉ lấy kết quả trả lời mới nhất. Chưa đủ câu thì điểm chỉ là tạm thời. Kết quả mới có thể làm giảm điểm và đưa chủ đề đã đạt về trạng thái đang luyện. Câu đã hỏi nhưng chưa trả lời tính 0; câu chưa hỏi hoặc không chấm được không tính.",
     "preparingTitle": "Đang chuẩn bị lộ trình",
@@ -2030,6 +2086,7 @@
     "emptyDescription": "Lộ trình trống chưa được tính tiến độ. Bạn có thể luyện tổng quát hoặc tạo lại trước phiên luyện tập đầu tiên.",
     "regenerate": "Tạo lại lộ trình",
     "regenerateTitle": "Tạo lại lộ trình luyện tập?",
+    "regenerateTitleNamed": "Tạo lại lộ trình cho {title}?",
     "regenerateDescription": "Thao tác này thay thế toàn bộ chủ đề và câu hỏi luyện tập chưa dùng. Chỉ có thể thực hiện trước phiên luyện tập đầu tiên.",
     "cancel": "Hủy",
     "signIn": "Đăng nhập",
@@ -2074,6 +2131,7 @@
     "loadingSuggestion": "Đang tìm chủ đề để luyện tiếp…",
     "noReadyTitle": "Chuẩn bị cho buổi luyện tập tiếp theo",
     "noReadyDescription": "Hoàn thiện hồ sơ vị trí hoặc mở lộ trình bên dưới để xem trạng thái chuẩn bị.",
+    "openProfiles": "Quản lý hồ sơ vị trí",
     "keepPracticing": "Duy trì kỹ năng của bạn",
     "completedHint": "Bạn đã đạt yêu cầu ở mọi chủ đề trong lộ trình. Bạn vẫn có thể tiếp tục luyện với hồ sơ này.",
     "moreEvidence": "Luyện thêm các câu hỏi khác nhau để có đủ căn cứ đánh giá chủ đề này.",

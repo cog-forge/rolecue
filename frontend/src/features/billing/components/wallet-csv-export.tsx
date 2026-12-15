@@ -53,8 +53,9 @@ export function WalletCsvExport({
         type="button"
         variant="outline"
         className="h-11 gap-2 bg-card px-3"
-        aria-label={t("csv.exportAll")}
+        aria-label={download.isPending ? undefined : t("csv.exportAll")}
         title={t("csv.exportAll")}
+        aria-busy={download.isPending}
         disabled={disabled || download.isPending}
         onClick={() => {
           if (request.current) return;

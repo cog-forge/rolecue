@@ -72,6 +72,24 @@ describe("primaryAction", () => {
     expect(primaryAction(posting({ status: "closed" }), t)).toBeNull();
   });
 
+  it("reflects incomplete grading and metric coverage blockers", () => {
+    const t = guidanceFor();
+    const withBank = posting({ core_question_count: 4 });
+    expect(primaryAction(withBank, t, { gradingReady: false })?.label).toBe(
+      "Finish grading setup",
+    );
+    expect(
+      primaryAction(withBank, t, { gradingReady: true, coverageBlocked: true })
+        ?.label,
+    ).toBe("Fix metric coverage");
+    expect(nextStep(withBank, t, { gradingReady: false })).toMatch(
+      /scoring guide and reference answer/i,
+    );
+    expect(
+      nextStep(withBank, t, { gradingReady: true, coverageBlocked: true }),
+    ).toMatch(/do not cover every weighted evaluation metric/i);
+  });
+
   it("labels the same links in Vietnamese", () => {
     const t = guidanceFor("vi");
     expect(

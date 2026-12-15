@@ -228,4 +228,46 @@ describe("AdminAccessAudit", () => {
     expect(await screen.findAllByText("Riley Recruiter")).not.toHaveLength(0);
     expect(await screen.findByText("Đã đọc bản ghi lời thoại")).toBeVisible();
   });
+
+  it("offers a Clear filters action in the filtered empty state", async () => {
+    mocks.list
+      .mockResolvedValueOnce({
+        items: [
+          entry("44444444-4444-4444-8444-444444444444", "transcript_view"),
+        ],
+        total: 1,
+        page: 1,
+        page_size: 20,
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        total: 0,
+        page: 1,
+        page_size: 20,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          entry("44444444-4444-4444-8444-444444444444", "transcript_view"),
+        ],
+        total: 1,
+        page: 1,
+        page_size: 20,
+      });
+
+    renderScreen();
+    const table = await screen.findByRole("table");
+    fireEvent.click(
+      within(table).getByRole("button", {
+        name: "Show only entries by Riley Recruiter",
+      }),
+    );
+
+    expect(await screen.findByText("No matching entries")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({ page: 1, page_size: 20 }),
+    );
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+  });
 });

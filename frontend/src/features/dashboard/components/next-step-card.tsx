@@ -4,7 +4,7 @@ import { ArrowButton } from "@/components/ui/arrow-button";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, PlayCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/routes";
@@ -70,8 +70,24 @@ export function NextStepCard({
         <div className="space-y-4">
           <Badge
             variant="outline"
-            className="border-rolecue-brand/20 bg-background/70 text-foreground"
+            className="gap-1.5 border-brand-primary/25 bg-background/80 text-foreground"
           >
+            {ready ? (
+              <CalendarClock
+                aria-hidden
+                className="size-3.5 shrink-0 text-brand-primary-ink"
+              />
+            ) : ongoing ? (
+              <PlayCircle
+                aria-hidden
+                className="size-3.5 shrink-0 text-brand-primary-ink"
+              />
+            ) : (
+              <Sparkles
+                aria-hidden
+                className="size-3.5 shrink-0 text-brand-primary-ink"
+              />
+            )}
             {ready ? t("invited") : ongoing ? t("ongoing") : t("practiceLabel")}
           </Badge>
           <p className="text-xl leading-snug font-semibold tracking-tight break-words">
@@ -94,10 +110,10 @@ export function NextStepCard({
                 : t("practiceDescription")}
           </p>
           {ready?.interview_deadline && (
-            <p className="flex items-start gap-2 text-xs leading-relaxed">
+            <p className="flex items-start gap-2 text-xs leading-relaxed tabular-nums">
               <CalendarClock
                 aria-hidden
-                className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+                className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
               />
               {t("deadline", {
                 date: fmt.date(ready.interview_deadline, "moment"),

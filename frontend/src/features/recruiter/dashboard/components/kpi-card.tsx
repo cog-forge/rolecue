@@ -70,6 +70,7 @@ export function KpiCard({
           aria-hidden
         >
           <AreaChart
+            accessibilityLayer={false}
             data={data}
             margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
           >

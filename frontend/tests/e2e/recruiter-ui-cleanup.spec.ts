@@ -381,7 +381,7 @@ test("admin sees the complete read-only dossier and a total pending badge", asyn
   await page.goto(`/admin/job-postings/${id(5)}`);
 
   await expect(
-    page.getByRole("link", { name: "Job Posting Moderation", exact: true }),
+    page.getByRole("link", { name: /^Job Posting Moderation/ }),
   ).toHaveAccessibleDescription("7 job postings waiting for review");
   const requirements = page.getByRole("region", {
     name: "Confirmed requirements",
@@ -412,9 +412,7 @@ test("candidate sidebar badge uses a global dated count rather than visible rows
   await mockWorkspace(page, "candidate");
   await page.goto("/jobs");
 
-  const jobBoard = page
-    .getByRole("link", { name: "Job Board", exact: true })
-    .first();
+  const jobBoard = page.getByRole("link", { name: /^Job Board/ }).first();
   await expect(jobBoard).toHaveAccessibleDescription(
     "3 new job postings today",
   );

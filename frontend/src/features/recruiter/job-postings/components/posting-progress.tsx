@@ -24,6 +24,7 @@ export type ProgressPosting = {
   core_question_count: number;
   target_question_count?: number | null;
   grading_ready?: boolean;
+  coverage_blocked?: boolean;
   interview_slot?: number | null;
 } | null;
 
@@ -41,6 +42,8 @@ function steps(
   const rejected = posting?.status === "rejected";
   const hasBank = count > 0;
   const gradingReady = posting?.grading_ready ?? hasBank;
+  const coverageBlocked = Boolean(posting?.coverage_blocked);
+  const readyToSubmit = gradingReady && !coverageBlocked;
 
   const requirements: Step = posting
     ? {
@@ -87,7 +90,7 @@ function steps(
           }
         : {
             id: "review",
-            detail: gradingReady
+            detail: readyToSubmit
               ? t("detail.readyToSubmit")
               : t("detail.notSubmitted"),
             state: "upcoming",
@@ -164,14 +167,14 @@ const cardClass: Record<StepState, string> = {
   done: "border-transparent bg-transparent",
   current:
     "border-rolecue-brand/40 bg-rolecue-brand/[0.08] ring-1 ring-rolecue-brand/20",
-  upcoming: "border-transparent bg-transparent opacity-65",
+  upcoming: "border-transparent bg-transparent opacity-85",
   blocked:
     "border-destructive/45 bg-destructive/[0.08] ring-1 ring-destructive/20",
 };
 
 const iconBadgeClass: Record<StepState, string> = {
   done: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
-  current: "bg-rolecue-brand text-white",
+  current: "bg-brand-primary text-brand-primary-foreground",
   upcoming: "bg-muted text-muted-foreground",
   blocked: "bg-destructive text-white",
 };

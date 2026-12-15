@@ -59,7 +59,7 @@ for (const role of ["candidate", "recruiter", "admin"] as const) {
     ).toHaveAttribute("aria-current", "page");
     if (role === "recruiter") {
       await expect(
-        nav.getByRole("link", { name: "My Job Postings" }),
+        nav.getByRole("link", { name: "Postings", exact: true }),
       ).toBeVisible();
       await expect(
         nav.getByRole("link", { name: "Membership & Billing" }),
@@ -306,9 +306,9 @@ test("wrong-role deep links do not reveal the requested workspace", async ({
   ).toHaveCount(0);
   await page.goto("/recruiter/job-postings");
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("link", { name: "My Job Postings" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("link", { name: "Postings", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("runtime hides sidebar and public login does not inherit workspace dark mode", async ({
@@ -496,8 +496,7 @@ for (const locale of ["en", "vi"] as const) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(home.candidate);
     const trigger = page.getByRole("button", {
-      name: locale === "en" ? "Search pages" : "Tìm trang",
-      exact: true,
+      name: locale === "en" ? /^Search pages/ : /^Tìm trang/,
     });
     await expect(trigger).toBeVisible();
     const layout = await trigger.evaluate((button) => {

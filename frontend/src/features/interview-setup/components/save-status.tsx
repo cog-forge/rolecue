@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // A quiet line under the choices: saving, saved, or what failed with a retry. Always rendered so a
@@ -27,14 +27,21 @@ export function SaveStatus({
         )}
         {state === "saved" && (
           <>
-            <Check aria-hidden="true" className="size-4" />
+            <Check
+              aria-hidden="true"
+              className="size-4 text-(--rolecue-cue-green)"
+            />
             {t("saved")}
           </>
         )}
       </span>
       {state === "error" && (
         <>
-          <span role="alert" className="text-destructive">
+          <span
+            role="alert"
+            className="inline-flex items-center gap-1.5 text-destructive"
+          >
+            <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
             {t("failed")}
           </span>
           <Button

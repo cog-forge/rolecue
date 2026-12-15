@@ -607,4 +607,83 @@ describe("AdminBillingView", () => {
       }),
     );
   });
+
+  it("links transaction users to /admin/users, sets aria-sort, and shows status icons", async () => {
+    renderComponent();
+
+    const table = await screen.findByRole("table");
+    const userLink = await within(table).findAllByRole("link", {
+      name: "Alice Nguyen",
+    });
+    expect(userLink[0]).toHaveAttribute(
+      "href",
+      "/admin/users/candidate-user-1",
+    );
+
+    const dateHeader = within(table).getByRole("columnheader", {
+      name: /date/i,
+    });
+    expect(dateHeader).toHaveAttribute("aria-sort", "descending");
+
+    const paidBadge = within(table).getByText("Paid");
+    expect(paidBadge.querySelector("svg")).not.toBeNull();
+  });
+
+  it("offers a reset action in the empty state when filters are active", async () => {
+    const baseImpl = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, config?: unknown) => {
+      const params = (
+        config as { params?: Record<string, unknown> } | undefined
+      )?.params;
+      if (url === "/admin/billing/transactions" && params?.search) {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { items: [], total: 0, page: 1, page_size: 20 },
+          },
+        });
+      }
+      return baseImpl(url, config);
+    });
+
+    renderComponent();
+    const searchInput = await screen.findByPlaceholderText(
+      /Search name, email, order or ID/i,
+    );
+    fireEvent.change(searchInput, { target: { value: "no-match-user" } });
+
+    const table = await screen.findByRole("table");
+    const resetEmptyBtn = await within(table).findByRole("button", {
+      name: /reset filters/i,
+    });
+    fireEvent.click(resetEmptyBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("Starter Pack")).toBeInTheDocument();
+    });
+  });
+
+  it("shows a retryable error inside the details drawer when detail fetch fails", async () => {
+    const baseImpl = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, config?: unknown) => {
+      if (
+        url ===
+        "/admin/billing/transactions/00000000-0000-0000-0000-000000000001"
+      ) {
+        return Promise.reject(new Error("Detail timeout"));
+      }
+      return baseImpl(url, config);
+    });
+
+    renderComponent();
+    fireEvent.click(await screen.findByText("Starter Pack"));
+
+    const drawer = await screen.findByRole("dialog");
+    expect(
+      await within(drawer).findByText("Could not refresh transaction details"),
+    ).toBeInTheDocument();
+    expect(
+      within(drawer).getByRole("button", { name: /retry/i }),
+    ).toBeInTheDocument();
+  });
 });

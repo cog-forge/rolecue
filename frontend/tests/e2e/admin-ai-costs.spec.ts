@@ -358,7 +358,7 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   await expect(
     page.getByRole("textbox", { name: "Provider", exact: true }),
   ).toHaveValue("groq");
-  const view = page.getByRole("button", { name: /View call for groq/ });
+  const view = page.getByRole("button", { name: /groq.*View call/ });
   await view.click();
   const detail = page.getByRole("dialog", { name: "Provider call details" });
   await expect(

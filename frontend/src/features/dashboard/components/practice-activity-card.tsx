@@ -3,7 +3,15 @@
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  CircleAlert,
+  CircleCheck,
+  CircleMinus,
+  Clock,
+  History,
+  PlayCircle,
+} from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/routes";
@@ -47,8 +55,15 @@ export function PracticeActivityCard({
       ) : query.data.total === 0 ? (
         <EmptyState
           variant="plain"
+          icons={[History]}
           title={t("emptyTitle")}
           description={t("empty")}
+          action={{
+            label: t("startFirst"),
+            href: routes.interviews.root,
+            variant: "outline",
+          }}
+          className="min-h-40 px-0! py-2!"
         />
       ) : (
         <>
@@ -75,17 +90,27 @@ export function PracticeActivityCard({
 function PracticeRow({ item }: { item: InterviewHistoryItem }) {
   const t = useTranslations("candidate.dashboard.practice");
   const fmt = useFormatters();
+  const StatusIcon =
+    item.score_outcome === "withheld"
+      ? CircleMinus
+      : item.status === "in_progress"
+        ? PlayCircle
+        : item.status === "pending"
+          ? Clock
+          : item.status === "failed"
+            ? CircleAlert
+            : CircleCheck;
   return (
     <li>
       <Link
         href={routes.reports.detail(item.id)}
-        className="group flex min-h-20 items-center justify-between gap-4 rounded-md py-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -mx-2 flex min-h-20 cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-3 outline-none transition-colors duration-150 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <div className="min-w-0 space-y-1">
           <p className="truncate text-sm font-medium group-hover:underline underline-offset-4">
             {item.role_profile_title}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground tabular-nums">
             {fmt.date(item.started_at, "calendarDay")} ·{" "}
             {t(`status.${item.status}`)}
           </p>
@@ -103,8 +128,9 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
           ) : (
             <Badge
               variant="secondary"
-              className="h-auto min-h-5 max-w-28 text-center leading-tight whitespace-normal"
+              className="h-auto min-h-5 max-w-32 gap-1 text-center leading-tight whitespace-normal"
             >
+              <StatusIcon aria-hidden className="size-3 shrink-0" />
               {item.score_outcome === "withheld"
                 ? t("scoreWithheld")
                 : t(`status.${item.status}`)}

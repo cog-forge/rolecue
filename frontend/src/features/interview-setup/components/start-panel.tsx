@@ -452,14 +452,20 @@ export function StartPanel({
         ></ErrorState>
       )}
       {short > 0 && !problem && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 p-3 text-sm">
-          <p>
-            {t.rich("needMore", {
-              count: short,
-              amount: (chunks) => (
-                <span className="font-semibold tabular-nums">{chunks}</span>
-              ),
-            })}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-(--rolecue-wash-pink) p-3.5 text-sm">
+          <p className="flex items-center gap-2">
+            <AlertCircle
+              aria-hidden="true"
+              className="size-4 shrink-0 text-destructive"
+            />
+            <span>
+              {t.rich("needMore", {
+                count: short,
+                amount: (chunks) => (
+                  <span className="font-semibold tabular-nums">{chunks}</span>
+                ),
+              })}
+            </span>
           </p>
           <Button
             type="button"

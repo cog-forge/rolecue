@@ -130,3 +130,48 @@ it.each(["//evil.example/steal", "/\\evil.example", "https://evil.example/"])(
     });
   },
 );
+
+it("keeps visible label inside aria-label (WCAG 2.5.3) and uses primary foreground contrast on the featured package card", async () => {
+  mocks.get.mockResolvedValue({
+    data: {
+      success: true,
+      data: [
+        {
+          id: packageId,
+          name: "Starter Pack",
+          price_vnd: 50000,
+          coin_amount: 100,
+          is_active: true,
+        },
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          name: "Pro Pack",
+          price_vnd: 100000,
+          coin_amount: 250,
+          is_active: true,
+        },
+      ],
+    },
+  });
+  renderDialog();
+  const proButton = await screen.findByRole("button", {
+    name: "Buy Pro Pack with PayOS",
+  });
+  // Visible text "Buy" must be contained in the accessible name.
+  expect(proButton).toHaveTextContent("Buy");
+  const featuredCard = proButton.closest("[data-slot=card]");
+  expect(featuredCard).toHaveClass("bg-primary", "text-primary-foreground");
+  expect(featuredCard).not.toHaveClass("text-black");
+});
+
+it("offers a retry action in the empty packages state", async () => {
+  mocks.get.mockResolvedValue({
+    data: { success: true, data: [] },
+  });
+  renderDialog();
+  expect(await screen.findByText("No packages available")).toBeInTheDocument();
+  const retry = screen.getByRole("button", { name: "Retry loading packages" });
+  expect(retry).toBeEnabled();
+  fireEvent.click(retry);
+  await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+});

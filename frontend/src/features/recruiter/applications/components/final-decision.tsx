@@ -49,10 +49,14 @@ export function FinalDecision({
   postingId,
   applicationId,
   application,
+  onRefresh,
+  isRefreshing = false,
 }: {
   postingId: string;
   applicationId: string;
   application: ApplicationDetail;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
@@ -72,7 +76,13 @@ export function FinalDecision({
   // and the timer re-arms a few seconds later, a bounded number of times.
   const [reloads, setReloads] = useState(0);
   useEffect(() => {
-    if (decidable || !opensAt || reloads > MAX_UNLOCK_RELOADS) return;
+    if (
+      application.status !== "interviewed" ||
+      decidable ||
+      !opensAt ||
+      reloads > MAX_UNLOCK_RELOADS
+    )
+      return;
     const delay = Math.min(
       MAX_TIMER_DELAY_MS,
       Math.max(
@@ -113,7 +123,8 @@ export function FinalDecision({
   const approve = useMutation({
     mutationFn: () => decideApplication(postingId, applicationId, "approve"),
     retry: false,
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      cache.setQueryData<ApplicationDetail>(detailKey, updated);
       refresh();
       setApproveOpen(false);
       gooeyToast.success(t("final.approvedToast"));
@@ -128,7 +139,8 @@ export function FinalDecision({
     mutationFn: (reason: string | undefined) =>
       decideApplication(postingId, applicationId, "reject", reason),
     retry: false,
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      cache.setQueryData<ApplicationDetail>(detailKey, updated);
       refresh();
       setRejectOpen(false);
       gooeyToast.success(t("final.rejectedToast"));
@@ -136,9 +148,25 @@ export function FinalDecision({
     onError: onFailure,
   });
 
+  if (application.status !== "interviewed") {
+    // Keep a conflict failure (for example APPLICATION_NOT_INTERVIEWED) visible even after the
+    // stale refetch transitions the Application out of the interviewed state.
+    const failure = approve.isError
+      ? errorMessage(approve.error, t("final.approveFailed"))
+      : reject.isError
+        ? errorMessage(reject.error, t("final.rejectFailed"))
+        : null;
+    return failure ? (
+      <Notice role="alert" tone="warning" title={t("screening.noChangeTitle")}>
+        <p className="text-muted-foreground">{failure}</p>
+      </Notice>
+    ) : null;
+  }
+
   const approveError = approve.isError
     ? errorMessage(approve.error, t("final.approveFailed"))
     : null;
+  const busy = approve.isPending || reject.isPending;
 
   return (
     <Card>
@@ -157,12 +185,35 @@ export function FinalDecision({
                   })
                 : t("final.lockedNoDate")}
             </p>
+            <div className="pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="bg-background"
+                disabled={isRefreshing}
+                aria-busy={isRefreshing}
+                onClick={() => {
+                  setReloads(0);
+                  if (onRefresh) onRefresh();
+                  else void cache.invalidateQueries({ queryKey: detailKey });
+                }}
+              >
+                {isRefreshing && (
+                  <LoaderCircle
+                    className="size-3.5 animate-spin motion-reduce:animate-none"
+                    aria-hidden
+                  />
+                )}
+                {isRefreshing ? t("final.checking") : t("final.checkAgain")}
+              </Button>
+            </div>
           </Notice>
         )}
         <div className="flex flex-wrap gap-3">
           <Button
             className="h-11"
-            disabled={!decidable || approve.isPending}
+            disabled={!decidable || busy}
             aria-describedby={decidable ? undefined : lockedId}
             onClick={() => {
               approve.reset();
@@ -174,7 +225,7 @@ export function FinalDecision({
           <Button
             variant="outline"
             className="h-11"
-            disabled={!decidable || reject.isPending}
+            disabled={!decidable || busy}
             aria-describedby={decidable ? undefined : lockedId}
             onClick={() => {
               reject.reset();

@@ -13,11 +13,11 @@ export function LoginView({ children }: LoginViewProps) {
     <main className="min-h-screen bg-background text-foreground antialiased">
       <div className="flex min-h-screen">
         {/* Left column: Authentication surface */}
-        <div className="relative flex min-h-screen w-full flex-col lg:w-1/2">
-          <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-8">
+        <div className="flex min-h-screen w-full flex-col lg:w-1/2">
+          <div className="flex justify-end px-4 pt-4 sm:px-8 sm:pt-6">
             <LanguageSwitcher />
           </div>
-          <div className="mx-auto flex min-h-screen w-full max-w-140 flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
+          <div className="mx-auto flex w-full max-w-140 flex-1 flex-col justify-center px-4 py-8 sm:px-12 sm:py-10 lg:px-16">
             <section
               aria-label={t("access")}
               className="relative mx-auto w-full max-w-100 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
@@ -38,7 +38,7 @@ export function LoginView({ children }: LoginViewProps) {
               fill
               loading="eager"
               sizes="50vw"
-              className="object-cover transition-transform duration-700 hover:scale-[1.01]"
+              className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:hover:scale-[1.01]"
             />
           </div>
         </aside>

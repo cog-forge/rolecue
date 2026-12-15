@@ -110,7 +110,11 @@ export function SpendChart({
                 className="aspect-auto h-60 w-full"
                 aria-label={label}
               >
-                <BarChart data={rows} barCategoryGap="20%" accessibilityLayer>
+                <BarChart
+                  data={rows}
+                  barCategoryGap="20%"
+                  accessibilityLayer={false}
+                >
                   <CartesianGrid vertical={false} />
                   <XAxis
                     tick={axisTick}

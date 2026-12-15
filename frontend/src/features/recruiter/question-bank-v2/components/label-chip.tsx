@@ -30,7 +30,7 @@ export function LabelChip({
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ?? `Remove ${name}`}
-          className="-mr-1 cursor-pointer rounded-full p-0.5 opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-2 grid size-6 cursor-pointer place-items-center rounded-full opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3" aria-hidden />
         </button>

@@ -1,7 +1,18 @@
 "use client";
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { ArrowDownLeft, ArrowUpRight, Receipt, RefreshCw } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Ban,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Plus,
+  Receipt,
+  RefreshCw,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LiquidDots } from "@/components/amicro/liquid-dots";
 import { PanelPagination } from "@/components/data-table/data-panel";
@@ -45,16 +56,24 @@ type FilterTab = (typeof filters)[number];
 
 const statusStyles: Record<
   TransactionStatus,
-  { variant: ComponentProps<typeof Badge>["variant"]; className?: string }
+  {
+    variant: ComponentProps<typeof Badge>["variant"];
+    Icon: LucideIcon;
+    className?: string;
+  }
 > = {
-  success: { variant: "positive" },
+  success: { variant: "positive", Icon: CircleCheck },
   pending: {
     variant: "secondary",
-    className:
-      "bg-amber-100/80 text-amber-950 dark:bg-amber-400/15 dark:text-amber-200",
+    Icon: Clock,
+    className: "bg-brand-secondary text-brand-secondary-foreground",
   },
-  cancelled: { variant: "outline", className: "text-muted-foreground" },
-  failed: { variant: "destructive" },
+  cancelled: {
+    variant: "outline",
+    Icon: Ban,
+    className: "text-muted-foreground",
+  },
+  failed: { variant: "destructive", Icon: CircleAlert },
 };
 
 interface TransactionHistoryProps {
@@ -66,6 +85,7 @@ interface TransactionHistoryProps {
   page: number;
   onPageChange: (newPage: number) => void;
   onRefresh: () => void;
+  onAddCoins?: () => void;
   exportAction?: ReactNode;
 }
 
@@ -78,6 +98,7 @@ export function TransactionHistory({
   page,
   onPageChange,
   onRefresh,
+  onAddCoins,
   exportAction,
 }: TransactionHistoryProps) {
   const fmt = useFormatters();
@@ -90,6 +111,8 @@ export function TransactionHistory({
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 20;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const hasMultiplePages = total > pageSize;
   const busy = isLoading || isFetching;
 
   const rows = items
@@ -131,7 +154,8 @@ export function TransactionHistory({
             variant="outline"
             onClick={onRefresh}
             disabled={busy}
-            aria-label={t("refreshAria")}
+            aria-busy={busy}
+            aria-label={busy ? undefined : t("refreshAria")}
             className="h-11 min-w-28 gap-2 bg-card px-3"
           >
             {busy ? (
@@ -147,12 +171,27 @@ export function TransactionHistory({
         </div>
       </header>
 
-      <p
-        id={`${id}-filter-scope`}
-        className="text-xs leading-relaxed text-muted-foreground"
-      >
-        {t("filterScope")}
-      </p>
+      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
+        <p id={`${id}-filter-scope`}>{t("filterScope")}</p>
+        {hasMultiplePages && (
+          <span className="tabular-nums">
+            ·{" "}
+            {t("pageSummary", {
+              page,
+              pages: totalPages,
+              total: fmt.number(total),
+            })}
+          </span>
+        )}
+        {hasMultiplePages && activeTab !== "all" && (
+          <Badge
+            variant="secondary"
+            className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
+          >
+            {t("currentPageOnly")}
+          </Badge>
+        )}
+      </div>
       <SlidingTabs
         variant="line"
         value={activeTab}
@@ -190,7 +229,28 @@ export function TransactionHistory({
                   : t("emptyPage")
                 : t(`emptyFiltered.${activeTab}`)
             }
-          />
+            action={
+              activeTab === "all" && total === 0 && onAddCoins
+                ? {
+                    label: t("emptyAddCoins"),
+                    onClick: onAddCoins,
+                    icon: Plus,
+                  }
+                : undefined
+            }
+          >
+            {activeTab !== "all" && items.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4 cursor-pointer"
+                onClick={() => setActiveTab("all")}
+              >
+                {t("showAllOnPage")}
+              </Button>
+            )}
+          </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <Table aria-label={t("tableLabel")} className="table-fixed">
@@ -228,8 +288,11 @@ export function TransactionHistory({
                   const coins = fmt.coinAmount(Math.abs(tx.amount));
                   const signedCoins = `${coinDelta > 0 ? "+" : "-"}${coins}`;
                   const direction = t(coinDelta > 0 ? "tabs.in" : "tabs.out");
-                  const { className: statusClass, variant } =
-                    statusStyles[tx.status];
+                  const {
+                    className: statusClass,
+                    variant,
+                    Icon: StatusIcon,
+                  } = statusStyles[tx.status];
                   return (
                     <TableRow
                       key={tx.id}
@@ -286,9 +349,9 @@ export function TransactionHistory({
                             statusClass,
                           )}
                         >
-                          <span
+                          <StatusIcon
                             aria-hidden="true"
-                            className="size-1.5 shrink-0 rounded-full bg-current/65"
+                            className="size-3 shrink-0"
                           />
                           {t(`status.${tx.status}`)}
                         </Badge>
@@ -312,8 +375,8 @@ export function TransactionHistory({
                           <div
                             className={
                               coinDelta > 0
-                                ? "text-emerald-700 dark:text-emerald-400"
-                                : "text-blue-800 dark:text-blue-300"
+                                ? "text-(--rolecue-status-on-ink)"
+                                : "text-brand-primary-ink"
                             }
                           >
                             <div className="text-base font-semibold">

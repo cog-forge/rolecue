@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { BellRing, RotateCcw } from "lucide-react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -153,15 +155,37 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
                     utcTime(record.created_at),
                     <Money key="total" usd={record.total_usd} />,
                     <Money key="threshold" usd={record.threshold_usd} />,
-                    record.withdrawn_at
-                      ? `Withdrawn ${utcTime(record.withdrawn_at)}`
-                      : record.incomplete
-                        ? "Reached · total may still rise"
-                        : "Reached",
+                    record.withdrawn_at ? (
+                      <Badge
+                        key="status"
+                        variant="outline"
+                        className="inline-flex items-center gap-1 border-transparent bg-muted text-xs font-medium text-muted-foreground"
+                      >
+                        <RotateCcw
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        Withdrawn {utcTime(record.withdrawn_at)}
+                      </Badge>
+                    ) : (
+                      <Badge
+                        key="status"
+                        variant="outline"
+                        className="inline-flex items-center gap-1 border-transparent bg-destructive/10 text-xs font-medium text-destructive"
+                      >
+                        <BellRing
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {record.incomplete
+                          ? "Reached · total may still rise"
+                          : "Reached"}
+                      </Badge>
+                    ),
                     <Link
                       key="details"
                       href={alertDetailsHref(record.month)}
-                      className="inline-flex min-h-11 items-center underline underline-offset-4"
+                      className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       View {utcDay(record.month).slice(0, 7)} spend
                     </Link>,

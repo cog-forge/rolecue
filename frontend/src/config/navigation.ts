@@ -1,11 +1,9 @@
 import {
-  BookOpen,
   ChartGantt,
   ChartPie,
   Compass,
   FolderInput,
   FolderTree,
-  Video,
   Gavel,
   IdCard,
   MessageSquare,
@@ -32,7 +30,6 @@ import {
   Gauge,
   SlidersHorizontal,
   ListChecks,
-  FilePlus2,
   type LucideIcon,
 } from "lucide-react";
 import type { ProductRole } from "./permissions";
@@ -140,51 +137,30 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
         icon: IdCard,
         items: [
           {
-            label: "My Job Postings",
+            label: "Postings",
             href: routes.recruiter.jobPostings,
             icon: BriefcaseBusiness,
           },
           {
-            label: "Received Applications",
+            label: "Candidates",
             href: routes.recruiter.applications,
             icon: FolderInput,
+            // The CV inbox, the interview results and a single candidate (which lives under its posting).
+            match: [
+              routes.recruiter.applications,
+              routes.recruiter.interviewResults,
+            ],
           },
           {
-            label: "Interview Results",
-            href: routes.recruiter.interviewResults,
-            icon: Video,
-          },
-          {
-            label: "Scoring Guides",
-            href: routes.recruiter.rubrics,
-            icon: ListChecks,
-          },
-          {
-            label: "Interview Documents",
-            href: routes.recruiter.knowledge,
-            icon: FileText,
-          },
-        ],
-      },
-      {
-        id: "questionBank",
-        icon: BookOpen,
-        items: [
-          {
-            label: "My Questions",
+            label: "Library",
             href: routes.recruiter.questionBank,
             icon: Library,
-            match: [routes.recruiter.questionBank],
-          },
-          {
-            label: "New Question",
-            href: routes.recruiter.questionBankNew,
-            icon: FilePlus2,
-          },
-          {
-            label: "Question Bank Settings",
-            href: routes.recruiter.questionBankSettings,
-            icon: FolderTree,
+            // Questions, scoring guides and interview documents are the lists of one library.
+            match: [
+              routes.recruiter.questionBank,
+              routes.recruiter.rubrics,
+              routes.recruiter.knowledge,
+            ],
           },
         ],
       },
@@ -323,6 +299,12 @@ export function getActiveNavigation(role: ProductRole, url: string) {
     /^\/role-profiles\/[^/]+\/roadmap\/?$/.test(pathname)
   )
     return items.find((item) => item.href === routes.roadmaps);
+  // A candidate opened from a posting lives under the posting URL but belongs to Candidates.
+  if (
+    role === "recruiter" &&
+    /^\/recruiter\/job-postings\/[^/]+\/applications(\/|$)/.test(pathname)
+  )
+    return items.find((item) => item.href === routes.recruiter.applications);
   return items
     .flatMap((item) =>
       (item.match ?? [item.href]).map((prefix) => ({ item, prefix })),

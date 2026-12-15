@@ -33,11 +33,14 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
   const [historyId, setHistoryId] = useState<string | null>(null);
   if (!selected) return null;
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
+    <div className="overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Target className="size-4 text-rolecue-brand" aria-hidden="true" />
+            <Target
+              className="size-4 text-brand-primary-ink"
+              aria-hidden="true"
+            />
             {t("mapEyebrow")}
           </div>
           <h2 className="text-xl font-semibold tracking-tight">
@@ -47,9 +50,9 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
             {t("mapDescription")}
           </p>
         </div>
-        <span className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium">
+        <span className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium tabular-nums">
           <span
-            className="h-4 border-l-2 border-dashed border-rolecue-brand"
+            className="h-4 border-l-2 border-dashed border-brand-primary"
             aria-hidden="true"
           />
           {t("target", { threshold: roadmap.achieved_threshold })}
@@ -80,18 +83,18 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                     aria-label={t("selectTopic", { title: item.title })}
                     onClick={() => setSelectedId(item.id)}
                     className={cn(
-                      "group grid w-full min-w-0 gap-4 px-5 py-5 text-left text-foreground outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,1.3fr)] sm:gap-6 sm:px-6",
-                      active && "bg-rolecue-hero-surface/25",
+                      "group grid w-full min-w-0 cursor-pointer gap-4 px-5 py-5 text-left text-foreground outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,1.3fr)] sm:gap-6 sm:px-6",
+                      active && "bg-brand-primary/10",
                     )}
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <span
                         className={cn(
-                          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border text-[11px] tabular-nums",
+                          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border text-xs tabular-nums",
                           achieved
-                            ? "border-emerald-700/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            ? "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
                             : active
-                              ? "border-rolecue-brand/30 text-rolecue-brand"
+                              ? "border-brand-primary/40 bg-brand-secondary text-brand-secondary-foreground"
                               : "text-muted-foreground",
                         )}
                       >
@@ -125,8 +128,8 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                             className={cn(
                               "absolute inset-y-1 left-0 min-w-1 rounded-sm transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
                               achieved
-                                ? "bg-emerald-600/80 dark:bg-emerald-500/70"
-                                : "bg-rolecue-brand/70",
+                                ? "bg-(--rolecue-cue-green)"
+                                : "bg-brand-primary/80",
                               item.evidence_question_count <
                                 roadmap.window_size && "opacity-60",
                             )}
@@ -134,7 +137,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                           />
                         )}
                         <span
-                          className="absolute -inset-y-1 z-10 border-l-2 border-dashed border-rolecue-brand/70"
+                          className="absolute -inset-y-1 z-10 border-l-2 border-dashed border-brand-primary/70"
                           style={{ left: `${roadmap.achieved_threshold}%` }}
                         />
                       </div>
@@ -167,7 +170,10 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
           className="min-w-0 space-y-5 border-t bg-muted/20 p-5 sm:p-6 lg:border-t-0 lg:border-l"
         >
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Circle className="size-3 text-rolecue-brand" aria-hidden="true" />
+            <Circle
+              className="size-3 text-brand-primary-ink"
+              aria-hidden="true"
+            />
             {t("selectedTopic")}
           </div>
           <div
@@ -197,7 +203,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                     className={cn(
                       "h-1.5 flex-1 rounded-sm",
                       i < selected.evidence_question_count
-                        ? "bg-rolecue-brand/70"
+                        ? "bg-brand-primary/80"
                         : "bg-border",
                     )}
                   />

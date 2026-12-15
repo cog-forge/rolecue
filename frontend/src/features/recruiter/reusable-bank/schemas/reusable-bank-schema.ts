@@ -81,11 +81,7 @@ export const reusableQuestionSchema = z.object({
   level_id: z.uuid().nullable(),
   level_name: z.string().nullable(),
   difficulty: optionKeySchema.nullable(),
-  question_type: z
-    .enum(reusableBankQuestionTypes)
-    .nullable()
-    .optional()
-    .default(null),
+  question_type: optionKeySchema.nullable().optional().default(null),
   rubric_id: z.uuid().nullable(),
   rubric_name: z.string().nullable(),
   expected_answer: z.string().nullable(),
@@ -111,11 +107,7 @@ export const existingSummarySchema = z.object({
   topic_path: z.string().nullable().optional().default(null),
   level_id: z.uuid().nullable(),
   difficulty: optionKeySchema.nullable(),
-  question_type: z
-    .enum(reusableBankQuestionTypes)
-    .nullable()
-    .optional()
-    .default(null),
+  question_type: optionKeySchema.nullable().optional().default(null),
   updated_at: z.iso.datetime({ offset: true }),
 });
 export type ExistingSummary = z.infer<typeof existingSummarySchema>;
@@ -159,11 +151,7 @@ export const bulkSavePreviewItemSchema = z.object({
   topic_path: z.string().nullable().optional().default(null),
   tags: z.array(z.string()).default([]),
   difficulty: optionKeySchema.nullable(),
-  question_type: z
-    .enum(reusableBankQuestionTypes)
-    .nullable()
-    .optional()
-    .default(null),
+  question_type: optionKeySchema.nullable().optional().default(null),
   status: z.enum(["new", "exact_duplicate", "similar", "semantic_duplicate"]),
   match_layer: z.enum(["exact", "lexical", "semantic"]).optional(),
   match_reason: z.string().optional(),
@@ -233,11 +221,7 @@ export const frameworkChunkSchema = z.object({
   chunk_index: z.number().int(),
   section_title: z.string(),
   content: z.string(),
-  difficulty_hint: z
-    .enum(reusableBankDifficulties)
-    .nullable()
-    .optional()
-    .default(null),
+  difficulty_hint: optionKeySchema.nullable().optional().default(null),
   keywords: z.array(z.string()).default([]),
 });
 export type FrameworkChunk = z.infer<typeof frameworkChunkSchema>;
@@ -272,16 +256,8 @@ export const bulkClassifyItemSchema = z.object({
   topic_id: z.uuid().nullable().optional().default(null),
   topic_name: z.string().nullable().optional().default(null),
   topic_path: z.string().nullable().optional().default(null),
-  question_type: z
-    .enum(reusableBankQuestionTypes)
-    .nullable()
-    .optional()
-    .default(null),
-  difficulty: z
-    .enum(reusableBankDifficulties)
-    .nullable()
-    .optional()
-    .default(null),
+  question_type: optionKeySchema.nullable().optional().default(null),
+  difficulty: optionKeySchema.nullable().optional().default(null),
   difficulty_reason: z.string().optional().default(""),
   tags: z.array(z.string()).default([]),
   basis: z.enum(["your_bank", "ai", "rules"]).optional().default("rules"),

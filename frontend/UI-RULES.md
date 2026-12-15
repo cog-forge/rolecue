@@ -15,7 +15,8 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
 
 ## 1b. Visual design: it must look beautiful and fancy
 
-- Follow the RoleCue `DESIGN.md` (cog-forge/role-cue-design) first. Where it is silent, aim for the polish of Linear,
+- Owner decision 2026-12-14 (RD-001): do **not** follow `role-cue-design/DESIGN.md`. The design language is defined by
+  the redesign run (`pipelines/ui-redesign`, `language.md`) and lives in `globals.css`. Aim for the polish of Linear,
   Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md.
 - **Rhythm**: spacing on a 4/8 px scale, generous whitespace, one consistent corner radius family (cards `rounded-xl`,
   controls `rounded-md`/`rounded-full` for pills), consistent paddings between sibling components.

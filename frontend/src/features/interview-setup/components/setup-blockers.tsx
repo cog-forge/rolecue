@@ -46,7 +46,7 @@ export function SetupBlockers({
                 <Link
                   href={fix.href}
                   onClick={(event) => focusHere(event, fix)}
-                  className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center rounded-md px-1 font-medium text-rolecue-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {t(`actions.${fix.kind}`)}
                 </Link>

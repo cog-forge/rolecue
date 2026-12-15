@@ -3,35 +3,47 @@ import { getTranslations } from "next-intl/server";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
+
+const focusRing =
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
 
 export async function PublicPageShell({
   children,
+  activeKind,
 }: {
   children: React.ReactNode;
+  activeKind?: "pricing" | "privacy" | "terms";
 }) {
   const t = await getTranslations("public.pages");
   const common = await getTranslations("common");
   const links = [
-    [routes.pricing, t("pricing")],
-    [routes.privacy, t("privacy")],
-    [routes.terms, t("terms")],
+    ["pricing", routes.pricing, t("pricing")],
+    ["privacy", routes.privacy, t("privacy")],
+    ["terms", routes.terms, t("terms")],
   ] as const;
   return (
     <div
       data-rolecue-theme="light"
-      className="min-h-screen bg-[#fafaf8] text-[#191b1e]"
+      className="min-h-screen overflow-x-clip bg-(--rolecue-canvas) text-(--rolecue-ink)"
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-black focus:p-3 focus:text-white"
+        className={cn(
+          focusRing,
+          "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-(--rolecue-ink) focus:p-3 focus:text-(--rolecue-on-primary)",
+        )}
       >
         {common("skipToContent")}
       </a>
-      <header className="border-b border-black/10 bg-[#fafaf8]">
+      <header className="border-b border-(--rolecue-border) bg-(--rolecue-canvas)">
         <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link
             href={routes.home}
-            className="flex min-h-11 items-center gap-2 text-xl font-bold tracking-tight"
+            className={cn(
+              focusRing,
+              "flex min-h-11 items-center gap-2 rounded-md text-xl font-bold tracking-tight text-(--rolecue-ink)",
+            )}
           >
             <RoleCueMark alt="" className="size-9 object-contain" />
             RoleCue
@@ -40,15 +52,25 @@ export async function PublicPageShell({
             aria-label={t("navigation")}
             className="flex flex-wrap items-center gap-x-4 text-sm font-medium sm:gap-x-7"
           >
-            {links.map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                className="inline-flex min-h-11 items-center transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:active:scale-[0.98] motion-reduce:transition-none"
-              >
-                {label}
-              </Link>
-            ))}
+            {links.map(([kind, href, label]) => {
+              const isActive = activeKind === kind;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    focusRing,
+                    "inline-flex min-h-11 items-center rounded-sm transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-(--rolecue-brand-blue) motion-safe:active:scale-[0.98] motion-reduce:transition-none",
+                    isActive
+                      ? "font-semibold text-(--rolecue-brand-blue)"
+                      : "text-(--rolecue-ink-muted)",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
             <LanguageSwitcher />
           </nav>
         </div>
@@ -59,19 +81,30 @@ export async function PublicPageShell({
       >
         {children}
       </main>
-      <footer className="border-t border-black/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-neutral-600 sm:px-8">
+      <footer className="border-t border-(--rolecue-border)">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-(--rolecue-ink-muted) sm:px-8">
           <span>© 2026 RoleCue</span>
-          <nav aria-label={t("navigation")} className="flex flex-wrap gap-x-6">
-            {links.map(([href, label]) => (
-              <Link
-                key={href}
-                className="inline-flex min-h-11 items-center transition-colors duration-(--duration-quick) hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-4"
-                href={href}
-              >
-                {label}
-              </Link>
-            ))}
+          <nav
+            aria-label={t("footerNavigation")}
+            className="flex flex-wrap gap-x-6"
+          >
+            {links.map(([kind, href, label]) => {
+              const isActive = activeKind === kind;
+              return (
+                <Link
+                  key={href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    focusRing,
+                    "inline-flex min-h-11 items-center rounded-sm transition-colors duration-(--duration-quick) hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
+                    isActive && "font-semibold text-(--rolecue-brand-blue)",
+                  )}
+                  href={href}
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </footer>

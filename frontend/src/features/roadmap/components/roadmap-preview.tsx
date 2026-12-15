@@ -31,7 +31,7 @@ export function RoadmapPreview({
     items[0];
   if (!selected) return null;
   return (
-    <div className="mt-5 space-y-5 rounded-xl border bg-muted/20 p-4 sm:p-5">
+    <div className="mt-5 min-w-0 space-y-5 overflow-hidden rounded-xl border bg-muted/20 p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="text-sm font-medium">{t("heading")}</h4>
         <p className="text-xs text-muted-foreground">{t("hint")}</p>
@@ -77,9 +77,7 @@ export function RoadmapPreview({
                     aria-hidden="true"
                     className={cn(
                       "absolute top-5 left-1/2 h-px w-[calc(100%+0.5rem)]",
-                      connected
-                        ? "bg-emerald-600/60 dark:bg-emerald-400/60"
-                        : "bg-border",
+                      connected ? "bg-(--rolecue-cue-green)/70" : "bg-border",
                     )}
                   />
                 )}
@@ -88,7 +86,7 @@ export function RoadmapPreview({
                   onClick={() => setSelectedId(item.id)}
                   aria-label={topicT("selectTopic", { title: item.title })}
                   aria-pressed={selected.id === item.id}
-                  className="group/topic relative flex min-h-11 w-full flex-col items-center gap-2 rounded-lg px-2 pb-2 text-center outline-none transition-colors duration-(--duration-quick) hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                  className="group/topic relative flex min-h-11 w-full cursor-pointer flex-col items-center gap-2 rounded-lg px-2 pb-2 text-center outline-none transition-colors duration-(--duration-quick) hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                 >
                   <span
                     aria-hidden="true"
@@ -98,11 +96,11 @@ export function RoadmapPreview({
                       className={cn(
                         "grid size-6 place-items-center rounded-full border bg-card transition-[background-color,box-shadow] duration-(--duration-fast) motion-reduce:transition-none",
                         achieved
-                          ? "border-emerald-600 bg-emerald-600 text-white ring-4 ring-emerald-600/10 dark:border-emerald-400 dark:bg-emerald-400 dark:text-emerald-950"
+                          ? "border-(--rolecue-cue-green) bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-4 ring-(--rolecue-cue-green)/15"
                           : "border-border text-muted-foreground",
                         selected.id === item.id &&
                           !achieved &&
-                          "border-rolecue-brand text-rolecue-brand ring-4 ring-rolecue-brand/10",
+                          "border-brand-primary text-brand-primary-ink ring-4 ring-brand-primary/15",
                       )}
                     >
                       <Icon className="size-3.5" />
@@ -121,9 +119,9 @@ export function RoadmapPreview({
                   </span>
                   <span
                     className={cn(
-                      "text-[11px]",
+                      "text-xs",
                       achieved
-                        ? "text-emerald-700 dark:text-emerald-400"
+                        ? "font-medium text-(--rolecue-status-on-ink)"
                         : "text-muted-foreground",
                     )}
                   >

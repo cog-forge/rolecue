@@ -25,6 +25,10 @@ const mocks = vi.hoisted(() => ({
   setPreferences: vi.fn(),
   getMyEntitlements: vi.fn(),
   bulkEdit: vi.fn(),
+  listSavedFilters: vi.fn(),
+  createSavedFilter: vi.fn(),
+  updateSavedFilter: vi.fn(),
+  deleteSavedFilter: vi.fn(),
   replace: vi.fn(),
   params: new URLSearchParams(),
   success: vi.fn(),
@@ -43,6 +47,10 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   setPreferences: mocks.setPreferences,
   getMyEntitlements: mocks.getMyEntitlements,
   bulkEdit: mocks.bulkEdit,
+  listSavedFilters: mocks.listSavedFilters,
+  createSavedFilter: mocks.createSavedFilter,
+  updateSavedFilter: mocks.updateSavedFilter,
+  deleteSavedFilter: mocks.deleteSavedFilter,
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => USER,
@@ -476,5 +484,71 @@ describe("without custom statuses", () => {
     expect(
       within(bar).queryByRole("combobox", { name: "Set status" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("saved filters toolbar menu", () => {
+  it("lists, saves, applies, and confirms deletion of saved filters", async () => {
+    load();
+    mocks.listSavedFilters.mockResolvedValue([
+      {
+        id: "sf-1",
+        name: "Senior Go",
+        filter: {
+          and: [{ field: "difficulty", op: "in", values: ["expert"] }],
+        },
+        sort: [{ field: "used", dir: "desc" }],
+        columns: ["key", "status"],
+        is_starred: true,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+    ]);
+    mocks.createSavedFilter.mockResolvedValue({
+      id: "sf-2",
+      name: "My view",
+      filter: {},
+      sort: [],
+      columns: [],
+      is_starred: false,
+      created_at: "2026-12-02T00:00:00Z",
+      updated_at: "2026-12-02T00:00:00Z",
+    });
+    mocks.deleteSavedFilter.mockResolvedValue(undefined);
+
+    renderWithProviders(<QuestionBankWorkspace />);
+    await screen.findByText("Question number 1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Saved filters" }));
+    expect(await screen.findByText("Senior Go")).toBeInTheDocument();
+
+    // Save a new filter
+    fireEvent.change(screen.getByLabelText("Filter name"), {
+      target: { value: "My view" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save filter" }));
+    await waitFor(() =>
+      expect(mocks.createSavedFilter).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "My view" }),
+      ),
+    );
+
+    // Delete asks for confirmation first
+    fireEvent.click(screen.getByRole("button", { name: "Delete Senior Go" }));
+    expect(mocks.deleteSavedFilter).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(mocks.deleteSavedFilter).toHaveBeenCalledWith("sf-1"),
+    );
+
+    // Applying a saved filter updates URL filter and sort
+    fireEvent.click(screen.getByRole("button", { name: "Senior Go" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+    const url = String(mocks.replace.mock.calls.at(-1)?.[0]);
+    const parsed = new URL(url, "http://x");
+    expect(decodeAst(parsed.searchParams.get("f"))).toMatchObject({
+      and: [{ field: "difficulty", op: "in", values: ["expert"] }],
+    });
+    expect(parsed.searchParams.get("sort")).toBe("used:desc");
   });
 });

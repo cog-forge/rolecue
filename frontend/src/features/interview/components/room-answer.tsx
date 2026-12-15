@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   AudioLines,
+  CircleAlert,
   Keyboard,
   Mic,
   Pause,
@@ -497,11 +498,11 @@ function AnswerTurn({
             <span
               role="timer"
               aria-label={t("answer.timerLabel")}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-red-500/20 px-2 text-xs font-medium text-white tabular-nums"
+              className="flex h-8 items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/20 px-2.5 text-xs font-medium text-(--rolecue-on-dark) tabular-nums"
             >
               <span
                 aria-hidden
-                className={`size-1.5 rounded-full bg-red-400 ${held ? "" : "motion-safe:animate-pulse"}`}
+                className={`size-1.5 rounded-full bg-destructive ${held ? "" : "motion-safe:animate-pulse"}`}
               />
               {t("answer.timeLeft", { time: formatCountdown(remaining) })}
             </span>
@@ -592,10 +593,10 @@ function AnswerTurn({
                 maxLength={MAX_ANSWER_TEXT_LENGTH}
                 placeholder={t("answer.textPlaceholder")}
                 onChange={(event) => setText(event.target.value)}
-                className="max-h-40 min-h-20 border-white/15 bg-neutral-950/40 text-white placeholder:text-white/45"
+                className="max-h-40 min-h-20 border-white/15 bg-(--rolecue-surface-dark)/50 text-(--rolecue-on-dark) placeholder:text-(--rolecue-on-dark-muted)"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-white/55 tabular-nums">
+                <span className="text-xs text-(--rolecue-on-dark-muted) tabular-nums">
                   {t("answer.textHint", {
                     count: text.length,
                     max: MAX_ANSWER_TEXT_LENGTH,
@@ -624,9 +625,15 @@ function AnswerTurn({
       {status && (
         <p
           role={view.issue || notice || recorded.error ? "alert" : "status"}
-          className="basis-full px-2 pb-1 text-center text-xs leading-relaxed text-white/85"
+          className="flex basis-full items-center justify-center gap-1.5 px-2 pb-1 text-center text-xs leading-relaxed text-(--rolecue-on-dark)"
         >
-          {status}
+          {(view.issue || notice || recorded.error) && (
+            <CircleAlert
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-destructive"
+            />
+          )}
+          <span>{status}</span>
         </p>
       )}
     </>

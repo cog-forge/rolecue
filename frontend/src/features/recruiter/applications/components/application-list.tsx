@@ -71,7 +71,11 @@ import {
   type ApplicationStatusFilter,
 } from "../utils/application-filters";
 import { ApplicationStatus } from "./application-status";
-import { formatDeadline, formatSubmitted } from "../utils/application-dates";
+import {
+  formatDeadline,
+  formatSubmitted,
+  isDeadlineMissed,
+} from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const statusFilters: readonly ApplicationStatusFilter[] = [
@@ -264,7 +268,7 @@ export function ApplicationToolbar({
               aria-selected={active}
               onClick={() => pushUrl(href({ ...filters, status, page: 1 }))}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-10",
                 active
                   ? "border-foreground/20 bg-foreground text-background shadow-xs"
                   : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -290,7 +294,7 @@ export function ApplicationToolbar({
 
       {/* Compact Filter Row: Live Search + Job Posting Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchForm key={filters.search} filters={filters} href={href} />
+        <SearchForm filters={filters} href={href} />
         {!postingId && <PostingFilter filters={filters} href={href} />}
       </div>
     </div>
@@ -547,7 +551,7 @@ export function ApplicationResults({
 const AVATAR_TONES = [
   "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "bg-teal-500/15 text-teal-800 dark:text-teal-300",
   "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   "bg-rose-500/15 text-rose-700 dark:text-rose-300",
@@ -598,6 +602,9 @@ function ApplicationRow({
   const fmt = useFormatters();
   const { candidate } = application;
   const pending = application.status === "pending";
+  const shownStatus = isDeadlineMissed(application)
+    ? "rejected"
+    : application.status;
   return (
     <li>
       <Link
@@ -611,14 +618,6 @@ function ApplicationRow({
         scroll={Boolean(resultHref)}
         prefetch={resultHref ? false : undefined}
         aria-current={selected ? "true" : undefined}
-        aria-label={t(
-          resultHref
-            ? "results.openAria"
-            : pending
-              ? "row.reviewAria"
-              : "row.openAria",
-          { name: candidate.name },
-        )}
         onClick={onActivate}
         className={cn(
           "flex items-start gap-3 border-l-2 border-l-transparent px-3.5 py-3 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
@@ -632,7 +631,7 @@ function ApplicationRow({
             <span className="truncate text-sm font-semibold text-foreground">
               {candidate.name}
             </span>
-            <ApplicationStatus status={application.status} />
+            <ApplicationStatus status={shownStatus} />
           </span>
           {showPosting && (
             <span className="block truncate text-xs font-medium text-foreground/80">
@@ -724,6 +723,13 @@ function SearchForm({
 }) {
   const t = useTranslations("recruiter.applications.toolbar");
   const [value, setValue] = useState(filters.search);
+  // Follow changes that come from outside (for example Clear filters) without remounting the form,
+  // which would drop focus while the recruiter is typing.
+  const [seenSearch, setSeenSearch] = useState(filters.search);
+  if (filters.search !== seenSearch) {
+    setSeenSearch(filters.search);
+    if (filters.search !== value.trim()) setValue(filters.search);
+  }
   const tooLong = Array.from(value.trim()).length > SEARCH_MAX;
 
   useEffect(() => {

@@ -5,9 +5,19 @@ import Link from "next/link";
 import { routes } from "@/config/routes";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { gooeyToast } from "goey-toast";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
@@ -17,6 +27,7 @@ import {
 } from "@/features/recruiter/applications/api/applications";
 import { defaultApplicationFilters } from "@/features/recruiter/applications/utils/application-filters";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
+import { AddCoinsDialog } from "@/features/billing/components/wallet-purchase";
 import { jobPostingKeys } from "@/features/recruiter/job-postings/api/job-postings";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import {
@@ -47,11 +58,14 @@ const staleFundingCodes = new Set([
 export function CapacityPanel({ postingId }: { postingId: string }) {
   const fmt = useFormatters();
   const t = useTranslations("recruiter.capacity");
+  const tCommon = useTranslations("common");
   const errorsT = useTranslations("errors");
   const user = useSessionUser();
   const cache = useQueryClient();
   const key = capacityKeys.detail(user.id, postingId);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [pendingFundSlots, setPendingFundSlots] = useState<number | null>(null);
+  const [addingCoins, setAddingCoins] = useState(false);
 
   const query = useQuery({
     queryKey: key,
@@ -96,6 +110,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
     mutationFn: (slots: number) => fundCapacity(postingId, slots),
     retry: false,
     onSuccess: (funded) => {
+      setPendingFundSlots(null);
       cache.setQueryData<CapacityState>(key, funded);
       refreshPosting();
       void cache.invalidateQueries({
@@ -107,8 +122,15 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
       });
       // Funding spends coins, so the wallet balance in the header is stale until it is refetched.
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
+      gooeyToast.success(
+        t("fund.toast", { slots: funded.interview_slot ?? 0 }),
+        {
+          description: t("fund.toastDescription"),
+        },
+      );
     },
     onError: (failure) => {
+      setPendingFundSlots(null);
       if (isAccessDenied(failure))
         void cache.invalidateQueries({ queryKey: ["auth", "me"] });
       const { code } = apiError(failure);
@@ -131,6 +153,9 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
       void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
       // Closing can end the posting and return unused slots to the wallet.
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
+      gooeyToast.success(t("intake.closedToast"), {
+        description: t("intake.closedToastDescription"),
+      });
     },
     onError: (failure) => {
       if (isAccessDenied(failure))
@@ -298,6 +323,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             </div>
             <FundCapacityForm
               pricePerSlot={posting.price_per_slot}
+              walletBalance={wallet.data?.balance}
               pending={fund.isPending}
               error={
                 fund.isError
@@ -309,7 +335,15 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
                     )
                   : null
               }
-              onSubmit={(slots) => fund.mutate(slots)}
+              onBuyCoins={
+                user.role === "recruiter" || user.role === "candidate"
+                  ? () => setAddingCoins(true)
+                  : undefined
+              }
+              onSubmit={(slots) => {
+                fund.reset();
+                setPendingFundSlots(slots);
+              }}
             />
           </section>
         )}
@@ -366,9 +400,109 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             </Notice>
           )}
 
+        <Dialog
+          open={pendingFundSlots !== null}
+          onOpenChange={(next) => {
+            if (!next && !fund.isPending) setPendingFundSlots(null);
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{t("fundForm.confirmTitle")}</DialogTitle>
+              <DialogDescription>
+                {pendingFundSlots !== null
+                  ? t("fundForm.confirmDescription", {
+                      slots: pendingFundSlots,
+                      amount: fmt.coins(
+                        pendingFundSlots * posting.price_per_slot,
+                      ),
+                    })
+                  : ""}
+              </DialogDescription>
+            </DialogHeader>
+            {pendingFundSlots !== null && (
+              <dl className="space-y-2 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">
+                    {t("fundForm.confirmSlots")}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
+                    {fmt.number(pendingFundSlots)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">
+                    {t("fundForm.confirmCost")}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
+                    {fmt.coins(pendingFundSlots * posting.price_per_slot)}
+                  </dd>
+                </div>
+                {wallet.data !== undefined && (
+                  <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2">
+                    <dt className="text-muted-foreground">
+                      {t("fundForm.confirmBalanceAfter")}
+                    </dt>
+                    <dd className="font-semibold tabular-nums">
+                      {fmt.coins(
+                        Math.max(
+                          0,
+                          wallet.data.balance -
+                            pendingFundSlots * posting.price_per_slot,
+                        ),
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 cursor-pointer"
+                disabled={fund.isPending}
+                onClick={() => setPendingFundSlots(null)}
+              >
+                {tCommon("actions.cancel")}
+              </Button>
+              <Button
+                type="button"
+                className="h-11 cursor-pointer"
+                disabled={fund.isPending || pendingFundSlots === null}
+                aria-busy={fund.isPending}
+                onClick={() => {
+                  if (pendingFundSlots !== null) fund.mutate(pendingFundSlots);
+                }}
+              >
+                {fund.isPending && (
+                  <LoaderCircle
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden
+                  />
+                )}
+                {fund.isPending
+                  ? t("fundForm.funding")
+                  : t("fundForm.confirmAction")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {(user.role === "recruiter" || user.role === "candidate") && (
+          <AddCoinsDialog
+            open={addingCoins}
+            onOpenChange={setAddingCoins}
+            userId={user.id}
+            role={user.role}
+          />
+        )}
+
         <CloseIntakeDialog
           open={closeOpen}
           pending={close.isPending}
+          capacity={posting}
+          submittedTotal={submitted.data?.pagination.total}
           error={
             close.isError
               ? capacityErrorMessage(close.error, errorsT, t, t("closeFailed"))

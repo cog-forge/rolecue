@@ -304,7 +304,7 @@ export function WorksWheel({
                 marginTop: -metrics.cardH / 2,
               }}
             >
-              <span className="relative block size-full overflow-hidden rounded-lg bg-(--rolecue-surface-soft) shadow-[0_18px_40px_-18px_rgb(38_38_38/22%)]">
+              <span className="relative block size-full overflow-hidden rounded-lg bg-(--rolecue-surface-soft) shadow-[0_18px_40px_-18px_rgb(var(--rolecue-ink-rgb)/22%)]">
                 <Image
                   src={item.image}
                   alt={item.alt}
@@ -348,12 +348,15 @@ export function WorksWheel({
               onClick={() => to(index + 1)}
               className={cn(
                 landingFocus,
-                "min-h-11 cursor-pointer text-(--rolecue-ink-muted) transition-colors hover:text-(--rolecue-ink) max-sm:size-11 max-sm:rounded-full max-sm:border max-sm:border-(--rolecue-border)",
+                "min-h-11 cursor-pointer text-(--rolecue-ink-muted) transition-colors hover:text-(--rolecue-ink) motion-reduce:transition-none max-sm:size-11 max-sm:rounded-full max-sm:border max-sm:border-(--rolecue-border)",
                 index === active &&
-                  "font-semibold text-(--rolecue-ink)! max-sm:bg-(--rolecue-surface)",
+                  "font-semibold text-(--rolecue-brand-blue)! max-sm:border-(--rolecue-brand-blue) max-sm:bg-(--rolecue-hero-surface)/40",
               )}
             >
-              <span className="hidden tabular-nums max-sm:inline">
+              <span
+                aria-hidden="true"
+                className="hidden tabular-nums max-sm:inline"
+              >
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span className="max-sm:hidden">{item.title}</span>

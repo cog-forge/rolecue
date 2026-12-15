@@ -20,10 +20,16 @@ export function SyncResult({
   ];
   return (
     <PanelReveal>
-      <div role="status" className="space-y-3 rounded-xl border p-4">
+      <div
+        role="status"
+        className="space-y-3 rounded-xl border border-border bg-card p-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-sm font-medium">
-            <span className="t-success-check" data-state="in">
+            <span
+              className="t-success-check text-(--rolecue-status-on-ink)"
+              data-state="in"
+            >
               <svg
                 viewBox="0 0 24 24"
                 width="20"

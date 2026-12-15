@@ -45,6 +45,7 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
   onEnvironmentStatusChange: (status: EnvironmentStatus) => void;
 }) {
   const t = useTranslations("candidate.applications.interviewer");
+  const tAvatar = useTranslations("candidate.interviewRoom.avatar");
   const company = useQuery({
     queryKey: companyInterviewerKey(userId, session.id, true),
     queryFn: ({ signal }) => getCompanyInterviewer(session.id, signal, true),
@@ -88,9 +89,9 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
         ? t("roomFallback")
         : undefined
       : !avatarId
-        ? "No interviewer avatar was selected for this room."
+        ? tAvatar("notSelected")
         : detail.isError
-          ? "We couldn’t load the interviewer avatar."
+          ? tAvatar("loadError")
           : undefined;
 
   return (
@@ -103,8 +104,8 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
         session.type === "recruitment"
           ? (company.data?.name ?? t("roomLabel"))
           : detail.data?.name
-            ? `Interviewer: ${detail.data.name}`
-            : "Your interviewer"
+            ? tAvatar("named", { name: detail.data.name })
+            : tAvatar("default")
       }
       onAccessExpired={() => {
         if (session.type === "recruitment") void company.refetch();

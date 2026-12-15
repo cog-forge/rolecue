@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
@@ -42,7 +42,7 @@ import { RubricPicker } from "@/features/rubrics/components/rubric-picker";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import type { Bank, BankQuestion } from "../schemas/question-bank-schema";
-import { applyRubric } from "../api/question-bank";
+import { applyRubric, questionBankKeys } from "../api/question-bank";
 import { GradingEditor } from "./grading-editor";
 import { QuestionEditor } from "./question-editor";
 
@@ -91,14 +91,18 @@ export function GradingBank({
   addError?: string | null;
   newQuestionDirty?: boolean;
   onNewQuestionDirtyChange?: (dirty: boolean) => void;
-  onBulkDelete?: (ids: string[]) => Promise<boolean>;
+  onBulkDelete?: (
+    ids: string[],
+  ) => Promise<boolean | { deletedIds: string[]; failedIds: string[] }>;
   bulkDeleting?: boolean;
 }) {
   const t = useTranslations("recruiter.questionBank.grading");
   const bankT = useTranslations("recruiter.questionBank");
   const common = useTranslations("common");
   const user = useSessionUser();
+  const queryClient = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const [reloadingBank, setReloadingBank] = useState(false);
   const catalog = useQuery({
     queryKey: rubricKeys.active(user.id),
     queryFn: ({ signal }) => listActiveRubrics(signal),
@@ -354,9 +358,14 @@ export function GradingBank({
               className="h-11 w-full rounded-full"
               onClick={async () => {
                 if (!onBulkDelete) return;
-                const ok = await onBulkDelete(selected);
-                if (ok) {
-                  setSelected([]);
+                const result = await onBulkDelete(selected);
+                if (typeof result === "boolean") {
+                  if (result) {
+                    setSelected([]);
+                    setConfirmBulkDelete(false);
+                  }
+                } else {
+                  setSelected(result.failedIds);
                   setConfirmBulkDelete(false);
                 }
               }}
@@ -683,9 +692,36 @@ export function GradingBank({
                   >
                     <p>{t("bulkRetryHint")}</p>
                     <Button
+                      type="button"
                       variant="outline"
-                      onClick={() => window.location.reload()}
+                      className="cursor-pointer"
+                      disabled={reloadingBank}
+                      onClick={async () => {
+                        setReloadingBank(true);
+                        try {
+                          await Promise.all([
+                            queryClient.refetchQueries({
+                              queryKey: questionBankKeys.detail(
+                                user.id,
+                                postingId,
+                              ),
+                            }),
+                            queryClient.refetchQueries({
+                              queryKey: rubricKeys.active(user.id),
+                            }),
+                          ]);
+                          bulk.reset();
+                        } finally {
+                          setReloadingBank(false);
+                        }
+                      }}
                     >
+                      {reloadingBank && (
+                        <LoaderCircle
+                          className="size-4 animate-spin motion-reduce:animate-none"
+                          aria-hidden
+                        />
+                      )}
                       {t("reload")}
                     </Button>
                   </ErrorState>

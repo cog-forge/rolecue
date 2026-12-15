@@ -242,7 +242,7 @@ export function AdminRevenueView() {
           </Select>
           <Button
             type="button"
-            variant="outline"
+            variant="default"
             className="h-9 gap-1.5 text-xs"
             disabled={!report}
             onClick={() =>

@@ -17,7 +17,13 @@ import {
 } from "@/features/auth/utils/get-auth-error-message";
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle, LockKeyhole } from "lucide-react";
+import {
+  AlertCircle,
+  Info,
+  LoaderCircle,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
 import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,7 +55,7 @@ const providerOptions: readonly {
     name: providerName("facebook"),
     provider: "facebook",
     Icon: FacebookIcon,
-    className: "text-[#1877f2]",
+    className: "text-rolecue-brand",
   },
 ];
 
@@ -77,6 +83,7 @@ export function LoginForm({
     useState<SocialProvider | null>(null);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
+  const [isResending, setIsResending] = useState(false);
   const [locked, setLocked] = useState(
     oauthFailed && isAccountLockedError({ code: oauthError }),
   );
@@ -124,6 +131,8 @@ export function LoginForm({
   };
 
   const resendVerification = async () => {
+    if (isResending) return;
+    setIsResending(true);
     try {
       const { error } = await authClient.sendVerificationEmail({
         email: verificationEmail,
@@ -139,36 +148,55 @@ export function LoginForm({
       toast.error(t("emailFailed"), {
         description: t("tryLater"),
       });
+    } finally {
+      setIsResending(false);
     }
   };
+
+  const visibleProviders = providerOptions.filter(({ provider }) =>
+    enabledProviders.includes(provider),
+  );
+  const socialGridCols =
+    visibleProviders.length === 1
+      ? "grid-cols-1"
+      : visibleProviders.length === 2
+        ? "grid-cols-1 min-[520px]:grid-cols-2"
+        : "grid-cols-1 min-[520px]:grid-cols-3";
 
   return (
     <div className="w-full">
       <header className="mb-7 text-center">
         <RoleCueMark className="mx-auto size-32 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#121814] sm:text-[28px]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {t("heading")}
         </h1>
-        <p className="mx-auto mt-1.5 max-w-[320px] text-sm leading-normal text-[#5c5c5c]">
+        <p className="mx-auto mt-1.5 max-w-xs text-sm leading-normal text-muted-foreground">
           {t("welcome")}
         </p>
       </header>
 
       {securityDestination && (
-        <p
+        <div
           role="status"
-          className="mb-4 rounded-xl border bg-muted/40 p-3 text-sm text-muted-foreground"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
         >
-          {t("security")}
-        </p>
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+            aria-hidden
+          />
+          <p>{t("security")}</p>
+        </div>
       )}
       {locked ? (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm"
+          className="mb-4 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
         >
-          <div className="flex items-center gap-2 font-semibold">
-            <LockKeyhole className="size-4 text-destructive" aria-hidden />
+          <div className="flex items-center gap-2 font-semibold text-foreground">
+            <LockKeyhole
+              className="size-4 shrink-0 text-destructive"
+              aria-hidden
+            />
             {t("locked")}
           </div>
           <p className="mt-2 leading-relaxed text-muted-foreground">
@@ -176,97 +204,130 @@ export function LoginForm({
           </p>
         </div>
       ) : oauthFailed ? (
-        <p
+        <div
           role="alert"
-          className="mb-4 rounded-xl border border-[#e5e5e5] bg-white p-3 text-sm text-[#5c5c5c]"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-foreground"
         >
-          {oauthError === "account_not_linked"
-            ? t("unlinked")
-            : t("socialFailedMessage")}
-        </p>
+          <AlertCircle
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            aria-hidden
+          />
+          <p>
+            {oauthError === "account_not_linked"
+              ? t("unlinked")
+              : t("socialFailedMessage")}
+          </p>
+        </div>
       ) : sessionEnded ? (
-        <p
+        <div
           role="status"
-          className="mb-4 rounded-xl border bg-muted/40 p-3 text-sm text-muted-foreground"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
         >
-          {t("sessionEnded")}
-        </p>
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+            aria-hidden
+          />
+          <p>{t("sessionEnded")}</p>
+        </div>
       ) : null}
       {verificationEmail && (
-        <div className="mb-4 rounded-xl border border-[#e5e5e5] bg-white p-3 text-sm text-[#5c5c5c]">
-          <p>{t("verify")}</p>
-          <Button
-            type="button"
-            variant="link"
-            onClick={resendVerification}
-            className="mt-1 h-auto p-0 text-sm font-semibold text-[#121814]"
-          >
-            {t("resend")}
-          </Button>
-          {verificationMessage && (
-            <p role="status" className="mt-1">
-              {verificationMessage}
-            </p>
-          )}
+        <div className="mb-4 rounded-xl border border-border bg-card p-3.5 text-sm text-muted-foreground">
+          <div className="flex items-start gap-2.5">
+            <Mail
+              className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <p>{t("verify")}</p>
+              <Button
+                type="button"
+                variant="link"
+                onClick={resendVerification}
+                disabled={isResending}
+                aria-busy={isResending}
+                className="mt-1.5 h-auto p-0 text-sm font-semibold text-brand-primary-ink"
+              >
+                {isResending && (
+                  <LoaderCircle className="animate-spin" aria-hidden />
+                )}
+                {isResending ? t("resending") : t("resend")}
+              </Button>
+              {verificationMessage && (
+                <p role="status" className="mt-1 text-foreground">
+                  {verificationMessage}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-3">
-        {providerOptions
-          .filter(({ provider }) => enabledProviders.includes(provider))
-          .map(({ name, provider, Icon, className = "" }) => (
-            <Button
-              key={name}
-              type="button"
-              variant="outline"
-              disabled={pending}
-              aria-label={t("continueWith", { provider: name })}
-              onClick={async () => {
-                setLocked(false);
-                setSocialPendingProvider(provider);
-                try {
-                  const { error } = await authClient.signIn.social({
-                    provider,
-                    callbackURL: signedInDestination(undefined, returnTo),
-                    errorCallbackURL: oauthErrorCallback,
-                  });
-                  if (error) throw error;
-                } catch (error) {
-                  setLocked(isAccountLockedError(error));
-                  toast.error(t("socialFailed"), {
-                    description: getAuthErrorMessage(
-                      error,
-                      t("socialFallback", { provider: name }),
-                      te,
-                    ),
-                  });
-                  setSocialPendingProvider(null);
-                }
-              }}
-              aria-busy={socialPendingProvider === provider}
-              className="group h-12 w-full rounded-xl border-[#dbdbdb] bg-white px-2 text-sm font-medium text-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 hover:border-[#b5b5b5] hover:bg-[#fafafa] hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] active:scale-[0.99]"
-            >
-              {socialPendingProvider === provider ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <Icon
-                  className={`size-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${className}`}
-                />
-              )}
-              <span>
-                {socialPendingProvider === provider ? t("connecting") : name}
-              </span>
-            </Button>
-          ))}
-      </div>
+      {visibleProviders.length > 0 && (
+        <>
+          <div className={`grid gap-3 ${socialGridCols}`}>
+            {visibleProviders.map(
+              ({ name, provider, Icon, className = "" }) => {
+                const isConnecting = socialPendingProvider === provider;
+                return (
+                  <Button
+                    key={name}
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    aria-label={
+                      isConnecting
+                        ? undefined
+                        : t("continueWith", { provider: name })
+                    }
+                    onClick={async () => {
+                      setLocked(false);
+                      setSocialPendingProvider(provider);
+                      try {
+                        const { error } = await authClient.signIn.social({
+                          provider,
+                          callbackURL: signedInDestination(undefined, returnTo),
+                          errorCallbackURL: oauthErrorCallback,
+                        });
+                        if (error) throw error;
+                      } catch (error) {
+                        setLocked(isAccountLockedError(error));
+                        toast.error(t("socialFailed"), {
+                          description: getAuthErrorMessage(
+                            error,
+                            t("socialFallback", { provider: name }),
+                            te,
+                          ),
+                        });
+                        setSocialPendingProvider(null);
+                      }
+                    }}
+                    aria-busy={isConnecting}
+                    className="group h-12 w-full rounded-xl border-border bg-card px-2 text-sm font-medium text-foreground shadow-2xs transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-foreground/30 hover:bg-muted/60 hover:shadow-sm motion-safe:active:scale-[0.99]"
+                  >
+                    {isConnecting ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden
+                      />
+                    ) : (
+                      <Icon
+                        className={`size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-110 ${className}`}
+                      />
+                    )}
+                    <span>{isConnecting ? t("connecting") : name}</span>
+                  </Button>
+                );
+              },
+            )}
+          </div>
 
-      <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-[#858585]">
-        <Separator className="flex-1 bg-[#e5e5e5]" />
-        <span className="select-none text-[11px] font-medium tracking-[0.12em]">
-          {t("orEmail")}
-        </span>
-        <Separator className="flex-1 bg-[#e5e5e5]" />
-      </div>
+          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
+            <Separator className="flex-1" />
+            <span className="select-none font-medium">{t("orEmail")}</span>
+            <Separator className="flex-1" />
+          </div>
+        </>
+      )}
 
       <form
         ref={formRef}
@@ -280,7 +341,7 @@ export function LoginForm({
         >
           <label
             htmlFor="login-email"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
           >
             {t("email")}
           </label>
@@ -293,7 +354,7 @@ export function LoginForm({
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "login-email-error" : undefined}
             data-auth-input
-            className={`t-input h-11 rounded-xl border-[#dbdbdb] bg-white px-3.5 text-sm text-[#262626] shadow-2xs placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.email ? "is-error" : ""}`}
+            className={`t-input h-11 rounded-xl bg-card px-3.5 text-sm shadow-2xs sm:h-12 ${errors.email ? "is-error" : ""}`}
             {...register("email")}
           />
           {errors.email && (
@@ -312,13 +373,13 @@ export function LoginForm({
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#494949]"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               {t("password")}
             </label>
             <Link
               href={routes.forgotPassword}
-              className="rounded text-xs font-medium text-rolecue-brand hover:underline"
+              className="rounded-sm text-xs font-medium text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {t("forgot")}
             </Link>
@@ -335,7 +396,7 @@ export function LoginForm({
                 errors.password ? "login-password-error" : undefined
               }
               data-auth-input
-              className={`t-input h-11 rounded-xl border-[#dbdbdb] bg-white px-3.5 pr-12 text-sm text-[#262626] shadow-2xs placeholder:text-[#8c8c8c] focus-visible:border-rolecue-brand focus-visible:ring-rolecue-brand/15 sm:h-12 ${errors.password ? "is-error" : ""}`}
+              className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.password ? "is-error" : ""}`}
               {...register("password")}
             />
             <Button
@@ -347,7 +408,7 @@ export function LoginForm({
               aria-controls="login-password"
               aria-pressed={showPassword}
               disabled={pending}
-              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-[#595959] hover:text-[#262626]"
+              className="absolute top-1/2 right-1 size-11 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <PasswordVisibilityIcon visible={showPassword} />
             </Button>
@@ -366,7 +427,7 @@ export function LoginForm({
           type="submit"
           disabled={pending}
           aria-busy={isSubmitting}
-          className="mt-1 h-11 w-full rounded-xl bg-[#262626] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1f1f1f] sm:h-12"
+          className="mt-1 h-11 w-full rounded-xl px-4 text-sm font-medium sm:h-12"
         >
           {isSubmitting && (
             <LoaderCircle className="animate-spin" aria-hidden />
@@ -375,21 +436,21 @@ export function LoginForm({
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-[#5c5c5c] sm:text-sm">
+      <p className="mt-5 text-center text-xs text-muted-foreground sm:text-sm">
         {t("noAccount")}{" "}
         <Link
           href={routes.register}
-          className="rounded-sm font-semibold text-[#121814] hover:underline"
+          className="rounded-sm font-semibold text-brand-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {t("register")}
         </Link>
       </p>
-      <p className="mt-3.5 text-center text-[11px] leading-relaxed text-[#737373] sm:text-xs">
+      <p className="mt-3.5 text-center text-xs leading-relaxed text-muted-foreground">
         {t.rich("terms", {
           terms: (chunks) => (
             <Link
               href={routes.terms}
-              className="font-medium text-[#494949] hover:text-[#121814] hover:underline"
+              className="rounded-sm font-medium text-foreground underline underline-offset-2 hover:text-brand-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {chunks}
             </Link>
@@ -397,7 +458,7 @@ export function LoginForm({
           privacy: (chunks) => (
             <Link
               href={routes.privacy}
-              className="font-medium text-[#494949] hover:text-[#121814] hover:underline"
+              className="rounded-sm font-medium text-foreground underline underline-offset-2 hover:text-brand-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {chunks}
             </Link>

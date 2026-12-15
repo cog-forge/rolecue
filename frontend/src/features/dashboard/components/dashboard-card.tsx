@@ -37,7 +37,7 @@ export function DashboardCard({
       <Card
         className={cn(
           "h-full gap-5 overflow-hidden rounded-xl py-5 shadow-none [--card-spacing:--spacing(5)] sm:py-6 sm:[--card-spacing:--spacing(6)]",
-          tone === "accent" && "border-rolecue-brand/15 bg-rolecue-brand/5",
+          tone === "accent" && "border-brand-primary/20 bg-brand-primary/5",
         )}
       >
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">

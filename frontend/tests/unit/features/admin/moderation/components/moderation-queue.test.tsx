@@ -244,4 +244,16 @@ describe("ModerationQueue", () => {
       /ngày bắt đầu phải trước hoặc trùng/i,
     );
   });
+
+  it("offers a Reset filters action when a filtered queue is empty and shows icons on status badges", async () => {
+    mocks.get.mockResolvedValueOnce(page(1)).mockResolvedValueOnce(page(0));
+    mount();
+    const table = await screen.findByRole("table");
+    const statusBadge = within(table).getByText("Pending review");
+    expect(statusBadge.querySelector("svg")).not.toBeNull();
+
+    mount({ ...defaultQueueFilters, status: "rejected" });
+    const reset = await screen.findByRole("link", { name: "Reset filters" });
+    expect(reset).toHaveAttribute("href", "/admin/job-postings");
+  });
 });

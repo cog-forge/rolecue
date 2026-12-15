@@ -226,7 +226,7 @@ describe("topics editing", () => {
     );
   });
 
-  it("deletes an own topic and reports it", async () => {
+  it("asks for confirmation before deleting an own topic and cancels cleanly", async () => {
     renderWithProviders(<TopicsManager />);
     await expand("Software Engineering");
     const backend = await expand("Backend");
@@ -234,6 +234,30 @@ describe("topics editing", () => {
       .getByText("My arrays")
       .closest("div") as HTMLElement;
     fireEvent.click(within(own).getByRole("button", { name: "Delete" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/Delete “My arrays”\?/),
+    ).toBeInTheDocument();
+    expect(mocks.del).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.del).not.toHaveBeenCalled();
+  });
+
+  it("deletes an own topic after confirmation and reports it", async () => {
+    renderWithProviders(<TopicsManager />);
+    await expand("Software Engineering");
+    const backend = await expand("Backend");
+    const own = within(backend)
+      .getByText("My arrays")
+      .closest("div") as HTMLElement;
+    fireEvent.click(within(own).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete topic" }),
+    );
     await waitFor(() =>
       expect(mocks.del).toHaveBeenCalledWith(
         "/recruiter/question-bank/topics/t4",
@@ -251,6 +275,10 @@ describe("topics editing", () => {
       .getByText("My arrays")
       .closest("div") as HTMLElement;
     fireEvent.click(within(own).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete topic" }),
+    );
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
   });
 

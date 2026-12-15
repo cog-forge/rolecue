@@ -296,4 +296,32 @@ describe("InterviewHistory", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Practice role/ })).toBeNull();
   });
+
+  it("offers a primary Start practice action and renders failed status with destructive badge", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        practice(1, {
+          status: "failed",
+          evaluation_status: "failed",
+          score: null,
+        }),
+      ]),
+    );
+    renderHistory();
+    expect(
+      screen.getByRole("link", { name: "Start practice" }),
+    ).toHaveAttribute("href", "/interviews");
+    const badge = await screen.findByText("Evaluation failed");
+    expect(badge).toHaveAttribute("data-variant", "destructive");
+    expect(badge.querySelector("svg")).not.toBeNull();
+  });
+
+  it("offers a reset filters action when a filtered history is empty", async () => {
+    mocks.search = new URLSearchParams("type=recruitment");
+    mocks.get.mockResolvedValue(envelope([], 0));
+    renderHistory();
+    const reset = await screen.findByRole("button", { name: "Reset filters" });
+    fireEvent.click(reset);
+    expect(mocks.push).toHaveBeenLastCalledWith("/history", { scroll: false });
+  });
 });

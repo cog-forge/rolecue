@@ -15,6 +15,8 @@ import {
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
+import { cn } from "@/lib/utils";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
   DataPanel,
@@ -85,6 +87,11 @@ export function AdminAccessAudit() {
       ...current,
       application: entry.candidate_name ?? t("unknown.candidate"),
     }));
+  };
+
+  const clearFilters = () => {
+    setQuery(initialAccessAuditQuery);
+    setLabels(noLabels);
   };
 
   const pills: FilterPillItem[] = [];
@@ -160,7 +167,7 @@ export function AdminAccessAudit() {
               title={t("filters.showCandidate", { name })}
               aria-label={t("filters.showCandidate", { name })}
               onClick={() => filterApplication(row)}
-              className="truncate rounded-sm text-left font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="cursor-pointer truncate rounded-sm text-left font-medium underline-offset-4 transition-colors hover:text-brand-primary-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {name}
             </button>
@@ -174,7 +181,7 @@ export function AdminAccessAudit() {
     {
       id: "time",
       header: t("table.time"),
-      className: "whitespace-nowrap text-xs text-muted-foreground",
+      className: "whitespace-nowrap text-xs text-muted-foreground tabular-nums",
       cell: (row) => (
         <time dateTime={row.created_at}>
           {fmt.date(row.created_at, "moment")}
@@ -184,30 +191,16 @@ export function AdminAccessAudit() {
   ];
 
   return (
-    <section className="min-w-0 space-y-7" aria-label={t("label")}>
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("description")}
-        </p>
-      </header>
+    <section className="min-w-0 space-y-6" aria-label={t("label")}>
+      <PageHeader title={t("title")} description={t("description")} />
       {denied ? (
-        <div className="space-y-3 rounded-xl border p-5">
-          <p role="alert">{t("accessDenied.message")}</p>
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={list.isFetching}
-            onClick={() => void list.refetch()}
-          >
-            {t("accessDenied.retry")}
-          </Button>
-        </div>
+        <ErrorState
+          statusCode={403}
+          description={t("accessDenied.message")}
+          onRetry={() => void list.refetch()}
+          isRetrying={list.isFetching}
+          retryLabel={t("accessDenied.retry")}
+        />
       ) : (
         <DataPanel
           icon={ScrollText}
@@ -218,12 +211,18 @@ export function AdminAccessAudit() {
           }
           actions={
             <Button
-              variant="ghost"
+              variant="outline"
               className="h-10"
               disabled={list.isFetching}
               onClick={() => void list.refetch()}
             >
-              <RefreshCw className="size-4" aria-hidden />
+              <RefreshCw
+                className={cn(
+                  "size-4",
+                  list.isFetching && "motion-safe:animate-spin",
+                )}
+                aria-hidden
+              />
               {t("refresh")}
             </Button>
           }
@@ -274,6 +273,15 @@ export function AdminAccessAudit() {
                 icons={[ScrollText]}
                 title={filtered ? t("emptyFilteredTitle") : t("emptyTitle")}
                 description={filtered ? t("emptyFilteredHint") : t("emptyHint")}
+                action={
+                  filtered
+                    ? {
+                        label: t("filters.clear"),
+                        onClick: clearFilters,
+                        variant: "outline",
+                      }
+                    : undefined
+                }
               />
             )
           )}

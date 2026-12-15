@@ -181,4 +181,14 @@ describe("AdminRevenueView", () => {
       screen.getByRole("heading", { level: 1, name: "Revenue" }),
     ).toBeInTheDocument();
   });
+
+  it("disables Recharts accessibilityLayer focus traps on the trend chart", async () => {
+    renderView();
+
+    const trend = await screen.findByRole("region", {
+      name: "Revenue over time",
+    });
+    expect(trend.querySelector('[role="application"]')).toBeNull();
+    expect(trend.querySelector('svg[tabindex="0"]')).toBeNull();
+  });
 });

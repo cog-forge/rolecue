@@ -79,7 +79,7 @@ function TopicResults({
   );
   return (
     <section
-      className="space-y-4 rounded-3xl border bg-card p-4 shadow-xs sm:p-6"
+      className="space-y-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6"
       aria-label={t("resultTitle")}
     >
       <h2 className="text-lg font-semibold tracking-tight">
@@ -166,7 +166,7 @@ function TopicResults({
       <Button
         asChild
         variant="outline"
-        className="h-auto min-h-11 gap-2 rounded-xl border-rolecue-brand/25 bg-rolecue-brand/6 px-4 py-2 font-semibold whitespace-normal text-rolecue-brand hover:bg-rolecue-brand/12 hover:text-rolecue-brand dark:border-rolecue-brand/25 dark:bg-rolecue-brand/6 dark:hover:bg-rolecue-brand/12"
+        className="h-auto min-h-11 gap-2 rounded-xl border-brand-primary/25 bg-brand-secondary/50 px-4 py-2 font-semibold whitespace-normal text-brand-secondary-foreground hover:bg-brand-secondary"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}

@@ -220,7 +220,7 @@ export function RubricForm({
                     ? "#rubric-type"
                     : "#criteria-heading"
               }
-              className="underline"
+              className="rounded-sm underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("reviewFields")}
             </a>
@@ -316,7 +316,7 @@ export function RubricForm({
               >
                 {t("criteria")}
               </h2>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {fields.length}/10
               </span>
             </div>
@@ -341,6 +341,7 @@ export function RubricForm({
                         className="size-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive/30 dark:hover:bg-destructive/20 dark:hover:text-destructive"
                         disabled={fields.length <= 1}
                         aria-label={t("removeCriterion", { number: i + 1 })}
+                        title={t("removeCriterion", { number: i + 1 })}
                         onClick={() => remove(i)}
                       >
                         <Trash2 aria-hidden className="size-4" />
@@ -414,7 +415,7 @@ export function RubricForm({
                         </FieldLabel>
                         <Input
                           id={`points-${i}`}
-                          className={fieldClass}
+                          className={`${fieldClass} tabular-nums`}
                           type="number"
                           min={1}
                           max={10}
@@ -544,6 +545,7 @@ export function RubricForm({
             <Button
               type="button"
               variant="outline"
+              className="h-11"
               onClick={() => {
                 guard.stay();
                 setDiscardAction(null);
@@ -553,6 +555,8 @@ export function RubricForm({
             </Button>
             <Button
               type="button"
+              variant="destructive"
+              className="h-11"
               onClick={() => {
                 if (discardAction) {
                   const action = discardAction;

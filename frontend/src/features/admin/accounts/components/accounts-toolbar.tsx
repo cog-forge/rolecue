@@ -103,14 +103,14 @@ export function AccountsToolbar({
             }
           >
             <SelectTrigger
-              aria-label="Account status filter"
+              aria-label={t("statusFilterLabel")}
               className="h-9 w-36 bg-background text-xs shadow-none data-[size=default]:h-9"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="all">{t("statusAll")}</SelectItem>
+              <SelectItem value="active">{t("statusActive")}</SelectItem>
               <SelectItem value="locked">{t("filterLocked")}</SelectItem>
             </SelectContent>
           </Select>

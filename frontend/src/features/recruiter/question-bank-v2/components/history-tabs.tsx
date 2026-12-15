@@ -5,9 +5,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
-import { Link2, Trash2 } from "lucide-react";
+import { Link2, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,7 +40,12 @@ import {
   removeLink,
   revertVersion,
 } from "../api/qbank2";
-import type { OptionKind, QuestionEvent, WorkItem } from "../api/types";
+import type {
+  OptionKind,
+  QuestionEvent,
+  QuestionVersion,
+  WorkItem,
+} from "../api/types";
 import { useBankOptions } from "../hooks/use-bank-options";
 
 const LINK_TYPES = [
@@ -163,6 +176,7 @@ function Versions({ item }: { item: WorkItem }) {
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
   const [open, setOpen] = useState<number | null>(null);
+  const [reverting, setReverting] = useState<QuestionVersion | null>(null);
   const versions = useQuery({
     queryKey: qbankKeys.versions(user.id, item.id),
     queryFn: () => getVersions(item.id),
@@ -170,6 +184,7 @@ function Versions({ item }: { item: WorkItem }) {
   const revert = useMutation({
     mutationFn: (v: number) => revertVersion(item.id, v, item.updated_at),
     onSuccess: (updated) => {
+      setReverting(null);
       cache.setQueryData(qbankKeys.detail(user.id, item.id), updated);
       cache.setQueryData(qbankKeys.detail(user.id, item.key), updated);
       void invalidateQuestionBankCaches(cache, user.id, "items", {
@@ -183,70 +198,117 @@ function Versions({ item }: { item: WorkItem }) {
   const list = versions.data ?? [];
   const latest = list[0]?.version;
   return (
-    <ul className="space-y-2">
-      {list.map((v, i) => {
-        const prev = list[i + 1];
-        const isOpen = open === v.version;
-        return (
-          <li key={v.version} className="rounded-lg border p-3 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">
-                {t("version", { n: v.version })}
-              </span>
-              {v.version === latest && (
-                <span className="text-xs text-muted-foreground">
-                  {t("current")}
+    <>
+      <ul className="space-y-2">
+        {list.map((v, i) => {
+          const prev = list[i + 1];
+          const isOpen = open === v.version;
+          return (
+            <li key={v.version} className="rounded-lg border p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">
+                  {t("version", { n: v.version })}
                 </span>
-              )}
-              <span className="text-xs text-muted-foreground">
-                {dateTime(v.created_at)}
-              </span>
-              <div className="ml-auto flex gap-1">
-                {prev && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setOpen(isOpen ? null : v.version)}
-                    aria-expanded={isOpen}
-                  >
-                    {t("diff")}
-                  </Button>
+                {v.version === latest && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("current")}
+                  </span>
                 )}
-                {v.version !== latest && item.status !== "archived" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={revert.isPending}
-                    onClick={() => revert.mutate(v.version)}
-                  >
-                    {t("revert")}
-                  </Button>
-                )}
-              </div>
-            </div>
-            <p className="mt-1.5 line-clamp-2">{v.content}</p>
-            <MotionCollapse open={isOpen && !!prev}>
-              {prev && (
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <DiffBox
-                    title={t("before", { n: prev.version })}
-                    tone="old"
-                    text={prev.content}
-                    answer={prev.expected_answer}
-                  />
-                  <DiffBox
-                    title={t("after", { n: v.version })}
-                    tone="new"
-                    text={v.content}
-                    answer={v.expected_answer}
-                  />
+                <span className="text-xs text-muted-foreground">
+                  {dateTime(v.created_at)}
+                </span>
+                <div className="ml-auto flex gap-1">
+                  {prev && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setOpen(isOpen ? null : v.version)}
+                      aria-expanded={isOpen}
+                    >
+                      {t("diff")}
+                    </Button>
+                  )}
+                  {v.version !== latest && item.status !== "archived" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer"
+                      disabled={revert.isPending}
+                      onClick={() => setReverting(v)}
+                    >
+                      {t("revert")}
+                    </Button>
+                  )}
                 </div>
-              )}
-            </MotionCollapse>
-          </li>
-        );
-      })}
-    </ul>
+              </div>
+              <p className="mt-1.5 line-clamp-2">{v.content}</p>
+              <MotionCollapse open={isOpen && !!prev}>
+                {prev && (
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <DiffBox
+                      title={t("before", { n: prev.version })}
+                      tone="old"
+                      text={prev.content}
+                      answer={prev.expected_answer}
+                    />
+                    <DiffBox
+                      title={t("after", { n: v.version })}
+                      tone="new"
+                      text={v.content}
+                      answer={v.expected_answer}
+                    />
+                  </div>
+                )}
+              </MotionCollapse>
+            </li>
+          );
+        })}
+      </ul>
+      <Dialog
+        open={reverting !== null}
+        onOpenChange={(o) => !o && !revert.isPending && setReverting(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RotateCcw
+                className="size-4 text-brand-primary-ink"
+                aria-hidden
+              />
+              {t("revertConfirmTitle", { n: reverting?.version ?? 0 })}
+            </DialogTitle>
+            <DialogDescription>
+              {t("revertConfirmBody", { n: reverting?.version ?? 0 })}
+            </DialogDescription>
+          </DialogHeader>
+          {reverting && (
+            <p className="line-clamp-4 rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed text-foreground">
+              {reverting.content}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="cursor-pointer"
+              disabled={revert.isPending}
+              onClick={() => setReverting(null)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              className="cursor-pointer gap-1.5 bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
+              disabled={revert.isPending}
+              onClick={() => reverting && revert.mutate(reverting.version)}
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              {t("revertConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

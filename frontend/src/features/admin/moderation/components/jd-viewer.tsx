@@ -63,7 +63,7 @@ export function JdViewer({
           />
           {documentUrl && rawText !== null && (
             <details className="rounded-lg border p-3 text-sm">
-              <summary className="cursor-pointer font-medium">
+              <summary className="cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {t("textFromPdf")}
               </summary>
               <div className="mt-3 max-h-96 overflow-y-auto leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -74,9 +74,10 @@ export function JdViewer({
         </>
       ) : rawText !== null ? (
         <div
+          role="region"
           tabIndex={0}
           aria-label={t("textLabel")}
-          className="max-h-[70vh] overflow-y-auto rounded-lg border bg-muted/30 p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+          className="max-h-[70vh] overflow-y-auto rounded-lg border bg-muted/30 p-4 text-sm leading-relaxed whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
         >
           {rawText}
         </div>

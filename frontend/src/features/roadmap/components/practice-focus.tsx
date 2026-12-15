@@ -44,7 +44,7 @@ export function PracticeFocus({
     >
       <p className="flex items-start gap-2 font-medium">
         <Target
-          className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+          className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
           aria-hidden="true"
         />
         {!focusItemId
@@ -58,7 +58,7 @@ export function PracticeFocus({
       )}
       {focusItemId && !roadmap.isPending && !item && (
         <Link
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center rounded-md px-1 text-brand-primary-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href={routes.roleProfiles.roadmap(profileId)}
         >
           {t("chooseAnotherTopic")}

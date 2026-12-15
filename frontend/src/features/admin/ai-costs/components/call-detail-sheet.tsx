@@ -2,6 +2,14 @@ import { formatNumber } from "@/lib/i18n/formatters";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
+  CheckCircle2,
+  Clock,
+  HelpCircle,
+  TriangleAlert,
+  XCircle,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -9,6 +17,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import { aiCosts } from "../api/ai-costs";
 import { utcTime } from "../lib/dates";
 import type { Currency } from "../lib/money";
@@ -30,6 +39,47 @@ export function callStatus(call: CallItem) {
     default:
       return call.status;
   }
+}
+
+export function CallStatusBadge({ call }: { call: CallItem }) {
+  const label = callStatus(call);
+  const isSuccess = call.status === "succeeded" && call.cost_usd !== null;
+  const isFailed = call.status === "failed";
+  const isPending = call.status === "sent";
+  const isWarning =
+    (call.status === "succeeded" && call.cost_usd === null) ||
+    call.status === "missing_usage";
+
+  const Icon = isSuccess
+    ? CheckCircle2
+    : isFailed
+      ? XCircle
+      : isPending
+        ? Clock
+        : isWarning
+          ? TriangleAlert
+          : HelpCircle;
+
+  const tone = isSuccess
+    ? "bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
+    : isFailed
+      ? "bg-destructive/10 text-destructive"
+      : isPending || isWarning
+        ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+        : "bg-muted text-muted-foreground";
+
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "inline-flex items-center gap-1 border-transparent text-xs font-medium whitespace-nowrap",
+        tone,
+      )}
+    >
+      <Icon className="size-3 shrink-0" aria-hidden="true" />
+      {label}
+    </Badge>
+  );
 }
 
 export function CallCost({
@@ -106,7 +156,7 @@ export function CallDetailSheet({
                     "Finished",
                     call.finished_at ? utcTime(call.finished_at) : "—",
                   ],
-                  ["Status", callStatus(call)],
+                  ["Status", <CallStatusBadge key="status" call={call} />],
                   ["Reason", call.reason || "—"],
                   ["Operation ID", call.operation_id],
                   ["Provider request ID", call.provider_request_id || "—"],
@@ -120,7 +170,7 @@ export function CallDetailSheet({
                     call.interview_id ? (
                       <Link
                         key="interview"
-                        className="inline-flex min-h-11 items-center underline underline-offset-4"
+                        className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         href={routes.admin.interview(call.interview_id)}
                       >
                         {call.interview_id}

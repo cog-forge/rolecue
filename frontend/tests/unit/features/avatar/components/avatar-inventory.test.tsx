@@ -295,6 +295,25 @@ describe("avatar inventory", () => {
       expect(mocks.get.mock.calls.length).toBeGreaterThan(before),
     );
   });
+
+  it("marks interactive card buttons as cursor-pointer and shows icon+text on full status", async () => {
+    summary = { capacity: 2, used: 2, available: 0, is_full: true };
+    renderInventory();
+    const fullBadge = await screen.findByText("Full");
+    expect(fullBadge.querySelector("svg")).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Open Avatar 1 in 3D" }).className,
+    ).toContain("cursor-pointer");
+    expect(
+      screen.getByRole("button", { name: /Add more slots/ }).className,
+    ).toContain("cursor-pointer");
+    expect(
+      screen.getByRole("button", { name: "Delete Avatar 1" }),
+    ).toHaveAttribute("title", "Delete Avatar 1");
+    expect(
+      screen.getByRole("button", { name: "Refresh slots" }),
+    ).toHaveAttribute("title", "Refresh slots");
+  });
 });
 
 describe("buy slots", () => {

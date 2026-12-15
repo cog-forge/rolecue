@@ -372,7 +372,7 @@ describe("EvaluationCriteria", () => {
     // Stands in for the workspace sidebar, which lives outside the editor.
     mount(<a href="/recruiter/applications">Applications</a>);
     await screen.findByLabelText("Clarity");
-    const back = screen.getByRole("link", { name: "My Job Postings" });
+    const back = screen.getByRole("link", { name: "Postings" });
     const sidebar = screen.getByRole("link", { name: "Applications" });
     // Keeps jsdom from trying to load a link the guard lets through.
     const stopLoad = (event: Event) => event.preventDefault();
@@ -680,7 +680,7 @@ describe("EvaluationCriteria", () => {
       expect(
         screen.getByText(/tổng 100 chia đều cho mọi tiêu chí/),
       ).toBeVisible();
-      expect(screen.getByRole("link", { name: /Tin tuyển dụng của tôi/ }));
+      expect(screen.getByRole("link", { name: /Tin tuyển dụng/ }));
       expect(screen.getByRole("heading", { name: "Trọng số" })).toBeVisible();
       expect(screen.getByText("Tổng")).toBeVisible();
       expect(
@@ -749,5 +749,57 @@ describe("EvaluationCriteria", () => {
         await screen.findByText("Không tìm thấy tin tuyển dụng này"),
       ).toBeInTheDocument();
     });
+  });
+
+  it("warns about withdrawing from review when resetting weights while the posting is in review", async () => {
+    mocks.get.mockImplementation((path: string) => {
+      if (path === "/evaluation-metrics")
+        return Promise.resolve(envelope({ items: catalog }));
+      if (path === `/job-postings/${postingId}`)
+        return Promise.resolve(
+          envelope({
+            id: postingId,
+            title: "Backend Engineer",
+            status: "pending",
+            reject_reason: null,
+            raw_text: "Go backend role.",
+            has_document: false,
+            seniority_level: "senior",
+            requirements: [
+              { name: "Go", target: "programming_language", type: "required" },
+            ],
+            refinement_note: "",
+            location: null,
+            employment_type: null,
+            salary_min: null,
+            salary_max: null,
+            interview_duration: null,
+            interview_slot: null,
+            required_avatar: null,
+            required_voice: null,
+            core_question_count: 4,
+            review_submitted: true,
+            created_at: "2026-10-12T08:00:00Z",
+          }),
+        );
+      return Promise.resolve(envelope(custom()));
+    });
+    mount();
+    await screen.findByLabelText("Clarity");
+    // Wait for posting query to resolve so inReview is true
+    await screen.findByRole("list", { name: "Posting progress" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reset to default weights" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Reset to the default weights?",
+    });
+    expect(dialog).toHaveTextContent(
+      /currently in admin review\. Resetting weights will withdraw it/i,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Reset & withdraw" }),
+    ).toBeInTheDocument();
   });
 });

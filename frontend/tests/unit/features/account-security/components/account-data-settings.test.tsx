@@ -12,7 +12,7 @@ const { fetchMyDataExport, deleteMyAccount, signOut, endLocalSession, user } =
     deleteMyAccount: vi.fn(),
     signOut: vi.fn(),
     endLocalSession: vi.fn(),
-    user: { role: "candidate" },
+    user: { role: "candidate", email: "alex@example.test" },
   }));
 
 vi.mock("@/features/account-security/api/account", () => ({
@@ -91,6 +91,10 @@ describe("DeleteAccountSettings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You cannot delete your account",
     );
+    expect(
+      screen.getByLabelText("Type DELETE to confirm"),
+    ).toHaveAccessibleDescription(/You cannot delete your account/);
+    expect(screen.getByText("alex@example.test")).toBeInTheDocument();
     expect(endLocalSession).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });

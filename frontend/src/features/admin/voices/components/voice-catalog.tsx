@@ -190,6 +190,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         description={t("description")}
         actions={
           <RotateButton
+            variant="default"
             label={t("sync.action")}
             busyLabel={t("sync.pending")}
             busy={sync.isPending}
@@ -212,7 +213,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
       {sync.isError && !isAccessDenied(sync.error) && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 p-3 text-sm"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -224,7 +225,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
             })}{" "}
             <button
               type="button"
-              className="font-medium underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="cursor-pointer font-medium underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               onClick={() => sync.mutate()}
             >
               {tCommon("actions.tryAgain")}
@@ -233,7 +234,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         </p>
       )}
 
-      <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SlidingTabs
           aria-label={t("filters.label")}
           value={filters.status}
@@ -254,15 +255,13 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
           }))}
           triggerClassName="min-h-11"
         />
-        <div className="flex justify-end">
-          <SearchForm key={filters.q} filters={filters} />
-        </div>
+        <SearchForm key={filters.q} filters={filters} />
       </div>
 
       {notice && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 p-3 text-sm"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -309,6 +308,8 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         </EmptyState>
       ) : page && page.items.length === 0 ? (
         <EmptyState
+          isSearch={Boolean(filters.q)}
+          searchQuery={filters.q || undefined}
           title={
             filters.q
               ? t("empty.noMatch", { query: filters.q })
@@ -317,7 +318,35 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
                 : t("empty.byStatus", { status: filters.status })
           }
           description={t("empty.hint", { action: t("sync.action") })}
-        ></EmptyState>
+          onClearSearch={
+            filters.q
+              ? () =>
+                  router.push(catalogHref({ ...filters, q: "", page: 1 }), {
+                    scroll: false,
+                  })
+              : undefined
+          }
+          onResetFilters={
+            !filters.q && filters.status !== "all"
+              ? () =>
+                  router.push(catalogHref({ status: "all", q: "", page: 1 }), {
+                    scroll: false,
+                  })
+              : undefined
+          }
+          action={
+            !filters.q && filters.status === "all"
+              ? {
+                  label: t("empty.syncNow"),
+                  onClick: () => {
+                    if (sync.isPending) return;
+                    setNotice(null);
+                    sync.mutate();
+                  },
+                }
+              : undefined
+          }
+        />
       ) : page ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="space-y-4">
@@ -472,9 +501,9 @@ function SearchForm({ filters }: { filters: VoiceFilters }) {
       role="search"
       aria-label={t("form")}
       onSubmit={submit}
-      className="flex flex-wrap items-center gap-2"
+      className="flex w-full flex-wrap items-center gap-2 md:w-auto"
     >
-      <div>
+      <div className="min-w-0 flex-1 md:flex-initial">
         <label htmlFor="voice-search" className="sr-only">
           {t("label")}
         </label>
@@ -484,7 +513,7 @@ function SearchForm({ filters }: { filters: VoiceFilters }) {
           placeholder={t("placeholder")}
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          className="h-10 w-64 rounded-full"
+          className="h-10 w-full rounded-full md:w-64"
           aria-invalid={tooLong}
           aria-describedby={tooLong ? "voice-search-error" : undefined}
         />

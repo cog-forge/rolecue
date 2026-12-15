@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import { AboutRolecueSection } from "./about-rolecue-section";
 import { FaqSection } from "./faq-section";
 import { ClosingCtaSection } from "./closing-cta-section";
@@ -6,10 +9,16 @@ import { LandingHero } from "./landing-hero";
 import { MarketingHeader } from "./marketing-header";
 import { WorkWheelSection } from "./work-wheel-section";
 import { HeroCursorGlow } from "./hero-cursor-glow";
-import { landingContainer } from "./rolecue-landing-styles";
+import { landingContainer, landingFocus } from "./rolecue-landing-styles";
 
 export function RoleCueLanding() {
   const t = useTranslations("public.landing");
+  const pages = useTranslations("public.pages");
+  const footerLinks = [
+    [routes.pricing, pages("pricing")],
+    [routes.privacy, pages("privacy")],
+    [routes.terms, pages("terms")],
+  ] as const;
   return (
     <div
       data-rolecue-theme="light"
@@ -39,8 +48,27 @@ export function RoleCueLanding() {
               </p>
             </div>
           </div>
-          <div className="mt-12 flex items-center justify-between gap-x-6 gap-y-3 border-t border-(--rolecue-border) pt-6 text-sm leading-relaxed text-(--rolecue-ink-muted) max-[760px]:mt-8 max-[760px]:flex-col max-[760px]:items-start">
-            <span>© 2026 RoleCue</span>
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-(--rolecue-border) pt-6 text-sm leading-relaxed text-(--rolecue-ink-muted) max-[760px]:mt-8 max-[760px]:flex-col max-[760px]:items-start">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <span>© 2026 RoleCue</span>
+              <nav
+                aria-label={pages("footerNavigation")}
+                className="flex flex-wrap items-center gap-x-5"
+              >
+                {footerLinks.map(([href, label]) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={cn(
+                      landingFocus,
+                      "inline-flex min-h-11 items-center rounded-sm text-(--rolecue-ink-muted) transition-colors duration-(--duration-quick) hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
+                    )}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
             <span>{t("madeFor")}</span>
           </div>
         </div>

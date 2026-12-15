@@ -3,7 +3,17 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  ChevronDown,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  Clock,
+  LoaderCircle,
+} from "lucide-react";
 import {
   Accordion,
   AccordionItem,
@@ -61,6 +71,77 @@ export function RoadmapOverviewRow({
     : data?.generation_status !== "ready"
       ? data?.generation_status
       : data.learning_status;
+  const statusBadge =
+    profile.status !== "confirmed"
+      ? {
+          Icon: Clock,
+          label: t("needsConfirmation"),
+          tone: "bg-muted text-muted-foreground",
+          spin: false,
+        }
+      : query?.isError && !data
+        ? {
+            Icon: CircleAlert,
+            label: t("unavailableProgress"),
+            tone: "bg-destructive/10 text-destructive",
+            spin: false,
+          }
+        : state === "completed"
+          ? {
+              Icon: CircleCheck,
+              label: t("status.completed"),
+              tone: "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
+              spin: false,
+            }
+          : state === "in_progress"
+            ? {
+                Icon: CircleDashed,
+                label: t("status.in_progress"),
+                tone: "bg-brand-secondary text-brand-secondary-foreground",
+                spin: false,
+              }
+            : state === "generating"
+              ? {
+                  Icon: LoaderCircle,
+                  label: t("status.generating"),
+                  tone: "bg-brand-secondary text-brand-secondary-foreground",
+                  spin: true,
+                }
+              : state === "failed"
+                ? {
+                    Icon: CircleAlert,
+                    label: t("status.failed"),
+                    tone: "bg-destructive/10 text-destructive",
+                    spin: false,
+                  }
+                : state === "stalled"
+                  ? {
+                      Icon: AlertTriangle,
+                      label: t("status.stalled"),
+                      tone: "bg-destructive/10 text-destructive",
+                      spin: false,
+                    }
+                  : state === "pending"
+                    ? {
+                        Icon: Clock,
+                        label: t("status.pending"),
+                        tone: "bg-muted text-muted-foreground",
+                        spin: false,
+                      }
+                    : state === "not_started"
+                      ? {
+                          Icon: Circle,
+                          label: t("status.not_started"),
+                          tone: "bg-muted text-muted-foreground",
+                          spin: false,
+                        }
+                      : {
+                          Icon: LoaderCircle,
+                          label: t("loading"),
+                          tone: "bg-muted text-muted-foreground",
+                          spin: true,
+                        };
+  const StatusIcon = statusBadge.Icon;
   return (
     <Accordion
       type="single"
@@ -120,14 +201,18 @@ export function RoadmapOverviewRow({
               <h3 className="text-base font-medium [overflow-wrap:anywhere]">
                 {profile.title}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                {profile.status !== "confirmed"
-                  ? t("needsConfirmation")
-                  : query?.isError && !data
-                    ? t("unavailableProgress")
-                    : state
-                      ? t(`status.${state}`)
-                      : t("loading")}
+              <p className="min-w-0">
+                <span
+                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium leading-snug ${statusBadge.tone}`}
+                >
+                  <StatusIcon
+                    className={`size-3.5 shrink-0 ${statusBadge.spin ? "motion-safe:animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span className="[overflow-wrap:anywhere]">
+                    {statusBadge.label}
+                  </span>
+                </span>
               </p>
             </div>
             <div className="min-w-0">
@@ -165,7 +250,7 @@ export function RoadmapOverviewRow({
                       className="h-1.5 overflow-hidden rounded-full bg-muted"
                     >
                       <div
-                        className="h-full rounded-full bg-rolecue-brand transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
+                        className="h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
                         style={{ width: `${data.progress_percent}%` }}
                       />
                     </div>
@@ -192,7 +277,7 @@ export function RoadmapOverviewRow({
               <Button
                 asChild
                 variant="outline"
-                className="h-auto min-h-11 rounded-xl border-rolecue-brand/30 bg-rolecue-brand/8 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/50 hover:bg-rolecue-brand/14 hover:text-rolecue-brand dark:border-rolecue-brand/30 dark:bg-rolecue-brand/8 dark:hover:bg-rolecue-brand/14"
+                className="h-auto min-h-11 rounded-xl border-brand-primary/30 bg-brand-secondary/50 px-3 py-2 whitespace-normal text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
               >
                 <Link
                   href={
@@ -214,7 +299,7 @@ export function RoadmapOverviewRow({
                   ref={trigger}
                   showIndicator={false}
                   aria-label={t("preview.toggle", { title: profile.title })}
-                  className="min-h-11 items-center gap-2 rounded-xl border-border bg-muted/35 px-3 py-2 hover:bg-muted hover:no-underline aria-expanded:bg-muted"
+                  className="min-h-11 cursor-pointer items-center gap-2 rounded-xl border-border bg-muted/35 px-3 py-2 hover:bg-muted hover:no-underline aria-expanded:bg-muted"
                 >
                   <span>{t("preview.action")}</span>
                   <ChevronDown

@@ -39,7 +39,7 @@ export function CoinFlow({ report }: { report: RevenueReport }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
-          <dl className="grid grid-cols-3 gap-3">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {flows.map((flow) => (
               <div key={flow.label} className="min-w-0 space-y-0.5">
                 <dt className="text-xs text-muted-foreground">{flow.label}</dt>

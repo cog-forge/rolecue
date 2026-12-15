@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, ShieldAlert } from "lucide-react";
+import { Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { FadeUp } from "@/components/amicro/fade-up";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
@@ -75,9 +75,9 @@ export function BillingOverview() {
   // Admin has no personal wallet per contract
   if (user.role === "admin") {
     return (
-      <main className="mx-auto max-w-5xl space-y-6 py-6 px-4 sm:px-6">
+      <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("overview.adminTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -89,15 +89,18 @@ export function BillingOverview() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/40 p-5 text-sm text-muted-foreground"
         >
-          <ShieldAlert className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+          <ShieldAlert
+            className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <div className="space-y-1">
-            <h4 className="font-semibold text-foreground">
+            <h2 className="font-semibold text-foreground">
               {t("overview.adminAlertTitle")}
-            </h4>
+            </h2>
             <p>{t("overview.adminAlertBody")}</p>
           </div>
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -106,27 +109,27 @@ export function BillingOverview() {
       <header className="border-b pb-6">
         <FadeUp className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="min-w-0 space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               {t("overview.title")}
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
               {t("overview.description")}
             </p>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border bg-card px-4 py-3.5 shadow-xs sm:flex-nowrap sm:px-5 lg:w-[24rem] lg:shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border bg-card px-4 py-3.5 sm:flex-nowrap sm:px-5 lg:w-96 lg:shrink-0">
             <div
               role="group"
               aria-label={t("overview.balanceGroup")}
               className="flex min-w-0 items-center gap-3"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-amber-600/15 bg-amber-500/10">
+              <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-muted/60">
                 <CoinIcon className="size-6" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">
                   {t("overview.balance")}
                 </p>
-                <div className="mt-0.5 min-h-8 text-2xl leading-8 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-[1.75rem]">
+                <div className="mt-0.5 min-h-8 text-2xl leading-8 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
                   {wallet.data ? (
                     t("coinsAmount", {
                       amount: fmt.coinAmount(wallet.data.balance),
@@ -134,9 +137,26 @@ export function BillingOverview() {
                   ) : wallet.isLoading ? (
                     <Skeleton className="my-1 h-6 w-20" />
                   ) : (
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {t("overview.balanceUnavailable")}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        {t("overview.balanceUnavailable")}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={wallet.isFetching}
+                        aria-busy={wallet.isFetching}
+                        className="h-7 cursor-pointer gap-1 px-2 text-xs"
+                        onClick={() => void wallet.refetch()}
+                      >
+                        <RefreshCw
+                          className={`size-3 ${wallet.isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
+                          aria-hidden="true"
+                        />
+                        {t("balanceCard.retry")}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -180,6 +200,7 @@ export function BillingOverview() {
         page={transactionsQuery.data?.page ?? page}
         onPageChange={setPage}
         onRefresh={() => void transactionsQuery.refetch()}
+        onAddCoins={() => setAddingCoins(true)}
         exportAction={
           <WalletCsvExport
             key={user.id}

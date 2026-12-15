@@ -72,10 +72,12 @@ export function ErrorState({
       className={cn(
         "flex w-full flex-col items-center justify-center text-center",
         "animate-in fade-in-50 zoom-in-95 duration-200 motion-reduce:animate-none",
-        variant === "card" && "min-h-[22rem] border bg-transparent p-8 sm:p-10",
+        variant === "card" &&
+          "min-h-[22rem] rounded-xl border bg-transparent p-8 sm:p-10",
         variant === "full-page" &&
-          "min-h-[60vh] max-w-xl mx-auto border bg-transparent p-8 sm:p-12",
-        variant === "inline" && "min-h-[20rem] border bg-transparent p-8",
+          "min-h-[60vh] max-w-xl mx-auto rounded-xl border bg-transparent p-8 sm:p-12",
+        variant === "inline" &&
+          "min-h-[20rem] rounded-xl border bg-transparent p-8",
         variant === "dashed" &&
           "min-h-[14rem] rounded-2xl border border-dashed border-destructive/30 bg-destructive/[0.02] p-8",
         compact &&

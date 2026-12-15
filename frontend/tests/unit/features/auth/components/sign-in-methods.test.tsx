@@ -61,9 +61,13 @@ describe("connected sign-in methods", () => {
   });
   it("protects the last sign-in method and only offers configured providers", () => {
     renderMethods(["google"]);
-    expect(
-      screen.getByRole("button", { name: "Disconnect Google" }),
-    ).toBeDisabled();
+    const disconnect = screen.getByRole("button", {
+      name: "Disconnect Google",
+    });
+    expect(disconnect).toBeDisabled();
+    expect(disconnect).toHaveAccessibleDescription(
+      "Your last sign-in method cannot be disconnected.",
+    );
     expect(
       screen.queryByRole("button", { name: "Connect Facebook" }),
     ).not.toBeInTheDocument();

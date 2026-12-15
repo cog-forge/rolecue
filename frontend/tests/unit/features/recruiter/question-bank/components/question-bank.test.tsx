@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   delete: vi.fn(),
   toast: vi.fn(),
+  toastError: vi.fn(),
   push: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
@@ -41,7 +42,9 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
-vi.mock("goey-toast", () => ({ gooeyToast: { success: mocks.toast } }));
+vi.mock("goey-toast", () => ({
+  gooeyToast: { success: mocks.toast, error: mocks.toastError },
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
@@ -1043,5 +1046,35 @@ describe("difficulty of the bank (KAN-412)", () => {
         screen.queryByText("Technical correctness: no Hard question"),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it("reports partial bulk delete failure and keeps only failed questions selected", async () => {
+    mocks.get.mockResolvedValue(envelope(bank()));
+    mocks.delete
+      .mockResolvedValueOnce({ data: { success: true } })
+      .mockRejectedValueOnce(failure(500, "INTERNAL", "boom"));
+    mount();
+
+    await screen.findByText("Explain Go channels.");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select question 1" }),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select question 2" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Delete 2 questions/i }),
+    );
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(1));
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      "Deleted 1 questions, but 1 could not be deleted. The failed questions remain selected.",
+    );
+    expect(screen.queryByText("Explain Go channels.")).not.toBeInTheDocument();
+    expect(screen.getByText("How do you index a table?")).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Select question 1" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 });

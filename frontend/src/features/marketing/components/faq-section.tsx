@@ -1,3 +1,4 @@
+import { Heart, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Accordion,
@@ -17,12 +18,12 @@ import {
 } from "./rolecue-landing-styles";
 
 const questions = [
-  { id: "audience", sticker: "💙" },
+  { id: "audience", sticker: "heart" as const },
   { id: "gettingStarted" },
   { id: "jobDescription" },
   { id: "interviewer" },
   { id: "afterSession" },
-  { id: "free", sticker: "⭐" },
+  { id: "free", sticker: "star" as const },
 ] as const;
 
 export function FaqSection() {
@@ -60,24 +61,28 @@ export function FaqSection() {
                 >
                   <AccordionTrigger
                     className={cn(
-                      "group w-fit max-w-full flex-none items-center gap-3 rounded-2xl border-0 p-0 text-left no-underline hover:no-underline sm:gap-5",
+                      "group w-fit max-w-full flex-none cursor-pointer items-center gap-3 rounded-2xl border-0 p-0 text-left no-underline hover:no-underline sm:gap-5",
                       landingFocus,
                     )}
                     showIndicator={false}
                   >
-                    <span className="relative block min-w-0 rounded-[1.25rem] bg-[#e7edf5] px-5 py-4 text-[clamp(1.05rem,1.65vw,1.45rem)] leading-snug font-medium tracking-[-0.02em] text-(--rolecue-ink) transition-colors duration-(--duration-fast) group-hover:bg-[#dde7f3] group-data-[state=open]:bg-[#d5e2f2] sm:rounded-[1.5rem] sm:px-7 sm:py-5 motion-reduce:transition-none!">
+                    <span className="relative block min-w-0 rounded-[1.25rem] bg-[color-mix(in_srgb,var(--rolecue-hero-surface)_55%,var(--rolecue-surface))] px-5 py-4 text-[clamp(1.05rem,1.65vw,1.45rem)] leading-snug font-medium tracking-[-0.02em] text-(--rolecue-ink) transition-colors duration-(--duration-fast) group-hover:bg-[color-mix(in_srgb,var(--rolecue-hero-surface)_80%,var(--rolecue-surface))] group-data-[state=open]:bg-(--rolecue-hero-surface) sm:rounded-[1.5rem] sm:px-7 sm:py-5 motion-reduce:transition-none!">
                       {t(`items.${item.id}.question`)}
                       {"sticker" in item && (
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "pointer-events-none absolute -top-3 text-[1.4rem] sm:text-[1.7rem]",
+                            "pointer-events-none absolute -top-3 inline-flex size-7 items-center justify-center rounded-full border border-(--rolecue-border-soft) bg-(--rolecue-surface) text-(--rolecue-brand-blue) shadow-xs sm:size-8",
                             index === 0
                               ? "right-2 rotate-12"
                               : "-left-1 -rotate-12",
                           )}
                         >
-                          {item.sticker}
+                          {item.sticker === "heart" ? (
+                            <Heart className="size-3.5 fill-current sm:size-4" />
+                          ) : (
+                            <Star className="size-3.5 fill-current sm:size-4" />
+                          )}
                         </span>
                       )}
                     </span>
@@ -90,7 +95,7 @@ export function FaqSection() {
                     </span>
                   </AccordionTrigger>
                   <AccordionContent className="pt-2 pb-0 pl-5 sm:pt-3 sm:pl-[clamp(3rem,8vw,7rem)]">
-                    <p className="ml-auto max-w-[46rem] rounded-[1.4rem] bg-(--rolecue-ink) px-5 py-5 text-[clamp(1rem,1.55vw,1.3rem)] leading-relaxed font-normal tracking-[-0.01em] text-white sm:rounded-[1.75rem] sm:px-7 sm:py-6">
+                    <p className="ml-auto max-w-[46rem] rounded-[1.4rem] bg-(--rolecue-ink) px-5 py-5 text-[clamp(1rem,1.55vw,1.3rem)] leading-relaxed font-normal tracking-[-0.01em] text-(--rolecue-on-dark) sm:rounded-[1.75rem] sm:px-7 sm:py-6">
                       <FaqAnswer id={item.id} />
                     </p>
                   </AccordionContent>

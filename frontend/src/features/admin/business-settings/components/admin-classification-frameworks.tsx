@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
   BookOpen,
   ChevronRight,
   ExternalLink,
+  LoaderCircle,
   Pencil,
   Plus,
   Sparkles,
@@ -23,6 +25,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -98,6 +102,8 @@ Explaining how components work or implementing standard patterns. Key verbs: exp
 Analyzing root causes, critiquing trade-offs, or architecting scalable systems. Key verbs: analyze, diagnose, troubleshoot, evaluate, justify, design, architect.`;
 
 export function AdminClassificationFrameworks() {
+  const t = useTranslations("admin.taxonomy.frameworks");
+  const tCommon = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
 
@@ -129,11 +135,14 @@ export function AdminClassificationFrameworks() {
       refresh();
       setEditorOpen(false);
       gooeyToast.success(
-        `Created "${created.name}" (${created.chunk_count} RAG chunks indexed).`,
+        t("toast.created", {
+          name: created.name,
+          count: created.chunk_count,
+        }),
       );
     },
     onError: (err) =>
-      gooeyToast.error(errorMessage(err, "Could not create framework.")),
+      gooeyToast.error(errorMessage(err, t("toast.createFailed"))),
   });
 
   const updateMut = useMutation({
@@ -143,21 +152,24 @@ export function AdminClassificationFrameworks() {
       refresh();
       setEditorOpen(false);
       gooeyToast.success(
-        `Updated "${updated.name}" (${updated.chunk_count} RAG chunks re-indexed).`,
+        t("toast.updated", {
+          name: updated.name,
+          count: updated.chunk_count,
+        }),
       );
     },
     onError: (err) =>
-      gooeyToast.error(errorMessage(err, "Could not update framework.")),
+      gooeyToast.error(errorMessage(err, t("toast.updateFailed"))),
   });
 
   const setDefaultMut = useMutation({
     mutationFn: adminSetDefaultFramework,
     onSuccess: () => {
       refresh();
-      gooeyToast.success("Updated default AI classification framework.");
+      gooeyToast.success(t("toast.defaultUpdated"));
     },
     onError: (err) =>
-      gooeyToast.error(errorMessage(err, "Could not set default framework.")),
+      gooeyToast.error(errorMessage(err, t("toast.defaultFailed"))),
   });
 
   const deleteMut = useMutation({
@@ -165,10 +177,10 @@ export function AdminClassificationFrameworks() {
     onSuccess: () => {
       refresh();
       setDeleting(null);
-      gooeyToast.success("Deleted classification framework.");
+      gooeyToast.success(t("toast.deleted"));
     },
     onError: (err) =>
-      gooeyToast.error(errorMessage(err, "Could not delete framework.")),
+      gooeyToast.error(errorMessage(err, t("toast.deleteFailed"))),
   });
 
   const openCreate = () => {
@@ -191,8 +203,13 @@ export function AdminClassificationFrameworks() {
     setEditorOpen(true);
   };
 
+  const frameworks = query.data ?? [];
+  const savingEditor = createMut.isPending || updateMut.isPending;
+  const busy = savingEditor || setDefaultMut.isPending || deleteMut.isPending;
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const payload: UpsertPayload = {
       name: name.trim(),
       description: description.trim(),
@@ -209,38 +226,50 @@ export function AdminClassificationFrameworks() {
     }
   };
 
-  const frameworks = query.data ?? [];
-  const busy =
-    createMut.isPending ||
-    updateMut.isPending ||
-    setDefaultMut.isPending ||
-    deleteMut.isPending;
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <div className="space-y-0.5">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Sparkles className="size-4 text-rolecue-brand dark:text-sky-400" />
-            RAG Classification Frameworks
+            <Sparkles
+              className="size-4 shrink-0 text-rolecue-brand"
+              aria-hidden="true"
+            />
+            {t("heading")}
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Manage pluggable difficulty rubrics (e.g., Bloom&apos;s Taxonomy,
-            Webb&apos;s DOK, or custom company guidelines). Markdown sections
-            are automatically chunked and indexed for AI retrieval.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("description")}</p>
         </div>
-        <Button size="sm" onClick={openCreate}>
-          <Plus className="mr-1.5 size-4" />
-          Add framework
+        <Button type="button" size="sm" onClick={openCreate}>
+          <Plus className="mr-1.5 size-4" aria-hidden="true" />
+          {t("add")}
         </Button>
       </div>
 
       {query.isPending ? (
-        <div className="space-y-3">
+        <div role="status" className="space-y-3">
+          <span className="sr-only">{t("loading")}</span>
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
         </div>
+      ) : query.isError ? (
+        <ErrorState
+          title={t("loadErrorTitle")}
+          description={t("loadErrorHint")}
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+          retryLabel={tCommon("actions.retry")}
+        />
+      ) : frameworks.length === 0 ? (
+        <EmptyState
+          icons={[BookOpen, Sparkles]}
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+          action={{
+            label: t("add"),
+            onClick: openCreate,
+            icon: Plus,
+          }}
+        />
       ) : (
         <div className="space-y-3">
           {frameworks.map((fw) => {
@@ -257,14 +286,20 @@ export function AdminClassificationFrameworks() {
                         {fw.name}
                       </h3>
                       {fw.is_default && (
-                        <Badge className="gap-1 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
-                          <Star className="size-3 fill-current" />
-                          Default
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-transparent bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
+                        >
+                          <Star
+                            className="size-3 fill-current"
+                            aria-hidden="true"
+                          />
+                          {t("defaultBadge")}
                         </Badge>
                       )}
                       <Badge variant="outline" className="text-xs tabular-nums">
-                        <BookOpen className="mr-1 size-3" />
-                        {fw.chunk_count} RAG chunks
+                        <BookOpen className="mr-1 size-3" aria-hidden="true" />
+                        {t("chunkCount", { count: fw.chunk_count })}
                       </Badge>
                     </div>
                     {fw.description && (
@@ -277,10 +312,13 @@ export function AdminClassificationFrameworks() {
                         href={fw.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-rolecue-brand hover:underline dark:text-sky-400"
+                        className="inline-flex max-w-full items-center gap-1 rounded-sm text-xs break-all text-rolecue-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {fw.source_url}
-                        <ExternalLink className="size-3" />
+                        <ExternalLink
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
                       </a>
                     )}
                   </div>
@@ -294,7 +332,17 @@ export function AdminClassificationFrameworks() {
                         disabled={busy}
                         onClick={() => setDefaultMut.mutate(fw.id)}
                       >
-                        Set default
+                        {setDefaultMut.isPending &&
+                          setDefaultMut.variables === fw.id && (
+                            <LoaderCircle
+                              className="mr-1 size-3.5 animate-spin motion-reduce:animate-none"
+                              aria-hidden="true"
+                            />
+                          )}
+                        {setDefaultMut.isPending &&
+                        setDefaultMut.variables === fw.id
+                          ? t("settingDefault")
+                          : t("setDefault")}
                       </Button>
                     )}
                     <Button
@@ -302,27 +350,27 @@ export function AdminClassificationFrameworks() {
                       size="icon"
                       variant="ghost"
                       className="size-8"
-                      aria-label={`Edit ${fw.name}`}
+                      aria-label={t("editAria", { name: fw.name })}
                       disabled={busy}
                       onClick={() => openEdit(fw)}
                     >
-                      <Pencil className="size-4" />
+                      <Pencil className="size-4" aria-hidden="true" />
                     </Button>
                     <Button
                       type="button"
                       size="icon"
                       variant="ghost"
                       className="size-8 text-muted-foreground hover:text-destructive"
-                      aria-label={`Delete ${fw.name}`}
+                      aria-label={t("deleteAria", { name: fw.name })}
                       disabled={busy || fw.is_default}
                       title={
                         fw.is_default
-                          ? "Set another framework as default before deleting"
-                          : "Delete framework"
+                          ? t("deleteDefaultTitle")
+                          : t("deleteTitle")
                       }
                       onClick={() => setDeleting(fw)}
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -331,22 +379,24 @@ export function AdminClassificationFrameworks() {
                   <div className="border-t bg-muted/20">
                     <button
                       type="button"
+                      aria-expanded={expanded}
                       onClick={() =>
                         setExpandedIds((prev) => ({
                           ...prev,
                           [fw.id]: !prev[fw.id],
                         }))
                       }
-                      className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                      className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <ChevronRight
-                        className={`size-3.5 transition-transform ${
+                        className={`size-3.5 transition-transform motion-reduce:transition-none ${
                           expanded ? "rotate-90" : ""
                         }`}
+                        aria-hidden="true"
                       />
                       {expanded
-                        ? "Hide indexed RAG chunks"
-                        : `Inspect ${fw.chunks.length} indexed RAG chunks`}
+                        ? t("hideChunks")
+                        : t("inspectChunks", { count: fw.chunks.length })}
                     </button>
 
                     {expanded && (
@@ -399,21 +449,16 @@ export function AdminClassificationFrameworks() {
       {/* Create / Edit Framework Dialog */}
       <Dialog
         open={editorOpen}
-        onOpenChange={(open) => !open && !busy && setEditorOpen(false)}
+        onOpenChange={(open) => !open && !savingEditor && setEditorOpen(false)}
       >
-        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogContent className="flex h-[min(42rem,88dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl motion-reduce:animate-none">
           <DialogHeader className="border-b px-6 py-4">
             <DialogTitle className="text-lg font-bold">
               {editing
-                ? `Edit ${editing.name}`
-                : "Add Classification Framework"}
+                ? t("editor.editTitle", { name: editing.name })
+                : t("editor.createTitle")}
             </DialogTitle>
-            <DialogDescription>
-              Use Markdown headings (<code>## Easy — ...</code>,{" "}
-              <code>## Medium — ...</code>, <code>## Hard — ...</code>) and a{" "}
-              <code>Key verbs:</code> list so the RAG chunker indexes each level
-              cleanly.
-            </DialogDescription>
+            <DialogDescription>{t("editor.description")}</DialogDescription>
           </DialogHeader>
 
           <form
@@ -423,46 +468,48 @@ export function AdminClassificationFrameworks() {
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="fw-name">Framework name</Label>
+                <Label htmlFor="fw-name">{t("editor.nameLabel")}</Label>
                 <Input
                   id="fw-name"
                   required
                   value={name}
-                  placeholder="e.g., SFIA Competency Rubric"
+                  placeholder={t("editor.namePlaceholder")}
+                  disabled={savingEditor}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="fw-source">Reference URL (optional)</Label>
+                <Label htmlFor="fw-source">{t("editor.sourceLabel")}</Label>
                 <Input
                   id="fw-source"
                   value={sourceUrl}
-                  placeholder="https://..."
+                  placeholder={t("editor.sourcePlaceholder")}
+                  disabled={savingEditor}
                   onChange={(e) => setSourceUrl(e.target.value)}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="fw-desc">Short description</Label>
+              <Label htmlFor="fw-desc">{t("editor.descLabel")}</Label>
               <Input
                 id="fw-desc"
                 value={description}
-                placeholder="Briefly describe how this framework evaluates question difficulty."
+                placeholder={t("editor.descPlaceholder")}
+                disabled={savingEditor}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="fw-content">
-                Knowledge document (Markdown / Text)
-              </Label>
+              <Label htmlFor="fw-content">{t("editor.contentLabel")}</Label>
               <Textarea
                 id="fw-content"
                 required
                 rows={12}
                 className="font-mono text-xs leading-relaxed"
                 value={rawContent}
+                disabled={savingEditor}
                 onChange={(e) => setRawContent(e.target.value)}
               />
             </div>
@@ -472,13 +519,27 @@ export function AdminClassificationFrameworks() {
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={savingEditor}
               onClick={() => setEditorOpen(false)}
             >
-              Cancel
+              {t("editor.cancel")}
             </Button>
-            <Button type="submit" form="framework-editor-form" disabled={busy}>
-              {editing ? "Save & re-index chunks" : "Create & index chunks"}
+            <Button
+              type="submit"
+              form="framework-editor-form"
+              disabled={savingEditor}
+            >
+              {savingEditor && (
+                <LoaderCircle
+                  className="mr-1.5 size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              )}
+              {savingEditor
+                ? t("editor.saving")
+                : editing
+                  ? t("editor.saveEdit")
+                  : t("editor.saveCreate")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -487,31 +548,49 @@ export function AdminClassificationFrameworks() {
       {/* Delete confirmation dialog */}
       <Dialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => !open && !busy && setDeleting(null)}
+        onOpenChange={(open) =>
+          !open && !deleteMut.isPending && setDeleting(null)
+        }
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md motion-reduce:animate-none">
           <DialogHeader>
-            <DialogTitle>Delete framework?</DialogTitle>
+            <DialogTitle>{t("deleteDialog.title")}</DialogTitle>
             <DialogDescription>
-              Delete <strong>{deleting?.name}</strong> and all{" "}
-              {deleting?.chunk_count} indexed RAG chunks? Existing questions in
-              Question Banks are not affected.
+              {deleting
+                ? t("deleteDialog.description", {
+                    name: deleting.name,
+                    count: deleting.chunk_count,
+                  })
+                : null}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
             <Button
+              type="button"
               variant="outline"
-              disabled={busy}
+              disabled={deleteMut.isPending}
               onClick={() => setDeleting(null)}
             >
-              Cancel
+              {t("deleteDialog.cancel")}
             </Button>
             <Button
+              type="button"
               variant="destructive"
-              disabled={busy}
-              onClick={() => deleting && deleteMut.mutate(deleting.id)}
+              disabled={deleteMut.isPending}
+              onClick={() => {
+                if (!deleting || deleteMut.isPending) return;
+                deleteMut.mutate(deleting.id);
+              }}
             >
-              Delete
+              {deleteMut.isPending && (
+                <LoaderCircle
+                  className="mr-1.5 size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              )}
+              {deleteMut.isPending
+                ? t("deleteDialog.deleting")
+                : t("deleteDialog.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -95,7 +95,7 @@ describe("workspace sidebar", () => {
       within(nav).getByRole("link", { name: "Hồ sơ vị trí" }),
     ).toHaveAttribute("href", "/role-profiles");
     expect(
-      within(nav).getByRole("link", { name: "Bảng tin tuyển dụng" }),
+      within(nav).getByRole("link", { name: /^Bảng tin tuyển dụng/ }),
     ).toHaveAttribute("href", "/jobs");
     expect(
       within(nav).getByRole("link", { name: "Đơn ứng tuyển của tôi" }),
@@ -116,7 +116,7 @@ describe("workspace sidebar", () => {
     async (collapsed) => {
       mocks.pathname = "/jobs";
       sidebar("candidate", "vi", collapsed);
-      const link = screen.getByRole("link", { name: "Bảng tin tuyển dụng" });
+      const link = screen.getByRole("link", { name: /^Bảng tin tuyển dụng/ });
       expect(link).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
       act(() => link.focus());
       expect(await screen.findByRole("tooltip")).toHaveTextContent(
@@ -130,9 +130,9 @@ describe("workspace sidebar", () => {
     expect(
       screen.getByRole("navigation", { name: "Điều hướng nhà tuyển dụng" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Tin tuyển dụng của tôi" }),
-    ).toBeInTheDocument();
+    for (const name of ["Tin tuyển dụng", /^Ứng viên/, "Thư viện câu hỏi"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
     first.unmount();
     mocks.pathname = "/admin/revenue";
     sidebar("admin", "vi");
@@ -153,7 +153,7 @@ describe("workspace sidebar", () => {
 
   it("translates the account menu", async () => {
     sidebar("candidate", "vi");
-    const trigger = screen.getByRole("button", { name: "Mở menu tài khoản" });
+    const trigger = screen.getByRole("button", { name: /Mở menu tài khoản$/ });
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
     expect(
       await screen.findByRole("menuitem", { name: "Hồ sơ của bạn" }),

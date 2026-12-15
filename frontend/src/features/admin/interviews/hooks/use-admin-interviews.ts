@@ -53,6 +53,10 @@ export function useAdminInterviews() {
       refine({ jobPostingId: id });
       setLabels((current) => ({ ...current, jobPosting: label }));
     },
+    clearFilters: () => {
+      setQuery(initialInterviewQuery);
+      setLabels({ candidate: null, jobPosting: null });
+    },
     changePage: (page: number) => setQuery((current) => ({ ...current, page })),
   };
 }

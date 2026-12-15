@@ -233,7 +233,7 @@ describe("LoginForm", () => {
     );
   });
 
-  it("hides social sign-in options when provider credentials are missing", () => {
+  it("hides social sign-in options and email divider when provider credentials are missing", () => {
     renderWithIntl(<LoginForm enabledProviders={[]} />);
     expect(
       screen.queryByRole("button", { name: "Continue with Google" }),
@@ -244,6 +244,58 @@ describe("LoginForm", () => {
     expect(
       screen.queryByRole("button", { name: "Continue with Facebook" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("or continue with email"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("matches visible Connecting label in accessible name while OAuth is pending", async () => {
+    socialSignIn.mockReturnValueOnce(new Promise(() => {}));
+    renderWithIntl(<LoginForm enabledProviders={["google"]} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+    const pendingButton = await screen.findByRole("button", {
+      name: "Connecting…",
+    });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("disables verification resend while sending to prevent double-submit", async () => {
+    const pendingResend = Promise.withResolvers<{
+      data: object;
+      error: null;
+    }>();
+    emailSignIn.mockResolvedValue({
+      data: null,
+      error: { message: "Email not verified" },
+    });
+    sendVerificationEmail.mockReturnValueOnce(pendingResend.promise);
+    renderWithIntl(<LoginForm enabledProviders={[]} />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "candidate@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "passphrase" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    const resendButton = await screen.findByRole("button", {
+      name: "Resend verification email",
+    });
+    fireEvent.click(resendButton);
+    const sendingButton = await screen.findByRole("button", {
+      name: "Sending…",
+    });
+    expect(sendingButton).toBeDisabled();
+    expect(sendingButton).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(sendingButton);
+    expect(sendVerificationEmail).toHaveBeenCalledOnce();
+    pendingResend.resolve({ data: {}, error: null });
+    expect(
+      await screen.findByRole("button", { name: "Resend verification email" }),
+    ).toBeEnabled();
   });
   it("preserves the allowlisted security return destination after an OAuth failure", async () => {
     renderWithIntl(

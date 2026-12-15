@@ -53,12 +53,12 @@ export function ReportExport({ report }: { report: Report }) {
     <div className="space-y-2">
       <Button
         type="button"
-        variant="outline"
+        variant="default"
         disabled={busy}
         onClick={() => void exportPdf()}
         aria-describedby={hintId}
         title={t("exportHint")}
-        className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+        className="h-auto min-h-10 cursor-pointer gap-2 rounded-md px-4 py-2 font-medium whitespace-normal"
       >
         {busy ? (
           <LoaderCircle

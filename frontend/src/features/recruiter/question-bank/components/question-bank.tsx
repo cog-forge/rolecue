@@ -101,6 +101,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
   const tCommon = useTranslations("common");
   const tCoverage = useTranslations("common.coverage");
   const tDifficulty = useTranslations("recruiter.questionBank.difficulty");
+  const tqBank = useTranslations("qbank.postingBank");
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -435,24 +436,27 @@ export function QuestionBank({ postingId }: { postingId: string }) {
     action();
   };
   const handleBulkDelete = async (ids: string[]) => {
-    if (ids.length === 0) return true;
+    if (ids.length === 0) return { deletedIds: [], failedIds: [] };
     setBulkDeleting(true);
     const wasSubmitted = Boolean(query.data?.review_submitted);
-    const deletedIds = new Set<string>();
-    let failed = false;
+    const deletedIds: string[] = [];
+    const failedIds: string[] = [];
+    let lastError: unknown = null;
     try {
       for (const id of ids) {
         try {
           await deleteQuestion(postingId, id);
-          deletedIds.add(id);
-        } catch {
-          failed = true;
+          deletedIds.push(id);
+        } catch (err) {
+          failedIds.push(id);
+          lastError = err;
         }
       }
-      if (deletedIds.size > 0) {
+      if (deletedIds.length > 0) {
+        const deletedSet = new Set(deletedIds);
         patch((bank) => ({
           ...bank,
-          questions: bank.questions.filter((q) => !deletedIds.has(q.id)),
+          questions: bank.questions.filter((q) => !deletedSet.has(q.id)),
           review_submitted: false,
           review_withdrawn_at: wasSubmitted
             ? new Date().toISOString()
@@ -461,15 +465,26 @@ export function QuestionBank({ postingId }: { postingId: string }) {
         refreshPosting();
         refreshCoverage();
       }
-      if (failed) {
-        gooeyToast.error(t("grading.bulkDeleteFailed"));
-        return false;
+      if (failedIds.length > 0 && deletedIds.length > 0) {
+        gooeyToast.error(
+          tqBank("bulkDeletePartial", {
+            deleted: deletedIds.length,
+            failed: failedIds.length,
+          }),
+        );
+        return { deletedIds, failedIds };
+      }
+      if (failedIds.length > 0) {
+        gooeyToast.error(
+          errorMessage(lastError, t("grading.bulkDeleteFailed")),
+        );
+        return { deletedIds, failedIds };
       }
       gooeyToast.success(
-        t("grading.bulkDeletedToast", { count: deletedIds.size }),
+        t("grading.bulkDeletedToast", { count: deletedIds.length }),
         wasSubmitted ? { description: t("delete.withdrawn") } : undefined,
       );
-      return true;
+      return { deletedIds, failedIds };
     } finally {
       setBulkDeleting(false);
     }
@@ -995,7 +1010,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                               type="button"
                               variant="default"
                               size="sm"
-                              className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                              className="ml-auto gap-0 font-semibold"
                               onClick={() => setSaveToBankIds(unsavedReadyIds)}
                             >
                               <BookmarkPlus
@@ -1019,7 +1034,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           type="button"
                           variant="default"
                           size="sm"
-                          className="ml-auto gap-0 border-0 bg-gradient-to-r from-brand-primary to-indigo-600 font-semibold text-white shadow-md shadow-brand-primary/30 ring-2 ring-brand-primary/40 hover:from-brand-primary/90 hover:to-indigo-500"
+                          className="ml-auto gap-0 font-semibold"
                           onClick={() => setSaveToBankIds(unsavedReadyIds)}
                         >
                           <BookmarkPlus className="mr-1.5 size-4" aria-hidden />

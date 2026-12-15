@@ -212,6 +212,8 @@ function mount(
           postingId={postingId}
           applicationId={applicationId}
           interview={interview}
+          onRefresh={onRefresh}
+          isRefreshing={false}
         />
       )}
       <InterviewResult
@@ -231,11 +233,14 @@ beforeEach(() => {
 });
 
 describe("InterviewResult", () => {
-  it("shows the score and status without fetching any evidence", () => {
+  it("shows the score and status without fetching recording or transcript", () => {
     mount();
     expect(screen.getByText("62.50/100")).toBeInTheDocument();
     expect(screen.getByText("Evaluated")).toBeInTheDocument();
-    expect(mocks.get).not.toHaveBeenCalled();
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      expect.stringMatching(/\/(recording|transcript)$/),
+      expect.anything(),
+    );
   });
 
   it("says the interview is unfinished and offers no evaluation while in progress", () => {
@@ -278,12 +283,11 @@ describe("InterviewResult", () => {
     },
   );
 
-  it("loads the evaluation breakdown only when the Recruiter asks", async () => {
+  it("keeps the evaluation breakdown collapsed until the Recruiter asks", async () => {
     mount();
-    expect(mocks.get).not.toHaveBeenCalledWith(
-      `/interviews/${interviewId}/report`,
-      expect.anything(),
-    );
+    expect(
+      screen.queryByText("Solid Go answers, weaker on testing."),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
 
@@ -322,6 +326,37 @@ describe("InterviewResult", () => {
     expect(
       screen.getByRole("button", { name: "Hide evaluation" }),
     ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("surfaces the prompt-injection alert before the evaluation panel is opened", async () => {
+    mocks.get.mockImplementation((path: string) =>
+      path.endsWith("/report")
+        ? Promise.resolve({
+            data: {
+              ...report,
+              data: {
+                ...report.data,
+                summary_source: "ai",
+                injection_flagged: true,
+              },
+            },
+          })
+        : routes(path),
+    );
+    mount();
+
+    // Visible while the evaluation breakdown is still collapsed.
+    expect(await screen.findByTestId("injection-flagged")).toHaveTextContent(
+      "Flagged for review",
+    );
+    expect(
+      screen.getByRole("button", { name: "Show evaluation" }),
+    ).toHaveAttribute("aria-expanded", "false");
+
+    // Opening the panel does not duplicate the alert.
+    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
+    expect(await screen.findByText("AI-generated summary")).toBeInTheDocument();
+    expect(screen.getAllByTestId("injection-flagged")).toHaveLength(1);
   });
 
   it("labels the summary AI-generated, flags the evaluation and quotes the evidence", async () => {
@@ -431,14 +466,17 @@ describe("InterviewResult", () => {
     expect(player).not.toHaveAttribute("autoplay");
   });
 
-  it("shows a recording that is still processing without a link", () => {
-    mount({ ...completed, record_status: "processing" }, true);
+  it("shows a recording that is still processing without a link, with Check again", () => {
+    const onRefresh = vi.fn();
+    mount({ ...completed, record_status: "processing" }, true, onRefresh);
     expect(
       screen.getByText("The recording is still being processed."),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Recording", { selector: "video" }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(onRefresh).toHaveBeenCalledOnce();
   });
 
   it("says how the interview ended and that a purged recording was deleted", () => {

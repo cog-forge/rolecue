@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { RotateCcw } from "lucide-react";
+import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { INTERVIEW_REST } from "@/components/avatar-viewer/motions/presets";
 import { StudioBackdrop } from "@/components/avatar-viewer/studio-backdrop";
@@ -269,14 +271,16 @@ function LiveRoom({
         data-background={defaultRoom.id}
         data-scene-status={roomSceneStatus.state}
         data-performance-state={performance.state}
-        className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-neutral-950 px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-white lg:gap-3 lg:p-4 xl:p-6"
+        className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-(--rolecue-surface-dark) px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-(--rolecue-on-dark) lg:gap-3 lg:p-4 xl:p-6"
       >
         <h1 className="sr-only">{t("label")}</h1>
         <header className="flex shrink-0 items-center justify-between gap-3">
-          <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-neutral-900/80 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-neutral-900">
-            <span>{t(`type.${sessionType ?? "unknown"}`)}</span>
+          <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/85 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-(--rolecue-surface-dark-raised)">
+            <span className="font-medium">
+              {t(`type.${sessionType ?? "unknown"}`)}
+            </span>
             {view.questionNumber !== null && view.questionCount !== null && (
-              <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-white/80 tabular-nums">
+              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted) tabular-nums">
                 {view.turn?.kind === "reverse"
                   ? t("reverse.label")
                   : view.questionNumber === 0
@@ -292,7 +296,7 @@ function LiveRoom({
               view.turn.position === view.position && (
                 <span
                   data-testid="follow-up-label"
-                  className="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] text-white"
+                  className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark)"
                 >
                   {t("followUp.label")}
                 </span>
@@ -303,7 +307,7 @@ function LiveRoom({
               />
             )}
             {scripted && (
-              <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-white/65">
+              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs text-(--rolecue-on-dark-muted)">
                 {t("preview")}
               </span>
             )}
@@ -325,13 +329,18 @@ function LiveRoom({
               : "lg:grid-cols-[minmax(0,1fr)_clamp(12rem,18%,16rem)]"
           }`}
         >
-          <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:rounded-2xl lg:border lg:border-white/15 lg:bg-neutral-900">
+          <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:rounded-2xl lg:border lg:border-white/15 lg:bg-(--rolecue-surface-dark-raised)">
             <div
               aria-label={t("stage")}
               className="relative min-h-0 flex-1 overflow-hidden rounded-2xl lg:rounded-[inherit]"
             >
               {waitingForStage ? (
-                <div aria-hidden className="absolute inset-0 bg-neutral-900" />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 flex items-center justify-center bg-(--rolecue-surface-dark-raised) p-6"
+                >
+                  <Skeleton className="h-32 w-32 rounded-full bg-white/10" />
+                </div>
               ) : available ? (
                 <InterviewerAvatar
                   executive={executive}
@@ -352,7 +361,7 @@ function LiveRoom({
               {introducing && (
                 <Button
                   type="button"
-                  className="absolute right-4 top-4 z-20 rounded-full bg-black/65 text-white hover:bg-black/85"
+                  className="absolute right-4 top-4 z-20 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
                   onClick={entrance.finish}
                 >
                   {t("skipIntro")}
@@ -360,7 +369,7 @@ function LiveRoom({
               )}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#11131835_0%,transparent_25%,transparent_70%,#11131855_100%)]"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-(--rolecue-surface-dark)/25 via-transparent to-(--rolecue-surface-dark)/40"
               />
             </div>
             {(details.isError || !validId) && (
@@ -368,18 +377,34 @@ function LiveRoom({
                 role="alert"
                 className={`absolute inset-x-3 top-3 z-30 max-w-sm space-y-3 rounded-2xl p-4 text-sm ${roomGlass}`}
               >
-                <p>{validId ? t("detailsError") : t("invalidLink")}</p>
-                {validId && (
+                <p className="flex items-start gap-2">
+                  <CircleAlert
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-destructive"
+                  />
+                  <span>{validId ? t("detailsError") : t("invalidLink")}</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {validId && (
+                    <Button
+                      variant="secondary"
+                      className="cursor-pointer"
+                      onClick={() => {
+                        void details.refetch();
+                      }}
+                    >
+                      <RotateCcw aria-hidden />
+                      {t("retryInterviewer")}
+                    </Button>
+                  )}
                   <Button
-                    variant="secondary"
-                    onClick={() => {
-                      void details.refetch();
-                    }}
+                    asChild
+                    variant="ghost"
+                    className="cursor-pointer text-(--rolecue-on-dark) hover:bg-white/10 hover:text-(--rolecue-on-dark)"
                   >
-                    <RotateCcw aria-hidden />
-                    {t("retryInterviewer")}
+                    <Link href={routes.history}>{t("end.history")}</Link>
                   </Button>
-                )}
+                </div>
               </div>
             )}
             <RoomDock
@@ -471,7 +496,7 @@ function LiveRoom({
               data-open={transcriptOpen}
               inert={!transcriptOpen}
               aria-hidden={!transcriptOpen}
-              className={`order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-900 text-white [--glass-foreground:#fafafa] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
+              className={`order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
             >
               <RoomTranscript
                 entries={view.transcript}

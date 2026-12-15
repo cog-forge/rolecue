@@ -150,6 +150,7 @@ describe("ScreeningActions", () => {
       name: "Approve the last interview slot?",
     });
     expect(dialog).toHaveTextContent(/other pending CVs are rejected/);
+    expect(dialog).toHaveTextContent(/24-hour window/);
     expect(mocks.post).not.toHaveBeenCalled();
 
     fireEvent.click(
@@ -346,4 +347,45 @@ describe("ScreeningActions", () => {
       expect(client.getQueryState(["auth", "me"])?.isInvalidated).toBe(true),
     );
   });
+
+  it("tells the recruiter before approving that approval starts a 24-hour interview window", () => {
+    mount();
+    expect(
+      screen.getByText(/Approving starts a 24-hour window/),
+    ).toBeInTheDocument();
+  });
+
+  it("disables Reject CV while Approve CV is pending", async () => {
+    let finish: (value: unknown) => void = () => {};
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Approve CV" })).toBeDisabled(),
+    );
+    expect(screen.getByRole("button", { name: "Reject CV" })).toBeDisabled();
+    finish(screening());
+    await waitFor(() => expect(onDecided).toHaveBeenCalledWith("approved"));
+  });
+
+  it.each([
+    [
+      "INTERVIEW_CAPACITY_NOT_FUNDED",
+      "Interview capacity is not funded for this posting.",
+    ],
+    ["APPLICATION_NOT_FOUND", "This application could not be found."],
+  ])(
+    "invalidates the detail query when screening fails with %s",
+    async (code, message) => {
+      mocks.post.mockRejectedValue(failure(409, code));
+      const client = mount();
+      fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
+    },
+  );
 });

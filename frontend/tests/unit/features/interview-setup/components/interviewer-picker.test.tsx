@@ -520,3 +520,44 @@ it("asks for a Role Profile first when none is chosen", () => {
     screen.getByRole("heading", { name: "Choose your Role Profile first." }),
   ).toBeInTheDocument();
 });
+
+it("adds a matching tooltip to the voice preview button and retries voice load errors", async () => {
+  api();
+  let failVoices = true;
+  const base = mocks.get.getMockImplementation();
+  mocks.get.mockImplementation((url: string, ...rest: unknown[]) => {
+    if (url === "/voices" && failVoices)
+      return Promise.reject(new Error("500"));
+    return base?.(url, ...rest);
+  });
+  renderPicker({ roleProfileId: profileId });
+  await screen.findByRole("radio", { name: /mia/i });
+  openTab(/Voice/);
+  expect(
+    await screen.findByText("We couldn't load the voices."),
+  ).toBeInTheDocument();
+  failVoices = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  const preview = await screen.findByRole("button", {
+    name: "Play a sample of Ava - English",
+  });
+  expect(preview).toHaveAttribute("title", "Play a sample of Ava - English");
+});
+
+it("disables Continue while saving to prevent double-submit", async () => {
+  api();
+  let settlePut: ((value: unknown) => void) | undefined;
+  mocks.put.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        settlePut = resolve;
+      }),
+  );
+  renderPicker({ roleProfileId: profileId });
+  await screen.findByRole("radio", { name: /mia/i });
+  const submit = screen.getByRole("button", { name: /continue to preflight/i });
+  fireEvent.click(submit);
+  await waitFor(() => expect(submit).toBeDisabled());
+  settlePut?.(envelope(practiceView({ saved: true })));
+  await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+});

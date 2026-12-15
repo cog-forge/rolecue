@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Video, VideoOff } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  LoaderCircle,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CONSENT_VERSION } from "../recording/recording-consent";
@@ -48,7 +54,14 @@ export function RecordingPreflight({
       className="mt-8 space-y-5 border-t pt-6"
     >
       <div className="flex items-start gap-3">
-        <div className="rounded-lg border p-2.5" aria-hidden="true">
+        <div
+          className={`rounded-lg border p-2.5 ${
+            ready
+              ? "border-border bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+              : "bg-muted text-muted-foreground"
+          }`}
+          aria-hidden="true"
+        >
           {ready ? (
             <Video className="size-5" />
           ) : (
@@ -74,7 +87,7 @@ export function RecordingPreflight({
             aria-describedby={`${ids}-consent-version`}
             className="mt-0.5"
           />
-          <label htmlFor={`${ids}-consent`} className="min-h-6">
+          <label htmlFor={`${ids}-consent`} className="min-h-6 cursor-pointer">
             {t("preflight.consent.label")}
           </label>
         </div>
@@ -106,25 +119,44 @@ export function RecordingPreflight({
           </div>
         )}
       </div>
-      <p role="status" className="text-sm font-medium">
-        {state.status === "requesting"
-          ? t("preflight.checking")
-          : ready
-            ? t("preflight.ready")
-            : t("preflight.idle")}
+      <p role="status" className="flex items-center gap-2 text-sm font-medium">
+        {state.status === "requesting" ? (
+          <LoaderCircle
+            className="size-4 shrink-0 motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+        ) : ready ? (
+          <CheckCircle2
+            className="size-4 shrink-0 text-(--rolecue-status-on-ink)"
+            aria-hidden="true"
+          />
+        ) : (
+          <VideoOff
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
+        <span>
+          {state.status === "requesting"
+            ? t("preflight.checking")
+            : ready
+              ? t("preflight.ready")
+              : t("preflight.idle")}
+        </span>
       </p>
       {state.code && (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
         >
-          {t(`error.${state.code}`)}
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{t(`error.${state.code}`)}</span>
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         {ready ? (
           <Button
-            className="h-auto min-h-11 whitespace-normal py-2"
+            className="h-auto min-h-11 cursor-pointer whitespace-normal py-2"
             variant="outline"
             onClick={camera.stop}
           >
@@ -132,7 +164,7 @@ export function RecordingPreflight({
           </Button>
         ) : (
           <Button
-            className="h-auto min-h-11 whitespace-normal py-2"
+            className="h-auto min-h-11 cursor-pointer whitespace-normal py-2"
             disabled={state.requestPending}
             onClick={() => void camera.start()}
           >

@@ -97,12 +97,20 @@ export function VoiceDetails({
           <Button
             variant="outline"
             className="h-10 rounded-full px-5"
-            aria-label={t("reactivateLabel", { name: voice.name })}
+            aria-label={
+              activating
+                ? t("reactivatingLabel", { name: voice.name })
+                : t("reactivateLabel", { name: voice.name })
+            }
+            aria-busy={activating}
             disabled={activating}
             onClick={() => onActivate(voice)}
           >
             {activating ? (
-              <LoaderCircle className="animate-spin" aria-hidden />
+              <LoaderCircle
+                className="animate-spin motion-reduce:animate-none"
+                aria-hidden
+              />
             ) : (
               <RotateCcw aria-hidden />
             )}
@@ -112,7 +120,7 @@ export function VoiceDetails({
         {canRemove && (
           <Button
             variant="outline"
-            className="h-10 rounded-full border-rose-200 bg-rose-50 px-5 text-rose-700 hover:bg-rose-100 hover:text-rose-800 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300 dark:hover:bg-rose-400/20 dark:hover:text-rose-200"
+            className="h-10 rounded-full border-destructive/30 bg-destructive/10 px-5 text-destructive hover:bg-destructive/15 hover:text-destructive"
             aria-label={
               voice.in_use
                 ? t("deactivateLabel", { name: voice.name })
@@ -137,7 +145,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr] gap-3 px-3 py-2.5">
+    <div className="grid grid-cols-1 gap-1 px-3 py-2.5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-3">
       <dt className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
         {label}
       </dt>

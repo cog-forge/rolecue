@@ -1,4 +1,4 @@
-import { Circle, CircleCheck, CircleDashed } from "lucide-react";
+import { AlertTriangle, Circle, CircleCheck, CircleDashed } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
@@ -15,10 +15,12 @@ export function TopicStatus({ item }: { item: RoadmapItem }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-medium",
+        "inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
         item.learning_status === "achieved"
-          ? "text-emerald-700 dark:text-emerald-400"
-          : "text-muted-foreground",
+          ? "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+          : item.learning_status === "in_progress"
+            ? "bg-brand-secondary text-brand-secondary-foreground"
+            : "bg-muted text-muted-foreground",
       )}
     >
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -51,8 +53,12 @@ export function TopicScore({
         item.score >= threshold &&
         item.evidence_question_count >= windowSize &&
         item.learning_status !== "achieved" && (
-          <p className="text-xs text-amber-800 dark:text-amber-300">
-            {t("belowThreshold", { threshold })}
+          <p className="flex items-start gap-1.5 text-xs font-medium text-destructive">
+            <AlertTriangle
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{t("belowThreshold", { threshold })}</span>
           </p>
         )}
     </div>

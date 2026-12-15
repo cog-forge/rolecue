@@ -104,7 +104,12 @@ export function RevenueTrendChart({
               comparisonRange,
             })}
           >
-            <BarChart data={rows} barGap={2} barCategoryGap="20%">
+            <BarChart
+              data={rows}
+              barGap={2}
+              barCategoryGap="20%"
+              accessibilityLayer={false}
+            >
               <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="tick"

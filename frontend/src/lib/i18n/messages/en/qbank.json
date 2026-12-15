@@ -24,7 +24,7 @@
   },
   "usage": {
     "title": "Question Bank usage",
-    "count": "{used} / {limit} questions",
+    "count": "{used} of {limit} questions used",
     "source": {
       "override": "custom limit",
       "account_config": "account limit",
@@ -38,7 +38,9 @@
       "full": "Limit reached: archive questions or buy more capacity with coins."
     },
     "grandfathered": "You are above the current limit. Nothing was removed: you can still edit and archive questions, but you cannot add or restore until you are below the limit.",
-    "purchased": "{n} bought with coins"
+    "purchased": "{n} bought",
+    "details": "Where {limit} comes from",
+    "breakdown": "{base} from your {source}, plus {n} bought with coins ({coins, plural, one {# coin} other {# coins}}). Purchased capacity never expires."
   },
   "list": {
     "title": "Question Bank",
@@ -261,6 +263,10 @@
     "diff": "Compare",
     "revert": "Revert to this",
     "reverted": "Reverted as a new version",
+    "revertConfirmTitle": "Revert to version {n}?",
+    "revertConfirmBody": "This replaces the current question, reference answer and scoring guide with version {n}, saved as a new version.",
+    "revertConfirmAction": "Revert to version",
+    "cancel": "Cancel",
     "before": "Version {n} (before)",
     "after": "Version {n} (after)",
     "linkTypes": {
@@ -339,6 +345,7 @@
     "createAnother": "Create another",
     "cancel": "Cancel",
     "created": "Question created",
+    "replaced": "Existing question updated",
     "full": "Your Question Bank is full. Archive a question or buy more capacity with coins.",
     "classify": "Classification",
     "readiness": "Ready to use",
@@ -614,6 +621,23 @@
     "on": "On",
     "off": "Off",
     "inherit": "Inherit default",
+    "loadingLabel": "Loading plans and limits",
+    "loadFailedTitle": "Could not load plans and limits",
+    "loadFailedDescription": "We couldn't reach the server to load the entitlement definitions and plan matrix. Try again.",
+    "emptyTitle": "No entitlement limits configured",
+    "emptyDescription": "Refresh to check for newly configured limits.",
+    "refresh": "Refresh",
+    "defaultAriaLabel": "{name} — System default",
+    "planAriaLabel": "{name} — {tier}",
+    "clearOverrideAria": "Reset {name} for {tier} to system default",
+    "confirmDefaultTitle": "Update system default?",
+    "confirmDefaultDescription": "Change “{name}” from {from} to {to}? Every plan without an explicit value will inherit this default.",
+    "confirmDefaultAction": "Save default",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "managedElsewhere": "Managed in Business settings",
+    "rangeError": "Enter a value between {min} and {max}.",
+    "minError": "Enter a value of at least {min}.",
     "tiers": {
       "starter": "Starter",
       "growth": "Growth",
@@ -647,7 +671,19 @@
       "expiryHint": "After this day the account falls back to its plan.",
       "cancel": "Cancel",
       "save": "Save override",
+      "saving": "Saving…",
       "saved": "Override saved",
+      "removed": "Override removed",
+      "actions": "Actions",
+      "loadingLabel": "Loading account limits",
+      "loadFailedTitle": "Could not load account limits",
+      "loadFailedDescription": "We couldn't reach the server to load this account's Question Bank limits. Try again.",
+      "emptyTitle": "No limits configured",
+      "emptyDescription": "No Question Bank entitlement limits were returned for this account.",
+      "removeConfirmTitle": "Remove account override?",
+      "removeConfirmDescription": "Remove the custom override for “{name}”? This account will revert to its plan or system default.",
+      "removeConfirmAction": "Remove override",
+      "removing": "Removing…",
       "downgradeNote": "Lowering a limit below current usage never deletes anything: the account keeps its questions but cannot add or restore until it is under the limit."
     }
   },
@@ -659,6 +695,9 @@
     "addChild": "Add sub-topic",
     "rename": "Rename",
     "delete": "Delete",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "{count, plural, =0 {This permanently removes this custom topic. This cannot be undone.} one {1 question currently uses this topic. Deleting it cannot be undone.} other {# questions currently use this topic. Deleting it cannot be undone.}}",
+    "deleteConfirm": "Delete topic",
     "deleted": "Topic deleted.",
     "name": "Topic name",
     "save": "Save",
@@ -752,5 +791,40 @@
     "confirm": "Pay {coins, plural, one {# coin} other {# coins}}",
     "confirmEmpty": "Pay",
     "bought": "Done: +{questions} questions. Your limit is now {limit}."
+  },
+  "import": {
+    "truncatedNotice": "Showing {loaded} of {total} ready questions. Narrow your search or load more to see the rest.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "filterTruncatedNotice": "This filter matched {total} questions; showing matches from the first {loaded}."
+  },
+  "bulkSave": {
+    "semanticFailed": "Similar-meaning check could not finish. Exact duplicates are still checked, or you can retry.",
+    "retryCheck": "Retry check",
+    "removedBanner": "{count, plural, one {# question removed from this batch.} other {# questions removed from this batch.}}",
+    "undoRemove": "Undo",
+    "undoLast": "Undo last",
+    "restoreAll": "Restore all",
+    "allRemovedEmpty": "All questions were removed from this batch. Restore them to continue saving.",
+    "partialDescription": "You classified {classified} of {total} questions (Topic, Type, and Difficulty). Save only the classified ones (leaving {unclassified} for later), or save all {total} anyway.",
+    "saveAllAnyway": "Save all {count} anyway",
+    "saveAllOverCapacity": "Saving all {need} new questions exceeds your {free} free slots."
+  },
+  "postingBank": {
+    "bulkDeletePartial": "Deleted {deleted} questions, but {failed} could not be deleted. The failed questions remain selected."
+  },
+  "savedFilters": {
+    "trigger": "Saved filters",
+    "title": "Saved filters",
+    "description": "Save the current filter, sort and columns, or apply a saved view.",
+    "empty": "No saved filters yet. Name the current view above to save it.",
+    "loadFailed": "Could not load saved filters.",
+    "deleted": "Saved filter deleted.",
+    "star": "Star {name}",
+    "unstar": "Unstar {name}",
+    "deleteAria": "Delete {name}",
+    "deleteConfirmPrompt": "Delete “{name}”?",
+    "delete": "Delete",
+    "cancel": "Cancel"
   }
 }

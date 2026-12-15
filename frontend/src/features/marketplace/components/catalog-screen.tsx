@@ -259,7 +259,7 @@ export function CatalogDetailScreen({ id }: { id: string }) {
         />
       </Suspense>
       {listing.isPending ? (
-        <MarketplaceLoading />
+        <MarketplaceLoading variant="detail" />
       ) : listing.isError ? (
         <MarketplaceError
           error={listing.error}
@@ -295,7 +295,7 @@ function CatalogDetail({
             <p className="text-sm text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
             </p>
-            <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
               {item.title}
             </h1>
             <CoinPrice amount={item.price_coins} className="text-xl" />

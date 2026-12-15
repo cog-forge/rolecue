@@ -12,17 +12,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, ClipboardCheck, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { listPostings, moderationKeys } from "../api/moderation";
 import type { PostingSummary } from "../schemas/moderation-schema";
 import { isAccessDenied } from "../utils/api-error";
 import {
+  defaultQueueFilters,
   QUEUE_PAGE_SIZE,
   queueSearch,
   type QueueFilters,
@@ -66,12 +67,39 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
   const firstRow = total === 0 ? 0 : (filters.page - 1) * QUEUE_PAGE_SIZE + 1;
   const lastRow = Math.min(filters.page * QUEUE_PAGE_SIZE, total);
   const backQuery = queueSearch(filters).slice(1);
+  const hasActiveFilters = Boolean(
+    filters.recruiterId ||
+    filters.from ||
+    filters.to ||
+    filters.status !== "pending",
+  );
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw
+              className={cn(
+                "size-4",
+                query.isFetching && "motion-safe:animate-spin",
+              )}
+              aria-hidden
+            />
+            {t("refresh")}
+          </Button>
+        }
+      />
 
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <SlidingTabs
           aria-label={t("statusFilter")}
           value={filters.status}
@@ -91,9 +119,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
           }))}
           triggerClassName="min-h-11"
         />
-        <div className="flex justify-end">
-          <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
-        </div>
+        <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
       </div>
 
       {filters.recruiterId && (
@@ -112,16 +138,17 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
 
       {query.isPending ? (
         <div role="status" className="space-y-3">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-14 rounded-md" />
-          ))}
           <span className="sr-only">{t("loading")}</span>
+          <div aria-hidden>
+            <TableSkeleton rows={5} columns={5} />
+          </div>
         </div>
       ) : denied ? (
         <ErrorState
+          statusCode={403}
           title={t("denied.title")}
           description={t("denied.description")}
-        ></ErrorState>
+        />
       ) : query.isError ? (
         <ErrorState
           title={t("loadFailed.title")}
@@ -129,15 +156,25 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
           onRetry={() => void query.refetch()}
           retryLabel={tCommon("actions.tryAgain")}
           isRetrying={query.isFetching}
-        ></ErrorState>
+        />
       ) : page && page.items.length === 0 ? (
         <EmptyState
+          icons={[ClipboardCheck]}
           title={t(`empty.${filters.status}`)}
           description={t("emptyHint")}
-        ></EmptyState>
+          action={
+            hasActiveFilters
+              ? {
+                  label: t("resetFilters"),
+                  href: queueHref(defaultQueueFilters),
+                  variant: "outline",
+                }
+              : undefined
+          }
+        />
       ) : page ? (
         <>
-          <div className="relative overflow-x-auto rounded-xl border">
+          <div className="relative overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 {t("table.caption", {
@@ -146,7 +183,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
                   total,
                 })}
               </caption>
-              <thead>
+              <thead className="bg-muted/40">
                 <tr className="border-b text-xs text-muted-foreground">
                   <th scope="col" className="py-3 pr-4 pl-4 font-medium">
                     {t("table.posting")}
@@ -226,7 +263,7 @@ function QueueRow({
     <tr
       className={cn(
         "border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
-        posting.is_resubmission && "bg-indigo-500/[0.04]",
+        posting.is_resubmission && "bg-primary/[0.04]",
       )}
     >
       <td className="py-3 pr-4 pl-4 font-medium [overflow-wrap:anywhere]">
@@ -335,7 +372,7 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
           value={from}
           max={to || undefined}
           onChange={(event) => setFrom(event.target.value)}
-          className="h-10 rounded-full"
+          className="h-10 rounded-md"
           aria-invalid={invalid}
           aria-describedby={invalid ? "queue-date-error" : undefined}
         />
@@ -350,21 +387,21 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
           value={to}
           min={from || undefined}
           onChange={(event) => setTo(event.target.value)}
-          className="h-10 rounded-full"
+          className="h-10 rounded-md"
           aria-invalid={invalid}
           aria-describedby={invalid ? "queue-date-error" : undefined}
         />
       </div>
       <Button
         type="submit"
-        variant="outline"
-        className="h-10 rounded-full"
+        variant={from || to ? "default" : "outline"}
+        className="h-10 rounded-md"
         disabled={invalid}
       >
         {t("apply")}
       </Button>
       {(filters.from || filters.to) && (
-        <Button asChild variant="ghost" className="h-10 rounded-full">
+        <Button asChild variant="ghost" className="h-10 rounded-md">
           <Link
             href={queueHref({ ...filters, from: null, to: null, page: 1 })}
             scroll={false}

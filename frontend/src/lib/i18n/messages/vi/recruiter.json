@@ -2,6 +2,7 @@
   "postings": {
     "status": {
       "draft": "Bản nháp",
+      "withdrawn": "Đã rút duyệt",
       "preparing": "Bản nháp",
       "ready": "Bản nháp",
       "pending": "Chờ duyệt",
@@ -16,10 +17,11 @@
       "title": "Rút tin khỏi hàng chờ duyệt?",
       "description": "Tin tuyển dụng này đang chờ quản trị viên xét duyệt. Nếu bạn tiếp tục chỉnh sửa lúc này, tin sẽ bị rút khỏi hàng chờ kiểm duyệt.",
       "statusNote": "Trạng thái sẽ chuyển từ Chờ duyệt về Bản nháp. Sau khi chỉnh sửa xong, bạn cần gửi duyệt lại để quản trị viên xem xét.",
+      "inconsistentNote": "Tin tuyển dụng này cũng có {count} câu hỏi phỏng vấn có thể cần xem lại sau khi chỉnh sửa.",
       "confirm": "Tiếp tục & rút khỏi hàng chờ",
       "confirming": "Đang cập nhật…"
     },
-    "backToList": "Tin tuyển dụng của tôi",
+    "backToList": "Tin tuyển dụng",
     "requirementMeta": "{kind} · {priority}",
     "toast": {
       "bankGenerated": "Đã tạo ngân hàng câu hỏi",
@@ -85,6 +87,8 @@
     "guidance": {
       "action": {
         "setUpQuestions": "Thiết lập câu hỏi",
+        "finishGrading": "Hoàn thiện chấm điểm",
+        "fixCoverage": "Bổ sung tiêu chí còn thiếu",
         "reviewAndSubmit": "Xem lại & gửi duyệt",
         "editAndResubmit": "Chỉnh sửa và gửi lại",
         "fundAndPublish": "Nạp lượt & đăng tuyển",
@@ -105,6 +109,8 @@
       "next": {
         "waitingForReview": "Đang chờ quản trị viên xem xét. Bạn vẫn có thể chỉnh sửa tin tuyển dụng cho đến lúc đó.",
         "bankReady": "Ngân hàng câu hỏi đã sẵn sàng. Hãy xem lại, rồi gửi tin tuyển dụng để được duyệt.",
+        "gradingIncomplete": "Một số câu hỏi vẫn cần thang điểm và đáp án tham khảo trước khi gửi duyệt.",
+        "coverageIncomplete": "Bộ câu hỏi chưa bao phủ đầy đủ các tiêu chí đánh giá có trọng số. Hãy cập nhật câu hỏi hoặc tiêu chí trước khi gửi duyệt.",
         "confirmRequirements": "Lưu các yêu cầu của bạn, sau đó thiết lập câu hỏi phỏng vấn từ Ngân hàng câu hỏi, tự viết hoặc tạo bằng AI. Tin tuyển dụng chỉ được gửi duyệt khi bạn chủ động gửi.",
         "rejected": "Hãy chỉnh sửa theo yêu cầu, rồi gửi lại tin tuyển dụng để được duyệt.",
         "approvedUnfunded": "Tin tuyển dụng đã được duyệt nên không thể chỉnh sửa nữa. Hãy nạp lượt phỏng vấn để mở nhận đơn cho ứng viên.",
@@ -188,7 +194,7 @@
       "hint": "Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Mọi ứng viên sẽ được phỏng vấn bởi người phỏng vấn này và giọng nói đã chọn ở trên."
     },
     "list": {
-      "title": "Tin tuyển dụng của tôi",
+      "title": "Tin tuyển dụng",
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "create": "Tạo tin tuyển dụng",
       "statusLabel": "Trạng thái",
@@ -233,10 +239,7 @@
         "fund": "Nạp lượt & đăng tuyển",
         "continue": "Tiếp tục",
         "fixAndResubmit": "Sửa & gửi lại",
-        "view": "Xem",
-        "fundFor": "Nạp lượt & đăng tuyển {title}",
-        "editFor": "Chỉnh sửa {title}",
-        "viewFor": "Xem {title}"
+        "view": "Xem"
       },
       "pagination": {
         "showing": "Hiển thị {first}–{last} trên {total}"
@@ -273,6 +276,8 @@
       "created": "Tạo ngày <time>{date}</time>",
       "slots": "Lượt phỏng vấn:",
       "notFunded": "chưa nạp",
+      "saveBeforeSubmit": "Hãy lưu hoặc hủy các thay đổi chưa lưu trước khi gửi duyệt.",
+      "rejectedSaveFirstHint": "Mở Câu hỏi phỏng vấn ở tab mới để giữ nguyên các chỉnh sửa chưa lưu tại đây.",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
         "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
@@ -322,6 +327,9 @@
         "button": "Gợi ý yêu cầu",
         "reading": "Đang đọc yêu cầu…",
         "hint": "Gợi ý lại sẽ thay thế các yêu cầu bên dưới. Chưa có gì được lưu cho đến khi bạn gửi.",
+        "disabledNoPdf": "Tải lên tệp PDF mô tả công việc có ít nhất {min} ký tự văn bản để bật gợi ý yêu cầu.",
+        "disabledTooShort": "Tệp PDF hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
+        "disabledLocked": "Các yêu cầu đã bị khóa khi tin tuyển dụng đã có câu hỏi phỏng vấn.",
         "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Hãy thử lại hoặc tự thêm yêu cầu.",
         "failedReason": "Không thể đọc yêu cầu từ mô tả công việc này."
       },
@@ -382,6 +390,7 @@
       "interviewer": {
         "title": "Người phỏng vấn",
         "description": "Mọi ứng viên đều được phỏng vấn bởi mô hình và giọng nói này. Cả hai đều bắt buộc.",
+        "requiredNotice": "Cần chọn cả mô hình người phỏng vấn và giọng nói trước khi lưu bản nháp.",
         "modelLabel": "Mô hình người phỏng vấn (bắt buộc)",
         "modelPlaceholder": "Chọn một mô hình",
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
@@ -407,6 +416,12 @@
         "generating": "Đang lưu yêu cầu và tạo câu hỏi…",
         "saving": "Đang lưu thay đổi của bạn…",
         "unsaved": "Bạn có thay đổi chưa lưu."
+      },
+      "leaveDialog": {
+        "title": "Rời khỏi khi chưa lưu?",
+        "description": "Các thay đổi của bạn cho tin tuyển dụng này chưa được lưu. Nếu rời đi ngay bây giờ, chúng sẽ bị mất.",
+        "stay": "Ở lại trang này",
+        "leave": "Rời đi không lưu"
       }
     }
   },
@@ -437,10 +452,11 @@
       "interviewDeadline": "Hạn phỏng vấn",
       "completeBy": "Hoàn tất phỏng vấn trước",
       "rejectReason": "Lý do từ chối",
-      "deadlinePassedReason": "Đã quá hạn phỏng vấn"
+      "deadlinePassedReason": "Đã quá hạn phỏng vấn",
+      "interviewSlots": "Lượt phỏng vấn"
     },
     "received": {
-      "title": "Đơn ứng tuyển đã nhận",
+      "title": "Ứng viên",
       "description": "Xem từng CV ngay cạnh danh sách. Sau khi bạn duyệt hoặc từ chối một CV, CV tiếp theo đang chờ xét duyệt sẽ tự mở."
     },
     "toolbar": {
@@ -477,8 +493,6 @@
       "showing": "Hiển thị {first}–{last} trên {total}"
     },
     "row": {
-      "reviewAria": "Xét duyệt CV của {name}",
-      "openAria": "Mở đơn ứng tuyển của {name}",
       "applied": "Nộp <time>{date}</time>",
       "review": "Xét duyệt",
       "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
@@ -491,7 +505,7 @@
       "deniedTitle": "Bạn không có quyền truy cập đơn ứng tuyển này",
       "deniedBody": "Đang kiểm tra quyền truy cập tài khoản… Nếu tình trạng này kéo dài, hãy đăng nhập lại bằng tài khoản nhà tuyển dụng.",
       "errorTitle": "Không thể tải đơn ứng tuyển này",
-      "back": "Về danh sách đơn ứng tuyển",
+      "back": "Về danh sách ứng viên",
       "loading": "Đang tải đơn ứng tuyển…",
       "appliedFor": "Ứng tuyển vị trí {title}",
       "candidateHeading": "Ứng viên",
@@ -501,7 +515,6 @@
     "results": {
       "title": "Kết quả phỏng vấn",
       "open": "Xem kết quả phỏng vấn",
-      "openAria": "Xem kết quả phỏng vấn của {name}",
       "openApplication": "Xem hồ sơ và CV",
       "backToResults": "Quay về kết quả phỏng vấn",
       "awaitingDecision": "Chờ quyết định",
@@ -519,6 +532,13 @@
       "slotsApproved": "Đã duyệt {approvals} trên {slots}",
       "caughtUpTitle": "Bạn đã xem hết",
       "caughtUpBody": "Không còn CV nào khác trên trang này đang chờ xét duyệt.",
+      "pageDoneTitle": "Không còn CV nào trên trang này",
+      "pageDoneBody": "Không còn CV nào khác trên trang này đang chờ xét duyệt. Hãy kiểm tra trang khác để xem các đơn còn lại.",
+      "goToNextPage": "Tới trang tiếp theo",
+      "goToPreviousPage": "Về trang trước",
+      "offPageTitle": "Đơn ứng tuyển được liên kết không nằm trên trang này",
+      "offPageBody": "Đơn ứng tuyển này có thể nằm ở trang khác hoặc đang bị ẩn bởi bộ lọc hiện tại.",
+      "showFirstOnPage": "Xem đơn đầu tiên trên trang này",
       "cleared": "Đã được mời phỏng vấn. Kết quả sẽ hiện ở đây khi ứng viên hoàn tất."
     },
     "cv": {
@@ -541,10 +561,12 @@
       "unavailableTitle": "Chưa thể duyệt CV",
       "approve": "Duyệt CV",
       "reject": "Từ chối CV",
+      "approveWindowHint": "Duyệt CV sẽ bắt đầu khung thời gian 24 giờ để ứng viên hoàn tất phỏng vấn.",
       "approvedToast": "Đã duyệt CV",
       "rejectedToast": "Đã từ chối CV",
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",
       "lastSlotBody": "{name} sẽ nhận lượt phỏng vấn cuối cùng của tin tuyển dụng này. Tin sẽ ngừng nhận đơn và các CV đang chờ còn lại sẽ tự động bị từ chối.",
+      "lastSlotWindowHint": "Việc này cũng bắt đầu khung thời gian 24 giờ để {name} hoàn tất phỏng vấn.",
       "rejectTitle": "Từ chối CV này?"
     },
     "dialog": {
@@ -564,6 +586,8 @@
       "lockedTitle": "Chưa thể đưa ra quyết định cuối cùng",
       "lockedOpensAt": "Quyết định sẽ mở vào {date}, sau khi hạn phỏng vấn của tin tuyển dụng này đã qua, hoặc sớm hơn khi đã đóng nhận hồ sơ và mọi buổi phỏng vấn đều đã xong.",
       "lockedNoDate": "Chưa thể đưa ra quyết định cho đơn ứng tuyển này.",
+      "checkAgain": "Kiểm tra lại",
+      "checking": "Đang kiểm tra…",
       "approve": "Duyệt đơn ứng tuyển",
       "reject": "Từ chối đơn ứng tuyển",
       "approvedToast": "Đã duyệt đơn ứng tuyển",
@@ -579,6 +603,9 @@
       "intro": "Nhờ AI đưa ra gợi ý tuyển dụng dựa trên kết quả đánh giá buổi phỏng vấn này. Đây chỉ là gợi ý; quyết định cuối cùng là của bạn.",
       "button": "Quyết định cùng AI",
       "asking": "Đang hỏi AI…",
+      "confirmTitle": "Lấy gợi ý tuyển dụng từ AI?",
+      "confirmBody": "Thao tác này sẽ chạy mô hình AI trên kết quả đánh giá buổi phỏng vấn và tiêu tốn một lượt sử dụng AI trong ngày của bạn. Đây chỉ là gợi ý; bạn vẫn là người đưa ra quyết định cuối cùng.",
+      "confirmAction": "Lấy gợi ý AI",
       "notReady": "Chỉ dùng được khi buổi phỏng vấn đã có kết quả đánh giá hoàn tất kèm điểm.",
       "privacy": "Gửi điểm phỏng vấn và nhận xét của người đánh giá tới dịch vụ AI. Không gửi tên, email hay CV.",
       "failed": "Không thể lấy gợi ý từ AI. Hãy thử lại.",
@@ -633,6 +660,10 @@
       "intro": "Một mô hình AI có thể xem bản ghi và liệt kê những gì nó thấy, như điện thoại, giấy ghi chú hoặc việc ứng viên rời khỏi khung hình. Nó chỉ mô tả những gì nhìn thấy được; bạn quyết định ý nghĩa của chúng.",
       "button": "Phân tích bản ghi",
       "retry": "Thử lại",
+      "starting": "Đang bắt đầu phân tích…",
+      "confirmTitle": "Phân tích bản ghi hình này bằng AI?",
+      "confirmBody": "Thao tác này sẽ gửi bản ghi hình phỏng vấn tới hệ thống phân tích video bằng AI và phát sinh chi phí phân tích video. Ứng viên sẽ không nhìn thấy kết quả.",
+      "confirmAction": "Bắt đầu phân tích",
       "privacy": "Bản ghi được gửi tới Azure để phân tích. Việc này chỉ chạy khi bạn bấm nút, và ứng viên không thấy kết quả.",
       "queued": "Đang chờ bắt đầu…",
       "running": "Đang phân tích bản ghi…",
@@ -674,6 +705,8 @@
       "gettingLink": "Đang lấy liên kết bản ghi hình…",
       "linkFailed": "Không thể lấy bản ghi hình. Hãy thử lại.",
       "linkUnavailable": "Hiện chưa có liên kết bản ghi hình.",
+      "checkAgain": "Kiểm tra lại",
+      "checking": "Đang kiểm tra…",
       "transcript": "Bản ghi lời thoại",
       "transcriptLocked": "Bản ghi lời thoại sẽ có sau khi buổi phỏng vấn hoàn tất.",
       "transcriptLoading": "Đang tải bản ghi lời thoại…",
@@ -746,7 +779,7 @@
       "up": "Tăng {percent}",
       "down": "Giảm {percent}",
       "flat": "Không đổi",
-      "new": "Mới trong kỳ này",
+      "new": "Tăng từ 0",
       "pointsUp": "Tăng {points} điểm",
       "pointsDown": "Giảm {points} điểm",
       "previous": "{days} ngày trước: {value}"
@@ -754,7 +787,7 @@
     "kpi": {
       "received": "Hồ sơ nhận được",
       "completed": "Phỏng vấn hoàn thành",
-      "score": "Điểm phỏng vấn trung bình",
+      "score": "Điểm phỏng vấn trung bình (trên 100)",
       "live": "Tin đang tuyển",
       "intakeClosed": "{count} tin đã đóng nhận hồ sơ",
       "noScore": "Chưa có phỏng vấn nào có điểm"
@@ -822,6 +855,9 @@
       "walletLoading": "Đang tải số dư ví…",
       "walletUnavailable": "Không thể hiển thị số dư ví.",
       "viewWallet": "Xem ví và mua xu",
+      "buyCoins": "Mua xu",
+      "toast": "Đã nạp {slots} lượt phỏng vấn",
+      "toastDescription": "Tin tuyển dụng hiện đã được đăng lên bảng tin tuyển dụng.",
       "failed": "Không thể nạp lượt phỏng vấn. Hãy thử lại.",
       "intakeClosed": "Đã đóng nhận đơn nên không thể nạp thêm lượt phỏng vấn.",
       "awaitingApproval": "Bạn có thể nạp lượt phỏng vấn sau khi quản trị viên duyệt tin tuyển dụng. Nạp lượt sẽ mở nhận đơn cho ứng viên."
@@ -832,6 +868,13 @@
       "hint": "Từ {min} đến {max} lượt. Mỗi lượt có giá {price}.",
       "totalEmpty": "Nhập số lượt để xem tổng chi phí.",
       "total": "Tổng: {amount} từ ví của bạn.",
+      "shortfall": "Bạn cần thêm {shortfall} để nạp {slots} lượt (số dư: {balance}).",
+      "confirmTitle": "Xác nhận nạp lượt phỏng vấn?",
+      "confirmDescription": "Bạn sắp nạp {slots} lượt phỏng vấn với chi phí {amount}. Mỗi tin tuyển dụng chỉ được nạp một lần và không thể thêm lượt sau này.",
+      "confirmSlots": "Số lượt phỏng vấn",
+      "confirmCost": "Tổng chi phí",
+      "confirmBalanceAfter": "Số dư sau khi nạp",
+      "confirmAction": "Xác nhận & nạp",
       "submit": "Nạp lượt phỏng vấn",
       "funding": "Đang nạp…"
     },
@@ -843,11 +886,23 @@
     "intake": {
       "title": "Nhận đơn",
       "description": "Đóng nhận đơn để ngừng nhận đơn ứng tuyển mới. Các đơn đang chờ sẽ bị từ chối; ứng viên đã được duyệt vẫn được phỏng vấn.",
-      "close": "Đóng nhận đơn"
+      "close": "Đóng nhận đơn",
+      "closedToast": "Đã đóng nhận đơn",
+      "closedToastDescription": "Tin tuyển dụng này sẽ không nhận thêm đơn ứng tuyển mới."
     },
     "closeDialog": {
       "title": "Đóng nhận đơn cho tin tuyển dụng này?",
       "description": "Các đơn ứng tuyển đang chờ sẽ bị từ chối. Ứng viên đã được duyệt phỏng vấn vẫn giữ suất và vẫn có thể phỏng vấn. Sẽ không nhận thêm đơn ứng tuyển mới.",
+      "descriptionUnfunded": "Tin tuyển dụng này chưa nạp lượt phỏng vấn. Đóng nhận đơn sẽ ngừng nhận đơn mới và không có khoản hoàn xu nào.",
+      "summaryLabel": "Tóm tắt ảnh hưởng khi đóng",
+      "fundedSlots": "Lượt đã nạp",
+      "approvedCvs": "Ứng viên đã duyệt",
+      "startedInterviews": "Phỏng vấn đã bắt đầu",
+      "openSlots": "Lượt chưa duyệt",
+      "submittedCvs": "Tổng CV đã nộp",
+      "refundableLabel": "Số xu dự kiến hoàn lại",
+      "refundableHint": "Tối đa {amount} ({slots} lượt chưa sử dụng) sẽ được hoàn vào ví sau khi các buổi phỏng vấn còn lại kết thúc.",
+      "refundableNone": "Tất cả lượt đã nạp đều đã được bắt đầu nên sẽ không có khoản hoàn xu nào.",
       "confirm": "Đóng nhận đơn",
       "pending": "Đang đóng nhận đơn…"
     },
@@ -929,6 +984,8 @@
       "description": "Trọng số đã lưu của bạn sẽ bị xóa và các buổi phỏng vấn sẽ lại được chấm điểm theo {mode, select, split {tổng {total} chia đều cho mọi tiêu chí} other {cách mọi tiêu chí có trọng số như nhau}}.{dirty, select, yes { Các thay đổi chưa lưu của bạn cũng sẽ bị bỏ.} other {}}",
       "cancel": "Giữ trọng số của tôi",
       "confirm": "Đặt lại trọng số",
+      "confirmWithdraw": "Đặt lại & rút duyệt",
+      "withdrawWarning": "Tin tuyển dụng này đang chờ quản trị viên duyệt. Đặt lại trọng số sẽ rút tin khỏi hàng chờ duyệt và bạn sẽ cần gửi duyệt lại.",
       "pending": "Đang đặt lại…"
     },
     "readOnly": {

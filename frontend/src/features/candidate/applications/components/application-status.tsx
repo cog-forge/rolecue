@@ -1,27 +1,36 @@
 import { useTranslations } from "next-intl";
+import {
+  CalendarClock,
+  CircleCheck,
+  CircleX,
+  ClipboardCheck,
+  Clock,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CandidateApplicationStatus } from "../schemas/candidate-application-schema";
 
 // A calm tone per status; "Not selected" stays neutral rather than alarming.
 const toneClass: Record<CandidateApplicationStatus, string> = {
   pending:
-    "bg-rolecue-brand/8 text-rolecue-brand ring-rolecue-brand/20 dark:text-sky-300",
+    "bg-brand-secondary text-brand-secondary-foreground ring-brand-primary/20",
   interview_eligible:
-    "bg-amber-50 text-amber-900 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200",
+    "bg-amber-500/15 text-amber-900 ring-amber-600/25 dark:text-amber-200", // gate-ignore: semantic warning/action-needed status chip (UI-RULES §1b, §8)
   interviewed: "bg-muted text-foreground ring-border",
   approved:
-    "bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-200",
+    "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/25",
   rejected: "bg-muted text-muted-foreground ring-border",
 };
-const dotClass: Record<CandidateApplicationStatus, string> = {
-  pending: "bg-rolecue-brand dark:bg-sky-300",
-  interview_eligible: "bg-amber-500",
-  interviewed: "bg-foreground/60",
-  approved: "bg-emerald-600 dark:bg-emerald-400",
-  rejected: "bg-muted-foreground",
+
+const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {
+  pending: Clock,
+  interview_eligible: CalendarClock,
+  interviewed: ClipboardCheck,
+  approved: CircleCheck,
+  rejected: CircleX,
 };
 
-// Status is always text plus a dot, never colour alone.
+// Status is always text plus an icon, never colour alone.
 export function CandidateApplicationStatusBadge({
   status,
   className,
@@ -30,6 +39,7 @@ export function CandidateApplicationStatusBadge({
   className?: string;
 }) {
   const t = useTranslations("candidate.applications.status");
+  const Icon = statusIcon[status];
   return (
     <span
       className={cn(
@@ -38,10 +48,7 @@ export function CandidateApplicationStatusBadge({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn("size-1.5 shrink-0 rounded-full", dotClass[status])}
-      />
+      <Icon aria-hidden className="size-3.5 shrink-0" />
       {t(status)}
     </span>
   );

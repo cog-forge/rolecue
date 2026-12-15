@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { useMutation, type UseQueryResult } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import { useTranslations } from "next-intl";
-import { LoaderCircle, Monitor, Smartphone } from "lucide-react";
+import {
+  CircleCheck,
+  LoaderCircle,
+  Monitor,
+  RefreshCw,
+  Smartphone,
+} from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -131,13 +137,37 @@ export function SecuritySessions({
       Number(b.id === currentId) - Number(a.id === currentId) ||
       new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   );
+  const selectedSession =
+    selection?.kind === "one"
+      ? sessions.data.find((session) => session.id === selection.id)
+      : undefined;
+  const selectedOtherDevice =
+    selection?.kind === "one" && selection.id !== currentId && selectedSession
+      ? deviceLabel(selectedSession.userAgent, t)
+      : undefined;
   return (
     <>
       {!sessions.data.length ? (
         <SecurityPanel>
-          <p className="py-4 text-sm text-muted-foreground">
-            {t("sessions.empty")}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <p className="text-sm text-muted-foreground">
+              {t("sessions.empty")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={sessions.isFetching}
+              aria-busy={sessions.isFetching}
+              onClick={() => void sessions.refetch()}
+            >
+              <RefreshCw
+                className={sessions.isFetching ? "animate-spin" : undefined}
+                aria-hidden
+              />
+              {t("sessions.refresh")}
+            </Button>
+          </div>
         </SecurityPanel>
       ) : (
         <SecurityPanel>
@@ -162,7 +192,8 @@ export function SecuritySessions({
                     title={label}
                     status={
                       current && (
-                        <Badge variant="outline">
+                        <Badge variant="positive">
+                          <CircleCheck aria-hidden />
                           {t("sessions.thisSession")}
                         </Badge>
                       )
@@ -238,6 +269,7 @@ export function SecuritySessions({
             variant="outline"
             className="min-h-11"
             disabled={!currentId || !others.length || revocation.isPending}
+            title={!others.length ? t("sessions.noOtherSessions") : undefined}
             onClick={() => {
               revocation.reset();
               setSelection({ kind: "others" });
@@ -267,16 +299,26 @@ export function SecuritySessions({
           }
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent showCloseButton={!revocation.isPending}>
           <DialogHeader>
             <DialogTitle>
-              {t("sessions.dialogTitle", { kind: selection?.kind ?? "one" })}
+              {selectedOtherDevice
+                ? t("sessions.dialogDeviceTitle", {
+                    device: selectedOtherDevice,
+                  })
+                : t("sessions.dialogTitle", {
+                    kind: selection?.kind ?? "one",
+                  })}
             </DialogTitle>
             <DialogDescription>
               {selection?.kind === "all" ||
               (selection?.kind === "one" && selection.id === currentId)
                 ? t("sessions.dialogOwnBrowser")
-                : t("sessions.dialogOthers")}
+                : selectedOtherDevice
+                  ? t("sessions.dialogDeviceDescription", {
+                      device: selectedOtherDevice,
+                    })
+                  : t("sessions.dialogOthers")}
             </DialogDescription>
           </DialogHeader>
           {Boolean(revocation.error) && (

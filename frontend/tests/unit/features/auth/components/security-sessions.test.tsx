@@ -81,6 +81,9 @@ describe("security sessions", () => {
       screen.getByRole("button", { name: "Sign out Chrome on Linux" }),
     );
     expect(sdk.revokeSession).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("dialog", { name: "Sign out Chrome on Linux?" }),
+    ).toHaveTextContent("Chrome on Linux will need to sign in again.");
     fireEvent.click(screen.getByRole("button", { name: "Confirm sign out" }));
     await waitFor(() =>
       expect(sdk.revokeSession).toHaveBeenCalledWith({
@@ -88,6 +91,18 @@ describe("security sessions", () => {
       }),
     );
     expect(sdk.success).toHaveBeenCalledWith("Session signed out.");
+  });
+  it("offers a refresh action when the session list is empty", async () => {
+    sdk.listSessions
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [row("current")], error: null });
+    renderSessions();
+    const refresh = await screen.findByRole("button", {
+      name: "Refresh sessions",
+    });
+    fireEvent.click(refresh);
+    expect(await screen.findByText("This session")).toBeInTheDocument();
+    expect(sdk.listSessions).toHaveBeenCalledTimes(2);
   });
   it("still leaves the workspace when all sessions were revoked but cookie cleanup fails", async () => {
     sdk.signOut.mockResolvedValue({

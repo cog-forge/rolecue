@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import {
   AudioLines,
+  CheckCircle2,
+  LoaderCircle,
   Mic,
   MicOff,
   RefreshCw,
@@ -200,10 +202,32 @@ export function PreflightCheck({
             role="status"
             className="flex items-center gap-2 text-sm font-medium"
           >
-            {state.muted ? (
-              <MicOff aria-hidden="true" className="size-4" />
+            {state.status === "requesting" ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 text-rolecue-brand motion-safe:animate-spin"
+              />
+            ) : state.muted ? (
+              <MicOff
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+            ) : state.readiness === "ready" ? (
+              <CheckCircle2
+                aria-hidden="true"
+                className="size-4 text-(--rolecue-cue-green)"
+              />
+            ) : state.readiness === "error" ||
+              state.readiness === "interrupted" ? (
+              <TriangleAlert
+                aria-hidden="true"
+                className="size-4 text-destructive"
+              />
             ) : (
-              <Mic aria-hidden="true" className="size-4" />
+              <Mic
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
             )}
             {status}
           </p>
@@ -223,9 +247,13 @@ export function PreflightCheck({
       {state.error && (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
         >
-          {microphoneMessage(state.error.message, t)}
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <span>{microphoneMessage(state.error.message, t)}</span>
         </p>
       )}
       {state.readiness === "interrupted" && (

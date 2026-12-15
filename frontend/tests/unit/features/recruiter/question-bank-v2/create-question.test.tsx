@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders } from "axios";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateQuestion } from "@/features/recruiter/question-bank-v2/components/create-question";
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getMyEntitlements: vi.fn(),
   listLabels: vi.fn(),
   listCustomFields: vi.fn(),
+  patchQuestion: vi.fn(),
   create: vi.fn(),
   listRubrics: vi.fn(),
   listTopics: vi.fn(),
@@ -34,6 +36,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   getMyEntitlements: mocks.getMyEntitlements,
   listLabels: mocks.listLabels,
   listCustomFields: mocks.listCustomFields,
+  patchQuestion: mocks.patchQuestion,
 }));
 vi.mock(
   "@/features/recruiter/reusable-bank/api/reusable-bank",
@@ -108,6 +111,9 @@ function load(p: BankPrefs = prefs()) {
   mocks.listRubrics.mockResolvedValue([]);
   mocks.listTopics.mockResolvedValue([]);
   mocks.create.mockResolvedValue({ id: "new-id" });
+  mocks.patchQuestion.mockResolvedValue({
+    id: "00000000-0000-4000-8000-000000000777",
+  });
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -315,5 +321,102 @@ describe("required fields", () => {
     write("Just text");
     expect(submit()).toBeEnabled();
     expect(screen.queryAllByLabelText("Required")).toHaveLength(0);
+  });
+});
+
+describe("duplicate conflict replace existing", () => {
+  it("patches metadata, labels, rubric, and custom fields and gives toast feedback", async () => {
+    const existingId = "00000000-0000-4000-8000-000000000777";
+    const rubricId = "00000000-0000-4000-8000-000000000888";
+    const clientField = {
+      id: "f1",
+      key: "client",
+      name: "Client",
+      type: "text",
+      options: [],
+      required: false,
+      system: false,
+      position: 0,
+    };
+    await renderForm(undefined, [clientField]);
+    mocks.listRubrics.mockResolvedValue([
+      { id: rubricId, name: "Core rubric" },
+    ]);
+
+    const conflictErr = new AxiosError(
+      "Conflict",
+      "ERR_BAD_RESPONSE",
+      undefined,
+      undefined,
+      {
+        status: 409,
+        statusText: "Conflict",
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+        data: {
+          success: false,
+          error: {
+            code: "QUESTION_BANK_DUPLICATE_ACTIVE",
+            details: {
+              existing: {
+                id: existingId,
+                content: "Old question",
+                rubric_id: null,
+                expected_answer: null,
+                tags: [],
+                level_id: null,
+                difficulty: null,
+                question_type: null,
+                updated_at: "2026-12-08T10:00:00Z",
+              },
+              similarity_score: 1,
+            },
+          },
+        },
+      },
+    );
+    mocks.create.mockRejectedValueOnce(conflictErr);
+
+    write("Updated question text");
+    fireEvent.change(screen.getByLabelText("Reference answer"), {
+      target: { value: "Updated answer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add label" }));
+    fireEvent.click(await screen.findByText("Backend"));
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    await pick("Difficulty", "Expert");
+    await pick("Type", "Case study");
+    const customInput = await screen.findByLabelText("Client");
+    fireEvent.change(customInput, { target: { value: "Acme" } });
+    fireEvent.blur(customInput);
+
+    fireEvent.click(submit());
+
+    const replaceBtn = await screen.findByRole("button", {
+      name: /Replace existing/i,
+    });
+    fireEvent.click(replaceBtn);
+
+    await waitFor(() => expect(mocks.patchQuestion).toHaveBeenCalledTimes(1));
+    expect(mocks.patchQuestion).toHaveBeenCalledWith(
+      existingId,
+      expect.objectContaining({
+        expected_updated_at: "2026-12-08T10:00:00Z",
+        content: "Updated question text",
+        expected_answer: "Updated answer",
+        difficulty: "expert",
+        question_type: "case_study",
+        label_ids: ["l1"],
+        custom_fields: { client: "Acme" },
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.success).toHaveBeenCalledWith("Existing question updated"),
+    );
+    expect(mocks.push).toHaveBeenCalledWith(
+      `/recruiter/question-bank?peek=${existingId}`,
+    );
   });
 });

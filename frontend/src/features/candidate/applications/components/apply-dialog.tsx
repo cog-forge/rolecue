@@ -50,11 +50,11 @@ export function ApplyDialog({
         if (!busy) onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] min-h-[24rem] w-[min(32rem,92vw)] overflow-y-auto sm:max-w-lg">
         {created ? (
           <>
             <DialogHeader>
-              <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)">
                 <CircleCheck className="size-5" aria-hidden />
               </span>
               <DialogTitle>{t("sentTitle")}</DialogTitle>

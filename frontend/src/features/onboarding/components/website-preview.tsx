@@ -19,10 +19,10 @@ export function WebsitePreview({ website }: { website: string }) {
   return (
     <aside
       aria-label={t("websitePreview")}
-      className="rounded-2xl border border-[#e8e3e7] bg-white/65 p-4 dark:border-[#3c4962] dark:bg-[#202b40]"
+      className="rounded-xl border border-border bg-muted/30 p-4"
     >
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#59657d] dark:text-[#aab7cf]">
-        <Globe className="size-4" aria-hidden />
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <Globe className="size-4" aria-hidden="true" />
         {t("preview")}
       </div>
       {url ? (
@@ -40,17 +40,17 @@ export function WebsitePreview({ website }: { website: string }) {
               src={icon}
               alt=""
               referrerPolicy="no-referrer"
-              className="size-10 shrink-0 rounded-lg bg-white object-contain dark:bg-[#2a354b]"
+              className="size-10 shrink-0 rounded-lg border border-border bg-card object-contain"
               onError={() => setFailedImage(icon)}
             />
           ) : (
             <Globe
-              className="size-10 shrink-0 rounded-lg bg-white p-2 text-[#748199] dark:bg-[#2a354b] dark:text-[#aab7cf]"
-              aria-hidden
+              className="size-10 shrink-0 rounded-lg border border-border bg-card p-2 text-muted-foreground"
+              aria-hidden="true"
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="wrap-anywhere text-sm font-semibold">
+            <p className="wrap-anywhere text-sm font-semibold text-foreground">
               {url.hostname}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -58,8 +58,8 @@ export function WebsitePreview({ website }: { website: string }) {
             </p>
           </div>
           <ExternalLink
-            className="size-4 shrink-0 text-[#748199] dark:text-[#aab7cf]"
-            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
           />
         </a>
       ) : (

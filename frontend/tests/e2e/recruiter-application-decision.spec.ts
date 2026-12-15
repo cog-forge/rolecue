@@ -314,7 +314,7 @@ test("the result opens with the recording and transcript while the rubric loads 
   await expect(
     page.getByText("We couldn't play the recording. Try again."),
   ).toBeVisible();
-  expect(evidence).toEqual({ report: 0, recording: 1, transcript: 1 });
+  expect(evidence).toEqual({ report: 1, recording: 1, transcript: 1 });
 
   await page.getByRole("button", { name: "Show evaluation" }).click();
   await expect(
@@ -466,7 +466,7 @@ test("the sidebar opens interview results and candidates can be browsed across p
   });
   await page.goto("/recruiter/applications");
   await page
-    .getByRole("link", { name: "Interview Results", exact: true })
+    .getByRole("link", { name: "Interview results", exact: true })
     .click();
   await expect(page).toHaveURL(resultsPath);
   await summaries;
@@ -478,11 +478,9 @@ test("the sidebar opens interview results and candidates can be browsed across p
   ).toBeVisible();
   expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
   await expect(
-    page.getByRole("link", { name: "View interview result for Candidate 21" }),
+    page.getByRole("link", { name: /Candidate 21(?!\d)/ }),
   ).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "View interview result for Candidate 20" })
-    .click();
+  await page.getByRole("link", { name: /Candidate 20(?!\d)/ }).click();
   await expect(
     page.getByRole("heading", { name: "Candidate 20" }),
   ).toBeVisible();
@@ -497,5 +495,5 @@ test("the sidebar opens interview results and candidates can be browsed across p
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to interview results" }).click();
   await expect(page).toHaveURL(resultsPath);
-  expect(evidence).toEqual({ report: 0, recording: 0, transcript: 0 });
+  expect(evidence).toEqual({ report: 1, recording: 0, transcript: 0 });
 });

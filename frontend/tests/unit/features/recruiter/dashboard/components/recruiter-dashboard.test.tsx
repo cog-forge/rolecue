@@ -402,7 +402,7 @@ describe("RecruiterDashboard", () => {
     expect(completed).toHaveTextContent("Previous 30 days: 6");
 
     const score = screen
-      .getByText("Average interview score")
+      .getByText("Average interview score (out of 100)")
       .closest("div") as HTMLElement;
     expect(score).toHaveTextContent("72.5");
     expect(score).toHaveTextContent("2.5 pts up");
@@ -412,9 +412,9 @@ describe("RecruiterDashboard", () => {
   it("says there is no average score instead of showing a zero", async () => {
     serve({ pending: 1 }, () => undefined, { score: [null, null] });
     mount();
-    const score = (await screen.findByText("Average interview score")).closest(
-      "div",
-    ) as HTMLElement;
+    const score = (
+      await screen.findByText("Average interview score (out of 100)")
+    ).closest("div") as HTMLElement;
     await waitFor(() =>
       expect(score).toHaveTextContent("No scored interviews yet"),
     );
@@ -427,7 +427,7 @@ describe("RecruiterDashboard", () => {
     const received = (await screen.findByText("Applications received")).closest(
       "div",
     ) as HTMLElement;
-    await waitFor(() => expect(received).toHaveTextContent("New this period"));
+    await waitFor(() => expect(received).toHaveTextContent("Up from zero"));
   });
 
   it("asks for another reporting period and keeps the old figures while it loads", async () => {

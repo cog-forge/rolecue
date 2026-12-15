@@ -10,7 +10,9 @@ import { useRouter } from "next/navigation";
 import { UsersRound, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
+import { cn } from "@/lib/utils";
 import { ACCOUNTS_PAGE_SIZE } from "../api/accounts";
 import { useAccountManagement } from "../hooks/use-account-management";
 import { AccountsTable } from "./accounts-table";
@@ -20,7 +22,6 @@ import { AccountLockDialog } from "./account-lock-dialog";
 export function AccountManagement() {
   const tCommon = useTranslations("common");
   const t = useTranslations("admin.accounts");
-  const groups = useTranslations("common.shell.nav.groups");
   const {
     list,
     params,
@@ -54,41 +55,27 @@ export function AccountManagement() {
     else heading.current?.focus();
   };
   return (
-    <section className="min-w-0 space-y-7" aria-label={t("label")}>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
-            {groups("governance")}
-          </p>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
-          >
-            {t("title")}
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
-        </div>
-        <Button asChild variant="outline" className="h-10 gap-2">
-          <Link href="/admin/business-settings">
-            <SlidersHorizontal className="size-4" aria-hidden />
-            System defaults
-          </Link>
-        </Button>
-      </header>
-      {accessDenied ? (
-        <div className="space-y-3 rounded-xl border p-5">
-          <p role="alert">{t("accessDenied")}</p>
-          <Button
-            variant="outline"
-            className="h-11"
-            onClick={() => void recoverAccess()}
-          >
-            {t("retryAccess")}
+    <section className="min-w-0 space-y-6" aria-label={t("label")}>
+      <PageHeader
+        title={t("title")}
+        titleRef={heading}
+        description={t("description")}
+        actions={
+          <Button asChild variant="outline" className="h-10 gap-2">
+            <Link href="/admin/business-settings">
+              <SlidersHorizontal className="size-4" aria-hidden />
+              {t("systemDefaults")}
+            </Link>
           </Button>
-        </div>
+        }
+      />
+      {accessDenied ? (
+        <ErrorState
+          statusCode={403}
+          description={t("accessDenied")}
+          onRetry={() => void recoverAccess()}
+          retryLabel={t("retryAccess")}
+        />
       ) : (
         <DataPanel
           icon={UsersRound}
@@ -101,12 +88,18 @@ export function AccountManagement() {
           }
           actions={
             <Button
-              variant="ghost"
+              variant="outline"
               className="h-10"
               disabled={list.isFetching || lockDialog.pending}
               onClick={() => void refresh()}
             >
-              <RefreshCw className="size-4" aria-hidden />
+              <RefreshCw
+                className={cn(
+                  "size-4",
+                  list.isFetching && "motion-safe:animate-spin",
+                )}
+                aria-hidden
+              />
               {t("status.refresh")}
             </Button>
           }

@@ -10,7 +10,7 @@ export function RoomClosingSkip({ session }: { session: InterviewSession }) {
     <Button
       type="button"
       variant="secondary"
-      className="h-11 min-w-11 rounded-xl"
+      className="h-11 min-w-11 cursor-pointer rounded-xl"
       onClick={() => session.skipClosing()}
     >
       {t("skip")}

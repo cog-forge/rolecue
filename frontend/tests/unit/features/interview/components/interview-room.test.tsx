@@ -1409,6 +1409,45 @@ it.each(["seated", "skip", "escape"])(
   },
 );
 
+it("localizes audio settings, self-view, and avatar fallback copy in Vietnamese", async () => {
+  mount("vi");
+  expect(await screen.findByText("Phòng luyện tập")).toBeVisible();
+  expect(
+    screen.getByText("Chưa chọn người phỏng vấn ảo cho phòng này."),
+  ).toBeVisible();
+  const selfView = screen.getByRole("complementary", {
+    name: "Camera của bạn",
+  });
+  expect(within(selfView).getByText("Camera đang tắt")).toBeVisible();
+  expect(within(selfView).getByText("Bạn")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Cài đặt âm thanh" }));
+  expect(await screen.findByText("Đầu vào micro")).toBeVisible();
+  expect(screen.getByText("Góc nhìn người phỏng vấn")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Đặt lại góc nhìn" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Dừng micro" })).toBeDisabled();
+});
+
+it("offers a history link when the room link is invalid", () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <IntlWrapper locale="en">
+        <InterviewRoom interviewId="not-a-uuid" />
+      </IntlWrapper>
+    </QueryClientProvider>,
+  );
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("This interview room link is invalid.");
+  expect(
+    within(alert).getByRole("link", { name: "Back to interview history" }),
+  ).toHaveAttribute("href", "/history");
+});
+
 describe("live caption", () => {
   const note =
     "From your browser's speech service. The text to confirm comes when you finish.";

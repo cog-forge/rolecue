@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   MessageSquare,
   Sparkles,
+  XCircle,
 } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { Badge } from "@/components/ui/badge";
@@ -152,12 +153,14 @@ export function PostingReview({
       ) : denied ? (
         <ErrorState
           headingLevel={1}
+          statusCode={403}
           title={t("denied.title")}
           description={t("denied.description")}
-        ></ErrorState>
+        />
       ) : query.isError ? (
         <ErrorState
           headingLevel={1}
+          statusCode={apiError(query.error).status === 404 ? 404 : undefined}
           title={
             apiError(query.error).status === 404
               ? t("notFound.title")
@@ -168,18 +171,14 @@ export function PostingReview({
               ? t("notFound.description")
               : tCommon("messages.tryAgainLater")
           }
-        >
-          {apiError(query.error).status !== 404 && (
-            <Button
-              className="mt-4 h-11"
-              variant="outline"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              {tCommon("actions.tryAgain")}
-            </Button>
-          )}
-        </ErrorState>
+          onRetry={
+            apiError(query.error).status !== 404
+              ? () => void query.refetch()
+              : undefined
+          }
+          retryLabel={tCommon("actions.tryAgain")}
+          isRetrying={query.isFetching}
+        />
       ) : (
         <>
           <header className="space-y-2">
@@ -219,10 +218,10 @@ export function PostingReview({
               {query.data.is_resubmission && query.data.last_reject_reason && (
                 <div
                   role="note"
-                  className="rounded-xl border border-indigo-500/30 bg-indigo-500/[0.05] p-4 shadow-xs"
+                  className="rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-brand-primary-ink">
                       <History className="size-4 shrink-0" aria-hidden />
                       <span>{t("resubmission.title")}</span>
                     </div>
@@ -230,7 +229,7 @@ export function PostingReview({
                       query.data.submission_count > 1 && (
                         <Badge
                           variant="secondary"
-                          className="rounded-full bg-indigo-500/15 text-xs text-indigo-800 dark:text-indigo-200"
+                          className="rounded-full bg-primary/15 text-xs text-brand-primary-ink"
                         >
                           {t("resubmission.attempt", {
                             count: query.data.submission_count,
@@ -242,10 +241,10 @@ export function PostingReview({
                     {t("resubmission.hint")}
                   </p>
                   <div className="mt-3 space-y-1">
-                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                       {t("resubmission.previousReason")}
                     </p>
-                    <blockquote className="rounded-lg border border-indigo-500/20 bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                    <blockquote className="rounded-lg border border-primary/20 bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                       {query.data.last_reject_reason}
                     </blockquote>
                   </div>
@@ -356,15 +355,17 @@ function DecisionPanel({
               aria-describedby={approveBlocked ? "approve-blocked" : undefined}
               onClick={() => onDecide("approve")}
             >
+              <CheckCircle2 className="size-4" aria-hidden />
               {t("approve")}
             </Button>
             <Button
-              variant="outline"
+              variant="destructive"
               className="h-10 rounded-full"
               disabled={notSubmitted}
               aria-describedby={notSubmitted ? "approve-blocked" : undefined}
               onClick={() => onDecide("reject")}
             >
+              <XCircle className="size-4" aria-hidden />
               {t("reject")}
             </Button>
           </div>
@@ -544,22 +545,22 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
 const recommendationStyles: Record<AIReviewSummary["recommendation"], string> =
   {
     approve_recommended:
-      "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+      "border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
     needs_review:
-      "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+      "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300", // gate-ignore: semantic warning chip
     reject_recommended:
       "border-destructive/35 bg-destructive/12 text-destructive",
   };
 
 const dimensionStyles: Record<"pass" | "warn" | "fail", string> = {
-  pass: "border-emerald-500/30 bg-emerald-500/[0.05]",
-  warn: "border-amber-500/35 bg-amber-500/[0.06]",
+  pass: "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg)/40",
+  warn: "border-amber-500/35 bg-amber-500/[0.06]", // gate-ignore: semantic warning tint
   fail: "border-destructive/35 bg-destructive/[0.06]",
 };
 
 const dimensionBadgeStyles: Record<"pass" | "warn" | "fail", string> = {
-  pass: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  warn: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+  pass: "border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
+  warn: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300", // gate-ignore: semantic warning chip
   fail: "border-destructive/35 bg-destructive/12 text-destructive",
 };
 
@@ -599,7 +600,10 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
           onClick={() => review.mutate()}
         >
           {review.isPending ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            <LoaderCircle
+              className="size-4 animate-spin motion-reduce:animate-none"
+              aria-hidden
+            />
           ) : (
             <Sparkles className="size-4" aria-hidden />
           )}
@@ -623,10 +627,17 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
             <Badge
               variant="outline"
               className={cn(
-                "text-xs font-semibold",
+                "gap-1 text-xs font-semibold",
                 recommendationStyles[data.recommendation],
               )}
             >
+              {data.recommendation === "approve_recommended" ? (
+                <CheckCircle2 className="size-3.5" aria-hidden />
+              ) : data.recommendation === "needs_review" ? (
+                <AlertTriangle className="size-3.5" aria-hidden />
+              ) : (
+                <CircleAlert className="size-3.5" aria-hidden />
+              )}
               {t(`recommendations.${data.recommendation}`)}
             </Badge>
             <p className="text-sm leading-relaxed text-foreground">
@@ -656,10 +667,17 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[11px] font-semibold",
+                      "gap-1 text-xs font-semibold",
                       dimensionBadgeStyles[dim.status],
                     )}
                   >
+                    {dim.status === "pass" ? (
+                      <CheckCircle2 className="size-3" aria-hidden />
+                    ) : dim.status === "warn" ? (
+                      <AlertTriangle className="size-3" aria-hidden />
+                    ) : (
+                      <CircleAlert className="size-3" aria-hidden />
+                    )}
                     {t(`statuses.${dim.status}`)}
                   </Badge>
                 </div>
@@ -674,7 +692,7 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
             <div className="grid gap-3 sm:grid-cols-2">
               {data.strengths.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border bg-card p-3.5">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-(--rolecue-status-on-ink)">
                     <CheckCircle2 className="size-3.5" aria-hidden />
                     {t("strengths")}
                   </h3>
@@ -711,6 +729,7 @@ const QUESTIONS_PAGE_SIZE = 10;
 function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
   const t = useTranslations("admin.moderation.review.questions");
   const tCommon = useTranslations("common");
+  const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
   const questions = posting.questions ?? [];
@@ -739,8 +758,8 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
         result.admin_comment ? t("commentSaved") : t("commentRemoved"),
       );
     },
-    onError: () => {
-      gooeyToast.error(t("commentFailed"));
+    onError: (err) => {
+      gooeyToast.error(errorMessage(err, t("commentFailed")));
     },
   });
 
@@ -814,12 +833,17 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                       <Badge
                         variant="outline"
                         className={cn(
-                          "text-[11px] font-medium",
+                          "gap-1 text-xs font-medium",
                           q.grading_incomplete
-                            ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                            ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300" // gate-ignore: semantic warning chip
+                            : "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
                         )}
                       >
+                        {q.grading_incomplete ? (
+                          <AlertTriangle className="size-3" aria-hidden />
+                        ) : (
+                          <CheckCircle2 className="size-3" aria-hidden />
+                        )}
                         {q.grading_incomplete ? t("incomplete") : t("ready")}
                       </Badge>
                       <Button
@@ -871,6 +895,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                     {isEditing && (
                       <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
                         <Textarea
+                          aria-label={t("commentLabel")}
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
                           placeholder={t("commentPlaceholder")}
@@ -918,6 +943,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                               size="sm"
                               className="h-8 rounded-full px-3.5 text-xs"
                               disabled={commentMut.isPending}
+                              aria-busy={commentMut.isPending}
                               onClick={() =>
                                 commentMut.mutate({
                                   questionId: q.id,
@@ -925,6 +951,12 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                                 })
                               }
                             >
+                              {commentMut.isPending && (
+                                <LoaderCircle
+                                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                                  aria-hidden
+                                />
+                              )}
                               {t("saveComment")}
                             </Button>
                           </div>

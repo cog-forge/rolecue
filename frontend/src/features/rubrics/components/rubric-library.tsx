@@ -12,8 +12,11 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Eye,
   FileSearch,
+  LoaderCircle,
   LockKeyhole,
+  Pencil,
   Search,
   Trash2,
 } from "lucide-react";
@@ -206,7 +209,6 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
   }
   const conflict = readApiError(save.error).code === "RUBRIC_STALE";
   const current = detail.data;
-  const error = list.error || action.error;
   const rows = (list.data?.items ?? []).filter((r) =>
     `${r.name} ${r.question_type} ${r.description}`
       .toLowerCase()
@@ -366,12 +368,14 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               ) : (
                 <h2 className="font-semibold">{t("system")}</h2>
               )}
-              <Badge
-                variant="outline"
-                className="border-border bg-background px-3 py-1 text-muted-foreground"
-              >
-                {t("count", { count: list.data?.pagination.total ?? 0 })}
-              </Badge>
+              {list.data && (
+                <Badge
+                  variant="outline"
+                  className="border-border bg-background px-3 py-1 text-muted-foreground tabular-nums"
+                >
+                  {t("count", { count: list.data.pagination.total })}
+                </Badge>
+              )}
             </CardHeader>
             <CardContent className="px-0">
               <div className="flex flex-wrap gap-3 p-4 sm:p-5">
@@ -398,7 +402,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   >
                     <SelectTrigger
                       aria-label={t("status")}
-                      className="h-11 min-w-40 bg-background data-[size=default]:h-11"
+                      className="h-11 w-full bg-background data-[size=default]:h-11 sm:w-auto sm:min-w-40"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -413,15 +417,18 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   </Select>
                 )}
               </div>
-              {error && (
-                <ErrorState
-                  description={message(error)}
-                  onRetry={() => {
-                    action.reset();
-                    void list.refetch();
-                  }}
-                  retryLabel={t("retry")}
-                />
+              {action.error && confirm === null && (
+                <div className="px-4 pb-4 sm:px-5">
+                  <ErrorState
+                    variant="compact"
+                    description={message(action.error)}
+                    onRetry={() => {
+                      action.reset();
+                      void list.refetch();
+                    }}
+                    retryLabel={t("retry")}
+                  />
+                </div>
               )}
               {list.isPending ? (
                 <div
@@ -433,7 +440,19 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                     <Skeleton key={n} className="h-28 rounded-xl" />
                   ))}
                 </div>
-              ) : !list.error && !rows.length ? (
+              ) : list.error ? (
+                <div className="p-4 sm:p-5">
+                  <ErrorState
+                    description={message(list.error)}
+                    onRetry={() => {
+                      action.reset();
+                      void list.refetch();
+                    }}
+                    isRetrying={list.isFetching}
+                    retryLabel={t("retry")}
+                  />
+                </div>
+              ) : !rows.length ? (
                 <EmptyState
                   icons={[FileSearch]}
                   title={search ? t("noResults") : t("empty")}
@@ -455,7 +474,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="link"
-                            className="h-auto max-w-full justify-start p-0 text-left text-[15px] font-semibold whitespace-normal text-foreground hover:text-rolecue-brand"
+                            className="h-auto min-h-6 max-w-full justify-start p-0 text-left text-[15px] font-semibold whitespace-normal text-foreground hover:text-rolecue-brand"
                             onClick={() => open(r.id)}
                             disabled={action.isPending}
                           >
@@ -483,14 +502,17 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             </Badge>
                           )}
                           {!r.is_active && (
-                            <Badge variant="outline">{t("archived")}</Badge>
+                            <Badge variant="outline">
+                              <Archive aria-hidden className="mr-1 size-3" />
+                              {t("archived")}
+                            </Badge>
                           )}
                         </div>
                         <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                           {r.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="inline-flex max-w-full items-center rounded-full border border-rolecue-brand/25 bg-rolecue-brand/10 px-2.5 py-0.5 font-medium text-rolecue-brand break-all dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
+                          <span className="inline-flex max-w-full items-center rounded-full border border-brand-primary/25 bg-brand-primary/10 px-2.5 py-0.5 font-medium text-brand-primary-ink break-all">
                             {isStarterQuestionType(r.question_type)
                               ? t(`types.${r.question_type}.label`)
                               : humanizeQuestionType(r.question_type)}
@@ -516,15 +538,20 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           variant="outline"
-                          className="h-11"
+                          className="h-11 cursor-pointer border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/20 hover:text-brand-primary-ink dark:bg-brand-primary/15 dark:hover:bg-brand-primary/25"
                           onClick={() => open(r.id)}
                           disabled={action.isPending}
                         >
+                          {r.can_manage && !r.locked ? (
+                            <Pencil aria-hidden className="size-4" />
+                          ) : (
+                            <Eye aria-hidden className="size-4" />
+                          )}
                           {r.can_manage && !r.locked ? t("edit") : t("view")}
                         </Button>
                         <Button
                           variant="ghost"
-                          className="h-11"
+                          className="h-11 cursor-pointer text-brand-primary-ink hover:bg-brand-primary/10 hover:text-brand-primary-ink"
                           disabled={action.isPending}
                           onClick={() =>
                             action.mutate({ kind: "copy", rubric: r })
@@ -611,16 +638,20 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   variant="outline"
                   className="size-11"
                   aria-label={t("previous")}
+                  title={t("previous")}
                   disabled={offset === 0 || list.isFetching}
                   onClick={() => setOffset((n) => Math.max(0, n - 20))}
                 >
                   <ArrowLeft aria-hidden />
                 </Button>
-                <span className="text-sm">{Math.floor(offset / 20) + 1}</span>
+                <span className="text-sm tabular-nums">
+                  {Math.floor(offset / 20) + 1}
+                </span>
                 <Button
                   variant="outline"
                   className="size-11"
                   aria-label={t("next")}
+                  title={t("next")}
                   disabled={
                     offset + 20 >= (list.data?.pagination.total ?? 0) ||
                     list.isFetching
@@ -672,12 +703,20 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               {t("cancel")}
             </Button>
             <Button
+              variant={confirm?.kind === "delete" ? "destructive" : "default"}
               className="h-11"
               disabled={action.isPending}
+              aria-busy={action.isPending}
               onClick={() => {
                 if (confirm) action.mutate(confirm);
               }}
             >
+              {action.isPending && (
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 motion-safe:animate-spin"
+                />
+              )}
               {action.isPending ? t("saving") : t("confirm")}
             </Button>
           </DialogFooter>

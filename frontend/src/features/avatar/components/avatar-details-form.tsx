@@ -153,6 +153,7 @@ export function AvatarDetailsForm({
         className="group min-h-12 w-full justify-between px-4 sm:w-auto sm:min-w-64"
         type="submit"
         disabled={disabled || isSubmitting}
+        aria-busy={isSubmitting}
       >
         {isSubmitting ? t("checking") : t("open")}
         {isSubmitting ? (

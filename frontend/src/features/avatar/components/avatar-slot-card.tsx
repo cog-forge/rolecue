@@ -160,7 +160,7 @@ export function AvatarSlotCard({
           type="button"
           onClick={onOpen}
           aria-label={t("open3d", { name: avatar.name })}
-          className="absolute inset-0 z-10 rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="absolute inset-0 z-10 cursor-pointer rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <span className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground">
             <Rotate3d aria-hidden className="size-3.5" />
@@ -194,8 +194,9 @@ export function AvatarSlotCard({
           <Button
             variant="ghost"
             size="icon"
-            className="-mt-1.5 size-11 shrink-0 text-muted-foreground hover:text-destructive"
+            className="-mt-1.5 size-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             aria-label={t("delete", { name: avatar.name })}
+            title={t("delete", { name: avatar.name })}
             onClick={(event) => onDelete(event.currentTarget)}
           >
             <Trash2 aria-hidden />
@@ -318,7 +319,7 @@ export function AddSlotsCard({
       <button
         type="button"
         onClick={onBuy}
-        className="flex h-full flex-col rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-full cursor-pointer flex-col rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <SlotPortraitPlaceholder>
           <span

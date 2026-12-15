@@ -5,7 +5,6 @@ import { levelLabel } from "../utils/levels";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
@@ -20,6 +19,7 @@ import {
   Clock,
   Coins,
   FileText,
+  LoaderCircle,
   MapPin,
   Mic,
   Sparkles,
@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
+import { coverageBlocks } from "@/lib/api/coverage-schema";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
@@ -44,7 +46,13 @@ import {
   getCapacity,
 } from "@/features/recruiter/capacity/api/capacity";
 import { CapacityPanel } from "@/features/recruiter/capacity/components/capacity-panel";
-import { getPosting, jobPostingKeys, updatePosting } from "../api/job-postings";
+import {
+  getPosting,
+  jobPostingKeys,
+  resubmitPosting,
+  submitPosting,
+  updatePosting,
+} from "../api/job-postings";
 import {
   mergeInputWarnings,
   postingLocks,
@@ -53,7 +61,11 @@ import {
   withoutInputWarnings,
   type JobPosting,
 } from "../schemas/job-posting-schema";
-import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
+import {
+  getBank,
+  questionBankKeys,
+} from "@/features/recruiter/question-bank/api/question-bank";
+import { ReviewSubmissionDialog } from "@/features/recruiter/question-bank/components/review-submission-dialog";
 import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
 import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
 import { PostingApplications } from "./posting-applications";
@@ -78,19 +90,31 @@ const staleCodes = new Set([
   "JOB_POSTING_REQUIREMENTS_LOCKED",
 ]);
 
+const submitStaleCodes = new Set([
+  "GRADING_CONFIG_INCOMPLETE",
+  "METRIC_COVERAGE_INCOMPLETE",
+  "QUESTION_BANK_NOT_READY",
+  "JOB_POSTING_NOT_REJECTED",
+  "JOB_POSTING_NOT_EDITABLE",
+]);
+
 export function JobPostingDetail({ postingId }: { postingId: string }) {
   const t = useTranslations("recruiter.postings.detail");
   const tCommon = useTranslations("common");
   const tp = useTranslations("recruiter.postings");
   const tg = useTranslations("recruiter.postings.guidance");
+  const tLeave = useTranslations("recruiter.postings.form.leaveDialog");
+  const tQb = useTranslations("recruiter.questionBank");
   const th = useTranslations("recruiter.questionBank.hybrid");
   const errorMessage = useApiErrorMessage();
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const router = useRouter();
   const key = jobPostingKeys.detail(user.id, postingId);
+  const bankKey = questionBankKeys.detail(user.id, postingId);
   const [notice, setNotice] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   // Remounts the form with the saved values after each successful save.
   const [version, setVersion] = useState(0);
   // Confirmation before a rejected posting edit clears existing core_questions via guardQuestionBank.
@@ -106,6 +130,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const [pendingWithdrawSave, setPendingWithdrawSave] = useState<{
     patch: Parameters<typeof updatePosting>[1];
     current: JobPosting;
+    inconsistentQuestionCount: number;
   } | null>(null);
   // Validation is async, so two quick clicks can both reach onSubmit before isPending flips.
   const saving = useRef(false);
@@ -128,6 +153,20 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
     queryFn: ({ signal }) => getCapacity(postingId, signal),
     staleTime: 15_000,
     refetchOnWindowFocus: true,
+    retry: false,
+  });
+
+  // Load real question-bank readiness (grading_ready + coverage) when preparing or fixing a rejected posting.
+  const bankQuery = useQuery({
+    queryKey: bankKey,
+    queryFn: ({ signal }) => getBank(postingId, signal),
+    enabled: Boolean(
+      query.data &&
+      ((query.data.status === "pending" && !query.data.review_submitted) ||
+        query.data.status === "rejected") &&
+      query.data.core_question_count > 0,
+    ),
+    staleTime: 15_000,
     retry: false,
   });
 
@@ -204,12 +243,12 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           exact: true,
         });
         gooeyToast.success(t("saved"));
-        router.push(routes.recruiter.jobPostingQuestions(postingId));
+        guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
         return;
       }
       gooeyToast.success(t("saved"));
       if (goToQuestions) {
-        router.push(routes.recruiter.jobPostingQuestions(postingId));
+        guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
       }
     },
     onError: (error) => {
@@ -219,6 +258,34 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       onStale(error);
     },
   });
+
+  const sendForReview = useMutation({
+    mutationFn: (rejected: boolean) =>
+      rejected ? resubmitPosting(postingId) : submitPosting(postingId),
+    retry: false,
+    onSuccess: (submitted) => {
+      cache.setQueryData(key, withoutInputWarnings(submitted));
+      void cache.invalidateQueries({ queryKey: bankKey });
+      void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
+      void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
+      setReviewOpen(false);
+      gooeyToast.success(tQb("submit.toast"));
+      guard.replaceAfterSave(routes.recruiter.jobPostings);
+    },
+    onError: (error) => {
+      if (isAccessDenied(error))
+        void cache.invalidateQueries({ queryKey: ["auth", "me"] });
+      const { code } = apiError(error);
+      if (code && submitStaleCodes.has(code)) {
+        void cache.invalidateQueries({ queryKey: bankKey });
+        void cache.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+
+  const guard = useUnsavedChangesGuard(
+    dirty && !save.isPending && !sendForReview.isPending,
+  );
   const issue = useMemo(() => inputIssue(save.error), [save.error]);
 
   const back = {
@@ -280,8 +347,21 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const posting = query.data;
   const locks = postingLocks(posting);
   const hasBank = posting.core_question_count > 0;
-  const action = primaryAction(posting, tg);
-  const nextStepText = nextStep(posting, tg);
+  const readiness = bankQuery.data
+    ? {
+        gradingReady: bankQuery.data.grading_ready,
+        coverageBlocked: coverageBlocks(bankQuery.data.coverage),
+      }
+    : undefined;
+  const canSubmitFromOverview =
+    bankQuery.data !== undefined &&
+    ((posting.status === "pending" && !posting.review_submitted) ||
+      posting.status === "rejected") &&
+    bankQuery.data.questions.length > 0 &&
+    bankQuery.data.grading_ready &&
+    !coverageBlocks(bankQuery.data.coverage);
+  const action = primaryAction(posting, tg, readiness);
+  const nextStepText = nextStep(posting, tg, readiness);
   const line = statusLine(posting, fmt, tg, capacity.data);
   const needsFunding =
     posting.status === "open" && posting.interview_slot === null;
@@ -295,8 +375,16 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
             reason: errorMessage(save.error, t("saveFailedReason")),
           })
       : null;
+  const reviewSubmitError =
+    sendForReview.isError && !isAccessDenied(sendForReview.error)
+      ? errorMessage(sendForReview.error, tQb("submit.failed"))
+      : null;
 
   const inReview = posting.status === "pending" && posting.review_submitted;
+  const isWithdrawn =
+    posting.status === "pending" &&
+    !posting.review_submitted &&
+    Boolean(posting.review_withdrawn_at);
   const isIntakeClosed = posting.status === "intake_closed";
   const spotlightTone =
     posting.status === "rejected"
@@ -342,6 +430,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               status={posting.status}
               questionBankReady={hasBank}
               reviewSubmitted={posting.review_submitted}
+              reviewWithdrawnAt={posting.review_withdrawn_at}
               interviewSlot={posting.interview_slot}
             />
             <span>
@@ -369,7 +458,13 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           </>
         }
       />
-      <PostingProgress posting={posting} />
+      <PostingProgress
+        posting={{
+          ...posting,
+          grading_ready: readiness?.gradingReady,
+          coverage_blocked: readiness?.coverageBlocked,
+        }}
+      />
       <PostingTabs
         postingId={posting.id}
         active="overview"
@@ -379,7 +474,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       {(nextStepText || action) && (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:px-5",
+            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
             spotlightTone,
           )}
         >
@@ -399,15 +494,61 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               </p>
             )}
           </div>
-          {action && (
-            <Button asChild className={cn("shrink-0", pillClass)}>
-              <Link href={action.href}>
-                {action.label}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </Button>
+          {canSubmitFromOverview ? (
+            <div className="flex flex-col gap-1 sm:items-end">
+              <Button
+                type="button"
+                className={cn(
+                  "w-full shrink-0 cursor-pointer disabled:cursor-not-allowed sm:w-auto",
+                  pillClass,
+                )}
+                disabled={dirty || sendForReview.isPending}
+                aria-busy={sendForReview.isPending}
+                aria-describedby={dirty ? "overview-submit-dirty" : undefined}
+                onClick={() => {
+                  sendForReview.reset();
+                  setReviewOpen(true);
+                }}
+              >
+                {sendForReview.isPending && (
+                  <LoaderCircle
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden
+                  />
+                )}
+                {posting.status === "rejected"
+                  ? tQb("submit.resubmit")
+                  : tQb("submit.submit")}
+              </Button>
+              {dirty && (
+                <p
+                  id="overview-submit-dirty"
+                  className="text-xs text-muted-foreground sm:text-right"
+                >
+                  {t("saveBeforeSubmit")}
+                </p>
+              )}
+            </div>
+          ) : (
+            action && (
+              <Button
+                asChild
+                className={cn("w-full shrink-0 sm:w-auto", pillClass)}
+              >
+                <Link href={action.href}>
+                  {action.label}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </Button>
+            )
           )}
         </div>
+      )}
+
+      {isWithdrawn && (
+        <Notice tone="warning" title={th("withdrawnBannerTitle")}>
+          <p>{th("withdrawnBannerBody")}</p>
+        </Notice>
       )}
 
       {notice && (
@@ -451,6 +592,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           submitting={save.isPending}
           submitError={saveError}
           serverIssue={issue}
+          onDirtyChange={setDirty}
           onSubmit={(values) => {
             const patch = postingPatch(values, posting);
             if (saving.current || Object.keys(patch).length === 0) return;
@@ -459,6 +601,12 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               patch.seniority_level ||
               patch.requirements ||
               patch.refinement_note !== undefined,
+            );
+            const touchesRoleAlignment = Boolean(
+              touchesBankInputs ||
+              patch.title !== undefined ||
+              patch.interview_duration !== undefined ||
+              patch.target_question_count !== undefined,
             );
             if (
               posting.status === "rejected" &&
@@ -469,15 +617,16 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               return;
             }
             if (posting.status === "pending" && posting.review_submitted) {
-              setPendingWithdrawSave({ patch, current: posting });
+              setPendingWithdrawSave({
+                patch,
+                current: posting,
+                inconsistentQuestionCount:
+                  posting.core_question_count > 0 && touchesRoleAlignment
+                    ? posting.core_question_count
+                    : 0,
+              });
               return;
             }
-            const touchesRoleAlignment = Boolean(
-              touchesBankInputs ||
-              patch.title !== undefined ||
-              patch.interview_duration !== undefined ||
-              patch.target_question_count !== undefined,
-            );
             if (posting.core_question_count > 0 && touchesRoleAlignment) {
               setPendingInconsistentSave({ patch, current: posting });
               return;
@@ -500,6 +649,9 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       <WithdrawReviewDialog
         open={pendingWithdrawSave !== null}
         pending={save.isPending}
+        inconsistentQuestionCount={
+          pendingWithdrawSave?.inconsistentQuestionCount ?? 0
+        }
         onCancel={() => setPendingWithdrawSave(null)}
         onConfirm={() => {
           if (!pendingWithdrawSave || saving.current) return;
@@ -614,19 +766,36 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               })}
             </DialogDescription>
           </DialogHeader>
+          <p className="text-xs text-muted-foreground">
+            {t("rejectedSaveFirstHint")}
+          </p>
           <DialogFooter className="flex flex-wrap gap-2">
             <Button
-              variant="outline"
+              type="button"
+              variant="ghost"
               disabled={save.isPending}
-              onClick={() => {
-                setPendingRejectedClear(null);
-                router.push(routes.recruiter.jobPostingQuestions(posting.id));
-              }}
+              className="cursor-pointer"
+              onClick={() => setPendingRejectedClear(null)}
             >
-              {th("rejectedSaveFirst")}
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button asChild variant="outline" className="cursor-pointer">
+              <Link
+                href={routes.recruiter.jobPostingQuestions(posting.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {th("rejectedSaveFirst")}
+                <span className="sr-only">
+                  {" "}
+                  {tCommon("labels.opensInNewTab")}
+                </span>
+              </Link>
             </Button>
             <Button
+              type="button"
               variant="destructive"
+              className="cursor-pointer"
               disabled={save.isPending}
               onClick={() => {
                 if (!pendingRejectedClear || saving.current) return;
@@ -646,6 +815,53 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               }}
             >
               {th("rejectedContinueClear")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {reviewOpen && (
+        <ReviewSubmissionDialog
+          postingId={posting.id}
+          posting={posting}
+          questionCount={
+            bankQuery.data?.questions.length ?? posting.core_question_count
+          }
+          rejected={posting.status === "rejected"}
+          pending={sendForReview.isPending}
+          error={reviewSubmitError}
+          onCancel={() => setReviewOpen(false)}
+          onConfirm={() => sendForReview.mutate(posting.status === "rejected")}
+        />
+      )}
+
+      <Dialog
+        open={guard.leaving}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{tLeave("title")}</DialogTitle>
+            <DialogDescription>{tLeave("description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 cursor-pointer"
+              onClick={guard.stay}
+            >
+              {tLeave("stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 cursor-pointer"
+              onClick={guard.leave}
+            >
+              {tLeave("leave")}
             </Button>
           </DialogFooter>
         </DialogContent>

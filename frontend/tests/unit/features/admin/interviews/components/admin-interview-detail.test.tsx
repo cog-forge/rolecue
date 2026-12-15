@@ -201,13 +201,21 @@ describe("AdminInterviewDetail", () => {
     expect(field("Recording")).toHaveTextContent("Not recorded");
   });
 
-  it("shows a not-found state for an unknown interview", async () => {
+  it("shows a not-found state with a way back for an unknown interview", async () => {
     mocks.detail.mockRejectedValue(apiError(404, "INTERVIEW_NOT_FOUND"));
     renderDetail();
 
     expect(
       await screen.findByRole("heading", { name: "Interview not found" }),
     ).toBeVisible();
+    const emptyState = screen.getByRole("status", {
+      name: "Interview not found",
+    });
+    expect(
+      within(emptyState).getByRole("link", {
+        name: "Back to interview sessions",
+      }),
+    ).toHaveAttribute("href", "/admin/interviews");
   });
 
   it("does not call the API for a malformed id", async () => {
@@ -224,7 +232,12 @@ describe("AdminInterviewDetail", () => {
     renderDetail();
 
     expect(
-      await screen.findByText(/We couldn.t confirm your administrator access/),
+      await screen.findByRole("heading", {
+        name: "Administrator access required",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/We couldn.t confirm your administrator access/),
     ).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Interview session" }),

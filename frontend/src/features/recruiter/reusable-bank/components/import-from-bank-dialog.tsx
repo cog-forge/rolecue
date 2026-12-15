@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -122,6 +122,7 @@ function ImportFromBankDialogInner({
   onClose,
 }: Omit<ImportFromBankDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.importModal");
+  const tq = useTranslations("qbank.import");
   const tp = useTranslations("recruiter.postings");
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
@@ -131,6 +132,10 @@ function ImportFromBankDialogInner({
   const [filterMissingMetrics, setFilterMissingMetrics] = useState(false);
   const [panelFilter, setPanelFilter] = useState<FilterNode>({});
   const [matchingIds, setMatchingIds] = useState<Set<string> | null>(null);
+  const [filterTruncated, setFilterTruncated] = useState<{
+    loaded: number;
+    total: number;
+  } | null>(null);
   const [offset, setOffset] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -145,7 +150,7 @@ function ImportFromBankDialogInner({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const filters: ReusableBankFilters = useMemo(
+  const baseFilters: Omit<ReusableBankFilters, "offset"> = useMemo(
     () => ({
       status: "active",
       ready_only: true,
@@ -155,16 +160,43 @@ function ImportFromBankDialogInner({
           ? missingMetricIds
           : undefined,
       limit: FETCH_LIMIT,
-      offset: 0,
     }),
     [debouncedSearch, filterMissingMetrics, missingMetricIds],
   );
 
-  const bankQuery = useQuery({
-    queryKey: reusableBankKeys.list(userId, filters),
-    queryFn: ({ signal }) => listReusableQuestions(filters, signal),
+  const bankQuery = useInfiniteQuery({
+    queryKey: [
+      ...reusableBankKeys.all(userId),
+      "import-pages",
+      baseFilters,
+    ] as const,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      listReusableQuestions({ ...baseFilters, offset: pageParam }, signal),
+    getNextPageParam: (lastPage) => {
+      const nextOffset = lastPage.pagination.offset + lastPage.items.length;
+      return nextOffset < lastPage.pagination.total ? nextOffset : undefined;
+    },
     placeholderData: keepPreviousData,
   });
+
+  const allLoadedItems = useMemo(() => {
+    const seen = new Set<string>();
+    const combined = [];
+    for (const page of bankQuery.data?.pages ?? []) {
+      for (const item of page.items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          combined.push(item);
+        }
+      }
+    }
+    return combined;
+  }, [bankQuery.data?.pages]);
+
+  const serverTotal = bankQuery.data?.pages[0]?.pagination.total ?? 0;
+  const isTruncated =
+    Boolean(bankQuery.hasNextPage) && allLoadedItems.length < serverTotal;
 
   const existingSourceIds = useMemo(
     () =>
@@ -224,7 +256,7 @@ function ImportFromBankDialogInner({
   };
 
   const sortedItems = useMemo(() => {
-    const rawItems = (bankQuery.data?.items ?? []).filter(
+    const rawItems = allLoadedItems.filter(
       (i) => !matchingIds || matchingIds.has(i.id),
     );
     const isExisting = (item: (typeof rawItems)[number]) =>
@@ -237,12 +269,7 @@ function ImportFromBankDialogInner({
       else available.push(item);
     }
     return [...available, ...existing];
-  }, [
-    bankQuery.data?.items,
-    existingSourceIds,
-    existingCanonicalSet,
-    matchingIds,
-  ]);
+  }, [allLoadedItems, existingSourceIds, existingCanonicalSet, matchingIds]);
 
   const total = sortedItems.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -370,6 +397,8 @@ function ImportFromBankDialogInner({
                 setOffset(0);
               }}
               onMatchingIds={setMatchingIds}
+              matchingCount={sortedItems.length}
+              onFilterTruncated={setFilterTruncated}
             />
           </div>
 
@@ -418,6 +447,47 @@ function ImportFromBankDialogInner({
                 {t("retry")}
               </Button>
             </div>
+          )}
+
+          {!bankQuery.isPending && !bankQuery.isError && isTruncated && (
+            <div
+              role="status"
+              className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+            >
+              <span className="tabular-nums">
+                {tq("truncatedNotice", {
+                  loaded: allLoadedItems.length,
+                  total: serverTotal,
+                })}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 cursor-pointer gap-1.5 text-xs"
+                disabled={bankQuery.isFetchingNextPage}
+                onClick={() => void bankQuery.fetchNextPage()}
+              >
+                {bankQuery.isFetchingNextPage && (
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+                )}
+                {bankQuery.isFetchingNextPage
+                  ? tq("loadingMore")
+                  : tq("loadMore")}
+              </Button>
+            </div>
+          )}
+
+          {!bankQuery.isPending && !bankQuery.isError && filterTruncated && (
+            <p
+              role="status"
+              className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-1.5 text-xs text-amber-900 tabular-nums dark:text-amber-200"
+            >
+              {tq("filterTruncatedNotice", {
+                loaded: filterTruncated.loaded,
+                total: filterTruncated.total,
+              })}
+            </p>
           )}
 
           {!bankQuery.isPending && !bankQuery.isError && items.length === 0 && (

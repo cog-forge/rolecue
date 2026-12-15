@@ -33,7 +33,7 @@
 `implement → typecheck → touched-file Vitest → look in browser → next screen`. Keep commits small and scoped. Do not touch teammates' unrelated code.
 
 ## Done when
-All committed findings of the batch are fixed or explicitly deferred with a reason, and the code compiles. Then go to P6 (motion) and P7 (gate).
+All committed findings of the batch are fixed or explicitly deferred with a reason, every one is listed in `changes.md`, and the code compiles. Then go to P6 (motion) and P7 (gate).
 
 ## Skipped from the source skill
 `shadcn init/add` CLI flows, canvas posters, Vite setup (see [skills-map](../skills-map.md)).

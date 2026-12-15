@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 
 import {
@@ -51,14 +52,18 @@ export function PackageGrid({
           role="alert"
           className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
         >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {checkoutError}
         </div>
       )}
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div
+          role="status"
+          aria-label={t("packages.loading")}
+          className="grid gap-3 sm:grid-cols-3"
+        >
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="min-h-[250px] p-5">
+            <Card key={i} className="min-h-64 rounded-xl p-5">
               <Skeleton className="h-6 w-28 motion-reduce:animate-none" />
               <Skeleton className="mt-8 h-16 w-36 motion-reduce:animate-none" />
               <Skeleton className="h-8 w-28 motion-reduce:animate-none" />
@@ -67,48 +72,48 @@ export function PackageGrid({
           ))}
         </div>
       ) : error ? (
-        <ErrorState description={t("packages.loadError")}>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("packages.loadErrorHint")}
-          </p>
-          <Button
-            variant="outline"
-            disabled={isFetching}
-            onClick={onRefresh}
-            className="mt-4 h-auto min-h-11 whitespace-normal py-2"
-          >
-            <RefreshCw className="size-4" aria-hidden />
-            {t("packages.retryLoading")}
-          </Button>
-        </ErrorState>
+        <ErrorState
+          variant="inline"
+          title={t("packages.loadError")}
+          description={t("packages.loadErrorHint")}
+          onRetry={onRefresh}
+          isRetrying={isFetching}
+          retryLabel={t("packages.retryLoading")}
+        />
       ) : activePackages.length === 0 ? (
-        <div className="rounded-2xl border border-dashed p-10 text-center">
-          <Coins className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <p className="mt-3 font-medium">{t("packages.emptyTitle")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("packages.emptyHint")}
-          </p>
-        </div>
+        <EmptyState
+          icons={[Coins]}
+          title={t("packages.emptyTitle")}
+          description={t("packages.emptyHint")}
+          action={{
+            label: t("packages.retryLoading"),
+            onClick: onRefresh,
+            icon: RefreshCw,
+            variant: "outline",
+          }}
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           {activePackages.map((pkg, index) => {
             const accent = index % 3 === 1;
             const dark = index % 3 === 2;
+            const isPreparing =
+              isCheckingOut && checkingOutPackageId === pkg.id;
             return (
               <Card
                 key={pkg.id}
                 className={cn(
-                  "group relative min-h-[250px] overflow-hidden rounded-2xl border p-0 shadow-none transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none",
+                  "group relative min-h-64 overflow-hidden rounded-xl border p-0 shadow-none transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none",
                   accent
-                    ? "border-workspace-accent bg-workspace-accent text-black"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : dark
                       ? "border-foreground bg-foreground text-background"
-                      : "border-workspace-accent/20 bg-workspace-accent/5 text-foreground",
+                      : "border-brand-primary/25 bg-brand-secondary/35 text-foreground",
                 )}
               >
                 <PackageArtwork variant={index % 3} />
                 <CardContent className="relative z-10 flex h-full flex-1 flex-col p-5">
-                  <h3 className="text-sm font-medium opacity-80">{pkg.name}</h3>
+                  <h3 className="text-sm font-medium opacity-85">{pkg.name}</h3>
                   <div className="mt-5 flex items-center gap-2">
                     <CoinIcon className="size-5" />
                     <span className="text-lg font-semibold tabular-nums">
@@ -117,30 +122,36 @@ export function PackageGrid({
                       })}
                     </span>
                   </div>
-                  <p className="mt-4 text-3xl font-semibold tracking-tight tabular-nums sm:text-[clamp(1.25rem,2.2vw,1.875rem)]">
+                  <p className="mt-4 text-3xl font-semibold tracking-tight tabular-nums sm:text-2xl">
                     {fmt.vndAmount(pkg.price_vnd)}
                     <span className="ml-1 text-sm font-medium">VND</span>
                   </p>
                   <div className="mt-auto pt-6">
                     <Button
+                      type="button"
                       variant={accent || dark ? "secondary" : "default"}
                       disabled={isCheckingOut}
+                      aria-busy={isPreparing}
                       onClick={() => onCheckout(pkg)}
-                      className="h-11 w-full justify-between rounded-xl"
-                      aria-label={t("packages.buyAria", { name: pkg.name })}
+                      className="h-11 w-full justify-between rounded-lg"
+                      aria-label={
+                        isPreparing
+                          ? undefined
+                          : t("packages.buyAria", { name: pkg.name })
+                      }
                     >
-                      {isCheckingOut && checkingOutPackageId === pkg.id ? (
+                      {isPreparing ? (
                         <>
                           {t("packages.preparing")}
                           <Loader2
                             className="size-4 animate-spin motion-reduce:animate-none"
-                            aria-hidden
+                            aria-hidden="true"
                           />
                         </>
                       ) : (
                         <>
-                          {t("packages.continue")}
-                          <ArrowUpRight className="size-4" aria-hidden />
+                          {t("packages.buy")}
+                          <ArrowUpRight className="size-4" aria-hidden="true" />
                         </>
                       )}
                     </Button>

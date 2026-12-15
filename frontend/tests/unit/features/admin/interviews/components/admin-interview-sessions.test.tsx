@@ -102,11 +102,14 @@ describe("AdminInterviewSessions", () => {
     expect(within(recruitment).getByText("82")).toBeVisible();
     expect(within(recruitment).getByText("Available")).toBeVisible();
     expect(within(recruitment).getByText("Recorded")).toBeVisible();
-    expect(
-      within(recruitment).getByRole("link", {
-        name: "View details for the interview of Alex Candidate",
-      }),
-    ).toHaveAttribute("href", `/admin/interviews/${interviewId}`);
+    const detailLink = within(recruitment).getByRole("link", {
+      name: "View details for the interview of Alex Candidate",
+    });
+    expect(detailLink).toHaveAttribute(
+      "href",
+      `/admin/interviews/${interviewId}`,
+    );
+    expect(detailLink).toHaveTextContent("Details");
 
     const practice = within(table).getByRole("row", {
       name: /sam@example.com/,
@@ -248,7 +251,7 @@ describe("AdminInterviewSessions", () => {
     expect(await screen.findByText("sam@example.com")).toBeVisible();
   });
 
-  it("shows the empty state, and the filtered empty state after a filter", async () => {
+  it("shows the empty state, and the filtered empty state with a reset action", async () => {
     mocks.list.mockResolvedValue(page([], 0));
     renderScreen();
 
@@ -259,6 +262,10 @@ describe("AdminInterviewSessions", () => {
     expect(
       await screen.findByText("No matching interview sessions"),
     ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith({ page: 1, page_size: 20 }),
+    );
   });
 
   it("shows a loading state while the first request is pending", () => {
@@ -290,7 +297,12 @@ describe("AdminInterviewSessions", () => {
     renderScreen();
 
     expect(
-      await screen.findByText(/We couldn.t confirm your administrator access/),
+      await screen.findByRole("heading", {
+        name: "Administrator access required",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/We couldn.t confirm your administrator access/),
     ).toBeVisible();
     expect(
       screen.queryByRole("table", { name: "Interview sessions" }),

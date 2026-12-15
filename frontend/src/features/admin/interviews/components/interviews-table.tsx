@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  Briefcase,
+  CheckCircle2,
+  CircleOff,
+  GraduationCap,
+} from "lucide-react";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import { PanelTable } from "@/components/data-table/data-panel";
-import {
-  PersonCell,
-  StatusBadge,
-} from "@/components/data-table/panel-controls";
+import { PersonCell } from "@/components/data-table/panel-controls";
+import { Badge } from "@/components/ui/badge";
 import { routes } from "@/config/routes";
 import type { AdminInterviewRow } from "../api/interviews";
 
@@ -40,30 +44,35 @@ export function InterviewsTable({
     {
       id: "interview",
       header: t("interview"),
-      cell: (row) => (
-        <div className="flex min-w-0 max-w-64 flex-col items-start gap-1">
-          <StatusBadge
-            tone={row.type === "recruitment" ? "outline" : "neutral"}
-          >
-            {types(row.type)}
-          </StatusBadge>
-          {row.job_posting ? (
-            <button
-              type="button"
-              title={t("showPosting", { title: row.job_posting.title })}
-              aria-label={t("showPosting", { title: row.job_posting.title })}
-              onClick={() => onFilterJobPosting(row)}
-              className="max-w-full truncate rounded-sm text-left text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      cell: (row) => {
+        const TypeIcon = row.type === "recruitment" ? Briefcase : GraduationCap;
+        return (
+          <div className="flex min-w-0 max-w-64 flex-col items-start gap-1">
+            <Badge
+              variant={row.type === "recruitment" ? "outline" : "secondary"}
+              className="h-6 gap-1.5 px-2.5"
             >
-              {row.job_posting.title}
-            </button>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              {t("noPosting")}
-            </span>
-          )}
-        </div>
-      ),
+              <TypeIcon className="size-3.5 shrink-0" aria-hidden />
+              {types(row.type)}
+            </Badge>
+            {row.job_posting ? (
+              <button
+                type="button"
+                title={t("showPosting", { title: row.job_posting.title })}
+                aria-label={t("showPosting", { title: row.job_posting.title })}
+                onClick={() => onFilterJobPosting(row)}
+                className="max-w-full cursor-pointer truncate rounded-sm text-left text-xs font-medium underline-offset-4 transition-colors hover:text-brand-primary-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {row.job_posting.title}
+              </button>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {t("noPosting")}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "score",
@@ -78,20 +87,34 @@ export function InterviewsTable({
     {
       id: "report",
       header: t("report"),
-      cell: (row) => (
-        <StatusBadge tone={row.has_report ? "positive" : "neutral"}>
-          {row.has_report ? values("available") : values("notAvailable")}
-        </StatusBadge>
-      ),
+      cell: (row) => {
+        const Icon = row.has_report ? CheckCircle2 : CircleOff;
+        return (
+          <Badge
+            variant={row.has_report ? "positive" : "secondary"}
+            className="h-6 gap-1.5 px-2.5"
+          >
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {row.has_report ? values("available") : values("notAvailable")}
+          </Badge>
+        );
+      },
     },
     {
       id: "recording",
       header: t("recording"),
-      cell: (row) => (
-        <StatusBadge tone={row.has_recording ? "positive" : "neutral"}>
-          {row.has_recording ? values("recorded") : values("notRecorded")}
-        </StatusBadge>
-      ),
+      cell: (row) => {
+        const Icon = row.has_recording ? CheckCircle2 : CircleOff;
+        return (
+          <Badge
+            variant={row.has_recording ? "positive" : "secondary"}
+            className="h-6 gap-1.5 px-2.5"
+          >
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {row.has_recording ? values("recorded") : values("notRecorded")}
+          </Badge>
+        );
+      },
     },
   ];
   return (
@@ -101,13 +124,16 @@ export function InterviewsTable({
       getRowId={(row) => row.id}
       label={t("label")}
       rowActionLabel={t("details")}
+      rowActionClassName="w-28"
       rowAction={(row) => (
         <Link
           href={routes.admin.interview(row.id)}
           aria-label={t("viewLabel", { name: ownerName(row) })}
-          className="inline-grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          title={t("viewLabel", { name: ownerName(row) })}
+          className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md bg-brand-primary/10 px-2.5 text-xs font-medium text-brand-primary-ink transition-colors hover:bg-brand-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <ArrowUpRight className="size-4" aria-hidden />
+          {t("details")}
+          <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
         </Link>
       )}
     />

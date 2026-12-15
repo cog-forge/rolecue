@@ -26,14 +26,16 @@ export function InformationArticles({ ids }: { ids: readonly ArticleId[] }) {
       {ids.map((id, i) => (
         <article
           key={id}
-          className="grid gap-3 border-t border-black/15 py-7 sm:grid-cols-[3rem_1fr] sm:gap-5"
+          className="grid gap-3 border-t border-(--rolecue-border) py-7 sm:grid-cols-[3rem_1fr] sm:gap-5"
         >
-          <span className="text-sm font-medium text-blue-700">0{i + 1}</span>
+          <span className="text-sm font-medium text-(--rolecue-brand-blue) tabular-nums">
+            0{i + 1}
+          </span>
           <div>
-            <h3 className="text-xl font-semibold tracking-tight">
+            <h3 className="text-xl font-semibold tracking-tight text-(--rolecue-ink) tabular-nums">
               {t(`${id}Title`, values)}
             </h3>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-neutral-600">
+            <p className="mt-3 max-w-2xl text-base leading-7 text-(--rolecue-ink-muted)">
               {t(`${id}Body`, values)}
             </p>
           </div>

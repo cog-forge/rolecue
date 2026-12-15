@@ -435,6 +435,30 @@ describe("Roadmap overview", () => {
       screen.queryByRole("link", { name: "Practice generally" }),
     ).toBeNull();
   });
+
+  it("offers a next-step link when profiles exist but no roadmap is ready yet", async () => {
+    mocks.get.mockResolvedValue(
+      page([summary(profileId, "Backend Engineer", "review")]),
+    );
+    mount();
+    expect(
+      await screen.findByText("Your next practice is taking shape"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Manage role profiles" }),
+    ).toHaveAttribute("href", "/role-profiles");
+  });
+
+  it("renders status badge with icon and text and clickable cursor on preview trigger", async () => {
+    mount();
+    const toggle = await screen.findByRole("button", {
+      name: "Preview topics for Backend Engineer",
+    });
+    expect(toggle).toHaveClass("cursor-pointer");
+    const statusText = screen.getByText("Practicing");
+    const chip = statusText.closest("span")?.parentElement;
+    expect(chip?.querySelector("svg")).toBeTruthy();
+  });
 });
 
 describe("Practice suggestion", () => {

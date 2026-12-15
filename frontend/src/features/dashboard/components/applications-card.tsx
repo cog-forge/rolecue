@@ -12,6 +12,7 @@ import {
   candidateApplicationKeys,
   listCandidateApplications,
 } from "@/features/candidate/applications/api/applications";
+import { CandidateApplicationStatusBadge } from "@/features/candidate/applications/components/application-status";
 import type { CandidateApplication } from "@/features/candidate/applications/schemas/candidate-application-schema";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
@@ -90,17 +91,15 @@ function ApplicationsBody({
         {items.map((application) => (
           <li
             key={application.id}
-            className="flex items-center justify-between gap-3 py-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-1 text-sm"
           >
             <Link
               href={routes.application(application.id)}
-              className="min-w-0 truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center rounded-md px-1 -mx-1 font-medium underline-offset-4 outline-none transition-colors duration-150 hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              {application.job_posting_title}
+              <span className="truncate">{application.job_posting_title}</span>
             </Link>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {t(`status.${application.status}`)}
-            </span>
+            <CandidateApplicationStatusBadge status={application.status} />
           </li>
         ))}
       </ul>

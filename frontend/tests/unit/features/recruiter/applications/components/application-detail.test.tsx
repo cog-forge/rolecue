@@ -118,6 +118,13 @@ describe("ApplicationDetail", () => {
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(screen.getByRole("button", { name: "Approve CV" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Reject CV" })).toBeEnabled();
+    expect(screen.getByText("1 of 5 approved")).toBeInTheDocument();
+    expect(screen.getByTestId("application-detail-layout")).toHaveClass(
+      "lg:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)]",
+    );
+    expect(screen.getByTestId("screening-action-bar")).toHaveClass(
+      "max-lg:fixed",
+    );
     expect(
       screen.queryByText("Approval is unavailable"),
     ).not.toBeInTheDocument();
@@ -130,6 +137,7 @@ describe("ApplicationDetail", () => {
     mount();
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(screen.getByRole("button", { name: "Approve CV" })).toBeDisabled();
+    expect(screen.getByText("Not funded")).toBeInTheDocument();
     expect(
       screen.getByText(/Interview capacity is not funded/),
     ).toBeInTheDocument();
@@ -321,6 +329,12 @@ describe("ApplicationDetail", () => {
     expect(
       screen.queryByRole("heading", { name: "Final decision" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("final-review-lock")).toHaveTextContent(
+      "Final decision is not open yet",
+    );
+    expect(screen.getByTestId("final-review-lock")).toHaveTextContent(
+      /Decisions open/,
+    );
     expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
       `/job-postings/${postingId}/applications/${applicationId}`,
     ]);

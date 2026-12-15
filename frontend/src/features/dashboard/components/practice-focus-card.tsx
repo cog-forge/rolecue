@@ -74,7 +74,11 @@ export function PracticeFocusCard({
                   href: routes.reports.detail(latest.id),
                   variant: "outline",
                 }
-              : undefined
+              : {
+                  label: t("startPractice"),
+                  href: routes.interviews.root,
+                  variant: "outline",
+                }
           }
           className="min-h-40 px-0! py-2!"
         />
@@ -101,7 +105,7 @@ export function PracticeFocusCard({
                 <Progress
                   value={metric.score}
                   aria-label={metric.name}
-                  className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-rolecue-brand/60"
+                  className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-brand-primary"
                 />
               </li>
             ))}

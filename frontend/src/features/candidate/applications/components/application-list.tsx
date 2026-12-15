@@ -16,6 +16,7 @@ import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   candidateApplicationKeys,
@@ -89,6 +90,7 @@ export function CandidateApplicationList() {
     );
 
   const { items, total, page_size: pageSize } = query.data;
+  const switching = query.isPlaceholderData;
   const firstRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastRow = Math.min(page * pageSize, total);
 
@@ -97,7 +99,6 @@ export function CandidateApplicationList() {
       <EmptyState title={t("list.pastEnd")} description="">
         <ArrowButton
           variant="outline"
-          className="mt-4"
           href={routes.applications}
           label={t("list.firstPage")}
         />
@@ -111,20 +112,22 @@ export function CandidateApplicationList() {
         title={t("list.emptyTitle")}
         description={t("list.emptyBody")}
       >
-        <ArrowButton
-          variant="outline"
-          className="mt-4"
-          href={routes.jobs}
-          label={t("list.browse")}
-        />
+        <ArrowButton href={routes.jobs} label={t("list.browse")} />
       </EmptyState>
     );
 
   return (
     <div className="space-y-4">
+      <p role="status" className="sr-only">
+        {switching ? t("list.switching") : ""}
+      </p>
       <ul
         aria-label={t("list.listLabel")}
-        className="divide-y rounded-2xl border bg-card"
+        aria-busy={switching}
+        className={cn(
+          "divide-y rounded-xl border bg-card transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
+          switching && "opacity-60",
+        )}
       >
         {items.map((application) => (
           <ApplicationItem
@@ -145,12 +148,12 @@ export function CandidateApplicationList() {
           <PageButton
             label={t("list.previous")}
             href={`${routes.applications}?page=${page - 1}`}
-            disabled={page <= 1}
+            disabled={switching || page <= 1}
           />
           <PageButton
             label={t("list.next")}
             href={`${routes.applications}?page=${page + 1}`}
-            disabled={lastRow >= total}
+            disabled={switching || lastRow >= total}
           />
         </div>
       </nav>
@@ -178,12 +181,12 @@ function ApplicationItem({
     .join(" · ");
   const resuming = application.interview?.status === "in_progress";
   return (
-    <li className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6">
+    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
             href={applicationHref(application.id)}
-            className="rounded-sm font-semibold underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-sm font-semibold underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {application.job_posting_title}
           </Link>
@@ -203,7 +206,7 @@ function ApplicationItem({
           })}
         </p>
         {status === "rejected" && reason && (
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="border-l-2 border-destructive/50 pl-2.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {t("list.recruiterNote", { reason })}
           </p>
         )}
@@ -214,6 +217,9 @@ function ApplicationItem({
           <>
             <ArrowButton
               href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
+              aria-label={t(resuming ? "list.resumeAria" : "list.startAria", {
+                title: application.job_posting_title,
+              })}
               label={resuming ? t("actions.resume") : t("actions.start")}
             />
             {deadline && (

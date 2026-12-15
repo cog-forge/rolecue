@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Settings2, RotateCcw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function RoomAudioSettings({
   onReset: () => void;
   sceneReady: boolean;
 }) {
+  const t = useTranslations("candidate.interviewRoom.audioSettings");
   const state = microphone.snapshot;
   const active = state.stream !== null;
   const selectedMissing =
@@ -51,7 +53,7 @@ export function RoomAudioSettings({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Audio settings"
+                aria-label={t("title")}
                 className={roomIconButton}
               >
                 <Settings2
@@ -63,25 +65,25 @@ export function RoomAudioSettings({
             </Toolbar.Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent side="top">Audio settings</TooltipContent>
+        <TooltipContent side="top">{t("title")}</TooltipContent>
       </Tooltip>
       <PopoverContent
-        aria-label="Audio settings"
+        aria-label={t("title")}
         side="top"
         sideOffset={16}
         collisionPadding={12}
-        className={`w-72 space-y-4 rounded-2xl p-4 motion-reduce:animate-none! ${roomGlass}`}
+        className={`w-[min(18rem,calc(100vw-24px))] space-y-4 rounded-2xl p-4 motion-reduce:animate-none! ${roomGlass}`}
       >
         <div className="flex items-center gap-2 text-sm font-medium">
           <Settings2 aria-hidden className="size-4" />
-          Audio settings
+          {t("title")}
         </div>
         <div className="space-y-2">
           <label
             htmlFor="room-microphone-input"
-            className="text-xs text-white/75"
+            className="text-xs text-(--rolecue-on-dark-muted)"
           >
-            Microphone input
+            {t("microphoneInput")}
           </label>
           <Select
             value={state.selectedDeviceId}
@@ -92,15 +94,15 @@ export function RoomAudioSettings({
           >
             <SelectTrigger
               id="room-microphone-input"
-              className="h-11 w-full border-white/20 bg-white/5 text-white"
+              className="h-11 w-full cursor-pointer border-white/20 bg-white/5 text-(--rolecue-on-dark)"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="default">System default</SelectItem>
+              <SelectItem value="default">{t("systemDefault")}</SelectItem>
               {selectedMissing && (
                 <SelectItem value={state.selectedDeviceId} disabled>
-                  Selected microphone (unavailable)
+                  {t("unavailableDevice")}
                 </SelectItem>
               )}
               {state.devices
@@ -113,88 +115,100 @@ export function RoomAudioSettings({
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs leading-relaxed text-white/65">
-          Your microphone stays on this device during this preview.
+        <p className="text-xs leading-relaxed text-(--rolecue-on-dark-muted)">
+          {t("localPreviewNote")}
         </p>
         {state.actualDeviceLabel && (
-          <p className="text-xs text-white/75">
-            Current input: {state.actualDeviceLabel}
+          <p className="text-xs text-(--rolecue-on-dark-muted)">
+            {t("currentInput", { label: state.actualDeviceLabel })}
           </p>
         )}
         {state.analysisWarning && (
           <div className="space-y-2">
-            <p role="status" className="text-xs leading-relaxed text-white/75">
+            <p
+              role="status"
+              className="text-xs leading-relaxed text-(--rolecue-on-dark-muted)"
+            >
               {state.analysisWarning}
             </p>
-            <Button variant="secondary" onClick={microphone.retryAnalysis}>
-              Retry input meter
+            <Button
+              variant="secondary"
+              className="cursor-pointer"
+              onClick={microphone.retryAnalysis}
+            >
+              {t("retryMeter")}
             </Button>
           </div>
         )}
         {state.deviceWarning && (
           <div className="space-y-2">
-            <p role="status" className="text-xs text-white/75">
+            <p role="status" className="text-xs text-(--rolecue-on-dark-muted)">
               {state.deviceWarning}
             </p>
             <Button
               variant="secondary"
+              className="cursor-pointer"
               onClick={() => {
                 void microphone.refreshDevices();
               }}
             >
-              Refresh inputs
+              {t("refreshInputs")}
             </Button>
           </div>
         )}
         {state.readiness === "interrupted" && (
           <Button
             variant="secondary"
+            className="cursor-pointer"
             onClick={() => {
               void microphone.retry();
             }}
           >
-            Retry microphone
+            {t("retryMicrophone")}
           </Button>
         )}
         <Button
           variant="secondary"
+          className="cursor-pointer"
           disabled={!active && !state.requestPending}
           onClick={microphone.stop}
         >
-          Stop microphone
+          {t("stopMicrophone")}
         </Button>
         <div className="space-y-3 border-t border-white/10 pt-4">
-          <h3 className="text-xs text-white/70">Interviewer view</h3>
+          <h3 className="text-xs font-medium text-(--rolecue-on-dark-muted)">
+            {t("interviewerView")}
+          </h3>
           <RadioGroup
-            aria-label="Interviewer view"
+            aria-label={t("interviewerView")}
             value={cameraView}
             disabled={!sceneReady}
             onValueChange={(value) => {
               if (value === "conversation" || value === "close")
                 onCameraViewChange(value);
             }}
-            className="flex gap-4"
+            className="flex flex-wrap gap-4"
           >
-            <label className="flex items-center gap-2 text-xs">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs">
               <RadioGroupItem
                 value="conversation"
                 className="border-white/40"
               />
-              Conversation
+              {t("viewConversation")}
             </label>
-            <label className="flex items-center gap-2 text-xs">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs">
               <RadioGroupItem value="close" className="border-white/40" />
-              Closer
+              {t("viewCloser")}
             </label>
           </RadioGroup>
           <Button
             variant="secondary"
             disabled={!sceneReady}
             onClick={onReset}
-            className="h-10 text-xs"
+            className="h-10 cursor-pointer text-xs"
           >
             <RotateCcw aria-hidden />
-            Reset view
+            {t("resetView")}
           </Button>
         </div>
       </PopoverContent>

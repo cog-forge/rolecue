@@ -16,7 +16,7 @@ import {
 import { routes } from "@/config/routes";
 
 const leaveButton =
-  "h-10 rounded-full border border-white/15 bg-neutral-900/55 px-4 text-xs text-white shadow-lg backdrop-blur-xl hover:bg-neutral-900/80 hover:text-white";
+  "h-10 cursor-pointer rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/70 px-4 text-xs text-(--rolecue-on-dark) shadow-lg backdrop-blur-xl hover:bg-(--rolecue-surface-dark-raised)/90 hover:text-(--rolecue-on-dark)";
 
 /**
  * The room's Leave. There is no pause: leaving ends the interview (decision 2026-11-03). While the
@@ -86,6 +86,8 @@ export function RoomLeave({
             </DialogClose>
             <Button
               variant="destructive"
+              className="cursor-pointer"
+              disabled={submitting}
               onClick={() => {
                 setOpen(false);
                 onLeave();

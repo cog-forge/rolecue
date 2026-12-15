@@ -4,7 +4,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, LoaderCircle, Plus, Save } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CircleDot,
+  LoaderCircle,
+  Plus,
+  Save,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -113,7 +121,11 @@ export function RoleReviewForm({
                 aria-invalid={Boolean(form.formState.errors.title)}
                 aria-describedby="role-title-error"
               />
-              <p id="role-title-error" className="text-xs text-destructive">
+              <p
+                id="role-title-error"
+                role={form.formState.errors.title ? "alert" : undefined}
+                className="text-xs text-destructive"
+              >
                 {form.formState.errors.title?.message}
               </p>
             </div>
@@ -183,25 +195,40 @@ export function RoleReviewForm({
                   {t("review.requirementsHelp")}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-auto min-h-11 rounded-xl border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
-                disabled={rows.fields.length >= 200}
-                onClick={() =>
-                  rows.append({
-                    name: "",
-                    target: "Unspecified",
-                    kind: "skill",
-                    category: "other",
-                    type: null,
-                    evidenceText: null,
-                  })
-                }
-              >
-                <Plus className="size-4" aria-hidden="true" />{" "}
-                {t("review.addRequirement")}
-              </Button>
+              <div className="flex flex-col items-end gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 rounded-xl border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
+                  disabled={rows.fields.length >= 200}
+                  aria-describedby={
+                    rows.fields.length >= 200
+                      ? "max-requirements-hint"
+                      : undefined
+                  }
+                  onClick={() =>
+                    rows.append({
+                      name: "",
+                      target: "Unspecified",
+                      kind: "skill",
+                      category: "other",
+                      type: null,
+                      evidenceText: null,
+                    })
+                  }
+                >
+                  <Plus className="size-4" aria-hidden="true" />{" "}
+                  {t("review.addRequirement")}
+                </Button>
+                {rows.fields.length >= 200 && (
+                  <p
+                    id="max-requirements-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t("review.maxRequirements")}
+                  </p>
+                )}
+              </div>
             </div>
             {rows.fields.map((field, index) => (
               <RequirementRow
@@ -252,10 +279,16 @@ export function RoleReviewForm({
               aria-describedby="refinement-help refinement-error"
             />
             <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-              <p id="refinement-error" className="text-destructive">
+              <p
+                id="refinement-error"
+                role={
+                  form.formState.errors.refinementNote ? "alert" : undefined
+                }
+                className="text-destructive"
+              >
                 {form.formState.errors.refinementNote?.message}
               </p>
-              <span>
+              <span className="tabular-nums">
                 {t("review.noteCounter", { count: String([...note].length) })}
               </span>
             </div>
@@ -266,9 +299,13 @@ export function RoleReviewForm({
             ref={submitErrorRef}
             role="alert"
             tabIndex={-1}
-            className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
+            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {submitError}
+            <TriangleAlert
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{submitError}</span>
           </p>
         )}
       </div>
@@ -279,11 +316,22 @@ export function RoleReviewForm({
               role="status"
               className="flex items-center gap-2 text-sm font-medium"
             >
-              <span
-                aria-hidden="true"
-                data-dirty={form.formState.isDirty}
-                className="size-2 shrink-0 rounded-full bg-muted-foreground/45 data-[dirty=true]:bg-rolecue-brand"
-              />
+              {saving ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-rolecue-brand motion-safe:animate-spin"
+                />
+              ) : form.formState.isDirty ? (
+                <CircleDot
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-rolecue-brand"
+                />
+              ) : (
+                <Check
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-(--rolecue-cue-green)"
+                />
+              )}
               {saving
                 ? t("review.status.saving")
                 : form.formState.isDirty
