@@ -16,7 +16,12 @@ import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
-import { CircleCheck, CircleDashed, LoaderCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CircleCheck,
+  CircleDashed,
+  LoaderCircle,
+} from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -50,7 +55,10 @@ export function ChangePasswordDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent
+        showCloseButton={!busy}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
@@ -186,6 +194,7 @@ function ChangePasswordForm({
         id="current-password"
         label={t("current")}
         autoComplete="current-password"
+        disabled={isSubmitting}
         error={errors.currentPassword}
         registration={register("currentPassword")}
       />
@@ -193,6 +202,7 @@ function ChangePasswordForm({
         id="new-password"
         label={t("new")}
         autoComplete="new-password"
+        disabled={isSubmitting}
         error={errors.newPassword}
         registration={register("newPassword")}
       />
@@ -200,6 +210,7 @@ function ChangePasswordForm({
         id="confirm-new-password"
         label={t("confirm")}
         autoComplete="new-password"
+        disabled={isSubmitting}
         error={errors.confirmPassword}
         registration={register("confirmPassword")}
       />
@@ -229,9 +240,13 @@ function ChangePasswordForm({
         <p className="text-xs text-muted-foreground">{t("revokeHint")}</p>
       </div>
       {message && (
-        <p role="alert" className="text-sm text-destructive">
-          {message}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>{message}</p>
+        </div>
       )}
       <DialogFooter>
         <Button

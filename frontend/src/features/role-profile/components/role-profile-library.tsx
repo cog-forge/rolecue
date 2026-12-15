@@ -10,7 +10,13 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FileText, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  FileText,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import {
   DataPanel,
@@ -157,7 +163,7 @@ export function RoleProfileLibrary() {
     {
       id: "status",
       header: t("library.columns.status"),
-      headerClassName: "w-[7rem] px-1.5 sm:w-40 sm:px-4",
+      headerClassName: "w-28 px-1.5 sm:w-40 sm:px-4",
       className: "px-1.5 whitespace-normal sm:px-4",
       cell: (profile) => <RoleProfileStatus status={profile.status} />,
     },
@@ -321,6 +327,11 @@ export function RoleProfileLibrary() {
               icons={[FileText]}
               title={t("library.empty.title")}
               description={t("library.empty.description")}
+              action={{
+                label: t("library.empty.action"),
+                href: routes.roleProfiles.new,
+                icon: Plus,
+              }}
             />
           )
         ) : (
@@ -337,8 +348,9 @@ export function RoleProfileLibrary() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                className="size-11 text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
                 aria-label={t("library.deleteLabel", { title: profile.title })}
+                title={t("library.deleteLabel", { title: profile.title })}
                 onClick={(event) => {
                   deleteTrigger.current = event.currentTarget;
                   remove.reset();

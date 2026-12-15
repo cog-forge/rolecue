@@ -72,7 +72,7 @@ export function RevenueKpis({
   return (
     <section aria-label={t("label")}>
       <Card className="gap-0 p-0">
-        <dl className="grid grid-cols-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {figures.map((figure, index) => (
             <div
               key={figure.label}
@@ -80,8 +80,9 @@ export function RevenueKpis({
               aria-label={figure.label}
               className={cn(
                 "flex flex-col gap-1 border-border/70 p-5",
-                index % 2 === 1 && "border-l",
-                index >= 2 && "border-t lg:border-t-0",
+                index > 0 && "border-t sm:border-t-0",
+                index % 2 === 1 && "sm:border-l",
+                index >= 2 && "sm:border-t lg:border-t-0",
                 index === 2 && "lg:border-l",
               )}
             >

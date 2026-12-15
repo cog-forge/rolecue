@@ -110,9 +110,9 @@ export function InterviewActivityChart({ overview }: { overview: Overview }) {
                 aria-pressed={mode === value}
                 onClick={() => setMode(value)}
                 className={cn(
-                  "min-h-11 rounded-md px-2.5 text-xs font-medium outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3",
+                  "min-h-11 cursor-pointer rounded-md px-2.5 text-xs font-medium outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3",
                   mode === value
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-brand-primary-ink shadow-xs"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -130,7 +130,7 @@ export function InterviewActivityChart({ overview }: { overview: Overview }) {
           aria-label={t("chartLabel", { mode: t(mode) })}
         >
           <ComposedChart
-            accessibilityLayer
+            accessibilityLayer={false}
             data={rows}
             margin={{ top: 10, right: 18, bottom: 4, left: 0 }}
           >

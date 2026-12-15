@@ -8,8 +8,10 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readApiError } from "@/lib/i18n/api-errors";
 import {
+  AlertTriangle,
   ArrowLeft,
   ChartGantt,
+  Clock,
   LoaderCircle,
   RefreshCw,
   RotateCcw,
@@ -51,15 +53,22 @@ function errorCode(error: unknown) {
 export function RoadmapUpdateNotice({ roadmap }: { roadmap: Roadmap }) {
   const t = useTranslations("candidate.roadmap");
   if (roadmap.update_state === "up_to_date") return null;
+  const Icon = roadmap.update_state === "delayed" ? AlertTriangle : Clock;
   return (
-    <p
+    <div
       role="status"
-      className="rounded-lg border border-amber-600/25 bg-amber-500/5 px-4 py-3 text-sm leading-relaxed"
+      className="flex items-start gap-2.5 rounded-xl border border-brand-primary/25 bg-brand-secondary/40 px-4 py-3 text-sm leading-relaxed text-foreground"
     >
-      {t(`update.${roadmap.update_state}`, {
-        count: roadmap.pending_result_count,
-      })}
-    </p>
+      <Icon
+        className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
+        aria-hidden="true"
+      />
+      <p>
+        {t(`update.${roadmap.update_state}`, {
+          count: roadmap.pending_result_count,
+        })}
+      </p>
+    </div>
   );
 }
 export function RoadmapScreen({ profileId }: { profileId: string }) {
@@ -143,14 +152,14 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             <span className="hidden sm:inline">{t("refresh")}</span>
           </Button>
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {t("heading")}
         </h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {profile.data?.title && (
             <p className="flex min-w-0 flex-1 items-start gap-2 text-sm wrap-anywhere text-muted-foreground">
               <ChartGantt
-                className="mt-0.5 size-4 shrink-0 text-rolecue-brand"
+                className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
                 aria-hidden="true"
               />
               {profile.data.title}
@@ -175,8 +184,8 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
       </header>
       {query.isPending && !data ? (
         <div role="status" aria-busy="true" className="space-y-4">
-          <Skeleton className="h-28 rounded-3xl" />
-          <Skeleton className="h-72 rounded-3xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-72 rounded-xl" />
           <span className="sr-only">{t("loading")}</span>
         </div>
       ) : missing || denied ? (
@@ -198,7 +207,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           retryLabel={t("retry")}
         />
       ) : legacy ? (
-        <div className="space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
+        <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold">{t("legacyTitle")}</h2>
           <p className="max-w-xl text-sm text-muted-foreground">
             {t("legacyDescription")}
@@ -223,10 +232,10 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start gap-3 rounded-2xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4 sm:p-5"
+              className="flex items-start gap-3 rounded-xl border border-brand-primary/20 bg-brand-secondary/35 p-4 sm:p-5"
             >
               <span
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-rolecue-brand/10 text-rolecue-brand"
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-secondary text-brand-primary-ink"
                 aria-hidden="true"
               >
                 <LoaderCircle className="size-5 motion-safe:animate-spin" />
@@ -310,7 +319,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                         >
                           <div
                             style={{ width: `${data.progress_percent ?? 0}%` }}
-                            className="h-full rounded-full bg-rolecue-brand transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
+                            className="h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
                           />
                         </div>
                       </div>
@@ -328,6 +337,22 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     icons={[ChartGantt]}
                     title={t("emptyTitle")}
                     description={t("emptyDescription")}
+                    action={{
+                      label: t("practiceGeneral"),
+                      href: setupHref(routes.interviews.new.interviewer, {
+                        roleProfileId: profileId,
+                      }),
+                    }}
+                    secondaryAction={
+                      !data.practice_started && !generationBlocked
+                        ? {
+                            label: t("regenerate"),
+                            onClick: () => setConfirming(true),
+                            icon: RotateCcw,
+                            variant: "outline",
+                          }
+                        : undefined
+                    }
                   />
                 )}
                 <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-5">
@@ -335,7 +360,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     <Accordion
                       type="single"
                       collapsible
-                      className="rounded-2xl border bg-card px-4"
+                      className="rounded-xl border bg-card px-4"
                     >
                       <AccordionItem value="rules">
                         <AccordionTrigger className="min-h-12 items-center px-1">
@@ -376,7 +401,11 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
       >
         <DialogContent showCloseButton={!prepare.isPending}>
           <DialogHeader>
-            <DialogTitle>{t("regenerateTitle")}</DialogTitle>
+            <DialogTitle>
+              {profile.data?.title
+                ? t("regenerateTitleNamed", { title: profile.data.title })
+                : t("regenerateTitle")}
+            </DialogTitle>
             <DialogDescription>{t("regenerateDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -391,6 +420,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             <Button
               className="min-h-11"
               disabled={prepare.isPending}
+              aria-busy={prepare.isPending}
               onClick={() => prepare.mutate("regenerate")}
             >
               {prepare.isPending && (

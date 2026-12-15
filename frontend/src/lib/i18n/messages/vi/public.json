@@ -155,6 +155,7 @@
   },
   "pages": {
     "navigation": "Điều hướng trang công khai",
+    "footerNavigation": "Điều hướng chân trang",
     "pricing": "Bảng giá",
     "privacy": "Bảo mật",
     "terms": "Điều khoản",

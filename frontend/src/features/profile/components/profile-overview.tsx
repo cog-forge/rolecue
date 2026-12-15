@@ -3,6 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useCallback, useEffect } from "react";
 import { isAxiosError } from "axios";
+import { CircleAlert } from "lucide-react";
 import {
   useQuery,
   useMutation,
@@ -86,10 +87,10 @@ export function ProfileOverview() {
   return (
     <section className="mx-auto w-full max-w-5xl space-y-8">
       <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-workspace-accent uppercase">
+        <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
           {t("header.eyebrow")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
           {t("header.title")}
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -97,12 +98,18 @@ export function ProfileOverview() {
         </p>
       </header>
       {accessDenied ? (
-        <div className="space-y-4">
-          <p role="status">
-            {checkingSession || query.isFetching
-              ? t("access.checking")
-              : t("access.failed")}
-          </p>
+        <div className="space-y-4 rounded-xl border border-destructive/25 bg-destructive/5 p-6">
+          <div className="flex items-start gap-3">
+            <CircleAlert
+              aria-hidden
+              className="mt-0.5 size-5 shrink-0 text-destructive"
+            />
+            <p role="status" className="text-sm leading-relaxed">
+              {checkingSession || query.isFetching
+                ? t("access.checking")
+                : t("access.failed")}
+            </p>
+          </div>
           <Button
             variant="outline"
             disabled={checkingSession || query.isFetching}
@@ -137,16 +144,21 @@ export function ProfileOverview() {
           <ProfileSummary profile={query.data} />
           <div className="min-w-0 space-y-4">
             {query.error && (
-              <p role="alert" className="rounded-xl border p-4 text-sm">
-                {t("refreshFailed")}{" "}
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+              >
+                <CircleAlert aria-hidden className="size-4 shrink-0" />
+                <span>{t("refreshFailed")}</span>
                 <Button
                   variant="link"
+                  className="h-auto p-0"
                   disabled={query.isFetching}
                   onClick={() => void query.refetch()}
                 >
                   {t("refreshRetry")}
                 </Button>
-              </p>
+              </div>
             )}
             <ProfileForm
               profile={query.data}

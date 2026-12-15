@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -22,6 +22,7 @@ import {
 import { ApplicationStatus } from "./application-status";
 import { FinalDecision } from "./final-decision";
 import { HiringAdvice } from "./hiring-advice";
+import { CandidateQuestions } from "@/features/recruiter/knowledge/components/candidate-questions";
 import { InterviewResult } from "./interview-result";
 import { InterviewEvidence } from "./interview-evidence";
 
@@ -58,9 +59,10 @@ export function InterviewResultDetail({
   applicationId: string;
 }) {
   const t = useTranslations("recruiter.applications");
-  const { query, denied, notFound } = useApplicationDetail(
+  const { query, refresh, denied, notFound } = useApplicationDetail(
     postingId,
     applicationId,
+    { pollWhilePending: true },
   );
   const resultsPage = useApplicationPage(undefined, true);
   const { filters, href } = resultsPage;
@@ -130,6 +132,8 @@ export function InterviewResultDetail({
           postingId={postingId}
           applicationId={applicationId}
           interview={interview}
+          onRefresh={() => void refresh()}
+          isRefreshing={query.isFetching}
         />
       ) : (
         <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
@@ -141,24 +145,54 @@ export function InterviewResultDetail({
         {interview?.completed_at && (
           <InterviewResult
             interview={interview}
-            onRefresh={() => void query.refetch()}
+            onRefresh={() => void refresh()}
             isRefreshing={query.isFetching}
           />
         )}
         <div className="space-y-4">
-          {status === "interviewed" && (
+          {application.reject_reason && (
+            <div
+              data-testid="result-reject-reason"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/35 bg-destructive/[0.06] p-4 text-sm"
+            >
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+                aria-hidden
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-semibold tracking-wide text-destructive uppercase">
+                  {t("facts.rejectReason")}
+                </p>
+                <p className="leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+                  {application.reject_reason}
+                </p>
+              </div>
+            </div>
+          )}
+          {(status === "interviewed" ||
+            status === "approved" ||
+            status === "rejected") && (
             <>
               <FinalDecision
                 postingId={postingId}
                 applicationId={applicationId}
                 application={application}
+                onRefresh={() => void refresh()}
+                isRefreshing={query.isFetching}
               />
               <HiringAdvice
                 postingId={postingId}
                 applicationId={applicationId}
                 interview={interview ?? null}
+                readOnly={status !== "interviewed"}
               />
             </>
+          )}
+          {interview?.completed_at && (
+            <CandidateQuestions
+              postingId={postingId}
+              applicationId={applicationId}
+            />
           )}
           <Button asChild variant="outline" className="h-11">
             <Link href={routes.recruiter.application(postingId, applicationId)}>

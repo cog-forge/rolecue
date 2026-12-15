@@ -1,5 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
+import en from "@/lib/i18n/messages/en";
+import vi from "@/lib/i18n/messages/vi";
 import { SetupSummaryLine } from "@/features/interview-setup/components/setup-summary-line";
 
 const profile = { label: "Role Profile", value: "Backend Engineer" };
@@ -44,13 +46,27 @@ it("has one edit link with a descriptive name and a comfortable target", () => {
       interviewer={interviewer}
       editHref="/interviews/new/interviewer?x=1"
       editLabel="Edit"
-      editAriaLabel="Change interviewer"
+      editAriaLabel="Edit interviewer"
     />,
   );
-  const link = screen.getByRole("link", { name: "Change interviewer" });
+  const link = screen.getByRole("link", { name: "Edit interviewer" });
   expect(link).toHaveAttribute("href", "/interviews/new/interviewer?x=1");
   expect(link).toHaveClass("min-h-11");
   expect(screen.getAllByRole("link")).toHaveLength(1);
+});
+
+it("keeps edit accessible names containing the visible edit label in en and vi (WCAG 2.5.3)", () => {
+  for (const summary of [
+    en.candidate.setup.readiness.summary,
+    vi.candidate.setup.readiness.summary,
+  ]) {
+    expect(summary.changeProfile.toLowerCase()).toContain(
+      summary.edit.toLowerCase(),
+    );
+    expect(summary.changeInterviewer.toLowerCase()).toContain(
+      summary.edit.toLowerCase(),
+    );
+  }
 });
 
 it("omits the edit link when there is nowhere to edit", () => {

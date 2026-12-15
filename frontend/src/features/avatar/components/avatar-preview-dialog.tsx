@@ -75,7 +75,7 @@ export function AvatarPreviewDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-dvh overflow-y-auto max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:content-start sm:max-w-3xl sm:p-6">
+      <DialogContent className="max-h-dvh overflow-y-auto max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none max-sm:content-start sm:min-h-[26rem] sm:max-w-3xl sm:p-6">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-lg [overflow-wrap:anywhere]">
             {avatar?.name ?? t("defaultTitle")}
@@ -132,8 +132,8 @@ export function AvatarPreviewDialog({
               )}
               {avatar && (
                 <Button
-                  variant="outline"
-                  className="h-11 text-destructive hover:text-destructive"
+                  variant="destructive"
+                  className="h-11"
                   onClick={() => onDelete(avatar)}
                 >
                   <Trash2 aria-hidden /> {t("delete")}

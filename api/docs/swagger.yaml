@@ -139,6 +139,11 @@ definitions:
     - RECORDING_UPLOAD_LIMIT
     - RECORDING_INTEGRITY
     - RECORDING_CONSENT_REQUIRED
+    - KNOWLEDGE_DOCUMENT_NOT_FOUND
+    - KNOWLEDGE_LIMIT_REACHED
+    - KNOWLEDGE_FILE_TOO_LARGE
+    - KNOWLEDGE_UNSUPPORTED_TYPE
+    - KNOWLEDGE_INVALID_STATE
     - ACCOUNT_HAS_ACTIVE_WORK
     - ADMIN_CANNOT_SELF_DELETE
     - ROADMAP_GENERATING
@@ -293,6 +298,11 @@ definitions:
     - CodeRecordingUploadLimit
     - CodeRecordingIntegrity
     - CodeRecordingConsentRequired
+    - CodeKnowledgeDocumentNotFound
+    - CodeKnowledgeLimitReached
+    - CodeKnowledgeFileTooLarge
+    - CodeKnowledgeUnsupportedType
+    - CodeKnowledgeInvalidState
     - CodeAccountHasActiveWork
     - CodeAdminCannotSelfDelete
     - CodeRoadmapGenerating
@@ -4417,11 +4427,13 @@ definitions:
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -4787,6 +4799,32 @@ definitions:
       version:
         type: integer
     type: object
+  handler.CandidateQuestionDoc:
+    properties:
+      documents:
+        items:
+          type: string
+        type: array
+      fixed_reason:
+        enum:
+        - redirect
+        - low_relevance
+        - not_answerable
+        - invalid_output
+        - provider_error
+        - budget
+        type: string
+      question:
+        type: string
+      reply:
+        type: string
+      source:
+        enum:
+        - grounded
+        - general
+        - fixed
+        type: string
+    type: object
   handler.CatalogItemView:
     properties:
       already_owned:
@@ -5137,6 +5175,60 @@ definitions:
       voice:
         $ref: '#/definitions/handler.InterviewSetupChoice'
     type: object
+  handler.KnowledgeDocumentDoc:
+    properties:
+      created_at:
+        format: date-time
+        type: string
+      failure_reason:
+        enum:
+        - scanned
+        - empty
+        - too_large
+        - unsupported
+        - provider_error
+        type: string
+      file_name:
+        type: string
+      id:
+        format: uuid
+        type: string
+      mime_type:
+        type: string
+      passage_count:
+        type: integer
+      posting_count:
+        type: integer
+      replaces_id:
+        format: uuid
+        type: string
+      size_bytes:
+        type: integer
+      status:
+        enum:
+        - processing
+        - review
+        - active
+        - failed
+        type: string
+      title:
+        type: string
+      updated_at:
+        format: date-time
+        type: string
+    type: object
+  handler.KnowledgePassageDoc:
+    properties:
+      content:
+        type: string
+      id:
+        format: uuid
+        type: string
+      ordinal:
+        type: integer
+      section_title:
+        type: string
+    type: object
   handler.PayOSWebhookAck:
     properties:
       code:
@@ -5317,6 +5409,28 @@ definitions:
         type: array
       topic_id:
         format: uuid
+        type: string
+    type: object
+  handler.ReversePreview:
+    properties:
+      citations:
+        items:
+          $ref: '#/definitions/handler.ReversePreviewCitation'
+        type: array
+      fixed_reason:
+        type: string
+      source:
+        type: string
+      text:
+        type: string
+    type: object
+  handler.ReversePreviewCitation:
+    properties:
+      content:
+        type: string
+      document_title:
+        type: string
+      section_title:
         type: string
     type: object
   handler.RoadmapGenerationResult:
@@ -5504,6 +5618,18 @@ definitions:
         type: integer
       total:
         type: integer
+    type: object
+  handler.postingDocumentsRequest:
+    properties:
+      document_ids:
+        items:
+          type: string
+        type: array
+    type: object
+  handler.reversePreviewRequest:
+    properties:
+      question:
+        type: string
     type: object
   response.Envelope:
     properties:
@@ -10825,6 +10951,54 @@ paths:
       summary: Reject an Application's CV
       tags:
       - applications
+  /job-postings/{id}/applications/{applicationId}/reverse-questions:
+    get:
+      description: 'Recruiter only, own postings (APPLICATION_NOT_FOUND otherwise).
+        Each reverse question with the reply the interviewer gave, whether it came
+        from the posting''s documents (grounded, with the document titles) or was
+        the fixed line, and why. Not scored: grading never reads these. Empty when
+        the interview had no reverse-question phase. The Candidate''s own routes never
+        return them.'
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.CandidateQuestionDoc'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read the questions a Candidate asked at the end of the interview
+      tags:
+      - knowledge
   /job-postings/{id}/applications/{applicationId}/transcript:
     get:
       description: Recruiter only, owner of the posting. Returns the questions and
@@ -11424,6 +11598,90 @@ paths:
       summary: Fund the interview capacity of your Job Posting
       tags:
       - applications
+  /job-postings/{id}/knowledge-documents:
+    get:
+      description: Recruiter only, own postings (JOB_POSTING_NOT_FOUND otherwise).
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List the documents a posting answers reverse questions from
+      tags:
+      - knowledge
+    put:
+      consumes:
+      - application/json
+      description: Recruiter only, own postings and own active documents (KNOWLEDGE_DOCUMENT_NOT_FOUND
+        otherwise). Replaces the whole set; an empty list turns the reverse-question
+        phase off for the posting. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Document ids
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.postingDocumentsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Choose the documents a posting answers reverse questions from
+      tags:
+      - knowledge
   /job-postings/{id}/questions:
     get:
       description: 'Recruiter only. Candidates never receive the bank. Each question
@@ -11963,6 +12221,58 @@ paths:
       summary: Send your rejected Job Posting for review again
       tags:
       - job-postings
+  /job-postings/{id}/reverse-preview:
+    post:
+      consumes:
+      - application/json
+      description: Recruiter only, own postings. Runs the same pipeline as a recruitment
+        session on the posting's selected documents and returns the reply, its source
+        (grounded or fixed) and the passages it cited. Stores nothing; one model call
+        is charged to the Recruiter's daily AI budget when retrieval finds relevant
+        passages. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Question, 1 to 500 characters
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.reversePreviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.ReversePreview'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Test what the interviewer would answer to a reverse question
+      tags:
+      - knowledge
   /job-postings/{id}/submit:
     post:
       description: Recruiter only. Puts a pending posting in the Admin review queue.
@@ -12149,6 +12459,249 @@ paths:
       summary: Suggest requirements from JD text
       tags:
       - job-postings
+  /knowledge-documents:
+    get:
+      description: Recruiter only, newest first, with their status, passage count
+        and how many postings use them.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List the Recruiter's interview documents
+      tags:
+      - knowledge
+    post:
+      consumes:
+      - multipart/form-data
+      description: Recruiter only. Multipart with one file (PDF with selectable text,
+        DOCX, Markdown or text, up to 5 MB), an optional title and an optional replaces
+        (the id of a document this one is a new version of). The document starts in
+        processing; the server extracts, splits and embeds it in the background, then
+        it waits in review until the Recruiter approves it. At most 50 documents (KNOWLEDGE_LIMIT_REACHED);
+        a new version does not count. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Document
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: Title, default the file name
+        in: formData
+        name: title
+        type: string
+      - description: Document id this file replaces
+        format: uuid
+        in: formData
+        name: replaces
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Upload a document to the Recruiter's interview library
+      tags:
+      - knowledge
+  /knowledge-documents/{documentId}:
+    delete:
+      description: Recruiter only, own documents. Its passages go and every posting
+        stops using it; replies already given in past interviews stay. Trusted Origin
+        required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Document ID
+        format: uuid
+        in: path
+        name: documentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Delete a document
+      tags:
+      - knowledge
+  /knowledge-documents/{documentId}/approve:
+    post:
+      description: 'Recruiter only, own documents in review (KNOWLEDGE_INVALID_STATE
+        otherwise). This is the approval: nobody else reviews documents. A new version
+        takes over the postings of the one it replaces. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Document ID
+        format: uuid
+        in: path
+        name: documentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Use a reviewed document for interviews
+      tags:
+      - knowledge
+  /knowledge-documents/{documentId}/passages:
+    get:
+      description: 'Recruiter only, own documents: what the interviewer may answer
+        from, for review before approval.'
+      parameters:
+      - description: Document ID
+        format: uuid
+        in: path
+        name: documentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/handler.KnowledgePassageDoc'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read the passages extracted from a document
+      tags:
+      - knowledge
+  /knowledge-documents/{documentId}/retry:
+    post:
+      description: Recruiter only, own documents that failed with provider_error.
+        Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Document ID
+        format: uuid
+        in: path
+        name: documentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.KnowledgeDocumentDoc'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Process a document again after a provider failure
+      tags:
+      - knowledge
   /marketplace/eligible-avatars:
     get:
       description: Candidate and Recruiter. Avatars in the caller's own inventory

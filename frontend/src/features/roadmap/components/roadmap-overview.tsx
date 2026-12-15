@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { CometCard } from "@/components/ui/comet-card";
 import { CreateButton } from "@/components/ui/create-button";
 import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -121,15 +120,15 @@ export function RoadmapOverview() {
   return (
     <section className="mx-auto w-full max-w-6xl space-y-9 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-5">
-        <div className="max-w-2xl space-y-3">
+        <div className="max-w-2xl space-y-2">
           <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <ChartGantt
-              className="size-4 text-rolecue-brand"
+              className="size-4 text-brand-primary-ink"
               aria-hidden="true"
             />
             {t("eyebrow")}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             {t("heading")}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -140,7 +139,7 @@ export function RoadmapOverview() {
           variant="outline"
           href={routes.roleProfiles.new}
           label={t("createProfile")}
-          className="min-h-11 rounded-xl border-rolecue-brand/30 bg-rolecue-brand/8 text-sm font-semibold text-rolecue-brand hover:border-rolecue-brand/50 hover:bg-rolecue-brand/14 hover:text-rolecue-brand dark:border-rolecue-brand/30 dark:bg-rolecue-brand/8 dark:hover:bg-rolecue-brand/14"
+          className="min-h-11 rounded-xl border-brand-primary/30 bg-brand-secondary/60 text-sm font-semibold text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
         />
       </header>
       {profiles.isPending ? (
@@ -185,8 +184,14 @@ export function RoadmapOverview() {
               <LoadingMorph label={t("loadingSuggestion")} variant="compact" />
             ) : (
               <EmptyState
+                icons={[ChartGantt]}
                 title={t("noReadyTitle")}
                 description={t("noReadyDescription")}
+                action={{
+                  label: t("openProfiles"),
+                  href: routes.roleProfiles.root,
+                  variant: "outline",
+                }}
               />
             )}
           </section>
@@ -311,86 +316,84 @@ function PracticeSuggestion({
       })
     : generalHref;
   return (
-    <CometCard rotateDepth={4} translateDepth={3}>
-      <div className="dark space-y-5 rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {profile.title}
-            </p>
-            <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-              {topic?.title ?? t("keepPracticing")}
-            </h3>
-          </div>
-          {topic ? (
-            <TopicStatus item={topic} />
-          ) : (
-            <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-              <CircleCheck aria-hidden="true" className="size-4" />
-              {t("status.completed")}
-            </span>
-          )}
+    <div className="space-y-5 rounded-xl border border-brand-primary/25 bg-card p-5 text-card-foreground sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1.5">
+          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {profile.title}
+          </p>
+          <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+            {topic?.title ?? t("keepPracticing")}
+          </h3>
         </div>
         {topic ? (
-          <div className="space-y-2">
-            <TopicScore
-              item={topic}
-              windowSize={roadmap.window_size}
-              threshold={roadmap.achieved_threshold}
-            />
-            <p className="text-sm text-muted-foreground">
-              {topicT("evidence", {
-                count: topic.evidence_question_count,
-                total: roadmap.window_size,
-              })}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t(
-                topic.score !== null &&
-                  topic.evidence_question_count < roadmap.window_size
-                  ? "moreEvidence"
-                  : "focusHint",
-              )}
-            </p>
-          </div>
+          <TopicStatus item={topic} />
         ) : (
-          <p className="text-sm text-muted-foreground">{t("completedHint")}</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-(--rolecue-status-on-bg) px-2.5 py-0.5 text-xs font-medium text-(--rolecue-status-on-ink)">
+            <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
+            {t("status.completed")}
+          </span>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            asChild
-            className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
-          >
-            <Link href={practiceHref}>
-              {topicT(topic ? "practiceTopic" : "practiceGeneral")}
-              <ArrowRight
-                className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </Button>
-          {topic && (
-            <Button
-              asChild
-              variant="outline"
-              className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal dark:border-white/35 dark:bg-white/8 dark:hover:bg-white/14"
-            >
-              <Link href={generalHref}>{topicT("practiceGeneral")}</Link>
-            </Button>
-          )}
-          <Button
-            asChild
-            variant="link"
-            className="h-auto min-h-11 gap-2 rounded-xl px-3 py-2 whitespace-normal text-rolecue-brand"
-          >
-            <Link href={routes.roleProfiles.roadmap(profile.id)}>
-              {t("viewRoadmap")}
-              <ArrowUpRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-        <RoadmapUpdateNotice roadmap={roadmap} />
       </div>
-    </CometCard>
+      {topic ? (
+        <div className="space-y-2">
+          <TopicScore
+            item={topic}
+            windowSize={roadmap.window_size}
+            threshold={roadmap.achieved_threshold}
+          />
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {topicT("evidence", {
+              count: topic.evidence_question_count,
+              total: roadmap.window_size,
+            })}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t(
+              topic.score !== null &&
+                topic.evidence_question_count < roadmap.window_size
+                ? "moreEvidence"
+                : "focusHint",
+            )}
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("completedHint")}</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          asChild
+          className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+        >
+          <Link href={practiceHref}>
+            {topicT(topic ? "practiceTopic" : "practiceGeneral")}
+            <ArrowRight
+              className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </Button>
+        {topic && (
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+          >
+            <Link href={generalHref}>{topicT("practiceGeneral")}</Link>
+          </Button>
+        )}
+        <Button
+          asChild
+          variant="link"
+          className="h-auto min-h-11 gap-2 rounded-xl px-3 py-2 whitespace-normal text-brand-primary-ink"
+        >
+          <Link href={routes.roleProfiles.roadmap(profile.id)}>
+            {t("viewRoadmap")}
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+      <RoadmapUpdateNotice roadmap={roadmap} />
+    </div>
   );
 }

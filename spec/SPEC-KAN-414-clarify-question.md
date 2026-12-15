@@ -139,7 +139,7 @@ Append-only change to [docs/interview-ws-protocol.md](../docs/interview-ws-proto
 
 ## What is stored
 
-Migration **077** (this lane's number; no backfill, no new enum):
+Migration **081** (this lane's number; no backfill, no new enum):
 
 | Change | Meaning |
 |---|---|
@@ -171,7 +171,7 @@ api/internal/features/interview/
 api/internal/features/qbank2/       + `clarification` in types, store, service, handler (like follow_up_probes)
 api/internal/features/questionbank/ + copy on import; clear on posting content edit
 api/internal/pkg/bizsettings + admin/businesssettings + handler/admin_business_settings_handler.go   the two caps (optional on save: an older client keeps the defaults)
-api/migrations/000077_clarification.{up,down}.sql
+api/migrations/000081_clarification.{up,down}.sql
 frontend/src/features/interview/    transport/protocol.ts + session/interview-session.ts (small), components: Clarify button and the aside under the question
 frontend/src/features/admin/business-settings/   two number fields in the form and schema
 frontend/src/features/recruiter/question-bank-v2/   textarea on question-detail.tsx

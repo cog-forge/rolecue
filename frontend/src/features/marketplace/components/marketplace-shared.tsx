@@ -7,11 +7,22 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowUpRight, Coins, ImageOff } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowUpRight,
+  Ban,
+  CheckCircle2,
+  Clock,
+  Coins,
+  EyeOff,
+  FilePenLine,
+  ImageOff,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
@@ -42,10 +53,10 @@ export function MarketplaceShell({
       <header className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
               {own ? t("myListings") : t("title")}
             </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               {own ? t("listingsSubtitle") : t("subtitle")}
             </p>
           </div>
@@ -72,7 +83,7 @@ export function MarketplaceShell({
           />
           <Link
             href="/avatar-studio"
-            className="flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("studio")}
             <ArrowUpRight aria-hidden className="size-4" />
@@ -83,9 +94,52 @@ export function MarketplaceShell({
     </div>
   );
 }
-export function MarketplaceLoading() {
+export function MarketplaceLoading({
+  variant = "catalog",
+}: {
+  variant?: "catalog" | "list" | "table" | "detail";
+} = {}) {
   const t = useTranslations("marketplace");
-  return <LoadingMorph label={t("loading")} className="min-h-[25rem]" />;
+  return (
+    <div role="status" aria-label={t("loading")} className="min-h-[25rem]">
+      <span className="sr-only">{t("loading")}</span>
+      {variant === "detail" ? (
+        <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
+          <Skeleton className="aspect-square w-full rounded-xl" />
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-6 w-28" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
+        </div>
+      ) : variant === "list" || variant === "table" ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-24 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="overflow-hidden rounded-xl border bg-card"
+            >
+              <Skeleton className="aspect-[5/4] w-full rounded-none" />
+              <div className="space-y-2.5 p-4">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-3.5 w-1/3" />
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 export function MarketplaceError({
   error,
@@ -205,22 +259,34 @@ export function CoinPrice({
     </span>
   );
 }
+const statusIconMap: Record<ListingStatus, typeof CheckCircle2> = {
+  active: CheckCircle2,
+  pending: Clock,
+  draft: FilePenLine,
+  rejected: AlertCircle,
+  suspended: Ban,
+  delisted: EyeOff,
+};
+
 export function ListingStatusBadge({ status }: { status: ListingStatus }) {
   const t = useTranslations("marketplace.statusLabels");
+  const Icon = statusIconMap[status];
+  const variant =
+    status === "active"
+      ? "positive"
+      : status === "rejected" || status === "suspended"
+        ? "destructive"
+        : "outline";
   return (
     <Badge
-      variant="outline"
+      variant={variant}
       className={cn(
         "gap-1.5 rounded-full px-2.5 py-1",
-        status === "active" &&
-          "border-emerald-600/20 bg-emerald-600/5 text-emerald-700 dark:text-emerald-400",
         status === "pending" &&
-          "border-amber-600/20 bg-amber-600/5 text-amber-800 dark:text-amber-300",
-        ["rejected", "suspended"].includes(status) &&
-          "border-destructive/20 text-destructive",
+          "border-amber-600/25 bg-amber-500/10 text-amber-800 dark:text-amber-300",
       )}
     >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      <Icon className="size-3.5" aria-hidden />
       {t(status)}
     </Badge>
   );

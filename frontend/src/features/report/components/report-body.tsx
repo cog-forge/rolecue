@@ -3,7 +3,16 @@ import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ReportExport } from "./report-export";
 import type { ReactNode } from "react";
-import { FileText, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  FileText,
+  Info,
+  LoaderCircle,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -48,26 +57,16 @@ export function ReportBody({
   return (
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 space-y-2.5">
-          <p className="flex items-center gap-2 text-sm font-medium text-rolecue-brand">
+        <div className="min-w-0 space-y-2">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
             <FileText className="size-4 shrink-0" aria-hidden="true" />
             {t("eyebrow")}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem] sm:leading-tight">
             {t(`type.${type}`)}
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <Badge
-              aria-live="polite"
-              variant={finished ? "positive" : "outline"}
-              className={
-                status === "pending"
-                  ? "border-rolecue-brand/20 bg-rolecue-brand/8 text-rolecue-brand"
-                  : undefined
-              }
-            >
-              {t(`status.${status}`)}
-            </Badge>
+            <ReportStatusBadge status={status} />
             <span className="tabular-nums">
               {t.rich("startedAt", {
                 when: formatInterviewTime(report.started_at, fmt),
@@ -88,7 +87,7 @@ export function ReportBody({
       </header>
 
       {finished && type === "practice" && report.injection_flagged && (
-        <Alert className="border-amber-600/25 bg-amber-500/5">
+        <Alert className="rounded-xl border-destructive/30 bg-destructive/5 text-foreground [&>svg]:text-destructive">
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>{t("flagged.title")}</AlertTitle>
           <AlertDescription>{t("flagged.description")}</AlertDescription>
@@ -108,13 +107,13 @@ export function ReportBody({
       />
 
       {finished && (report.scoring || report.summary) ? (
-        <Card className="rounded-3xl border py-0 shadow-xs ring-0">
+        <Card className="rounded-xl border py-0 shadow-xs ring-0">
           <CardContent className="p-4 sm:p-6">
             {report.scoring ? (
               <ScoringSummary report={report} presentation="candidate" />
             ) : report.summary ? (
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold tracking-tight">
+                <h2 className="text-base font-semibold tracking-tight">
                   {t("summary")}
                 </h2>
                 <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
@@ -127,9 +126,9 @@ export function ReportBody({
       ) : null}
 
       {finished && (report.questions?.length || report.unanswered_question) ? (
-        <Card className="gap-0 rounded-3xl border py-0 shadow-xs ring-0">
+        <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="text-base font-semibold tracking-tight">
               {t("questions")}
             </h2>
           </CardHeader>
@@ -191,9 +190,68 @@ export function ReportBody({
       ) : null}
 
       {finished && type === "recruitment" && !report.breakdown ? (
-        <p className="text-sm text-muted-foreground">{t("recruitmentNote")}</p>
+        <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+          <ShieldCheck
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="max-w-prose leading-relaxed">{t("recruitmentNote")}</p>
+        </div>
       ) : null}
     </div>
+  );
+}
+
+function ReportStatusBadge({ status }: { status: Report["status"] }) {
+  const t = useTranslations("candidate.report");
+  if (status === "completed") {
+    return (
+      <Badge
+        aria-live="polite"
+        variant="positive"
+        className="h-6 gap-1.5 px-2.5"
+      >
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+        {t("status.completed")}
+      </Badge>
+    );
+  }
+  if (status === "failed") {
+    return (
+      <Badge
+        aria-live="polite"
+        variant="destructive"
+        className="h-6 gap-1.5 border-destructive/30 px-2.5"
+      >
+        <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+        {t("status.failed")}
+      </Badge>
+    );
+  }
+  if (status === "pending") {
+    return (
+      <Badge
+        aria-live="polite"
+        variant="outline"
+        className="h-6 gap-1.5 border-primary/25 bg-primary/10 px-2.5 text-brand-primary-ink"
+      >
+        <LoaderCircle
+          className="size-3.5 shrink-0 motion-safe:animate-spin"
+          aria-hidden="true"
+        />
+        {t("status.pending")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge
+      aria-live="polite"
+      variant="secondary"
+      className="h-6 gap-1.5 border-border/80 px-2.5 text-secondary-foreground"
+    >
+      <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+      {t("status.in_progress")}
+    </Badge>
   );
 }
 
@@ -249,8 +307,10 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
         </dd>
       </div>
       {item.feedback && (
-        <div className="space-y-1 rounded-xl bg-rolecue-brand/5 px-3 py-2.5">
-          <dt className="font-semibold text-rolecue-brand">{t("feedback")}</dt>
+        <div className="space-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
+          <dt className="font-semibold text-brand-primary-ink">
+            {t("feedback")}
+          </dt>
           <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
             {item.feedback}
           </dd>
@@ -290,23 +350,31 @@ function EndNotice({ report }: { report: Report }) {
     <section
       aria-labelledby="report-end-title"
       data-testid="report-end-notice"
-      className="rounded-2xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
     >
-      <h2 id="report-end-title" className="font-semibold">
-        {t(`${endKey[reason]}Title`)}
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t(`${endKey[reason]}Text`)}
-      </p>
-      {answered !== null && total !== undefined && total > 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-          {t("answered", {
-            answered: fmt.number(answered),
-            total: fmt.number(total),
-            unanswered: Math.max(total - answered, 0),
-          })}
-        </p>
-      ) : null}
+      <div className="flex items-start gap-2.5">
+        <Info
+          className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
+          aria-hidden="true"
+        />
+        <div className="min-w-0 space-y-2">
+          <h2 id="report-end-title" className="font-semibold">
+            {t(`${endKey[reason]}Title`)}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t(`${endKey[reason]}Text`)}
+          </p>
+          {answered !== null && total !== undefined && total > 0 ? (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {t("answered", {
+                answered: fmt.number(answered),
+                total: fmt.number(total),
+                unanswered: Math.max(total - answered, 0),
+              })}
+            </p>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }
@@ -335,7 +403,7 @@ function StatusNotice({
   if (status === "pending")
     return (
       <section
-        className="overflow-hidden rounded-3xl border bg-card shadow-xs"
+        className="overflow-hidden rounded-xl border bg-card shadow-xs"
         aria-label={t("notice.pending.title")}
       >
         <AiLoader
@@ -354,7 +422,7 @@ function StatusNotice({
             label={t("checkAgain")}
             busy={checking}
             onClick={onCheckAgain}
-            className="min-h-11 rounded-xl text-sm"
+            className="min-h-11 rounded-md text-sm"
           />
         </div>
       </section>
@@ -363,7 +431,7 @@ function StatusNotice({
   return (
     <section
       aria-labelledby="report-status-title"
-      className="rounded-2xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
     >
       <h2 id="report-status-title" className="font-semibold">
         {t(`notice.${status}.title`)}
@@ -372,7 +440,7 @@ function StatusNotice({
         {t(`notice.${status}.text`)}
       </p>
       <RotateButton
-        className="mt-4 min-h-11 rounded-xl bg-background text-sm"
+        className="mt-4 min-h-11 rounded-md bg-background text-sm"
         label={t("checkAgain")}
         busy={checking}
         onClick={onCheckAgain}

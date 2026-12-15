@@ -1,6 +1,6 @@
 # RoleCue Fast Native Dev Pipeline (`pipelines/local-dev/`)
 
-Zero slow Docker image builds: Docker runs **only** the two prebuilt infrastructure containers (`postgres:18.6` + `caddy:2.10.2-alpine`), while all three application codebases run natively on Windows with instant hot-reload in a **single unified terminal**.
+Zero slow Docker image builds: Docker runs **only** the two prebuilt infrastructure containers (`pgvector/pgvector:pg18`, PostgreSQL 18 with pgvector, + `caddy:2.10.2-alpine`), while all three application codebases run natively on Windows with instant hot-reload in a **single unified terminal**.
 
 ---
 

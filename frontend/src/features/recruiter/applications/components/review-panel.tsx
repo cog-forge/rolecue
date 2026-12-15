@@ -42,6 +42,8 @@ export function ReviewPanel({
   onNext,
   onDecided,
   caughtUp,
+  onNextPage,
+  onPreviousPage,
 }: {
   postingId: string;
   applicationId: string;
@@ -49,7 +51,9 @@ export function ReviewPanel({
   onPrevious?: () => void;
   onNext?: () => void;
   onDecided: (decision: "approved" | "rejected") => void;
-  caughtUp: boolean;
+  caughtUp: boolean | "page";
+  onNextPage?: () => void;
+  onPreviousPage?: () => void;
 }) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
@@ -247,9 +251,40 @@ export function ReviewPanel({
         </div>
       )}
 
-      {caughtUp && (
+      {caughtUp === true && (
         <Notice tone="info" title={t("panel.caughtUpTitle")}>
           <p className="text-muted-foreground">{t("panel.caughtUpBody")}</p>
+        </Notice>
+      )}
+      {caughtUp === "page" && (
+        <Notice tone="info" title={t("panel.pageDoneTitle")}>
+          <p className="text-muted-foreground">{t("panel.pageDoneBody")}</p>
+          {(onNextPage || onPreviousPage) && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {onNextPage && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="bg-background"
+                  onClick={onNextPage}
+                >
+                  {t("panel.goToNextPage")}
+                </Button>
+              )}
+              {onPreviousPage && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="bg-background"
+                  onClick={onPreviousPage}
+                >
+                  {t("panel.goToPreviousPage")}
+                </Button>
+              )}
+            </div>
+          )}
         </Notice>
       )}
 

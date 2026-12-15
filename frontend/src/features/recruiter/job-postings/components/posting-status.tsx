@@ -12,6 +12,7 @@ import type { PostingStatus as Status } from "../schemas/job-posting-schema";
 // 7. closed (Closed)                     -> muted
 type Stage =
   | "draft"
+  | "withdrawn"
   | "rejected"
   | "pending"
   | "approved"
@@ -23,6 +24,8 @@ type Stage =
 const toneClass: Record<Stage, string> = {
   draft:
     "bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-200",
+  withdrawn:
+    "bg-orange-50 text-orange-900 ring-orange-600/25 dark:bg-orange-500/15 dark:text-orange-200",
   rejected:
     "bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-200",
   pending:
@@ -38,6 +41,7 @@ const toneClass: Record<Stage, string> = {
 };
 const dotClass: Record<Stage, string> = {
   draft: "bg-slate-500 dark:bg-slate-400",
+  withdrawn: "bg-orange-500 dark:bg-orange-400",
   rejected: "bg-rose-600 dark:bg-rose-400",
   pending: "bg-amber-500",
   approved: "bg-sky-600 dark:bg-sky-400",
@@ -51,11 +55,13 @@ function stageOf(
   status: Status,
   submitted: boolean,
   interviewSlot?: number | null,
+  reviewWithdrawnAt?: string | null,
 ): Stage {
   if (status === "open" && interviewSlot === undefined)
     return "approved_unknown";
   if (status === "open" && interviewSlot === null) return "approved";
-  if (status === "pending" && !submitted) return "draft";
+  if (status === "pending" && !submitted)
+    return reviewWithdrawnAt ? "withdrawn" : "draft";
   return status;
 }
 
@@ -64,16 +70,23 @@ export function PostingStatus({
   status,
   className,
   reviewSubmitted,
+  reviewWithdrawnAt,
   interviewSlot,
 }: {
   status: Status;
   className?: string;
   questionBankReady?: boolean;
   reviewSubmitted: boolean;
+  reviewWithdrawnAt?: string | null;
   interviewSlot?: number | null;
 }) {
   const t = useTranslations("recruiter.postings.status");
-  const stage = stageOf(status, reviewSubmitted, interviewSlot);
+  const stage = stageOf(
+    status,
+    reviewSubmitted,
+    interviewSlot,
+    reviewWithdrawnAt,
+  );
   return (
     <span
       className={cn(

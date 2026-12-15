@@ -36,7 +36,6 @@ import {
   extractDuplicateConflict,
   listReusableBankTopics,
   reusableBankKeys,
-  updateReusableQuestion,
   type ParsedDuplicateConflict,
 } from "@/features/recruiter/reusable-bank/api/reusable-bank";
 import { DuplicateConflictDialog } from "@/features/recruiter/reusable-bank/components/duplicate-conflict-dialog";
@@ -44,7 +43,12 @@ import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
-import { listCustomFields, listLabels, qbankKeys } from "../api/qbank2";
+import {
+  listCustomFields,
+  listLabels,
+  patchQuestion,
+  qbankKeys,
+} from "../api/qbank2";
 import { CustomFieldEditor } from "./question-detail";
 import type { BankOption, LabelRef, RequirableField } from "../api/types";
 import { useBankOptions, useBankPrefs } from "../hooks/use-bank-options";
@@ -213,17 +217,36 @@ export function CreateQuestion() {
   const replace = useMutation({
     mutationFn: async () => {
       const existing = conflict?.details.existing;
-      if (!existing) return;
-      await updateReusableQuestion(existing.id, {
+      if (!existing) return null;
+      const filledCustom = Object.fromEntries(
+        customDefs
+          .map((d) => [d.key, valueOf(d)] as const)
+          .filter(([, v]) => filled(v)),
+      );
+      return patchQuestion(existing.id, {
         expected_updated_at: existing.updated_at,
         content: draft.content.trim(),
         expected_answer: draft.answer.trim() || null,
+        rubric_id: draft.rubricId || null,
+        topic_id: draft.topicId,
+        level_id: draft.levelId || null,
+        difficulty: draft.difficulty || null,
+        question_type: draft.type || null,
+        label_ids: draft.labels.map((l) => l.id),
+        ...(Object.keys(filledCustom).length > 0
+          ? { custom_fields: filledCustom }
+          : {}),
       });
     },
-    onSuccess: () => {
+    onSuccess: (updated) => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
-      router.push("/recruiter/question-bank");
+      gooeyToast.success(t("replaced"));
+      router.push(
+        updated?.id
+          ? `/recruiter/question-bank?peek=${encodeURIComponent(updated.id)}`
+          : "/recruiter/question-bank",
+      );
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });

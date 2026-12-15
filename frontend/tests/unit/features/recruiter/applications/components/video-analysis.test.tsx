@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -111,6 +111,18 @@ function mount(props: Parameters<typeof Harness>[0] = {}) {
   return client;
 }
 
+async function analyzeAndConfirm() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Analyze recording" }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Analyze this recording with AI?",
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Start analysis" }),
+  );
+}
+
 beforeEach(() => {
   mocks.get.mockReset();
   mocks.post.mockReset();
@@ -133,15 +145,48 @@ describe("VideoAnalysis", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("asks once when the Recruiter presses the button, then waits", async () => {
+  it("asks for confirmation naming the paid analysis, cancels cleanly, and keeps the button mounted with aria-busy while pending", async () => {
+    mocks.get.mockResolvedValue(state(true));
+    let finish: (value: unknown) => void = () => {};
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Analyze recording" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Analyze this recording with AI?",
+    });
+    expect(dialog).toHaveTextContent(/paid video-analysis usage/);
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    await analyzeAndConfirm();
+    const busy = await screen.findByRole("button", {
+      name: "Starting analysis…",
+    });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+
+    finish({ data: { success: true, data: analysis() } });
+    await screen.findByText("Waiting to start…");
+  });
+
+  it("asks once when the Recruiter confirms, then waits", async () => {
     mocks.get.mockResolvedValue(state(true));
     mocks.post.mockResolvedValue({
       data: { success: true, data: analysis() },
     });
     mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Analyze recording" }),
-    );
+    await analyzeAndConfirm();
     await screen.findByText("Waiting to start…");
     expect(mocks.post).toHaveBeenCalledTimes(1);
     expect(mocks.post).toHaveBeenCalledWith(path, {});
@@ -182,9 +227,7 @@ describe("VideoAnalysis", () => {
     mocks.get.mockResolvedValue(state(true));
     mocks.post.mockRejectedValue(failure(409, "VIDEO_ANALYSIS_NO_RECORDING"));
     mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Analyze recording" }),
-    );
+    await analyzeAndConfirm();
     await screen.findByText(/no ready recording to analyze/i);
     expect(screen.queryByText("boom")).not.toBeInTheDocument();
   });

@@ -100,11 +100,26 @@ export function RoleProfileDetail({ id }: { id: string }) {
       <div
         role="status"
         aria-label={t("loading")}
-        className="mx-auto max-w-6xl space-y-6"
+        className="mx-auto w-full max-w-6xl space-y-6"
         aria-busy="true"
       >
-        <Skeleton className="h-16 w-2/3" />
-        <Skeleton className="h-80 rounded-2xl" />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-5 w-28 rounded-md" />
+            <Skeleton className="h-6 w-24 rounded-full" />
+          </div>
+          <Skeleton className="h-9 w-2/3 rounded-lg" />
+          <Skeleton className="h-4 w-1/2 rounded-md" />
+        </div>
+        <div className="grid max-w-lg grid-cols-3 gap-3">
+          {[0, 1, 2].map((step) => (
+            <Skeleton key={step} className="h-8 rounded-lg" />
+          ))}
+        </div>
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
+          <Skeleton className="h-80 rounded-3xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
       </div>
     );
   const denied =
@@ -113,18 +128,22 @@ export function RoleProfileDetail({ id }: { id: string }) {
   if (!profile || denied)
     return (
       <section className="mx-auto max-w-6xl space-y-5">
-        <h1 className="text-3xl font-semibold">{t("heading")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {t("heading")}
+        </h1>
         <ErrorState
           description={roleError(query.error)}
           onRetry={() => void query.refetch()}
           retryLabel={t("retry")}
-        />
-        <Link
-          href={routes.roleProfiles.root}
-          className="block text-sm underline"
+          isRetrying={query.isFetching}
         >
-          {t("backToLibrary")}
-        </Link>
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={routes.roleProfiles.root}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {t("backToLibrary")}
+            </Link>
+          </Button>
+        </ErrorState>
       </section>
     );
   const reviewing = profile.status === "review";

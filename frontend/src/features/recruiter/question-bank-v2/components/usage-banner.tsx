@@ -2,12 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Info } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MotionFade } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { getMyEntitlements, qbankKeys } from "../api/qbank2";
-import { BuyCapacityButton } from "./buy-capacity";
+import { BuyCapacityButton, QUESTIONS_PER_COIN } from "./buy-capacity";
 
 export function useBankUsage() {
   const user = useSessionUser();
@@ -50,12 +56,34 @@ export function UsageBanner() {
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-medium tabular-nums">
-            {t("count", { used, limit })} ·{" "}
-            {t(`source.${active.source}` as "source.plan")}
-            {active.purchased
-              ? ` · ${t("purchased", { n: active.purchased })}`
-              : ""}
+          <span className="flex items-center gap-1.5 font-medium tabular-nums">
+            <span>{t("count", { used, limit })}</span>
+            {active.purchased ? (
+              <>
+                <span className="font-normal text-muted-foreground">
+                  · {t("purchased", { n: active.purchased })}
+                </span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("details", { limit })}
+                      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <Info className="size-4" aria-hidden />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    {t("breakdown", {
+                      base: limit - active.purchased,
+                      source: t(`source.${active.source}` as "source.plan"),
+                      n: active.purchased,
+                      coins: active.purchased / QUESTIONS_PER_COIN,
+                    })}
+                  </TooltipContent>
+                </Tooltip>
+              </>
+            ) : null}
           </span>
           <div className="flex flex-wrap items-center gap-3">
             {level !== "ok" && (
@@ -69,6 +97,11 @@ export function UsageBanner() {
         <Progress
           value={Math.min(100, pct)}
           className="mt-2 h-1.5"
+          indicatorClassName={cn(
+            level === "ok" && "bg-emerald-500",
+            (level === "warning" || level === "critical") && "bg-amber-500",
+            level === "full" && "bg-destructive",
+          )}
           aria-label={t("title")}
         />
         {over && (

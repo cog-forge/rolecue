@@ -7,13 +7,16 @@ import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
+  FilePlus2,
   FolderTree,
   Gauge,
   GraduationCap,
+  LayoutList,
   ListChecks,
   Pencil,
   Plus,
   Shapes,
+  SlidersHorizontal,
   Tags,
   Trash2,
   X,
@@ -63,6 +66,11 @@ import {
   type Label as LabelModel,
   type OptionKind,
 } from "../api/types";
+import {
+  FilterFieldsPrefs,
+  ListViewPrefs,
+  NewQuestionPrefs,
+} from "./bank-preferences";
 import { OptionsManager } from "./options-manager";
 import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
@@ -77,6 +85,10 @@ const GROUPS = [
     id: "values",
     tabs: ["difficulty", "question_type", "seniority"],
   },
+  {
+    id: "preferences",
+    tabs: ["new", "view", "filters"],
+  },
 ] as const;
 // Each panel eases in when its tab opens (tw-animate-css); users who prefer less motion get none.
 const PANEL =
@@ -90,6 +102,9 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,
+  new: FilePlus2,
+  view: LayoutList,
+  filters: SlidersHorizontal,
 };
 const isOptionKind = (
   tab: SettingsTab,
@@ -139,7 +154,7 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent"
+                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
                   >
                     {tab === id && (
                       <motion.span
@@ -179,6 +194,15 @@ export function BankSettings() {
               <OptionsManager kind={kind} />
             </TabsContent>
           ))}
+          <TabsContent value="new" className={PANEL}>
+            <NewQuestionPrefs />
+          </TabsContent>
+          <TabsContent value="view" className={PANEL}>
+            <ListViewPrefs />
+          </TabsContent>
+          <TabsContent value="filters" className={PANEL}>
+            <FilterFieldsPrefs />
+          </TabsContent>
         </div>
       </Tabs>
     </div>

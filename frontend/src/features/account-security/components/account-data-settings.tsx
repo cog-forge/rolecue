@@ -20,7 +20,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { authClient } from "@/lib/auth/client";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { gooeyToast } from "goey-toast";
-import { Download, LoaderCircle, Trash2 } from "lucide-react";
+import { AlertCircle, Download, LoaderCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import {
@@ -87,6 +87,7 @@ export function AccountDataSettings() {
               variant="outline"
               className="min-h-11"
               disabled={pending}
+              aria-busy={pending}
               onClick={() => void download()}
             >
               {pending && <LoaderCircle className="animate-spin" aria-hidden />}
@@ -150,7 +151,10 @@ function DeleteAccountDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent
+        showCloseButton={!busy}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
+      >
         <DeleteAccountForm
           onBusyChange={setBusy}
           onCancel={() => onOpenChange(false)}
@@ -169,6 +173,7 @@ function DeleteAccountForm({
 }) {
   const t = useTranslations("auth.security.danger");
   const message = useApiErrorMessage();
+  const user = useSessionUser();
   const endLocalSession = useEndLocalSession();
   const inputId = useId();
   const [typed, setTyped] = useState("");
@@ -209,6 +214,11 @@ function DeleteAccountForm({
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>
       </DialogHeader>
+      {user.email && (
+        <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm font-medium text-foreground wrap-anywhere">
+          {user.email}
+        </p>
+      )}
       <div className="space-y-2">
         <label htmlFor={inputId} className="text-sm font-medium">
           {t("confirmLabel", { word: t("confirmWord") })}
@@ -221,12 +231,18 @@ function DeleteAccountForm({
           spellCheck={false}
           disabled={pending}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
           onChange={(event) => setTyped(event.target.value)}
         />
         {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
+          <div
+            id={`${inputId}-error`}
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>{error}</p>
+          </div>
         )}
       </div>
       <DialogFooter>
@@ -244,6 +260,7 @@ function DeleteAccountForm({
           variant="destructive"
           className="min-h-11"
           disabled={!matches || pending}
+          aria-busy={pending}
         >
           {pending && <LoaderCircle className="animate-spin" aria-hidden />}
           {pending ? t("deleting") : t("confirm")}

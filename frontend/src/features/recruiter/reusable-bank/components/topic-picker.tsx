@@ -149,7 +149,9 @@ export function TopicPicker({
                 {topic.question_count}
               </span>
             )}
-            {isSelected && <Check className="size-3.5 text-primary" />}
+            {isSelected && (
+              <Check className="size-3.5 text-brand-primary-ink" />
+            )}
           </span>
         </button>
       ) : (
@@ -195,6 +197,7 @@ export function TopicPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={selectedLabel ?? placeholder}
           disabled={disabled}
           className={cn(
             "justify-between gap-2 font-medium",
@@ -275,7 +278,9 @@ export function TopicPicker({
             )}
           >
             <span>{placeholder}</span>
-            {value === null && <Check className="size-3.5 text-primary" />}
+            {value === null && (
+              <Check className="size-3.5 text-brand-primary-ink" />
+            )}
           </button>
 
           {roots.length === 0 ? (

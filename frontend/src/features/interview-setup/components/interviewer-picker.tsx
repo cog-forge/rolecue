@@ -8,8 +8,17 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { ArrowLeft, ArrowRight, Check, CircleDashed } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleDashed,
+  LoaderCircle,
+  UserRound,
+  Volume2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingTabs, type SlidingTab } from "@/components/ui/sliding-tabs";
@@ -66,7 +75,7 @@ function subscribeToHash(notify: () => void) {
 }
 
 const cardClass =
-  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-foreground has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--foreground)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,background-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 // Step 4: who interviews the Candidate, how they sound and the room they sit in. Every choice is
 // saved to the setup API as it is made (a full replace of the three values), so leaving and coming
@@ -378,7 +387,7 @@ function InterviewerChoices({
                 link: (chunks) => (
                   <Link
                     href={routes.avatarStudio}
-                    className="font-medium text-foreground underline underline-offset-4"
+                    className="rounded-sm font-medium text-rolecue-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {chunks}
                   </Link>
@@ -479,18 +488,23 @@ function InterviewerChoices({
               ></ErrorState>
             )}
             {avatarPage && avatarPage.pagination.total === 0 && (
-              <p className="text-sm text-muted-foreground">
-                {t.rich("interviewer.noAvatars", {
-                  link: (chunks) => (
-                    <Link
-                      href={routes.avatarStudioNew}
-                      className="font-medium text-foreground underline underline-offset-4"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+                <span className="flex size-11 items-center justify-center rounded-xl border border-border/60 bg-card text-muted-foreground">
+                  <UserRound aria-hidden="true" className="size-5" />
+                </span>
+                <p>
+                  {t.rich("interviewer.noAvatars", {
+                    link: (chunks) => (
+                      <Link
+                        href={routes.avatarStudioNew}
+                        className="rounded-sm font-medium text-rolecue-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </p>
+              </div>
             )}
           </fieldset>
         </div>
@@ -542,29 +556,32 @@ function InterviewerChoices({
               )}
             />
           )}
+          {voices.isError && (
+            <ErrorState
+              variant="compact"
+              description={t("interviewer.voice.error")}
+              onRetry={() => void voices.refetch()}
+              retryLabel={t("tryAgain")}
+              isRetrying={voices.isFetching}
+            />
+          )}
+          {voices.isSuccess && voices.data.length === 0 && (
+            <EmptyState
+              variant="dashed"
+              icons={[Volume2]}
+              title={t("interviewer.voice.none")}
+              description=""
+              className="min-h-40 p-6"
+            />
+          )}
           <p
             id={`${ids}-voice-help`}
-            className="text-sm text-muted-foreground"
-            role={voices.isError ? "alert" : undefined}
+            className="text-sm text-muted-foreground empty:sr-only"
           >
-            {voices.isError
-              ? t("interviewer.voice.error")
-              : voices.isSuccess && voices.data.length === 0
-                ? t("interviewer.voice.none")
-                : voiceGone(form.getValues("voiceId"))
-                  ? t("interviewer.voice.gone")
-                  : null}
+            {voiceGone(form.getValues("voiceId"))
+              ? t("interviewer.voice.gone")
+              : null}
           </p>
-          {voices.isError && (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-auto min-h-11 whitespace-normal py-2"
-              onClick={() => void voices.refetch()}
-            >
-              {t("tryAgain")}
-            </Button>
-          )}
         </div>
       ),
     },
@@ -629,9 +646,17 @@ function InterviewerChoices({
         </Button>
         <Button
           type="submit"
+          disabled={form.formState.isSubmitting}
           className="h-auto min-h-11 whitespace-normal py-2"
         >
-          {t("interviewer.continue")} <ArrowRight aria-hidden="true" />
+          {form.formState.isSubmitting && (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 motion-safe:animate-spin"
+            />
+          )}
+          {t("interviewer.continue")}{" "}
+          {!form.formState.isSubmitting && <ArrowRight aria-hidden="true" />}
         </Button>
       </div>
     </form>

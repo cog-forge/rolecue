@@ -1,7 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleDashed,
+  CircleOff,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -101,21 +110,38 @@ export function ScoringSummary({
       className={cn(
         "min-w-0 space-y-3",
         candidate &&
-          "dark rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-7",
+          "dark rounded-xl border border-border/30 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
         <h2
           id="scoring-title"
-          className={cn("text-lg font-semibold", candidate && "tracking-tight")}
+          className={cn(
+            "text-base font-semibold",
+            candidate && "tracking-tight",
+          )}
         >
           {t("overall")}
         </h2>
         {scoring.outcome ? (
           <Badge
-            variant={scoring.outcome === "withheld" ? "secondary" : "outline"}
+            variant={
+              scoring.outcome === "complete"
+                ? "positive"
+                : scoring.outcome === "withheld"
+                  ? "secondary"
+                  : "outline"
+            }
+            className="gap-1"
             data-testid="scoring-outcome"
           >
+            {scoring.outcome === "complete" ? (
+              <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
+            ) : scoring.outcome === "withheld" ? (
+              <CircleOff className="size-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <CircleDashed className="size-3 shrink-0" aria-hidden="true" />
+            )}
             {t(`outcome.${scoring.outcome}`)}
           </Badge>
         ) : null}
@@ -124,7 +150,7 @@ export function ScoringSummary({
         <p
           className={cn(
             "text-4xl font-semibold tabular-nums",
-            candidate && "wrap-anywhere text-white",
+            candidate && "wrap-anywhere text-(--rolecue-on-dark)",
           )}
           data-testid="overall-score"
         >
@@ -292,10 +318,7 @@ function MetricRow({
           className="h-2 w-full overflow-hidden rounded-full bg-muted"
         >
           <div
-            className={cn(
-              "h-full rounded-full",
-              candidate ? "bg-rolecue-brand" : "bg-workspace-accent",
-            )}
+            className="h-full rounded-full bg-primary"
             style={{ width: `${metric.score}%` }}
           />
         </div>
@@ -335,11 +358,28 @@ export function DifficultyBadge({
 }) {
   const t = useTranslations("candidate.report.scoring");
   if (!level) return null;
+  const Icon =
+    level === "hard"
+      ? SignalHigh
+      : level === "medium"
+        ? SignalMedium
+        : SignalLow;
+  const tone =
+    level === "hard"
+      ? "border-destructive/30 bg-destructive/10 text-destructive"
+      : level === "medium"
+        ? "border-primary/25 bg-primary/10 text-brand-primary-ink"
+        : "border-border bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)";
   return (
     <span
-      className={`rounded-md bg-muted px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground ${className ?? ""}`}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 align-middle text-xs font-medium",
+        tone,
+        className,
+      )}
       data-testid="question-difficulty"
     >
+      <Icon className="size-3 shrink-0" aria-hidden="true" />
       {t("difficulty", { level: t(`difficultyLevel.${level}`) })}
     </span>
   );
@@ -390,13 +430,11 @@ export function QuestionGrading({
       className="group rounded-lg border bg-background"
       data-testid="question-grading"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        <span
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <ChevronRight
           aria-hidden="true"
-          className="text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
-        >
-          ▸
-        </span>
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
         <span className="font-medium">{t("grading")}</span>
         <span className="tabular-nums">
           {t("points", {

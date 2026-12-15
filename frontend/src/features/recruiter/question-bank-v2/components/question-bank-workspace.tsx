@@ -120,6 +120,7 @@ import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { QuestionPeek } from "./question-peek";
 import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
+import { SavedFiltersMenu } from "./saved-filters-menu";
 import { UsageBanner, useBankUsage } from "./usage-banner";
 
 const NONE = "__none__";
@@ -135,7 +136,7 @@ const LEGACY_PAGE_SIZE_STORAGE = "qb2.pageSize";
 export function QuestionBankWorkspace() {
   const t = useTranslations("qbank.list");
   const bank = useBankOptions();
-  const { prefs, loaded: prefsLoaded } = useBankPrefs();
+  const { prefs, loaded: prefsLoaded, settled: prefsSettled } = useBankPrefs();
   const user = useSessionUser();
   const cache = useQueryClient();
   const pathname = usePathname();
@@ -298,7 +299,7 @@ export function QuestionBankWorkspace() {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     gcTime: 10 * 60_000,
-    enabled: prefsLoaded,
+    enabled: prefsSettled,
   });
   const items = useMemo(() => results.data?.items ?? [], [results.data]);
   const total = results.data?.total ?? 0;
@@ -566,12 +567,13 @@ export function QuestionBankWorkspace() {
       <ReusableBankCalibrationStrip />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0 max-w-full">
           <LayoutGroup id={tabsGroupId}>
-            <TabsList className="h-auto max-w-full flex-wrap justify-start">
+            <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
               <TabsTrigger
                 value="active"
-                className="isolate cursor-pointer data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                aria-controls={undefined}
+                className="isolate flex-none cursor-pointer data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
               >
                 {tab === "active" && (
                   <motion.span
@@ -587,7 +589,8 @@ export function QuestionBankWorkspace() {
                 <TabsTrigger
                   key={o.key}
                   value={o.key}
-                  className="isolate cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                  aria-controls={undefined}
+                  className="isolate flex-none cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
                 >
                   {tab === o.key && (
                     <motion.span
@@ -650,6 +653,22 @@ export function QuestionBankWorkspace() {
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
+          <SavedFiltersMenu
+            filter={filter}
+            sort={sort}
+            columns={columns}
+            onApply={(sf) => {
+              const s = sf.sort?.[0];
+              replace({
+                f: encodeAst(sf.filter) || null,
+                sort: s ? encodeSort(s) : null,
+              });
+              if (sf.columns.length > 0) {
+                const nextCols = listColumns(sf.columns);
+                if (!sameColumns(columns, nextCols)) setColumns(nextCols);
+              }
+            }}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
@@ -801,7 +820,7 @@ export function QuestionBankWorkspace() {
           description={errorMessage(results.error)}
           onRetry={() => void results.refetch()}
         />
-      ) : results.isLoading ? (
+      ) : results.isPending ? (
         <div className="space-y-2" aria-busy>
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-12 w-full" />
@@ -826,7 +845,7 @@ export function QuestionBankWorkspace() {
           key={`${tab}-${page}`}
           className="overflow-x-auto rounded-xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
         >
-          <Table className="table-fixed">
+          <Table className="min-w-[46rem] table-fixed">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
@@ -844,7 +863,7 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-24" aria-sort={ariaSort("key")}>
                     <button
                       type="button"
-                      className="font-medium hover:underline"
+                      className="cursor-pointer py-1 font-medium hover:underline"
                       onClick={() => toggleSort("key")}
                     >
                       {t("columns.key")}
@@ -873,7 +892,7 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-20" aria-sort={ariaSort("used")}>
                     <button
                       type="button"
-                      className="font-medium hover:underline"
+                      className="cursor-pointer py-1 font-medium hover:underline"
                       onClick={() => toggleSort("used")}
                     >
                       {t("columns.used")}
@@ -884,7 +903,7 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-44" aria-sort={ariaSort("updated")}>
                     <button
                       type="button"
-                      className="font-medium hover:underline"
+                      className="cursor-pointer py-1 font-medium hover:underline"
                       onClick={() => toggleSort("updated")}
                     >
                       {t("columns.updated")}
@@ -930,7 +949,7 @@ export function QuestionBankWorkspace() {
                       <button
                         type="button"
                         title={item.content}
-                        className="line-clamp-2 w-full cursor-pointer text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="line-clamp-2 w-full cursor-pointer py-1 text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         onClick={(e) => {
                           e.stopPropagation();
                           replace({ peek: item.key });

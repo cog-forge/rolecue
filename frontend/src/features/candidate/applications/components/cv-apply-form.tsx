@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw } from "lucide-react";
+import { LoaderCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "@/components/ui/file-upload";
 import { routes } from "@/config/routes";
@@ -154,18 +154,26 @@ export function CvApplyForm({
 
       <Button
         type="button"
-        className="h-11 w-full"
+        className="h-11 w-full cursor-pointer disabled:cursor-not-allowed"
         disabled={!file || busy || (failed && !retryable)}
         aria-busy={busy}
-        onClick={() => file && upload.mutate(file)}
+        onClick={() => {
+          if (file && !busy) upload.mutate(file);
+        }}
       >
         {retryable ? (
           <>
-            <RotateCcw aria-hidden />
+            <RotateCcw className="size-4" aria-hidden />
             {t("tryAgain")}
           </>
         ) : busy ? (
-          t("sending")
+          <>
+            <LoaderCircle
+              className="size-4 motion-safe:animate-spin"
+              aria-hidden
+            />
+            {t("sending")}
+          </>
         ) : (
           t("send")
         )}

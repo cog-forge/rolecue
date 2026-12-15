@@ -422,14 +422,15 @@ function DetailBody({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 gap-1 px-1.5 text-xs"
+                    className="h-8 min-w-8 gap-1 px-2 text-xs"
+                    aria-label={t("addLabel")}
                     disabled={archived}
                   >
                     <Tag className="size-3.5" aria-hidden />
                     {item.labels.length === 0 ? (
                       t("addLabel")
                     ) : (
-                      <Plus className="size-3.5" aria-label={t("addLabel")} />
+                      <Plus className="size-3.5" aria-hidden />
                     )}
                   </Button>
                 </LabelPicker>

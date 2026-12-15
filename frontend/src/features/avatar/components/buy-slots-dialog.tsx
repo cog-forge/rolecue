@@ -206,6 +206,7 @@ function PurchaseFields({
             size="icon"
             className="size-11"
             aria-label={t("fewer")}
+            title={t("fewer")}
             disabled={pending || !valid || amount <= 1}
             onClick={() => step(-1)}
           >
@@ -231,6 +232,7 @@ function PurchaseFields({
             size="icon"
             className="size-11"
             aria-label={t("more")}
+            title={t("more")}
             disabled={pending || (valid && amount >= maxSlotsPerPurchase)}
             onClick={() => step(1)}
           >

@@ -57,7 +57,7 @@ export function AccountsTable({
     },
     {
       id: "coins",
-      header: "Coins",
+      header: t("table.coins"),
       cell: (user) =>
         user.role === "admin" ? (
           <span className="text-xs text-muted-foreground">—</span>
@@ -66,17 +66,21 @@ export function AccountsTable({
             type="button"
             disabled={disabled}
             onClick={(e) => onView(user, e.currentTarget, "coins")}
-            title="Click to credit or debit coins"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted"
+            title={t("table.coinsTooltip")}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Coins className="size-3.5 text-amber-500" aria-hidden />
+            <Coins
+              className="size-3.5 text-amber-600 dark:text-amber-400"
+              aria-hidden
+            />{" "}
+            {/* gate-ignore: semantic coin icon */}
             {fmt.number(user.coinBalance)}
           </button>
         ),
     },
     {
       id: "questionBank",
-      header: "Quotas & Config",
+      header: t("table.quotasConfig"),
       cell: (user) => {
         if (user.role === "admin") {
           return <span className="text-xs text-muted-foreground">—</span>;
@@ -87,19 +91,19 @@ export function AccountsTable({
               type="button"
               disabled={disabled}
               onClick={(e) => onView(user, e.currentTarget, "config")}
-              title="Click to configure per-user overrides"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              title={t("table.candidateConfigTooltip")}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               {user.hasCustomConfig ? (
                 <Badge
                   variant="outline"
-                  className="border-indigo-500/40 bg-indigo-500/10 px-1.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
+                  className="border-primary/35 bg-primary/10 px-1.5 text-xs font-medium text-brand-primary-ink"
                 >
-                  <SlidersHorizontal className="mr-1 size-2.5" />
-                  Custom
+                  <SlidersHorizontal className="mr-1 size-3" aria-hidden />
+                  {t("table.custom")}
                 </Badge>
               ) : (
-                <span>System defaults</span>
+                <span>{t("table.systemDefaults")}</span>
               )}
             </button>
           );
@@ -119,16 +123,16 @@ export function AccountsTable({
             type="button"
             disabled={disabled}
             onClick={(e) => onView(user, e.currentTarget, "config")}
-            title="Click to configure Question Bank capacity & overrides"
-            className="min-w-28 cursor-pointer space-y-1 rounded-md px-2 py-1 -mx-2 text-left transition-colors hover:bg-muted"
+            title={t("table.recruiterConfigTooltip")}
+            className="min-w-28 cursor-pointer space-y-1 rounded-md px-2 py-1 -mx-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             <div className="flex items-center gap-1.5 text-xs tabular-nums">
               <span
                 className={
                   atOrOver
-                    ? "font-semibold text-rose-600 dark:text-rose-400"
+                    ? "font-semibold text-destructive"
                     : nearFull
-                      ? "font-semibold text-amber-600 dark:text-amber-400"
+                      ? "font-semibold text-amber-700 dark:text-amber-400" // gate-ignore: semantic warning threshold
                       : "font-medium text-foreground"
                 }
               >
@@ -137,9 +141,9 @@ export function AccountsTable({
               {user.hasCustomConfig && (
                 <Badge
                   variant="outline"
-                  className="h-4 border-indigo-500/40 bg-indigo-500/10 px-1.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
+                  className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs font-medium text-brand-primary-ink"
                 >
-                  Custom
+                  {t("table.custom")}
                 </Badge>
               )}
             </div>
@@ -148,10 +152,10 @@ export function AccountsTable({
                 style={{ width: `${pct}%` }}
                 className={
                   atOrOver
-                    ? "h-full bg-rose-500"
+                    ? "h-full bg-destructive"
                     : nearFull
-                      ? "h-full bg-amber-500"
-                      : "h-full bg-rolecue-brand dark:bg-sky-400"
+                      ? "h-full bg-amber-500" // gate-ignore: semantic warning threshold
+                      : "h-full bg-primary"
                 }
               />
             </div>

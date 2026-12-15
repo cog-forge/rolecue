@@ -16,7 +16,7 @@
 3. **Propose 2-3 theme options** (theme-factory flow). Each option has a name describing what it means (for example "Calm Studio", "Signal Desk"), a palette with hex, semantic roles, font pairing from `DESIGN.md`, radius family, shadow scale. Show them side by side in `theme.md` with mini contrast tables.
 4. **Check every pair.** Text on background >= 4.5:1, large text and UI borders >= 3:1, in light **and** dark. Status colours (green ready, amber warning, red destructive, brand active) must be distinguishable for colour-blind users, so always pair with icon or label.
 5. **Define the scales** (4/8 px spacing, type scale with named roles, radius `xl` cards / `md` controls / `full` pills, shadow `sm` and one overlay shadow, motion durations 100/150/200/300 ms and one ease-out).
-6. **Owner picks one option** (theme-factory "wait for explicit selection"). Record the decision.
+6. **Pick one option yourself** and record the choice with its contrast numbers. Brand colours come in a pair (background + the text colour used on it); if a shared pair is missing, define it once in `globals.css` and map `--primary`/`--primary-foreground` to it.
 7. **Apply.** Edit only `globals.css` (`--brand-*` and semantic tokens) and, if needed, the Tailwind `@theme` block. No raw hex or Tailwind palette colour in components for brand or accent use. User-chosen colours (question bank labels) stay hex by design.
 8. **Verify tokens:** typecheck, then P0 shots of three representative screens in both themes. Compare against "before".
 

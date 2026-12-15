@@ -32,23 +32,51 @@ export type GuidanceTranslator = ReturnType<
 
 type Action = { label: string; href: string };
 
+export type PostingReadiness = {
+  gradingReady?: boolean;
+  coverageBlocked?: boolean;
+};
+
 // The one thing the Recruiter most likely does next, as a link into the screen that does it. It
 // only points; the rules stay with the screens and the server.
 export function primaryAction(
   posting: JobPosting,
   t: GuidanceTranslator,
+  readiness?: PostingReadiness,
 ): Action | null {
   switch (posting.status) {
     case "pending":
       if (posting.review_submitted) return null;
+      if (posting.core_question_count === 0)
+        return {
+          label: t("action.setUpQuestions"),
+          href: routes.recruiter.jobPostingQuestions(posting.id),
+        };
+      if (readiness?.gradingReady === false)
+        return {
+          label: t("action.finishGrading"),
+          href: routes.recruiter.jobPostingQuestions(posting.id),
+        };
+      if (readiness?.coverageBlocked)
+        return {
+          label: t("action.fixCoverage"),
+          href: routes.recruiter.jobPostingQuestions(posting.id),
+        };
       return {
-        label:
-          posting.core_question_count > 0
-            ? t("action.reviewAndSubmit")
-            : t("action.setUpQuestions"),
+        label: t("action.reviewAndSubmit"),
         href: routes.recruiter.jobPostingQuestions(posting.id),
       };
     case "rejected":
+      if (posting.core_question_count > 0 && readiness?.gradingReady === false)
+        return {
+          label: t("action.finishGrading"),
+          href: routes.recruiter.jobPostingQuestions(posting.id),
+        };
+      if (posting.core_question_count > 0 && readiness?.coverageBlocked)
+        return {
+          label: t("action.fixCoverage"),
+          href: routes.recruiter.jobPostingQuestions(posting.id),
+        };
       return {
         label: t("action.editAndResubmit"),
         href: routes.recruiter.jobPostingQuestions(posting.id),
@@ -106,14 +134,24 @@ export function statusLine(
 }
 
 // The one sentence under the title: what happens next for this posting.
-export function nextStep(posting: JobPosting, t: GuidanceTranslator) {
+export function nextStep(
+  posting: JobPosting,
+  t: GuidanceTranslator,
+  readiness?: PostingReadiness,
+) {
   switch (posting.status) {
     case "pending":
       if (posting.review_submitted) return t("next.waitingForReview");
-      return posting.core_question_count > 0
-        ? t("next.bankReady")
-        : t("next.confirmRequirements");
+      if (posting.core_question_count === 0)
+        return t("next.confirmRequirements");
+      if (readiness?.gradingReady === false) return t("next.gradingIncomplete");
+      if (readiness?.coverageBlocked) return t("next.coverageIncomplete");
+      return t("next.bankReady");
     case "rejected":
+      if (posting.core_question_count > 0 && readiness?.gradingReady === false)
+        return t("next.gradingIncomplete");
+      if (posting.core_question_count > 0 && readiness?.coverageBlocked)
+        return t("next.coverageIncomplete");
       return t("next.rejected");
     default:
       return posting.status === "open" && posting.interview_slot === null

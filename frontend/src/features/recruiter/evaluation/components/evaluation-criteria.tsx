@@ -619,8 +619,11 @@ function WeightsForm({
           total: splitTotal,
           dirty: dirty ? "yes" : "no",
         })}
+        warning={inReview ? t("resetDialog.withdrawWarning") : undefined}
         cancelLabel={t("resetDialog.cancel")}
-        confirmLabel={t("resetDialog.confirm")}
+        confirmLabel={
+          inReview ? t("resetDialog.confirmWithdraw") : t("resetDialog.confirm")
+        }
         pendingLabel={t("resetDialog.pending")}
         pending={reset.isPending}
         error={resetError}

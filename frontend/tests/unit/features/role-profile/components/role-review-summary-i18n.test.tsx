@@ -67,8 +67,19 @@ describe("RoleReviewSummary in Vietnamese", () => {
       "/role-profiles",
     );
     expect(
-      screen.getByRole("button", { name: "Nguồn của yêu cầu 1" }),
+      screen.getByRole("button", { name: "Từ JD — yêu cầu 1" }),
     ).toBeInTheDocument();
+  });
+
+  it("includes visible trigger text in the source accordion accessible name (WCAG 2.5.3)", () => {
+    renderWithIntl(<RoleReviewSummary profile={profile} />, { locale: "en" });
+    const trigger = screen.getByRole("button", {
+      name: "From the JD — requirement 1",
+    });
+    expect(trigger).toHaveTextContent("From the JD");
+    expect(trigger.getAttribute("aria-label")).toContain(
+      trigger.textContent?.trim() ?? "",
+    );
   });
 });
 

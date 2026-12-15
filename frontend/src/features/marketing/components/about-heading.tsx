@@ -34,7 +34,7 @@ export function AboutHeading() {
       <span className="relative isolate inline-block whitespace-nowrap text-(--rolecue-brand-blue)">
         <motion.span
           aria-hidden="true"
-          className="absolute -inset-x-1 bottom-[0.02em] -z-1 h-[0.42em] origin-left -rotate-1 rounded-[0.08em] bg-[rgb(39_102_204/14%)]"
+          className="absolute -inset-x-1 bottom-[0.02em] -z-1 h-[0.42em] origin-left -rotate-1 rounded-[0.08em] bg-[color-mix(in_srgb,var(--rolecue-brand-blue)_14%,transparent)]"
           variants={{
             rest: { scaleX: reducedMotion ? 1 : 0 },
             visible: { scaleX: 1 },

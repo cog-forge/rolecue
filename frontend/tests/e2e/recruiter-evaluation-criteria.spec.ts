@@ -227,10 +227,7 @@ test("unsaved weights are guarded against in-app links and the Back button", asy
   });
 
   // A sidebar link asks first; staying keeps the page and the draft.
-  await page
-    .getByRole("link", { name: "Received Applications" })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "Candidates" }).first().click();
   await expect(leaveDialog).toBeVisible();
   await leaveDialog.getByRole("button", { name: "Stay on this page" }).click();
   await expect(leaveDialog).toHaveCount(0);

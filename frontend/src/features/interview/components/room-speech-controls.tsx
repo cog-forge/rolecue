@@ -52,7 +52,8 @@ export function RoomSpeechControls({
           onClick={() => session.repeatQuestion()}
         />
       )}
-      {openQuestion && (
+      {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
+      {openQuestion && view.turn?.kind !== "reverse" && (
         <RoomControlButton
           icon={waiting ? Loader2 : MessageCircleQuestionMark}
           label={t("clarify")}

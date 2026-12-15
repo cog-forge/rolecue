@@ -70,3 +70,21 @@ it("keeps a Vietnamese 2D fallback when rendering the model fails", async () => 
   expect(await screen.findByText("Giọng nói: Company voice")).toBeVisible();
   expect(screen.getByText(/Vẫn có người phỏng vấn 2D/)).toBeVisible();
 });
+
+it("shows a loading skeleton instead of the unavailable fallback while pending and uses h2", () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  mocks.get.mockReturnValue(new Promise(() => {}));
+  renderWithIntl(
+    <QueryClientProvider client={client}>
+      <CompanyInterviewer userId="candidate" applicationId="application" />
+    </QueryClientProvider>,
+  );
+  const region = screen.getByRole("region", { name: "Company interviewer" });
+  expect(region).toHaveAttribute("aria-busy", "true");
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Company interviewer" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/preview is unavailable/i)).not.toBeInTheDocument();
+});

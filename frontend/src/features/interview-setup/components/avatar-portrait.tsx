@@ -108,7 +108,7 @@ export function AvatarPortrait({
           <div className="t-skel-skeleton is-pulsing [--pulse-count:infinite]">
             {/* A head-and-shoulders silhouette at the portrait's real size. */}
             <div className="absolute top-[18%] left-1/2 size-[30%] -translate-x-1/2 rounded-full bg-foreground/8" />
-            <div className="absolute inset-x-[16%] top-[50%] bottom-0 rounded-t-[45%] bg-foreground/8" />
+            <div className="absolute inset-x-[16%] top-1/2 bottom-0 rounded-t-[45%] bg-foreground/8" />
           </div>
           <div className="t-skel-content">
             {portrait.data && (

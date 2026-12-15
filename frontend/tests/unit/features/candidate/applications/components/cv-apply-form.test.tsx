@@ -229,4 +229,24 @@ describe("CvApplyForm", () => {
       screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
   });
+
+  it("shows a spinner and blocks double-submit while sending", async () => {
+    const gate = deferred<unknown>();
+    mocks.post.mockReturnValue(gate.promise);
+    renderForm();
+    pick(pdf());
+    fireEvent.click(applyButton());
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    const sendingButton = screen.getByRole("button", { name: "Sending…" });
+    expect(sendingButton).toBeDisabled();
+    expect(sendingButton).toHaveAttribute("aria-busy", "true");
+    expect(
+      sendingButton.querySelector("svg[aria-hidden='true']"),
+    ).not.toBeNull();
+    fireEvent.click(sendingButton);
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+
+    await act(async () => gate.resolve({ data: created }));
+  });
 });

@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  CheckCircle2,
+  CircleOff,
+  CirclePause,
+  Clock,
+  History,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { PostingStatus as Status } from "../schemas/moderation-schema";
@@ -8,27 +17,24 @@ type AdminStage = Status | "resubmitted";
 
 const toneClass: Record<AdminStage, string> = {
   pending:
-    "bg-amber-50 text-amber-900 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-200",
-  resubmitted:
-    "bg-indigo-50 text-indigo-900 ring-indigo-600/20 dark:bg-indigo-500/15 dark:text-indigo-200",
-  open: "bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-200",
-  intake_closed:
-    "bg-violet-50 text-violet-900 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-200",
+    "bg-amber-500/12 text-amber-900 ring-amber-500/25 dark:text-amber-200", // gate-ignore: semantic warning chip
+  resubmitted: "bg-primary/10 text-brand-primary-ink ring-primary/25",
+  open: "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-cue-green)/25",
+  intake_closed: "bg-secondary text-secondary-foreground ring-border",
   closed: "bg-muted text-muted-foreground ring-border",
-  rejected:
-    "bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-200",
+  rejected: "bg-destructive/10 text-destructive ring-destructive/25",
 };
 
-const dotClass: Record<AdminStage, string> = {
-  pending: "bg-amber-500",
-  resubmitted: "bg-indigo-600 dark:bg-indigo-400",
-  open: "bg-emerald-600 dark:bg-emerald-400",
-  intake_closed: "bg-violet-600 dark:bg-violet-400",
-  closed: "bg-muted-foreground/60",
-  rejected: "bg-rose-600 dark:bg-rose-400",
+const stageIcon: Record<AdminStage, LucideIcon> = {
+  pending: Clock,
+  resubmitted: History,
+  open: CheckCircle2,
+  intake_closed: CirclePause,
+  closed: CircleOff,
+  rejected: XCircle,
 };
 
-// Status is always text plus a dot, never colour alone (team design rule).
+// Status is always text plus a semantic icon, never colour alone (team design rule).
 export function PostingStatus({
   status,
   isResubmission,
@@ -41,6 +47,7 @@ export function PostingStatus({
   const t = useTranslations("admin.moderation.status");
   const stage: AdminStage =
     status === "pending" && isResubmission ? "resubmitted" : status;
+  const Icon = stageIcon[stage];
   return (
     <span
       className={cn(
@@ -49,10 +56,7 @@ export function PostingStatus({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn("size-1.5 shrink-0 rounded-full", dotClass[stage])}
-      />
+      <Icon aria-hidden className="size-3.5 shrink-0" />
       {t(stage)}
     </span>
   );

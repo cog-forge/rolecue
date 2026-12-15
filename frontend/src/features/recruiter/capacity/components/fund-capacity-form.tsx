@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { AlertTriangle, Coins, LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { routes } from "@/config/routes";
 import {
   createFundCapacitySchema,
   MAX_SLOTS,
@@ -19,17 +21,22 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 // Buys N interview slots in one purchase. The total is only a preview; the server charges it.
 export function FundCapacityForm({
   pricePerSlot,
+  walletBalance,
   pending,
   error,
+  onBuyCoins,
   onSubmit,
 }: {
   pricePerSlot: number;
+  walletBalance?: number;
   pending: boolean;
   error: string | null;
+  onBuyCoins?: () => void;
   onSubmit: (slots: number) => void;
 }) {
   const fmt = useFormatters();
   const t = useTranslations("recruiter.capacity.fundForm");
+  const tf = useTranslations("recruiter.capacity.fund");
   const validationT = useTranslations("recruiter.capacity.validation");
   const schema = useMemo(
     () => createFundCapacitySchema(validationT),
@@ -38,6 +45,7 @@ export function FundCapacityForm({
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  const shortfallId = useId();
   const {
     register,
     handleSubmit,
@@ -55,6 +63,11 @@ export function FundCapacityForm({
     count !== null && count >= MIN_SLOTS && count <= MAX_SLOTS
       ? count * pricePerSlot
       : null;
+  const shortfall =
+    total !== null && walletBalance !== undefined && total > walletBalance
+      ? total - walletBalance
+      : 0;
+  const insufficient = shortfall > 0;
   const slotError = errors.slots?.message;
 
   return (
@@ -64,6 +77,7 @@ export function FundCapacityForm({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (insufficient) return;
         void handleSubmit((values) => onSubmit(values.slots))(event);
       }}
     >
@@ -80,8 +94,12 @@ export function FundCapacityForm({
           step={1}
           className="h-11 max-w-40 tabular-nums"
           disabled={pending}
-          aria-invalid={!!slotError}
-          aria-describedby={[hintId, slotError ? errorId : ""]
+          aria-invalid={!!slotError || insufficient}
+          aria-describedby={[
+            hintId,
+            slotError ? errorId : "",
+            insufficient ? shortfallId : "",
+          ]
             .filter(Boolean)
             .join(" ")}
           {...register("slots")}
@@ -99,21 +117,79 @@ export function FundCapacityForm({
           </p>
         )}
       </div>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <p
+        className="text-sm text-muted-foreground tabular-nums"
+        aria-live="polite"
+      >
         {total === null
           ? t("totalEmpty")
           : t("total", { amount: fmt.coins(total) })}
       </p>
+      {insufficient && count !== null && walletBalance !== undefined && (
+        <div
+          id={shortfallId}
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-100"
+        >
+          <p className="flex min-w-0 flex-1 items-start gap-2">
+            <AlertTriangle
+              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300"
+              aria-hidden
+            />
+            <span className="tabular-nums">
+              {t("shortfall", {
+                shortfall: fmt.coins(shortfall),
+                slots: count,
+                balance: fmt.coins(walletBalance),
+              })}
+            </span>
+          </p>
+          {onBuyCoins ? (
+            <Button
+              type="button"
+              size="sm"
+              className="h-9 shrink-0 cursor-pointer"
+              onClick={onBuyCoins}
+            >
+              <Coins className="size-4" aria-hidden />
+              {tf("buyCoins")}
+            </Button>
+          ) : (
+            <Button asChild size="sm" className="h-9 shrink-0 cursor-pointer">
+              <Link href={routes.recruiter.billing}>
+                <Coins className="size-4" aria-hidden />
+                {tf("buyCoins")}
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive"
+        >
+          <p>{error}</p>
+          {onBuyCoins && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 shrink-0 cursor-pointer"
+              onClick={onBuyCoins}
+            >
+              <Coins className="size-4" aria-hidden />
+              {tf("buyCoins")}
+            </Button>
+          )}
+        </div>
       )}
       <Button
         type="submit"
-        className="h-11"
-        disabled={pending}
+        className="h-11 cursor-pointer disabled:cursor-not-allowed"
+        disabled={pending || insufficient}
         aria-busy={pending}
+        aria-describedby={insufficient ? shortfallId : undefined}
       >
         {pending && (
           <LoaderCircle

@@ -16,7 +16,8 @@ import (
 func (c *conn) clarify(ctx context.Context, id string, asked Clarify) {
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
-	if !c.repeatable(asked.Position) {
+	// A reverse-question turn (KAN-416) is the interviewer's own reply, not a question to clarify.
+	if !c.repeatable(asked.Position) || c.inReverse() {
 		c.sendError(id, CodeInvalidState, "there is no open question to clarify at that position", false, false)
 		return
 	}

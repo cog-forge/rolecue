@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   AudioLines,
+  CircleAlert,
   Keyboard,
   Mic,
   Pause,
@@ -21,6 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
+import { useLiveCaption } from "../answer/use-live-caption";
 import { useSilenceNudge } from "../answer/use-silence-nudge";
 import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type { useMicrophone } from "../audio/use-microphone";
@@ -38,7 +40,9 @@ import {
 } from "../transport/protocol";
 import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomDraft } from "./room-draft";
+import { RoomLiveCaption } from "./room-live-caption";
 import { RoomSkip } from "./room-skip";
+import { RoomReverseDone } from "./room-reverse";
 import { RoomSpeechControls } from "./room-speech-controls";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
@@ -267,6 +271,7 @@ function AnswerTurn({
   // The recording runs only while nothing holds it.
   const held =
     paused || skipping || repeating || view.nudge === "playing" || !micReady;
+  const caption = useLiveCaption(recorded.status, held);
   useEffect(() => {
     if (held) recorder.pause();
     else recorder.resume();
@@ -497,6 +502,12 @@ function AnswerTurn({
           {t(micOff ? "answer.micOff" : "answer.paused")}
         </p>
       )}
+      {caption.available &&
+        caption.text !== "" &&
+        !typing &&
+        (recording || preparing || view.sending) && (
+          <RoomLiveCaption text={caption.text} />
+        )}
       {draft && !recording && (
         <RoomDraft
           transcript={draft.transcript}
@@ -523,11 +534,11 @@ function AnswerTurn({
             <span
               role="timer"
               aria-label={t("answer.timerLabel")}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-red-500/20 px-2 text-xs font-medium text-white tabular-nums"
+              className="flex h-8 items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/20 px-2.5 text-xs font-medium text-(--rolecue-on-dark) tabular-nums"
             >
               <span
                 aria-hidden
-                className={`size-1.5 rounded-full bg-red-400 ${held ? "" : "motion-safe:animate-pulse"}`}
+                className={`size-1.5 rounded-full bg-destructive ${held ? "" : "motion-safe:animate-pulse"}`}
               />
               {t("answer.timeLeft", { time: formatCountdown(remaining) })}
             </span>
@@ -569,14 +580,24 @@ function AnswerTurn({
             />
           )
         )}
-        <RoomSkip
-          open={skipping}
-          followUp={view.turn?.kind === "follow_up"}
-          discards={recording || draft !== null}
-          disabled={!answerable || repeating}
-          onOpenChange={setSkipping}
-          onConfirm={confirmSkip}
-        />
+        {view.turn?.kind === "reverse" ? (
+          <RoomReverseDone
+            sessionType={view.sessionType}
+            disabled={view.connection !== "connected"}
+            onDone={() =>
+              setNotice(session.finishReverse() ? null : "rejected")
+            }
+          />
+        ) : (
+          <RoomSkip
+            open={skipping}
+            followUp={view.turn?.kind === "follow_up"}
+            discards={recording || draft !== null}
+            disabled={!answerable || repeating}
+            onOpenChange={setSkipping}
+            onConfirm={confirmSkip}
+          />
+        )}
         <Popover open={typing} onOpenChange={changeEditor}>
           <PopoverTrigger asChild>
             <RoomControlButton
@@ -608,10 +629,10 @@ function AnswerTurn({
                 maxLength={MAX_ANSWER_TEXT_LENGTH}
                 placeholder={t("answer.textPlaceholder")}
                 onChange={(event) => setText(event.target.value)}
-                className="max-h-40 min-h-20 border-white/15 bg-neutral-950/40 text-white placeholder:text-white/45"
+                className="max-h-40 min-h-20 border-white/15 bg-(--rolecue-surface-dark)/50 text-(--rolecue-on-dark) placeholder:text-(--rolecue-on-dark-muted)"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-white/55 tabular-nums">
+                <span className="text-xs text-(--rolecue-on-dark-muted) tabular-nums">
                   {t("answer.textHint", {
                     count: text.length,
                     max: MAX_ANSWER_TEXT_LENGTH,
@@ -640,9 +661,15 @@ function AnswerTurn({
       {status && (
         <p
           role={view.issue || notice || recorded.error ? "alert" : "status"}
-          className="basis-full px-2 pb-1 text-center text-xs leading-relaxed text-white/85"
+          className="flex basis-full items-center justify-center gap-1.5 px-2 pb-1 text-center text-xs leading-relaxed text-(--rolecue-on-dark)"
         >
-          {status}
+          {(view.issue || notice || recorded.error) && (
+            <CircleAlert
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-destructive"
+            />
+          )}
+          <span>{status}</span>
         </p>
       )}
     </>

@@ -81,7 +81,7 @@ export function SecuritySummary({
   return (
     <nav
       aria-label={t("summary.label")}
-      className="grid grid-cols-2 overflow-hidden rounded-2xl border lg:grid-cols-4"
+      className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4"
     >
       {items.map((item, index) => (
         <SummaryCell key={item.label} index={index} item={item} />
@@ -103,17 +103,17 @@ function SummaryCell({ item, index }: { item: Item; index: number }) {
     <a
       href={item.href}
       className={[
-        "group flex min-h-24 flex-col justify-between gap-3 p-4 outline-none transition-colors duration-(--duration-quick) hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:p-5",
-        index % 2 === 1 ? "border-l" : "",
-        index >= 2 ? "border-t lg:border-t-0" : "",
-        index === 2 ? "lg:border-l" : "",
+        "group flex min-h-24 min-w-0 cursor-pointer flex-col justify-between gap-3 p-4 outline-none transition-colors duration-(--duration-quick) hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:p-5",
+        index % 2 === 1 ? "border-l border-border" : "",
+        index >= 2 ? "border-t border-border lg:border-t-0" : "",
+        index === 2 ? "lg:border-l lg:border-border" : "",
       ].join(" ")}
     >
       <span className="text-sm text-muted-foreground">{item.label}</span>
       <span className="space-y-1">
-        <span className="flex items-center gap-2 text-lg font-medium tabular-nums">
+        <span className="flex items-center gap-2 text-base font-medium tabular-nums sm:text-lg">
           {mark}
-          {item.value}
+          <span className="truncate">{item.value}</span>
         </span>
         <span className="block text-xs text-muted-foreground group-hover:text-foreground">
           {item.detail}

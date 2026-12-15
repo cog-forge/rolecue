@@ -109,7 +109,6 @@
       "recruiter": "Recruiter",
       "admin": "Administrator"
     },
-    "brandLink": "RoleCue workspace",
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "searchPages": "Search pages",
@@ -141,6 +140,19 @@
       "failedTitle": "Sign-out failed",
       "failedDescription": "You are still signed in. Please try again."
     },
+    "sections": {
+      "library": {
+        "label": "Library sections",
+        "questions": "Questions",
+        "scoringGuides": "Scoring guides",
+        "documents": "Interview documents"
+      },
+      "candidates": {
+        "label": "Candidate sections",
+        "inbox": "CV inbox",
+        "results": "Interview results"
+      }
+    },
     "nav": {
       "groups": {
         "practice": "Interview practice",
@@ -161,8 +173,11 @@
         "jobBoard": "Job Board",
         "myApplications": "My Applications",
         "transactions": "Transactions",
-        "myJobPostings": "My Job Postings",
-        "receivedApplications": "Received Applications",
+        "postings": "Postings",
+        "candidates": "Candidates",
+        "library": "Library",
+        "myJobPostings": "Postings",
+        "receivedApplications": "Candidates",
         "interviewResults": "Interview Results",
         "accounts": "Accounts",
         "jobPostingModeration": "Job Posting Moderation",
@@ -184,7 +199,8 @@
         "plansLimits": "Plans & limits",
         "myQuestions": "My questions",
         "newQuestion": "New question",
-        "questionBankManage": "Question Bank settings"
+        "questionBankManage": "Question Bank settings",
+        "interviewDocuments": "Interview Documents"
       }
     },
     "badges": {

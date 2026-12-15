@@ -26,24 +26,28 @@ export function BalanceCard({
   const fmt = useFormatters();
   const t = useTranslations("candidate.billing.balanceCard");
   return (
-    <Card className="relative overflow-hidden border-border/80 bg-gradient-to-br from-card via-card to-muted/40 shadow-sm transition-all duration-300">
+    <Card className="relative overflow-hidden rounded-xl border-border/80 bg-card shadow-none">
       <CardContent className="p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Wallet className="h-3 w-3" />
+              <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-brand-primary-ink">
+                <Wallet className="size-3" aria-hidden="true" />
               </span>
               <span>{t("label")}</span>
             </div>
 
             {isLoading ? (
-              <div className="space-y-2 py-1">
+              <div
+                className="space-y-2 py-1"
+                role="status"
+                aria-label={t("label")}
+              >
                 <Skeleton className="h-10 w-36" />
                 <Skeleton className="h-4 w-56" />
               </div>
             ) : error ? (
-              <div className="space-y-2 py-1">
+              <div className="space-y-2 py-1" role="alert">
                 <p className="text-sm font-medium text-destructive">
                   {t("loadError")}
                 </p>
@@ -53,10 +57,12 @@ export function BalanceCard({
                   size="sm"
                   onClick={onRefresh}
                   disabled={isFetching}
+                  aria-busy={isFetching}
                   className="h-8 gap-1.5 text-xs"
                 >
                   <RefreshCw
-                    className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
+                    className={`size-3.5 ${isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
+                    aria-hidden="true"
                   />
                   {t("retry")}
                 </Button>
@@ -64,13 +70,13 @@ export function BalanceCard({
             ) : (
               <div className="space-y-1">
                 <div className="flex items-baseline gap-2.5">
-                  <span className="text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">
+                  <span className="text-4xl font-semibold tracking-tight text-foreground tabular-nums md:text-5xl">
                     {wallet?.balance === undefined
                       ? 0
                       : fmt.coinAmount(wallet.balance)}
                   </span>
-                  <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                    <Coins className="h-3.5 w-3.5" />
+                  <span className="flex items-center gap-1 rounded-full bg-brand-secondary px-2.5 py-0.5 text-xs font-semibold text-brand-secondary-foreground">
+                    <Coins className="size-3.5" aria-hidden="true" />
                     {t("unit")}
                   </span>
                 </div>
@@ -88,17 +94,22 @@ export function BalanceCard({
               size="sm"
               onClick={onRefresh}
               disabled={isLoading || isFetching}
-              aria-label={t("refreshAria")}
+              aria-busy={isFetching}
+              aria-label={isFetching ? undefined : t("refreshAria")}
               className="gap-2 text-xs text-muted-foreground hover:text-foreground"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
+                className={`size-3.5 ${isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
+                aria-hidden="true"
               />
               <span>{isFetching ? t("refreshing") : t("refresh")}</span>
             </Button>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ShieldCheck
+                className="size-3.5 text-(--rolecue-status-on-ink)"
+                aria-hidden="true"
+              />
               <span>{t("ledger")}</span>
             </div>
           </div>

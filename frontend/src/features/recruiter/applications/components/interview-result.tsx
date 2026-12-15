@@ -3,13 +3,15 @@ import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { LoaderCircle, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { applicationKeys, getInterviewReport } from "../api/applications";
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
+import type { InterviewReport } from "../schemas/interview-evidence-schema";
 import { formatDeadline } from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
@@ -18,9 +20,10 @@ import {
 } from "@/features/report/components/report-scoring";
 import { formatScore } from "@/features/report/utils/scoring";
 
-// The Candidate's interview result. The score and status come with the detail; the evaluation and how its
-// overall was calculated (rubric criteria per question, session metrics and weights, KAN-337) are read
-// from the report only when the Recruiter asks for it.
+// The Candidate's interview result. The score and status come with the detail. For completed
+// evaluations the report (a cached database read with no AI cost) is loaded so any prompt-injection
+// alert is visible without expanding the breakdown, while the detailed rubric stays collapsed until
+// the Recruiter asks for it.
 export function InterviewResult({
   interview,
   onRefresh,
@@ -32,7 +35,17 @@ export function InterviewResult({
 }) {
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
+  const user = useSessionUser();
   const [open, setOpen] = useState(false);
+  const reportQuery = useQuery({
+    queryKey: applicationKeys.report(user.id, interview.id),
+    queryFn: ({ signal }) => getInterviewReport(interview.id, signal),
+    enabled: interview.status === "completed",
+    staleTime: (q) => (q.state.data?.scoring ? Infinity : 0),
+    gcTime: 10 * 60_000,
+    retry: false,
+  });
+  const injectionFlagged = reportQuery.data?.injection_flagged === true;
 
   return (
     <Card>
@@ -99,6 +112,27 @@ export function InterviewResult({
           ) : null}
         </dl>
 
+        {injectionFlagged && (
+          <div
+            role="alert"
+            data-testid="injection-flagged"
+            className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+          >
+            <ShieldAlert
+              className="mt-0.5 size-4 shrink-0 text-destructive"
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <p className="font-medium text-destructive">
+                {t("interview.flaggedTitle")}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                {t("interview.flaggedText")}
+              </p>
+            </div>
+          </div>
+        )}
+
         {interview.status === "completed" ? (
           <div className="space-y-3 border-t pt-6">
             <Button
@@ -111,7 +145,7 @@ export function InterviewResult({
                 ? t("interview.hideEvaluation")
                 : t("interview.showEvaluation")}
             </Button>
-            {open && <EvaluationBreakdown interviewId={interview.id} />}
+            {open && <EvaluationBreakdown query={reportQuery} />}
           </div>
         ) : interview.status === "pending" ? (
           <div className="space-y-2">
@@ -122,8 +156,15 @@ export function InterviewResult({
               variant="outline"
               className="h-11 bg-background"
               disabled={isRefreshing}
+              aria-busy={isRefreshing}
               onClick={onRefresh}
             >
+              {isRefreshing && (
+                <LoaderCircle
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden
+                />
+              )}
               {t("interview.checkAgain")}
             </Button>
           </div>
@@ -141,18 +182,14 @@ export function InterviewResult({
   );
 }
 
-// Read the report on demand after the evaluation has completed.
-function EvaluationBreakdown({ interviewId }: { interviewId: string }) {
+// The detailed evaluation breakdown, revealed when the Recruiter expands the panel.
+function EvaluationBreakdown({
+  query,
+}: {
+  query: UseQueryResult<InterviewReport>;
+}) {
   const t = useTranslations("recruiter.applications.interview");
   const tCommon = useTranslations("common");
-  const user = useSessionUser();
-  const query = useQuery({
-    queryKey: applicationKeys.report(user.id, interviewId),
-    queryFn: ({ signal }) => getInterviewReport(interviewId, signal),
-    staleTime: (q) => (q.state.data?.scoring ? Infinity : 0),
-    gcTime: 10 * 60_000,
-    retry: false,
-  });
 
   if (query.isPending)
     return <LoadingMorph variant="compact" label={t("evaluationLoading")} />;
@@ -170,16 +207,6 @@ function EvaluationBreakdown({ interviewId }: { interviewId: string }) {
   const report = query.data;
   return (
     <div className="space-y-4 rounded-xl border p-4 text-sm">
-      {report.injection_flagged && (
-        <div
-          role="note"
-          data-testid="injection-flagged"
-          className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
-        >
-          <p className="font-medium text-destructive">{t("flaggedTitle")}</p>
-          <p className="mt-1 text-muted-foreground">{t("flaggedText")}</p>
-        </div>
-      )}
       {report.summary && (
         <div className="space-y-1">
           <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">

@@ -189,4 +189,27 @@ describe("rubric editor draft safety", () => {
       screen.getByRole("button", { name: "Keep edits with latest revision" }),
     ).toBeDisabled();
   });
+  it("uses destructive confirmation for delete, keeps errors inside the dialog, and renders icons on archived status", async () => {
+    mocks.list.mockResolvedValue({
+      items: [{ ...rubric, is_active: false }],
+      pagination: { total: 1 },
+    });
+    mocks.remove.mockRejectedValue(new Error("delete failed"));
+    mount();
+    const archived = await screen.findByText("Archived");
+    expect(archived.querySelector("svg")).not.toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: `Delete: ${rubric.name}` }),
+    );
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(confirm).toHaveAttribute("data-variant", "destructive");
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+  });
+  it("does not render an empty list below the error state when loading fails", async () => {
+    mocks.list.mockRejectedValue(new Error("offline"));
+    mount();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
 });

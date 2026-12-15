@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/tooltip";
 
 export const roomGlass =
-  "border border-white/15 bg-(--rolecue-surface-dark)/85 text-(--rolecue-on-dark) shadow-[0_12px_40px_#00000030,inset_0_1px_0_#ffffff18] backdrop-blur-2xl";
+  "border border-white/15 bg-(--rolecue-surface-dark)/85 text-(--rolecue-on-dark) shadow-(--rolecue-shadow-float) ring-1 ring-inset ring-white/10 backdrop-blur-2xl";
 export const roomIconButton =
-  "size-11 shrink-0 rounded-full text-white/85 hover:bg-white/12 hover:text-white focus-visible:ring-white/60 aria-pressed:bg-white/15 aria-disabled:cursor-default aria-disabled:text-white/45 aria-disabled:active:translate-y-0 motion-reduce:transition-none motion-reduce:transform-none";
+  "size-11 shrink-0 cursor-pointer rounded-full text-(--rolecue-on-dark)/85 hover:bg-white/12 hover:text-(--rolecue-on-dark) focus-visible:ring-white/60 aria-pressed:bg-white/15 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:text-white/45 aria-disabled:active:translate-y-0 motion-reduce:transition-none motion-reduce:transform-none";
 
 export function RoomControlButton({
   icon: Icon,

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FileText, Plus } from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { CreateButton } from "@/components/ui/create-button";
 import { CometCard } from "@/components/ui/comet-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,14 +39,19 @@ export function InterviewHub() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-6 sm:space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:pb-6">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("title")}
-        </h1>
+      <header className="flex flex-col items-start justify-between gap-4 border-b pb-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:flex-row sm:items-end sm:pb-6">
+        <div className="space-y-1.5">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            {t("title")}
+          </h1>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            {t("description")}
+          </p>
+        </div>
         <CreateButton
-          variant="outline"
           href={routes.interviews.new.setup}
           label={t("newInterview")}
+          className="h-11 w-full shrink-0 sm:w-auto"
         />
       </header>
 
@@ -177,7 +183,7 @@ function QuickStart({
       ) : first ? (
         <>
           <CometCard rotateDepth={5} translateDepth={3}>
-            <div className="space-y-5 rounded-2xl border border-white/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6">
+            <div className="space-y-5 rounded-2xl border border-(--rolecue-on-dark)/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6">
               <div className="space-y-1.5">
                 <h3 className="text-2xl font-semibold tracking-tight text-pretty [overflow-wrap:anywhere]">
                   {first.title}
@@ -190,7 +196,7 @@ function QuickStart({
                 href={interviewerHref(first)}
                 aria-label={t("profiles.startLabel", { title: first.title })}
                 label={t("profiles.startInterview")}
-                className="bg-(--rolecue-on-dark) text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-white/70"
+                className="bg-(--rolecue-on-dark) text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-(--rolecue-on-dark)/70"
               />
             </div>
           </CometCard>
@@ -227,30 +233,31 @@ function QuickStart({
           )}
         </>
       ) : (
-        <div className="space-y-3 rounded-xl border bg-card p-5">
-          {profiles.data.pagination.total === 0 ? (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {t("profiles.createFirst")}
-              </p>
-              <CreateButton
-                href={routes.roleProfiles.new}
-                label={t("profiles.add")}
-              />
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {t("profiles.noShortcuts")}
-              </p>
-              <ArrowButton
-                variant="outline"
-                href={routes.roleProfiles.root}
-                label={t("profiles.manage")}
-              />
-            </>
-          )}
-        </div>
+        <EmptyState
+          variant="card"
+          icons={[FileText]}
+          title={t("profiles.emptyTitle")}
+          description={
+            profiles.data.pagination.total === 0
+              ? t("profiles.createFirst")
+              : t("profiles.noShortcuts")
+          }
+          action={
+            profiles.data.pagination.total === 0
+              ? {
+                  label: t("profiles.add"),
+                  href: routes.roleProfiles.new,
+                  icon: Plus,
+                }
+              : {
+                  label: t("profiles.manage"),
+                  href: routes.roleProfiles.root,
+                  icon: ArrowRight,
+                  variant: "outline",
+                }
+          }
+          className="min-h-44 p-6 sm:p-7"
+        />
       )}
     </section>
   );

@@ -111,6 +111,7 @@ export function PostingForm({
   submitting,
   submitError,
   serverIssue = null,
+  onDirtyChange,
   onSubmit,
 }: {
   mode: "create" | "edit";
@@ -121,6 +122,7 @@ export function PostingForm({
   submitError: string | null;
   // The field the server refused (JOB_POSTING_INPUT_INVALID), highlighted like a validation error.
   serverIssue?: InputIssue | null;
+  onDirtyChange?: (dirty: boolean) => void;
   onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
 }) {
   const t = useTranslations("recruiter.postings.form");
@@ -246,12 +248,18 @@ export function PostingForm({
   });
 
   const avatarId = useWatch({ control, name: "required_avatar_id" });
+  const voiceId = useWatch({ control, name: "required_voice_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
   const requirementValues = useWatch({ control, name: "requirements" });
   const seniority = useWatch({ control, name: "seniority_level" });
   const refinement = useWatch({ control, name: "refinement_note" });
   const textLength = runeLength(rawText.trim());
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
   // A new JD PDF needs its requirements reviewed again, like a seniority or requirement change.
   // Never infer requirementsChanged from core_question_count === 0 so editing Title/Salary stays $0 AI.
   const requirementsChanged =
@@ -354,6 +362,13 @@ export function PostingForm({
         reason: errorMessage(extract.error, t("suggest.failedReason")),
       })
     : null;
+  const extractDisabledReason = locks.requirementsLocked
+    ? t("suggest.disabledLocked")
+    : textLength === 0
+      ? t("suggest.disabledNoPdf", { min: TEXT_MIN })
+      : textLength < TEXT_MIN
+        ? t("suggest.disabledTooShort", { count: textLength, min: TEXT_MIN })
+        : null;
 
   return (
     <form
@@ -440,7 +455,7 @@ export function PostingForm({
                       ? "default"
                       : "outline"
                   }
-                  className="h-10 rounded-full px-4"
+                  className="h-10 cursor-pointer rounded-full px-4 disabled:cursor-not-allowed"
                   disabled={
                     busy || locks.requirementsLocked || textLength < TEXT_MIN
                   }
@@ -463,9 +478,9 @@ export function PostingForm({
               </div>
               <p
                 id="posting-extract-hint"
-                className="text-xs text-muted-foreground"
+                className="text-xs text-muted-foreground tabular-nums"
               >
-                {t("suggest.hint")}
+                {extractDisabledReason ?? t("suggest.hint")}
               </p>
             </div>
             {extractMessage && (
@@ -896,6 +911,11 @@ export function PostingForm({
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}
         />
+        {(!avatarId || !voiceId) && !avatars.isPending && !voices.isPending && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            {t("interviewer.requiredNotice")}
+          </p>
+        )}
         {avatarId && (
           <div className="sm:col-span-2">
             <InterviewerPreview

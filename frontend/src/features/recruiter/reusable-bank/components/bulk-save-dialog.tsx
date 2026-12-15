@@ -10,8 +10,10 @@ import {
   Copy,
   LoaderCircle,
   Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useBankOptions } from "@/features/recruiter/question-bank-v2/hooks/use-bank-options";
@@ -165,6 +167,7 @@ function BulkSaveToBankDialogInner({
   onClose,
 }: Omit<BulkSaveDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.bulkSave");
+  const tq = useTranslations("qbank.bulkSave");
   const bank = useBankOptions();
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
@@ -173,6 +176,7 @@ function BulkSaveToBankDialogInner({
     Record<string, DecisionAction>
   >({});
   const [removedIds, setRemovedIds] = useState<Record<string, boolean>>({});
+  const [removedOrder, setRemovedOrder] = useState<string[]>([]);
   const [topicOverrides, setTopicOverrides] = useState<
     Record<string, string | null>
   >({});
@@ -237,7 +241,13 @@ function BulkSaveToBankDialogInner({
     gcTime: 10 * 60_000,
     retry: false,
   });
-  const checkingMeaning = previewQuery.isSuccess && semanticQuery.isPending;
+  const checkingMeaning =
+    previewQuery.isSuccess &&
+    (semanticQuery.isPending || semanticQuery.isFetching);
+  const semanticFailed =
+    previewQuery.isSuccess &&
+    semanticQuery.isError &&
+    !semanticQuery.isFetching;
   // The questions are listed as soon as the quick check (exact and lexical) is back, which is tens of
   // milliseconds. The same-meaning check is an AI call that takes seconds, so waiting for it kept the dialog empty;
   // it now upgrades the rows when it arrives, and "Confirm save" waits for it. If it fails, the quick result stands.
@@ -344,11 +354,19 @@ function BulkSaveToBankDialogInner({
     postingId,
     coreQuestionIds,
   ];
-  const applyClassify = (res: Awaited<ReturnType<typeof classifyBulkSave>>) => {
+  const applyClassify = (
+    res: Awaited<ReturnType<typeof classifyBulkSave>>,
+    baseItems: BulkSavePreviewItem[],
+  ) => {
+    const baseById = new Map(baseItems.map((i) => [i.core_question_id, i]));
     setTopicOverrides((prev) => {
       const next = { ...prev };
       for (const it of res.items) {
-        if (next[it.core_question_id] == null && it.topic_id) {
+        if (
+          !(it.core_question_id in next) &&
+          !baseById.get(it.core_question_id)?.topic_id &&
+          it.topic_id
+        ) {
           next[it.core_question_id] = it.topic_id;
         }
       }
@@ -357,7 +375,11 @@ function BulkSaveToBankDialogInner({
     setTypeOverrides((prev) => {
       const next = { ...prev };
       for (const it of res.items) {
-        if (next[it.core_question_id] == null && it.question_type) {
+        if (
+          !(it.core_question_id in next) &&
+          !baseById.get(it.core_question_id)?.question_type &&
+          it.question_type
+        ) {
           next[it.core_question_id] = it.question_type;
         }
       }
@@ -366,7 +388,11 @@ function BulkSaveToBankDialogInner({
     setDifficultyOverrides((prev) => {
       const next = { ...prev };
       for (const it of res.items) {
-        if (next[it.core_question_id] == null && it.difficulty) {
+        if (
+          !(it.core_question_id in next) &&
+          !baseById.get(it.core_question_id)?.difficulty &&
+          it.difficulty
+        ) {
           next[it.core_question_id] = it.difficulty;
         }
       }
@@ -376,7 +402,8 @@ function BulkSaveToBankDialogInner({
       const next = { ...prev };
       for (const it of res.items) {
         if (
-          (next[it.core_question_id]?.length ?? 0) === 0 &&
+          !(it.core_question_id in next) &&
+          (baseById.get(it.core_question_id)?.tags.length ?? 0) === 0 &&
           it.tags.length > 0
         ) {
           next[it.core_question_id] = it.tags;
@@ -385,23 +412,23 @@ function BulkSaveToBankDialogInner({
       return next;
     });
   };
-  // Reopening the dialog restores the AI suggestions from the last run instead of asking again.
+  // Reopening the dialog restores the AI suggestions from the last run once the preview items are known,
+  // so existing posting difficulty/classification is never overwritten.
   const [restored, setRestored] = useState(false);
-  if (!restored) {
+  if (!restored && preview) {
     setRestored(true);
     const cached =
       cache.getQueryData<Awaited<ReturnType<typeof classifyBulkSave>>>(
         classifyKey,
       );
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (cached) applyClassify(cached);
+    if (cached) applyClassify(cached, preview.items);
   }
 
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,
     onSuccess: (res) => {
       cache.setQueryData(classifyKey, res);
-      applyClassify(res);
+      applyClassify(res, preview?.items ?? []);
       const fromBank = res.items.filter(
         (it) => it.basis === "your_bank",
       ).length;
@@ -549,19 +576,27 @@ function BulkSaveToBankDialogInner({
     return a === "replace_old" || a === "merge_tags";
   }).length;
   const newToSave = effectiveNewItems.length;
+  const allNewToSave = activeSaveItems.filter(
+    (item) =>
+      (actionOverrides[item.core_question_id] ?? defaultAction(item)) ===
+      "save_new",
+  ).length;
+  const allExceedsCapacity = preview !== null && allNewToSave > remainingSlots;
   const overBy = Math.max(0, newToSave - remainingSlots);
   const isCapacityExceeded = preview !== null && newToSave > remainingSlots;
 
   const keepFirstFittingNew = () => {
     if (remainingSlots <= 0) return;
     const excess = effectiveNewItems.slice(remainingSlots);
+    const excessIds = excess.map((item) => item.core_question_id);
     setRemovedIds((prev) => {
       const next = { ...prev };
-      for (const item of excess) {
-        next[item.core_question_id] = true;
+      for (const id of excessIds) {
+        next[id] = true;
       }
       return next;
     });
+    setRemovedOrder((prev) => [...prev, ...excessIds]);
     setConfirmPromptMode(null);
   };
 
@@ -584,7 +619,31 @@ function BulkSaveToBankDialogInner({
 
   const removeItem = (coreQuestionId: string) => {
     setRemovedIds((prev) => ({ ...prev, [coreQuestionId]: true }));
+    setRemovedOrder((prev) => [
+      ...prev.filter((id) => id !== coreQuestionId),
+      coreQuestionId,
+    ]);
   };
+
+  const undoLastRemoved = () => {
+    const lastId = removedOrder[removedOrder.length - 1];
+    if (!lastId) return;
+    setRemovedOrder((prev) => prev.slice(0, -1));
+    setRemovedIds((prev) => {
+      const next = { ...prev };
+      delete next[lastId];
+      return next;
+    });
+  };
+
+  const restoreAllRemoved = () => {
+    setRemovedIds({});
+    setRemovedOrder([]);
+  };
+
+  const removedCount = (preview?.items ?? []).filter(
+    (item) => removedIds[item.core_question_id],
+  ).length;
 
   const replaceTargetOwners = new Map<string, string>();
   if (preview) {
@@ -651,6 +710,28 @@ function BulkSaveToBankDialogInner({
                 className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
               >
                 {errorMessage(previewQuery.error, t("previewError"))}
+              </div>
+            )}
+
+            {semanticFailed && confirmResult === null && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+              >
+                <span className="flex items-center gap-2">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                  {tq("semanticFailed")}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 shrink-0 cursor-pointer gap-1.5 text-xs"
+                  onClick={() => void semanticQuery.refetch()}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  {tq("retryCheck")}
+                </Button>
               </div>
             )}
 
@@ -773,10 +854,56 @@ function BulkSaveToBankDialogInner({
                   </div>
                 </div>
 
+                {removedCount > 0 && confirmResult === null && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+                    <span className="text-muted-foreground tabular-nums">
+                      {tq("removedBanner", { count: removedCount })}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 cursor-pointer gap-1.5 text-xs"
+                        onClick={undoLastRemoved}
+                      >
+                        <Undo2 className="size-3.5" aria-hidden />
+                        {removedCount > 1 ? tq("undoLast") : tq("undoRemove")}
+                      </Button>
+                      {removedCount > 1 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 cursor-pointer text-xs"
+                          onClick={restoreAllRemoved}
+                        >
+                          {tq("restoreAll")}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {visibleItems.length === 0 ? (
-                  <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    No questions left in this save batch. Close and reopen Save
-                    to Bank to reload unsaved questions.
+                  <div className="space-y-3 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    <p>
+                      {removedCount > 0
+                        ? tq("allRemovedEmpty")
+                        : "No questions left in this save batch. Close and reopen Save to Bank to reload unsaved questions."}
+                    </p>
+                    {removedCount > 0 && confirmResult === null && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="cursor-pointer gap-1.5"
+                        onClick={restoreAllRemoved}
+                      >
+                        <Undo2 className="size-3.5" aria-hidden />
+                        {tq("restoreAll")}
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <TooltipProvider delayDuration={150}>
@@ -1438,7 +1565,11 @@ function BulkSaveToBankDialogInner({
                   ? `You have ${remainingSlots} free ${remainingSlots === 1 ? "slot" : "slots"} remaining (${activeCount} / ${maxCapacity}), but you are trying to add ${newToSave} new questions. Please remove or skip at least ${overBy} ${overBy === 1 ? "question" : "questions"} before saving.`
                   : `Your Question Bank has 0 free slots remaining (${activeCount} / ${maxCapacity}). Archive or delete existing questions in your Question Bank before adding new ones.`
                 : confirmPromptMode === "partial"
-                  ? `You have classified ${classifiedActiveItems.length} of ${activeSaveItems.length} questions (with Category, Type, and Difficulty). The remaining ${unclassifiedActiveItems.length} unclassified ${unclassifiedActiveItems.length === 1 ? "question" : "questions"} will not be saved now and will remain available next time you open Save to Bank.`
+                  ? tq("partialDescription", {
+                      classified: classifiedActiveItems.length,
+                      total: activeSaveItems.length,
+                      unclassified: unclassifiedActiveItems.length,
+                    })
                   : `None of the ${activeSaveItems.length} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.`}
             </DialogDescription>
           </DialogHeader>
@@ -1512,15 +1643,39 @@ function BulkSaveToBankDialogInner({
                   Cancel
                 </Button>
                 {confirmPromptMode === "partial" ? (
-                  <Button
-                    type="button"
-                    disabled={confirmMut.isPending}
-                    onClick={() => submitSave(true)}
-                  >
-                    {confirmMut.isPending
-                      ? t("saving")
-                      : `Save ${classifiedActiveItems.length} classified`}
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="cursor-pointer"
+                      disabled={confirmMut.isPending || allExceedsCapacity}
+                      title={
+                        allExceedsCapacity
+                          ? tq("saveAllOverCapacity", {
+                              need: allNewToSave,
+                              free: remainingSlots,
+                            })
+                          : undefined
+                      }
+                      onClick={() => submitSave(false)}
+                    >
+                      {confirmMut.isPending
+                        ? t("saving")
+                        : tq("saveAllAnyway", {
+                            count: activeSaveItems.length,
+                          })}
+                    </Button>
+                    <Button
+                      type="button"
+                      className="cursor-pointer"
+                      disabled={confirmMut.isPending}
+                      onClick={() => submitSave(true)}
+                    >
+                      {confirmMut.isPending
+                        ? t("saving")
+                        : `Save ${classifiedActiveItems.length} classified`}
+                    </Button>
+                  </>
                 ) : (
                   <Button
                     type="button"

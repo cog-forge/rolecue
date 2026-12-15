@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle, Building2, UserRound } from "lucide-react";
+import {
+  Building2,
+  Check,
+  CircleAlert,
+  LoaderCircle,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ProfilePhotoUpload } from "../api/profile";
@@ -256,17 +262,24 @@ export function ProfileForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          {error}
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
       <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p
           role="status"
           aria-live="polite"
-          className="text-sm text-muted-foreground"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground"
         >
+          {!busy && !dirty && saved && (
+            <Check
+              aria-hidden
+              className="size-4 shrink-0 text-(--rolecue-status-on-ink)"
+            />
+          )}
           {busy
             ? t("form.saving")
             : dirty
@@ -290,7 +303,6 @@ export function ProfileForm({
           </Button>
           <Button
             type="submit"
-            className="bg-workspace-accent text-white hover:bg-workspace-accent/90"
             disabled={!dirty || !isValid || busy}
             aria-busy={busy}
           >

@@ -531,12 +531,34 @@ describe("ReportOverview", () => {
     ).toBeInTheDocument();
   });
 
-  it("rejects an invalid link without calling the API", () => {
+  it("rejects an invalid link without calling the API and offers a history link", () => {
     renderReport("not-a-uuid");
     expect(
       screen.getByRole("heading", { name: "This link isn't valid", level: 1 }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open interview history" }),
+    ).toHaveAttribute("href", "/history");
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  it("renders status and scoring outcome badges with icons and semantic variants", async () => {
+    mocks.get.mockResolvedValueOnce(envelope(report({ status: "failed" })));
+    const first = renderReport();
+    const failedBadge = await screen.findByText("Evaluation failed");
+    expect(failedBadge).toHaveAttribute("data-variant", "destructive");
+    expect(failedBadge.querySelector("svg")).not.toBeNull();
+    first.unmount();
+
+    mocks.get.mockResolvedValueOnce(envelope(report()));
+    renderReport();
+    const completedBadge = await screen.findByText("Completed", {
+      selector: '[data-slot="badge"]',
+    });
+    expect(completedBadge).toHaveAttribute("data-variant", "positive");
+    expect(completedBadge.querySelector("svg")).not.toBeNull();
+    const outcomeBadge = screen.getByTestId("scoring-outcome");
+    expect(outcomeBadge.querySelector("svg")).not.toBeNull();
   });
 
   describe("while evaluation is pending", () => {

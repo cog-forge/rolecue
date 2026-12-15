@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ShieldCheck, LoaderCircle } from "lucide-react";
+import { AlertCircle, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -86,8 +86,13 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <ShieldCheck className="size-8 text-rolecue-brand" aria-hidden />
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <div
+          className="flex size-12 items-center justify-center rounded-xl bg-brand-secondary text-brand-secondary-foreground"
+          aria-hidden
+        >
+          <ShieldCheck className="size-6" />
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("heading")}
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -155,20 +160,31 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
                 onCheckedChange={(checked) => field.onChange(checked === true)}
                 disabled={verification.isPending || ended}
               />
-              <label htmlFor="trust-device" className="text-sm">
+              <label
+                htmlFor="trust-device"
+                className={
+                  verification.isPending || ended
+                    ? "cursor-not-allowed text-sm text-muted-foreground"
+                    : "cursor-pointer text-sm"
+                }
+              >
                 {t("remember")}
               </label>
             </div>
           )}
         />
         {verification.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {securityErrorMessage(verification.error, te)}
-          </p>
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>{securityErrorMessage(verification.error, te)}</p>
+          </div>
         )}
         <Button
           type="submit"
-          className="h-11 w-full"
+          className="h-11 w-full rounded-xl sm:h-12"
           disabled={verification.isPending || ended}
           aria-busy={verification.isPending}
         >
@@ -178,8 +194,9 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
           {verification.isPending ? t("verifying") : t("verify")}
         </Button>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <Button
+          type="button"
           variant="link"
           className="min-h-11 px-0"
           disabled={verification.isPending || ended}
@@ -196,7 +213,7 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
         </Button>
         <Link
           href={reauthenticationHref(returnTo)}
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+          className="inline-flex min-h-11 items-center rounded-sm text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {t("back")}
         </Link>

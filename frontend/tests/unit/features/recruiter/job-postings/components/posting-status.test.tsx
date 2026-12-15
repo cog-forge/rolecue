@@ -96,4 +96,29 @@ describe("PostingStatus in Vietnamese", () => {
     );
     expect(screen.getByText("Bản nháp")).toBeInTheDocument();
   });
+
+  it("distinguishes a withdrawn posting from a fresh draft in English and Vietnamese", () => {
+    const { unmount } = renderWithIntl(
+      <PostingStatus
+        status="pending"
+        reviewSubmitted={false}
+        reviewWithdrawnAt="2026-10-13T08:00:00Z"
+      />,
+      { locale: "en" },
+    );
+    expect(screen.getByText("Withdrawn")).toBeInTheDocument();
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(
+      <PostingStatus
+        status="pending"
+        reviewSubmitted={false}
+        reviewWithdrawnAt="2026-10-13T08:00:00Z"
+      />,
+      { locale: "vi" },
+    );
+    expect(screen.getByText("Đã rút duyệt")).toBeInTheDocument();
+    expect(screen.queryByText("Bản nháp")).not.toBeInTheDocument();
+  });
 });

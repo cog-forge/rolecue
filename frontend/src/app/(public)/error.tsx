@@ -14,9 +14,14 @@ export default function PublicError({
   const t = useTranslations("common.globalError");
 
   return (
-    <div className="flex min-h-[70vh] w-full items-center justify-center p-4">
+    <main
+      id="main-content"
+      data-rolecue-theme="light"
+      className="flex min-h-[70vh] w-full items-center justify-center bg-background p-4 text-foreground"
+    >
       <ErrorState
         variant="card"
+        headingLevel={1}
         title={t("title")}
         description={t("description")}
         retryLabel={t("retry")}
@@ -25,6 +30,6 @@ export default function PublicError({
         homeHref={routes.home}
         className="max-w-xl"
       />
-    </div>
+    </main>
   );
 }

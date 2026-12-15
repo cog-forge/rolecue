@@ -24,11 +24,21 @@ type Props = {
   onFilterChange: (f: FilterNode) => void;
   /** Ids of the questions that match the filter, or null while no filter is set. */
   onMatchingIds: (ids: Set<string> | null) => void;
+  /** Visible matching count after intersecting with the picker's ready list. */
+  matchingCount?: number;
+  /** Reports when the filter query itself matched more items than the search page limit. */
+  onFilterTruncated?: (info: { loaded: number; total: number } | null) => void;
 };
 
 // The same Filter panel as the Question Bank screen, for pickers (for example "Add from Question Bank").
 // It reports which questions match; the picker keeps its own list and hides the rest.
-export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
+export function ImportFilter({
+  filter,
+  onFilterChange,
+  onMatchingIds,
+  matchingCount,
+  onFilterTruncated,
+}: Props) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const fieldsQuery = useQuery({
@@ -47,10 +57,18 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
     placeholderData: keepPreviousData,
   });
   useEffect(() => {
-    if (!active) onMatchingIds(null);
-    else if (matches.data)
+    if (!active) {
+      onMatchingIds(null);
+      onFilterTruncated?.(null);
+    } else if (matches.data) {
       onMatchingIds(new Set(matches.data.items.map((i) => i.id)));
-  }, [active, matches.data, onMatchingIds]);
+      onFilterTruncated?.(
+        matches.data.total > matches.data.items.length
+          ? { loaded: matches.data.items.length, total: matches.data.total }
+          : null,
+      );
+    }
+  }, [active, matches.data, onMatchingIds, onFilterTruncated]);
 
   const pin = useMutation({
     mutationFn: (keys: string[]) => setPinnedFields(keys),
@@ -87,7 +105,7 @@ export function ImportFilter({ filter, onFilterChange, onMatchingIds }: Props) {
           fields={fields}
           filter={filter}
           onChange={onFilterChange}
-          matching={matches.data?.items.length ?? 0}
+          matching={matchingCount ?? matches.data?.items.length ?? 0}
         />
       )}
     </>

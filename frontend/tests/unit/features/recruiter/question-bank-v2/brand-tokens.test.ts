@@ -29,7 +29,7 @@ describe("brand colours", () => {
         css.match(new RegExp(`^\\s*--brand-${v}:`, "gm"))?.length ?? 0,
       ).toBeGreaterThanOrEqual(1);
     }
-    expect(css).toMatch(/--brand-primary:\s*#5b8def/i);
+    expect(css).toMatch(/--brand-primary:\s*#2b59c3/i);
   });
 
   it("exposes them as Tailwind tokens and drives the workspace accent from the primary", () => {

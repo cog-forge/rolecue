@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   CameraOff,
@@ -15,6 +16,14 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   VideoAnalysis as Analysis,
   VideoEventType,
@@ -54,14 +63,15 @@ export function VideoAnalysis({
   onSeek: (ms: number) => void;
 }) {
   const t = useTranslations("recruiter.applications.analysis");
+  const tCommon = useTranslations("common");
   const errorMessage = useApplicationErrorMessage();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   // The screen shows the panel only when the server has the feature on; until then there is nothing to show.
   if (!state.data?.available) return null;
 
   const analysis = state.data.analysis;
   const canAsk =
     recordingReady &&
-    !ask.isPending &&
     (analysis === null ||
       (analysis.status === "failed" &&
         analysis.attempts < analysis.max_attempts));
@@ -103,14 +113,24 @@ export function VideoAnalysis({
           <Button
             className="h-11"
             variant="outline"
+            disabled={ask.isPending}
             aria-busy={ask.isPending}
             onClick={() => {
               ask.reset();
-              ask.mutate();
+              setConfirmOpen(true);
             }}
           >
-            <ShieldAlert className="size-4" aria-hidden />
-            {t(analysis?.status === "failed" ? "retry" : "button")}
+            {ask.isPending ? (
+              <LoaderCircle
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden
+              />
+            ) : (
+              <ShieldAlert className="size-4" aria-hidden />
+            )}
+            {ask.isPending
+              ? t("starting")
+              : t(analysis?.status === "failed" ? "retry" : "button")}
           </Button>
           <p className="text-xs text-muted-foreground">{t("privacy")}</p>
         </div>
@@ -123,6 +143,36 @@ export function VideoAnalysis({
           {errorMessage(ask.error, t("askFailed"))}
         </p>
       )}
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("confirmTitle")}</DialogTitle>
+            <DialogDescription>{t("confirmBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => setConfirmOpen(false)}
+            >
+              {tCommon("actions.cancel")}
+            </Button>
+            <Button
+              type="button"
+              className="h-11"
+              onClick={() => {
+                setConfirmOpen(false);
+                ask.reset();
+                ask.mutate();
+              }}
+            >
+              {t("confirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -26,6 +26,8 @@
         "all": "Không có tin tuyển dụng nào khớp với bộ lọc."
       },
       "emptyHint": "Các tin mới sẽ xuất hiện tại đây khi nhà tuyển dụng gửi lên.",
+      "resetFilters": "Đặt lại bộ lọc",
+      "refresh": "Làm mới",
       "oneRecruiter": "Đang hiển thị một nhà tuyển dụng.",
       "showAllRecruiters": "Hiện tất cả nhà tuyển dụng",
       "loading": "Đang tải tin tuyển dụng…",
@@ -215,7 +217,6 @@
   },
   "accessAudit": {
     "label": "Nhật ký truy cập của nhà tuyển dụng",
-    "eyebrow": "Vận hành",
     "title": "Nhật ký truy cập",
     "description": "Mỗi lần nhà tuyển dụng mở bản ghi, bản ghi lời thoại hoặc kết quả phân tích video, mới nhất trước. Chỉ hiển thị ai, làm gì và khi nào, không bao giờ hiển thị nội dung.",
     "action": {
@@ -234,7 +235,8 @@
       "showRecruiter": "Chỉ xem các mục của {name}",
       "showCandidate": "Chỉ xem các mục về {name}",
       "removeRecruiter": "Bỏ bộ lọc nhà tuyển dụng",
-      "removeCandidate": "Bỏ bộ lọc ứng viên"
+      "removeCandidate": "Bỏ bộ lọc ứng viên",
+      "clear": "Xóa bộ lọc"
     },
     "loading": "Đang tải nhật ký truy cập…",
     "loadingLabel": "Đang tải nhật ký truy cập",
@@ -260,7 +262,6 @@
     }
   },
   "interviews": {
-    "eyebrow": "Vận hành",
     "type": {
       "practice": "Luyện tập",
       "recruitment": "Tuyển dụng"
@@ -282,6 +283,7 @@
       }
     },
     "accessDenied": {
+      "title": "Cần quyền quản trị viên",
       "message": "Chúng tôi chưa thể xác nhận quyền quản trị viên của bạn. Dữ liệu phỏng vấn sẽ được ẩn cho đến khi quyền truy cập được xác minh.",
       "retry": "Kiểm tra lại quyền truy cập"
     },
@@ -357,6 +359,7 @@
   },
   "overview": {
     "title": "Bảng điều khiển quản trị",
+    "description": "Theo dõi hoạt động nền tảng, mục chờ kiểm duyệt và tình trạng tài khoản theo từng kỳ báo cáo.",
     "updated": "{days} ngày gần nhất · Cập nhật {updated}",
     "loading": "Đang tải tổng quan quản trị…",
     "loadingWindow": "Đang tải dữ liệu {days} ngày gần nhất…",
@@ -441,12 +444,16 @@
     "description": "Quản lý quyền truy cập RoleCue. Xem các tài khoản, khóa hoặc mở khóa quyền truy cập của ứng viên và nhà tuyển dụng.",
     "accessDenied": "Chúng tôi không xác nhận được quyền quản trị viên của bạn. Dữ liệu tài khoản sẽ bị ẩn cho đến khi quyền truy cập được xác minh.",
     "retryAccess": "Kiểm tra lại quyền truy cập",
+    "systemDefaults": "Mặc định hệ thống",
     "toolbar": {
       "label": "Tìm và lọc tài khoản",
       "searchLabel": "Tìm tài khoản",
       "searchPlaceholder": "Tìm theo tên hoặc email…",
       "filterAll": "Tất cả tài khoản",
       "filterLocked": "Tài khoản bị khóa",
+      "statusFilterLabel": "Lọc theo trạng thái tài khoản",
+      "statusAll": "Tất cả trạng thái",
+      "statusActive": "Đang hoạt động",
       "lockedHint": "Hiển thị các tài khoản đang bị hạn chế truy cập."
     },
     "status": {
@@ -470,6 +477,13 @@
       "label": "Tài khoản trên nền tảng",
       "account": "Tài khoản",
       "role": "Vai trò",
+      "coins": "Xu",
+      "coinsTooltip": "Nhấn để cộng hoặc trừ xu",
+      "quotasConfig": "Hạn mức & Cấu hình",
+      "candidateConfigTooltip": "Nhấn để cấu hình ngoại lệ riêng cho tài khoản",
+      "recruiterConfigTooltip": "Nhấn để cấu hình dung lượng Ngân hàng câu hỏi & ngoại lệ",
+      "custom": "Tùy chỉnh",
+      "systemDefaults": "Mặc định hệ thống",
       "lockState": "Trạng thái khóa",
       "created": "Ngày tạo",
       "actions": "Thao tác"
@@ -486,17 +500,23 @@
     },
     "actions": {
       "menu": "Thao tác cho {name}",
+      "configure": "Cấu hình",
+      "configureLabel": "Cấu hình {name}",
+      "adjustCoins": "Điều chỉnh xu",
+      "configureOverrides": "Cấu hình hạn mức & ngoại lệ",
       "view": "Xem chi tiết",
       "lock": "Khóa tài khoản",
       "unlock": "Mở khóa tài khoản",
       "readOnly": "Chỉ xem"
     },
     "details": {
+      "backToUsers": "Quay lại danh sách tài khoản",
       "title": "Chi tiết tài khoản",
       "description": "Thông tin tài khoản hiện tại và trạng thái truy cập.",
       "loading": "Đang tải chi tiết tài khoản…",
       "loadFailed": "Không thể tải chi tiết tài khoản. Vui lòng thử lại.",
       "retry": "Tải lại chi tiết",
+      "metadataTitle": "Thông tin tài khoản",
       "accountId": "Mã tài khoản",
       "emailVerification": "Xác minh email",
       "verified": "Đã xác minh",
@@ -509,7 +529,158 @@
       "expired": "Lệnh khóa trước đó đã hết hạn vào {date}. Tài khoản này đang hoạt động; các phiên đăng nhập đã bị thu hồi trước đó vẫn không còn hiệu lực.",
       "previousReason": "Lý do khóa trước đó",
       "recordedReason": "Lý do khóa đã ghi nhận",
-      "adminReadOnly": "Tài khoản quản trị viên chỉ có thể xem, không thể khóa hoặc mở khóa tại đây."
+      "adminReadOnly": "Tài khoản quản trị viên chỉ có thể xem, không thể khóa hoặc mở khóa tại đây.",
+      "tabs": {
+        "overview": "Tài khoản",
+        "coins": "Xu",
+        "config": "Cấu hình",
+        "limits": "Giới hạn",
+        "history": "Lịch sử"
+      },
+      "kpi": {
+        "coinBalance": "Số dư xu",
+        "coinsUnit": "{count} xu",
+        "questionBank": "Ngân hàng câu hỏi",
+        "questionBankChip": "Ngân hàng: {active} / {limit}",
+        "activePostings": "Tin tuyển dụng đang mở",
+        "slotAndAi": "Giá lượt · AI/ngày",
+        "slotAndAiValue": "{slot} xu · {ai}/ngày",
+        "practicePrice": "Giá phỏng vấn luyện tập",
+        "freeZeroCoins": "Miễn phí (0 xu)",
+        "dailyAiLimit": "Giới hạn lượt AI mỗi ngày",
+        "perDay": "{count} / ngày",
+        "configMode": "Chế độ cấu hình",
+        "customOverridesActive": "Đang áp dụng ngoại lệ riêng",
+        "inheritingDefaults": "Kế thừa mặc định hệ thống"
+      },
+      "lockFeedback": {
+        "locked": "Đã khóa tài khoản.",
+        "unlocked": "Đã mở khóa tài khoản.",
+        "failed": "Không thể cập nhật trạng thái khóa tài khoản."
+      },
+      "coinsPanel": {
+        "title": "Điều chỉnh xu thủ công",
+        "description": "Ghi nhận đồng thời trong sổ cái xu và Nhật ký kiểm toán quản trị.",
+        "directionLabel": "Chiều điều chỉnh",
+        "credit": "Cộng xu (+)",
+        "debit": "Trừ xu (-)",
+        "amountLabel": "Số lượng (xu)",
+        "amountPlaceholder": "Ví dụ: 500",
+        "exceedsBalance": "Số xu trừ vượt quá số dư hiện tại ({balance} xu).",
+        "reasonLabel": "Lý do kiểm toán",
+        "reasonPlaceholder": "Bắt buộc cho sổ kiểm toán (ví dụ: Cấp gói thử nghiệm doanh nghiệp, hoàn xu phiên bị gián đoạn)…",
+        "submitWithAmount": "{direction, select, credit {Cộng} other {Trừ}} {amount} xu",
+        "submitEmpty": "Áp dụng điều chỉnh xu",
+        "previewTitle": "Xem trước số dư",
+        "currentBalance": "Số dư hiện tại",
+        "currentShort": "Hiện tại",
+        "adjustment": "Điều chỉnh",
+        "newBalance": "Số dư mới",
+        "ledgerNote": "Các điều chỉnh của quản trị viên được gắn nhãn riêng là adjustment trong sổ cái nên không làm sai lệch báo cáo doanh thu PayOS hay hoàn tiền.",
+        "toastSuccess": "{direction, select, credit {Đã cộng} other {Đã trừ}} {amount} xu. Số dư mới: {balance}.",
+        "toastFailed": "Không thể điều chỉnh số dư xu.",
+        "confirmTitle": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
+        "confirmDescription": "Thao tác này sẽ {direction, select, credit {cộng} other {trừ}} {amount} xu cho {name} ({email}), cập nhật số dư từ {before} thành {after} xu.",
+        "confirmAction": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
+        "applying": "Đang áp dụng…"
+      },
+      "configPanel": {
+        "banner": "Để trống bất kỳ trường nào để kế thừa Mặc định hệ thống từ Cấu hình nghiệp vụ. Giá trị tùy chỉnh chỉ ghi đè mặc định cho tài khoản này.",
+        "resetAll": "Đặt lại tất cả mặc định",
+        "save": "Lưu cấu hình",
+        "saving": "Đang lưu…",
+        "defaultAction": "Mặc định",
+        "customOverride": "Ngoại lệ riêng",
+        "systemDefaultBadge": "Mặc định hệ thống ({value})",
+        "defaultUnitBadge": "Mặc định: {value} {unit}",
+        "systemDefaultPlaceholder": "Mặc định hệ thống ({value} {unit})",
+        "qBankLabel": "Dung lượng Ngân hàng câu hỏi",
+        "qBankUsage": "Đang dùng {active} / {limit} câu hỏi hoạt động",
+        "qBankUsageAria": "Mức sử dụng Ngân hàng câu hỏi",
+        "qBankError": "Nhập số nguyên từ 1 đến 50.000, hoặc để trống để dùng mặc định hệ thống.",
+        "overQuotaWarning": "Giới hạn hiệu lực ({limit}) thấp hơn số câu hỏi đang hoạt động hiện tại ({active}) của nhà tuyển dụng này. Các câu hỏi hiện có sẽ KHÔNG bị xóa, nhưng việc thêm mới, lưu hàng loạt hoặc khôi phục sẽ bị chặn cho đến khi giải phóng ít nhất {excess} chỗ.",
+        "overQuotaConfirm": "Tôi hiểu nhà tuyển dụng này sẽ vượt hạn mức",
+        "maxPostingsLabel": "Số tin tuyển dụng hoạt động tối đa",
+        "maxPostingsHint": "Hiện đang quản lý {count} tin chưa đóng. Cho phép: 1–1.000.",
+        "maxPostingsUnit": "tin",
+        "maxPostingsError": "Nhập số nguyên từ 1 đến 1.000, hoặc để trống.",
+        "slotPriceLabel": "Giá mỗi lượt phỏng vấn tuyển dụng",
+        "slotPriceHint": "Giá xu riêng cho mỗi lượt phỏng vấn mà nhà tuyển dụng này nạp. Cho phép: 1–1.000.",
+        "coinsUnit": "xu",
+        "slotPriceError": "Nhập số nguyên từ 1 đến 1.000, hoặc để trống.",
+        "practicePriceLabel": "Giá phỏng vấn luyện tập",
+        "practicePriceHint": "Giá xu riêng cho mỗi buổi luyện tập (0 = miễn phí gói học bổng/VIP). Cho phép: 0–1.000.",
+        "practicePriceError": "Nhập số nguyên từ 0 đến 1.000, hoặc để trống.",
+        "dailyAiLabel": "Giới hạn lượt AI mỗi ngày",
+        "dailyAiHint": "Hạn mức tạo và phân loại bằng AI mỗi ngày cho tài khoản này. Cho phép: 1–10.000.",
+        "dailyAiUnit": "lượt/ngày",
+        "dailyAiError": "Nhập số nguyên từ 1 đến 10.000, hoặc để trống.",
+        "presetsTitle": "Gói cấu hình nhanh",
+        "plans": {
+          "starter": {
+            "label": "Starter",
+            "desc": "100 câu hỏi · 10 tin · 100 AI/ngày"
+          },
+          "growth": {
+            "label": "Growth",
+            "desc": "500 câu hỏi · 50 tin · 500 AI/ngày"
+          },
+          "enterprise": {
+            "label": "Enterprise",
+            "desc": "5.000 câu hỏi · 250 tin · 2.500 AI/ngày"
+          },
+          "scholarship": {
+            "label": "Học bổng (Miễn phí)",
+            "desc": "0 xu/luyện tập · 200 AI/ngày"
+          },
+          "vip": {
+            "label": "VIP Pro",
+            "desc": "0 xu/luyện tập · 1.000 AI/ngày"
+          }
+        },
+        "flagsTitle": "Cờ tính năng",
+        "flagsDescription": "Bật hoặc tắt từng tính năng sản phẩm cho tài khoản này (mặc định bật).",
+        "flags": {
+          "ai_question_categorize": {
+            "label": "AI phân loại câu hỏi",
+            "desc": "Cho phép AI tự phân loại (Chủ đề, Loại, Độ khó Bloom) khi lưu vào Ngân hàng câu hỏi."
+          },
+          "ai_question_generate": {
+            "label": "AI tạo câu hỏi",
+            "desc": "Cho phép tạo câu hỏi phỏng vấn bằng AI trên tin tuyển dụng."
+          },
+          "bulk_bank_save": {
+            "label": "Lưu hàng loạt vào Ngân hàng câu hỏi",
+            "desc": "Cho phép lưu câu hỏi từ tin tuyển dụng vào Ngân hàng câu hỏi riêng."
+          },
+          "ai_practice_feedback": {
+            "label": "AI chấm điểm luyện tập",
+            "desc": "Cho phép chấm điểm chi tiết theo tiêu chí AI sau buổi phỏng vấn luyện tập."
+          },
+          "roadmap_access": {
+            "label": "Lộ trình học tập",
+            "desc": "Cho phép theo dõi lộ trình kỹ năng cá nhân hóa."
+          }
+        },
+        "auditNoteLabel": "Ghi chú kiểm toán (không bắt buộc)",
+        "auditNotePlaceholder": "Ví dụ: Nâng cấp gói doanh nghiệp, Ưu đãi đối tác thử nghiệm…",
+        "toastSaved": "Đã lưu cấu hình ngoại lệ cho tài khoản.",
+        "toastReset": "Đã đặt lại tất cả thiết lập về mặc định hệ thống.",
+        "toastFailed": "Không thể cập nhật cấu hình tài khoản.",
+        "resetConfirmTitle": "Đặt lại tất cả ngoại lệ về mặc định hệ thống?",
+        "resetConfirmDescription": "Mọi hạn mức, mức giá, gói và cờ tính năng tùy chỉnh của {name} ({email}) sẽ bị xóa để tài khoản kế thừa mặc định hiện hành từ Cấu hình nghiệp vụ.",
+        "resetConfirmAction": "Đặt lại tất cả mặc định",
+        "resetting": "Đang đặt lại…"
+      },
+      "historyPanel": {
+        "loading": "Đang tải lịch sử kiểm toán…",
+        "loadFailed": "Không thể tải lịch sử kiểm toán.",
+        "emptyTitle": "Chưa có thay đổi nào",
+        "emptyDescription": "Chưa có lượt điều chỉnh xu hoặc ngoại lệ cấu hình nào từ quản trị viên cho tài khoản này.",
+        "configUpdate": "Cập nhật cấu hình",
+        "byActor": "bởi {name}",
+        "defaultValue": "mặc định"
+      }
     },
     "dialog": {
       "lockDescription": "Ngăn người dùng này đăng nhập và thu hồi mọi phiên đang hoạt động của họ. Một email thông báo sẽ được gửi sau khi thay đổi.",
@@ -614,7 +785,8 @@
       "noMatch": "Không có giọng nói nào khớp với “{query}”.",
       "none": "Danh mục chưa có giọng nói nào.",
       "byStatus": "{status, select, active {Không có giọng nói nào đang hoạt động.} inactive {Không có giọng nói nào đã ngừng hoạt động.} other {Không có giọng nói nào.}}",
-      "hint": "Dùng “{action}” để thêm giọng nói từ nhà cung cấp dịch vụ chuyển văn bản thành giọng nói."
+      "hint": "Dùng “{action}” để thêm giọng nói từ nhà cung cấp dịch vụ chuyển văn bản thành giọng nói.",
+      "syncNow": "Đồng bộ giọng nói ngay"
     },
     "usage": {
       "interviews": "{count, plural, other {# buổi phỏng vấn}}",
@@ -641,6 +813,7 @@
       "reactivate": "Kích hoạt lại",
       "reactivating": "Đang kích hoạt lại…",
       "reactivateLabel": "Kích hoạt lại {name}",
+      "reactivatingLabel": "Đang kích hoạt lại… ({name})",
       "deactivate": "Vô hiệu hóa",
       "remove": "Xóa",
       "deactivateLabel": "Vô hiệu hóa {name}",
@@ -774,6 +947,7 @@
           "status": "Trạng thái"
         },
         "empty": "Không có giao dịch nào khớp với bộ lọc hiện tại.",
+        "emptyHint": "Hãy mở rộng khoảng thời gian hoặc đặt lại các bộ lọc đang áp dụng.",
         "unnamedUser": "Người dùng chưa đặt tên",
         "unknownUser": "Người dùng không xác định",
         "system": "Hệ thống",
@@ -810,7 +984,9 @@
         "payosOrder": "Đơn hàng PayOS",
         "from": "Từ",
         "to": "Đến",
-        "ledgerText": "Nội dung trong sổ giao dịch"
+        "ledgerText": "Nội dung trong sổ giao dịch",
+        "loadErrorTitle": "Không thể làm mới chi tiết giao dịch",
+        "loadErrorHint": "Đang hiển thị thông tin tóm tắt từ danh sách. Hãy thử lại để tải bản ghi mới nhất."
       }
     },
     "revenue": {
@@ -983,10 +1159,10 @@
       "followUpMax": {
         "label": "Số câu đào sâu cho mỗi câu hỏi",
         "options": {
-          "default": "Mặc định",
           "1": "1",
           "2": "2",
-          "3": "3"
+          "3": "3",
+          "default": "Mặc định"
         },
         "effective": "Người phỏng vấn sẽ hỏi đào sâu tối đa {count, plural, other {# câu}} cho mỗi câu hỏi.",
         "capped": "Mức trần của máy chủ là {ceiling}, nên {chosen} vẫn chỉ tối đa {ceiling}."
@@ -1308,6 +1484,105 @@
       "conflict": "Có người đã lưu cấu hình mới hơn trước bạn nên thay đổi của bạn chưa được lưu. Màn hình đang hiển thị phiên bản {version}.",
       "saveFailed": "Không lưu được cấu hình. Hãy thử lại.",
       "dismiss": "Đóng"
+    }
+  },
+  "taxonomy": {
+    "title": "Phân loại câu hỏi & Khung đánh giá AI",
+    "description": "Tổ chức cây chủ đề (tối đa {maxDepth} cấp) và cấu hình các khung phân loại RAG dùng cho việc gắn nhãn câu hỏi bằng AI.",
+    "tabs": {
+      "label": "Các mục phân loại",
+      "topics": "Cây chủ đề",
+      "frameworks": "Khung phân loại (RAG)"
+    },
+    "topics": {
+      "addRootPlaceholder": "Thêm chủ đề cấp cao mới (ví dụ: Kỹ thuật phần mềm)…",
+      "addRootLabel": "Tên chủ đề cấp cao mới",
+      "addTopic": "Thêm chủ đề",
+      "adding": "Đang thêm…",
+      "addSubtopic": "Chủ đề con",
+      "addSubtopicPlaceholder": "Chủ đề con mới trong {name}…",
+      "addSubtopicLabel": "Tên chủ đề con mới trong {name}",
+      "renameInputLabel": "Đổi tên {name}",
+      "confirmSave": "Lưu",
+      "cancelEdit": "Hủy",
+      "renameAria": "Đổi tên {name}",
+      "deleteAria": "Xóa {name}",
+      "toggleAria": "{expanded, select, true {Thu gọn} other {Mở rộng}} {name}",
+      "questionCount": "{count} câu",
+      "loading": "Đang tải danh sách chủ đề…",
+      "loadErrorTitle": "Không thể tải danh sách chủ đề",
+      "loadErrorHint": "Hãy kiểm tra kết nối rồi thử lại.",
+      "emptyTitle": "Chưa có chủ đề nào",
+      "emptyDescription": "Thêm chủ đề cấp cao đầu tiên ở trên để bắt đầu sắp xếp câu hỏi.",
+      "toast": {
+        "added": "Đã thêm \"{name}\"",
+        "addFailed": "Không thể thêm chủ đề. Hãy kiểm tra xem tên có bị trùng không.",
+        "renamed": "Đã đổi tên thành \"{name}\"",
+        "renameFailed": "Không thể đổi tên chủ đề.",
+        "deleted": "Đã xóa chủ đề. Các câu hỏi hiện có vẫn được giữ nguyên.",
+        "deleteFailed": "Không thể xóa chủ đề."
+      },
+      "deleteDialog": {
+        "title": "Xóa chủ đề này?",
+        "description": "Xóa \"{name}\"? Các câu hỏi hiện có vẫn được giữ nguyên và các chủ đề con bên dưới cũng sẽ bị xóa.",
+        "descriptionWithChildren": "Xóa \"{name}\" cùng {count} chủ đề con bên dưới? Các câu hỏi hiện có vẫn được giữ nguyên.",
+        "cancel": "Hủy",
+        "confirm": "Xóa chủ đề",
+        "deleting": "Đang xóa…"
+      }
+    },
+    "frameworks": {
+      "heading": "Khung phân loại RAG",
+      "description": "Quản lý các khung tiêu chí độ khó linh hoạt (như Bloom's Taxonomy, Webb's DOK hoặc hướng dẫn riêng). Các mục Markdown sẽ tự động được tách đoạn và lập chỉ mục cho AI truy xuất.",
+      "add": "Thêm khung",
+      "defaultBadge": "Mặc định",
+      "chunkCount": "{count} đoạn RAG",
+      "setDefault": "Đặt mặc định",
+      "settingDefault": "Đang cập nhật…",
+      "editAria": "Chỉnh sửa {name}",
+      "deleteAria": "Xóa {name}",
+      "deleteDefaultTitle": "Hãy đặt khung khác làm mặc định trước khi xóa",
+      "deleteTitle": "Xóa khung phân loại",
+      "hideChunks": "Ẩn các đoạn RAG đã lập chỉ mục",
+      "inspectChunks": "Xem {count} đoạn RAG đã lập chỉ mục",
+      "loading": "Đang tải khung phân loại…",
+      "loadErrorTitle": "Không thể tải khung phân loại",
+      "loadErrorHint": "Hãy kiểm tra kết nối rồi thử lại.",
+      "emptyTitle": "Chưa có khung phân loại nào",
+      "emptyDescription": "Thêm tài liệu tiêu chí để AI có thể lập chỉ mục và phân loại độ khó câu hỏi.",
+      "editor": {
+        "editTitle": "Chỉnh sửa {name}",
+        "createTitle": "Thêm khung phân loại",
+        "description": "Dùng tiêu đề Markdown (## Easy — …, ## Medium — …, ## Hard — …) và danh sách Key verbs: để bộ tách đoạn RAG lập chỉ mục chính xác từng mức độ.",
+        "nameLabel": "Tên khung phân loại",
+        "namePlaceholder": "Ví dụ: Khung năng lực SFIA",
+        "sourceLabel": "Đường dẫn tham khảo (không bắt buộc)",
+        "sourcePlaceholder": "https://...",
+        "descLabel": "Mô tả ngắn",
+        "descPlaceholder": "Mô tả ngắn cách khung này đánh giá độ khó câu hỏi.",
+        "contentLabel": "Tài liệu tri thức (Markdown / Văn bản)",
+        "cancel": "Hủy",
+        "saveEdit": "Lưu & lập chỉ mục lại",
+        "saveCreate": "Tạo & lập chỉ mục",
+        "saving": "Đang lưu…"
+      },
+      "deleteDialog": {
+        "title": "Xóa khung phân loại?",
+        "description": "Xóa \"{name}\" cùng toàn bộ {count} đoạn RAG đã lập chỉ mục? Các câu hỏi hiện có trong Ngân hàng câu hỏi sẽ không bị ảnh hưởng.",
+        "cancel": "Hủy",
+        "confirm": "Xóa khung",
+        "deleting": "Đang xóa…"
+      },
+      "toast": {
+        "created": "Đã tạo \"{name}\" (đã lập chỉ mục {count} đoạn RAG).",
+        "createFailed": "Không thể tạo khung phân loại.",
+        "updated": "Đã cập nhật \"{name}\" (đã lập chỉ mục lại {count} đoạn RAG).",
+        "updateFailed": "Không thể cập nhật khung phân loại.",
+        "defaultUpdated": "Đã cập nhật khung phân loại AI mặc định.",
+        "defaultFailed": "Không thể đặt khung mặc định.",
+        "deleted": "Đã xóa khung phân loại.",
+        "deleteFailed": "Không thể xóa khung phân loại."
+      }
     }
   }
 }

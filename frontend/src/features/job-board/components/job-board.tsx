@@ -194,10 +194,26 @@ export function JobBoard() {
       />
 
       {loading ? (
-        <div role="status" className="space-y-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-28 rounded-xl" />
-          ))}
+        <div
+          role="status"
+          className="lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        >
+          <div className="space-y-3">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
+          </div>
+          <div className="hidden space-y-4 rounded-xl border p-6 lg:block">
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-11 w-44 rounded-2xl" />
+            <div className="grid grid-cols-4 gap-3">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-16 rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="h-48 rounded-xl" />
+          </div>
           <span className="sr-only">{t("loading")}</span>
         </div>
       ) : denied ? (
@@ -218,7 +234,7 @@ export function JobBoard() {
           <Button
             asChild
             variant="outline"
-            className="mt-4 h-auto min-h-11 py-2 whitespace-normal"
+            className="h-auto min-h-11 py-2 whitespace-normal"
           >
             <FilterLink filters={{ ...filters, page: 1 }}>
               {t("firstPage")}
@@ -231,15 +247,23 @@ export function JobBoard() {
           title={filtered ? t("noMatchTitle") : t("emptyTitle")}
           description={filtered ? t("noMatchText") : t("emptyText")}
         >
-          {filtered && (
+          {filtered ? (
             <Button
               asChild
               variant="outline"
-              className="mt-4 h-auto min-h-11 py-2 whitespace-normal"
+              className="h-auto min-h-11 py-2 whitespace-normal"
             >
               <FilterLink filters={defaultBoardFilters}>
                 {t("clearSearch")}
               </FilterLink>
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto min-h-11 py-2 whitespace-normal"
+            >
+              <Link href={routes.interviews.root}>{t("practiceAction")}</Link>
             </Button>
           )}
         </EmptyState>
@@ -331,9 +355,9 @@ function PostingCard({
     <li
       aria-current={selected || undefined}
       className={cn(
-        "group relative p-4 transition-colors duration-[var(--duration-quick)] first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
+        "group relative cursor-pointer p-4 transition-colors duration-[var(--duration-quick)] first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
         selected &&
-          "bg-muted/50 before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full before:bg-foreground hover:bg-muted/50",
+          "bg-brand-primary/10 before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-primary hover:bg-brand-primary/10",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -361,7 +385,7 @@ function PostingCard({
                   `${routes.jobs}${boardSearch(filters, posting.id)}`,
                 );
               }}
-              className="outline-none after:absolute after:inset-0 after:rounded-xl group-hover:underline underline-offset-4"
+              className="cursor-pointer rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl group-hover:underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {posting.title}
             </Link>
@@ -394,7 +418,7 @@ function PostingCard({
           {skills.map((skill) => (
             <li
               key={skill}
-              className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 [overflow-wrap:anywhere] dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
+              className="rounded-md border border-brand-primary/20 bg-brand-secondary/70 px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground [overflow-wrap:anywhere]"
             >
               {skill}
             </li>
@@ -415,7 +439,7 @@ function PostingCard({
           {facts.map((fact, i) => (
             <li
               key={i}
-              className="text-muted-foreground [overflow-wrap:anywhere]"
+              className="text-muted-foreground tabular-nums [overflow-wrap:anywhere]"
             >
               {fact}
             </li>
@@ -424,7 +448,7 @@ function PostingCard({
         <time
           dateTime={posting.published_at ?? posting.created_at}
           title={fullDate(posting.published_at ?? posting.created_at, fmt)}
-          className="text-muted-foreground"
+          className="text-muted-foreground tabular-nums"
         >
           {publicationText(posting, fmt, t)}
         </time>
@@ -508,7 +532,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
       className="space-y-3"
     >
       {/* Row 1: Unified VietnamWorks-style search capsule */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-xs sm:flex-row sm:items-center sm:rounded-full sm:p-1.5">
+      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-xs transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5">
         <div className="relative flex-1">
           <label htmlFor="board-search" className="sr-only">
             {t("search.label")}
@@ -564,7 +588,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
 
         <Button
           type="submit"
-          className="h-10 shrink-0 rounded-full px-6"
+          className="h-10 shrink-0 cursor-pointer rounded-full px-6 disabled:cursor-not-allowed"
           disabled={tooLong}
         >
           <Search className="size-4" aria-hidden />
@@ -607,7 +631,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         >
           <SelectTrigger
             aria-label={t("level.label")}
-            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              filters.level &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
           >
             <SelectValue placeholder={t("level.all")} />
           </SelectTrigger>
@@ -629,7 +657,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         >
           <SelectTrigger
             aria-label={t("type.label")}
-            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              filters.type &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
           >
             <SelectValue placeholder={t("type.all")} />
           </SelectTrigger>
@@ -651,7 +683,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         >
           <SelectTrigger
             aria-label={t("salary.label")}
-            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              filters.minSalary &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
           >
             <SelectValue placeholder={t("salary.all")} />
           </SelectTrigger>
@@ -674,7 +710,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         >
           <SelectTrigger
             aria-label={t("posted.label")}
-            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              filters.posted &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
           >
             <SelectValue placeholder={t("posted.all")} />
           </SelectTrigger>
@@ -696,7 +736,12 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         >
           <SelectTrigger
             aria-label={t("sort.label")}
-            className="h-9 w-auto min-w-36 rounded-full bg-background text-xs font-medium data-[size=default]:h-9"
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              filters.sort &&
+                filters.sort !== "newest" &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
           >
             <SelectValue />
           </SelectTrigger>

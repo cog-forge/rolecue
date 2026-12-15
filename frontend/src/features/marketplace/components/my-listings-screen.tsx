@@ -43,14 +43,14 @@ export function MyListingsScreen() {
         </p>
         <Link
           href={user.role === "recruiter" ? "/recruiter/billing" : "/billing"}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("history")}
           <ArrowUpRight aria-hidden className="size-4" />
         </Link>
       </div>
       {listings.isPending ? (
-        <MarketplaceLoading />
+        <MarketplaceLoading variant="list" />
       ) : listings.isError ? (
         <MarketplaceError
           error={listings.error}
@@ -72,7 +72,7 @@ export function MyListingsScreen() {
                 <Link
                   key={item.id}
                   href={marketplaceRoutes.listing(item.id)}
-                  className="group flex min-w-0 items-start gap-4 py-5 outline-offset-4 sm:items-center sm:gap-6"
+                  className="group -mx-2 flex min-w-0 items-start gap-4 rounded-lg px-2 py-5 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring sm:items-center sm:gap-6"
                 >
                   <ListingPreview
                     path={item.preview_url}

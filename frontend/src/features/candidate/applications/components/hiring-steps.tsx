@@ -26,7 +26,8 @@ export function HiringSteps({
               aria-hidden
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums",
-                active && "border-foreground bg-foreground text-background",
+                active &&
+                  "border-brand-primary bg-brand-primary text-brand-primary-foreground",
               )}
             >
               {index + 1}

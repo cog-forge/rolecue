@@ -30,6 +30,11 @@ locals {
     AI_EVALUATION_PROVIDER    = "azure_foundry"
     AI_EVALUATION_MODEL       = "gpt-5.4"
     AI_EVALUATION_FALLBACK    = "groq,cloudflare,gemini"
+    # Reverse questions (KAN-416): grounded answers and the knowledge base's embeddings, same Foundry resource.
+    AI_REVERSE_ANSWER_PROVIDER = "azure_foundry"
+    AI_REVERSE_ANSWER_MODEL    = "gpt-5.4-mini"
+    AI_REVERSE_ANSWER_FALLBACK = "groq,cloudflare,gemini"
+    AI_EMBEDDING_MODEL         = "text-embedding-3-small"
   } : {}
 }
 
@@ -101,6 +106,9 @@ locals {
     AI_EVALUATION_TIMEOUT     = "30s"
     AI_EVALUATION_MAX_RETRIES = "0"
     AI_EVALUATION_FALLBACK    = "cloudflare,gemini"
+
+    # Reverse questions at the end of a session (KAN-416). 0 until the frontend that knows kind "reverse" is live.
+    INTERVIEW_REVERSE_QUESTION_LIMIT = var.reverse_question_limit
 
     AI_FOLLOW_UP_DECISION_PROVIDER  = "clef"
     AI_FOLLOW_UP_DECISION_MODEL     = "clef-flash"

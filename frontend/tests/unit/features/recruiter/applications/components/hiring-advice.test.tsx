@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -75,7 +75,10 @@ function failure(status: number, code: string) {
   });
 }
 
-function mount(info: ApplicationInterview | null = interview()) {
+function mount(
+  info: ApplicationInterview | null = interview(),
+  readOnly = false,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -85,10 +88,23 @@ function mount(info: ApplicationInterview | null = interview()) {
         postingId={postingId}
         applicationId={applicationId}
         interview={info}
+        readOnly={readOnly}
       />
     </QueryClientProvider>,
   );
   return client;
+}
+
+async function askAndConfirm() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Decide with AI" }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Get AI hiring advice?",
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Get AI advice" }),
+  );
 }
 
 beforeEach(() => {
@@ -137,13 +153,30 @@ describe("HiringAdvice", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it("asks only when the Recruiter presses the button, then shows the advice", async () => {
+  it("asks for confirmation naming daily AI usage before calling the models and cancels cleanly", async () => {
     mocks.get.mockResolvedValue(state(true));
-    mocks.post.mockResolvedValue({ data: { success: true, data: advice() } });
     mount();
     fireEvent.click(
       await screen.findByRole("button", { name: "Decide with AI" }),
     );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Get AI hiring advice?",
+    });
+    expect(dialog).toHaveTextContent(/daily AI usage/);
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("asks only when the Recruiter confirms, then shows the advice", async () => {
+    mocks.get.mockResolvedValue(state(true));
+    mocks.post.mockResolvedValue({ data: { success: true, data: advice() } });
+    mount();
+    await askAndConfirm();
 
     expect(await screen.findByText("AI suggests: hire")).toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledTimes(1);
@@ -195,9 +228,7 @@ describe("HiringAdvice", () => {
       }),
     );
     mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Decide with AI" }),
-    );
+    await askAndConfirm();
     const busy = await screen.findByRole("button", { name: "Asking AI…" });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
@@ -227,13 +258,34 @@ describe("HiringAdvice", () => {
       mocks.get.mockResolvedValue(state(true));
       mocks.post.mockRejectedValue(failure(status, code));
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Decide with AI" }),
-      );
+      await askAndConfirm();
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
       expect(
         screen.getByRole("button", { name: "Decide with AI" }),
       ).toBeEnabled();
     },
   );
+
+  it("shows stored advice in readOnly mode after a decision, but hides the request button when none was generated", async () => {
+    mocks.get.mockResolvedValue(state(true, advice()));
+    mount(interview(), true);
+    expect(await screen.findByText("AI suggests: hire")).toBeInTheDocument();
+
+    mocks.get.mockResolvedValue(state(true, null));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { container } = renderWithIntl(
+      <QueryClientProvider client={client}>
+        <HiringAdvice
+          postingId={postingId}
+          applicationId={applicationId}
+          interview={interview()}
+          readOnly
+        />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    expect(container).toBeEmptyDOMElement();
+  });
 });

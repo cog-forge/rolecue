@@ -13,6 +13,7 @@ import {
   ArrowRight,
   FileText,
   ListChecks,
+  LoaderCircle,
   LockKeyhole,
   ScanText,
   Upload,
@@ -244,7 +245,7 @@ export function RoleProfileEntry() {
                         className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"
                       >
                         <span>{t("entry.help")}</span>
-                        <span>
+                        <span className="tabular-nums">
                           {t("entry.counter", {
                             count: fmt.number(
                               [...normalizeRoleText(rawText ?? "")].length,
@@ -301,7 +302,7 @@ export function RoleProfileEntry() {
                 {draftId && (
                   <Link
                     href={routes.roleProfiles.detail(draftId)}
-                    className="mt-2 inline-block font-medium underline underline-offset-4"
+                    className="mt-2 inline-flex min-h-11 items-center rounded-md px-1 font-medium text-rolecue-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {t("entry.draftLink")}
                   </Link>
@@ -324,21 +325,42 @@ export function RoleProfileEntry() {
                     {t("entry.cancel")}
                   </Button>
                 )}
-                <Button
-                  type="submit"
-                  disabled={busy || (mode === "pdf" && !file)}
-                  className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
-                >
-                  {busy
-                    ? t(`entry.phase.${currentPhase}.action`)
-                    : t("entry.submit")}
-                  {!busy && (
-                    <ArrowRight
-                      className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                <div className="flex flex-col items-end gap-1.5">
+                  <Button
+                    type="submit"
+                    disabled={busy || (mode === "pdf" && !file)}
+                    aria-describedby={
+                      mode === "pdf" && !file
+                        ? "role-entry-pdf-hint"
+                        : undefined
+                    }
+                    className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+                  >
+                    {busy && (
+                      <LoaderCircle
+                        className="size-4 motion-safe:animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {busy
+                      ? t(`entry.phase.${currentPhase}.action`)
+                      : t("entry.submit")}
+                    {!busy && (
+                      <ArrowRight
+                        className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Button>
+                  {mode === "pdf" && !file && !busy && (
+                    <p
+                      id="role-entry-pdf-hint"
+                      className="text-xs text-muted-foreground"
+                    >
+                      {t("entry.selectPdfHint")}
+                    </p>
                   )}
-                </Button>
+                </div>
               </div>
             </div>
           </div>

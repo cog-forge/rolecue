@@ -96,8 +96,12 @@ describe("BillingOverview", () => {
     renderComponent();
 
     expect(
-      screen.getByText("Administrator Accounts Do Not Have a Personal Wallet"),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Administrator Accounts Do Not Have a Personal Wallet",
+      }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
     expect(mocks.get).not.toHaveBeenCalled();
   });
 
@@ -198,7 +202,7 @@ describe("BillingOverview", () => {
     expect(
       screen.getByRole("cell", { name: "25 Coins pending" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Buy coins" }));
+    fireEvent.click(screen.getByRole("button", { name: /Buy coins$/ }));
     await screen.findByText("Basic Pack");
     // 2. Package grid
     expect(screen.getByText("Basic Pack")).toBeInTheDocument();
@@ -263,7 +267,7 @@ describe("BillingOverview", () => {
 
     renderComponent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Buy coins" }));
+    fireEvent.click(screen.getByRole("button", { name: /Buy coins$/ }));
     const buyButton = await screen.findByRole("button", {
       name: "Buy Pro Pack with PayOS",
     });
@@ -517,5 +521,39 @@ describe("BillingOverview", () => {
     expect(
       screen.queryByText("Interview Practice Question"),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers a Retry button when loading the wallet balance fails", async () => {
+    let walletAttempts = 0;
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "/wallet") {
+        walletAttempts += 1;
+        if (walletAttempts === 1) return Promise.reject(new Error("network"));
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { id: "w-1", user_id: mocks.user.id, balance: 420 },
+          },
+        });
+      }
+      if (url === "/wallet/transactions") {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { items: [], total: 0, page: 1, page_size: 20 },
+          },
+        });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+
+    renderComponent();
+
+    expect(await screen.findByText("Unavailable")).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Retry" });
+    fireEvent.click(retry);
+    expect(
+      await screen.findByRole("group", { name: "Coin balance" }),
+    ).toHaveTextContent("420 coins");
   });
 });

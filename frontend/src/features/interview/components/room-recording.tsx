@@ -2,7 +2,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { LoaderCircle, RotateCcw, Video } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  LoaderCircle,
+  RotateCcw,
+  Video,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -11,7 +17,8 @@ import type { SessionRecorderSnapshot } from "../recording/session-recorder";
 import { RecordingDisclosure } from "./recording-disclosure";
 import { Banner } from "./room-status";
 
-const ghost = "text-white hover:bg-white/10 hover:text-white";
+const ghost =
+  "cursor-pointer text-(--rolecue-on-dark) hover:bg-white/10 hover:text-(--rolecue-on-dark)";
 
 /** Before a recruitment interview starts: the disclosure, the camera request and its recovery. */
 export function RecordingGate({
@@ -93,10 +100,16 @@ export function RecordingNotice({
 export function RecordingIndicator({ recording }: { recording: boolean }) {
   const t = useTranslations("candidate.interviewRoom.recording");
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-white/80">
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs ${
+        recording
+          ? "border-destructive/40 bg-destructive/15 text-(--rolecue-on-dark)"
+          : "border-white/15 text-(--rolecue-on-dark-muted)"
+      }`}
+    >
       <span
         aria-hidden
-        className={`size-1.5 rounded-full ${recording ? "bg-red-500 motion-safe:animate-pulse" : "bg-white/40"}`}
+        className={`size-1.5 rounded-full ${recording ? "bg-destructive motion-safe:animate-pulse" : "bg-white/40"}`}
       />
       {recording ? t("indicator") : t("indicatorStopped")}
     </span>
@@ -144,12 +157,22 @@ export function RecordingUploadPanel({
   return (
     <Banner role={failed ? "alert" : "status"} title={t("title")}>
       <p className="flex items-center gap-2">
-        {busy && (
+        {busy ? (
           <LoaderCircle
             aria-hidden
             className="size-4 shrink-0 motion-safe:animate-spin"
           />
-        )}
+        ) : failed ? (
+          <CircleAlert
+            aria-hidden
+            className="size-4 shrink-0 text-destructive"
+          />
+        ) : upload.status === "ready" ? (
+          <CheckCircle2
+            aria-hidden
+            className="size-4 shrink-0 text-(--rolecue-status-on-ink)"
+          />
+        ) : null}
         {message}
       </p>
       {upload.status === "uploading" && (

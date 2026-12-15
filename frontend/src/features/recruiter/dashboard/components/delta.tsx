@@ -20,13 +20,13 @@ export function Delta({
   const fmt = useFormatters();
   if (change.kind === "none") return null;
   const tone =
-    change.kind === "up"
+    change.kind === "up" || change.kind === "new"
       ? "text-emerald-700 dark:text-emerald-400"
       : change.kind === "down"
         ? "text-rose-700 dark:text-rose-400"
         : "text-muted-foreground";
   const Icon =
-    change.kind === "up"
+    change.kind === "up" || change.kind === "new"
       ? ArrowUpRight
       : change.kind === "down"
         ? ArrowDownRight

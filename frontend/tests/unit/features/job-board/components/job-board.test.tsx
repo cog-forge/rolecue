@@ -508,4 +508,35 @@ describe("JobBoard", () => {
       ).not.toBeInTheDocument();
     },
   );
+
+  it("adds visible focus rings on posting links and search capsule, and uses token classes on skill tags", async () => {
+    mocks.get.mockResolvedValue(
+      page([posting(0, { top_skills: ["Go"], required_skill_count: 1 })]),
+    );
+    mount();
+
+    const postingLink = await screen.findByRole("link", { name: "Posting 1" });
+    expect(postingLink).toHaveClass("focus-visible:ring-3");
+
+    const searchInput = screen.getByLabelText("Job title, company, or skill");
+    expect(searchInput.closest("div.focus-within\\:ring-3")).not.toBeNull();
+
+    const skillChip = screen.getByText("Go");
+    expect(skillChip).toHaveClass("bg-brand-secondary/70");
+    expect(skillChip.className).not.toMatch(/sky-/);
+  });
+
+  it("highlights active filter pills and offers a practice link on an unfiltered empty board", async () => {
+    mocks.get.mockResolvedValue(page([]));
+    const first = mount({ ...defaultBoardFilters, level: "senior" });
+    const levelTrigger = await screen.findByRole("combobox", {
+      name: "Seniority level",
+    });
+    expect(levelTrigger).toHaveClass("border-brand-primary/40");
+
+    first.navigate(defaultBoardFilters);
+    expect(
+      await screen.findByRole("link", { name: "Practice interviews" }),
+    ).toHaveAttribute("href", "/interviews");
+  });
 });

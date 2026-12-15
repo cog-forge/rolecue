@@ -232,6 +232,16 @@ type InterviewerTurn struct {
 	// Deadline is the session's time limit deadline as in SessionSync. The first question sets it, so a
 	// client learns it with the turn that started the clock.
 	Deadline *string `json:"deadline"`
+	// Reverse is set on a turn of kind reverse (KAN-416): which of the Candidate's questions it invites and
+	// whether it is the last reply, after which the session completes once the turn is played.
+	Reverse *TurnReverse `json:"reverse,omitempty"`
+}
+
+// TurnReverse describes a reverse-question turn: Index is the number of the question it invites, 1..Limit.
+type TurnReverse struct {
+	Index int  `json:"index"`
+	Limit int  `json:"limit"`
+	Final bool `json:"final"`
 }
 
 // AnswerAccepted confirms a stored answer. Transcript is the Candidate's own answer as stored, set for
@@ -243,6 +253,9 @@ type AnswerAccepted struct {
 	Transcript    *string `json:"transcript,omitempty"`
 	// Skipped is true when the acknowledged command was a skip.
 	Skipped bool `json:"skipped,omitempty"`
+	// Reverse is true when the acknowledged answer was a reverse question (KAN-416): it is never stored as an
+	// answer, so AnsweredCount does not move.
+	Reverse bool `json:"reverse,omitempty"`
 }
 
 // SessionCompleted ends the interview; the server closes with 1000 after it. EndReason is how it ended:
@@ -348,3 +361,11 @@ type AnswerText struct {
 
 // empty is the data of a message that carries none.
 type empty struct{}
+
+// TypeReverseDone is the Candidate's "No more questions" in the reverse-question phase (KAN-416).
+const TypeReverseDone = "reverse.done"
+
+// ReverseDone ends the reverse-question phase at the open reverse turn's position; the session completes.
+type ReverseDone struct {
+	Position int32 `json:"position"`
+}

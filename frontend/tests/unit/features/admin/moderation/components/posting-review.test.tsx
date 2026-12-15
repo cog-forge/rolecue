@@ -463,4 +463,35 @@ describe("PostingReview", () => {
       "Tin tuyển dụng này không tồn tại",
     );
   });
+
+  it("retries failed posting loads via ErrorState and marks Reject as destructive", async () => {
+    mocks.get
+      .mockRejectedValueOnce(failure(500, "INTERNAL_ERROR", "boom"))
+      .mockResolvedValueOnce(
+        envelope(
+          posting({
+            questions: [
+              {
+                id: "77777777-7777-4777-8777-777777777777",
+                content: "Explain goroutines",
+                expected_answer: "Lightweight threads",
+                grading_incomplete: false,
+                admin_comment: null,
+              },
+            ],
+          }),
+        ),
+      );
+    mount();
+    const alert = await screen.findByRole("alert");
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    const reject = await screen.findByRole("button", { name: "Reject" });
+    expect(reject).toHaveAttribute("data-variant", "destructive");
+
+    fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    expect(
+      screen.getByRole("textbox", { name: "Admin comment" }),
+    ).toBeInTheDocument();
+  });
 });

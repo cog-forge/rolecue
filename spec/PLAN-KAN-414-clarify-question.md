@@ -14,8 +14,8 @@ service, the socket, the bank, the Admin settings, the frontend, the docs, the r
 
 ## Tasks
 
-### T1 · Migration 077
-- [ ] `000077_clarification.up/down.sql`: `reusable_questions.clarification`, `core_questions.clarification`
+### T1 · Migration 081
+- [ ] `000081_clarification.up/down.sql`: `reusable_questions.clarification`, `core_questions.clarification`
   (CHECK 1..600 chars when set), `business_settings.clarifications_per_question` (0..5, default 2) and
   `clarifications_per_session` (0..50, default 8), table `interview_clarifications`, history trigger entry for the
   bank field.

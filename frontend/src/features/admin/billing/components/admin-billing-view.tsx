@@ -1,4 +1,7 @@
 "use client";
+import { Download } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useMemo, useState } from "react";
@@ -166,17 +169,39 @@ export function AdminBillingView() {
     }
   };
 
+  const hasActiveFilters =
+    tab !== "all" ||
+    search.trim() !== "" ||
+    status !== "all" ||
+    packageFilter !== "all" ||
+    amountMin.trim() !== "" ||
+    amountMax.trim() !== "" ||
+    timeWindow.draft.preset !== "all";
+
   const hasError = summaryQuery.isError || transactionsQuery.isError;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          {t("title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={() => {
+              void handleExportCSV();
+            }}
+            disabled={isExporting}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            {isExporting ? t("toolbar.exporting") : t("toolbar.export")}
+          </Button>
+        }
+      />
 
       {/* Summary Cards */}
       <BillingSummaryStrip
@@ -224,10 +249,6 @@ export function AdminBillingView() {
         }}
         timeWindowError={timeWindow.error}
         onReset={handleReset}
-        onExportCSV={() => {
-          void handleExportCSV();
-        }}
-        isExporting={isExporting}
       />
 
       {/* Error State */}
@@ -250,6 +271,8 @@ export function AdminBillingView() {
           isLoading={transactionsQuery.isLoading}
           sortBy={sortBy}
           sortOrder={sortOrder}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleReset}
           onSortChange={handleSortChange}
           onPageChange={setPage}
           onPageSizeChange={(nextSize) => {

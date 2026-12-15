@@ -189,6 +189,10 @@ test("an open unfunded posting is funded for the typed slots and then shows the 
     form.getByText("Total: 5 coins from your wallet."),
   ).toBeVisible();
   await form.getByRole("button", { name: "Fund interview slots" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm & fund" })
+    .click();
 
   await expect(page.getByText("Funded slots", { exact: true })).toBeVisible();
   await expect(page.getByText("Open slots")).toBeVisible();
@@ -230,6 +234,10 @@ test("a funding the wallet cannot cover shows the plain message and keeps the fo
   const form = page.getByRole("form", { name: "Fund interview slots" });
   await form.getByLabel("Interview slots to fund").fill("50");
   await form.getByRole("button", { name: "Fund interview slots" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm & fund" })
+    .click();
 
   await expect(
     page.getByText(

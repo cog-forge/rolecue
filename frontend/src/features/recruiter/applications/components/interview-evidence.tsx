@@ -5,7 +5,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useCallback, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FileText, ScanSearch, Video } from "lucide-react";
+import { FileText, LoaderCircle, ScanSearch, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -27,10 +28,14 @@ export function InterviewEvidence({
   postingId,
   applicationId,
   interview,
+  onRefresh,
+  isRefreshing = false,
 }: {
   postingId: string;
   applicationId: string;
   interview: ApplicationInterview;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }) {
   const t = useTranslations("recruiter.applications.evidence");
   const ta = useTranslations("recruiter.applications.analysis");
@@ -39,6 +44,9 @@ export function InterviewEvidence({
   const analysis = useVideoAnalysisState(postingId, applicationId);
   const analysisOn = analysis.state.data?.available === true;
   const recordingReady = interview.record_status === "ready";
+  const recordingPending =
+    interview.record_status === "uploading" ||
+    interview.record_status === "processing";
 
   // The video is moved by the analysis. A video whose metadata has not loaded yet moves once it has.
   const seek = useCallback((ms: number) => {
@@ -112,8 +120,32 @@ export function InterviewEvidence({
                 onTime={track}
               />
             ) : (
-              <div className="flex min-h-44 items-center justify-center rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground">
-                {t(`recordStatus.${interview.record_status}`)}
+              <div
+                role={recordingPending ? "status" : undefined}
+                className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground"
+              >
+                <p className="inline-flex items-center gap-2">
+                  {recordingPending && (
+                    <LoaderCircle
+                      className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+                      aria-hidden
+                    />
+                  )}
+                  <span>{t(`recordStatus.${interview.record_status}`)}</span>
+                </p>
+                {recordingPending && onRefresh && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 bg-background"
+                    disabled={isRefreshing}
+                    aria-busy={isRefreshing}
+                    onClick={onRefresh}
+                  >
+                    {isRefreshing ? t("checking") : t("checkAgain")}
+                  </Button>
+                )}
               </div>
             )}
           </div>

@@ -6,14 +6,50 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FileText } from "lucide-react";
+import {
+  CircleCheck,
+  Eye,
+  FileEdit,
+  FileText,
+  LoaderCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { dashboardKeys, listDashboardRoleProfiles } from "../api/dashboard";
-import type { RoleProfileSummary } from "../schemas/dashboard-schema";
+import type {
+  RoleProfileStatus,
+  RoleProfileSummary,
+} from "../schemas/dashboard-schema";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 
 const PREVIEW_COUNT = 3;
+
+const profileStatusMeta: Record<
+  RoleProfileStatus,
+  { icon: LucideIcon; className: string }
+> = {
+  draft: {
+    icon: FileEdit,
+    className: "bg-muted text-muted-foreground ring-border",
+  },
+  analyzing: {
+    icon: LoaderCircle,
+    className:
+      "bg-brand-secondary text-brand-secondary-foreground ring-brand-primary/20",
+  },
+  review: {
+    icon: Eye,
+    className:
+      "bg-brand-secondary/70 text-brand-secondary-foreground ring-brand-primary/20",
+  },
+  confirmed: {
+    icon: CircleCheck,
+    className:
+      "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/20",
+  },
+};
 
 export function RoleProfilesCard({ className }: { className?: string }) {
   const t = useTranslations("candidate.dashboard.profiles");
@@ -92,22 +128,32 @@ function RoleProfilesBody({
         <p className="text-sm text-muted-foreground">{t("ready")}</p>
       )}
       <ul className="divide-y">
-        {items.map((profile) => (
-          <li
-            key={profile.id}
-            className="flex items-center justify-between gap-3 text-sm"
-          >
-            <Link
-              href={routes.roleProfiles.detail(profile.id)}
-              className="flex min-h-11 min-w-0 items-center rounded-md font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        {items.map((profile) => {
+          const { icon: StatusIcon, className: badgeClass } =
+            profileStatusMeta[profile.status];
+          return (
+            <li
+              key={profile.id}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-1 text-sm"
             >
-              <span className="truncate">{profile.title}</span>
-            </Link>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {t(`status.${profile.status}`)}
-            </span>
-          </li>
-        ))}
+              <Link
+                href={routes.roleProfiles.detail(profile.id)}
+                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center rounded-md px-1 -mx-1 font-medium underline-offset-4 outline-none transition-colors duration-150 hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="truncate">{profile.title}</span>
+              </Link>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset",
+                  badgeClass,
+                )}
+              >
+                <StatusIcon className="size-3 shrink-0" aria-hidden />
+                {t(`status.${profile.status}`)}
+              </span>
+            </li>
+          );
+        })}
       </ul>
       <ArrowButton
         variant="link"

@@ -142,12 +142,9 @@ test("a recruiter signs in, sees the dashboard and opens a Job Posting, all in V
     page.getByRole("button", { name: "Đổi ngôn ngữ: Tiếng Việt" }),
   ).toBeVisible();
 
-  await page
-    .getByRole("link", { name: "Tin tuyển dụng của tôi" })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "Tin tuyển dụng" }).first().click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Tin tuyển dụng của tôi" }),
+    page.getByRole("heading", { level: 1, name: "Tin tuyển dụng" }),
   ).toBeVisible();
   await expect(
     page

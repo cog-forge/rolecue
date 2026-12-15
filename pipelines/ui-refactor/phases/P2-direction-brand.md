@@ -1,6 +1,6 @@
 # P2: Direction and brand
 
-**Goal:** one written design point of view for the whole product, agreed with the owner, so P3-P5 do not drift.
+**Goal:** one written design point of view for the whole product, recorded so P3-P5 do not drift. The owner may override it later; it does not wait for approval.
 **Skills:** frontend-design (grounding, taste), brand-guidelines (method), hallmark `study` (optional), impeccable `shape` (via `rolecue-ui`).
 **Output:** `work/<run-id>/direction.md` (template: [design-brief.md](../templates/design-brief.md)). Run **once per run**.
 
@@ -19,7 +19,7 @@
    - *Operate surfaces* (workspace, tables, forms, interview room): scanability, stability and consistency win. Motion minimal.
    - *Brand surfaces* (landing, pricing, onboarding, empty states, success moments): may carry personality, one orchestrated moment, richer type.
 7. **Anti-slop list for this product** (from frontend-design and hallmark): no cream-plus-terracotta default, no purple-blue gradient hero, no emoji icons, no invented stats or logos, no fake browser or phone chrome, no numbered 01/02/03 unless the content is a sequence, no all-caps decorative labels.
-8. **Owner sign-off.** Ask the owner to approve `direction.md` (one question: "approve / change X"). Do not start P3 token edits before this.
+8. **Record, do not wait.** Write the decision and its reason into `direction.md` and continue. Ask only when the direction would change the logo, the brand colour family or the fonts.
 
 ## Done when
 `direction.md` has: per-portal subject/audience/job, POV sentence, brand frame (fixed vs changeable), surface split, anti-slop list, and an owner "approved" line.

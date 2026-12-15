@@ -34,7 +34,7 @@ export function BackupCodes({
     <div className="space-y-4">
       <ul
         aria-label={t("list")}
-        className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl bg-muted px-5 py-4 font-mono text-sm tracking-wider tabular-nums"
+        className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-muted px-4 py-3.5 font-mono text-xs tracking-wider tabular-nums sm:gap-x-6 sm:px-5 sm:py-4 sm:text-sm"
       >
         {codes.map((code) => (
           <li key={code} className="wrap-anywhere">
@@ -42,7 +42,7 @@ export function BackupCodes({
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <CopyButton value={codes.join("\n")} label={t("copy")}>
           {t("copy")}
         </CopyButton>
@@ -62,7 +62,7 @@ export function BackupCodes({
           checked={saved}
           onCheckedChange={(checked) => setSaved(checked === true)}
         />
-        <label htmlFor="backup-codes-saved" className="text-sm">
+        <label htmlFor="backup-codes-saved" className="cursor-pointer text-sm">
           {t("saved")}
         </label>
       </div>

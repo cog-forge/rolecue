@@ -43,6 +43,7 @@ type Router struct {
 	recruiterOverviewHandler *handler.RecruiterOverviewHandler
 	hiringAdviceHandler      *handler.HiringAdviceHandler
 	videoAnalysisHandler     *handler.VideoAnalysisHandler
+	knowledgeHandler         *handler.KnowledgeHandler
 	interviewHandlers        *handler.InterviewHandlers
 	llmBudget                llmbudget.Guard
 	// roadmapHandler is set with WithRoadmapHandler (KAN-352). Without it the Roadmap read routes are not registered.
@@ -111,6 +112,12 @@ func (r *Router) WithMarketplaceHandler(h *handler.MarketplaceHandler) *Router {
 // WithHiringAdviceHandler adds the Recruiter's on-demand AI hiring advice routes.
 func (r *Router) WithHiringAdviceHandler(h *handler.HiringAdviceHandler) *Router {
 	r.hiringAdviceHandler = h
+	return r
+}
+
+// WithKnowledgeHandler adds the Recruiter's document library behind reverse questions (KAN-416).
+func (r *Router) WithKnowledgeHandler(h *handler.KnowledgeHandler) *Router {
+	r.knowledgeHandler = h
 	return r
 }
 
@@ -368,6 +375,14 @@ func (r *Router) Setup() *gin.Engine {
 		jobPostings.GET("/:id/applications/:applicationId/video-analysis", r.videoAnalysisHandler.Get)
 		jobPostings.POST("/:id/applications/:applicationId/video-analysis", with(limits.expensive, r.videoAnalysisHandler.Request)...)
 	}
+	// Reverse questions (KAN-416): the documents a posting answers from, and the Recruiter's test box, which makes
+	// one model call and so shares the LLM rate limit. A non-owner gets 404 from the service.
+	if r.knowledgeHandler != nil {
+		jobPostings.GET("/:id/knowledge-documents", r.knowledgeHandler.PostingDocuments)
+		jobPostings.PUT("/:id/knowledge-documents", r.knowledgeHandler.SetPostingDocuments)
+		jobPostings.POST("/:id/reverse-preview", with(limits.llm, r.knowledgeHandler.Preview)...)
+		jobPostings.GET("/:id/applications/:applicationId/reverse-questions", r.knowledgeHandler.CandidateQuestions)
+	}
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
 	if r.analyticsHandler != nil {
@@ -377,6 +392,17 @@ func (r *Router) Setup() *gin.Engine {
 		jobPostings.GET("/:id/intelligence", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingIntelligence)
 		jobPostings.GET("/:id/preflight", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingPreFlight)
 		jobPostings.GET("/:id/applications/:applicationId/video-timeline", middleware.RequireRole("recruiter"), r.analyticsHandler.ApplicationVideoTimeline)
+	}
+
+	// The Recruiter's document library behind reverse questions (KAN-416).
+	if r.knowledgeHandler != nil {
+		knowledge := router.Group("/knowledge-documents", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
+		knowledge.GET("", r.knowledgeHandler.List)
+		knowledge.POST("", with(limits.expensive, r.knowledgeHandler.Upload)...)
+		knowledge.GET("/:documentId/passages", r.knowledgeHandler.Passages)
+		knowledge.POST("/:documentId/approve", r.knowledgeHandler.Approve)
+		knowledge.POST("/:documentId/retry", r.knowledgeHandler.Retry)
+		knowledge.DELETE("/:documentId", r.knowledgeHandler.Delete)
 	}
 
 	// The Recruiter's Applications across all of their postings. /applications stays free for the

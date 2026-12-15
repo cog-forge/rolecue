@@ -91,9 +91,14 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(
       screen.getByText("Senior Backend Engineer (Go)"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Xóa Senior Backend Engineer (Go)" }),
-    ).toBeInTheDocument();
+    const deleteBtn = screen.getByRole("button", {
+      name: "Xóa Senior Backend Engineer (Go)",
+    });
+    expect(deleteBtn).toBeInTheDocument();
+    expect(deleteBtn).toHaveAttribute(
+      "title",
+      "Xóa Senior Backend Engineer (Go)",
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Xóa Senior Backend Engineer (Go)" }),
@@ -123,6 +128,9 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(
       screen.getByRole("link", { name: "Thêm hồ sơ vị trí" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Tạo hồ sơ vị trí đầu tiên" }),
+    ).toHaveAttribute("href", "/role-profiles/new");
   });
 
   it("keeps the English wording in English", async () => {
@@ -136,6 +144,9 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(
       screen.getByRole("link", { name: "Add Role Profile" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Create your first Role Profile" }),
+    ).toHaveAttribute("href", "/role-profiles/new");
   });
 
   it("finds a role beyond the first API page using an unaccented title", async () => {

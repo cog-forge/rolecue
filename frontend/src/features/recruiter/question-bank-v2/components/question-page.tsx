@@ -7,8 +7,21 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { qbankKeys } from "../api/qbank2";
-import type { SearchResult } from "../api/types";
+import type { SearchResult, WorkItem } from "../api/types";
 import { QuestionDetail } from "./question-detail";
+
+type CachedSearchData = SearchResult | InfiniteData<SearchResult>;
+
+function extractCachedItems(data: CachedSearchData | undefined): WorkItem[] {
+  if (!data || typeof data !== "object") return [];
+  if ("items" in data && Array.isArray(data.items)) return data.items;
+  if ("pages" in data && Array.isArray(data.pages)) {
+    return data.pages.flatMap((page) =>
+      Array.isArray(page?.items) ? page.items : [],
+    );
+  }
+  return [];
+}
 
 // Full work-item page. `e` jumps to editing, `[` / `]` move through the result set the user came from.
 export function QuestionPage({ questionRef }: { questionRef: string }) {
@@ -23,8 +36,10 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
       if (
         ["INPUT", "TEXTAREA", "SELECT"].includes(el?.tagName ?? "") ||
         el?.isContentEditable ||
+        (el instanceof Element && el.closest('[role="dialog"]')) ||
         e.metaKey ||
-        e.ctrlKey
+        e.ctrlKey ||
+        e.altKey
       )
         return;
       if (e.key === "e") {
@@ -35,18 +50,20 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
         return;
       }
       if (e.key !== "[" && e.key !== "]") return;
-      const lists = cache.getQueriesData<InfiniteData<SearchResult>>({
+      const lists = cache.getQueriesData<CachedSearchData>({
         queryKey: [...qbankKeys.all(user.id), "search"],
       });
+      const needle = questionRef.toLowerCase();
       for (const [, data] of lists) {
-        const keys =
-          data?.pages.flatMap((p) => p.items.map((i) => i.key)) ?? [];
-        const at = keys.findIndex(
-          (k) => k.toLowerCase() === questionRef.toLowerCase(),
+        const items = extractCachedItems(data);
+        const at = items.findIndex(
+          (item) =>
+            item.key.toLowerCase() === needle ||
+            item.id.toLowerCase() === needle,
         );
         if (at === -1) continue;
-        const next = keys[at + (e.key === "]" ? 1 : -1)];
-        if (next) router.push(`/recruiter/question-bank/${next}`);
+        const next = items[at + (e.key === "]" ? 1 : -1)];
+        if (next) router.push(`/recruiter/question-bank/${next.key}`);
         return;
       }
     };

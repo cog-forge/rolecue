@@ -18,4 +18,19 @@ describe("RoleProfileStatus", () => {
     renderWithIntl(<RoleProfileStatus status={status} />);
     expect(screen.getByText(en)).toBeInTheDocument();
   });
+
+  it.each(["draft", "analyzing", "review", "confirmed"] as const)(
+    "uses design tokens instead of raw Tailwind palette classes for %s",
+    (status) => {
+      const { container } = renderWithIntl(
+        <RoleProfileStatus status={status} />,
+      );
+      const badge = container.querySelector("[data-slot='badge']");
+      expect(badge).not.toBeNull();
+      expect(badge?.className).not.toMatch(
+        /\b(?:bg|text|border)-(?:blue|amber|gray|slate|red|green|emerald)-[0-9]/,
+      );
+      expect(badge?.querySelector("[aria-hidden='true']")).not.toBeNull();
+    },
+  );
 });

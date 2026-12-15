@@ -215,9 +215,10 @@ test("on a wide screen the inbox reviews the first pending CV beside the list", 
     "src",
     /files\.example\.com/,
   );
-  await expect(
-    page.getByRole("link", { name: "Review CV of Bao To" }),
-  ).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link", { name: /Bao To/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 
   // Approving needs no confirmation while slots remain, and stays on the inbox.
   await panel.getByRole("button", { name: "Approve CV" }).click();
@@ -226,9 +227,7 @@ test("on a wide screen the inbox reviews the first pending CV beside the list", 
   expect(api.approves).toHaveLength(1);
 
   // Another row opens in place.
-  await page
-    .getByRole("link", { name: "Open application of Mai Pham" })
-    .click();
+  await page.getByRole("link", { name: /Mai Pham/ }).click();
   await expect(page).toHaveURL(new RegExp(`application=${mai.id}`));
   await expect(page.getByRole("region", { name: "Mai Pham" })).toBeVisible();
 });
@@ -241,7 +240,7 @@ test("on a phone a row opens the Application with its candidate, status and CV",
   await mockApplicationDetail(page);
   await page.goto("/recruiter/applications");
 
-  await page.getByRole("link", { name: "Review CV of Bao To" }).click();
+  await page.getByRole("link", { name: /Bao To/ }).click();
   await expect(page).toHaveURL(detailPath(bao));
   await expect(
     page.getByRole("heading", { level: 1, name: "Bao To" }),

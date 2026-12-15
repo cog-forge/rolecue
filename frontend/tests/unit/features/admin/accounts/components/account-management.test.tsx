@@ -653,4 +653,25 @@ describe("administrator account list in Vietnamese", () => {
     );
     expect(mocks.push).toHaveBeenCalledWith(`/admin/users/${candidate.id}`);
   });
+
+  it("localizes table headers, System defaults action, Configure button, and renders role icons", async () => {
+    mount("vi");
+    const table = await screen.findByRole("table", {
+      name: "Tài khoản trên nền tảng",
+    });
+    expect(
+      screen.getByRole("link", { name: "Mặc định hệ thống" }),
+    ).toHaveAttribute("href", "/admin/business-settings");
+    expect(
+      within(table).getByRole("columnheader", { name: "Xu" }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByRole("columnheader", { name: "Hạn mức & Cấu hình" }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByRole("button", { name: "Cấu hình Alex Candidate" }),
+    ).toBeEnabled();
+    const candidateBadge = within(table).getByText("Ứng viên");
+    expect(candidateBadge.querySelector("svg")).not.toBeNull();
+  });
 });

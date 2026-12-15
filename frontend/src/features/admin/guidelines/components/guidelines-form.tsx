@@ -6,8 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
-  Check,
+  CheckCircle2,
   CircleAlert,
+  CircleDot,
   Crosshair,
   Info,
   LoaderCircle,
@@ -97,7 +98,7 @@ export function GuidelinesForm({
       className="space-y-5"
     >
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="divide-y rounded-2xl border bg-card">
+        <div className="divide-y rounded-xl border border-border bg-card">
           <section
             aria-labelledby="style-heading"
             className="space-y-6 p-5 sm:p-7"
@@ -260,13 +261,13 @@ export function GuidelinesForm({
                     value={field.value}
                     onValueChange={field.onChange}
                     disabled={saving}
-                    className="grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-1.5"
+                    className="grid-cols-2 gap-1.5 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
                   >
                     {followUpMaxChoices.map((value) => (
                       <label
                         key={value}
                         htmlFor={`max-${value}`}
-                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-1 text-center text-sm font-medium transition-[background-color,border-color,color] duration-[var(--duration-quick)] has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-foreground has-[[data-state=checked]]:text-background has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
+                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-[var(--duration-quick)] has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
                       >
                         <RadioGroupItem
                           id={`max-${value}`}
@@ -366,7 +367,7 @@ export function GuidelinesForm({
           aria-label={t("summary.title")}
           className="space-y-4 xl:sticky xl:top-6"
         >
-          <Card className="hidden gap-0 rounded-2xl border py-0 shadow-none ring-0 xl:flex">
+          <Card className="gap-0 rounded-xl border border-border py-0 shadow-none ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">{t("summary.title")}</h2>
@@ -463,7 +464,7 @@ export function GuidelinesForm({
       {error && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-card p-4 text-sm"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -473,18 +474,19 @@ export function GuidelinesForm({
         </p>
       )}
 
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3 shadow-[0_4px_20px_-8px_rgb(0_0_0/0.18)] sm:bottom-4 sm:px-4">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:bottom-4 sm:px-4">
         <div
-          className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+          className={
+            dirty
+              ? "flex min-w-0 items-center gap-2 text-xs font-medium text-brand-primary-ink"
+              : "flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+          }
           aria-live="polite"
         >
           {dirty ? (
-            <span
-              aria-hidden
-              className="size-1.5 rounded-full bg-workspace-accent"
-            />
+            <CircleDot className="size-3.5 shrink-0" aria-hidden />
           ) : (
-            <Check className="size-3.5" aria-hidden />
+            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
           )}
           {dirty ? t("status.dirty") : t("status.clean")}
         </div>
@@ -492,6 +494,7 @@ export function GuidelinesForm({
           <Button
             type="button"
             variant="ghost"
+            title={t("actions.reset")}
             className="h-11 rounded-full px-3 text-xs"
             disabled={saving}
             onClick={onRequestReset}
@@ -512,6 +515,7 @@ export function GuidelinesForm({
             type="submit"
             className={`${actionClass} text-xs`}
             disabled={!dirty || saving}
+            aria-busy={saving}
           >
             <span
               className="t-icon-swap"

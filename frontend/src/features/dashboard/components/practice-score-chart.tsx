@@ -31,17 +31,18 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
   const lastPoint = [...data].reverse().find((item) => item.score !== null);
   return (
     <ChartContainer
+      role="img"
       config={{
         score: {
           label: t("score"),
-          color: "var(--rolecue-brand-blue)",
+          color: "var(--brand-primary)",
         },
       }}
       className="mt-6 h-48 w-full aspect-auto sm:h-52 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
       aria-label={t("chartLabel")}
     >
       <AreaChart
-        accessibilityLayer
+        accessibilityLayer={false}
         data={data}
         margin={{ left: 0, right: 12, top: 12, bottom: 0 }}
       >

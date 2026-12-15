@@ -48,10 +48,11 @@ func ProvideRouter(
 	businessSettingsHandler *handler.AdminBusinessSettingsHandler,
 	aiCostHandler *handler.AdminAICostHandler,
 	reusableBankHandler *handler.ReusableBankHandler,
+	knowledgeHandler *handler.KnowledgeHandler,
 	analyticsHandler *analyticshandler.Handler,
 ) *gin.Engine {
 	appRouter := router.NewRouter(cfg, log, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers).WithLLMBudget(llmBudget)
-	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).WithAICostHandler(aiCostHandler).WithReusableBankHandler(reusableBankHandler).WithAnalyticsHandler(analyticsHandler).Setup()
+	return appRouter.WithAccountHandler(accountHandler).WithRubricHandler(rubricHandler).WithRoadmapHandler(roadmapHandler).WithMarketplaceHandler(marketplaceHandler).WithInterviewSetupHandler(interviewSetupHandler).WithRecruiterOverviewHandler(recruiterOverviewHandler).WithHiringAdviceHandler(hiringAdviceHandler).WithVideoAnalysisHandler(videoAnalysisHandler).WithBusinessSettingsHandler(businessSettingsHandler).WithAICostHandler(aiCostHandler).WithReusableBankHandler(reusableBankHandler).WithKnowledgeHandler(knowledgeHandler).WithAnalyticsHandler(analyticsHandler).Setup()
 }
 
 func ProvideHTTPServer(

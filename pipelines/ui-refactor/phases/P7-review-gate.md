@@ -15,7 +15,7 @@ bun run test <touched test files>        # CI runs the full suites; do not run t
 Also run the impeccable detector on touched files (`rolecue-ui` gate).
 
 ## Gate B: user-visible (browser, three widths, light and dark)
-For each batch screen: 360 / 768 / 1280; states normal, loading, empty, error, very long text, 200 rows; hover, focus ring, keyboard path, Escape on overlays, no layout shift, no horizontal scroll outside data tables. Compare with the P0 "before" shots and the P4 boards. Targeted Playwright specs for touched flows only (CI runs the rest).
+For each batch screen: 360 / 768 / 1280; states normal, loading, empty, error, very long text, 200 rows; hover, focus ring, keyboard path, Escape on overlays, no layout shift, no horizontal scroll outside data tables. Compare with the P0 "before" shots and the P4 boards. Targeted Playwright specs for touched flows only (CI runs the rest). Re-run `scripts/layout-scan.mjs` into `scan-after/` and compare with `scan-before/` (see [P4b](P4b-layout.md)).
 
 ## Gate C: review lenses
 1. **Web Interface Guidelines**: run the pinned rules over touched `.tsx`; output `file:line` findings; fix all.

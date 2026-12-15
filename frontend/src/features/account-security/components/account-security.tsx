@@ -17,7 +17,7 @@ import {
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { providerName } from "@/features/auth/utils/social-providers";
 import { useQuery } from "@tanstack/react-query";
-import { KeyRound, UserRound } from "lucide-react";
+import { CircleCheck, CircleDashed, KeyRound, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -43,7 +43,7 @@ export function AccountSecurity({ children }: { children?: ReactNode }) {
     <section className="mx-auto w-full max-w-5xl">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
             {t("page.title")}
           </h1>
           <p className="wrap-anywhere text-sm text-muted-foreground">
@@ -90,9 +90,14 @@ export function PasswordSettings() {
     >
       <SecurityPanel>
         {accounts.isPending ? (
-          <div role="status" className="py-4">
+          <div role="status" className="flex items-center gap-3 py-4">
             <span className="sr-only">{t("password.loading")}</span>
-            <Skeleton className="h-11 w-full max-w-sm" />
+            <Skeleton className="size-5 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3.5 w-64 max-w-full" />
+            </div>
+            <Skeleton className="h-11 w-32" />
           </div>
         ) : accounts.isError ? (
           <ErrorState
@@ -106,7 +111,12 @@ export function PasswordSettings() {
           <SecurityRow
             icon={<KeyRound />}
             title={t("password.title")}
-            status={<Badge variant="positive">{t("status.set")}</Badge>}
+            status={
+              <Badge variant="positive">
+                <CircleCheck aria-hidden />
+                {t("status.set")}
+              </Badge>
+            }
             description={t("password.rowDescription")}
             action={
               <>
@@ -130,6 +140,12 @@ export function PasswordSettings() {
           <SecurityRow
             icon={<KeyRound />}
             title={t("password.noPassword")}
+            status={
+              <Badge variant="outline">
+                <CircleDashed aria-hidden />
+                {t("status.notSet")}
+              </Badge>
+            }
             description={
               <p role="status">
                 {t.rich("password.noPasswordText", {
@@ -141,7 +157,7 @@ export function PasswordSettings() {
                   link: (chunks) => (
                     <Link
                       href={routes.forgotPassword}
-                      className="font-medium text-foreground underline-offset-4 hover:underline"
+                      className="rounded-sm font-medium text-brand-primary-ink underline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {chunks}
                     </Link>

@@ -2,10 +2,10 @@ export const landingContainer =
   "relative mx-auto w-[min(85rem,calc(100%-clamp(2.5rem,9vw,8rem)))] max-[760px]:w-[calc(100%-2rem)]";
 
 export const landingFocus =
-  "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-(--rolecue-focus)";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
 
 export const landingButtonFocus =
-  "focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(color:--rolecue-brand-blue)";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
 
 export const eyebrow =
   "mb-4 font-mono text-(length:--rolecue-type-label) tracking-(--rolecue-tracking-label) text-(--rolecue-ink-muted) uppercase font-(--rolecue-weight-label)";
@@ -17,7 +17,7 @@ export const sectionIntro =
   "mt-[1.35rem] max-w-(--rolecue-width-copy) text-balance text-(length:--rolecue-type-body-lg) leading-(--rolecue-leading-copy) text-(--rolecue-ink-muted)";
 
 const buttonBase =
-  "inline-flex min-h-[3.2rem] items-center justify-center gap-[0.62rem] rounded-full border px-5 py-[0.78rem] text-[0.88rem] no-underline [font-variation-settings:'wght'_700] transition-[transform,border-color,color,background,box-shadow] duration-(--duration-quick) ease-(--ease-smooth-out) hover:-translate-y-[3px] motion-reduce:transform-none! motion-reduce:transition-none!";
+  "inline-flex min-h-[3.2rem] cursor-pointer items-center justify-center gap-[0.62rem] rounded-full border px-5 py-[0.78rem] text-[0.88rem] no-underline [font-variation-settings:'wght'_700] transition-[transform,border-color,color,background,box-shadow] duration-(--duration-quick) ease-(--ease-smooth-out) hover:-translate-y-[3px] motion-reduce:transform-none! motion-reduce:transition-none!";
 
 export const primaryButton = `${buttonBase} border-transparent bg-(--rolecue-button-primary) text-(--rolecue-on-primary) shadow-(--rolecue-shadow-low) hover:bg-(--rolecue-button-primary-hover) hover:text-(--rolecue-on-primary) hover:shadow-(--rolecue-shadow-float)`;
 

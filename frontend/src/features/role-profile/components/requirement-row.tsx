@@ -126,8 +126,9 @@ export function RequirementRow({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 rounded-xl text-muted-foreground hover:bg-destructive/8 hover:text-destructive"
+            className="size-11 rounded-xl text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
             aria-label={t("remove", { number: index + 1 })}
+            title={t("remove", { number: index + 1 })}
             disabled={disabled}
             onClick={onRemove}
           >

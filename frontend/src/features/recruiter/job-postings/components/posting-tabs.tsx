@@ -18,7 +18,8 @@ export type PostingTab =
   | "applications"
   | "interview-results"
   | "questions"
-  | "evaluation";
+  | "evaluation"
+  | "reverse-questions";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-[var(--duration-quick)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -69,6 +70,11 @@ export function PostingTabs({
       label: t("evaluation"),
       href: routes.recruiter.jobPostingEvaluation(postingId),
     },
+    {
+      id: "reverse-questions",
+      label: t("reverseQuestions"),
+      href: routes.recruiter.jobPostingReverseQuestions(postingId),
+    },
   ];
   const selectedHref =
     navigation?.pendingHref ?? tabs.find((tab) => tab.id === active)?.href;
@@ -114,7 +120,7 @@ export function PostingTabs({
       <nav
         aria-label={t("label")}
         aria-busy={navigation?.pendingHref ? true : undefined}
-        className="-mb-px max-w-full overflow-x-auto"
+        className="-mb-px max-w-full overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:pr-0 sm:[mask-image:none]"
       >
         <ul ref={bar} className="relative flex gap-6">
           <span

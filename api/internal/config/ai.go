@@ -17,9 +17,11 @@ const (
 	TaskBank       Task = "question_bank"
 	TaskFollowUp   Task = "follow_up"
 	TaskEvaluation Task = "evaluation"
+	// TaskReverseAnswer answers a Candidate's reverse question at the end of a session (KAN-416).
+	TaskReverseAnswer Task = "reverse_answer"
 )
 
-var AITasks = []Task{TaskJD, TaskBank, TaskFollowUp, TaskEvaluation}
+var AITasks = []Task{TaskJD, TaskBank, TaskFollowUp, TaskEvaluation, TaskReverseAnswer}
 
 type TaskRoute struct {
 	Provider   string        `mapstructure:"provider"`
@@ -43,6 +45,7 @@ type AIConfig struct {
 	Bank                 TaskRoute `mapstructure:"question_bank"`
 	FollowUp             TaskRoute `mapstructure:"follow_up"`
 	Evaluation           TaskRoute `mapstructure:"evaluation"`
+	ReverseAnswer        TaskRoute `mapstructure:"reverse_answer"`
 	// Cloudflare Workers AI credentials for the Clef decision model (KAN-274). Env only, never YAML.
 	CloudflareAccountID string `mapstructure:"cloudflare_account_id"`
 	CloudflareAPIToken  string `mapstructure:"cloudflare_api_token"`
@@ -58,6 +61,8 @@ type AIConfig struct {
 	// VideoAnalysis is the analyzer behind the Recruiter's "Analyze video" button. Without an endpoint and a
 	// key the feature is off.
 	VideoAnalysis VideoAnalysisConfig `mapstructure:"video_analysis"`
+	// Embedding is the embedding deployment of the reverse-question knowledge base (KAN-416).
+	Embedding EmbeddingConfig `mapstructure:"embedding"`
 }
 
 // DecisionRoute configures a decision model. Zero fields take the defaults of FollowUpDecisionRoute.
@@ -172,6 +177,8 @@ func (c AIConfig) Route(task Task) TaskRoute {
 		return c.FollowUp
 	case TaskEvaluation:
 		return c.Evaluation
+	case TaskReverseAnswer:
+		return c.ReverseAnswer
 	}
 	return TaskRoute{}
 }
@@ -261,6 +268,10 @@ func (c *Config) TaskLLM(task Task) (LLMConfig, []LLMConfig) {
 	}
 	if r.MaxRetries != nil {
 		primary.MaxRetries = *r.MaxRetries
+	} else if task == TaskReverseAnswer {
+		// A reverse-question reply has 5 s in all: a same-model retry would cut the time of the call and of the
+		// fallback, so each entry of that route gets one attempt unless the route says otherwise (KAN-416).
+		primary.MaxRetries = 0
 	}
 	// A route that names no model keeps the legacy model of the legacy provider and takes the default of
 	// any other provider.
@@ -313,6 +324,11 @@ func bindAI(v *viper.Viper) error {
 			return err
 		}
 	}
+	for key, env := range embeddingEnv {
+		if err := v.BindEnv(key, env); err != nil {
+			return err
+		}
+	}
 	for _, task := range AITasks {
 		for _, field := range []string{"provider", "model", "timeout", "max_retries", "fallback"} {
 			key := "ai." + string(task) + "." + field
@@ -331,6 +347,9 @@ func (c *Config) validateAI() error {
 		return err
 	}
 	if err := c.AI.VideoAnalysis.validate(); err != nil {
+		return err
+	}
+	if err := c.AI.validateEmbedding(); err != nil {
 		return err
 	}
 	for _, task := range AITasks {

@@ -135,7 +135,7 @@ test("recruiter searches and filters the received applications", async ({
   await page.goto("/recruiter/applications");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Received Applications" }),
+    page.getByRole("heading", { level: 1, name: "Candidates" }),
   ).toBeVisible();
   const table = page.getByRole("list", { name: /^Applications,/ });
   await expect(table.getByText("Mai Pham")).toBeVisible();

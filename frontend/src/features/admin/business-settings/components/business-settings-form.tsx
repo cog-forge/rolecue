@@ -10,6 +10,7 @@ import {
   Info,
   LoaderCircle,
   MessagesSquare,
+  PencilLine,
   RotateCcw,
   Save,
   SlidersHorizontal,
@@ -43,7 +44,7 @@ import { SettingField } from "./setting-field";
 
 const actionClass = "min-h-11 px-3 whitespace-normal";
 const toolbarActionClass =
-  "min-h-11 px-1.5 text-xs whitespace-normal @lg:px-3 @lg:text-sm";
+  "min-h-11 px-2.5 text-xs whitespace-normal @lg:px-3 @lg:text-sm";
 const groupIcons = {
   prices: Coins,
   interview: MessagesSquare,
@@ -129,18 +130,21 @@ export function BusinessSettingsForm({
           aria-live="polite"
         >
           {dirty ? (
-            <span
+            <PencilLine
               aria-hidden
-              className="size-2 shrink-0 rounded-full bg-workspace-accent"
+              className="size-4 shrink-0 text-rolecue-brand"
             />
           ) : (
-            <Check className="size-4 shrink-0" aria-hidden />
+            <Check
+              className="size-4 shrink-0 text-[color:var(--rolecue-cue-green)]"
+              aria-hidden
+            />
           )}
           <span className={dirty ? "text-foreground" : undefined}>
             {dirty ? t("status.dirty") : t("status.clean")}
           </span>
         </div>
-        <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-1 @lg:flex @lg:flex-wrap @lg:gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="ghost"

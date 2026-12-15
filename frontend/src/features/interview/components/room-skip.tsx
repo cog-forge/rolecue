@@ -40,7 +40,7 @@ export function RoomSkip({
         <Button
           type="button"
           variant="ghost"
-          className="h-11 min-w-11 rounded-xl text-white/85 hover:bg-white/12 hover:text-white"
+          className="h-11 min-w-11 cursor-pointer rounded-xl text-(--rolecue-on-dark)/85 hover:bg-white/12 hover:text-(--rolecue-on-dark)"
           disabled={disabled}
           aria-haspopup="dialog"
           onClick={() => onOpenChange(true)}

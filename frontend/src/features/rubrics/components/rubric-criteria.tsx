@@ -1,5 +1,6 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -64,19 +65,26 @@ export function RubricCriteria({ rubricId }: { rubricId: string }) {
           <div className="t-acc-panel-inner">
             <div className="space-y-3 pb-4">
               {(rubric.isPending || metrics.isPending) && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t("loading")}
-                </p>
+                <div
+                  role="status"
+                  aria-label={t("loading")}
+                  className="space-y-2.5"
+                >
+                  <Skeleton className="h-20 rounded-lg" />
+                  <Skeleton className="h-20 rounded-lg" />
+                  <span className="sr-only">{t("loading")}</span>
+                </div>
               )}
               {error && (
                 <ErrorState
+                  variant="compact"
                   description={errorMessage(error, t("failed"))}
                   onRetry={() => {
                     void rubric.refetch();
                     void metrics.refetch();
                   }}
                   retryLabel={t("retry")}
-                ></ErrorState>
+                />
               )}
               {!error &&
                 rubric.data?.criteria?.map((criterion, index) => {
@@ -103,7 +111,7 @@ export function RubricCriteria({ rubricId }: { rubricId: string }) {
                             </span>
                           )}
                         </div>
-                        <span className="shrink-0 rounded-full border border-rolecue-brand/25 bg-rolecue-brand/10 px-2.5 py-0.5 text-xs font-semibold text-rolecue-brand tabular-nums dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
+                        <span className="shrink-0 rounded-full border border-brand-primary/25 bg-brand-primary/10 px-2.5 py-0.5 text-xs font-semibold text-brand-primary-ink tabular-nums">
                           {t("points", { count: criterion.max_points })}
                         </span>
                       </div>

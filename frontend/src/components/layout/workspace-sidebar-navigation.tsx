@@ -162,7 +162,9 @@ function NavigationDisclosure({
     <Collapsible.Root open={open} onOpenChange={onOpenChange}>
       <WorkspaceSidebarHint label={description} enabled={count > 0}>
         <Collapsible.Trigger
-          aria-label={label}
+          aria-label={
+            count > 0 ? `${label} ${count > 99 ? "99+" : count}` : label
+          }
           aria-current={current && !open ? true : undefined}
           aria-describedby={count ? badgeId : undefined}
           onMouseEnter={() => setHovered(true)}
@@ -243,7 +245,11 @@ function NavigationLink({
       <WorkspaceSidebarHint label={hint} enabled={collapsed || !!visibleBadge}>
         <Link
           href={item.href}
-          aria-label={label}
+          aria-label={
+            visibleBadge
+              ? `${label} ${visibleBadge.count > 99 ? "99+" : visibleBadge.count}`
+              : label
+          }
           aria-describedby={visibleBadge ? badgeId : undefined}
           aria-current={selected ? "page" : undefined}
           onClick={onNavigate}
@@ -283,6 +289,8 @@ function NavigationLink({
           {!collapsed && (
             <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
           )}
+          {/* A real space between label and count so the visible text reads "Label 3" (WCAG 2.5.3); flex layout drops it visually. */}
+          {visibleBadge && !collapsed && " "}
           {visibleBadge && (
             <NavigationBadge
               id={badgeId}
@@ -310,7 +318,8 @@ function NavigationBadge({
 }) {
   return (
     <>
-      <span id={id} className="sr-only">
+      {/* hidden, not sr-only: aria-describedby still reads it, and it is not counted as visible label text. */}
+      <span id={id} hidden>
         {description}
       </span>
       <span

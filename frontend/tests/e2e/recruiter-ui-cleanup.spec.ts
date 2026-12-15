@@ -381,7 +381,7 @@ test("admin sees the complete read-only dossier and a total pending badge", asyn
   await page.goto(`/admin/job-postings/${id(5)}`);
 
   await expect(
-    page.getByRole("link", { name: "Job Posting Moderation", exact: true }),
+    page.getByRole("link", { name: /^Job Posting Moderation/ }),
   ).toHaveAccessibleDescription("7 job postings waiting for review");
   const requirements = page.getByRole("region", {
     name: "Confirmed requirements",
@@ -412,9 +412,7 @@ test("candidate sidebar badge uses a global dated count rather than visible rows
   await mockWorkspace(page, "candidate");
   await page.goto("/jobs");
 
-  const jobBoard = page
-    .getByRole("link", { name: "Job Board", exact: true })
-    .first();
+  const jobBoard = page.getByRole("link", { name: /^Job Board/ }).first();
   await expect(jobBoard).toHaveAccessibleDescription(
     "3 new job postings today",
   );
@@ -454,9 +452,14 @@ test("a posting's header offers one next action, its sections as tabs and where 
   await expect(
     tabs.getByRole("link", { name: "Applications" }),
   ).toHaveAttribute("href", inbox);
-  await expect(tabs.getByRole("link", { name: "Questions" })).toHaveAttribute(
+  await expect(
+    tabs.getByRole("link", { name: "Questions", exact: true }),
+  ).toHaveAttribute("href", `/recruiter/job-postings/${id(2)}/questions`);
+  await expect(
+    tabs.getByRole("link", { name: "Reverse questions" }),
+  ).toHaveAttribute(
     "href",
-    `/recruiter/job-postings/${id(2)}/questions`,
+    `/recruiter/job-postings/${id(2)}/reverse-questions`,
   );
   await expect(tabs.getByRole("link", { name: "Evaluation" })).toHaveAttribute(
     "href",

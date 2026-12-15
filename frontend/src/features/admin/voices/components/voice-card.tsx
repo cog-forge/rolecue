@@ -25,9 +25,9 @@ export function VoiceCard({
       aria-pressed={selected}
       onClick={() => onSelect(voice)}
       className={cn(
-        "flex h-full w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left transition-[border-color,background-color,box-shadow] duration-[var(--duration-quick)] outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex h-full w-full cursor-pointer flex-col gap-3 rounded-xl border bg-card p-4 text-left transition-[border-color,background-color,box-shadow] duration-[var(--duration-quick)] outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
         selected &&
-          "border-workspace-accent bg-muted/40 ring-2 ring-workspace-accent/25 hover:border-workspace-accent",
+          "border-brand-primary bg-brand-primary/10 ring-2 ring-brand-primary/25 hover:border-brand-primary",
         !voice.is_active && !selected && "bg-muted/30",
       )}
     >

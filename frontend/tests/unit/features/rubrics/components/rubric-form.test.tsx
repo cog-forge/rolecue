@@ -62,6 +62,10 @@ describe("rubric form", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(
       "Discard your unsaved changes?",
     );
+    expect(screen.getByRole("button", { name: "Confirm" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByLabelText("Rubric name", { exact: true })).toHaveValue(
       "Draft",

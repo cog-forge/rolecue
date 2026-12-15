@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -66,9 +67,19 @@ export function RecentPractice({ userId }: { userId: string }) {
           isRetrying={query.isFetching}
         />
       ) : items.length === 0 ? (
-        <p className="border-y py-4 text-sm text-muted-foreground">
-          {t("empty")}
-        </p>
+        <EmptyState
+          variant="dashed"
+          icons={[History]}
+          title={t("emptyTitle")}
+          description={t("empty")}
+          action={{
+            label: t("startAction"),
+            href: routes.interviews.new.setup,
+            icon: ArrowRight,
+            variant: "outline",
+          }}
+          className="min-h-44 p-6 sm:p-7"
+        />
       ) : (
         <ol className="divide-y border-y">
           {items.map((item) => {

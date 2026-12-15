@@ -30,7 +30,7 @@ export function MarketingBackdrop({
     >
       <div
         className={cn(
-          "absolute inset-0 bg-[linear-gradient(rgb(47_55_70/8%)_1px,transparent_1px),linear-gradient(90deg,rgb(47_55_70/8%)_1px,transparent_1px)] bg-size-[3.5rem_3.5rem]",
+          "absolute inset-0 bg-[linear-gradient(color-mix(in_srgb,var(--rolecue-ink)_8%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--rolecue-ink)_8%,transparent)_1px,transparent_1px)] bg-size-[3.5rem_3.5rem]",
           practice
             ? "mask-[radial-gradient(ellipse_at_50%_58%,black,transparent_78%)]"
             : "mask-[radial-gradient(ellipse_at_78%_45%,black,transparent_72%)] max-lg:mask-[radial-gradient(ellipse_at_65%_75%,black,transparent_65%)]",

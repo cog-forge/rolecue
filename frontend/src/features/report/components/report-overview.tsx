@@ -66,7 +66,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
     <section className="mx-auto w-full max-w-5xl space-y-5 pb-6">
       <Link
         href={routes.history}
-        className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft
           className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
@@ -80,11 +80,45 @@ export function ReportOverview({ reportId }: { reportId: string }) {
           headingLevel={1}
           title={t("invalidTitle")}
           description={t("invalidText")}
-        ></ErrorState>
+        >
+          <Button
+            asChild
+            variant="outline"
+            className="mt-4 h-auto min-h-11 py-2 whitespace-normal"
+          >
+            <Link href={routes.history}>{t("openHistory")}</Link>
+          </Button>
+        </ErrorState>
       ) : query.isPending ? (
-        <div role="status" className="space-y-4">
-          <Skeleton className="h-10 w-2/3" />
-          <Skeleton className="h-48 rounded-xl" />
+        <div role="status" className="space-y-5">
+          <div className="space-y-2.5">
+            <Skeleton className="h-4 w-32 rounded-md" />
+            <Skeleton className="h-8 w-64 rounded-md" />
+            <div className="flex flex-wrap gap-3">
+              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-40 rounded-md" />
+            </div>
+          </div>
+          <div className="space-y-5 rounded-xl border bg-card p-5 sm:p-6">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
+              <Skeleton className="h-36 rounded-xl" />
+              <div className="space-y-2.5 py-2">
+                <Skeleton className="h-5 w-28 rounded-md" />
+                <Skeleton className="h-4 w-full rounded-md" />
+                <Skeleton className="h-4 w-5/6 rounded-md" />
+                <Skeleton className="h-4 w-2/3 rounded-md" />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Skeleton className="h-20 rounded-xl" />
+              <Skeleton className="h-20 rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
+            <Skeleton className="h-6 w-32 rounded-md" />
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
+          </div>
           <span className="sr-only">{t("loading")}</span>
         </div>
       ) : denied ? (

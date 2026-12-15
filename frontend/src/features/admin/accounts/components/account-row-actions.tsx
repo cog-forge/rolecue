@@ -52,10 +52,11 @@ export function AccountRowActions({
           variant="outline"
           className="h-8 gap-1.5 px-2.5 text-xs"
           disabled={disabled}
+          aria-label={t("configureLabel", { name })}
           onClick={(e) => onView(user, e.currentTarget, "config")}
         >
           <SlidersHorizontal className="size-3.5" aria-hidden />
-          Configure
+          {t("configure")}
         </Button>
       )}
       <DropdownMenu
@@ -101,7 +102,7 @@ export function AccountRowActions({
                 }}
               >
                 <Coins aria-hidden />
-                Adjust coins
+                {t("adjustCoins")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="min-h-10"
@@ -111,7 +112,7 @@ export function AccountRowActions({
                 }}
               >
                 <SlidersHorizontal aria-hidden />
-                Configure quotas &amp; overrides
+                {t("configureOverrides")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </>

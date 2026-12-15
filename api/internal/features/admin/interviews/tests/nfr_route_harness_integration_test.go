@@ -186,6 +186,6 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 		&handler.RecruiterOverviewHandler{},
 		provider.ProvideHiringAdviceHandler(hiringAdvice), nil, nil,
 		provider.ProvideAICostHandler(cfg, provider.ProvideAICostRepository(pool), provider.ProvideAICostAlerts(provider.ProvideAICostRepository(pool))),
-		nil, nil,
+		nil, nil, nil,
 	)
 }

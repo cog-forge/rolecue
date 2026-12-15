@@ -2,6 +2,7 @@
   "postings": {
     "status": {
       "draft": "Draft",
+      "withdrawn": "Withdrawn",
       "preparing": "Draft",
       "ready": "Draft",
       "pending": "In review",
@@ -16,10 +17,11 @@
       "title": "Withdraw from admin review?",
       "description": "This job posting is currently waiting for an administrator to review it. Making changes now will withdraw it from the review queue.",
       "statusNote": "Status will change from In review back to Draft. You will need to submit it for approval again when you finish editing.",
+      "inconsistentNote": "This posting also has {count, plural, one {# interview question} other {# interview questions}} that may need review after these edits.",
       "confirm": "Continue & withdraw",
       "confirming": "Updating…"
     },
-    "backToList": "My Job Postings",
+    "backToList": "Postings",
     "requirementMeta": "{kind} · {priority}",
     "toast": {
       "bankGenerated": "Interview questions generated",
@@ -85,6 +87,8 @@
     "guidance": {
       "action": {
         "setUpQuestions": "Set up questions",
+        "finishGrading": "Finish grading setup",
+        "fixCoverage": "Fix metric coverage",
         "reviewAndSubmit": "Review & submit",
         "editAndResubmit": "Edit and resubmit",
         "fundAndPublish": "Fund & publish",
@@ -105,6 +109,8 @@
       "next": {
         "waitingForReview": "Waiting for an administrator to review it. You can still edit the posting until then.",
         "bankReady": "Interview questions are ready. Review them, then submit the posting for approval.",
+        "gradingIncomplete": "Some questions still need a scoring guide and reference answer before you can submit.",
+        "coverageIncomplete": "Your questions do not cover every weighted evaluation metric yet. Update the questions or evaluation criteria before submitting.",
         "confirmRequirements": "Save your requirements, then set up interview questions from your Question Bank, write your own, or generate with AI. Nothing is sent for approval until you submit.",
         "rejected": "Make the requested changes, then resubmit the posting for approval.",
         "approvedUnfunded": "Approved, so the posting can no longer be edited. Fund interview slots to open intake to candidates.",
@@ -119,7 +125,8 @@
       "questions": "Questions",
       "evaluation": "Evaluation",
       "unavailable": "Available once an administrator approves the posting and you fund interview slots",
-      "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)"
+      "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)",
+      "reverseQuestions": "Reverse questions"
     },
     "progress": {
       "label": "Posting progress",
@@ -187,7 +194,7 @@
       "hint": "Drag to rotate. Scroll or pinch to zoom. Every candidate will use this interviewer and the voice selected above."
     },
     "list": {
-      "title": "My Job Postings",
+      "title": "Postings",
       "description": "Prepare your posting, questions and evaluation criteria. After approval, fund interview slots to publish it.",
       "create": "Create job posting",
       "statusLabel": "Status",
@@ -232,10 +239,7 @@
         "fund": "Fund & publish",
         "continue": "Continue",
         "fixAndResubmit": "Fix & resubmit",
-        "view": "View",
-        "fundFor": "Fund & publish {title}",
-        "editFor": "Edit {title}",
-        "viewFor": "View {title}"
+        "view": "View"
       },
       "pagination": {
         "showing": "Showing {first}–{last} of {total}"
@@ -272,6 +276,8 @@
       "created": "Created <time>{date}</time>",
       "slots": "Interview slots:",
       "notFunded": "not funded yet",
+      "saveBeforeSubmit": "Save or discard your unsaved changes before submitting.",
+      "rejectedSaveFirstHint": "Opens Interview Questions in a new tab so your unsaved edits here stay intact.",
       "rejected": {
         "title": "An administrator asked for changes",
         "body": "Correct the posting below and save, then resubmit it from its <bank>interview questions</bank>."
@@ -321,6 +327,9 @@
         "button": "Suggest requirements",
         "reading": "Reading requirements…",
         "hint": "Suggesting again replaces the requirements below. Nothing is saved until you submit.",
+        "disabledNoPdf": "Upload a job description PDF with at least {min} characters of text to enable suggestions.",
+        "disabledTooShort": "The PDF has {count} characters; at least {min} characters are needed to suggest requirements.",
+        "disabledLocked": "Requirements are locked while this posting has interview questions.",
         "failed": "{reason} Your PDF is still uploaded. Try again, or add the requirements yourself.",
         "failedReason": "We couldn't read requirements from this job description."
       },
@@ -381,6 +390,7 @@
       "interviewer": {
         "title": "Interviewer",
         "description": "Every applicant is interviewed by this model and voice. Both are required.",
+        "requiredNotice": "Both an interviewer model and a voice must be selected before you can save a draft.",
         "modelLabel": "Interviewer model (required)",
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
@@ -406,6 +416,12 @@
         "generating": "Saving requirements and generating questions…",
         "saving": "Saving your changes…",
         "unsaved": "You have unsaved changes."
+      },
+      "leaveDialog": {
+        "title": "Leave without saving?",
+        "description": "Your changes to this job posting haven't been saved. If you leave now, they will be lost.",
+        "stay": "Stay on this page",
+        "leave": "Leave without saving"
       }
     }
   },
@@ -436,10 +452,11 @@
       "interviewDeadline": "Interview deadline",
       "completeBy": "Complete interview by",
       "rejectReason": "Reject reason",
-      "deadlinePassedReason": "Interview deadline passed"
+      "deadlinePassedReason": "Interview deadline passed",
+      "interviewSlots": "Interview slots"
     },
     "received": {
-      "title": "Received Applications",
+      "title": "Candidates",
       "description": "Review each CV beside the list. After you approve or reject one, the next CV waiting for review opens."
     },
     "toolbar": {
@@ -476,8 +493,6 @@
       "showing": "Showing {first}–{last} of {total}"
     },
     "row": {
-      "reviewAria": "Review CV of {name}",
-      "openAria": "Open application of {name}",
       "applied": "Applied <time>{date}</time>",
       "review": "Review",
       "completeBy": "Complete interview by <time>{date}</time>",
@@ -490,7 +505,7 @@
       "deniedTitle": "You don't have access to this application",
       "deniedBody": "Checking your account access… If this stays, sign in again with a recruiter account.",
       "errorTitle": "We couldn't load this application",
-      "back": "Back to applications",
+      "back": "Back to Candidates",
       "loading": "Loading the application…",
       "appliedFor": "Applied for {title}",
       "candidateHeading": "Candidate",
@@ -500,7 +515,6 @@
     "results": {
       "title": "Interview results",
       "open": "View interview result",
-      "openAria": "View interview result for {name}",
       "openApplication": "View application and CV",
       "backToResults": "Back to interview results",
       "awaitingDecision": "Awaiting decision",
@@ -518,6 +532,13 @@
       "slotsApproved": "{approvals} of {slots} approved",
       "caughtUpTitle": "You're all caught up",
       "caughtUpBody": "No other CVs on this page are waiting for review.",
+      "pageDoneTitle": "No more CVs on this page",
+      "pageDoneBody": "No other CVs on this page are waiting for review. Check another page for remaining applications.",
+      "goToNextPage": "Go to next page",
+      "goToPreviousPage": "Go to previous page",
+      "offPageTitle": "Linked application is not on this page",
+      "offPageBody": "This application may be on another page or hidden by the current filters.",
+      "showFirstOnPage": "Review first on this page",
       "cleared": "Cleared to interview. The result appears here once the candidate completes it."
     },
     "cv": {
@@ -540,10 +561,12 @@
       "unavailableTitle": "Approval is unavailable",
       "approve": "Approve CV",
       "reject": "Reject CV",
+      "approveWindowHint": "Approving starts a 24-hour window for the candidate to complete the interview.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",
       "lastSlotBody": "{name} takes this posting's last interview slot. Intake then closes and the other pending CVs are rejected automatically.",
+      "lastSlotWindowHint": "This also starts a 24-hour window for {name} to complete the interview.",
       "rejectTitle": "Reject this CV?"
     },
     "dialog": {
@@ -563,6 +586,8 @@
       "lockedTitle": "Final decision is not open yet",
       "lockedOpensAt": "Decisions open {date}, once the interview deadlines for this posting have passed, or sooner once its intake is closed and every interview is done.",
       "lockedNoDate": "Decisions are not open for this application yet.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
       "approve": "Approve application",
       "reject": "Reject application",
       "approvedToast": "Application approved",
@@ -578,6 +603,9 @@
       "intro": "Ask an AI for a hiring recommendation based on this interview's evaluation. It is advice only; you make the final decision.",
       "button": "Decide with AI",
       "asking": "Asking AI…",
+      "confirmTitle": "Get AI hiring advice?",
+      "confirmBody": "This runs AI models on the interview evaluation and uses one unit of your daily AI usage. It is advice only; you still make the final decision.",
+      "confirmAction": "Get AI advice",
       "notReady": "Available once the interview has a completed evaluation with a score.",
       "privacy": "Sends the interview scores and the evaluator's feedback to an AI service. No name, email or CV is sent.",
       "failed": "We couldn't get AI advice. Try again.",
@@ -632,6 +660,10 @@
       "intro": "An AI model can watch the recording and list what it sees, such as a phone, paper notes or the candidate leaving the frame. It only describes what is visible; you decide what it means.",
       "button": "Analyze recording",
       "retry": "Try again",
+      "starting": "Starting analysis…",
+      "confirmTitle": "Analyze this recording with AI?",
+      "confirmBody": "This sends the interview recording to the AI video analyzer and uses paid video-analysis usage. The candidate does not see the result.",
+      "confirmAction": "Start analysis",
       "privacy": "The recording is sent to Azure to be analyzed. This runs only when you press the button, and the Candidate does not see the result.",
       "queued": "Waiting to start…",
       "running": "Analyzing the recording…",
@@ -673,6 +705,8 @@
       "gettingLink": "Getting the recording link…",
       "linkFailed": "We couldn't get the recording. Try again.",
       "linkUnavailable": "The recording link is not available right now.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
       "transcript": "Transcript",
       "transcriptLocked": "The transcript is available once the interview is completed.",
       "transcriptLoading": "Loading the transcript…",
@@ -745,7 +779,7 @@
       "up": "{percent} up",
       "down": "{percent} down",
       "flat": "No change",
-      "new": "New this period",
+      "new": "Up from zero",
       "pointsUp": "{points} pts up",
       "pointsDown": "{points} pts down",
       "previous": "Previous {days} days: {value}"
@@ -753,7 +787,7 @@
     "kpi": {
       "received": "Applications received",
       "completed": "Interviews completed",
-      "score": "Average interview score",
+      "score": "Average interview score (out of 100)",
       "live": "Live postings",
       "intakeClosed": "{count} with intake closed",
       "noScore": "No scored interviews yet"
@@ -821,6 +855,9 @@
       "walletLoading": "Loading wallet balance…",
       "walletUnavailable": "Wallet balance unavailable.",
       "viewWallet": "View wallet & buy coins",
+      "buyCoins": "Buy coins",
+      "toast": "Funded {slots, plural, one {# interview slot} other {# interview slots}}",
+      "toastDescription": "This posting is now live on the Job Board.",
       "failed": "We couldn't fund the interview slots. Try again.",
       "intakeClosed": "Intake is closed, so interview slots can no longer be funded.",
       "awaitingApproval": "Interview slots can be funded once an administrator approves the posting. Funding them opens intake to candidates."
@@ -831,6 +868,13 @@
       "hint": "{min} to {max} slots. Each slot costs {price}.",
       "totalEmpty": "Enter a slot count to see the total.",
       "total": "Total: {amount} from your wallet.",
+      "shortfall": "You need {shortfall} more to fund {slots, plural, one {# slot} other {# slots}} (balance: {balance}).",
+      "confirmTitle": "Confirm interview slot funding?",
+      "confirmDescription": "You are about to fund {slots, plural, one {# interview slot} other {# interview slots}} for {amount}. Funding is one-time per posting and additional slots cannot be added later.",
+      "confirmSlots": "Interview slots",
+      "confirmCost": "Total cost",
+      "confirmBalanceAfter": "Balance after funding",
+      "confirmAction": "Confirm & fund",
       "submit": "Fund interview slots",
       "funding": "Funding…"
     },
@@ -842,11 +886,23 @@
     "intake": {
       "title": "Intake",
       "description": "Close intake to stop new applications. Pending applications are rejected; approved candidates still interview.",
-      "close": "Close intake"
+      "close": "Close intake",
+      "closedToast": "Intake closed",
+      "closedToastDescription": "No new applications will be accepted for this posting."
     },
     "closeDialog": {
       "title": "Close intake for this posting?",
       "description": "Applications still pending will be rejected. Candidates already approved for an interview keep their place and can still interview. No new applications will be accepted.",
+      "descriptionUnfunded": "This posting has no funded interview slots. Closing intake stops new applications with no coin refund.",
+      "summaryLabel": "Closing impact summary",
+      "fundedSlots": "Funded slots",
+      "approvedCvs": "Approved candidates",
+      "startedInterviews": "Interviews started",
+      "openSlots": "Unapproved slots",
+      "submittedCvs": "Total CVs submitted",
+      "refundableLabel": "Estimated refundable coins",
+      "refundableHint": "Up to {amount} ({slots, plural, one {# unused slot} other {# unused slots}}) will return to your wallet once remaining interviews finish.",
+      "refundableNone": "All funded slots have been started, so no coins will be refunded.",
       "confirm": "Close intake",
       "pending": "Closing intake…"
     },
@@ -928,6 +984,8 @@
       "description": "Your saved weights will be deleted and interviews will be scored with {mode, select, split {the total of {total} split equally across every metric} other {every metric counting the same}} again.{dirty, select, yes { Your unsaved changes will be discarded too.} other {}}",
       "cancel": "Keep my weights",
       "confirm": "Reset weights",
+      "confirmWithdraw": "Reset & withdraw",
+      "withdrawWarning": "This posting is currently in admin review. Resetting weights will withdraw it from the review queue, so you will need to submit it for approval again.",
       "pending": "Resetting…"
     },
     "readOnly": {
@@ -1360,6 +1418,103 @@
       "importedToast": "Imported {count, plural, one {# question} other {# questions}} into this posting.",
       "importedWithSkippedToast": "Imported {count, plural, one {# question} other {# questions}} ({skipped} skipped).",
       "importError": "Could not import questions."
+    }
+  },
+  "knowledge": {
+    "library": {
+      "title": "Interview documents",
+      "description": "Company documents the interviewer may answer candidates' questions from. You approve each one; nothing else is said as fact.",
+      "count": "{count} of {max} documents",
+      "upload": {
+        "title": "Upload a document",
+        "description": "PDF with selectable text, DOCX, Markdown or text · up to 5 MB",
+        "browse": "Choose file",
+        "uploading": "Uploading…",
+        "tooLarge": "Documents can be up to 5 MB.",
+        "full": "You already have 50 documents. Delete one before uploading another."
+      },
+      "empty": {
+        "title": "No documents yet",
+        "description": "Upload a handbook, an FAQ or team notes so candidates' questions get real answers."
+      },
+      "status": {
+        "processing": "Processing",
+        "review": "Waiting for review",
+        "active": "In use",
+        "failed": "Failed"
+      },
+      "failure": {
+        "scanned": "Scanned files are not supported yet. Export a PDF with selectable text.",
+        "empty": "No text was found in this file.",
+        "too_large": "The file has too much text. Split it into smaller documents.",
+        "unsupported": "This file type cannot be read.",
+        "provider_error": "Processing failed. Try again."
+      },
+      "passages": "{count, plural, one {# passage} other {# passages}}",
+      "postings": "{count, plural, =0 {Not used by a posting} one {Used by # posting} other {Used by # postings}}",
+      "actions": {
+        "review": "Review",
+        "retry": "Try again",
+        "delete": "Delete"
+      },
+      "deleteDialog": {
+        "title": "Delete this document?",
+        "description": "\"{title}\" and its passages are removed and no posting uses it any more. Answers already given in past interviews stay.",
+        "confirm": "Delete document",
+        "cancel": "Cancel"
+      },
+      "toast": {
+        "uploaded": "Uploaded. Processing starts now.",
+        "approved": "Now used for interviews.",
+        "deleted": "Document deleted.",
+        "retried": "Processing again."
+      },
+      "loadError": "Could not load your documents."
+    },
+    "review": {
+      "description": "This is what the interviewer may answer from. Approve when it is right.",
+      "approve": "Use for interviews",
+      "approving": "Approving…",
+      "close": "Close",
+      "empty": "No passages."
+    },
+    "posting": {
+      "title": "Reverse questions",
+      "description": "Choose the documents this posting answers candidates' questions from, then test what the interviewer would say.",
+      "documents": "Documents for this posting",
+      "none": "No approved documents yet.",
+      "openLibrary": "Open interview documents",
+      "save": "Save documents",
+      "saving": "Saving…",
+      "saved": "Documents saved.",
+      "noneSelected": "No document selected: candidates of this posting get no reverse-question phase.",
+      "loadError": "Could not load the documents of this posting."
+    },
+    "preview": {
+      "title": "Test it",
+      "description": "Ask what a candidate might ask. Nothing is stored.",
+      "placeholder": "Do you allow remote work?",
+      "ask": "Test",
+      "asking": "Testing…",
+      "citations": "Cited passages",
+      "error": "Could not test the question."
+    },
+    "source": {
+      "grounded": "From your documents",
+      "general": "General answer",
+      "fixed": "Fixed line"
+    },
+    "reason": {
+      "redirect": "Results, pay and dates are always redirected",
+      "low_relevance": "No relevant passage",
+      "not_answerable": "The documents do not answer it",
+      "invalid_output": "The answer could not be used",
+      "provider_error": "The AI service failed",
+      "budget": "Daily AI limit reached"
+    },
+    "results": {
+      "title": "Candidate questions",
+      "notScored": "Not scored"
     }
   }
 }

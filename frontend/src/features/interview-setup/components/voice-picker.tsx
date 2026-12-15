@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Search, TriangleAlert } from "lucide-react";
 import { PlaybackIcon } from "@/components/icons/playback-icon";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -246,23 +247,26 @@ export function VoicePicker({
       </p>
 
       {shown.length === 0 ? (
-        <div className="space-y-3 rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-          <p>{t("noMatch")}</p>
-          {filtered && (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-auto min-h-11 whitespace-normal py-2"
-              onClick={() => {
-                setQuery("");
-                setLanguage(null);
-                setGender(null);
-              }}
-            >
-              {t("clearFilters")}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          variant="dashed"
+          isSearch
+          title={t("noMatch")}
+          description=""
+          action={
+            filtered
+              ? {
+                  label: t("clearFilters"),
+                  variant: "outline",
+                  onClick: () => {
+                    setQuery("");
+                    setLanguage(null);
+                    setGender(null);
+                  },
+                }
+              : undefined
+          }
+          className="min-h-40 p-6"
+        />
       ) : (
         <RadioGroup
           ref={list}
@@ -280,6 +284,14 @@ export function VoicePicker({
               .filter(Boolean)
               .join(" · ");
             const mine = preview.state.id === voice.id ? preview.state : null;
+            const previewLabel =
+              mine?.status === "playing"
+                ? t("preview.stop", { name: voice.name })
+                : mine?.status === "loading"
+                  ? t("preview.loading", { name: voice.name })
+                  : mine?.status === "error"
+                    ? t("preview.error", { name: voice.name })
+                    : t("preview.play", { name: voice.name });
             return (
               <div key={voice.id} className={cardClass}>
                 <RadioGroupItem
@@ -312,15 +324,8 @@ export function VoicePicker({
                     "relative z-10 size-11 shrink-0 rounded-full",
                     mine?.status === "error" && "text-destructive",
                   )}
-                  aria-label={
-                    mine?.status === "playing"
-                      ? t("preview.stop", { name: voice.name })
-                      : mine?.status === "loading"
-                        ? t("preview.loading", { name: voice.name })
-                        : mine?.status === "error"
-                          ? t("preview.error", { name: voice.name })
-                          : t("preview.play", { name: voice.name })
-                  }
+                  aria-label={previewLabel}
+                  title={previewLabel}
                   aria-busy={mine?.status === "loading" || undefined}
                   onClick={() => void preview.toggle(voice.id)}
                 >
