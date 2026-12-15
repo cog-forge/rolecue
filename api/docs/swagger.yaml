@@ -43,6 +43,7 @@ definitions:
     - QUESTION_BANK_EXISTS
     - QUESTION_BANK_LOCKED
     - CORE_QUESTION_IN_USE
+    - CORE_QUESTION_DUPLICATE
     - REQUIREMENTS_NOT_CONFIRMED
     - QUESTION_GENERATION_FAILED
     - INVALID_QUESTION_GENERATION_OUTPUT
@@ -201,6 +202,7 @@ definitions:
     - CodeQuestionBankExists
     - CodeQuestionBankLocked
     - CodeCoreQuestionInUse
+    - CodeCoreQuestionDuplicate
     - CodeRequirementsNotConfirmed
     - CodeQuestionGenerationFailed
     - CodeInvalidQuestionGenerationOutput
@@ -4422,16 +4424,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
-    - reverse
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
-    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice

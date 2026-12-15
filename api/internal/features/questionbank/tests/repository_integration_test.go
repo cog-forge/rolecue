@@ -78,6 +78,12 @@ func TestQuestionBankRepositoryAgainstPostgres(t *testing.T) {
 		if err != nil || added.Content != "Added?" {
 			t.Fatalf("got %+v, %v", added, err)
 		}
+		// The same text again (any case or spacing) is refused, from the manual form and from the grading editor.
+		_, err = repo.Add(ctx, recruiter, postingID, "  ADDED?  ")
+		wantCode(t, err, apperror.CodeCoreQuestionDuplicate)
+		dupContent := "added?"
+		_, err = repo.WriteQuestion(ctx, recruiter, postingID, nil, domain.QuestionPatch{Content: &dupContent})
+		wantCode(t, err, apperror.CodeCoreQuestionDuplicate)
 		updated, err := repo.Update(ctx, recruiter, postingID, added.ID, "Edited?")
 		if err != nil || updated.Content != "Edited?" {
 			t.Fatalf("got %+v, %v", updated, err)

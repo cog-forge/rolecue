@@ -14998,6 +14998,7 @@ const docTemplate = `{
                 "QUESTION_BANK_EXISTS",
                 "QUESTION_BANK_LOCKED",
                 "CORE_QUESTION_IN_USE",
+                "CORE_QUESTION_DUPLICATE",
                 "REQUIREMENTS_NOT_CONFIRMED",
                 "QUESTION_GENERATION_FAILED",
                 "INVALID_QUESTION_GENERATION_OUTPUT",
@@ -15156,6 +15157,7 @@ const docTemplate = `{
                 "CodeQuestionBankExists",
                 "CodeQuestionBankLocked",
                 "CodeCoreQuestionInUse",
+                "CodeCoreQuestionDuplicate",
                 "CodeRequirementsNotConfirmed",
                 "CodeQuestionGenerationFailed",
                 "CodeInvalidQuestionGenerationOutput",
@@ -21078,16 +21080,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
-                "reverse",
                 "core",
                 "follow_up",
-                "greeting"
+                "greeting",
+                "reverse"
             ],
             "x-enum-varnames": [
-                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting"
+                "TurnGreeting",
+                "TurnReverse"
             ]
         },
         "domain.Type": {

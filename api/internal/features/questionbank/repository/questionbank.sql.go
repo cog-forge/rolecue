@@ -562,6 +562,35 @@ func (q *Queries) ListBankRubricIDsForImport(ctx context.Context, arg ListBankRu
 	return items, nil
 }
 
+const listCoreQuestionContents = `-- name: ListCoreQuestionContents :many
+SELECT id, content FROM public.core_questions WHERE jd_id = $1
+`
+
+type ListCoreQuestionContentsRow struct {
+	ID      uuid.UUID
+	Content string
+}
+
+func (q *Queries) ListCoreQuestionContents(ctx context.Context, jdID uuid.UUID) ([]ListCoreQuestionContentsRow, error) {
+	rows, err := q.db.Query(ctx, listCoreQuestionContents, jdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCoreQuestionContentsRow
+	for rows.Next() {
+		var i ListCoreQuestionContentsRow
+		if err := rows.Scan(&i.ID, &i.Content); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCoreQuestions = `-- name: ListCoreQuestions :many
 SELECT id, content
 FROM public.core_questions

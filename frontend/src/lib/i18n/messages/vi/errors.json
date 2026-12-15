@@ -62,6 +62,7 @@
     "QUESTION_BANK_EXISTS": "Tin tuyển dụng này đã có bộ câu hỏi.",
     "QUESTION_BANK_LOCKED": "Không thể chỉnh sửa bộ câu hỏi ở giai đoạn này.",
     "CORE_QUESTION_IN_USE": "Câu hỏi này đang được sử dụng nên không thể xóa.",
+    "CORE_QUESTION_DUPLICATE": "Tin tuyển dụng này đã có một câu hỏi với cùng nội dung.",
     "REQUIREMENTS_NOT_CONFIRMED": "Hãy xác nhận các yêu cầu trước.",
     "QUESTION_GENERATION_FAILED": "Không thể tạo câu hỏi. Vui lòng thử lại.",
     "AI_SERVICE_BUSY": "Dịch vụ AI đang bận. Vui lòng thử lại sau vài phút.",

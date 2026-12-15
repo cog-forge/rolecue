@@ -51,6 +51,7 @@ const (
 	CodeQuestionBankExists              Code = "QUESTION_BANK_EXISTS"
 	CodeQuestionBankLocked              Code = "QUESTION_BANK_LOCKED"
 	CodeCoreQuestionInUse               Code = "CORE_QUESTION_IN_USE"
+	CodeCoreQuestionDuplicate           Code = "CORE_QUESTION_DUPLICATE"
 	CodeRequirementsNotConfirmed        Code = "REQUIREMENTS_NOT_CONFIRMED"
 	CodeQuestionGenerationFailed        Code = "QUESTION_GENERATION_FAILED"
 	CodeInvalidQuestionGenerationOutput Code = "INVALID_QUESTION_GENERATION_OUTPUT"
