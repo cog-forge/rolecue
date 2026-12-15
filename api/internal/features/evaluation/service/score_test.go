@@ -300,3 +300,33 @@ func TestEvaluateFlagsInjectionFromAnyQuestion(t *testing.T) {
 		t.Fatal("an injection pattern in one answer must flag the evaluation")
 	}
 }
+
+// KAN-298: the Candidate's own name is masked before an answer goes to the provider, so every grading call
+// must carry it. It used to be left unset, and the masking never ran.
+func TestEvaluateGivesTheGraderTheCandidateNameToMask(t *testing.T) {
+	repo := workedExampleRepository()
+	repo.record.CandidateName = "  Jane Doe "
+	grader := pointsGrader(workedExamplePoints())
+	if err := newScoringForTest(t, repo, grader).Evaluate(context.Background(), scoringInterviewID); err != nil {
+		t.Fatalf("Evaluate() error = %v", err)
+	}
+	if len(grader.inputs) == 0 {
+		t.Fatal("the grader was never called")
+	}
+	for _, in := range grader.inputs {
+		if len(in.RedactNames) != 1 || in.RedactNames[0] != "Jane Doe" {
+			t.Fatalf("question %d RedactNames = %q, want the Candidate's name", in.QuestionPosition, in.RedactNames)
+		}
+	}
+
+	anonymous := workedExampleRepository()
+	grader = pointsGrader(workedExamplePoints())
+	if err := newScoringForTest(t, anonymous, grader).Evaluate(context.Background(), scoringInterviewID); err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range grader.inputs {
+		if len(in.RedactNames) != 0 {
+			t.Fatalf("RedactNames = %q, want none without a name", in.RedactNames)
+		}
+	}
+}

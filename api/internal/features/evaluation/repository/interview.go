@@ -33,6 +33,7 @@ func (r *Repository) InterviewRecord(ctx context.Context, interviewID uuid.UUID)
 		Feedback:            row.Feedback,
 		InjectionFlagged:    row.InjectionFlagged,
 		CandidateID:         row.CandidateID,
+		CandidateName:       row.CandidateName,
 		ApplicationID:       uuidPtr(row.ApplicationID),
 		PostingID:           uuidPtr(row.JobPostingID),
 		RecruiterID:         uuidPtr(row.RecruiterID),

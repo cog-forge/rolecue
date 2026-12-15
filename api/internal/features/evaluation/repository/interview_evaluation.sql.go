@@ -65,11 +65,12 @@ const getInterviewRecord = `-- name: GetInterviewRecord :one
 
 SELECT i.id, i.type::text AS type, i.started_at, i.completed_at, i.end_reason, i.evaluation_status,
        i.score, i.score_outcome, i.score_withheld_reason, i.feedback, i.injection_flagged,
-       COALESCE(rp.candidate_id, a.candidate_id)::uuid AS candidate_id, a.id AS application_id, a.job_posting_id, jp.recruiter_id,
+       COALESCE(rp.candidate_id, a.candidate_id)::uuid AS candidate_id, COALESCE(cu.name, '')::text AS candidate_name, a.id AS application_id, a.job_posting_id, jp.recruiter_id,
        (SELECT count(*) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::int AS question_count
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
 LEFT JOIN public.applications a ON a.id = i.application_id
+LEFT JOIN public.users cu ON cu.id = COALESCE(rp.candidate_id, a.candidate_id)
 LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE i.id = $1
 `
@@ -87,6 +88,7 @@ type GetInterviewRecordRow struct {
 	Feedback            *string
 	InjectionFlagged    bool
 	CandidateID         uuid.UUID
+	CandidateName       string
 	ApplicationID       pgtype.UUID
 	JobPostingID        pgtype.UUID
 	RecruiterID         pgtype.UUID
@@ -117,6 +119,7 @@ func (q *Queries) GetInterviewRecord(ctx context.Context, id uuid.UUID) (GetInte
 		&i.Feedback,
 		&i.InjectionFlagged,
 		&i.CandidateID,
+		&i.CandidateName,
 		&i.ApplicationID,
 		&i.JobPostingID,
 		&i.RecruiterID,
