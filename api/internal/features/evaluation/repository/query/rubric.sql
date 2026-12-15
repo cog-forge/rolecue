@@ -127,3 +127,13 @@ SELECT r.id, r.name, r.description, r.question_type, r.scope, r.owner_id, r.is_a
        (SELECT count(*) FROM public.core_questions cq WHERE cq.rubric_id = r.id)::int AS reference_count
 FROM public.rubrics r
 WHERE r.id = @id;
+
+-- Archiving a rubric makes every question that uses it ungradable, and Admin approval refuses a posting with
+-- ungradable questions (GRADING_CONFIG_INCOMPLETE). A posting already in the Admin queue that uses the rubric
+-- is taken out of it, like a change to a question, so the Admin never meets an approve that cannot succeed.
+-- name: WithdrawSubmissionsUsingRubric :exec
+UPDATE public.job_postings jp
+SET review_submitted = false,
+    review_withdrawn_at = statement_timestamp()
+WHERE jp.status = 'pending' AND jp.review_submitted
+  AND jp.jd_id IN (SELECT cq.jd_id FROM public.core_questions cq WHERE cq.rubric_id = @rubric_id);

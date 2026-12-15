@@ -98,6 +98,7 @@
         "reasonGiven": "Reason given to the recruiter:",
         "notSubmitted": "The recruiter is still preparing this posting and has not submitted it for review.",
         "noQuestions": "The recruiter must add core questions before this posting can be approved.",
+        "gradingIncomplete": "{count, plural, one {# question has no active rubric or valid expected answer.} other {# questions have no active rubric or valid expected answer.}} The server will refuse approval until the recruiter fixes them.",
         "approve": "Approve",
         "reject": "Reject"
       },

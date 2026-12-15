@@ -225,6 +225,11 @@ func (r *Repository) UpdateRubric(ctx context.Context, id uuid.UUID, update doma
 				return err
 			}
 		}
+		if locked.IsActive && update.IsActive != nil && !*update.IsActive {
+			if err := q.WithdrawSubmissionsUsingRubric(ctx, optionalUUID(&id)); err != nil {
+				return err
+			}
+		}
 		updated, err = readStored(ctx, q, id)
 		return err
 	})

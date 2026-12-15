@@ -98,6 +98,7 @@
         "reasonGiven": "Lý do đã gửi cho nhà tuyển dụng:",
         "notSubmitted": "Nhà tuyển dụng vẫn đang chuẩn bị tin này và chưa gửi đi để kiểm duyệt.",
         "noQuestions": "Nhà tuyển dụng cần thêm câu hỏi cốt lõi trước khi tin này có thể được duyệt.",
+        "gradingIncomplete": "{count} câu hỏi chưa có rubric đang dùng hoặc đáp án mong đợi hợp lệ. Máy chủ sẽ từ chối duyệt cho đến khi nhà tuyển dụng sửa.",
         "approve": "Duyệt",
         "reject": "Từ chối"
       },

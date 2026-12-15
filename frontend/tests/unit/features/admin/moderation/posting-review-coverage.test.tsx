@@ -115,6 +115,31 @@ describe("Admin review and metric coverage", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
   });
 
+  it("keeps Approve off while questions still lack a rubric or expected answer", async () => {
+    mocks.get.mockResolvedValue(
+      envelope({
+        ...posting({
+          ...failingCoverage,
+          passes: true,
+          covered: 5,
+          missing_metrics: [],
+        }),
+        grading_incomplete_count: 2,
+      }),
+    );
+    mount();
+
+    expect(
+      await screen.findByRole("button", { name: "Approve" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        /2 questions have no active rubric or valid expected answer/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
+  });
+
   it("lets the Admin approve a bank that covers every metric", async () => {
     mocks.get.mockResolvedValue(
       envelope(

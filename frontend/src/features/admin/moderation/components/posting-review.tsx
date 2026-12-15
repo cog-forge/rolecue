@@ -306,7 +306,9 @@ function DecisionPanel({
   // measures every metric the posting is scored on (the server refuses it otherwise, KAN-377).
   const notSubmitted = !posting.review_submitted;
   const uncovered = coverageBlocks(posting.coverage);
-  const approveBlocked = notSubmitted || count === 0 || uncovered;
+  const gradingIncomplete = (posting.grading_incomplete_count ?? 0) > 0;
+  const approveBlocked =
+    notSubmitted || count === 0 || uncovered || gradingIncomplete;
   return (
     <section
       aria-labelledby="decision-heading"
@@ -345,7 +347,11 @@ function DecisionPanel({
                 ? t("notSubmitted")
                 : count === 0
                   ? t("noQuestions")
-                  : tCoverage("blockedAdmin")}
+                  : gradingIncomplete
+                    ? t("gradingIncomplete", {
+                        count: posting.grading_incomplete_count ?? 0,
+                      })
+                    : tCoverage("blockedAdmin")}
             </p>
           )}
           <div className="flex flex-col gap-2">
