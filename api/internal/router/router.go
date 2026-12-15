@@ -368,10 +368,11 @@ func (r *Router) Setup() *gin.Engine {
 	// carries no RequireRole middleware.
 	jobPostings.POST("/:id/applications/:applicationId/decision", r.applicationHandler.Decide)
 	// AI hiring advice, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning recruiters).
-	// Asking runs two models, so it shares the LLM rate limit.
+	// Asking runs two models, so it shares the LLM rate limit; the service charges the daily budget itself, after
+	// its cache and ownership checks, so the route must not charge it a second time.
 	if r.hiringAdviceHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/ai-advice", r.hiringAdviceHandler.Get)
-		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llm, r.hiringAdviceHandler.Generate)...)
+		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llmRateOnly, r.hiringAdviceHandler.Generate)...)
 	}
 	// AI analysis of the recording, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning
 	// recruiters). Asking sends the whole video to the analyzer, so it shares the expensive rate limit.
@@ -380,11 +381,12 @@ func (r *Router) Setup() *gin.Engine {
 		jobPostings.POST("/:id/applications/:applicationId/video-analysis", with(limits.expensive, r.videoAnalysisHandler.Request)...)
 	}
 	// Reverse questions (KAN-416): the documents a posting answers from, and the Recruiter's test box, which makes
-	// one model call and so shares the LLM rate limit (403 for non-recruiters, 404 for non-owning recruiters).
+	// one model call and so shares the LLM rate limit; the answer service charges the daily budget only when it
+	// calls the model (403 for non-recruiters, 404 for non-owning recruiters).
 	if r.knowledgeHandler != nil {
 		jobPostings.GET("/:id/knowledge-documents", r.knowledgeHandler.PostingDocuments)
 		jobPostings.PUT("/:id/knowledge-documents", r.knowledgeHandler.SetPostingDocuments)
-		jobPostings.POST("/:id/reverse-preview", with(limits.llm, r.knowledgeHandler.Preview)...)
+		jobPostings.POST("/:id/reverse-preview", with(limits.llmRateOnly, r.knowledgeHandler.Preview)...)
 		jobPostings.GET("/:id/applications/:applicationId/reverse-questions", r.knowledgeHandler.CandidateQuestions)
 	}
 	// Recording and transcript answer every non-owner (including wrong roles) with 404 from the service.

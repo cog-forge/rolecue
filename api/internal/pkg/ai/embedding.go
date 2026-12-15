@@ -60,7 +60,13 @@ func NewAzureEmbedder(cfg config.AIConfig, client *http.Client) (*AzureEmbedder,
 		return nil, errors.New("AZURE_FOUNDRY_API_KEY is not set")
 	}
 	if client == nil {
-		client = http.DefaultClient
+		client = &http.Client{}
+	}
+	// The api-key header would follow a redirect to another host, so a redirect is never followed.
+	if client.CheckRedirect == nil {
+		safe := *client
+		safe.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client = &safe
 	}
 	return &AzureEmbedder{
 		url: u.Scheme + "://" + u.Host + "/openai/v1/embeddings", key: key, model: e.Model,

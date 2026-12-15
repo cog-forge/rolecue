@@ -61,6 +61,11 @@ func NewChatModel(ctx context.Context, cfg config.LLMConfig) (model.BaseChatMode
 		maxTokens := cfg.MaxOutputTokens
 		geminiConfig.MaxTokens = &maxTokens
 	}
+	// Gemini 3 models are tuned for their default temperature; lowering it can degrade output or loop.
+	if cfg.Temperature != nil && !strings.HasPrefix(strings.ToLower(cfg.Model), "gemini-3") {
+		temp := *cfg.Temperature
+		geminiConfig.Temperature = &temp
+	}
 	inner, err := gemini.NewChatModel(ctx, geminiConfig)
 	if err != nil {
 		return nil, err

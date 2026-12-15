@@ -25,15 +25,22 @@ import (
 type bedrockModel struct {
 	key, model, baseURL string
 	maxTokens           int
+	temperature         *float32
 	client              *http.Client
 }
 
 func newBedrock(cfg config.LLMConfig) (model.BaseChatModel, error) {
+	var temp *float32
+	if cfg.Temperature != nil {
+		v := *cfg.Temperature
+		temp = &v
+	}
 	return &bedrockModel{
-		key:       cfg.APIKey,
-		model:     cfg.Model,
-		baseURL:   strings.TrimRight(cfg.BaseURL, "/"),
-		maxTokens: cfg.MaxOutputTokens,
+		key:         cfg.APIKey,
+		model:       cfg.Model,
+		baseURL:     strings.TrimRight(cfg.BaseURL, "/"),
+		maxTokens:   cfg.MaxOutputTokens,
+		temperature: temp,
 		client: &http.Client{
 			Timeout:       cfg.Timeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -72,17 +79,20 @@ func (m *bedrockModel) Generate(ctx context.Context, input []*schema.Message, _ 
 			return nil, fmt.Errorf("unsupported chat message role %q", msg.Role)
 		}
 	}
+	type bedrockInferenceConfig struct {
+		MaxTokens   int      `json:"maxTokens,omitempty"`
+		Temperature *float32 `json:"temperature,omitempty"`
+	}
 	payload := struct {
-		System          []bedrockBlock   `json:"system,omitempty"`
-		Messages        []bedrockMessage `json:"messages"`
-		InferenceConfig *struct {
-			MaxTokens int `json:"maxTokens"`
-		} `json:"inferenceConfig,omitempty"`
+		System          []bedrockBlock          `json:"system,omitempty"`
+		Messages        []bedrockMessage        `json:"messages"`
+		InferenceConfig *bedrockInferenceConfig `json:"inferenceConfig,omitempty"`
 	}{System: system, Messages: messages}
-	if m.maxTokens > 0 {
-		payload.InferenceConfig = &struct {
-			MaxTokens int `json:"maxTokens"`
-		}{m.maxTokens}
+	if m.maxTokens > 0 || m.temperature != nil {
+		payload.InferenceConfig = &bedrockInferenceConfig{
+			MaxTokens:   m.maxTokens,
+			Temperature: m.temperature,
+		}
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {

@@ -23,7 +23,6 @@ import (
 
 const (
 	mimeType = "audio/mpeg" // audio-48khz-192kbitrate-mono-mp3
-	language = "en-US"
 
 	defaultMaxRetries = 2
 	// The SDK reports no Retry-After, and F0 allows 20 requests per minute.
@@ -299,7 +298,7 @@ func ctxError(err error) error {
 func buildSSML(req tts.Request) (string, error) {
 	var b bytes.Buffer
 	b.WriteString(`<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" ` +
-		`xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="` + language + `"><voice name="`)
+		`xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="` + tts.SpeakLanguage(req.ProviderVoiceID) + `"><voice name="`)
 	if err := xml.EscapeText(&b, []byte(req.ProviderVoiceID)); err != nil {
 		return "", err
 	}

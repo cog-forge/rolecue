@@ -374,3 +374,19 @@ func TestLateRecordingThatCannotBeStoredReturnsTheDraft(t *testing.T) {
 		t.Fatalf("accepted = %+v", accepted)
 	}
 }
+
+// Confirming a spoken answer runs the next turn (follow-up, signal, delivery, synthesis) in the same work
+// context, so it must get at least the budget of a typed answer, not the bare 30 s persist time (AIE-11).
+func TestConfirmGetsTheTurnBudget(t *testing.T) {
+	h, c, transcriber, sessions := reviewing(t)
+	transcriber.SetText("I build payment APIs.")
+	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
+	c.draft("a1")
+	c.confirm("c1", 1, 1)
+	sessions.mu.Lock()
+	got := sessions.confirmBudget
+	sessions.mu.Unlock()
+	if want := h.engine.turnTimeout() - 5*time.Second; got < want || got <= persistTimeout {
+		t.Fatalf("ConfirmDraft budget = %s, want about %s (more than %s)", got, h.engine.turnTimeout(), persistTimeout)
+	}
+}

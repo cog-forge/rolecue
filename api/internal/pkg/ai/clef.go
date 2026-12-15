@@ -8,7 +8,6 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -46,6 +45,9 @@ type ClefUsage struct {
 type clefClient struct {
 	endpoint, token, model string
 	client                 *http.Client
+	// health holds the cooldown after a 429, so a rate-limited Clef is skipped (and the caller falls back)
+	// instead of spending the live time budget on a call that will be refused again.
+	health *ProviderHealth
 }
 
 func newClefClient(base, accountID, token, model string, timeout time.Duration) *clefClient {
@@ -53,6 +55,7 @@ func newClefClient(base, accountID, token, model string, timeout time.Duration) 
 		endpoint: base + "/client/v4/accounts/" + accountID + "/ai/run/@cf/cloudflare/" + model,
 		token:    token,
 		model:    model,
+		health:   NewProviderHealth(time.Now),
 		// One request per call, no redirects; the caller owns retries and fallback.
 		client: &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 	}
@@ -109,6 +112,9 @@ func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions 
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, ClefUsage{}, ctxErr
 	}
+	if wait := c.cooling(); wait > 0 {
+		return nil, ClefUsage{}, &HTTPError{Status: http.StatusTooManyRequests, RetryAfter: wait}
+	}
 	// Recorded in the usage ledger (KAN-396). Clef bills input tokens only.
 	call := aiusage.Start(ctx, config.DecisionProviderClef, c.model, "")
 	defer func() {
@@ -130,8 +136,11 @@ func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions 
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		delay, _ := strconv.ParseFloat(resp.Header.Get("Retry-After"), 64)
-		return nil, ClefUsage{}, &HTTPError{Status: resp.StatusCode, RetryAfter: time.Duration(delay * float64(time.Second))}
+		retryAfter := retryAfterFrom(resp.Header, time.Now())
+		if resp.StatusCode == http.StatusTooManyRequests {
+			c.rateLimited(retryAfter)
+		}
+		return nil, ClefUsage{}, &HTTPError{Status: resp.StatusCode, RetryAfter: retryAfter}
 	}
 	var out struct {
 		Success bool `json:"success"`
@@ -172,3 +181,16 @@ func (c *clefClient) yesProbabilities(ctx context.Context, state any, questions 
 }
 
 var errClefNotConfigured = errors.New("clef decision route is not configured")
+
+func (c *clefClient) cooling() time.Duration {
+	if c.health == nil {
+		return 0
+	}
+	return c.health.Cooling(c.model)
+}
+
+func (c *clefClient) rateLimited(retryAfter time.Duration) {
+	if c.health != nil {
+		c.health.RateLimited(c.model, retryAfter)
+	}
+}

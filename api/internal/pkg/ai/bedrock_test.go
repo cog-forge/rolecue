@@ -232,3 +232,27 @@ func TestBedrockStreamUnsupported(t *testing.T) {
 		t.Fatal("Stream must be unsupported")
 	}
 }
+
+func TestBedrockTemperature(t *testing.T) {
+	var body struct {
+		InferenceConfig map[string]any `json:"inferenceConfig"`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = w.Write([]byte(bedrockOKBody))
+	}))
+	defer srv.Close()
+	zero := float32(0)
+	cfg := bedrockConfig(srv.URL)
+	cfg.MaxOutputTokens = 0
+	cfg.Temperature = &zero
+	if _, err := bedrockGenerate(t, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := body.InferenceConfig["temperature"]; !ok || got != float64(0) {
+		t.Fatalf("inferenceConfig = %v, want temperature 0", body.InferenceConfig)
+	}
+	if _, hasMax := body.InferenceConfig["maxTokens"]; hasMax {
+		t.Fatalf("maxTokens must be omitted when zero: %v", body.InferenceConfig)
+	}
+}

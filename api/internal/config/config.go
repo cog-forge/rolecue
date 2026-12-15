@@ -173,6 +173,9 @@ type LLMConfig struct {
 	// MaxOutputTokens caps one completion, which bounds the cost of a single call. Zero leaves the
 	// provider default.
 	MaxOutputTokens int `mapstructure:"max_output_tokens"`
+	// Temperature controls sampling randomness when supported by the provider/model. Nil leaves the
+	// provider default; TaskLLM assigns deterministic defaults (0) for evaluation, JD extraction and reverse answers.
+	Temperature *float32 `mapstructure:"temperature"`
 	// BaseURL is the API root of an OpenAI-compatible or Bedrock provider (KAN-386). It is derived from the
 	// provider by AIConfig, never read from config, so a key cannot be pointed at another host.
 	BaseURL string `mapstructure:"-"`

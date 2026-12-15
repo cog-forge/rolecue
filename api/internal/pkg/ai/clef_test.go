@@ -302,3 +302,39 @@ func TestClefLogsNoTextOrSecrets(t *testing.T) {
 		t.Fatalf("clef attempts not logged: %d", attempts)
 	}
 }
+
+// After a 429 the client leaves Clef alone until Retry-After has passed, so a rate-limited Clef does not eat the
+// live time budget on every turn (AIE-16).
+func TestClefCoolsDownAfterRateLimit(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Retry-After", "30")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	t.Cleanup(srv.Close)
+	client := testClef(srv.URL)
+	for i := 0; i < 3; i++ {
+		_, _, err := client.YesProbability(context.Background(), map[string]string{}, clefQuestion)
+		var httpErr *HTTPError
+		if !errors.As(err, &httpErr) || httpErr.Status != http.StatusTooManyRequests {
+			t.Fatalf("call %d error = %v, want a 429", i, err)
+		}
+		if i > 0 && httpErr.RetryAfter <= 0 {
+			t.Fatalf("call %d: cooldown error carries no wait", i)
+		}
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("Clef was called %d times, want 1 (the rest wait out the cooldown)", calls.Load())
+	}
+}
+
+func TestClefRetryAfterAcceptsOnlySaneValues(t *testing.T) {
+	for header, want := range map[string]time.Duration{"-5": 0, "NaN": 0, "": 0, "2": 2 * time.Second} {
+		h := http.Header{}
+		h.Set("Retry-After", header)
+		if got := retryAfterFrom(h, time.Now()); got != want {
+			t.Errorf("Retry-After %q = %s, want %s", header, got, want)
+		}
+	}
+}

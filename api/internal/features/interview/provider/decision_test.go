@@ -105,3 +105,14 @@ func TestDecisionQuestionIsFixedText(t *testing.T) {
 		t.Fatal("an unknown focus reached the question")
 	}
 }
+
+// The decision model reads the state as written; the fence markers are for chat models only.
+func TestDecisionStateIsNotFenced(t *testing.T) {
+	raw, err := json.Marshal(FollowUpState(slot()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "BEGIN UNTRUSTED") {
+		t.Fatalf("decision state carries fence markers: %s", raw)
+	}
+}

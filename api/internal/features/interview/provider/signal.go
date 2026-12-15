@@ -67,20 +67,20 @@ type signalState struct {
 	Requirements []requirement `json:"untrusted_requirements"`
 }
 
-// SignalState is the cleaned, redacted and capped untrusted data of one ended core question. It never goes into
+// SignalState is the cleaned, redacted, fenced and capped untrusted data of one ended core question. It never goes into
 // instructions.
 func SignalState(in domain.SignalContext) any {
-	state := FollowUpState(domain.FollowUpContext{CoreQuestion: in.CoreQuestion, Exchanges: in.Exchanges, Requirements: in.Requirements}).(followUpState)
+	state := fencedFollowUpState(domain.FollowUpContext{CoreQuestion: in.CoreQuestion, Exchanges: in.Exchanges, Requirements: in.Requirements})
 	criteria := make([]string, 0, len(in.Criteria))
 	for _, name := range in.Criteria {
-		criteria = append(criteria, textsafe.Truncate(textsafe.Clean(name), maxCriterionRunes))
+		criteria = append(criteria, textsafe.Fence("UNTRUSTED_CRITERION", name, maxCriterionRunes))
 	}
 	return signalState{CoreQuestion: state.CoreQuestion, Exchanges: state.Exchanges, Criteria: criteria, Requirements: state.Requirements}
 }
 
 // Signal makes one Generate call and decodes the reply strictly.
 func (s *EinoSignaler) Signal(ctx context.Context, in domain.SignalContext) (domain.Signal, error) {
-	data, err := json.Marshal(SignalState(in))
+	data, err := marshalNoEscape(SignalState(in))
 	if err != nil {
 		return domain.SignalNone, fmt.Errorf("encode signal input: %w", err)
 	}

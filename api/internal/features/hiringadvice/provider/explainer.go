@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -68,7 +69,12 @@ type explainReply struct {
 // Explain makes one model call and decodes the reply strictly. The limits of the text are checked by
 // domain.ValidateExplanation, inside the same provider attempt.
 func (e *EinoExplainer) Explain(ctx context.Context, evidence domain.Evidence, decision domain.Decision) (domain.Explanation, error) {
-	data, err := json.Marshal(explainPrompt{Verdict: decision.Verdict, Evidence: State(evidence)})
+	// Escaping HTML would turn the fence markers into \u003c sequences.
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	err := enc.Encode(explainPrompt{Verdict: decision.Verdict, Evidence: fencedState(evidence)})
+	data := bytes.TrimRight(buf.Bytes(), "\n")
 	if err != nil {
 		return domain.Explanation{}, fmt.Errorf("encode hiring advice input: %w", err)
 	}
@@ -121,4 +127,39 @@ func sanitizeAll(points []string) []string {
 		out[i] = textsafe.SanitizeOutput(p)
 	}
 	return out
+}
+
+// fencedState mirrors State but fences every untrusted text field for the chat model prompt.
+func fencedState(e domain.Evidence) evidenceState {
+	state := evidenceState{
+		PostingTitle:      textsafe.Fence("UNTRUSTED_POSTING_TITLE", e.PostingTitle, 0),
+		OverallScore:      e.OverallScore,
+		ScoringOutcome:    e.Outcome,
+		InterviewEnd:      e.EndReason,
+		AssignedQuestions: e.AssignedQuestions,
+		GradedQuestions:   e.GradedQuestions,
+		GradingFlagged:    e.InjectionFlagged,
+		EvaluatorSummary:  textsafe.Fence("UNTRUSTED_EVALUATOR_SUMMARY", e.Summary, 0),
+		Metrics:           make([]stateMetric, 0, len(e.Metrics)),
+		Questions:         make([]stateQuestion, 0, len(e.Questions)),
+	}
+	for _, m := range e.Metrics {
+		state.Metrics = append(state.Metrics, stateMetric{
+			Name: textsafe.Fence("UNTRUSTED_METRIC", m.Name, 0), Score: m.Score, Weight: m.Weight,
+		})
+	}
+	for _, q := range e.Questions {
+		question := stateQuestion{Number: q.Number, Status: q.Status, Total: q.Total, Criteria: make([]stateCriterion, 0, len(q.Criteria))}
+		for _, c := range q.Criteria {
+			question.Criteria = append(question.Criteria, stateCriterion{
+				Name:      textsafe.Fence("UNTRUSTED_CRITERION", c.Name, 0),
+				Metric:    textsafe.Fence("UNTRUSTED_METRIC", c.Metric, 0),
+				Points:    c.Points,
+				MaxPoints: c.MaxPoints,
+				Feedback:  textsafe.Fence("UNTRUSTED_FEEDBACK", c.Feedback, 0),
+			})
+		}
+		state.Questions = append(state.Questions, question)
+	}
+	return state
 }

@@ -92,6 +92,10 @@ type Settings struct {
 	VoiceInterrupt func(ctx context.Context) bool
 }
 
+// turnTimeout bounds one answer turn: storing the answer plus (for a spoken answer) its transcription, then
+// the decision and synthesis of the next turn.
+func (e *Engine) turnTimeout() time.Duration { return e.sttTimeout + persistTimeout }
+
 // Engine runs live interview sockets. One Engine serves every session of the process.
 type Engine struct {
 	sessions               Sessions
@@ -852,7 +856,9 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
 	c.setState(StateProcessing, id)
-	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
+	// The confirmed answer goes on to the next turn (follow-up, signal, delivery, synthesis) in this same work
+	// context, so it gets the budget of a typed answer rather than the bare persist time.
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.turnTimeout())
 	defer cancel()
 	draft := *c.draft
 	if c.inReverse() {
@@ -888,7 +894,7 @@ func (c *conn) processAnswer(ctx context.Context, id string, position int32, spo
 	defer c.stream.turn.Unlock()
 	c.setState(StateProcessing, id)
 
-	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.sttTimeout+persistTimeout)
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.turnTimeout())
 	defer cancel()
 	if c.inReverse() {
 		if spoken != nil {

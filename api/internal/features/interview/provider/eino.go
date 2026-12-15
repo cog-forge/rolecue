@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -70,6 +71,9 @@ const maxReplyBytes = 64 << 10
 
 // maxExchangeQuestionRunes caps an earlier question that goes back into the decider input.
 const maxExchangeQuestionRunes = 600
+
+// maxRequirementRunes caps a requirement label or target sent inside untrusted data.
+const maxRequirementRunes = 200
 
 // EinoFollowUpDecider decides follow-ups with one Generate call. The service owns the timeout, the
 // validation of the proposal and the fallback.
@@ -151,37 +155,79 @@ type followUpState struct {
 	RedFlags   []string `json:"untrusted_red_flags,omitempty"`
 }
 
-// FollowUpState is the cleaned, redacted and capped untrusted data of one slot: the user message of the chat
-// decider and the state a decision model reads. It never goes into instructions.
-func FollowUpState(in domain.FollowUpContext) any {
+// FollowUpState is the cleaned, redacted and capped untrusted data of one slot: the state a decision model
+// (Clef) reads. It stays plain text because that model reads the data as written; the chat model gets the
+// fenced form from fencedFollowUpState. It never goes into instructions.
+func FollowUpState(in domain.FollowUpContext) any { return buildFollowUpState(in, false) }
+
+// fencedFollowUpState is FollowUpState with every free-text field wrapped by textsafe.Fence, the second
+// prompt-injection layer for chat models (KAN-279).
+func fencedFollowUpState(in domain.FollowUpContext) followUpState {
+	return buildFollowUpState(in, true)
+}
+
+func buildFollowUpState(in domain.FollowUpContext, fence bool) followUpState {
+	text := func(label, s string, maxRunes int) string {
+		if fence {
+			return textsafe.Fence(label, s, maxRunes)
+		}
+		return textsafe.Truncate(textsafe.Clean(s), maxRunes)
+	}
 	exchanges := make([]exchange, 0, len(in.Exchanges))
 	for _, e := range in.Exchanges {
 		// Answers are redacted of identifiers (KAN-298); earlier questions may be model-written follow-ups
 		// built from answers, so they are cleaned and capped like any untrusted text (KAN-279).
 		exchanges = append(exchanges, exchange{
-			Question: textsafe.Truncate(textsafe.Clean(e.Question), maxExchangeQuestionRunes),
-			Answer:   textsafe.Redact(textsafe.Clean(e.Answer)),
+			Question: text("UNTRUSTED_QUESTION", e.Question, maxExchangeQuestionRunes),
+			Answer:   text("UNTRUSTED_ANSWER", textsafe.Redact(textsafe.Clean(e.Answer)), 0),
 		})
 	}
 	requirements := make([]requirement, 0, len(in.Requirements))
 	for _, r := range in.Requirements {
+		if fence {
+			requirements = append(requirements, requirement{
+				Name:   textsafe.Fence("UNTRUSTED_REQUIREMENT", r.Name, maxRequirementRunes),
+				Target: textsafe.Fence("UNTRUSTED_REQUIREMENT_TARGET", r.Target, maxRequirementRunes),
+				Type:   textsafe.Truncate(textsafe.Clean(r.Type), 64),
+			})
+			continue
+		}
 		requirements = append(requirements, requirement{Name: r.Name, Target: r.Target, Type: r.Type})
 	}
-	clean := func(in []string) []string {
+	list := func(label string, items []string) []string {
 		var out []string
-		for _, s := range in {
-			if s = textsafe.Truncate(textsafe.Clean(s), maxExchangeQuestionRunes); s != "" {
-				out = append(out, s)
+		for _, s := range items {
+			v := text(label, s, maxExchangeQuestionRunes)
+			if fence && strings.TrimSpace(textsafe.Clean(s)) == "" {
+				continue
+			}
+			if v != "" {
+				out = append(out, v)
 			}
 		}
 		return out
 	}
-	return followUpState{in.CoreQuestion, exchanges, requirements, clean(in.ProbeIdeas), clean(in.RedFlags)}
+	core := in.CoreQuestion
+	if fence {
+		core = textsafe.Fence("UNTRUSTED_CORE_QUESTION", core, maxExchangeQuestionRunes)
+	}
+	return followUpState{core, exchanges, requirements, list("UNTRUSTED_PROBE_IDEA", in.ProbeIdeas), list("UNTRUSTED_RED_FLAG", in.RedFlags)}
+}
+
+// marshalNoEscape encodes a prompt payload without HTML escaping, so fence markers reach the model as written.
+func marshalNoEscape(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
 }
 
 // Decide makes one Generate call and decodes the reply strictly.
 func (d *EinoFollowUpDecider) Decide(ctx context.Context, in domain.FollowUpContext) (domain.FollowUpProposal, error) {
-	data, err := json.Marshal(FollowUpState(in))
+	data, err := marshalNoEscape(fencedFollowUpState(in))
 	if err != nil {
 		return domain.FollowUpProposal{}, fmt.Errorf("encode follow-up input: %w", err)
 	}

@@ -14,6 +14,7 @@ func TestTaskDefaultsAndOverrides(t *testing.T) {
 		if task == TaskReverseAnswer {
 			want.MaxRetries = 0 // one attempt per entry inside the 5 s reply budget
 		}
+		want.Temperature = defaultTaskTemperature(task)
 		if p != want || len(f) != 0 {
 			t.Fatal("legacy changed", task)
 		}
@@ -33,6 +34,39 @@ func TestTaskDefaultsAndOverrides(t *testing.T) {
 		if c.validateAI() == nil {
 			t.Fatal("bad route accepted")
 		}
+	}
+	negTemp, highTemp := float32(-0.1), float32(2.5)
+	for _, bad := range []*float32{&negTemp, &highTemp} {
+		c.AI.JD = TaskRoute{Provider: "groq", Temperature: bad}
+		if c.validateAI() == nil {
+			t.Fatalf("bad temperature %v accepted", *bad)
+		}
+	}
+}
+
+func TestTaskTemperatureDefaultsAndOverride(t *testing.T) {
+	c := Config{LLM: LLMConfig{Provider: "gemini", APIKey: "fake", Model: "legacy", Timeout: 30 * time.Second}}
+	for _, task := range []Task{TaskEvaluation, TaskJD, TaskReverseAnswer} {
+		p, _ := c.TaskLLM(task)
+		if p.Temperature == nil || *p.Temperature != 0 {
+			t.Fatalf("%s: temperature = %v, want 0", task, p.Temperature)
+		}
+	}
+	for _, task := range []Task{TaskFollowUp, TaskBank} {
+		p, _ := c.TaskLLM(task)
+		if p.Temperature != nil {
+			t.Fatalf("%s: temperature = %v, want nil", task, *p.Temperature)
+		}
+	}
+	custom := float32(0.3)
+	c.AI.GroqAPIKey = "fake-groq"
+	c.AI.Evaluation = TaskRoute{Provider: "groq", Temperature: &custom, Fallback: "gemini"}
+	p, f := c.TaskLLM(TaskEvaluation)
+	if p.Temperature == nil || *p.Temperature != custom || len(f) != 1 || f[0].Temperature == nil || *f[0].Temperature != custom {
+		t.Fatalf("override not propagated: primary=%v fallback=%v", p.Temperature, f)
+	}
+	if err := c.validateAI(); err != nil {
+		t.Fatalf("valid temperature rejected: %v", err)
 	}
 }
 func TestTaskEnvironmentBinding(t *testing.T) {
