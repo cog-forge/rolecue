@@ -14999,6 +14999,9 @@ const docTemplate = `{
                 "QUESTION_BANK_LOCKED",
                 "CORE_QUESTION_IN_USE",
                 "CORE_QUESTION_DUPLICATE",
+                "QUESTION_CONTENT_LENGTH",
+                "QUESTION_TOPIC_DEPTH_LIMIT",
+                "QUESTION_TOPIC_NAME_LENGTH",
                 "REQUIREMENTS_NOT_CONFIRMED",
                 "QUESTION_GENERATION_FAILED",
                 "INVALID_QUESTION_GENERATION_OUTPUT",
@@ -15158,6 +15161,9 @@ const docTemplate = `{
                 "CodeQuestionBankLocked",
                 "CodeCoreQuestionInUse",
                 "CodeCoreQuestionDuplicate",
+                "CodeQuestionContentLength",
+                "CodeQuestionTopicDepthLimit",
+                "CodeQuestionTopicNameLength",
                 "CodeRequirementsNotConfirmed",
                 "CodeQuestionGenerationFailed",
                 "CodeInvalidQuestionGenerationOutput",
@@ -21080,16 +21086,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {

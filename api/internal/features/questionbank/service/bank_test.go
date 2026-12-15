@@ -112,8 +112,8 @@ func TestEditValidationAndRoles(t *testing.T) {
 	}{
 		{"candidate", "candidate", "ok?", apperror.CodeForbidden},
 		{"admin", "admin", "ok?", apperror.CodeForbidden},
-		{"blank", "recruiter", "   ", apperror.CodeValidation},
-		{"too long", "recruiter", strings.Repeat("界", domain.MaxQuestionRunes+1), apperror.CodeValidation},
+		{"blank", "recruiter", "   ", apperror.CodeQuestionContentLength},
+		{"too long", "recruiter", strings.Repeat("界", domain.MaxQuestionRunes+1), apperror.CodeQuestionContentLength},
 		{"invalid UTF-8", "recruiter", string([]byte{0xff}), apperror.CodeValidation},
 		{"NUL character", "recruiter", "a\x00b", apperror.CodeValidation},
 	} {

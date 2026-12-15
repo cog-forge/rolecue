@@ -815,7 +815,7 @@ func (s *Service) RestoreAsVariant(ctx context.Context, ownerID uuid.UUID, role 
 	}
 	content = strings.TrimSpace(textsafe.Clean(content))
 	if content == "" || utf8.RuneCountInString(content) > rbdomain.MaxQuestionRunes {
-		return WorkItem{}, invalid("content must be 1 to 1000 characters")
+		return WorkItem{}, apperror.New(apperror.CodeQuestionContentLength, "content must be 1 to 1000 characters")
 	}
 	if textsafe.LooksLikeInjection(content) {
 		return WorkItem{}, invalid("content contains unsafe instructions")

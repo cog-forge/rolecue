@@ -301,7 +301,7 @@ func (s *Service) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, r
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, invalid("subtopic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "subtopic name must be 1 to 80 characters")
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
@@ -349,7 +349,7 @@ func (s *Service) AdminCreateTopic(ctx context.Context, role string, parentID *u
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, invalid("topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
@@ -371,7 +371,7 @@ func (s *Service) AdminUpdateTopic(ctx context.Context, role string, id uuid.UUI
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, invalid("topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
@@ -1209,7 +1209,7 @@ func validateContent(raw string) (string, error) {
 	cleaned := textsafe.SanitizeOutput(raw)
 	n := utf8.RuneCountInString(cleaned)
 	if n < 1 || n > domain.MaxQuestionRunes {
-		return "", invalid("content must contain 1 to 1000 characters")
+		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters")
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
 		return "", invalid("content contains unsafe instructions")
@@ -1354,7 +1354,7 @@ func (s *Service) RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	}
 	clean := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if clean == "" || utf8.RuneCountInString(clean) > 80 {
-		return domain.Topic{}, invalid("topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
 	}
 	ed, ok := s.repo.(topicEditor)
 	if !ok {
