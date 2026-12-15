@@ -18,6 +18,7 @@ import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomAudioSettings, type CameraView } from "./room-audio-settings";
 
 export function RoomDock({
+  concealed,
   microphone,
   transcriptOpen,
   onTranscriptToggle,
@@ -30,6 +31,7 @@ export function RoomDock({
   answer,
   notices,
 }: {
+  concealed?: boolean;
   microphone: ReturnType<typeof useMicrophone>;
   transcriptOpen: boolean;
   onTranscriptToggle: () => void;
@@ -79,7 +81,10 @@ export function RoomDock({
     micWarning,
   ].filter((warning): warning is string => Boolean(warning));
   return (
-    <div className="relative z-40 order-3 flex shrink-0 justify-center lg:absolute lg:inset-x-3 lg:bottom-3">
+    <div
+      inert={concealed}
+      className={`relative z-40 order-3 flex shrink-0 justify-center lg:absolute lg:inset-x-3 lg:bottom-3 motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${concealed ? "translate-y-2 opacity-0" : ""}`}
+    >
       <div className="absolute inset-x-0 bottom-full mx-auto mb-2 flex max-h-[45dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain empty:hidden">
         {notices}
         {warnings.length > 0 && (

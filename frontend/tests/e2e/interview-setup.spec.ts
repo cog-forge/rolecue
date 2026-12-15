@@ -873,11 +873,20 @@ test.describe("Executive Prestige entrance", () => {
     await page.getByRole("button", { name: /start interview/i }).click();
     const skip = page.getByRole("button", { name: "Skip intro" });
     await expect(skip).toBeVisible();
+    const loading = page.getByRole("status", {
+      name: "Preparing your interview room…",
+    });
+    await expect(loading).toBeVisible();
+    await expect(page.locator("#room-transcript")).toHaveAttribute("inert", "");
+    await expect(
+      page.getByRole("complementary", { name: "Your camera" }),
+    ).toHaveCSS("opacity", "0");
     expect(server.connections).toBe(0);
     await expect(
       page.getByRole("timer", { name: "Time left to answer" }),
     ).toHaveCount(0);
     await skip.click();
+    await expect(loading).toHaveCount(0);
     await expect(page.getByText("Welcome, Cam.").first()).toBeVisible();
     await page.getByRole("button", { name: "I'm ready" }).click();
     await expect(page.getByText("Your turn to answer")).toBeVisible();

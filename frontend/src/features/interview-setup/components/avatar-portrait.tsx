@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { renderAvatarPortrait } from "@/components/avatar-viewer/render-portrait";
 import { StudioBackdrop } from "@/components/avatar-viewer/studio-backdrop";
 import { isWebGLAvailable } from "@/components/avatar-viewer/webgl";
-import { avatarPortraitKey, getAvatar } from "@/features/avatar/api/inventory";
+import {
+  avatarPortraitKey,
+  getAvatar,
+  roomModelQuery,
+} from "@/features/avatar/api/inventory";
 import type { Avatar } from "@/features/avatar/schemas/avatar-schema";
 import { cn } from "@/lib/utils";
 
@@ -20,12 +24,14 @@ export function AvatarPortrait({
   avatar,
   userId,
   compact = false,
+  preflight = false,
   className,
 }: {
   avatar: Avatar;
   userId: string;
   /** A thumbnail too small for words: the fallback shows the silhouette icon only. */
   compact?: boolean;
+  preflight?: boolean;
   className?: string;
 }) {
   const t = useTranslations("candidate.setup.avatar");
@@ -55,12 +61,16 @@ export function AvatarPortrait({
     return () => observer.disconnect();
   }, []);
 
+  const cache = useQueryClient();
   const portrait = useQuery({
     queryKey: avatarPortraitKey(userId, avatar.id, avatar.updated_at),
     queryFn: async ({ signal }) => {
       const detail = await getAvatar(avatar.id, signal);
       return renderAvatarPortrait(
         {
+          readBytes: preflight
+            ? () => cache.fetchQuery(roomModelQuery(userId, detail))
+            : undefined,
           url: detail.model_access.url,
           method: detail.model_access.method,
           headers: detail.model_access.headers,

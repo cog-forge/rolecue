@@ -19,7 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { avatarKeys, getAvatar } from "@/features/avatar/api/inventory";
+import { canRenderEnvironments } from "@/components/avatar-viewer/webgl";
+import {
+  avatarKeys,
+  getAvatar,
+  roomModelQuery,
+} from "@/features/avatar/api/inventory";
 import { syncDepositStatus, walletKeys } from "@/features/billing/api/wallet";
 import {
   PaymentStatusBanner,
@@ -215,6 +220,16 @@ function PracticeReadiness({
     enabled: Boolean(savedAvatarId),
     retry: false,
   });
+  useEffect(() => {
+    const detail = avatar.data;
+    if (
+      !detail ||
+      view?.environment !== "executive-3d" ||
+      !canRenderEnvironments()
+    )
+      return;
+    void cache.prefetchQuery(roomModelQuery(user.id, detail));
+  }, [avatar.data, cache, user.id, view?.environment]);
   // PayOS returns here after Add coins; the payment is confirmed with the server, as on Billing.
   const sync = useMutation({
     mutationFn: (code: number) => syncDepositStatus(code),
@@ -326,6 +341,7 @@ function PracticeReadiness({
               ) : avatar.data ? (
                 <div className="flex items-center gap-3">
                   <AvatarPortrait
+                    preflight
                     avatar={avatar.data}
                     userId={user.id}
                     compact

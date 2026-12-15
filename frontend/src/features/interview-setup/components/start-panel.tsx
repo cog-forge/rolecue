@@ -14,7 +14,9 @@ import {
 import type { InterviewSession } from "../api/start-session";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { RoomLoading } from "@/features/interview/components/room-loading";
+import { canRenderEnvironments } from "@/components/avatar-viewer/webgl";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -104,6 +106,13 @@ export function StartPanel({
   const user = useSessionUser();
   const router = useRouter();
   const cache = useQueryClient();
+  const newRoom = plan.kind === "new" && environment === "executive-3d";
+  useEffect(() => {
+    if (!newRoom || !canRenderEnvironments()) return;
+    void import("@/components/avatar-viewer/preload-room")
+      .then(({ preloadRoom }) => preloadRoom(cache))
+      .catch(() => {});
+  }, [cache, newRoom]);
   const ids = useId();
   const [addingCoins, setAddingCoins] = useState(false);
   const [differentSession, setDifferentSession] =
@@ -398,6 +407,7 @@ export function StartPanel({
   const notices = (
     <>
       {dialog}
+      {newRoom && busy && !differentSession && !preparing && <RoomLoading />}
       {problem && (
         <Problem
           message={problem.message}

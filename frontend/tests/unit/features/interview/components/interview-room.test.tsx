@@ -1383,8 +1383,23 @@ it.each(["seated", "skip", "escape"])(
     expect(scene.entering).toBe(true);
     expect(FakeSocket.instances).toHaveLength(0);
     expect(screen.queryByText("Your turn to answer")).toBeNull();
-    if (mode === "seated") act(() => scene.finish());
-    else if (mode === "skip") fireEvent.click(skip);
+    expect(
+      screen.getByRole("status", { name: "Preparing your interview room…" }),
+    ).toBeVisible();
+    const transcript = document.getElementById("room-transcript");
+    expect(transcript).toHaveAttribute("inert");
+    act(() =>
+      mocks.viewer.mock.lastCall?.[0].onEnvironmentStatusChange({
+        state: "ready",
+      }),
+    );
+    expect(screen.queryByText("Preparing your interview room…")).toBeNull();
+    if (mode === "seated") {
+      act(() => scene.onSeated());
+      expect(transcript).not.toHaveAttribute("inert");
+      expect(FakeSocket.instances).toHaveLength(0);
+      act(() => scene.finish());
+    } else if (mode === "skip") fireEvent.click(skip);
     else fireEvent.keyDown(window, { key: "Escape" });
     const socket = await connected();
     act(() => scene.finish());

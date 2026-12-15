@@ -354,6 +354,7 @@ function Scene({
         ref={controls}
         makeDefault
         enablePan={false}
+        enableRotate={!immersive}
         enableZoom={!immersive}
         minAzimuthAngle={immersive ? -0.25 : -Infinity}
         maxAzimuthAngle={immersive ? 0.25 : Infinity}

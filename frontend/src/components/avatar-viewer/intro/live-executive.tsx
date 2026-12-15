@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { type Camera, PerspectiveCamera } from "three";
 import type { VRM } from "@pixiv/three-vrm";
 import type { AvatarDirector, AvatarPerformance } from "../avatar-director";
@@ -9,7 +9,7 @@ import type { ExecutiveScene } from "../avatar-viewer";
 import { loadEntrance } from "../motions/entrance";
 import { EntranceScene } from "./entrance-scene";
 import { IntroDirector } from "./director";
-import { duration } from "./timeline";
+import { duration, seatedTime } from "./timeline";
 
 function frame(camera: Camera, close: boolean) {
   if (!(camera instanceof PerspectiveCamera)) return;
@@ -46,15 +46,30 @@ export default function LiveExecutive({
     retry: false,
     staleTime: Infinity,
   });
-  useLayoutEffect(() => {
-    if (motion.data) onStatus?.({ state: "ready" });
-    else onStatus?.({ state: "loading", progress: 0 });
-  }, [motion.data, onStatus]);
-  const { camera, gl } = useThree();
+  // Suspense has resolved the room, lighting and motion. Wait one more
+  // frame so the first draw (including shader compilation) is behind us.
+  const frames = useRef(0);
+  const seated = useRef(false);
+  useFrame(() => {
+    if (!motion.data) return;
+    if (++frames.current === 2) {
+      onStatus?.({ state: "ready" });
+      if (entering && reduced) finish();
+    }
+    if (
+      entering &&
+      !reduced &&
+      !seated.current &&
+      director.time >= seatedTime
+    ) {
+      seated.current = true;
+      entrance.onSeated?.();
+    }
+  });
+  const camera = useThree((state) => state.camera);
   useLayoutEffect(() => {
     if (!entering || reduced) {
       if (director.time < duration) director.seek(duration, true);
-      if (entering) finish();
       return;
     }
     director.enableAudio();
@@ -65,28 +80,7 @@ export default function LiveExecutive({
   }, [director, entering, reduced, finish]);
   useLayoutEffect(() => {
     frame(camera, close && !entering);
-    const canvas = gl.domElement;
-    let timer: number | undefined;
-    const center = () => director.rig.pointer.set(0, 0);
-    center();
-    function look(e: PointerEvent) {
-      if (reduced || e.pointerType !== "mouse") return;
-      const rect = canvas.getBoundingClientRect();
-      director.rig.pointer.set(
-        (2 * (e.clientX - rect.left)) / rect.width - 1,
-        (2 * (e.clientY - rect.top)) / rect.height - 1,
-      );
-      clearTimeout(timer);
-      timer = window.setTimeout(center, 2600);
-    }
-    canvas.addEventListener("pointermove", look);
-    canvas.addEventListener("pointerleave", center);
-    return () => {
-      clearTimeout(timer);
-      canvas.removeEventListener("pointermove", look);
-      canvas.removeEventListener("pointerleave", center);
-    };
-  }, [camera, gl, reset, close, director, entering, reduced]);
+  }, [camera, reset, close, entering]);
   if (motion.error) throw motion.error;
   if (!motion.data) return null;
   return (

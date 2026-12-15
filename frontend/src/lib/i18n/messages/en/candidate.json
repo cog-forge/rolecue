@@ -500,6 +500,7 @@
     "skipped": "Skipped."
   },
   "interviewRoom": {
+    "preparingRoom": "Preparing your interview room…",
     "skipIntro": "Skip intro",
     "label": "Interview room",
     "stage": "Interview stage",

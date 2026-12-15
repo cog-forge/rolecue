@@ -500,6 +500,7 @@
     "skipped": "Đã bỏ qua."
   },
   "interviewRoom": {
+    "preparingRoom": "Đang chuẩn bị phòng phỏng vấn…",
     "skipIntro": "Bỏ qua mở đầu",
     "label": "Phòng phỏng vấn",
     "stage": "Sân khấu phỏng vấn",

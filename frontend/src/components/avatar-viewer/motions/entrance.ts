@@ -2,6 +2,7 @@ import { seatPosture } from "./seating";
 import type { VRM } from "@pixiv/three-vrm";
 import type { VRMAnimation } from "@pixiv/three-vrm-animation";
 import {
+  CubicInterpolant,
   SkinnedMesh,
   LinearInterpolant,
   MathUtils,
@@ -80,22 +81,67 @@ export function handleAt(t: number, room?: Contacts) {
     .add(room?.hinge ?? hinge);
 }
 
+// Compression removes different keys from each bone. Reconstruct the 30 Hz
+// take before filtering so long holds do not pull neighbouring gestures out
+// of time. A symmetric kernel has no phase delay at the door or chair.
+function smoothTrack(
+  source: LinearInterpolant | QuaternionLinearInterpolant,
+  size: 3 | 4,
+  duration: number,
+) {
+  const count = Math.round(duration * fps) + 1;
+  if (!Number.isFinite(count) || count < 2 || count > 60 * fps)
+    throw new Error("Invalid entrance duration");
+  const times = new Float32Array(count);
+  const samples = new Float32Array(count * size);
+  for (let i = 0; i < count; i++) {
+    times[i] = i / fps;
+    const sample = source.evaluate(times[i]);
+    const offset = i * size;
+    // q and -q describe the same rotation. Keep consecutive samples in
+    // one hemisphere before interpolating components and normalizing.
+    let dot = 0;
+    if (size === 4 && i > 0) {
+      for (let j = 0; j < 4; j++) dot += samples[offset - 4 + j] * sample[j];
+    }
+    for (let j = 0; j < size; j++)
+      samples[offset + j] = dot < 0 ? -sample[j] : sample[j];
+  }
+  const values = samples.slice();
+  for (let i = 0; i < values.length - 2 * size; i++) {
+    const previous = samples[i - size] ?? samples[i];
+    const earlier = samples[i - 2 * size] ?? previous;
+    values[i] =
+      (earlier +
+        4 * previous +
+        6 * samples[i] +
+        4 * samples[i + size] +
+        samples[i + 2 * size]) /
+      16;
+  }
+  return new CubicInterpolant(times, values, size);
+}
+
 export function entrancePlayer(vrm: VRM, clip: VRMAnimation, room?: Contacts) {
   const rig = vrm.humanoid;
   const saved = rig.getNormalizedPose();
   const hips = rig.getNormalizedBoneNode("hips")!;
   const scale = hips.position.y / clip.restHipsPosition.y;
   const translations = clip.humanoidTracks.translation.get("hips")!;
-  const root = new LinearInterpolant(
-    translations.times,
-    translations.values,
+  const root = smoothTrack(
+    new LinearInterpolant(translations.times, translations.values, 3),
     3,
+    clip.duration,
   );
   const rotations = Array.from(
     clip.humanoidTracks.rotation,
     ([name, track]) => ({
       node: rig.getNormalizedBoneNode(name),
-      curve: new QuaternionLinearInterpolant(track.times, track.values, 4),
+      curve: smoothTrack(
+        new QuaternionLinearInterpolant(track.times, track.values, 4),
+        4,
+        clip.duration,
+      ),
     }),
   );
   // Skin bounds are cached at the origin by Three. The pelvis travels several
@@ -257,7 +303,7 @@ export function entrancePlayer(vrm: VRM, clip: VRMAnimation, room?: Contacts) {
           const roll =
             a === anchors[0]
               ? 0
-              : ease(frame, a.end - 4, a.end) * (1 - ease(u, 0, 0.65));
+              : ease(frame, a.end - 4, a.end + 2) * (1 - ease(u, 0, 0.65));
           point.y += scale * (0.074 * arc + 0.071 * roll);
           point.z += scale * 0.043 * roll;
           rotation.slerpQuaternions(a.rotation, b.rotation, ease(u, 0, 1));

@@ -466,25 +466,7 @@ export class AvatarDirector {
     }
     this.updateFace(dt, input, reducedMotion, cueFrame.emotion, speech);
     if (this.vrm.lookAt) {
-      this.gazeTime -= dt;
-      if (this.gazeTime <= 0) {
-        this.gazeTime = 2 + this.random() * 3;
-        this.gazeGoalX =
-          (this.random() - 0.5) * (this.expressive ? 0.16 : 0.06);
-        this.gazeGoalY =
-          (this.random() - 0.5) * (this.expressive ? 0.08 : 0.03);
-        this.browPulse = 1;
-      }
-      this.browPulse = Math.max(0, this.browPulse - dt / 0.7);
-      const follow = this.expressive ? 1 - Math.exp(-dt * 28) : 1;
-      const gazeX =
-        input.state === "processing"
-          ? this.expressive
-            ? 0.12
-            : 0.6
-          : this.gazeGoalX;
-      this.gazeX += (gazeX - this.gazeX) * follow;
-      this.gazeY += (this.gazeGoalY - this.gazeY) * follow;
+      this.trackGaze(dt, input);
       const headPosition = bone("head");
       if (headPosition) headPosition.getWorldPosition(this.gaze.position);
       this.gaze.position.x += reducedMotion ? 0 : this.gazeX;
@@ -498,6 +480,36 @@ export class AvatarDirector {
     }
     this.vrm.update(dt);
   }
+  private trackGaze(dt: number, input: AvatarPerformance) {
+    this.gazeTime -= dt;
+    if (this.gazeTime <= 0) {
+      this.gazeTime = 2 + this.random() * 3;
+      this.gazeGoalX = (this.random() - 0.5) * (this.expressive ? 0.16 : 0.06);
+      this.gazeGoalY = (this.random() - 0.5) * (this.expressive ? 0.08 : 0.03);
+      this.browPulse = 1;
+    }
+    this.browPulse = Math.max(0, this.browPulse - dt / 0.7);
+    const follow = this.expressive ? 1 - Math.exp(-dt * 28) : 1;
+    const gazeX =
+      input.state === "processing"
+        ? this.expressive
+          ? 0.12
+          : 0.6
+        : this.gazeGoalX;
+    this.gazeX += (gazeX - this.gazeX) * follow;
+    this.gazeY += (this.gazeGoalY - this.gazeY) * follow;
+  }
+  private trackListening(input: AvatarPerformance) {
+    const listening =
+      input.state === "listening" && input.candidateSpeaking === true;
+    if (listening && !this.listening) {
+      this.listenClock = 0;
+      this.nextNod = this.between(LISTEN_FIRST_NOD);
+      this.leanedIn = false;
+    }
+    this.listening = listening;
+    return listening;
+  }
   // The entrance player owns the seated skeleton and prop contacts. Only
   // layer the live turn's expression, gaze and speech over that pose.
   updateSeated(
@@ -507,20 +519,38 @@ export class AvatarDirector {
     eye: Vector3,
   ) {
     if (this.disposed) return;
+    this.time += dt;
+    const listening = this.trackListening(input);
     const speaking = input.state === "speaking";
     const cues = speaking ? this.cues(input.speech) : this.clearCues();
     const speech = speaking
       ? this.speechMotion(input.speech, reducedMotion)
       : null;
-    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
     this.gaze.position.copy(eye);
-    this.gaze.updateMatrixWorld();
-    if (speech) {
-      const head = this.vrm.humanoid.getNormalizedBoneNode("head");
-      head?.rotateX(speech.pitch);
-      head?.rotateY(speech.yaw);
-      head?.rotateZ(speech.roll);
+    let nod = 0;
+    if (!reducedMotion) {
+      this.trackGaze(dt, input);
+      // The seated interviewer faces +X, so screen horizontal is now Z.
+      this.gaze.position.z -= this.gazeX + (speech?.gazeX ?? 0);
+      this.gaze.position.y += this.gazeY + (speech?.gazeY ?? 0);
+      if (listening && this.nodDue(dt)) this.proceduralNod = this.time;
+      const phase = clamp(
+        (this.time - this.proceduralNod) / PROCEDURAL_NOD_SECONDS,
+      );
+      nod = PROCEDURAL_NOD_PITCH * Math.sin(Math.PI * phase) ** 2;
     }
+    const head = this.vrm.humanoid.getNormalizedBoneNode("head");
+    head?.rotateX(nod + (speech?.pitch ?? 0));
+    head?.rotateY((speech?.yaw ?? 0) + (reducedMotion ? 0 : this.gazeX * 0.12));
+    head?.rotateZ(speech?.roll ?? 0);
+    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
+    this.gaze.updateMatrixWorld();
+  }
+  private nodDue(dt: number) {
+    this.listenClock += dt;
+    if (this.listenClock < this.nextNod) return false;
+    this.nextNod = this.listenClock + this.between(LISTEN_NOD_GAP);
+    return true;
   }
   private updateFace(
     dt: number,
@@ -600,14 +630,7 @@ export class AvatarDirector {
   }
   /** State-driven motion: the held loop and the listening reactions. */
   private direct(input: AvatarPerformance, dt: number, reducedMotion: boolean) {
-    const listening =
-      input.state === "listening" && input.candidateSpeaking === true;
-    if (listening && !this.listening) {
-      this.listenClock = 0;
-      this.nextNod = this.between(LISTEN_FIRST_NOD);
-      this.leanedIn = false;
-    }
-    this.listening = listening;
+    const listening = this.trackListening(input);
     // Scrub a single lift, hold its final pose over the breathing layer and
     // reverse from the current time if processing ends early.
     const thought = this.clips.get("thinking");
@@ -640,12 +663,11 @@ export class AvatarDirector {
       this.hold(this.cueHold);
     else this.hold(null);
     if (!listening) return;
-    this.listenClock += dt;
-    if (this.listenClock >= this.nextNod) {
-      this.nextNod = this.listenClock + this.between(LISTEN_NOD_GAP);
-      if (!this.triggerGesture("nod", GESTURE_FADE, LISTEN_WEIGHT))
-        this.proceduralNod = this.time;
-    }
+    if (
+      this.nodDue(dt) &&
+      !this.triggerGesture("nod", GESTURE_FADE, LISTEN_WEIGHT)
+    )
+      this.proceduralNod = this.time;
     if (!this.leanedIn && this.listenClock >= LISTEN_LEAN_IN_AFTER) {
       this.leanedIn = true;
       this.triggerGesture("lean_in", HOLD_FADE, LISTEN_WEIGHT);
