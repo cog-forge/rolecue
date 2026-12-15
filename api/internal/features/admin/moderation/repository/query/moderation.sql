@@ -108,7 +108,9 @@ SET admin_comment = sqlc.narg(admin_comment)::text,
 FROM public.job_postings jp
 WHERE cq.id = @question_id
   AND cq.jd_id = jp.jd_id
-  AND jp.id = @posting_id;
+  AND jp.id = @posting_id
+  -- Admin comments belong to the review: only a posting that is waiting for a decision takes one.
+  AND jp.status = 'pending';
 
 -- name: CountCoreQuestions :one
 SELECT count(*) FROM public.core_questions WHERE jd_id = @jd_id;

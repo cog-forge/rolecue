@@ -430,6 +430,8 @@ FROM public.job_postings jp
 WHERE cq.id = $2
   AND cq.jd_id = jp.jd_id
   AND jp.id = $3
+  -- Admin comments belong to the review: only a posting that is waiting for a decision takes one.
+  AND jp.status = 'pending'
 `
 
 type SetQuestionAdminCommentParams struct {

@@ -553,7 +553,7 @@ func (r *Router) Setup() *gin.Engine {
 	}
 	admin.GET("/job-postings", r.moderationHandler.List)
 	admin.GET("/job-postings/:id", r.moderationHandler.Get)
-	admin.POST("/job-postings/:id/ai-review", r.moderationHandler.ReviewWithAI)
+	admin.POST("/job-postings/:id/ai-review", with(limits.llm, r.moderationHandler.ReviewWithAI)...)
 	admin.PATCH("/job-postings/:id/questions/:questionId/comment", r.moderationHandler.CommentQuestion)
 	admin.POST("/job-postings/:id/approve", r.moderationHandler.Approve)
 	admin.POST("/job-postings/:id/reject", r.moderationHandler.Reject)
