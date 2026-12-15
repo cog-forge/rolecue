@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	authservice "github.com/cog-forge/rolecue/api/internal/features/auth/service"
@@ -37,6 +38,14 @@ type InterviewLiveHandler struct {
 	origins  map[string]struct{}
 	upgrader websocket.Upgrader
 	auth     authservice.Authenticator
+
+	// The voice interruption listen socket (KAN-419); off until WithListener.
+	listen           ListenConfig
+	listenUpgrader   websocket.Upgrader
+	listenMu         sync.Mutex
+	listeners        map[uuid.UUID]*listenConn
+	listenAudioLimit int
+	listenRecheck    time.Duration
 }
 
 // WithAuthenticator turns on the periodic re-check of the login behind each open socket: the engine

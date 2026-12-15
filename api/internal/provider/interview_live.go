@@ -16,6 +16,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/stt"
 	azurestt "github.com/cog-forge/rolecue/api/internal/pkg/stt/azure"
 	"github.com/cog-forge/rolecue/api/internal/pkg/tts"
+	"github.com/cog-forge/rolecue/api/internal/pkg/voicelive"
 )
 
 // The live engine and handler drive the interview service. These assertions make the build fail if a
@@ -97,7 +98,20 @@ func VoiceLiveConfigured(cfg *config.Config) bool {
 // ProvideInterviewLiveHandler trusts the same browser origins as CORS and re-checks each open socket's
 // login through the auth service.
 func ProvideInterviewLiveHandler(svc *service.Service, engine *runtime.Engine, cfg *config.Config, auth authservice.AuthService) *handler.InterviewLiveHandler {
-	return handler.NewInterviewLiveHandler(svc, engine, cfg.CORS.AllowOrigins).WithAuthenticator(auth)
+	return handler.NewInterviewLiveHandler(svc, engine, cfg.CORS.AllowOrigins).WithAuthenticator(auth).WithListener(handler.ListenConfig{
+		Enabled: func(ctx context.Context) bool { return VoiceLiveConfigured(cfg) && svc.VoiceInterruptEnabled(ctx) },
+		Dial: func(ctx context.Context) (handler.ListenSession, error) {
+			endpoint, err := voicelive.URL(cfg.AI.AzureFoundryEndpoint)
+			if err != nil {
+				return nil, err
+			}
+			session, err := voicelive.Dial(ctx, endpoint, cfg.AI.AzureFoundryAPIKey)
+			if err != nil {
+				return nil, err
+			}
+			return session, nil
+		},
+	})
 }
 
 // sttAdapter keeps feature errors at the composition boundary; pkg/stt never imports a feature.
