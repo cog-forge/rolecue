@@ -501,9 +501,7 @@
     },
     "row": {
       "applied": "Applied <time>{date}</time>",
-      "review": "Review",
-      "completeBy": "Complete interview by <time>{date}</time>",
-      "deadlinePassed": "Deadline passed <time>{date}</time>"
+      "review": "Review"
     },
     "detail": {
       "notFoundTitle": "We couldn't find this application",

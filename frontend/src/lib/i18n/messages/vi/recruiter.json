@@ -501,9 +501,7 @@
     },
     "row": {
       "applied": "Nộp <time>{date}</time>",
-      "review": "Xét duyệt",
-      "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
-      "deadlinePassed": "Đã quá hạn <time>{date}</time>"
+      "review": "Xét duyệt"
     },
     "detail": {
       "notFoundTitle": "Không tìm thấy đơn ứng tuyển này",
