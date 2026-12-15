@@ -82,12 +82,14 @@ type PurchaseFacts struct {
 	ListingPrice   int32
 	ConfirmedPrice int32
 	AlreadyOwned   bool
+	// SellerLocked is true while the seller's account is locked (an expired lock does not count).
+	SellerLocked bool
 }
 
 // DecidePurchase is the refusal order of the checkout, first match wins:
 //
 //  1. a draft, pending or rejected listing was never public: not found;
-//  2. a delisted or suspended listing: MARKETPLACE_LISTING_UNAVAILABLE;
+//  2. a delisted or suspended listing, or one whose seller is locked: MARKETPLACE_LISTING_UNAVAILABLE;
 //  3. a model that is not ready: MARKETPLACE_ASSET_NOT_READY;
 //  4. the buyer is the seller: MARKETPLACE_OWN_LISTING (before already-owned, the seller owns the original);
 //  5. the confirmed price is not the listing price: MARKETPLACE_PRICE_CHANGED;
@@ -103,6 +105,8 @@ func DecidePurchase(f PurchaseFacts) error {
 		return apperror.New(apperror.CodeMarketplaceListingNotFound, "listing not found")
 	}
 	switch {
+	case f.SellerLocked:
+		return apperror.New(apperror.CodeMarketplaceListingUnavailable, "this listing is no longer available")
 	case f.AssetStatus != "ready":
 		return apperror.New(apperror.CodeMarketplaceAssetNotReady, "the avatar model is not available")
 	case f.Seller == f.Buyer:

@@ -67,9 +67,13 @@ func (r *Repository) Checkout(ctx context.Context, req domain.PurchaseRequest) (
 	if err != nil {
 		return domain.PurchaseResult{}, persistenceError(err)
 	}
+	sellerLocked, err := q.IsSellerLocked(ctx, listing.SellerID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return domain.PurchaseResult{}, persistenceError(err)
+	}
 	if err := domain.DecidePurchase(domain.PurchaseFacts{
 		ListingStatus: domain.Status(listing.Status), AssetStatus: assetStatus, Seller: listing.SellerID, Buyer: req.Buyer,
-		ListingPrice: listing.PriceCoins, ConfirmedPrice: req.ConfirmedPrice, AlreadyOwned: owned,
+		ListingPrice: listing.PriceCoins, ConfirmedPrice: req.ConfirmedPrice, AlreadyOwned: owned, SellerLocked: sellerLocked,
 	}); err != nil {
 		return domain.PurchaseResult{}, err
 	}
