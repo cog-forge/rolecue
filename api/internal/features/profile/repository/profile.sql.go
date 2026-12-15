@@ -78,7 +78,7 @@ UPDATE public.users SET
     updated_at = CURRENT_TIMESTAMP
 WHERE id = $10
     AND coalesce(role, 'candidate') = $11::text
-    AND NOT coalesce(is_locked, false) AND email_verified
+    AND NOT (coalesce(is_locked, false) AND (lock_expires_at IS NULL OR lock_expires_at > now())) AND email_verified
     AND (coalesce(role, 'candidate') = 'admin' OR onboarding_status = 'completed' OR (
         onboarding_status = 'role_selected' AND $1::boolean
         AND (role = 'candidate' OR ($6::boolean AND $8::boolean))

@@ -17,7 +17,7 @@ UPDATE public.users SET
     updated_at = CURRENT_TIMESTAMP
 WHERE id = sqlc.arg(id)
     AND coalesce(role, 'candidate') = sqlc.arg(role)::text
-    AND NOT coalesce(is_locked, false) AND email_verified
+    AND NOT (coalesce(is_locked, false) AND (lock_expires_at IS NULL OR lock_expires_at > now())) AND email_verified
     AND (coalesce(role, 'candidate') = 'admin' OR onboarding_status = 'completed' OR (
         onboarding_status = 'role_selected' AND sqlc.arg(set_name)::boolean
         AND (role = 'candidate' OR (sqlc.arg(set_company_name)::boolean AND sqlc.arg(set_company_website)::boolean))
