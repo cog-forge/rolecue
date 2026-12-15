@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ type clarifySessions struct {
 	result domain.Clarification
 	err    error
 	asked  []domain.AskedQuestion
+	asks   []string
 	// gate, when set, holds every Clarify until it is closed; entered is signalled as each one starts.
 	gate    chan struct{}
 	entered chan struct{}
@@ -29,9 +31,10 @@ func newClarifySessions(kind domain.Type, result domain.Clarification, questions
 	return &clarifySessions{fakeSessions: newFakeSessions(kind, questions...), result: result, entered: make(chan struct{}, 8)}
 }
 
-func (c *clarifySessions) Clarify(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, question domain.AskedQuestion) (domain.Clarification, error) {
+func (c *clarifySessions) Clarify(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, question domain.AskedQuestion, ask string) (domain.Clarification, error) {
 	c.mu.Lock()
 	c.asked = append(c.asked, question)
+	c.asks = append(c.asks, ask)
 	gate, result, err := c.gate, c.result, c.err
 	c.mu.Unlock()
 	c.entered <- struct{}{}
@@ -257,4 +260,57 @@ func (r *memoryRepository) ClarifyContext(context.Context, uuid.UUID, uuid.UUID,
 
 func (r *memoryRepository) AppendRephrase(context.Context, uuid.UUID, uuid.UUID, int32, string, int32, int32) ([]string, bool, error) {
 	return nil, false, errors.New("recruitment never stores a rephrasing")
+}
+
+func TestClarifyCarriesTheVoiceAskToTheService(t *testing.T) {
+	sessions := newClarifySessions(domain.TypePractice, domain.Clarification{Mode: domain.ClarifyRephrased, Text: "Any queue, Kafka included."}, "How would you scale a queue?", "Why this role?")
+	h := serve(t, sessions)
+	c, _, _ := h.connect()
+	c.send(TypeClarify, "ask-1", Clarify{Position: 1, Ask: "  Do you mean Kafka?  "})
+	var reply InterviewerClarify
+	c.expect(TypeInterviewerClarify, &reply)
+	sessions.mu.Lock()
+	defer sessions.mu.Unlock()
+	if len(sessions.asks) != 1 || sessions.asks[0] != "Do you mean Kafka?" {
+		t.Fatalf("asks = %q, want the trimmed ask", sessions.asks)
+	}
+}
+
+func TestClarifyAskValidation(t *testing.T) {
+	sessions := newClarifySessions(domain.TypePractice, domain.Clarification{Mode: domain.ClarifyRephrased, Text: "Simply."}, "How would you scale a queue?", "Why this role?")
+	h := serve(t, sessions)
+	c, _, _ := h.connect()
+	c.send(TypeClarify, "ask-blank", map[string]any{"position": 1, "ask": "   "})
+	c.expectError(CodeProtocolError)
+	c.send(TypeClarify, "ask-long", Clarify{Position: 1, Ask: strings.Repeat("a", domain.MaxClarifyAskRunes+1)})
+	c.expectError(CodeProtocolError)
+	if sessions.calls() != 0 {
+		t.Fatalf("an invalid ask reached the service %d times", sessions.calls())
+	}
+	c.clarify("ask-max", 1)
+	if sessions.calls() != 1 {
+		t.Fatal("a valid clarify without an ask must still work")
+	}
+}
+
+func TestSessionSyncVoiceInterrupt(t *testing.T) {
+	on := func(context.Context) bool { return true }
+	for name, tc := range map[string]struct {
+		kind    domain.Type
+		enabled func(context.Context) bool
+		want    bool
+	}{
+		"practice, on":    {domain.TypePractice, on, true},
+		"recruitment, on": {domain.TypeRecruitment, on, false},
+		"practice, off":   {domain.TypePractice, func(context.Context) bool { return false }, false},
+		"practice, unset": {domain.TypePractice, nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := serve(t, newFakeSessions(tc.kind, "Explain caching."), withGuards(Settings{VoiceInterrupt: tc.enabled}))
+			_, sync, _ := h.connect()
+			if sync.VoiceInterrupt != tc.want {
+				t.Fatalf("voice_interrupt = %v, want %v", sync.VoiceInterrupt, tc.want)
+			}
+		})
+	}
 }

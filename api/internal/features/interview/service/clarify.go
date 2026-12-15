@@ -52,7 +52,9 @@ func (s *Service) clarifyCaps(ctx context.Context) (perQuestion, perSession int3
 // answer and never changes the session's position. Practice rephrases with the model under the Admin caps;
 // recruitment plays the explanation the recruiter approved for a core question; anything else is the original
 // question again. A failure of the model is not an error: the Candidate gets the original question.
-func (s *Service) Clarify(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion) (domain.Clarification, error) {
+// ask is the Candidate's own words when they interrupted by voice (KAN-419), empty for a button press; only a
+// practice rephrasing uses it.
+func (s *Service) Clarify(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, question domain.AskedQuestion, ask string) (domain.Clarification, error) {
 	if role != candidateRole {
 		return domain.Clarification{}, apperror.New(apperror.CodeForbidden, "only candidates can ask for a clarification")
 	}
@@ -64,18 +66,25 @@ func (s *Service) Clarify(ctx context.Context, candidateID uuid.UUID, role strin
 	if err != nil {
 		return domain.Clarification{}, err
 	}
-	result := s.clarification(ctx, store, candidateID, id, question, read)
+	result := s.clarification(ctx, store, candidateID, id, question, read, ask)
 	logger.FromContext(ctx).Info("interview clarification",
 		logger.Op("interview.clarify"),
 		logger.String("interview_id", id.String()),
 		logger.Int("position", int(question.Position)),
 		logger.String("mode", string(result.Mode)),
 		logger.String("reason", string(result.Reason)),
+		logger.Any("voice", ask != ""),
 	)
 	return result, nil
 }
 
-func (s *Service) clarification(ctx context.Context, store ClarifyStore, candidateID, id uuid.UUID, question domain.AskedQuestion, read domain.ClarifyContext) domain.Clarification {
+// VoiceInterruptEnabled reports whether the Admin turned voice interruption on (KAN-419). Without a settings
+// source it is off, its default.
+func (s *Service) VoiceInterruptEnabled(ctx context.Context) bool {
+	return s.live != nil && s.live.Current(ctx).VoiceInterrupt
+}
+
+func (s *Service) clarification(ctx context.Context, store ClarifyStore, candidateID, id uuid.UUID, question domain.AskedQuestion, read domain.ClarifyContext, ask string) domain.Clarification {
 	if read.Type == domain.TypeRecruitment {
 		// Recruitment plays only what the recruiter approved, for a core question; no model text reaches it.
 		if question.Kind == domain.TurnCore && read.Approved != "" {
@@ -99,7 +108,7 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 	work, cancel := context.WithTimeout(ctx, clarifyTimeout)
 	defer cancel()
 	reply, err := s.clarifier.Clarify(work, domain.ClarifyInput{
-		Question: question.Text, Kind: question.Kind, RoleTitle: read.RoleTitle, Earlier: read.Earlier, Guard: read.Guard,
+		Question: question.Text, Kind: question.Kind, RoleTitle: read.RoleTitle, Earlier: read.Earlier, Guard: read.Guard, Ask: ask,
 	})
 	if err != nil {
 		level := logger.FromContext(ctx).Warn
@@ -108,6 +117,10 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 		}
 		level("interview clarification failed", logger.Op("interview.clarify"), logger.Cause(err))
 		return replay(domain.ClarifyModelUnavailable)
+	}
+	if reply.OffTopic {
+		// Not about the question: the interviewer finishes it. Nothing is stored, so it costs no count.
+		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyOffTopic}
 	}
 	text := reply.Text
 	texts, stored, err := store.AppendRephrase(ctx, candidateID, id, question.Position, text, perQuestion, perSession)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
@@ -76,12 +77,21 @@ func ProvideInterviewLiveEngine(svc *service.Service, synthesizer tts.Synthesize
 		Reactions: true,
 		// An answer that ends the session is followed by a closing line that fits the end (domain/closing.go).
 		Closing: true,
+		// Voice interruption (KAN-419) needs the Admin switch and the Foundry resource that hosts Voice Live.
+		VoiceInterrupt: func(ctx context.Context) bool {
+			return VoiceLiveConfigured(cfg) && svc.VoiceInterruptEnabled(ctx)
+		},
 	})
 	if err != nil {
 		return nil, err
 	}
 	svc.SetEndNotifier(hub)
 	return engine, nil
+}
+
+// VoiceLiveConfigured reports whether the Azure Foundry resource that hosts Voice Live is set (KAN-419).
+func VoiceLiveConfigured(cfg *config.Config) bool {
+	return strings.TrimSpace(cfg.AI.AzureFoundryEndpoint) != "" && strings.TrimSpace(cfg.AI.AzureFoundryAPIKey) != ""
 }
 
 // ProvideInterviewLiveHandler trusts the same browser origins as CORS and re-checks each open socket's
