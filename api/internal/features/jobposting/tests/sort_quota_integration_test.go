@@ -14,7 +14,10 @@ func TestListSortOrders(t *testing.T) {
 	ctx, f := newFixture(t)
 	older := f.create(t, ctx, "Beta role")
 	newer := f.create(t, ctx, "Alpha role")
-	f.seed.exec(`UPDATE job_postings SET created_at = now() - interval '400 days', updated_at = now() - interval '400 days' WHERE id=$1`, older)
+	// A trigger stamps updated_at on every update, so make the order explicit: the older posting is created long
+	// ago and updated first, the newer one is touched afterwards.
+	f.seed.exec(`UPDATE job_postings SET created_at = now() - interval '400 days' WHERE id=$1`, older)
+	f.seed.exec(`UPDATE job_postings SET title = title WHERE id=$1`, newer)
 
 	titles := func(sort string) []string {
 		t.Helper()
@@ -42,7 +45,6 @@ func TestListSortOrders(t *testing.T) {
 			t.Errorf("sort %q = %v, want %v", sort, got, want)
 		}
 	}
-	_ = newer
 }
 
 // At the limit a new posting is refused with its own code, and the quota reports the same numbers.
