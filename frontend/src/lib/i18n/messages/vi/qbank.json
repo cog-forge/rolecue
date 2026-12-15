@@ -683,10 +683,11 @@
   },
   "topics": {
     "title": "Chủ đề",
-    "description": "Bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con của riêng bạn.",
+    "description": "Bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con của riêng bạn, tối đa {max} cấp. Các chủ đề cấp cao nhất là dùng chung và do quản trị viên quản lý, nên bạn không thể thêm hay sửa chúng.",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
     "addChild": "Thêm chủ đề con",
+    "depthLimit": "Chủ đề chỉ lồng được tối đa {max} cấp. Chủ đề này đã ở cấp cuối.",
     "rename": "Đổi tên",
     "delete": "Xóa",
     "deleteTitle": "Xóa “{name}”?",

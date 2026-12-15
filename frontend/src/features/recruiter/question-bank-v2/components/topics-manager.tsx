@@ -59,17 +59,22 @@ function buildTree(topics: QuestionTopic[]): Node[] {
 // Your own topics can be added under any topic, renamed and deleted when empty; shared ones are read-only.
 // One accent only: the tree itself carries the structure (rails and corners), so colour is kept for what matters,
 // the question count and the actions.
+// The API refuses a sub-topic under a topic that is already on this level.
+const MAX_TOPIC_DEPTH = 8;
 const ROW_H = "h-8"; // one row is 2rem; the branch of a connector meets its middle (1rem)
 
 function IconAction({
   label,
   tone,
   onClick,
+  disabled = false,
   children,
 }: {
   label: string;
   tone: "add" | "edit" | "delete";
   onClick: () => void;
+  /** Stays focusable so the tooltip can say why the action is unavailable. */
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -79,9 +84,12 @@ function IconAction({
           variant="ghost"
           size="icon-sm"
           aria-label={label}
-          onClick={onClick}
+          aria-disabled={disabled || undefined}
+          onClick={disabled ? undefined : onClick}
           className={cn(
             "size-6 cursor-pointer",
+            disabled &&
+              "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground",
             tone === "delete"
               ? "text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -256,8 +264,13 @@ export function TopicsManager() {
               </span>
               <div className="flex shrink-0 items-center gap-0.5">
                 <IconAction
-                  label={t("addChild")}
+                  label={
+                    n.depth >= MAX_TOPIC_DEPTH
+                      ? t("depthLimit", { max: MAX_TOPIC_DEPTH })
+                      : t("addChild")
+                  }
                   tone="add"
+                  disabled={n.depth >= MAX_TOPIC_DEPTH}
                   onClick={() => {
                     setAdding(n.id);
                     setText("");
@@ -348,7 +361,9 @@ export function TopicsManager() {
         <h2 id="topics-title" className="text-lg font-semibold">
           {t("title")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("description", { max: MAX_TOPIC_DEPTH })}
+        </p>
       </div>
       {topics.isLoading ? (
         <Skeleton className="h-40 w-full" />

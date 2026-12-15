@@ -683,10 +683,11 @@
   },
   "topics": {
     "title": "Topics",
-    "description": "Use the + on any row to create your own sub-topic.",
+    "description": "Use the + on any row to create your own sub-topic, up to {max} levels deep. The top-level topics are shared and managed by an admin, so you can't add or change those.",
     "expand": "Expand",
     "collapse": "Collapse",
     "addChild": "Add sub-topic",
+    "depthLimit": "Topics can be nested up to {max} levels deep. This one is already on the last level.",
     "rename": "Rename",
     "delete": "Delete",
     "deleteTitle": "Delete “{name}”?",
