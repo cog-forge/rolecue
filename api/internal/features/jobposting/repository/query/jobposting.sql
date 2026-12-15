@@ -81,7 +81,13 @@ WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
   AND (sqlc.narg(funded)::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = sqlc.narg(funded)::boolean)
   AND (sqlc.narg(review_submitted)::boolean IS NULL OR jp.review_submitted = sqlc.narg(review_submitted)::boolean)
-ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
+ORDER BY
+  CASE WHEN @sort::text = 'updated_asc' THEN jp.updated_at END ASC,
+  CASE WHEN @sort::text = 'created_asc' THEN jp.created_at END ASC,
+  CASE WHEN @sort::text = 'created_desc' THEN jp.created_at END DESC,
+  CASE WHEN @sort::text = 'title_asc' THEN lower(jp.title) END ASC,
+  CASE WHEN @sort::text = 'title_desc' THEN lower(jp.title) END DESC,
+  jp.updated_at DESC, jp.created_at DESC, jp.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountOwnedPostings :one

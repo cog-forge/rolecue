@@ -62,6 +62,7 @@
     "QUESTION_BANK_EXISTS": "Tin tuyển dụng này đã có bộ câu hỏi.",
     "QUESTION_BANK_LOCKED": "Không thể chỉnh sửa bộ câu hỏi ở giai đoạn này.",
     "CORE_QUESTION_IN_USE": "Câu hỏi này đang được sử dụng nên không thể xóa.",
+    "JOB_POSTING_LIMIT_REACHED": "Bạn đã đạt giới hạn số tin tuyển dụng đang hoạt động. Hãy đóng một tin không còn cần, hoặc nhờ quản trị viên nâng giới hạn.",
     "CORE_QUESTION_DUPLICATE": "Tin tuyển dụng này đã có một câu hỏi với cùng nội dung.",
     "QUESTION_CONTENT_LENGTH": "Câu hỏi phải dài từ 1 đến 1.000 ký tự. Hãy rút gọn rồi thử lại.",
     "QUESTION_TOPIC_DEPTH_LIMIT": "Chủ đề này đã ở cấp sâu nhất được phép. Hãy thêm chủ đề mới vào một chủ đề cấp cao hơn.",

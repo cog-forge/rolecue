@@ -128,6 +128,7 @@ const (
 	CodeJobPostingRequirementsLocked Code = "JOB_POSTING_REQUIREMENTS_LOCKED"
 	CodeJobPostingInterviewDuration  Code = "JOB_POSTING_INTERVIEW_DURATION"
 	CodeJobPostingSalaryLimit        Code = "JOB_POSTING_SALARY_LIMIT"
+	CodeJobPostingLimitReached       Code = "JOB_POSTING_LIMIT_REACHED"
 	CodeJobPostingSalaryInvalid      Code = "JOB_POSTING_SALARY_INVALID"
 	CodeJobPostingSalaryOrder        Code = "JOB_POSTING_SALARY_ORDER"
 	CodeJobPostingNotEditable        Code = "JOB_POSTING_NOT_EDITABLE"

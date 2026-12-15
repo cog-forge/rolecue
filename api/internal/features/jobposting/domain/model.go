@@ -212,8 +212,32 @@ type ListFilter struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
-	Limit           int32
-	Offset          int32
+	// Sort is one of ListSorts; empty means updated_desc.
+	Sort   string
+	Limit  int32
+	Offset int32
+}
+
+// ListSorts are the orders a Recruiter can list their postings in.
+var ListSorts = []string{"updated_desc", "updated_asc", "created_desc", "created_asc", "title_asc", "title_desc"}
+
+// ValidSort reports whether s is an accepted order; the empty string is the default order.
+func ValidSort(s string) bool {
+	if s == "" {
+		return true
+	}
+	for _, v := range ListSorts {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
+// Quota is how many active (not closed) postings a Recruiter holds and the most they may hold.
+type Quota struct {
+	Active int64 `json:"active"`
+	Limit  int32 `json:"limit"`
 }
 
 // SubmissionNotice is what the email to the Admins about a submitted posting needs: the posting, its owner and

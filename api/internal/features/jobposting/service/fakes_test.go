@@ -80,6 +80,11 @@ func (f *fakeRepository) List(_ context.Context, recruiterID uuid.UUID, filter d
 	return []domain.Summary{}, 0, f.err
 }
 
+func (f *fakeRepository) Quota(_ context.Context, recruiterID uuid.UUID) (domain.Quota, error) {
+	f.recruiter = recruiterID
+	return domain.Quota{Active: 1, Limit: 20}, f.err
+}
+
 func (f *fakeRepository) Get(_ context.Context, recruiterID, _ uuid.UUID) (domain.Record, error) {
 	f.getCalls++
 	f.recruiter = recruiterID

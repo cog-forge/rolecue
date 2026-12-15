@@ -317,6 +317,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/extract", with(limits.llm, r.jobPostingHandler.Extract)...)
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
 	jobPostings.GET("", r.jobPostingHandler.List)
+	jobPostings.GET("/quota", r.jobPostingHandler.Quota)
 	jobPostings.GET("/:id", r.jobPostingHandler.Get)
 	jobPostings.PATCH("/:id", r.jobPostingHandler.Update)
 	jobPostings.POST("/:id/submit", r.jobPostingHandler.Submit)

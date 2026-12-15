@@ -29,6 +29,7 @@ type Repository interface {
 	// RecordUpload binds a key handed out by UploadDocument to the Recruiter who uploaded it.
 	RecordUpload(ctx context.Context, recruiterID, key uuid.UUID) error
 	List(ctx context.Context, recruiterID uuid.UUID, filter domain.ListFilter) ([]domain.Summary, int64, error)
+	Quota(ctx context.Context, recruiterID uuid.UUID) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID, id uuid.UUID) (domain.Record, error)
 	Update(ctx context.Context, recruiterID, id uuid.UUID, patch domain.Edit, document *domain.NewDocument) error
 	Submit(ctx context.Context, recruiterID, id uuid.UUID) error
@@ -189,6 +190,14 @@ func (s *Service) List(ctx context.Context, recruiterID uuid.UUID, role string, 
 	out := make([]domain.Summary, len(res.items))
 	copy(out, res.items)
 	return out, res.total, nil
+}
+
+// Quota is how many active postings the Recruiter holds against their limit.
+func (s *Service) Quota(ctx context.Context, recruiterID uuid.UUID, role string) (domain.Quota, error) {
+	if err := requireRecruiter(role); err != nil {
+		return domain.Quota{}, err
+	}
+	return s.repository.Quota(ctx, recruiterID)
 }
 
 func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {

@@ -62,6 +62,7 @@
     "QUESTION_BANK_EXISTS": "This posting already has a question bank.",
     "QUESTION_BANK_LOCKED": "The question bank can't be changed at this stage.",
     "CORE_QUESTION_IN_USE": "This question is in use and can't be removed.",
+    "JOB_POSTING_LIMIT_REACHED": "You have reached your limit of active job postings. Close a posting you no longer need, or ask an admin to raise your limit.",
     "CORE_QUESTION_DUPLICATE": "This posting already has a question with the same text.",
     "QUESTION_CONTENT_LENGTH": "A question must be between 1 and 1,000 characters. Shorten it and try again.",
     "QUESTION_TOPIC_DEPTH_LIMIT": "This topic is already at the deepest level allowed. Add the new topic under a higher-level topic instead.",
