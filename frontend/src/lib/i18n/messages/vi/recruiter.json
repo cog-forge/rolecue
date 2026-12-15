@@ -396,6 +396,13 @@
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
         "modelHint": "Tạo hoặc quản lý mô hình trong <studio>Avatar Studio cá nhân</studio>.",
         "voiceLabel": "Giọng người phỏng vấn (bắt buộc)",
+        "previewShort": "Nghe thử",
+        "previewStopShort": "Dừng",
+        "previewPick": "Chọn một giọng để nghe thử",
+        "previewPlay": "Nghe thử giọng {name}",
+        "previewStop": "Dừng nghe thử giọng {name}",
+        "previewLoading": "Đang tải bản nghe thử giọng {name}…",
+        "previewError": "Không phát được giọng {name}. Hãy thử lại.",
         "voicePlaceholder": "Chọn một giọng nói",
         "voiceEmpty": "Chưa có giọng nói nào. Quản trị viên sẽ thêm giọng nói vào danh mục."
       },

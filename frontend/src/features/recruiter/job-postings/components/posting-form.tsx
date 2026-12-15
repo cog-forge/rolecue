@@ -1,5 +1,4 @@
 "use client";
-import { AiLoader } from "@/components/ui/ai-loader";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -55,6 +54,7 @@ import {
 } from "../schemas/job-posting-schema";
 import { isAccessDenied, type InputIssue } from "../utils/api-error";
 import { InterviewerPreview } from "./interviewer-preview";
+import { VoicePreviewButton } from "./voice-preview-button";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -429,13 +429,6 @@ export function PostingForm({
                   {t("pdf.characters", { count: textLength })}
                 </p>
               </div>
-            )}
-            {extract.isPending && (
-              <AiLoader
-                variant="compact"
-                stage="processing"
-                title={t("suggest.reading")}
-              />
             )}
             <div
               className={cn(
@@ -910,6 +903,16 @@ export function PostingForm({
           }))}
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}
+          action={(value) => (
+            <VoicePreviewButton
+              voiceId={value}
+              name={
+                voices.data?.items.find((v) => v.id === value)?.name ??
+                posting?.required_voice?.name ??
+                ""
+              }
+            />
+          )}
         />
         {(!avatarId || !voiceId) && !avatars.isPending && !voices.isPending && (
           <p className="text-xs text-muted-foreground sm:col-span-2">
@@ -1113,6 +1116,7 @@ function PickerField({
   current,
   emptyText,
   hint,
+  action,
 }: {
   id: string;
   label: string;
@@ -1128,6 +1132,8 @@ function PickerField({
   current: { id: string; name: string | null } | null;
   emptyText: ReactNode;
   hint?: ReactNode;
+  /** Rendered beside the select with the chosen value, for example a voice sample button. */
+  action?: (value: string | undefined) => ReactNode;
 }) {
   const t = useTranslations("recruiter.postings.form.picker");
   const tCommon = useTranslations("common");
@@ -1177,19 +1183,24 @@ function PickerField({
           control={control}
           name={name}
           render={({ field }) => (
-            <SearchSelect
-              id={id}
-              value={field.value || undefined}
-              disabled={disabled}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              options={all}
-              placeholder={placeholder}
-              searchPlaceholder={t("search")}
-              emptyText={t("noMatch")}
-              invalid={!!error}
-              describedBy={error ? `${id}-error` : undefined}
-            />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SearchSelect
+                  id={id}
+                  value={field.value || undefined}
+                  disabled={disabled}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  options={all}
+                  placeholder={placeholder}
+                  searchPlaceholder={t("search")}
+                  emptyText={t("noMatch")}
+                  invalid={!!error}
+                  describedBy={error ? `${id}-error` : undefined}
+                />
+              </div>
+              {action?.(field.value || undefined)}
+            </div>
           )}
         />
       )}

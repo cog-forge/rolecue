@@ -19,7 +19,7 @@ type PreviewState = {
 // Plays one voice sample at a time. A sample never changes for a voice, so the audio of each voice is
 // fetched once and kept as an object URL until the picker goes away. A newer click always wins: the
 // token drops the answer of a click that has been replaced.
-function useVoicePreview() {
+export function useVoicePreview() {
   const [state, setState] = useState<PreviewState>({
     id: null,
     status: "idle",

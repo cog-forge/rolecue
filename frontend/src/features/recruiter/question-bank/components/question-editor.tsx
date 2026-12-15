@@ -115,7 +115,7 @@ export function QuestionEditor({
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          className="min-h-11 rounded-full px-5"
+          className="h-9 rounded-full px-4 text-sm"
           disabled={pending || disabled || !isDirty || !isValid}
           aria-busy={pending}
         >
@@ -131,7 +131,7 @@ export function QuestionEditor({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 rounded-full px-5"
+            className="h-9 rounded-full px-4 text-sm"
             disabled={pending || disabled}
             onClick={onCancel}
           >

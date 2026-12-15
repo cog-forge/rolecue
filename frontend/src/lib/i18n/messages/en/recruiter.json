@@ -396,6 +396,13 @@
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
         "voiceLabel": "Interviewer voice (required)",
+        "previewShort": "Listen",
+        "previewStopShort": "Stop",
+        "previewPick": "Choose a voice to hear a sample",
+        "previewPlay": "Play a sample of {name}",
+        "previewStop": "Stop the sample of {name}",
+        "previewLoading": "Loading the sample of {name}…",
+        "previewError": "We couldn't play {name}. Try again.",
         "voicePlaceholder": "Choose a voice",
         "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog."
       },
