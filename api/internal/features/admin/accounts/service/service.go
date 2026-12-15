@@ -50,6 +50,8 @@ type Repository interface {
 	AdjustWallet(context.Context, uuid.UUID, uuid.UUID, domain.WalletAdjustRequest) (domain.WalletAdjustResult, error)
 	UpdateUserConfig(context.Context, uuid.UUID, uuid.UUID, domain.UserConfigRequest) (domain.Account, error)
 	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
+	// RecordLockAudit writes the audit row of a lock or unlock the identity service confirmed.
+	RecordLockAudit(ctx context.Context, actorAdminID, targetUserID uuid.UUID, locking bool, reason string) error
 }
 
 type AuthAdmin interface {
@@ -218,7 +220,7 @@ func (s *Service) ListAuditLogs(ctx context.Context, targetUserID uuid.UUID) ([]
 	return s.repository.ListAuditLogs(ctx, targetUserID)
 }
 
-func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, locking bool, request domain.LockRequest) (domain.Transition, error) {
+func (s *Service) SetLock(ctx context.Context, actorAdminID uuid.UUID, cookie string, id uuid.UUID, locking bool, request domain.LockRequest) (domain.Transition, error) {
 	if locking {
 		request.Reason = strings.TrimSpace(request.Reason)
 		if request.Reason == "" || utf8.RuneCountInString(request.Reason) > 500 {
@@ -259,6 +261,13 @@ func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, lock
 	}
 	if result.Changed && s.cache != nil {
 		s.cache.Bump(cache.NSJobBoard(), cache.NSAdminOverview())
+	}
+	if result.Changed {
+		// The change is confirmed and cannot be undone here, so a failed audit write is logged, not returned.
+		if err := s.repository.RecordLockAudit(ctx, actorAdminID, id, locking, request.Reason); err != nil {
+			logger.FromContext(ctx).Error("account lock audit could not be written", logger.Op("accounts.set_lock"),
+				logger.String("user_id", id.String()), logger.Error(err))
+		}
 	}
 	logLockDecision(ctx, id, locking, result, request)
 	return result, nil

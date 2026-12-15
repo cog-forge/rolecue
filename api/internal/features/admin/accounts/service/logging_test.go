@@ -8,6 +8,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 )
@@ -20,7 +21,7 @@ func TestLockDecisionsAreLoggedWithoutReasonText(t *testing.T) {
 	reason := "SENTINEL-LOCK-REASON-7f3a repeated spam"
 	request := domain.LockRequest{Reason: reason, ExpiresIn: &seconds}
 
-	if _, err := svc.SetLock(ctx, "admin-cookie", repo.account.ID, true, request); err != nil {
+	if _, err := svc.SetLock(ctx, uuid.Nil, "admin-cookie", repo.account.ID, true, request); err != nil {
 		t.Fatalf("lock: %v", err)
 	}
 	changed := logs.FilterMessage("account lock changed").All()
@@ -34,7 +35,7 @@ func TestLockDecisionsAreLoggedWithoutReasonText(t *testing.T) {
 		t.Fatalf("lock fields = %v", fields)
 	}
 
-	if _, err := svc.SetLock(ctx, "admin-cookie", repo.account.ID, true, request); err != nil {
+	if _, err := svc.SetLock(ctx, uuid.Nil, "admin-cookie", repo.account.ID, true, request); err != nil {
 		t.Fatalf("repeated lock: %v", err)
 	}
 	unchanged := logs.FilterMessage("account lock unchanged").All()

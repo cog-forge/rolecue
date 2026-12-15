@@ -17,7 +17,7 @@ import (
 type AccountsService interface {
 	List(context.Context, domain.ListFilter) (domain.List, error)
 	Get(context.Context, uuid.UUID) (domain.Account, error)
-	SetLock(context.Context, string, uuid.UUID, bool, domain.LockRequest) (domain.Transition, error)
+	SetLock(context.Context, uuid.UUID, string, uuid.UUID, bool, domain.LockRequest) (domain.Transition, error)
 	AdjustWallet(context.Context, uuid.UUID, uuid.UUID, domain.WalletAdjustRequest) (domain.WalletAdjustResult, error)
 	UpdateConfig(context.Context, uuid.UUID, uuid.UUID, domain.UserConfigRequest) (domain.Account, error)
 	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
@@ -179,11 +179,16 @@ func (h *AccountsHandler) ListAuditLogs(c *gin.Context) {
 }
 
 func (h *AccountsHandler) setLock(c *gin.Context, locking bool, input domain.LockRequest) {
+	actor, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
 	id, ok := accountID(c)
 	if !ok {
 		return
 	}
-	result, err := h.service.SetLock(c.Request.Context(), c.GetHeader("Cookie"), id, locking, input)
+	result, err := h.service.SetLock(c.Request.Context(), actor.ID, c.GetHeader("Cookie"), id, locking, input)
 	if err != nil {
 		response.Error(c, err)
 		return

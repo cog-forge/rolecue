@@ -300,3 +300,29 @@ func persistenceError(err error) error {
 	}
 	return apperror.Wrap(apperror.CodeInternal, "account persistence failed", err)
 }
+
+// RecordLockAudit writes who locked or unlocked an account, and why. The reason is the public lock reason the
+// Admin typed; an unlock has none.
+func (r *Repository) RecordLockAudit(ctx context.Context, actorAdminID, targetUserID uuid.UUID, locking bool, reason string) error {
+	action := "account_unlock"
+	if locking {
+		action = "account_lock"
+	}
+	beforeJSON, _ := json.Marshal(map[string]any{"is_locked": !locking})
+	afterJSON, _ := json.Marshal(map[string]any{"is_locked": locking})
+	if reason == "" {
+		reason = action
+	}
+	err := r.queries.InsertAdminAuditLog(ctx, InsertAdminAuditLogParams{
+		ActorAdminID: actorAdminID,
+		TargetUserID: targetUserID,
+		Action:       action,
+		BeforeState:  beforeJSON,
+		AfterState:   afterJSON,
+		Reason:       reason,
+	})
+	if err != nil {
+		return persistenceError(err)
+	}
+	return nil
+}

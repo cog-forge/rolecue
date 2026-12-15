@@ -10,7 +10,10 @@ import (
 	"github.com/google/uuid"
 )
 
-type accountRepository struct{ account domain.Account }
+type accountRepository struct {
+	account    domain.Account
+	lockAudits []bool
+}
 
 func (r *accountRepository) List(context.Context, domain.ListFilter) (domain.List, error) {
 	return domain.List{}, nil
@@ -33,6 +36,10 @@ func (r *accountRepository) UpdateUserConfig(_ context.Context, _, _ uuid.UUID, 
 		r.account.QuestionBankLimit = 100
 	}
 	return r.account, nil
+}
+func (r *accountRepository) RecordLockAudit(_ context.Context, _, _ uuid.UUID, locking bool, _ string) error {
+	r.lockAudits = append(r.lockAudits, locking)
+	return nil
 }
 func (r *accountRepository) ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error) {
 	return []domain.AuditLogEntry{}, nil
@@ -89,19 +96,19 @@ func TestTransitionAndNoOpNotifications(t *testing.T) {
 	svc, repo, auth, mail := fixture()
 	seconds := int64(3600)
 	request := domain.LockRequest{Reason: "  Repeated spam  ", ExpiresIn: &seconds}
-	result, err := svc.SetLock(context.Background(), "admin-cookie", repo.account.ID, true, request)
+	result, err := svc.SetLock(context.Background(), uuid.Nil, "admin-cookie", repo.account.ID, true, request)
 	if err != nil || !result.Changed || result.Notification.Status != "accepted" || auth.input.Reason != "Repeated spam" || mail.reason != "Repeated spam" || repo.account.LockExpiresAt == nil {
 		t.Fatalf("lock: result=%+v err=%v", result, err)
 	}
-	result, err = svc.SetLock(context.Background(), "admin-cookie", repo.account.ID, true, request)
+	result, err = svc.SetLock(context.Background(), uuid.Nil, "admin-cookie", repo.account.ID, true, request)
 	if err != nil || result.Changed || auth.calls != 1 || mail.calls != 1 {
 		t.Fatalf("repeated lock should be a no-op: %+v %v", result, err)
 	}
-	result, err = svc.SetLock(context.Background(), "admin-cookie", repo.account.ID, false, domain.LockRequest{})
+	result, err = svc.SetLock(context.Background(), uuid.Nil, "admin-cookie", repo.account.ID, false, domain.LockRequest{})
 	if err != nil || !result.Changed || result.User.IsLocked || auth.calls != 2 || mail.calls != 2 {
 		t.Fatalf("unlock: %+v %v", result, err)
 	}
-	_, err = svc.SetLock(context.Background(), "admin-cookie", repo.account.ID, false, domain.LockRequest{})
+	_, err = svc.SetLock(context.Background(), uuid.Nil, "admin-cookie", repo.account.ID, false, domain.LockRequest{})
 	if err != nil || auth.calls != 2 || mail.calls != 2 {
 		t.Fatalf("repeated unlock must not send mail")
 	}
@@ -111,13 +118,13 @@ func TestExpiredLockCanBeRelocked(t *testing.T) {
 	svc, repo, auth, mail := fixture()
 	expired := time.Now().Add(-time.Hour)
 	repo.account.IsLocked, repo.account.LockExpiresAt = true, &expired
-	result, err := svc.SetLock(context.Background(), "cookie", repo.account.ID, true, domain.LockRequest{Reason: "New public reason"})
+	result, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, true, domain.LockRequest{Reason: "New public reason"})
 	if err != nil || !result.Changed || result.User.LockExpiresAt != nil || auth.calls != 1 || mail.calls != 1 {
 		t.Fatalf("expired relock: %+v %v", result, err)
 	}
 	// Clearing an already expired raw flag does not notify an effective access transition.
 	repo.account.LockExpiresAt = &expired
-	result, err = svc.SetLock(context.Background(), "cookie", repo.account.ID, false, domain.LockRequest{})
+	result, err = svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, false, domain.LockRequest{})
 	if err != nil || !result.Changed || result.Notification.Status != "not-needed" || mail.calls != 1 {
 		t.Fatalf("expired cleanup: %+v %v", result, err)
 	}
@@ -126,19 +133,19 @@ func TestExpiredLockCanBeRelocked(t *testing.T) {
 func TestPolicyAndMailFailure(t *testing.T) {
 	svc, repo, auth, mail := fixture()
 	repo.account.Role = "admin"
-	_, err := svc.SetLock(context.Background(), "cookie", repo.account.ID, true, domain.LockRequest{Reason: "Reason"})
+	_, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, true, domain.LockRequest{Reason: "Reason"})
 	if !apperror.IsCode(err, apperror.CodeForbidden) || auth.calls != 0 {
 		t.Fatalf("admin target must be protected: %v", err)
 	}
 	repo.account.Role = "candidate"
 	for _, request := range []domain.LockRequest{{Reason: " "}, {Reason: "Reason", ExpiresIn: new(int64)}} {
-		_, err := svc.SetLock(context.Background(), "cookie", repo.account.ID, true, request)
+		_, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, true, request)
 		if !apperror.IsCode(err, apperror.CodeValidation) || auth.calls != 0 {
 			t.Fatalf("invalid request: %v", err)
 		}
 	}
 	mail.fail = true
-	result, err := svc.SetLock(context.Background(), "cookie", repo.account.ID, true, domain.LockRequest{Reason: "Public reason"})
+	result, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, true, domain.LockRequest{Reason: "Public reason"})
 	if err != nil || !result.User.IsLocked || !result.Changed || result.Notification.Status != "failed" {
 		t.Fatalf("mail failure must preserve lock: %+v %v", result, err)
 	}
