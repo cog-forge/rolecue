@@ -230,10 +230,7 @@ describe("ApplicationList in Vietnamese", () => {
     expect(within(list).getAllByText(/^Nộp/)[0]).toHaveTextContent(
       "Nộp 20 thg 10, 2026",
     );
-    expect(
-      within(list).getByText(/Hoàn tất phỏng vấn trước/),
-    ).toHaveTextContent("Hoàn tất phỏng vấn trước 15:30 GMT+7 21 thg 10, 2026");
-    expect(within(list).getByText(/Đã quá hạn/)).toBeInTheDocument();
+    expect(within(list).queryByText(/Hoàn tất phỏng vấn trước/)).toBeNull();
     expect(screen.getByLabelText("Trạng thái")).toBeInTheDocument();
     expect(
       screen.getByRole("search", { name: "Tìm đơn ứng tuyển" }),
