@@ -46,4 +46,4 @@ Zero slow Docker image builds: Docker runs **only** the two prebuilt infrastruct
 # Or with a custom password (8–128 chars):
 .\pipelines\local-dev\seed.ps1 -DemoPassword "MyDemoPassword123!"
 ```
-See [DEMO_SEED_CREDENTIALS.md](../../DEMO_SEED_CREDENTIALS.md) for all 15 seeded accounts and demo flows.
+See [api/migrations/README-demo.md](../../api/migrations/README-demo.md) for all 15 seeded accounts and demo flows.

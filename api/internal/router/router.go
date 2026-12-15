@@ -84,7 +84,6 @@ func (r *Router) WithBusinessSettingsHandler(h *handler.AdminBusinessSettingsHan
 	return r
 }
 
-// WithAccountHandler enables DELETE /account and GET /account/export (KAN-280, KAN-282).
 // WithRubricHandler adds the scoring rubric routes (KAN-326). Without it they are not registered.
 func (r *Router) WithRubricHandler(h *handler.RubricHandler) *Router {
 	r.rubricHandler = h
@@ -133,6 +132,7 @@ func (r *Router) WithRecruiterOverviewHandler(h *handler.RecruiterOverviewHandle
 	return r
 }
 
+// WithAccountHandler enables DELETE /account and GET /account/export (KAN-280, KAN-282).
 func (r *Router) WithAccountHandler(h *accounthandler.Handler) *Router {
 	r.accountHandler = h
 	return r
@@ -223,6 +223,7 @@ func (r *Router) Setup() *gin.Engine {
 	limits := r.requestLimits()
 
 	router.GET("/health", r.healthHandler.Health)
+	router.GET("/readyz", r.healthHandler.Readyz)
 	// The prices users are charged, public so the marketing pages show what the API charges. It reads the
 	// in-memory settings cache, not the database.
 	if r.businessSettingsHandler != nil {

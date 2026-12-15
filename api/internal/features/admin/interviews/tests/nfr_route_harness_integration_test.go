@@ -174,7 +174,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	hiringAdvice = mustMatrix(t, hiringAdvice, err)
 
 	return provider.ProvideRouter(cfg, log,
-		handler.NewAuthHandler(auth), handler.NewHealthHandler(),
+		handler.NewAuthHandler(auth), provider.ProvideHealthHandler(pool),
 		provider.ProvideRoleProfileHandler(profiles, documents, roads), handler.NewProfileHandler(profile),
 		handler.NewWalletHandler(walletService), handler.NewQuestionBankHandler(bank, time.Second),
 		nil, provider.ProvideOnboardingHandler(auth), nil, handler.NewInventoryHandler(inventory),

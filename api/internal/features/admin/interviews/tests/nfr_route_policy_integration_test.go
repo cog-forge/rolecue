@@ -98,6 +98,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /marketplace/my-listings/:id/preview-source":               {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
 	"GET /profile":                                                  {access: "session"},
 	"GET /profile/photos/:owner/:key":                               {access: "session", ownerScoped: true, fixture: "photo", ownerDenial: matrixConcealedOwner},
+	"GET /readyz":                                                   {access: "public"},
 	"GET /recruiter/applications":                                   {access: "recruiter", middlewareOnly: true},
 	"GET /recruiter/applications/pending-count":                     {access: "recruiter", middlewareOnly: true},
 	"GET /recruiter/overview":                                       {access: "recruiter", middlewareOnly: true},

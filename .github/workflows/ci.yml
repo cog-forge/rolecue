@@ -47,7 +47,29 @@ jobs:
       - run: make -C api tools fmt-check vet lint build test-race vuln
       - name: Migrate disposable database
         run: api/.tools/migrate-v4.19.0/migrate -path api/migrations -database "$DATABASE_URL" up
-      - run: make -C api test-integration
+      - name: Run integration tests
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}"
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          if ! (cd api && go test -tags=integration -count=1 -timeout=5m -v ./internal/...) >"$log" 2>&1; then
+            cat "$log"
+            exit 1
+          fi
+          # Fail if any DB integration test silently skipped due to a missing DATABASE_URL.
+          if grep -q 'DATABASE_URL is not set' "$log"; then
+            echo "::error::Integration tests skipped due to missing DATABASE_URL"
+            grep -n 'DATABASE_URL is not set' "$log"
+            exit 1
+          fi
+          passed="$(grep -c '^--- PASS:' "$log" || true)"
+          echo "Integration suite passed $passed test(s)."
+          if [ "$passed" -lt 100 ]; then
+            echo "::error::Expected at least 100 passing tests in integration run, got $passed"
+            exit 1
+          fi
+          grep -E '^(ok|FAIL|\?)[[:space:]]' "$log" || true
 
   frontend:
     name: Frontend

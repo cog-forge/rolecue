@@ -164,7 +164,7 @@ flowchart LR
 | **Invoice Variance %** | Accuracy of internal metering vs external vendor billing statements. | `|metered_usd − invoiced_usd| ÷ invoiced_usd × 100` | Computed monthly per provider in `provider_reconciliations`. | **`P1` Alert if `> 10%`** → audit `rate_cards`, `Stream` token capture, and `is_estimated` ratio. |
 | **Golden-Set Grading Consistency (σ)** | Reproducibility of rubric scoring across re-runs or model upgrades. | `Mean(SD across k=3 re-grades per item on 20-item golden set)` | Target `<= 0.50` on 0–10 normalized scale (or `<= 5.0` on 0–100 `interviews.score` scale). | **Deployment Gate**: block switching `ai.evaluation` model if `σ > 0.50` or mean drift `> 0.4`. |
 | **AI vs Human Agreement %** | Alignment between AI rubric ranking and Recruiter `approved`/`rejected` decisions. | `% of decided postings (with >= 5 interviewed & >= 1 approved) where Approved candidates rank in Top-k by `interviews.score` (or `application_ai_advice.verdict` matches)` | Exclude `score_outcome = 'withheld'` and `injection_flagged = true` unless explicitly auditing flags. | Investigate rubric calibration or model bias if Agreement `< 70%` over rolling 30 days. |
-| **Time to Decision (SLA)** | Recruiter responsiveness after candidate interview window closes. | `applications.decided_at − MAX(interview_deadline)` per posting (aligns with WF-03 hard gate; fallback `completed_at` if no deadline) | Report **Median (p50)** and **p90** (hours/days) so outliers don't skew averages. | Surface bottleneck badge in `C1` if posting Decision Lag `> 72h` after deadline. |
+| **Time to Decision (SLA)** | Recruiter responsiveness after candidate interview window closes. | `applications.decided_at − MAX(interview_deadline)` per posting (note: final decisions also open early once intake is closed and no `interview_eligible` applications remain; fallback `completed_at` if no deadline) | Report **Median (p50)** and **p90** (hours/days) so outliers don't skew averages. | Surface bottleneck badge in `C1` if posting Decision Lag `> 72h` after deadline. |
 
 ---
 
@@ -410,7 +410,7 @@ Client analytics turn RoleCue from a utility tool into a sticky, high-retention 
 Computes **Median (p50)** and **p90** lag across three operational stages per posting & portfolio:
 1. **CV Review Lag**: `first_eligibility_decision_at − applications.created_at`.
 2. **Candidate Interview Turnaround**: `interviews.started_at − eligibility_granted_at`.
-3. **Post-Interview Decision Lag**: `applications.decided_at − MAX(interview_deadline)` (aligned with WF-03 hard gate; falls back to `interviews.completed_at` when deadline is `NULL`).
+3. **Post-Interview Decision Lag**: `applications.decided_at − MAX(interview_deadline)` (note: final decisions also open early when intake is closed and all interviews are settled; falls back to `interviews.completed_at` when deadline is `NULL`).
 - **Action Trigger**: Highlights the #1 bottleneck stage in amber/red when `p50 > 48h` (CV review) or `> 72h` (Decision Lag).
 
 #### C1.3 Question Effectiveness & Discrimination Analytics *(Flagship Question Bank Differentiator)*

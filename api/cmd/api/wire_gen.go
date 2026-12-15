@@ -42,7 +42,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	repository := provider.ProvideAuthRepository(pool)
 	authService := provider.ProvideAuthService(config, repository)
 	authHandler := provider.ProvideAuthHandler(authService)
-	healthHandler := provider.ProvideHealthHandler()
+	healthHandler := provider.ProvideHealthHandler(pool)
 	extractionService, err := provider.ProvideRoleProfileExtraction(config)
 	if err != nil {
 		cleanup2()

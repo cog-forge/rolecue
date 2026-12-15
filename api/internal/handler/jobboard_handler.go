@@ -99,7 +99,7 @@ func jobBoardFilter(c *gin.Context) (domain.BoardFilter, bool) {
 
 // List godoc
 // @Summary Browse open Job Postings
-// @Description Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first. Search the title and location (case-insensitive, part of the text) and filter by employment type (case-insensitive, whole value). Never includes the question bank, evaluation weights, interview capacity or the reject reason.
+// @Description Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first by default (or salary_desc via sort). Search the title and location (case-insensitive, part of the text) and filter by employment type, seniority level, minimum salary, and publication window. Never includes the question bank, evaluation weights, interview capacity or the reject reason.
 // @Tags job-board
 // @Produce json
 // @Security SessionCookie
@@ -110,6 +110,9 @@ func jobBoardFilter(c *gin.Context) (domain.BoardFilter, bool) {
 // @Param search query string false "Part of the title" maxLength(200)
 // @Param location query string false "Part of the location" maxLength(200)
 // @Param employment_type query string false "Employment type, e.g. Full-time" maxLength(200)
+// @Param seniority_level query string false "Seniority level filter" maxLength(200)
+// @Param min_salary query int false "Minimum salary filter" minimum(0)
+// @Param sort query string false "Sort order" Enums(newest, salary_desc) default(newest)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.BoardPosting]}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope

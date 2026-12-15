@@ -7,8 +7,9 @@ import (
 	"time"
 )
 
-// Transcriber turns one recorded answer into text. It is the engine's speech-to-text boundary: KAN-55
-// (local Whisper) implements it, and FakeTranscriber stands in until then. An implementation honours
+// Transcriber turns one recorded answer into text. It is the engine's speech-to-text boundary:
+// internal/pkg/stt/azure (Azure Fast Transcription) implements it for live environments, and
+// FakeTranscriber stands in for local/test runs. An implementation honours
 // ctx (the engine bounds each call), never logs the audio or the transcript (recruitment answers are
 // Recruiter-only evidence), and returns ErrNoSpeech for silence and ErrUnsupportedAudio for audio it
 // cannot decode. Any other error is reported to the client as STT_FAILED and the Candidate may answer
