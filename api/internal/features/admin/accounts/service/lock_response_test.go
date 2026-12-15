@@ -1,0 +1,41 @@
+package service
+
+import (
+	"context"
+	"testing"
+
+	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
+	"github.com/google/uuid"
+)
+
+// partialAuth answers like Better Auth: identity and lock fields only, every limit and price left at zero.
+type partialAuth struct{}
+
+func (partialAuth) SetLock(_ context.Context, _ string, id uuid.UUID, locking, _ bool, input domain.LockRequest) (domain.Transition, error) {
+	user := domain.Account{ID: id, Name: "Alex", Email: "user@example.com", Role: "candidate", IsLocked: locking}
+	if locking {
+		user.LockReason = &input.Reason
+	}
+	return domain.Transition{User: user, Notification: domain.Notification{Status: "not-needed"}}, nil
+}
+
+// The Admin UI rejects a transition whose limits are zero, so a successful lock must still carry them.
+func TestSetLockKeepsLimitsBetterAuthDoesNotReturn(t *testing.T) {
+	repo := &accountRepository{account: domain.Account{
+		ID: uuid.New(), Role: "candidate", Email: "user@example.com", Name: "Alex",
+		CoinBalance: 7, QuestionBankLimit: 100, InterviewSlotPriceCoins: 1, PracticePriceCoins: 1,
+		MaxActiveJobPostingsLimit: 5, DailyAIActionsLimit: 50,
+	}}
+	svc := New(repo, partialAuth{})
+	for _, locking := range []bool{true, false} {
+		result, err := svc.SetLock(context.Background(), "cookie", repo.account.ID, locking, domain.LockRequest{Reason: "Spam"})
+		if err != nil {
+			t.Fatalf("locking=%v: %v", locking, err)
+		}
+		got := result.User
+		if got.IsLocked != locking || got.CoinBalance != 7 || got.QuestionBankLimit != 100 || got.InterviewSlotPriceCoins != 1 ||
+			got.PracticePriceCoins != 1 || got.MaxActiveJobPostingsLimit != 5 || got.DailyAIActionsLimit != 50 {
+			t.Fatalf("locking=%v: response lost loaded fields: %+v", locking, got)
+		}
+	}
+}

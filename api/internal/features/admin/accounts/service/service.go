@@ -222,6 +222,13 @@ func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, lock
 		if err != nil {
 			return err
 		}
+		// Better Auth confirms only identity and lock fields. Keep the limits, prices and balances loaded
+		// under the lock, or the response carries zeroes the Admin UI rejects as invalid.
+		confirmed := updated.User
+		account.Name, account.Email, account.Image, account.Role = confirmed.Name, confirmed.Email, confirmed.Image, confirmed.Role
+		account.EmailVerified, account.IsLocked = confirmed.EmailVerified, confirmed.IsLocked
+		account.LockReason, account.LockExpiresAt, account.UpdatedAt = confirmed.LockReason, confirmed.LockExpiresAt, confirmed.UpdatedAt
+		updated.User = account
 		result = updated
 		result.Changed = true
 		return nil
