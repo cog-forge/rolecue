@@ -110,15 +110,20 @@ export class IntroDirector {
         : MathUtils.smoothstep(this.notes, 7, 7.95) *
           (1 - MathUtils.smoothstep(this.notes, 13.05, 14));
     const face = eyeContact(model, room, this.time, writing);
-    const exposure = this.rig.update(
-      camera,
-      room,
-      face,
-      this.time,
-      this.playing && !this.resumed ? Math.min(dt, 0.25) : 0,
-      this.snap,
-      this.reduced,
-    );
+    // Keep the final live shot still even as the interviewer nods or breathes.
+    // A seek (including Skip) clears finished and frames the seated pose once.
+    const exposure =
+      !this.preview && this.finished
+        ? this.rig.exposure
+        : this.rig.update(
+            camera,
+            room,
+            face,
+            this.time,
+            this.playing && !this.resumed ? Math.min(dt, 0.25) : 0,
+            this.snap,
+            this.reduced,
+          );
     this.snap = false;
     this.resumed = false;
     const speech = this.playing

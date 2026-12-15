@@ -6,8 +6,12 @@ import type { CameraSnapshot } from "../video/camera-capture";
 
 export const RoomSelfView = memo(function RoomSelfView({
   camera,
+  concealed,
+  delayed,
   hideOnMobile = false,
 }: {
+  concealed?: boolean;
+  delayed?: boolean;
   camera: CameraSnapshot;
   hideOnMobile?: boolean;
 }) {
@@ -23,8 +27,9 @@ export const RoomSelfView = memo(function RoomSelfView({
   }, [camera.stream]);
   return (
     <aside
+      inert={concealed}
       aria-label={t("regionLabel")}
-      className={`absolute top-3 right-3 z-20 aspect-video w-28 rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) sm:w-36 lg:relative lg:inset-auto lg:mt-auto lg:w-full lg:shrink-0 lg:bg-(--rolecue-surface-dark-raised) ${hideOnMobile ? "max-lg:hidden" : ""}`}
+      className={`motion-safe:transition-[opacity,scale] motion-safe:duration-300 ${concealed ? "scale-95 opacity-0" : delayed ? "delay-500" : ""} absolute top-3 right-3 z-20 aspect-video w-28 rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) sm:w-36 lg:relative lg:inset-auto lg:mt-auto lg:w-full lg:shrink-0 lg:bg-(--rolecue-surface-dark-raised) ${hideOnMobile ? "max-lg:hidden" : ""}`}
     >
       {camera.stream ? (
         <video

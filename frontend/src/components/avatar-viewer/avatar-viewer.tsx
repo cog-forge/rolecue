@@ -20,13 +20,18 @@ import type { EnvironmentStatus } from "./environment/environment-state";
 import { StudioBackdrop } from "./studio-backdrop";
 import { canRenderEnvironments, isWebGLAvailable } from "./webgl";
 
-export type ExecutiveScene = { entering: boolean; finish: () => void };
+export type ExecutiveScene = {
+  entering: boolean;
+  onSeated?: () => void;
+  finish: () => void;
+};
 /** A temporary, private GET grant for one VRM file. */
 export type ModelAccess = {
   url: string;
   method: "GET";
   headers: Record<string, string>;
   expiresAt: string;
+  readBytes?: () => Promise<ArrayBuffer>;
 };
 
 export type AvatarModelSource =

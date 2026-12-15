@@ -9,6 +9,7 @@ import {
   capacityEnvelopeSchema,
   purchaseEnvelopeSchema,
   purchaseFormSchema,
+  type AvatarDetail,
   type AvatarMetadata,
 } from "../schemas/avatar-schema";
 
@@ -31,6 +32,23 @@ export const avatarPortraitKey = (
   avatarId: string,
   version: string,
 ) => ["avatar-portrait", userId, avatarId, version] as const;
+
+// Only the immutable bytes travel between setup and the room. The portrait
+// and the live canvas each own and dispose their own animated VRM.
+export function roomModelQuery(userId: string, avatar: AvatarDetail) {
+  const grant = avatar.model_access;
+  return {
+    queryKey: ["room-model", userId, avatar.id, avatar.updated_at] as const,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const { downloadVrm } =
+        await import("@/components/avatar-viewer/load-vrm");
+      return downloadVrm({ ...grant, expiresAt: grant.expires_at }, signal);
+    },
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 300_000,
+  };
+}
 
 export async function getInventory(signal?: AbortSignal) {
   const response = await apiClient.get<unknown>("/inventory", { signal });

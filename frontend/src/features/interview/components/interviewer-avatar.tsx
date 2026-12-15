@@ -6,12 +6,16 @@ import {
   getCompanyInterviewer,
 } from "@/features/candidate/applications/api/company-interviewer";
 import { memo, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AvatarViewer,
   type ExecutiveScene,
 } from "@/components/avatar-viewer/avatar-viewer";
-import { avatarKeys, getAvatar } from "@/features/avatar/api/inventory";
+import {
+  avatarKeys,
+  getAvatar,
+  roomModelQuery,
+} from "@/features/avatar/api/inventory";
 import type {
   AvatarPerformance,
   AvatarDirector,
@@ -61,28 +65,26 @@ export const InterviewerAvatar = memo(function InterviewerAvatar({
     queryKey: avatarKeys.detail(userId, avatarId ?? ""),
     queryFn: ({ signal }) => getAvatar(avatarId ?? "", signal),
     enabled: avatarId !== null,
-    staleTime: 0,
+    staleTime: 60_000,
     gcTime: 0,
-    refetchOnMount: "always",
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const grant =
-    session.type === "recruitment"
-      ? company.data?.model_access
-      : detail.data?.model_access;
-  const access = useMemo(
-    () =>
-      grant
-        ? {
-            url: grant.url,
-            method: grant.method,
-            headers: grant.headers,
-            expiresAt: grant.expires_at,
-          }
-        : null,
-    [grant],
-  );
+  const cache = useQueryClient();
+  const access = useMemo(() => {
+    const avatar = session.type === "practice" ? detail.data : undefined;
+    const grant = avatar?.model_access ?? company.data?.model_access;
+    if (!grant) return null;
+    return {
+      url: grant.url,
+      method: grant.method,
+      headers: grant.headers,
+      expiresAt: grant.expires_at,
+      readBytes: avatar
+        ? () => cache.fetchQuery(roomModelQuery(userId, avatar))
+        : undefined,
+    };
+  }, [cache, company.data, detail.data, session.type, userId]);
   const fallbackReason =
     session.type === "recruitment"
       ? company.isError

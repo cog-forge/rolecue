@@ -19,13 +19,26 @@ export function useRoomEntrance(
   id: string,
   canStart: boolean,
   selected: boolean,
+  ready = false,
 ) {
   const client = useQueryClient();
   const [pending, setPending] = useState(() => {
     const start = starts.get(client);
     return start?.owner === owner && start.id === id;
   });
+  const [seated, setSeated] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  const onSeated = useCallback(() => setSeated(true), []);
   const finish = useCallback(() => setPending(false), []);
+  const skip = useCallback(() => {
+    if (!ready || seated) finish();
+    else setSkipping(true);
+  }, [finish, ready, seated]);
+  useEffect(() => {
+    if (!pending || !skipping) return;
+    const timer = window.setTimeout(finish, 300);
+    return () => clearTimeout(timer);
+  }, [pending, skipping, finish]);
   useEffect(() => {
     const start = starts.get(client);
     if (start?.owner === owner && start.id === id) starts.delete(client);
@@ -33,16 +46,20 @@ export function useRoomEntrance(
   if (pending && canStart && !selected) setPending(false);
   useEffect(() => {
     if (!pending || !canStart) return;
-    // Includes asset loading. A suspended renderer must never strand a session.
-    const timeout = window.setTimeout(finish, 26000);
+    // Restart the watchdog on the first rendered frame. Slow downloads
+    // must not consume the time reserved for the entrance.
+    const timeout = window.setTimeout(finish, ready ? 32_000 : 26_000);
+    return () => clearTimeout(timeout);
+  }, [pending, canStart, finish, ready]);
+  useEffect(() => {
+    if (!pending || !canStart) return;
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") finish();
+      if (e.key === "Escape") skip();
     }
     window.addEventListener("keydown", escape);
     return () => {
-      clearTimeout(timeout);
       window.removeEventListener("keydown", escape);
     };
-  }, [pending, canStart, finish]);
-  return { pending, finish };
+  }, [pending, canStart, skip]);
+  return { pending, finish, skip, skipping, seated, onSeated };
 }

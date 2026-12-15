@@ -6,7 +6,7 @@ import {
 } from "@/components/avatar-viewer/intro/greeting";
 import type { VRM } from "@pixiv/three-vrm";
 import { describe, expect, it, vi } from "vitest";
-import { PerspectiveCamera, Vector3 } from "three";
+import { Object3D, PerspectiveCamera, Vector3 } from "three";
 import {
   attention,
   SeatedCamera,
@@ -79,6 +79,33 @@ describe("interview timeline", () => {
     expect(d.audio).toBeUndefined();
     d.seek(0, true);
     expect(d.time).toBe(duration);
+  });
+  it("locks the live camera after skipping even as the interviewer moves", () => {
+    const director = new IntroDirector(false, vi.fn(), false);
+    const camera = new PerspectiveCamera();
+    const room = {
+      candidate: new Vector3(1.71, 1.294, 4.483),
+      desk: new Vector3(0.914, 0.79, 4.483),
+      hinge: new Vector3(-0.49, 0, 0.81),
+      spindle: new Vector3(0.755, 0.945, 0),
+    } as Room;
+    const head = new Object3D();
+    head.position.set(-0.33, 1.18, 4.483);
+    new Object3D().add(head);
+    const model = {
+      humanoid: { getNormalizedBoneNode: () => head },
+    } as unknown as VRM;
+    director.seek(duration, true);
+    const tick = () =>
+      director.render(camera, room, model, director.advance(0.1), 0.1);
+    tick();
+    const position = camera.position.clone();
+    const rotation = camera.quaternion.clone();
+    director.rig.pointer.set(1, -1);
+    head.position.y -= 0.1;
+    tick();
+    expect(camera.position.equals(position)).toBe(true);
+    expect(camera.quaternion.equals(rotation)).toBe(true);
   });
   it("keeps the seated eye anchored and clamps attention to a small manual offset", () => {
     const room = {

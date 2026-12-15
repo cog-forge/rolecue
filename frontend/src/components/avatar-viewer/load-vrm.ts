@@ -15,7 +15,7 @@ export class VrmLoadError extends Error {
 }
 
 // RoleCue cookies and the referrer must never reach storage.
-async function downloadVrm(grant: ModelAccess, signal: AbortSignal) {
+export async function downloadVrm(grant: ModelAccess, signal: AbortSignal) {
   // Don't start a download the grant can't finish; the owner fetches a fresh one instead.
   if (Date.parse(grant.expiresAt) - Date.now() < expiryMarginMs)
     throw new VrmLoadError("expired");
@@ -45,7 +45,9 @@ async function downloadVrm(grant: ModelAccess, signal: AbortSignal) {
 
 export async function loadVrm(access: AvatarModelSource, signal: AbortSignal) {
   const buffer =
-    "kind" in access ? access.bytes : await downloadVrm(access, signal);
+    "kind" in access
+      ? access.bytes
+      : await (access.readBytes?.() ?? downloadVrm(access, signal));
   signal.throwIfAborted();
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));

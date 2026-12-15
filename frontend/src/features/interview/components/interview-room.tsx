@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { RoomLoading } from "./room-loading";
+import { useLayoutEffect, useRef, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -184,11 +185,59 @@ function LiveRoom({
     interviewId,
     canStart,
     details.data?.completed_at === null && !details.isError,
+    sceneStatus.state === "ready",
   );
   const introducing = entrance.pending && canStart;
+  const opening = introducing || (entrance.pending && details.isPending);
+  const fullscreen = opening && !entrance.seated && !entrance.skipping;
+  const loading = fullscreen && sceneStatus.state !== "ready";
+  const stage = useRef<HTMLDivElement>(null);
+  const wasFullscreen = useRef(false);
+  useLayoutEffect(() => {
+    const shrink = wasFullscreen.current && !fullscreen;
+    wasFullscreen.current = fullscreen;
+    const element = stage.current;
+    if (
+      !shrink ||
+      !element ||
+      sceneStatus.state !== "ready" ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      !element.animate
+    )
+      return;
+    // Animate the edges into the actual responsive slot. The same WebGL
+    // canvas keeps rendering and adjusts its aspect ratio throughout.
+    const rect = element.getBoundingClientRect();
+    element.animate(
+      [
+        {
+          top: -rect.top + "px",
+          left: -rect.left + "px",
+          bottom: rect.bottom - window.innerHeight + "px",
+          right: rect.right - window.innerWidth + "px",
+          borderRadius: "0px",
+        },
+        {
+          top: "0px",
+          left: "0px",
+          bottom: "0px",
+          right: "0px",
+          borderRadius: "16px",
+        },
+      ],
+      {
+        duration: entrance.skipping ? 300 : 900,
+        easing: "cubic-bezier(.22,1,.36,1)",
+      },
+    );
+  }, [fullscreen, sceneStatus.state, entrance.skipping]);
   const executive = useMemo(
-    () => ({ entering: introducing, finish: entrance.finish }),
-    [introducing, entrance.finish],
+    () => ({
+      entering: introducing,
+      finish: entrance.finish,
+      onSeated: entrance.onSeated,
+    }),
+    [introducing, entrance.finish, entrance.onSeated],
   );
   const { view, session } = useInterviewSession(
     interviewId,
@@ -274,7 +323,10 @@ function LiveRoom({
         className="fixed inset-0 z-30 isolate flex flex-col gap-2 overflow-hidden bg-(--rolecue-surface-dark) px-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] text-(--rolecue-on-dark) lg:gap-3 lg:p-4 xl:p-6"
       >
         <h1 className="sr-only">{t("label")}</h1>
-        <header className="flex shrink-0 items-center justify-between gap-3">
+        <header
+          inert={fullscreen}
+          className={`flex shrink-0 items-center justify-between gap-3 motion-safe:transition-opacity motion-safe:duration-300 ${fullscreen ? "opacity-0" : "opacity-100"}`}
+        >
           <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/85 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-(--rolecue-surface-dark-raised)">
             <span className="font-medium">
               {t(`type.${sessionType ?? "unknown"}`)}
@@ -330,47 +382,51 @@ function LiveRoom({
           }`}
         >
           <div className="contents lg:relative lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:rounded-2xl lg:border lg:border-white/15 lg:bg-(--rolecue-surface-dark-raised)">
-            <div
-              aria-label={t("stage")}
-              className="relative min-h-0 flex-1 overflow-hidden rounded-2xl lg:rounded-[inherit]"
-            >
-              {waitingForStage ? (
+            <div className="relative min-h-0 flex-1">
+              <div
+                ref={stage}
+                aria-label={t("stage")}
+                className={`inset-0 overflow-hidden ${fullscreen ? "fixed z-50" : "absolute rounded-2xl"}`}
+              >
+                {waitingForStage ? (
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 flex items-center justify-center bg-(--rolecue-surface-dark-raised) p-6"
+                  >
+                    <Skeleton className="h-32 w-32 rounded-full bg-white/10" />
+                  </div>
+                ) : available ? (
+                  <InterviewerAvatar
+                    executive={executive}
+                    performance={performance}
+                    onDirectorReady={onDirectorReady}
+                    userId={userId}
+                    session={details.data}
+                    atmosphere="warm"
+                    cameraView={cameraView}
+                    viewResetSignal={reset}
+                    onReadyChange={setSceneReady}
+                    backgroundSrc={defaultRoom.image}
+                    onEnvironmentStatusChange={setSceneStatus}
+                  />
+                ) : (
+                  <StudioBackdrop immersive src={defaultRoom.image} />
+                )}
+                {loading && <RoomLoading />}
+                {fullscreen && introducing && (
+                  <Button
+                    type="button"
+                    className="absolute right-4 top-4 z-60 min-h-11 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
+                    onClick={entrance.skip}
+                  >
+                    {t("skipIntro")}
+                  </Button>
+                )}
                 <div
                   aria-hidden
-                  className="absolute inset-0 flex items-center justify-center bg-(--rolecue-surface-dark-raised) p-6"
-                >
-                  <Skeleton className="h-32 w-32 rounded-full bg-white/10" />
-                </div>
-              ) : available ? (
-                <InterviewerAvatar
-                  executive={executive}
-                  performance={performance}
-                  onDirectorReady={onDirectorReady}
-                  userId={userId}
-                  session={details.data}
-                  atmosphere="warm"
-                  cameraView={cameraView}
-                  viewResetSignal={reset}
-                  onReadyChange={setSceneReady}
-                  backgroundSrc={defaultRoom.image}
-                  onEnvironmentStatusChange={setSceneStatus}
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-(--rolecue-surface-dark)/25 via-transparent to-(--rolecue-surface-dark)/40"
                 />
-              ) : (
-                <StudioBackdrop immersive src={defaultRoom.image} />
-              )}
-              {introducing && (
-                <Button
-                  type="button"
-                  className="absolute right-4 top-4 z-20 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
-                  onClick={entrance.finish}
-                >
-                  {t("skipIntro")}
-                </Button>
-              )}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-(--rolecue-surface-dark)/25 via-transparent to-(--rolecue-surface-dark)/40"
-              />
+              </div>
             </div>
             {(details.isError || !validId) && (
               <div
@@ -408,6 +464,7 @@ function LiveRoom({
               </div>
             )}
             <RoomDock
+              concealed={fullscreen}
               notices={
                 <>
                   {recordingMode === "live" && !recording.recorder.started && (
@@ -494,9 +551,9 @@ function LiveRoom({
             <div
               id="room-transcript"
               data-open={transcriptOpen}
-              inert={!transcriptOpen}
+              inert={fullscreen || !transcriptOpen}
               aria-hidden={!transcriptOpen}
-              className={`order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
+              className={`motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${fullscreen ? "translate-x-4 opacity-0" : opening && !entrance.skipping ? "delay-200" : ""} order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
             >
               <RoomTranscript
                 entries={view.transcript}
@@ -506,6 +563,8 @@ function LiveRoom({
               />
             </div>
             <RoomSelfView
+              concealed={fullscreen}
+              delayed={opening && !entrance.skipping}
               camera={
                 recordingOn
                   ? recordingSelfView(recording.recorder)
