@@ -23,6 +23,7 @@ type Repository interface {
 	ActiveWork(context.Context, uuid.UUID) (domain.ErasureBlockers, error)
 	StorageKeys(context.Context, uuid.UUID) ([]string, error)
 	Erase(context.Context, uuid.UUID) ([]string, error)
+	IntakeClosedPostings(context.Context, uuid.UUID) ([]uuid.UUID, error)
 	ModelKeyInUse(context.Context, string) (bool, error)
 	ExportProfile(context.Context, uuid.UUID) (domain.ExportProfile, error)
 	ExportRoleProfiles(context.Context, uuid.UUID) ([]domain.ExportRoleProfile, error)
@@ -40,14 +41,21 @@ type Store interface {
 	PresignGetWithOverrides(ctx context.Context, key string, ttl time.Duration, overrides storage.GetOverrides) (storage.SignedRequest, error)
 }
 
+// PostingSettler re-applies the terminal close rule to postings that lost an Application. The Application
+// service provides it.
+type PostingSettler interface {
+	SettlePostings(ctx context.Context, postingIDs []uuid.UUID) error
+}
+
 type Service struct {
 	repository Repository
 	store      Store
+	settler    PostingSettler
 	now        func() time.Time
 }
 
-func NewService(repo *repository.Repository, store Store) *Service {
-	return &Service{repository: repo, store: store, now: time.Now}
+func NewService(repo *repository.Repository, store Store, settler PostingSettler) *Service {
+	return &Service{repository: repo, store: store, settler: settler, now: time.Now}
 }
 
 // Erase deletes the signed-in account. Order matters for retries: the checks run first, then the stored objects
@@ -93,6 +101,13 @@ func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm strin
 			return apperror.Wrap(apperror.CodeInternal, "some of your files could not be removed and your account was kept; please try again", err)
 		}
 	}
+	// A Candidate's Applications go with the account. If one was the last live Application of a posting
+	// whose intake was closed, that posting must still close and refund its Recruiter, so the postings are
+	// read before the rows go and settled after the commit.
+	applied, err := s.repository.IntakeClosedPostings(ctx, user.ID)
+	if err != nil {
+		return err
+	}
 	objects, err := s.repository.Erase(ctx, user.ID)
 	if err != nil {
 		if errors.Is(err, repository.ErrActiveWork) {
@@ -103,6 +118,10 @@ func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm strin
 			return activeWorkError(w)
 		}
 		return err
+	}
+	if s.settler != nil && len(applied) > 0 {
+		// The account is gone, so a failure cannot be reported as a failed erasure; SettlePostings logs it.
+		_ = s.settler.SettlePostings(context.WithoutCancel(ctx), applied)
 	}
 	removed := s.removeUnreferencedObjects(ctx, user.ID, objects)
 	logger.FromContext(ctx).Info("account erased", logger.Op("account.erase"),

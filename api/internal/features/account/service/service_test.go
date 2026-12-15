@@ -20,6 +20,7 @@ type fakeRepo struct {
 	keys      []string
 	eraseErr  error
 	models    []string
+	applied   []uuid.UUID
 	inUse     map[string]bool
 	inUseErr  error
 	erased    bool
@@ -48,6 +49,10 @@ func (f *fakeRepo) Erase(context.Context, uuid.UUID) ([]string, error) {
 		f.erased = true
 	}
 	return f.models, f.eraseErr
+}
+func (f *fakeRepo) IntakeClosedPostings(context.Context, uuid.UUID) ([]uuid.UUID, error) {
+	f.calls = append(f.calls, "postings")
+	return f.applied, nil
 }
 func (f *fakeRepo) ModelKeyInUse(_ context.Context, key string) (bool, error) {
 	f.calls = append(f.calls, "inuse")
@@ -250,7 +255,7 @@ func TestEraseRemovesOrphanModelsAfterCommitAndKeepsReferencedOnes(t *testing.T)
 	if fmt.Sprint(store.deleted) != "[cv gone]" {
 		t.Fatalf("deleted = %v, want the cv and the unreferenced model once", store.deleted)
 	}
-	if fmt.Sprint(repo.calls) != "[work keys erase inuse inuse inuse]" {
+	if fmt.Sprint(repo.calls) != "[work keys postings erase inuse inuse inuse]" {
 		t.Fatalf("calls = %v, want the model checks after the erase commit", repo.calls)
 	}
 }
@@ -270,5 +275,41 @@ func TestEraseModelCleanupFailureLeavesAnOrphanObject(t *testing.T) {
 	store = &fakeStore{}
 	if err := newService(repo, store).Erase(context.Background(), user("candidate"), "DELETE"); err != nil || len(store.deleted) != 0 {
 		t.Fatalf("err = %v deleted = %v: an unverified object must be kept", err, store.deleted)
+	}
+}
+
+type fakeSettler struct {
+	got   []uuid.UUID
+	calls int
+	err   error
+}
+
+func (f *fakeSettler) SettlePostings(_ context.Context, ids []uuid.UUID) error {
+	f.calls++
+	f.got = ids
+	return f.err
+}
+
+// Erasing a Candidate can remove the last live Application of a posting whose intake was closed. That posting
+// must then be settled (closed and refunded), and only after the rows are gone.
+func TestEraseSettlesThePostingsTheCandidateAppliedTo(t *testing.T) {
+	posting := uuid.New()
+	repo := &fakeRepo{applied: []uuid.UUID{posting}}
+	settler := &fakeSettler{err: errors.New("settle failed")}
+	svc := newService(repo, &fakeStore{})
+	svc.settler = settler
+	if err := svc.Erase(context.Background(), user("candidate"), "DELETE"); err != nil {
+		t.Fatalf("a settle failure after the commit must not fail the erasure: %v", err)
+	}
+	if settler.calls != 1 || len(settler.got) != 1 || settler.got[0] != posting || !repo.erased {
+		t.Fatalf("settler = %+v, erased = %v, want the posting settled after the erase", settler, repo.erased)
+	}
+
+	failed := &fakeRepo{applied: []uuid.UUID{posting}, eraseErr: errors.New("db down")}
+	again := &fakeSettler{}
+	svc = newService(failed, &fakeStore{})
+	svc.settler = again
+	if err := svc.Erase(context.Background(), user("candidate"), "DELETE"); err == nil || again.calls != 0 {
+		t.Fatalf("err = %v, settler calls = %d, want nothing settled when the erasure failed", err, again.calls)
 	}
 }

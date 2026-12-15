@@ -141,6 +141,17 @@ func (r *Repository) eraseOnce(ctx context.Context, id uuid.UUID) (keys []string
 	return keys, nil
 }
 
+// IntakeClosedPostings lists the intake_closed postings the account applied to. The service reads it before
+// the erasure and settles those postings after it, because the deleted Applications may have been the last
+// live ones.
+func (r *Repository) IntakeClosedPostings(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	ids, err := r.queries.ListCandidateIntakeClosedPostings(ctx, id)
+	if err != nil {
+		return nil, apperror.Wrap(apperror.CodeInternal, "could not list the postings the account applied to", err)
+	}
+	return ids, nil
+}
+
 // ModelKeyInUse reports whether any asset still stores the object key. The service asks it after the erasure
 // committed, right before it deletes an avatar model object, so an object that a purchase or an upload
 // referenced in the meantime is kept.

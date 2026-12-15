@@ -388,6 +388,36 @@ func (q *Queries) KeepUsedInterviewSlots(ctx context.Context, id uuid.UUID) erro
 	return err
 }
 
+const listCandidateIntakeClosedPostings = `-- name: ListCandidateIntakeClosedPostings :many
+SELECT DISTINCT a.job_posting_id
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE a.candidate_id = $1 AND jp.status = 'intake_closed'
+`
+
+// The intake_closed postings the account applied to. Deleting its Applications may leave such a posting with
+// no live Application, and nothing else would then run its terminal close and refund (decision, expiry and
+// close intake are the only other triggers).
+func (q *Queries) ListCandidateIntakeClosedPostings(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listCandidateIntakeClosedPostings, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var job_posting_id uuid.UUID
+		if err := rows.Scan(&job_posting_id); err != nil {
+			return nil, err
+		}
+		items = append(items, job_posting_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOwnedInterviewIDs = `-- name: ListOwnedInterviewIDs :many
 SELECT i.id
 FROM public.interviews i
