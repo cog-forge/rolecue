@@ -26,7 +26,7 @@ func normalizeContent(content string) (string, error) {
 		return "", invalid("content must not contain null characters")
 	}
 	if n := utf8.RuneCountInString(content); n < 1 || n > domain.MaxQuestionRunes {
-		return "", invalid("content must contain 1 to 1000 characters")
+		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters")
 	}
 	return content, nil
 }

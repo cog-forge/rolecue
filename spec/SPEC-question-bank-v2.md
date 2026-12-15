@@ -210,7 +210,7 @@ Option IDs are stored, not labels, so renaming a select option never rewrites qu
 
 The screenshot behaviour to copy: a left list of fields (Parent, Assignee, Status, Work type, Labels, **+ Add field**),
 a right panel with a search box, checkboxes with icons, `Clear`, an `N of M` counter, pin, and **Saved filters**.
-Tabs: **Basic · Advanced · RQL**.
+Tabs: **Basic · Advanced**.
 
 ### 4.1 Field registry (server)
 
@@ -249,7 +249,7 @@ fragment. Unknown keys and operators are `400 VALIDATION_ERROR`.
 
 ### 4.2 Filter value contract
 
-Filters travel as a small AST so Basic, Advanced and RQL share one backend path:
+Filters travel as a small AST so Basic and Advanced share one backend path:
 
 ```json
 POST /recruiter/question-bank/search
@@ -295,30 +295,10 @@ CREATE TABLE public.bank_saved_filters (
 A saved filter that refers to a deleted label or field still loads; the clause shows as "Unknown value" and can be
 removed. Pinned fields are stored per user in `user_configs.feature_flags`-style JSON (`bank_pinned_fields`).
 
-### 4.5 RQL (Advanced, thesis showcase)
+### 4.5 RQL (removed)
 
-A small query language in the spirit of JQL, parsed **server-side** into the same AST:
-
-```
-labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC
-```
-
-Grammar (EBNF):
-
-```
-query    = expr [ "ORDER BY" sortKey { "," sortKey } ] ;
-expr     = term { "OR" term } ;
-term     = factor { "AND" factor } ;
-factor   = [ "NOT" ] ( "(" expr ")" | clause ) ;
-clause   = field op value | field ( "IN" | "NOT IN" ) "(" value { "," value } ")" | field "IS" [ "NOT" ] "EMPTY" ;
-op       = "=" | "!=" | ">" | ">=" | "<" | "<=" | "~" ;
-value    = string | number | relativeDate | ident ;
-```
-
-A hand-written recursive-descent parser (`reusablebank/rql/`) returns positioned errors
-(`col 23: unknown field "lable" — did you mean "labels"?`) and an autocomplete endpoint
-`GET /recruiter/question-bank/rql/suggest?q=&pos=` for the editor. Fuzz-tested with Go native fuzzing.
-Switching from Basic to RQL shows the equivalent query; RQL → Basic works when the query is a plain AND of clauses.
+The text query language (RQL) and its `rql/parse` and `rql/suggest` endpoints were removed on 2026-12-15 after UX
+feedback: errors were hard to act on and Basic plus Advanced already cover every filter. Filters stay an AST end to end.
 
 ---
 
@@ -763,7 +743,6 @@ CREATE TABLE public.reusable_question_versions (
 | `POST /recruiter/question-bank/search` | AST filter, text, sort, keyset page |
 | `GET /recruiter/question-bank/fields` | Field registry |
 | `GET /recruiter/question-bank/fields/{key}/options` | Facet values + counts |
-| `GET /recruiter/question-bank/rql/suggest` · `POST …/rql/parse` | RQL autocomplete and parse to AST |
 | `GET/POST/PATCH/DELETE /recruiter/question-bank/saved-filters[/{id}]` | Saved filters |
 | `GET/POST/PATCH /recruiter/question-bank/labels[/{id}]` · `POST …/labels/{id}/merge` | Labels |
 | `GET/POST/PATCH /recruiter/question-bank/custom-fields[/{id}]` | Owner custom fields (entitlement-gated) |
@@ -778,7 +757,7 @@ CREATE TABLE public.reusable_question_versions (
 | `GET/POST/PATCH /admin/question-bank/labels`, `/admin/question-bank/custom-fields` | System labels and fields |
 
 New error codes (added to `apperror` and to `en` + `vi` `errors.json`): `ENTITLEMENT_LIMIT_REACHED`,
-`QUESTION_BANK_LABEL_EXISTS`, `QUESTION_BANK_FIELD_INVALID`, `QUESTION_BANK_FILTER_INVALID`, `RQL_SYNTAX_ERROR`,
+`QUESTION_BANK_LABEL_EXISTS`, `QUESTION_BANK_FIELD_INVALID`, `QUESTION_BANK_FILTER_INVALID`,
 `QUESTION_BANK_PREVIEW_EXPIRED`, `QUESTION_BANK_RESTORE_CONFLICT`.
 
 ---
@@ -786,8 +765,7 @@ New error codes (added to `apperror` and to `en` + `vi` `errors.json`): `ENTITLE
 ## 11. Frontend architecture
 
 - **Routes**: `recruiter/question-bank/page.tsx` (list), `recruiter/question-bank/[key]/page.tsx`, `recruiter/question-bank/new/page.tsx`, `admin/question-bank/...`.
-- **Feature folder**: `features/recruiter/reusable-bank/` gains `filters/` (panel, field list, facet list, RQL
-  editor), `fields/` (one editor per field type, reused by every portal), `detail/`, `peek/`, `labels/`.
+- **Feature folder**: `features/recruiter/reusable-bank/` gains `filters/` (panel, field list, facet list), `fields/` (one editor per field type, reused by every portal), `detail/`, `peek/`, `labels/`.
 - **Filter state in the URL**: `?f=<base64url AST>&q=<text>&sort=` so filters are shareable and survive reload;
   saved filters set `?filter=<id>`.
 - **Query keys**: extend `reusableBankKeys` with `search(userId, ast)`, `fields`, `options(key, ast)`,
@@ -832,7 +810,7 @@ Each has a `.down.sql`. `seed-demo.mjs` gains labels, two custom fields, a saved
 
 | ID | Level | What it proves |
 |---|---|---|
-| QB2-U01..U08 | Go unit | RQL parser (valid, invalid with positions, fuzz), AST validation limits, MinHash band maths, entitlement resolution order and expiry |
+| QB2-U01..U08 | Go unit | AST validation limits, MinHash band maths, entitlement resolution order and expiry |
 | QB2-U09..U12 | Go unit | Detector chain order, degrade on detector error, in-batch LSH dedup, status derivation |
 | QB2-I01..I10 | Go integration | Batched preview ≤ 4 queries (counted with `dbtrace`), LSH recall ≥ 98 % vs exhaustive, label merge, restore conflict, bulk archive outcomes, quota under concurrent create/restore, downgrade grandfathering, idempotent confirm, stale source detection, history written in same transaction |
 | QB2-B01..B03 | Benchmark | Preview at 1k / 10k / 50k rows (§5.7 table) |
@@ -851,7 +829,7 @@ These sit under F-11 in the BM04 traceability (question set-up for Job Postings)
 | **P2 — Work item core** | Keys, status, archive v2 (bulk, reason, undo, conflict), history, versions, question page, side peek, posting badge link | QB2-E03/E04 |
 | **P3 — Labels + dynamic filters** | Labels, field registry, search AST, facets, saved filters, Basic panel | QB2-E01, F01–F04 |
 | **P4 — Entitlements** | Resolver, plan matrix, overrides with expiry, Admin screens, usage endpoint | QB2-E05, I07 |
-| **P5 — Extensibility** | Custom fields, links, probes / red flags reaching the interviewer prompt, RQL | QB2-U01–U04 |
+| **P5 — Extensibility** | Custom fields, links, probes / red flags reaching the interviewer prompt | QB2-U01–U04 |
 | **P6 — Insight** | WS-1B performance stats on the question page, retention job | — |
 
 Each phase is one PR, opened as a draft so CI runs integration and E2E (local runs are quick checks only).
@@ -864,7 +842,7 @@ Each phase is one PR, opened as a draft so CI runs integration and E2E (local ru
 | P2 Work item core | Keys, status, history, versions, links, archive with reason / bulk / undo / restore-as-variant, question page, side peek: **done** (back end and UI). Posting-view badge link and import-popup peek: **open** |
 | P3 Labels + dynamic filters | Labels, registry, AST search with keyset paging, facets, saved filters, pinned fields, Basic panel: **done** |
 | P4 Entitlements | Resolver (Go and SQL), plan matrix, overrides with expiry and audit, Admin screens, usage banner: **done** |
-| P5 Extensibility | Custom fields, links, RQL with autocomplete: **done**. Probes / red flags reaching the interviewer prompt (follow-up decider, hidden from the candidate): **done** |
+| P5 Extensibility | Custom fields, links: **done** (RQL was added and later removed). Probes / red flags reaching the interviewer prompt (follow-up decider, hidden from the candidate): **done** |
 | P6 Insight | Retention job (hourly purge of expired previews and old idempotency keys, plus the 10-second signing worker): **done**. WS-1B performance statistics: **open** |
 
 ---
@@ -883,8 +861,7 @@ Each phase is one PR, opened as a draft so CI runs integration and E2E (local ru
 5. **Does editing a bank question change a live posting?** No. Imports are snapshots (WS-1A). The question page
    shows "Used in 3 postings" and the posting can pull the new version on purpose.
 6. **How is the dynamic filter safe from SQL injection?** Users never send SQL or column names, only registry keys,
-   operator names and values; each field writes its own parameterised fragment; unknown keys are rejected; RQL is
-   parsed into the same AST.
+   operator names and values; each field writes its own parameterised fragment; unknown keys are rejected.
 
 ---
 

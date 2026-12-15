@@ -62,6 +62,33 @@ func (r *Repository) RecordUpload(ctx context.Context, recruiterID, key uuid.UUI
 	return persistenceError(uploadgrant.Record(ctx, r.pool, recruiterID, key, uploadgrant.PurposeJobPostingPDF))
 }
 
+type quotaQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// postingQuota reads the active posting count and the effective limit
+// (per-user override, then live business settings, then 20).
+func postingQuota(ctx context.Context, db quotaQuerier, recruiterID uuid.UUID) (domain.Quota, error) {
+	var quota domain.Quota
+	if err := db.QueryRow(ctx, `
+		SELECT
+			(SELECT count(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status <> 'closed'),
+			COALESCE(
+				(SELECT max_active_job_postings FROM public.user_configs WHERE user_id = $1),
+				(SELECT max_active_job_postings FROM public.business_settings ORDER BY version DESC LIMIT 1),
+				20
+			)::int
+	`, recruiterID).Scan(&quota.Active, &quota.Limit); err != nil {
+		return domain.Quota{}, persistenceError(err)
+	}
+	return quota, nil
+}
+
+// Quota is the Recruiter's posting allowance, for the screen that creates postings.
+func (r *Repository) Quota(ctx context.Context, recruiterID uuid.UUID) (domain.Quota, error) {
+	return postingQuota(ctx, r.pool, recruiterID)
+}
+
 // Create returns the stored posting built inside the transaction, so a successful insert is never
 // reported as a failure by a read after commit (a client retry would then create a duplicate).
 func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input domain.NewPosting) (domain.Record, error) {
@@ -69,21 +96,13 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
 		// Enforce effective max_active_job_postings (per-user override → live business_settings → 20).
-		var activeCount int64
-		var maxPostings int32
-		if err := tx.QueryRow(ctx, `
-			SELECT
-				(SELECT count(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status <> 'closed'),
-				COALESCE(
-					(SELECT max_active_job_postings FROM public.user_configs WHERE user_id = $1),
-					(SELECT max_active_job_postings FROM public.business_settings ORDER BY version DESC LIMIT 1),
-					20
-				)::int
-		`, recruiterID).Scan(&activeCount, &maxPostings); err != nil {
+		quota, err := postingQuota(ctx, tx, recruiterID)
+		if err != nil {
 			return err
 		}
-		if activeCount >= int64(maxPostings) {
-			return apperror.New(apperror.CodeValidation, fmt.Sprintf("active job posting limit reached (%d / %d); close an existing posting or request a higher quota", activeCount, maxPostings))
+		if quota.Active >= int64(quota.Limit) {
+			return apperror.New(apperror.CodeJobPostingLimitReached, fmt.Sprintf("active job posting limit reached (%d / %d); close an existing posting or ask an admin for a higher limit", quota.Active, quota.Limit)).
+				WithDetails(quota)
 		}
 		avatar, voice, err := checkReferences(ctx, q, recruiterID, &input.RequiredAvatarID, &input.RequiredVoiceID)
 		if err != nil {
@@ -136,7 +155,7 @@ func (r *Repository) List(ctx context.Context, recruiterID uuid.UUID, filter dom
 		status = &s
 	}
 	rows, err := r.queries.ListOwnedPostings(ctx, ListOwnedPostingsParams{
-		RecruiterID: recruiterID, Status: status, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, PageLimit: filter.Limit, PageOffset: filter.Offset,
+		RecruiterID: recruiterID, Status: status, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Sort: filter.Sort, PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)

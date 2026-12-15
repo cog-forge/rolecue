@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
 import {
   avatarPageEnvelopeSchema,
@@ -17,6 +18,7 @@ export const jobPostingKeys = {
   lists: (userId: string) => [...jobPostingKeys.all(userId), "list"] as const,
   list: (userId: string, filters: ListFilters) =>
     [...jobPostingKeys.lists(userId), filters] as const,
+  quota: (userId: string) => [...jobPostingKeys.all(userId), "quota"] as const,
   detail: (userId: string, id: string) =>
     [...jobPostingKeys.all(userId), "detail", id] as const,
   document: (userId: string, id: string) =>
@@ -40,6 +42,20 @@ export async function listPostings(filters: ListFilters, signal?: AbortSignal) {
     signal,
   });
   return postingPageEnvelopeSchema.parse(response.data).data;
+}
+
+export const postingQuotaSchema = z.object({
+  active: z.number().int().min(0),
+  limit: z.number().int().min(0),
+});
+export type PostingQuota = z.infer<typeof postingQuotaSchema>;
+
+// How many active postings the recruiter holds against the limit an admin or the platform set.
+export async function getPostingQuota(signal?: AbortSignal) {
+  const response = await apiClient.get<unknown>("/job-postings/quota", {
+    signal,
+  });
+  return z.object({ data: postingQuotaSchema }).parse(response.data).data;
 }
 
 export async function getPosting(id: string, signal?: AbortSignal) {

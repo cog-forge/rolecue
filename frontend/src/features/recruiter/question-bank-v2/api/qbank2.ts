@@ -228,18 +228,6 @@ export const updateSavedFilter = (id: string, body: Partial<SavedFilter>) =>
 export const deleteSavedFilter = (id: string) =>
   send<void>("delete", `${BASE}/saved-filters/${id}`);
 
-export const parseRql = (query: string) =>
-  send<{ filter: FilterNode; sort: SortSpec[] | null }>(
-    "post",
-    `${BASE}/rql/parse`,
-    { query },
-  );
-export const suggestRql = (q: string, pos: number, signal?: AbortSignal) =>
-  get<{ suggestions: { text: string; kind: string; detail?: string }[] }>(
-    `${BASE}/rql/suggest?q=${encodeURIComponent(q)}&pos=${pos}`,
-    signal,
-  ).then((d) => d.suggestions);
-
 // ---- configurable value lists (status, difficulty, question type, seniority, archive reason) ----
 
 export const getOptionSets = (signal?: AbortSignal) =>

@@ -119,19 +119,6 @@ func TestWorkItemLifecycle(t *testing.T) {
 		t.Fatalf("unknown field must be refused, got %v", err)
 	}
 
-	// RQL: same result through the language.
-	parsed, err := svc.ParseRQL(ctx, owner, "recruiter", `labels in (concurrency) AND updated >= -30d ORDER BY used DESC`)
-	if err != nil {
-		t.Fatalf("rql: %v", err)
-	}
-	res, err = svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: parsed.Filter, Sort: parsed.Sort})
-	if err != nil || len(res.Items) != 1 {
-		t.Fatalf("rql search: %v %+v", err, res)
-	}
-	if _, err := svc.ParseRQL(ctx, owner, "recruiter", `lable in (x)`); !apperror.IsCode(err, apperror.CodeRQLSyntaxError) {
-		t.Fatalf("want RQL syntax error, got %v", err)
-	}
-
 	// Keyset pagination: two pages of one.
 	page1, _ := svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Page: struct {
 		Limit  int    `json:"limit"`

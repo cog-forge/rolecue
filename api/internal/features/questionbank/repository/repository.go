@@ -282,6 +282,25 @@ func (r *Repository) GenerationInput(ctx context.Context, jdID uuid.UUID) (domai
 // edit that wins makes the approval recheck review_submitted and the bank, and an approval that wins
 // makes the edit see a posting that is no longer editable (KAN-211). When the guarded statement
 // affects no row, a cheap follow-up query tells "not found" from "locked".
+// refuseDuplicate stops a posting from holding the same question twice. The comparison ignores case,
+// spacing and punctuation (questiontext.Canonicalize). exceptID skips the question being edited.
+func refuseDuplicate(ctx context.Context, q *Queries, jdID uuid.UUID, exceptID *uuid.UUID, content string) error {
+	rows, err := q.ListCoreQuestionContents(ctx, jdID)
+	if err != nil {
+		return persistenceError(err)
+	}
+	want := questiontext.NormalizedHash(content)
+	for _, row := range rows {
+		if exceptID != nil && row.ID == *exceptID {
+			continue
+		}
+		if questiontext.NormalizedHash(row.Content) == want {
+			return apperror.New(apperror.CodeCoreQuestionDuplicate, "this posting already has a question with the same text")
+		}
+	}
+	return nil
+}
+
 func (r *Repository) Add(ctx context.Context, recruiterID, postingID uuid.UUID, content string) (domain.BankQuestion, error) {
 	var added domain.BankQuestion
 	err := r.withEditablePosting(ctx, recruiterID, postingID, false, func(q *Queries, jdID uuid.UUID) error {
@@ -291,6 +310,9 @@ func (r *Repository) Add(ctx context.Context, recruiterID, postingID uuid.UUID, 
 		}
 		if count >= domain.MaxQuestionBankSize {
 			return errBankLimitReached
+		}
+		if err := refuseDuplicate(ctx, q, jdID, nil, content); err != nil {
+			return err
 		}
 		row, err := q.AddCoreQuestion(ctx, AddCoreQuestionParams{Content: content, PostingID: postingID, RecruiterID: recruiterID})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -349,6 +371,9 @@ func (r *Repository) WriteQuestion(ctx context.Context, recruiterID, postingID u
 			if count >= domain.MaxQuestionBankSize {
 				return errBankLimitReached
 			}
+			if err := refuseDuplicate(ctx, q, jdID, nil, *patch.Content); err != nil {
+				return err
+			}
 			row, err := q.AddCoreQuestion(ctx, AddCoreQuestionParams{Content: *patch.Content, PostingID: postingID, RecruiterID: recruiterID})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return r.postingRefusal(ctx, q, recruiterID, postingID, false)
@@ -359,7 +384,7 @@ func (r *Repository) WriteQuestion(ctx context.Context, recruiterID, postingID u
 			id = &row.ID
 		}
 		var err error
-		saved, err = r.writeLockedQuestion(ctx, q, recruiterID, postingID, *id, patch)
+		saved, err = r.writeLockedQuestion(ctx, q, recruiterID, postingID, jdID, *id, patch)
 		if err != nil {
 			return err
 		}
@@ -371,7 +396,7 @@ func (r *Repository) WriteQuestion(ctx context.Context, recruiterID, postingID u
 	return saved, err
 }
 
-func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recruiterID, postingID, id uuid.UUID, patch domain.QuestionPatch) (domain.BankQuestion, error) {
+func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recruiterID, postingID, jdID, id uuid.UUID, patch domain.QuestionPatch) (domain.BankQuestion, error) {
 	if _, err := q.LockQuestionForEdit(ctx, LockQuestionForEditParams{ID: id, PostingID: postingID}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.BankQuestion{}, apperror.New(apperror.CodeCoreQuestionNotFound, "question not found")
@@ -412,6 +437,11 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 		return domain.BankQuestion{}, apperror.New(apperror.CodeCoreQuestionInUse, "question has been used in an interview")
 	}
 	clearSourceLink := patch.Content != nil && questiontext.NormalizedHash(before.Content) != questiontext.NormalizedHash(after.Content)
+	if clearSourceLink {
+		if err := refuseDuplicate(ctx, q, jdID, &id, after.Content); err != nil {
+			return domain.BankQuestion{}, err
+		}
+	}
 	if err := q.WriteQuestionGrading(ctx, WriteQuestionGradingParams{
 		ID: id, Content: after.Content, Difficulty: after.Difficulty, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer,
 		ClearSourceBankLink: clearSourceLink,
@@ -427,7 +457,7 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 // ApplyRubric is atomic. Only changed bindings clear the answer; a repeat assignment is a no-op.
 func (r *Repository) ApplyRubric(ctx context.Context, recruiterID, postingID uuid.UUID, request domain.BulkRubricRequest) ([]domain.BankQuestion, error) {
 	saved := make([]domain.BankQuestion, 0, len(request.QuestionIDs))
-	err := r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries, _ uuid.UUID) error {
+	err := r.withEditablePosting(ctx, recruiterID, postingID, true, func(q *Queries, jdID uuid.UUID) error {
 		if err := usableRubric(ctx, q, recruiterID, &request.RubricID); err != nil {
 			return err
 		}
@@ -445,7 +475,7 @@ func (r *Repository) ApplyRubric(ctx context.Context, recruiterID, postingID uui
 				return err
 			}
 			patch.SetExpectedAnswer = !equalValue(before.RubricID, &request.RubricID)
-			updated, err := r.writeLockedQuestion(ctx, q, recruiterID, postingID, id, patch)
+			updated, err := r.writeLockedQuestion(ctx, q, recruiterID, postingID, jdID, id, patch)
 			if err != nil {
 				return err
 			}

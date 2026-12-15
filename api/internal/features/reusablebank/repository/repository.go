@@ -304,7 +304,7 @@ func (r *Repository) CreateCustomSubtopic(ctx context.Context, ownerID, parentID
 		return domain.Topic{}, persistenceError(err)
 	}
 	if parent.Depth >= 8 {
-		return domain.Topic{}, apperror.New(apperror.CodeValidation, "topics can be nested at most 8 levels deep")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicDepthLimit, "topics can be nested at most 8 levels deep")
 	}
 	fullPath := parent.Path + "/" + slug
 	row, err := r.queries.InsertCustomSubtopic(ctx, InsertCustomSubtopicParams{
@@ -393,7 +393,7 @@ func (r *Repository) CreateSystemTopic(ctx context.Context, parentID *uuid.UUID,
 			return domain.Topic{}, persistenceError(err)
 		}
 		if parent.Depth >= 6 {
-			return domain.Topic{}, apperror.New(apperror.CodeValidation, "maximum taxonomy nesting depth (6) reached")
+			return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicDepthLimit, "maximum taxonomy nesting depth (6) reached")
 		}
 		depth = parent.Depth + 1
 		path = parent.Path + "/" + slug

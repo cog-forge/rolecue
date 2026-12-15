@@ -79,14 +79,16 @@ SELECT to_jsonb(account) FROM (
    uc.daily_ai_actions_limit AS daily_ai_actions_custom,
    sd.daily_ai_actions_limit AS daily_ai_actions_default,
    uc.plan_tier,
-   coalesce(uc.feature_flags, '{}'::jsonb) AS feature_flags,
+   -- feature_flags also holds the recruiter's question-bank prefs and pinned fields (objects/arrays).
+   -- Admins only manage the boolean flags, so only those are returned.
+   (SELECT coalesce(jsonb_object_agg(f.key, f.value), '{}'::jsonb) FROM jsonb_each(coalesce(uc.feature_flags, '{}'::jsonb)) f WHERE jsonb_typeof(f.value) = 'boolean') AS feature_flags,
    (uc.question_bank_limit IS NOT NULL
     OR uc.max_active_job_postings IS NOT NULL
     OR uc.interview_slot_price_coins IS NOT NULL
     OR uc.practice_price_coins IS NOT NULL
     OR uc.daily_ai_actions_limit IS NOT NULL
     OR uc.plan_tier IS NOT NULL
-    OR coalesce(uc.feature_flags, '{}'::jsonb) <> '{}'::jsonb)::boolean AS has_custom_config
+    OR (SELECT coalesce(jsonb_object_agg(f.key, f.value), '{}'::jsonb) FROM jsonb_each(coalesce(uc.feature_flags, '{}'::jsonb)) f WHERE jsonb_typeof(f.value) = 'boolean') <> '{}'::jsonb)::boolean AS has_custom_config
  FROM public.users u
  CROSS JOIN sys_defaults sd
  LEFT JOIN public.wallets w ON w.user_id = u.id
@@ -231,14 +233,16 @@ WITH sys_defaults AS (
    uc.daily_ai_actions_limit AS daily_ai_actions_custom,
    sd.daily_ai_actions_limit AS daily_ai_actions_default,
    uc.plan_tier,
-   coalesce(uc.feature_flags, '{}'::jsonb) AS feature_flags,
+   -- feature_flags also holds the recruiter's question-bank prefs and pinned fields (objects/arrays).
+   -- Admins only manage the boolean flags, so only those are returned.
+   (SELECT coalesce(jsonb_object_agg(f.key, f.value), '{}'::jsonb) FROM jsonb_each(coalesce(uc.feature_flags, '{}'::jsonb)) f WHERE jsonb_typeof(f.value) = 'boolean') AS feature_flags,
    (uc.question_bank_limit IS NOT NULL
     OR uc.max_active_job_postings IS NOT NULL
     OR uc.interview_slot_price_coins IS NOT NULL
     OR uc.practice_price_coins IS NOT NULL
     OR uc.daily_ai_actions_limit IS NOT NULL
     OR uc.plan_tier IS NOT NULL
-    OR coalesce(uc.feature_flags, '{}'::jsonb) <> '{}'::jsonb)::boolean AS has_custom_config
+    OR (SELECT coalesce(jsonb_object_agg(f.key, f.value), '{}'::jsonb) FROM jsonb_each(coalesce(uc.feature_flags, '{}'::jsonb)) f WHERE jsonb_typeof(f.value) = 'boolean') <> '{}'::jsonb)::boolean AS has_custom_config
  FROM public.users u
  CROSS JOIN sys_defaults sd
  LEFT JOIN public.wallets w ON w.user_id = u.id
@@ -318,7 +322,9 @@ SET question_bank_limit = EXCLUDED.question_bank_limit,
     practice_price_coins = EXCLUDED.practice_price_coins,
     daily_ai_actions_limit = EXCLUDED.daily_ai_actions_limit,
     plan_tier = EXCLUDED.plan_tier,
-    feature_flags = EXCLUDED.feature_flags,
+    -- Keep the non-boolean keys (question-bank prefs, pinned fields); the admin form owns only the boolean flags.
+    feature_flags = coalesce((SELECT jsonb_object_agg(e.key, e.value) FROM jsonb_each(public.user_configs.feature_flags) e WHERE jsonb_typeof(e.value) <> 'boolean'), '{}'::jsonb)
+      || EXCLUDED.feature_flags,
     updated_by = EXCLUDED.updated_by,
     updated_at = now()
 `

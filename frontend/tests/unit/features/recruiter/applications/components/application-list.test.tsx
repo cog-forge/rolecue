@@ -165,17 +165,9 @@ describe("ApplicationList", () => {
     const list = await rows();
     expect(within(list).getByText("Candidate 1")).toBeInTheDocument();
     expect(within(list).getByText("Awaiting CV review")).toBeInTheDocument();
-    const due = within(list).getByText(/Complete interview by/);
-    expect(due).toHaveTextContent(
-      "Complete interview by Oct 21, 2026, 3:30 PM GMT+7",
-    );
-    expect(due.querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-10-21T08:30:00Z",
-    );
-    expect(within(list).getByText(/Deadline passed/)).toHaveTextContent(
-      "Deadline passed Oct 19, 2026, 3:30 PM GMT+7",
-    );
+    // The deadline is read in the detail panel, not repeated on every row.
+    expect(within(list).queryByText(/Complete interview by/)).toBeNull();
+    expect(within(list).queryByText(/Deadline passed/)).toBeNull();
     // Both Candidate 3 (missed deadline) and Candidate 4 (rejected) show as Rejected, matching detail.
     expect(within(list).getAllByText("Rejected")).toHaveLength(2);
     expect(within(list).getAllByText("Interview eligible")).toHaveLength(1);
@@ -423,7 +415,7 @@ describe("ApplicationList", () => {
     const list = await rows();
     expect(within(list).getByText("Rejected")).toBeInTheDocument();
     expect(within(list).queryByText("Interview eligible")).toBeNull();
-    expect(within(list).getByText(/Deadline passed/)).toBeInTheDocument();
+    expect(within(list).queryByText(/Deadline passed/)).toBeNull();
   });
 
   it("re-checks the session when access is denied", async () => {

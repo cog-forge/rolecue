@@ -76,6 +76,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"GET /job-board":                                                {access: "candidate", middlewareOnly: true},
 	"GET /job-board/:id":                                            {access: "candidate", middlewareOnly: true},
 	"GET /job-postings":                                             {access: "recruiter"},
+	"GET /job-postings/quota":                                       {access: "recruiter"},
 	"GET /job-postings/:id":                                         {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"GET /job-postings/:id/applications":                            {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"GET /job-postings/:id/applications/:applicationId":             {access: "recruiter", ownerScoped: true, fixture: "recruitment dossier", ownerDenial: matrixConcealedOwner},

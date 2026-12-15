@@ -142,6 +142,9 @@ func validateFilter(f domain.ListFilter) (domain.ListFilter, error) {
 	if f.Status != nil && !f.Status.Valid() {
 		return f, invalid("invalid status filter")
 	}
+	if !domain.ValidSort(f.Sort) {
+		return f, invalid("invalid sort")
+	}
 	search, err := optionalText(f.Search, "search")
 	if err != nil {
 		return f, err

@@ -19,14 +19,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  Briefcase,
-  CalendarClock,
-  ChevronRight,
-  Inbox,
-  Search,
-  X,
-} from "lucide-react";
+import { Briefcase, Inbox, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -71,11 +64,7 @@ import {
   type ApplicationStatusFilter,
 } from "../utils/application-filters";
 import { ApplicationStatus } from "./application-status";
-import {
-  formatDeadline,
-  formatSubmitted,
-  isDeadlineMissed,
-} from "../utils/application-dates";
+import { formatSubmitted, isDeadlineMissed } from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const statusFilters: readonly ApplicationStatusFilter[] = [
@@ -620,13 +609,13 @@ function ApplicationRow({
         aria-current={selected ? "true" : undefined}
         onClick={onActivate}
         className={cn(
-          "flex items-start gap-3 border-l-2 border-l-transparent px-3.5 py-3 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          "flex items-start gap-3.5 border-l-2 border-l-transparent px-4 py-4 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
           selected &&
             "border-l-rolecue-brand bg-rolecue-brand/[0.06] hover:bg-rolecue-brand/[0.09] dark:border-l-sky-400 dark:bg-sky-400/[0.08]",
         )}
       >
         <Initials name={candidate.name} />
-        <span className="min-w-0 flex-1 space-y-1">
+        <span className="min-w-0 flex-1 space-y-1.5">
           <span className="flex items-center justify-between gap-2">
             <span className="truncate text-sm font-semibold text-foreground">
               {candidate.name}
@@ -645,51 +634,16 @@ function ApplicationRow({
                 time: submittedTime(application.submitted_at),
               })}
             </span>
-            {pending ? (
-              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-rolecue-brand dark:text-sky-400">
+            {pending && (
+              <span className="shrink-0 font-semibold text-rolecue-brand dark:text-sky-400">
                 {t("row.review")}
-                <ChevronRight className="size-3.5" aria-hidden />
               </span>
-            ) : (
-              <ChevronRight
-                className="size-3.5 shrink-0 opacity-60"
-                aria-hidden
-              />
             )}
           </span>
-          <StatusDetail application={application} />
         </span>
       </Link>
     </li>
   );
-}
-
-// Concise inline deadline signal on interview_eligible rows (rejection reasons live in the detail panel).
-function StatusDetail({ application }: { application: Application }) {
-  const t = useTranslations("recruiter.applications");
-  const fmt = useFormatters();
-  const { status, interview_deadline: deadline } = application;
-  if (status === "interview_eligible" && deadline) {
-    return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
-        <CalendarClock className="size-3 shrink-0" aria-hidden />
-        {t.rich(
-          application.interview_eligible
-            ? "row.completeBy"
-            : "row.deadlinePassed",
-          {
-            date: formatDeadline(deadline, fmt),
-            time: (chunks) => (
-              <time dateTime={deadline} title={deadline}>
-                {chunks}
-              </time>
-            ),
-          },
-        )}
-      </span>
-    );
-  }
-  return null;
 }
 
 function PageLink({

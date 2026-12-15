@@ -193,11 +193,26 @@
       "fallbackName": "Selected interviewer",
       "hint": "Drag to rotate. Scroll or pinch to zoom. Every candidate will use this interviewer and the voice selected above."
     },
+    "quota": {
+      "usage": "{active} of {limit} active postings",
+      "hint": "Closed postings do not count.",
+      "nearly": "Nearly full. Close a posting you no longer need, or ask an admin for a higher limit.",
+      "full": "Limit reached. Close a posting you no longer need, or ask an admin for a higher limit."
+    },
     "list": {
       "title": "Postings",
       "description": "Prepare your posting, questions and evaluation criteria. After approval, fund interview slots to publish it.",
       "create": "Create job posting",
       "statusLabel": "Status",
+      "sort": {
+        "label": "Sort by",
+        "updated_desc": "Recently updated",
+        "updated_asc": "Least recently updated",
+        "created_desc": "Newest created",
+        "created_asc": "Oldest created",
+        "title_asc": "Title A to Z",
+        "title_desc": "Title Z to A"
+      },
       "loading": "Loading your job postings…",
       "switching": "Loading job postings…",
       "denied": {
@@ -396,6 +411,13 @@
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
         "voiceLabel": "Interviewer voice (required)",
+        "previewShort": "Listen",
+        "previewStopShort": "Stop",
+        "previewPick": "Choose a voice to hear a sample",
+        "previewPlay": "Play a sample of {name}",
+        "previewStop": "Stop the sample of {name}",
+        "previewLoading": "Loading the sample of {name}…",
+        "previewError": "We couldn't play {name}. Try again.",
         "voicePlaceholder": "Choose a voice",
         "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog."
       },
@@ -494,9 +516,7 @@
     },
     "row": {
       "applied": "Applied <time>{date}</time>",
-      "review": "Review",
-      "completeBy": "Complete interview by <time>{date}</time>",
-      "deadlinePassed": "Deadline passed <time>{date}</time>"
+      "review": "Review"
     },
     "detail": {
       "notFoundTitle": "We couldn't find this application",

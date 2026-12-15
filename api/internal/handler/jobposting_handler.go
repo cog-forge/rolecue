@@ -21,6 +21,7 @@ import (
 type JobPostingService interface {
 	Create(ctx context.Context, recruiterID uuid.UUID, role string, input domain.CreateInput) (domain.JobPosting, error)
 	List(ctx context.Context, recruiterID uuid.UUID, role string, filter domain.ListFilter) ([]domain.Summary, int64, error)
+	Quota(ctx context.Context, recruiterID uuid.UUID, role string) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
 	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
@@ -191,6 +192,12 @@ func jobPostingFilter(c *gin.Context) (domain.ListFilter, bool) {
 		}
 		filter.Status = &status
 	}
+	if raw, exists, once := single("sort"); exists {
+		if !once || !domain.ValidSort(raw) {
+			return fail("invalid sort")
+		}
+		filter.Sort = raw
+	}
 	if raw, exists, once := single("search"); exists {
 		if !once {
 			return fail("invalid search")
@@ -306,7 +313,7 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 
 // List godoc
 // @Summary List your Job Postings
-// @Description Recruiter only. Newest first. Filter by status and search the title.
+// @Description Recruiter only. Most recently updated first unless sort says otherwise. Filter by status and search the title.
 // @Tags job-postings
 // @Produce json
 // @Security SessionCookie
@@ -316,6 +323,7 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 // @Param search query string false "Case-insensitive title search"
 // @Param funded query boolean false "Filter by funded interview capacity"
 // @Param review_submitted query boolean false "Filter by explicit review submission"
+// @Param sort query string false "Order" Enums(updated_desc, updated_asc, created_desc, created_asc, title_asc, title_desc) default(updated_desc)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.Summary]}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -341,6 +349,30 @@ func (h *JobPostingHandler) List(c *gin.Context) {
 		Items:      items,
 		Pagination: response.Pagination{Limit: filter.Limit, Offset: filter.Offset, Total: total},
 	})
+}
+
+// Quota godoc
+// @Summary How many active Job Postings you hold against your limit
+// @Description Recruiter only. Postings that are not closed count as active; creating one at the limit is refused with 409 JOB_POSTING_LIMIT_REACHED.
+// @Tags job-postings
+// @Produce json
+// @Security SessionCookie
+// @Success 200 {object} response.Envelope{data=domain.Quota}
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/quota [get]
+func (h *JobPostingHandler) Quota(c *gin.Context) {
+	userID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	quota, err := h.service.Quota(c.Request.Context(), userID, role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, quota)
 }
 
 // Get godoc

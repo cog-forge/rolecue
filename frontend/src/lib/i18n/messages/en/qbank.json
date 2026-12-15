@@ -70,7 +70,6 @@
       "reset": "Reset to defaults"
     },
     "advancedNotice": "This filter uses OR / NOT / grouping, so the simple panel is hidden.",
-    "editInRql": "Edit in RQL",
     "bulk": {
       "title": "Bulk actions",
       "selected": "{count} selected",
@@ -104,6 +103,17 @@
     "editLabels": "Edit labels of {key}",
     "savedFilterCreated": "Filter saved",
     "pageSize": "Rows per page",
+    "sort": {
+      "label": "Sort questions",
+      "updated_desc": "Recently updated",
+      "updated_asc": "Least recently updated",
+      "created_desc": "Newest first",
+      "created_asc": "Oldest first",
+      "key_asc": "Key A to Z",
+      "key_desc": "Key Z to A",
+      "used_desc": "Most imported",
+      "used_asc": "Least imported"
+    },
     "pagination": "Question pages"
   },
   "filters": {
@@ -145,8 +155,7 @@
     "button": "Filter",
     "modes": {
       "basic": "Basic",
-      "advanced": "Advanced",
-      "rql": "RQL"
+      "advanced": "Advanced"
     },
     "advancedNotice": "This filter uses OR / NOT rules, so it is shown in the Advanced tab.",
     "done": "Done",
@@ -170,10 +179,6 @@
     "dialogDescription": "Choose fields and values, then press Apply.",
     "removeField": "Remove {name} from the list",
     "removeFieldTip": "Remove field (clears its values)"
-  },
-  "rql": {
-    "label": "RQL query",
-    "placeholder": "labels in (go, concurrency) AND difficulty = hard AND updated >= -30d ORDER BY used DESC"
   },
   "detail": {
     "title": "Question",
@@ -369,7 +374,7 @@
   },
   "settings": {
     "title": "Question Bank settings",
-    "description": "Organise topics and labels, rename statuses and other values, and set your defaults and filters.",
+    "description": "Organise topics and labels, rename difficulty, question types and seniority, and set your defaults and filters.",
     "back": "Question Bank",
     "labels": {
       "title": "Labels",
@@ -539,9 +544,9 @@
       "loadFailedBody": "We could not reach the server, so nothing is shown here yet. Nothing was changed. Try again in a moment."
     },
     "groups": {
-      "organise": "Organise",
-      "values": "Values",
-      "preferences": "Preferences"
+      "organise": "Organise questions",
+      "values": "Question values",
+      "preferences": "Your defaults"
     },
     "tabs": {
       "topics": "Topics",
@@ -602,7 +607,7 @@
         "pinned": "Show by default",
         "pinnedAria": "Show {name} when the filter opens",
         "pinNeedsAvailable": "Make the field available first",
-        "footnote": "A field you turn off here still works in saved filters and in RQL queries; it is only left out of the filter pickers."
+        "footnote": "A field you turn off here still works in saved filters; it is only left out of the filter pickers."
       }
     }
   },
@@ -689,10 +694,11 @@
   },
   "topics": {
     "title": "Topics",
-    "description": "Use the + on any row to create your own sub-topic.",
+    "description": "Use the + on any row to create your own sub-topic, up to {max} levels deep. The top-level topics are shared and managed by an admin, so you can't add or change those.",
     "expand": "Expand",
     "collapse": "Collapse",
     "addChild": "Add sub-topic",
+    "depthLimit": "Topics can be nested up to {max} levels deep. This one is already on the last level.",
     "rename": "Rename",
     "delete": "Delete",
     "deleteTitle": "Delete “{name}”?",

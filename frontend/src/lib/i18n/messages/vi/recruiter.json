@@ -193,11 +193,26 @@
       "fallbackName": "Người phỏng vấn đã chọn",
       "hint": "Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Mọi ứng viên sẽ được phỏng vấn bởi người phỏng vấn này và giọng nói đã chọn ở trên."
     },
+    "quota": {
+      "usage": "{active}/{limit} tin đang hoạt động",
+      "hint": "Tin đã đóng không được tính.",
+      "nearly": "Sắp đầy. Hãy đóng một tin không còn cần, hoặc nhờ quản trị viên nâng giới hạn.",
+      "full": "Đã đạt giới hạn. Hãy đóng một tin không còn cần, hoặc nhờ quản trị viên nâng giới hạn."
+    },
     "list": {
       "title": "Tin tuyển dụng",
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "create": "Tạo tin tuyển dụng",
       "statusLabel": "Trạng thái",
+      "sort": {
+        "label": "Sắp xếp",
+        "updated_desc": "Cập nhật gần đây",
+        "updated_asc": "Cập nhật lâu nhất",
+        "created_desc": "Tạo mới nhất",
+        "created_asc": "Tạo cũ nhất",
+        "title_asc": "Tiêu đề A đến Z",
+        "title_desc": "Tiêu đề Z đến A"
+      },
       "loading": "Đang tải tin tuyển dụng của bạn…",
       "switching": "Đang tải tin tuyển dụng…",
       "denied": {
@@ -396,6 +411,13 @@
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
         "modelHint": "Tạo hoặc quản lý mô hình trong <studio>Avatar Studio cá nhân</studio>.",
         "voiceLabel": "Giọng người phỏng vấn (bắt buộc)",
+        "previewShort": "Nghe thử",
+        "previewStopShort": "Dừng",
+        "previewPick": "Chọn một giọng để nghe thử",
+        "previewPlay": "Nghe thử giọng {name}",
+        "previewStop": "Dừng nghe thử giọng {name}",
+        "previewLoading": "Đang tải bản nghe thử giọng {name}…",
+        "previewError": "Không phát được giọng {name}. Hãy thử lại.",
         "voicePlaceholder": "Chọn một giọng nói",
         "voiceEmpty": "Chưa có giọng nói nào. Quản trị viên sẽ thêm giọng nói vào danh mục."
       },
@@ -494,9 +516,7 @@
     },
     "row": {
       "applied": "Nộp <time>{date}</time>",
-      "review": "Xét duyệt",
-      "completeBy": "Hoàn tất phỏng vấn trước <time>{date}</time>",
-      "deadlinePassed": "Đã quá hạn <time>{date}</time>"
+      "review": "Xét duyệt"
     },
     "detail": {
       "notFoundTitle": "Không tìm thấy đơn ứng tuyển này",

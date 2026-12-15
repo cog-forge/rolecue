@@ -98,7 +98,6 @@ export function ImportFilter({
         filter={filter}
         onChange={onFilterChange}
         onTogglePin={togglePin}
-        hideRql
       />
       {active && (
         <ActiveFilterBar

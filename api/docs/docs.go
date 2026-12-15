@@ -842,7 +842,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/domain.Quota"
+                                                "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota"
                                             }
                                         }
                                     }
@@ -901,7 +901,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/domain.Quota"
+                                                "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota"
                                             }
                                         }
                                     }
@@ -6625,7 +6625,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Newest first. Filter by status and search the title.",
+                "description": "Recruiter only. Most recently updated first unless sort says otherwise. Filter by status and search the title.",
                 "produces": [
                     "application/json"
                 ],
@@ -6677,6 +6677,21 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Filter by explicit review submission",
                         "name": "review_submitted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "updated_desc",
+                            "updated_asc",
+                            "created_desc",
+                            "created_asc",
+                            "title_asc",
+                            "title_desc"
+                        ],
+                        "type": "string",
+                        "default": "updated_desc",
+                        "description": "Order",
+                        "name": "sort",
                         "in": "query"
                     }
                 ],
@@ -6991,6 +7006,61 @@ const docTemplate = `{
                     },
                     "502": {
                         "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/job-postings/quota": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only. Postings that are not closed count as active; creating one at the limit is refused with 409 JOB_POSTING_LIMIT_REACHED.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "job-postings"
+                ],
+                "summary": "How many active Job Postings you hold against your limit",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Quota"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -15065,6 +15135,10 @@ const docTemplate = `{
                 "QUESTION_BANK_EXISTS",
                 "QUESTION_BANK_LOCKED",
                 "CORE_QUESTION_IN_USE",
+                "CORE_QUESTION_DUPLICATE",
+                "QUESTION_CONTENT_LENGTH",
+                "QUESTION_TOPIC_DEPTH_LIMIT",
+                "QUESTION_TOPIC_NAME_LENGTH",
                 "REQUIREMENTS_NOT_CONFIRMED",
                 "QUESTION_GENERATION_FAILED",
                 "INVALID_QUESTION_GENERATION_OUTPUT",
@@ -15084,7 +15158,6 @@ const docTemplate = `{
                 "LIMIT_REQUEST_NOT_FOUND",
                 "QUESTION_BANK_FIELD_INVALID",
                 "QUESTION_BANK_FILTER_INVALID",
-                "RQL_SYNTAX_ERROR",
                 "QUESTION_BANK_PREVIEW_EXPIRED",
                 "QUESTION_BANK_RESTORE_CONFLICT",
                 "WALLET_NOT_FOUND",
@@ -15116,6 +15189,7 @@ const docTemplate = `{
                 "JOB_POSTING_REQUIREMENTS_LOCKED",
                 "JOB_POSTING_INTERVIEW_DURATION",
                 "JOB_POSTING_SALARY_LIMIT",
+                "JOB_POSTING_LIMIT_REACHED",
                 "JOB_POSTING_SALARY_INVALID",
                 "JOB_POSTING_SALARY_ORDER",
                 "JOB_POSTING_NOT_EDITABLE",
@@ -15224,6 +15298,10 @@ const docTemplate = `{
                 "CodeQuestionBankExists",
                 "CodeQuestionBankLocked",
                 "CodeCoreQuestionInUse",
+                "CodeCoreQuestionDuplicate",
+                "CodeQuestionContentLength",
+                "CodeQuestionTopicDepthLimit",
+                "CodeQuestionTopicNameLength",
                 "CodeRequirementsNotConfirmed",
                 "CodeQuestionGenerationFailed",
                 "CodeInvalidQuestionGenerationOutput",
@@ -15243,7 +15321,6 @@ const docTemplate = `{
                 "CodeLimitRequestNotFound",
                 "CodeQuestionBankFieldInvalid",
                 "CodeQuestionBankFilterInvalid",
-                "CodeRQLSyntaxError",
                 "CodeQuestionBankPreviewExpired",
                 "CodeQuestionBankRestoreConflict",
                 "CodeWalletNotFound",
@@ -15275,6 +15352,7 @@ const docTemplate = `{
                 "CodeJobPostingRequirementsLocked",
                 "CodeJobPostingInterviewDuration",
                 "CodeJobPostingSalaryLimit",
+                "CodeJobPostingLimitReached",
                 "CodeJobPostingSalaryInvalid",
                 "CodeJobPostingSalaryOrder",
                 "CodeJobPostingNotEditable",
@@ -19352,29 +19430,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Quota": {
-            "type": "object",
-            "properties": {
-                "limit": {
-                    "type": "string"
-                },
-                "meter": {
-                    "type": "string"
-                },
-                "period": {
-                    "type": "string"
-                },
-                "period_start": {
-                    "type": "string"
-                },
-                "provider": {
-                    "type": "string"
-                },
-                "used": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.Reconciliation": {
             "type": "object",
             "properties": {
@@ -21367,6 +21422,40 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "string"
+                },
+                "meter": {
+                    "type": "string"
+                },
+                "period": {
+                    "type": "string"
+                },
+                "period_start": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "used": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Quota": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "integer"
+                },
+                "limit": {
+                    "type": "integer"
                 }
             }
         },

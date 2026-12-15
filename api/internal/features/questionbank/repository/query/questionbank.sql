@@ -91,6 +91,9 @@ ORDER BY c.rubric_id, c.position;
 -- name: CountCoreQuestions :one
 SELECT count(*) FROM public.core_questions WHERE jd_id = @jd_id;
 
+-- name: ListCoreQuestionContents :many
+SELECT id, content FROM public.core_questions WHERE jd_id = @jd_id;
+
 -- name: ListRequirementsForJD :many
 SELECT name, target, COALESCE(type::text, '')::text AS type, evidence_text
 FROM public.requirements

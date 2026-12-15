@@ -530,6 +530,14 @@ export function GradingBank({
                               : "configured",
                           )}
                         </span>
+                        {question.grading_incomplete &&
+                          question.grading_issues.length > 0 && (
+                            <span className="text-xs text-amber-800 dark:text-amber-300">
+                              {question.grading_issues
+                                .map((issue) => t(`issues.${issue}`))
+                                .join(" · ")}
+                            </span>
+                          )}
                         {renderFooterMeta?.(question)}
                       </div>
                       <Button

@@ -13,6 +13,7 @@ describe("list filters", () => {
     ).toEqual({
       status: "rejected",
       search: "Go",
+      sort: "updated_desc",
       page: 3,
     });
     expect(
@@ -26,7 +27,12 @@ describe("list filters", () => {
 
   it("keeps links short and round-trips", () => {
     expect(listSearch(defaultListFilters)).toBe("");
-    const filters = { status: "open" as const, search: "C# dev", page: 2 };
+    const filters = {
+      status: "open" as const,
+      search: "C# dev",
+      sort: "updated_desc" as const,
+      page: 2,
+    };
     const query = listSearch(filters);
     expect(query).toBe("?status=open&q=C%23+dev&page=2");
     expect(
@@ -34,24 +40,42 @@ describe("list filters", () => {
     ).toEqual(filters);
   });
 
+  it("keeps a chosen order in the link and the Go query, and ignores an unknown one", () => {
+    const filters = { ...defaultListFilters, sort: "created_asc" as const };
+    expect(listSearch(filters)).toBe("?sort=created_asc");
+    expect(listApiParams(filters)).toMatchObject({ sort: "created_asc" });
+    expect(parseListFilters({ sort: "created_asc" })).toEqual(filters);
+    expect(parseListFilters({ sort: "nope" }).sort).toBe("updated_desc");
+  });
+
   it("builds the Go query, leaving out the all status and an empty search", () => {
     expect(listApiParams(defaultListFilters)).toEqual({ limit: 20, offset: 0 });
-    expect(listApiParams({ status: "pending", search: "Go", page: 3 })).toEqual(
-      {
-        limit: 20,
-        offset: 40,
+    expect(
+      listApiParams({
         status: "pending",
-        review_submitted: "true",
         search: "Go",
-      },
-    );
+        sort: "updated_desc" as const,
+        page: 3,
+      }),
+    ).toEqual({
+      limit: 20,
+      offset: 40,
+      status: "pending",
+      review_submitted: "true",
+      search: "Go",
+    });
   });
 
   it.each(["approved", "draft"])(
     "preserves the %s stage in links and shared URLs",
     (status) => {
       const filters = parseListFilters({ status, q: " Go ", page: "2" });
-      expect(filters).toEqual({ status, search: "Go", page: 2 });
+      expect(filters).toEqual({
+        status,
+        search: "Go",
+        sort: "updated_desc" as const,
+        page: 2,
+      });
       expect(
         parseListFilters(
           Object.fromEntries(new URLSearchParams(listSearch(filters))),
@@ -64,6 +88,7 @@ describe("list filters", () => {
     expect(parseListFilters({ status: "preparing", page: "2" })).toEqual({
       status: "draft",
       search: "",
+      sort: "updated_desc",
       page: 2,
     });
   });

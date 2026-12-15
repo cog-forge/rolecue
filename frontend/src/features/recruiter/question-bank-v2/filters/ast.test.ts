@@ -8,7 +8,6 @@ import {
   isBasic,
   removeClause,
   setClause,
-  toRql,
 } from "./ast";
 
 describe("filter AST (QB2-F02)", () => {
@@ -55,26 +54,5 @@ describe("filter AST (QB2-F02)", () => {
     expect(isBasic(advanced)).toBe(false);
     expect(clausesOf(advanced)).toEqual([]);
     expect(countClauses(advanced)).toBe(2);
-  });
-
-  it("prints RQL with names resolved and relative dates", () => {
-    let f = setClause(
-      {},
-      { field: "labels", op: "in", values: ["id1", "id2"] },
-    );
-    f = setClause(f, { field: "difficulty", op: "in", values: ["hard"] });
-    f = setClause(f, { field: "updated", op: "within_last", values: ["30d"] });
-    const names: Record<string, string> = {
-      id1: "go",
-      id2: "high concurrency",
-    };
-    const text = toRql(
-      f,
-      { field: "used", dir: "desc" },
-      (_, v) => names[v] ?? v,
-    );
-    expect(text).toBe(
-      'labels IN (go, "high concurrency") AND difficulty = hard AND updated >= -30d ORDER BY used DESC',
-    );
   });
 });

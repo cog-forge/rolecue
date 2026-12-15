@@ -127,7 +127,11 @@ describe("BankSettings navigation", () => {
       "aria-selected",
       "true",
     );
-    for (const group of ["Organise", "Values", "Preferences"])
+    for (const group of [
+      "Organise questions",
+      "Question values",
+      "Your defaults",
+    ])
       expect(screen.getAllByText(group).length).toBeGreaterThan(0);
   });
 

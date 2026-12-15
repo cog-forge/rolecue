@@ -43,6 +43,10 @@ definitions:
     - QUESTION_BANK_EXISTS
     - QUESTION_BANK_LOCKED
     - CORE_QUESTION_IN_USE
+    - CORE_QUESTION_DUPLICATE
+    - QUESTION_CONTENT_LENGTH
+    - QUESTION_TOPIC_DEPTH_LIMIT
+    - QUESTION_TOPIC_NAME_LENGTH
     - REQUIREMENTS_NOT_CONFIRMED
     - QUESTION_GENERATION_FAILED
     - INVALID_QUESTION_GENERATION_OUTPUT
@@ -62,7 +66,6 @@ definitions:
     - LIMIT_REQUEST_NOT_FOUND
     - QUESTION_BANK_FIELD_INVALID
     - QUESTION_BANK_FILTER_INVALID
-    - RQL_SYNTAX_ERROR
     - QUESTION_BANK_PREVIEW_EXPIRED
     - QUESTION_BANK_RESTORE_CONFLICT
     - WALLET_NOT_FOUND
@@ -94,6 +97,7 @@ definitions:
     - JOB_POSTING_REQUIREMENTS_LOCKED
     - JOB_POSTING_INTERVIEW_DURATION
     - JOB_POSTING_SALARY_LIMIT
+    - JOB_POSTING_LIMIT_REACHED
     - JOB_POSTING_SALARY_INVALID
     - JOB_POSTING_SALARY_ORDER
     - JOB_POSTING_NOT_EDITABLE
@@ -202,6 +206,10 @@ definitions:
     - CodeQuestionBankExists
     - CodeQuestionBankLocked
     - CodeCoreQuestionInUse
+    - CodeCoreQuestionDuplicate
+    - CodeQuestionContentLength
+    - CodeQuestionTopicDepthLimit
+    - CodeQuestionTopicNameLength
     - CodeRequirementsNotConfirmed
     - CodeQuestionGenerationFailed
     - CodeInvalidQuestionGenerationOutput
@@ -221,7 +229,6 @@ definitions:
     - CodeLimitRequestNotFound
     - CodeQuestionBankFieldInvalid
     - CodeQuestionBankFilterInvalid
-    - CodeRQLSyntaxError
     - CodeQuestionBankPreviewExpired
     - CodeQuestionBankRestoreConflict
     - CodeWalletNotFound
@@ -253,6 +260,7 @@ definitions:
     - CodeJobPostingRequirementsLocked
     - CodeJobPostingInterviewDuration
     - CodeJobPostingSalaryLimit
+    - CodeJobPostingLimitReached
     - CodeJobPostingSalaryInvalid
     - CodeJobPostingSalaryOrder
     - CodeJobPostingNotEditable
@@ -3112,21 +3120,6 @@ definitions:
         format: uuid
         type: string
     type: object
-  domain.Quota:
-    properties:
-      limit:
-        type: string
-      meter:
-        type: string
-      period:
-        type: string
-      period_start:
-        type: string
-      provider:
-        type: string
-      used:
-        type: string
-    type: object
   domain.Reconciliation:
     properties:
       amount:
@@ -4578,6 +4571,28 @@ definitions:
         type: string
       type:
         type: string
+    type: object
+  github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota:
+    properties:
+      limit:
+        type: string
+      meter:
+        type: string
+      period:
+        type: string
+      period_start:
+        type: string
+      provider:
+        type: string
+      used:
+        type: string
+    type: object
+  github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Quota:
+    properties:
+      active:
+        type: integer
+      limit:
+        type: integer
     type: object
   github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Summary:
     properties:
@@ -6318,7 +6333,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/domain.Quota'
+                    $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota'
                   type: array
               type: object
       security:
@@ -6353,7 +6368,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/domain.Quota'
+                    $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_aicost_domain.Quota'
                   type: array
               type: object
       security:
@@ -10191,7 +10206,8 @@ paths:
       - job-board
   /job-postings:
     get:
-      description: Recruiter only. Newest first. Filter by status and search the title.
+      description: Recruiter only. Most recently updated first unless sort says otherwise.
+        Filter by status and search the title.
       parameters:
       - default: 20
         description: Page size (1-100)
@@ -10225,6 +10241,18 @@ paths:
         in: query
         name: review_submitted
         type: boolean
+      - default: updated_desc
+        description: Order
+        enum:
+        - updated_desc
+        - updated_asc
+        - created_desc
+        - created_asc
+        - title_asc
+        - title_desc
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -12517,6 +12545,39 @@ paths:
       security:
       - SessionCookie: []
       summary: Suggest requirements from JD text
+      tags:
+      - job-postings
+  /job-postings/quota:
+    get:
+      description: Recruiter only. Postings that are not closed count as active; creating
+        one at the limit is refused with 409 JOB_POSTING_LIMIT_REACHED.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_jobposting_domain.Quota'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: How many active Job Postings you hold against your limit
       tags:
       - job-postings
   /knowledge-documents:

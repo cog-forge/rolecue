@@ -33,6 +33,8 @@ import {
   SEARCH_MAX,
   listSearch,
   parseListFilters,
+  postingSorts,
+  type PostingSort,
   type ListFilters,
   type ListStatus,
 } from "../utils/list-filters";
@@ -46,6 +48,7 @@ import {
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
+import { PostingQuota, usePostingQuota } from "./posting-quota";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 // Filter values ordered along the 7-status posting lifecycle; labels come directly from `status.*`
@@ -116,6 +119,8 @@ export function JobPostingList() {
   const user = useSessionUser();
   const cache = useQueryClient();
   const filters = useListFilters();
+  const quota = usePostingQuota().data;
+  const atLimit = !!quota && quota.active >= quota.limit;
   const query = useQuery({
     queryKey: jobPostingKeys.list(user.id, filters),
     queryFn: ({ signal }) => listPostings(filters, signal),
@@ -146,9 +151,12 @@ export function JobPostingList() {
           <CreateButton
             href={routes.recruiter.jobPostingNew}
             label={t("create")}
+            disabled={atLimit}
+            aria-describedby={atLimit ? "posting-quota-note" : undefined}
           />
         }
       />
+      <PostingQuota />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
@@ -171,6 +179,31 @@ export function JobPostingList() {
               {statusOptions.map((status) => (
                 <SelectItem key={status} value={status}>
                   {status === "all" ? tCommon("labels.all") : ts(status)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="posting-sort" className="text-sm font-medium">
+            {t("sort.label")}
+          </label>
+          <Select
+            value={filters.sort}
+            onValueChange={(sort) =>
+              pushFilters({ ...filters, sort: sort as PostingSort, page: 1 })
+            }
+          >
+            <SelectTrigger
+              id="posting-sort"
+              className="w-52 max-w-full rounded-full bg-background shadow-none data-[size=default]:h-9"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="start">
+              {postingSorts.map((sort) => (
+                <SelectItem key={sort} value={sort}>
+                  {t(`sort.${sort}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -218,7 +251,9 @@ export function JobPostingList() {
         >
           {filtered ? (
             <Button asChild variant="outline" className={cn("mt-4", pillClass)}>
-              <FilterLink filters={{ status: "all", search: "", page: 1 }}>
+              <FilterLink
+                filters={{ ...filters, status: "all", search: "", page: 1 }}
+              >
                 {t("empty.showAll")}
               </FilterLink>
             </Button>

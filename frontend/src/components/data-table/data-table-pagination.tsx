@@ -55,7 +55,6 @@ export function DataTablePagination({
     .sort((a, b) => a - b);
   return (
     <div className="flex flex-col gap-3">
-      <hr className="border-border/60" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p role="status" className="text-xs text-muted-foreground">
           {total
@@ -74,7 +73,7 @@ export function DataTablePagination({
               <PaginationItem>
                 <Button
                   variant="outline"
-                  className="group/first size-11"
+                  className="group/first size-9"
                   aria-label={t("firstPage")}
                   disabled={disabled || page <= 1 || !pages}
                   onClick={() => onPageChange(1)}
@@ -88,7 +87,7 @@ export function DataTablePagination({
               <PaginationItem>
                 <Button
                   variant="outline"
-                  className="group/prev size-11"
+                  className="group/prev size-9"
                   aria-label={t("previousPage")}
                   disabled={disabled || page <= 1 || !pages}
                   onClick={() => onPageChange(page - 1)}
@@ -122,7 +121,7 @@ export function DataTablePagination({
                       <Input
                         aria-label={t("jumpTo")}
                         aria-current="page"
-                        className="size-11 [appearance:textfield] px-0 text-center font-semibold tabular-nums [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+                        className="size-9 [appearance:textfield] px-0 text-center font-semibold tabular-nums [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
                         type="number"
                         min={1}
                         max={Math.max(1, pages)}
@@ -139,7 +138,7 @@ export function DataTablePagination({
                   ) : (
                     <Button
                       variant="ghost"
-                      className="size-11"
+                      className="size-9"
                       aria-label={t("page", { number: String(number) })}
                       disabled={disabled}
                       onClick={() => onPageChange(number)}
@@ -152,7 +151,7 @@ export function DataTablePagination({
               <PaginationItem>
                 <Button
                   variant="outline"
-                  className="group/next size-11"
+                  className="group/next size-9"
                   aria-label={t("nextPage")}
                   disabled={disabled || page >= pages || !pages}
                   onClick={() => onPageChange(page + 1)}
@@ -166,7 +165,7 @@ export function DataTablePagination({
               <PaginationItem>
                 <Button
                   variant="outline"
-                  className="group/last size-11"
+                  className="group/last size-9"
                   aria-label={t("lastPage")}
                   disabled={disabled || page >= pages || !pages}
                   onClick={() => onPageChange(pages)}

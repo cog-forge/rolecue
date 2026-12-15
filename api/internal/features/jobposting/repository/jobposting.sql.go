@@ -408,8 +408,14 @@ WHERE jp.recruiter_id = $1
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
-ORDER BY jp.updated_at DESC, jp.created_at DESC, jp.id DESC
-LIMIT $7 OFFSET $6
+ORDER BY
+  CASE WHEN $6::text = 'updated_asc' THEN jp.updated_at END ASC,
+  CASE WHEN $6::text = 'created_asc' THEN jp.created_at END ASC,
+  CASE WHEN $6::text = 'created_desc' THEN jp.created_at END DESC,
+  CASE WHEN $6::text = 'title_asc' THEN lower(jp.title) END ASC,
+  CASE WHEN $6::text = 'title_desc' THEN lower(jp.title) END DESC,
+  jp.updated_at DESC, jp.created_at DESC, jp.id DESC
+LIMIT $8 OFFSET $7
 `
 
 type ListOwnedPostingsParams struct {
@@ -418,6 +424,7 @@ type ListOwnedPostingsParams struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
+	Sort            string
 	PageOffset      int32
 	PageLimit       int32
 }
@@ -446,6 +453,7 @@ func (q *Queries) ListOwnedPostings(ctx context.Context, arg ListOwnedPostingsPa
 		arg.Search,
 		arg.Funded,
 		arg.ReviewSubmitted,
+		arg.Sort,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

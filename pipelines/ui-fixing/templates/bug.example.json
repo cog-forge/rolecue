@@ -1,0 +1,9 @@
+{
+  "title": "Landing page: ba khối chữ xếp chồng thay vì nằm trên một hàng",
+  "bug": "Mô tả lỗi người dùng nhìn thấy, một hai câu.",
+  "cause": "Nguyên nhân gốc trong code, một câu.",
+  "fix": "Đã sửa gì, một câu.",
+  "before": { "image": "before.png", "caption": "Ảnh trước khi sửa cho thấy gì." },
+  "after": { "image": "after.png", "caption": "Ảnh sau khi sửa cho thấy gì." },
+  "pr": "https://github.com/cog-forge/rolecue/pull/264"
+}
