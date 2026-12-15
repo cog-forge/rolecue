@@ -166,7 +166,7 @@ export function FilterPanel(props: Props) {
           className={cn(
             "cursor-pointer gap-1.5",
             count > 0 &&
-              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground",
+              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground dark:border-brand-primary dark:bg-brand-primary dark:hover:bg-brand-primary",
           )}
           onClick={() => {
             setDraft(props.filter);
@@ -176,7 +176,7 @@ export function FilterPanel(props: Props) {
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-brand-primary-ink tabular-nums">
+            <span className="rounded-full bg-brand-primary-foreground px-1.5 text-xs font-semibold text-brand-primary tabular-nums">
               {count}
             </span>
           )}
@@ -212,13 +212,13 @@ export function FilterPanel(props: Props) {
           className={cn(
             "cursor-pointer gap-1.5",
             count > 0 &&
-              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground",
+              "border-brand-primary bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground dark:border-brand-primary dark:bg-brand-primary dark:hover:bg-brand-primary",
           )}
         >
           <Filter className="size-4" aria-hidden />
           {t("button")}
           {count > 0 && (
-            <span className="rounded-full bg-white px-1.5 text-xs font-semibold text-brand-primary-ink tabular-nums">
+            <span className="rounded-full bg-brand-primary-foreground px-1.5 text-xs font-semibold text-brand-primary tabular-nums">
               {count}
             </span>
           )}

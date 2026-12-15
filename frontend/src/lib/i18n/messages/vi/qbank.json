@@ -103,6 +103,17 @@
     "editLabels": "Sửa nhãn của {key}",
     "savedFilterCreated": "Đã lưu bộ lọc",
     "pageSize": "Số dòng mỗi trang",
+    "sort": {
+      "label": "Sắp xếp câu hỏi",
+      "updated_desc": "Cập nhật gần đây",
+      "updated_asc": "Cập nhật lâu nhất",
+      "created_desc": "Mới nhất",
+      "created_asc": "Cũ nhất",
+      "key_asc": "Mã A đến Z",
+      "key_desc": "Mã Z đến A",
+      "used_desc": "Nhập nhiều nhất",
+      "used_asc": "Nhập ít nhất"
+    },
     "pagination": "Phân trang câu hỏi"
   },
   "filters": {
@@ -533,9 +544,9 @@
       "loadFailedBody": "Chưa kết nối được máy chủ nên chưa có dữ liệu để hiển thị. Không có gì bị thay đổi. Hãy thử lại sau ít phút."
     },
     "groups": {
-      "organise": "Sắp xếp",
-      "values": "Giá trị",
-      "preferences": "Tuỳ chọn"
+      "organise": "Sắp xếp câu hỏi",
+      "values": "Giá trị câu hỏi",
+      "preferences": "Mặc định của bạn"
     },
     "tabs": {
       "topics": "Chủ đề",

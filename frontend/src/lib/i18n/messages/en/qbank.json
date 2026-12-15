@@ -103,6 +103,17 @@
     "editLabels": "Edit labels of {key}",
     "savedFilterCreated": "Filter saved",
     "pageSize": "Rows per page",
+    "sort": {
+      "label": "Sort questions",
+      "updated_desc": "Recently updated",
+      "updated_asc": "Least recently updated",
+      "created_desc": "Newest first",
+      "created_asc": "Oldest first",
+      "key_asc": "Key A to Z",
+      "key_desc": "Key Z to A",
+      "used_desc": "Most imported",
+      "used_asc": "Least imported"
+    },
     "pagination": "Question pages"
   },
   "filters": {
@@ -533,9 +544,9 @@
       "loadFailedBody": "We could not reach the server, so nothing is shown here yet. Nothing was changed. Try again in a moment."
     },
     "groups": {
-      "organise": "Organise",
-      "values": "Values",
-      "preferences": "Preferences"
+      "organise": "Organise questions",
+      "values": "Question values",
+      "preferences": "Your defaults"
     },
     "tabs": {
       "topics": "Topics",

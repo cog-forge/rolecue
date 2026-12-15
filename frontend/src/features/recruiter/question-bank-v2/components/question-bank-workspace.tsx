@@ -23,6 +23,9 @@ import { gooeyToast } from "goey-toast";
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Columns3,
   RotateCcw,
   Plus,
@@ -33,6 +36,7 @@ import {
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { MOTION_SPRING, MotionCollapse } from "@/components/motion";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -126,6 +130,16 @@ const SORTABLE: Record<string, string> = {
   key: "key",
   used: "used",
 };
+const SORT_CHOICES = [
+  "updated:desc",
+  "updated:asc",
+  "created:desc",
+  "created:asc",
+  "key:asc",
+  "key:desc",
+  "used:desc",
+  "used:asc",
+] as const;
 const LEGACY_COLUMN_STORAGE = "qb2.columns.v3";
 const LEGACY_PAGE_SIZE_STORAGE = "qb2.pageSize";
 
@@ -474,6 +488,20 @@ export function QuestionBankWorkspace() {
         : { field, dir: "desc" };
     replace({ sort: encodeSort(next) || null });
   };
+  const sortValue = sort ? `${sort.field}:${sort.dir}` : "updated:desc";
+  const sortIcon = (key: string) => {
+    const on = sort?.field === SORTABLE[key];
+    const Icon = !on ? ArrowUpDown : sort?.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0",
+          on ? "text-brand-primary-ink" : "text-muted-foreground/60",
+        )}
+        aria-hidden
+      />
+    );
+  };
   const ariaSort = (key: string) =>
     sort?.field === SORTABLE[key]
       ? sort.dir === "asc"
@@ -609,6 +637,28 @@ export function QuestionBankWorkspace() {
               }
             }}
           />
+          <Select
+            value={sortValue}
+            onValueChange={(v) =>
+              replace({ sort: v === "updated:desc" ? null : v })
+            }
+          >
+            <SelectTrigger
+              size="sm"
+              className="h-8 w-auto min-w-40 cursor-pointer gap-1.5"
+              aria-label={t("sort.label")}
+            >
+              <ArrowUpDown className="size-4" aria-hidden />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {SORT_CHOICES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {t(`sort.${c.replace(":", "_")}` as "sort.updated_desc")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
@@ -785,7 +835,7 @@ export function QuestionBankWorkspace() {
           key={`${tab}-${page}`}
           className="overflow-x-auto rounded-xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
         >
-          <Table className="min-w-[46rem] table-fixed">
+          <Table className="min-w-[46rem] table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
@@ -803,10 +853,11 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-24" aria-sort={ariaSort("key")}>
                     <button
                       type="button"
-                      className="cursor-pointer py-1 font-medium hover:underline"
+                      className="inline-flex cursor-pointer items-center gap-1 py-1 font-medium hover:underline"
                       onClick={() => toggleSort("key")}
                     >
                       {t("columns.key")}
+                      {sortIcon("key")}
                     </button>
                   </TableHead>
                 )}
@@ -832,10 +883,11 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-20" aria-sort={ariaSort("used")}>
                     <button
                       type="button"
-                      className="cursor-pointer py-1 font-medium hover:underline"
+                      className="inline-flex cursor-pointer items-center gap-1 py-1 font-medium hover:underline"
                       onClick={() => toggleSort("used")}
                     >
                       {t("columns.used")}
+                      {sortIcon("used")}
                     </button>
                   </TableHead>
                 )}
@@ -843,10 +895,11 @@ export function QuestionBankWorkspace() {
                   <TableHead className="w-44" aria-sort={ariaSort("updated")}>
                     <button
                       type="button"
-                      className="cursor-pointer py-1 font-medium hover:underline"
+                      className="inline-flex cursor-pointer items-center gap-1 py-1 font-medium hover:underline"
                       onClick={() => toggleSort("updated")}
                     >
                       {t("columns.updated")}
+                      {sortIcon("updated")}
                     </button>
                   </TableHead>
                 )}
@@ -889,7 +942,7 @@ export function QuestionBankWorkspace() {
                       <button
                         type="button"
                         title={item.content}
-                        className="line-clamp-2 w-full cursor-pointer py-1 text-left text-sm break-words hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="line-clamp-2 w-full cursor-pointer py-1 text-left text-sm [overflow-wrap:anywhere] whitespace-normal hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         onClick={(e) => {
                           e.stopPropagation();
                           replace({ peek: item.key });
@@ -984,7 +1037,7 @@ export function QuestionBankWorkspace() {
               })}
             </TableBody>
           </Table>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-3 py-2">
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               {t("pageSize")}
               <Select
@@ -992,7 +1045,7 @@ export function QuestionBankWorkspace() {
                 onValueChange={(v) => setPageSize(Number(v))}
               >
                 <SelectTrigger
-                  className="h-9 w-20 cursor-pointer border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink "
+                  className="h-8 w-20 cursor-pointer border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink "
                   aria-label={t("pageSize")}
                 >
                   <SelectValue />

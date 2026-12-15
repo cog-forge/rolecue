@@ -9,6 +9,7 @@ import { gooeyToast } from "goey-toast";
 import {
   FilePlus2,
   FolderTree,
+  CircleDot,
   Gauge,
   GraduationCap,
   LayoutList,
@@ -83,7 +84,7 @@ const GROUPS = [
   { id: "organise", tabs: ["topics", "labels", "fields"] },
   {
     id: "values",
-    tabs: ["difficulty", "question_type", "seniority"],
+    tabs: ["status", "difficulty", "question_type", "seniority"],
   },
   {
     id: "preferences",
@@ -99,6 +100,7 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   topics: FolderTree,
   labels: Tags,
   fields: ListChecks,
+  status: CircleDot,
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,
@@ -138,14 +140,14 @@ export function BankSettings() {
       >
         <TabsList
           aria-label={t("title")}
-          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-8 overflow-x-auto rounded-xl bg-brand-secondary/40 p-5 md:w-72 md:flex-col md:self-start md:overflow-visible"
+          className="h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-5 overflow-x-auto rounded-xl bg-brand-secondary/40 p-3 md:w-60 md:flex-col md:self-start md:overflow-visible"
         >
           {GROUPS.map((g) => (
             <div
               key={g.id}
               className="flex shrink-0 flex-row gap-2 md:w-full md:flex-col"
             >
-              <span className="hidden px-5 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:block">
+              <span className="hidden px-3 pt-1 pb-0.5 text-xs font-bold tracking-wide text-foreground/80 uppercase md:block">
                 {t(`groups.${g.id}`)}
               </span>
               {g.tabs.map((id) => {
@@ -154,7 +156,7 @@ export function BankSettings() {
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="group/tab relative h-auto min-h-11 w-auto shrink-0 cursor-pointer justify-start gap-3 bg-transparent px-5 py-2.5 transition-colors duration-200 hover:bg-brand-secondary hover:text-brand-secondary-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
+                    className="group/tab relative h-auto min-h-9 w-auto shrink-0 cursor-pointer justify-start gap-2.5 bg-transparent px-3 py-1.5 text-sm transition-colors duration-200 hover:bg-brand-primary/10 hover:text-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
                   >
                     {tab === id && (
                       <motion.span
