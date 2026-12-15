@@ -29,22 +29,28 @@ func ProvideKnowledgeRepository(pool *pgxpool.Pool) *repository.Repository {
 // in processing and every reverse question gets the fixed line; the server still starts.
 func ProvideKnowledgeService(repo *repository.Repository, store storage.Store, cfg *config.Config, budget llmbudget.Guard, log *logger.Logger) *service.Service {
 	s := service.NewService(repo, store)
+	embeddingReady := false
 	if !cfg.AI.EmbeddingEnabled() {
 		log.Warn("knowledge base is off: AI_EMBEDDING_MODEL or the Foundry resource is not set", logger.Op("provider.knowledge"))
-		return s
-	}
-	embedder, err := ai.NewAzureEmbedder(cfg.AI, &http.Client{})
-	if err != nil {
+	} else if embedder, err := ai.NewAzureEmbedder(cfg.AI, &http.Client{}); err != nil {
 		log.Warn("knowledge base is off: the embedding client could not be built", logger.Op("provider.knowledge"), logger.Cause(err))
-		return s
+	} else {
+		s.SetIngestion(repo, store, extract.New(), embedder)
+		embeddingReady = true
 	}
-	s.SetIngestion(repo, store, extract.New(), embedder)
+	// A practice reverse question needs only the chat model, not the document index, so the answering route is
+	// built whether or not the embedding deployment exists. A recruitment question still gets the fixed line
+	// without it (AnswerRecruitment checks for the index).
 	answerer, err := ai.NewTaskAdapter(context.Background(), cfg, config.TaskReverseAnswer)
 	if err != nil {
 		log.Warn("reverse-question replies are off: the reverse_answer route could not be built", logger.Op("provider.knowledge"), logger.Cause(err))
 		return s
 	}
-	s.SetAnswering(answerer, budget, cfg.AI.Embedding.Resolved().MinSimilarity, reverseAnswerTimeout)
+	minSimilarity := 0.0
+	if embeddingReady {
+		minSimilarity = cfg.AI.Embedding.Resolved().MinSimilarity
+	}
+	s.SetAnswering(answerer, budget, minSimilarity, reverseAnswerTimeout)
 	return s
 }
 

@@ -252,3 +252,15 @@ func TestPreview_ChecksRoleOwnershipAndQuestion(t *testing.T) {
 		t.Fatalf("empty: %v", err)
 	}
 }
+
+// A recruitment interview is paid by the company, so its reverse question names no payer and charges nobody's
+// personal daily budget, even one that is spent.
+func TestAnswerRecruitment_NoPayerChargesNobody(t *testing.T) {
+	a := newAnswerTest()
+	id := a.withPassage(0.8)
+	a.model.reply = domain.Reply{Answerable: true, Answer: "Staff can work from home two days a week.", Citations: []uuid.UUID{id}}
+	got := a.s.AnswerRecruitment(context.Background(), uuid.Nil, uuid.New(), "Can I work remotely?")
+	if got.Source != domain.SourceGrounded || len(a.guard.consumed) != 0 {
+		t.Fatalf("answer = %+v, charged = %v, want a grounded answer and no charge", got, a.guard.consumed)
+	}
+}

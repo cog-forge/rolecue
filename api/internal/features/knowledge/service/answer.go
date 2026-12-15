@@ -120,9 +120,11 @@ func (s *Service) AnswerPractice(ctx context.Context, payer uuid.UUID, roleTitle
 	return domain.Answer{Text: answer, Source: domain.SourceGeneral}
 }
 
-// callModel charges the payer's daily budget and makes the one model call. A non-empty reason is a fixed line.
+// callModel charges the payer's daily budget (unless there is none) and makes the one model call. A non-empty reason is a fixed line.
 func (s *Service) callModel(ctx context.Context, payer uuid.UUID, in domain.ModelInput) (domain.Reply, string) {
-	if s.answer.budget != nil {
+	// A nil payer is a call nobody pays for out of a personal budget, such as the reverse question of a
+	// recruitment interview the company already paid for; the per-session question cap bounds it.
+	if s.answer.budget != nil && payer != uuid.Nil {
 		if err := s.answer.budget.Consume(ctx, payer); err != nil {
 			if llmbudget.IsExceeded(err) {
 				return domain.Reply{}, domain.FixedBudget
