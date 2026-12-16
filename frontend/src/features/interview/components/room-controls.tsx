@@ -16,6 +16,7 @@ import type { SessionRecorderSnapshot } from "../recording/session-recorder";
 import type { useCamera } from "../video/use-camera";
 import { RoomControlButton, roomGlass } from "./room-control-button";
 import { RoomAudioSettings, type CameraView } from "./room-audio-settings";
+import { microphoneMessage } from "@/features/interview-setup/lib/microphone-messages";
 
 export function RoomDock({
   concealed,
@@ -51,6 +52,7 @@ export function RoomDock({
   };
 }) {
   const t = useTranslations("candidate.interviewRoom.controls");
+  const tPreflight = useTranslations("candidate.setup.preflight");
   const tRecording = useTranslations("candidate.interviewRoom.recording");
   const state = microphone.snapshot;
   const active = state.stream !== null;
@@ -73,13 +75,19 @@ export function RoomDock({
           : camera.snapshot.error
             ? t("cameraRetry")
             : t("cameraOn");
-  const micWarning =
-    state.error?.message ??
-    (state.readiness === "interrupted" ? t("micInterrupted") : null);
-  const warnings = [
-    recordingCamera ? null : camera.snapshot.error,
-    micWarning,
-  ].filter((warning): warning is string => Boolean(warning));
+  const micWarning = state.error?.message
+    ? microphoneMessage(state.error.message, tPreflight)
+    : state.readiness === "interrupted"
+      ? t("micInterrupted")
+      : null;
+  const cameraWarning = recordingCamera
+    ? null
+    : camera.snapshot.code
+      ? t(`cameraError.${camera.snapshot.code}`)
+      : camera.snapshot.error;
+  const warnings = [cameraWarning, micWarning].filter(
+    (warning): warning is string => Boolean(warning),
+  );
   return (
     <div
       inert={concealed}

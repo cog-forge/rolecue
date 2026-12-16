@@ -81,8 +81,8 @@ export interface UploadSnapshot {
   abandoned: boolean;
   /** The uploaded file holds only part of the session (see assembleRecording). */
   partial: boolean;
-  /** failed: why. "rejected" and "exhausted" cannot be fixed by retrying (too large, refused, or every upload grant of this interview used). */
-  reason: "network" | "rejected" | "exhausted" | null;
+  /** failed: why. "rejected" and "exhausted" cannot be fixed by retrying; "consent_required" can be recovered by re-confirming consent. */
+  reason: "network" | "rejected" | "exhausted" | "consent_required" | null;
 }
 export const INITIAL_UPLOAD_SNAPSHOT: UploadSnapshot = {
   status: "idle",
@@ -135,7 +135,8 @@ function wait(ms: number, signal: AbortSignal) {
   });
 }
 
-type Attempt = "ready" | "retry" | "rejected" | "exhausted";
+type Attempt =
+  "ready" | "retry" | "rejected" | "exhausted" | "consent_required";
 
 /**
  * Uploads the buffered recording of one interview and finalizes it: grant, PUT to storage, complete.
@@ -198,9 +199,9 @@ export function createRecordingUploader({
         const current = await api.status(interviewId).catch(() => null);
         return current === "ready" ? "ready" : "rejected";
       }
+      if (code === "RECORDING_CONSENT_REQUIRED") return "consent_required";
       if (
         code === "VALIDATION_ERROR" ||
-        code === "RECORDING_CONSENT_REQUIRED" ||
         code === "INTERVIEW_NOT_FOUND" ||
         status === 401 ||
         status === 403
@@ -267,6 +268,10 @@ export function createRecordingUploader({
       if (result === "ready") {
         await buffer.clear().catch(() => undefined);
         publish({ status: "ready", progress: 1 });
+        return;
+      }
+      if (result === "consent_required") {
+        publish({ status: "failed", reason: "consent_required" });
         return;
       }
       if (result === "rejected") {

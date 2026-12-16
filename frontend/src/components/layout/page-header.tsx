@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DocumentTitle } from "./document-title";
 
 // Workspace actions share the same hierarchy: near-black for the one
 // primary action, outlined for the rest.
@@ -33,6 +34,7 @@ export function PageHeader({
         className,
       )}
     >
+      {typeof title === "string" && <DocumentTitle title={title} />}
       {back && (
         <Link
           href={back.href}

@@ -1079,7 +1079,17 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  // The clock also follows real time so that waitFor works. It is frozen while wait() runs: otherwise
+  // the time spent rendering on a busy machine is added to the fake time being measured, and a
+  // 15 second silence can end after a wait of 14.
+  const wait = async (ms: number) => {
+    vi.setTimerTickMode("manual");
+    try {
+      await act(() => vi.advanceTimersByTimeAsync(ms));
+    } finally {
+      vi.setTimerTickMode("interval");
+    }
+  };
   const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   const countdown = () => screen.getByRole("timer").textContent;

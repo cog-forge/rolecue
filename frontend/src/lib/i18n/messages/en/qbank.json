@@ -329,6 +329,12 @@
     "done": "{key} restored as a variant"
   },
   "create": {
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "This question has not been saved. If you leave now, what you wrote will be lost.",
+      "stay": "Stay on this page",
+      "leave": "Leave without saving"
+    },
     "title": "New question",
     "description": "Save a question you can import into any job posting. It can stay a draft until you add an answer and scoring guide.",
     "back": "Question Bank",

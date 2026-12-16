@@ -214,6 +214,10 @@ function DeleteAccountForm({
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>
       </DialogHeader>
+      <div className="space-y-1.5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-foreground">
+        <p>{t("walletWarning")}</p>
+        {user.role === "recruiter" && <p>{t("recruiterWarning")}</p>}
+      </div>
       {user.email && (
         <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm font-medium text-foreground wrap-anywhere">
           {user.email}

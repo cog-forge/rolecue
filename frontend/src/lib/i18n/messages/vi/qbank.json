@@ -329,6 +329,12 @@
     "done": "Đã khôi phục {key} thành biến thể"
   },
   "create": {
+    "leaveDialog": {
+      "title": "Rời đi mà không lưu?",
+      "description": "Câu hỏi này chưa được lưu. Nếu rời đi bây giờ, nội dung bạn đã viết sẽ bị mất.",
+      "stay": "Ở lại trang này",
+      "leave": "Rời đi mà không lưu"
+    },
     "title": "Câu hỏi mới",
     "description": "Lưu một câu hỏi để nhập vào bất kỳ tin tuyển dụng nào. Có thể để ở dạng nháp cho đến khi bạn thêm đáp án và thang chấm.",
     "back": "Ngân hàng câu hỏi",

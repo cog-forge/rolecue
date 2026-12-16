@@ -394,6 +394,13 @@
     "noAnswer": "Chưa ghi nhận câu trả lời.",
     "followUp": "Câu hỏi thêm",
     "recruitmentNote": "Phản hồi chi tiết của phỏng vấn tuyển dụng không được hiển thị tại đây.",
+    "recruitmentNextStep": "Nhà tuyển dụng sẽ xem buổi phỏng vấn của bạn và cập nhật kết quả trên đơn ứng tuyển.",
+    "viewApplication": "Xem đơn ứng tuyển của tôi",
+    "continueInterview": "Tiếp tục phỏng vấn",
+    "retryEvaluation": "Thử chấm điểm lại",
+    "retryEvaluationExhausted": "Buổi phỏng vấn này đã đạt số lần thử chấm điểm tối đa.",
+    "retryEvaluationRateLimited": "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.",
+    "retryEvaluationError": "Không thể khởi chạy lại việc chấm điểm lúc này. Vui lòng thử lại sau.",
     "score": "{score} / 100",
     "scoreText": "{score} trên 100",
     "noScore": "Chưa có điểm",
@@ -573,7 +580,8 @@
       "gaveUpTitle": "Không thể kết nối lại",
       "gaveUpText": "Hãy kiểm tra kết nối mạng rồi thử lại. Các câu trả lời đã lưu vẫn được giữ nguyên.",
       "retry": "Thử lại",
-      "history": "Về lịch sử phỏng vấn"
+      "history": "Về lịch sử phỏng vấn",
+      "application": "Về đơn ứng tuyển của tôi"
     },
     "recovery": {
       "accepted": "Câu trả lời trước đã được ghi nhận.",
@@ -665,6 +673,14 @@
         "muted": "Đã tắt tiếng",
         "on": "Micro bật",
         "off": "Micro tắt"
+      },
+      "cameraError": {
+        "insecure": "Quyền truy cập camera yêu cầu HTTPS hoặc localhost trên trình duyệt được hỗ trợ.",
+        "permission-denied": "Quyền camera đang bị chặn. Hãy cho phép truy cập camera trong trình duyệt rồi thử lại.",
+        "no-device": "Không tìm thấy camera. Hãy kết nối camera rồi thử lại.",
+        "device-unavailable": "Camera đang không khả dụng. Hãy đóng các ứng dụng khác đang dùng camera rồi thử lại.",
+        "device-lost": "Camera đã ngắt kết nối. Hãy kết nối lại rồi thử lại.",
+        "failed": "Không thể mở camera của bạn. Hãy kiểm tra thiết bị rồi thử lại."
       }
     },
     "recording": {
@@ -710,6 +726,8 @@
         "failed": "Chưa tải được bản ghi lên.",
         "failedNote": "Hãy kiểm tra kết nối rồi thử lại. Bản ghi được giữ trong trình duyệt này cho đến khi tải lên xong.",
         "rejected": "Không thể tải bản ghi này lên. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
+        "consentRequired": "Cần xác nhận đồng ý ghi hình trước khi tải bản ghi này lên.",
+        "confirmConsentAndUpload": "Xác nhận đồng ý và tải lên",
         "exhausted": "Bạn đã dùng hết số lần tải lên cho bản ghi này nên không thể tải lại. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
         "abandoned": "Bản ghi chưa được tải lên và đã bị xóa khỏi trình duyệt này. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
         "missing": "Trình duyệt này không có bản ghi. Nếu bạn phỏng vấn trên thiết bị khác, hãy mở trang này trên thiết bị đó để tải lên.",
@@ -723,7 +741,9 @@
         "confirm": "Xóa bản ghi",
         "keep": "Tiếp tục thử",
         "viewReport": "Xem báo cáo",
-        "openingReport": "Đang mở báo cáo…"
+        "openingReport": "Đang mở báo cáo…",
+        "viewApplication": "Xem đơn ứng tuyển",
+        "openingApplication": "Đang mở đơn ứng tuyển của bạn…"
       },
       "preflight": {
         "title": "Camera và ghi hình",
@@ -1457,7 +1477,8 @@
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
       "description": "Nhà tuyển dụng sẽ xem CV của bạn trước; chưa có buổi phỏng vấn nào bắt đầu từ bước này.",
-      "descriptionWhere": "{where}. Nhà tuyển dụng sẽ xem CV của bạn trước; chưa có buổi phỏng vấn nào bắt đầu từ bước này."
+      "descriptionWhere": "{where}. Nhà tuyển dụng sẽ xem CV của bạn trước; chưa có buổi phỏng vấn nào bắt đầu từ bước này.",
+      "terms": "Bạn chỉ có thể ứng tuyển mỗi vị trí một lần và không thể rút đơn sau khi gửi. Nhà tuyển dụng sở hữu tin này sẽ xem CV của bạn. Nếu CV được duyệt, bạn có 24 giờ để thực hiện buổi phỏng vấn."
     },
     "cvForm": {
       "errors": {

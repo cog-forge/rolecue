@@ -61,6 +61,15 @@ describe("ApplyDialog", () => {
     expect(screen.getByText(/no interview starts/i)).toBeInTheDocument();
   });
 
+  it("states that the application is final, who sees the CV and the 24-hour window", () => {
+    renderDialog();
+    expect(screen.getByText(/cannot withdraw afterwards/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/owns this job posting sees your CV/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/you have 24 hours/i)).toBeInTheDocument();
+  });
+
   it("shows what happens next after sending, with a link to the new application", async () => {
     mocks.post.mockResolvedValue({
       data: {

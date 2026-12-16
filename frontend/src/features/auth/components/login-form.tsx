@@ -39,6 +39,7 @@ import {
   challengeDestination,
   securityReturnTo,
   signedInDestination,
+  workspaceReturnTo,
 } from "../utils/auth-navigation";
 import { providerName, type SocialProvider } from "../utils/social-providers";
 import { useTranslations } from "next-intl";
@@ -101,9 +102,10 @@ export function LoginForm({
   useShakeInvalidFields(formRef, submitCount);
   const pending = isSubmitting || socialPendingProvider !== null;
   const securityDestination = securityReturnTo(returnTo);
+  const returnDestination = workspaceReturnTo(returnTo);
   const oauthErrorCallback = `${routes.login}?oauth=failed${
-    securityDestination
-      ? `&returnTo=${encodeURIComponent(securityDestination)}`
+    returnDestination
+      ? `&returnTo=${encodeURIComponent(returnDestination)}`
       : ""
   }`;
 

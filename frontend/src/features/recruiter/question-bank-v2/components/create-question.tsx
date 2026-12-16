@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
@@ -21,6 +21,16 @@ import {
   MotionStaggerItem,
 } from "@/components/motion";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { routes } from "@/config/routes";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -84,11 +94,11 @@ const EMPTY: Draft = {
 
 export function CreateQuestion() {
   const t = useTranslations("qbank.create");
+  const tLeave = useTranslations("qbank.create.leaveDialog");
   const bank = useBankOptions();
   const { prefs, loaded: prefsLoaded } = useBankPrefs();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const router = useRouter();
   const errorMessage = useApiErrorMessage();
   const usage = useBankUsage();
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -205,7 +215,9 @@ export function CreateQuestion() {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("created"));
-      router.push(`/recruiter/question-bank?peek=${encodeURIComponent(q.id)}`);
+      guard.replaceAfterSave(
+        `${routes.recruiter.questionBank}?peek=${encodeURIComponent(q.id)}`,
+      );
     },
     onError: (e) => {
       const parsed = extractDuplicateConflict(e);
@@ -242,14 +254,27 @@ export function CreateQuestion() {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("replaced"));
-      router.push(
+      guard.replaceAfterSave(
         updated?.id
-          ? `/recruiter/question-bank?peek=${encodeURIComponent(updated.id)}`
-          : "/recruiter/question-bank",
+          ? `${routes.recruiter.questionBank}?peek=${encodeURIComponent(updated.id)}`
+          : routes.recruiter.questionBank,
       );
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
+
+  // The long answer text is the costly part to lose; any typed field counts as unsaved work.
+  const dirty =
+    draft.content.trim() !== "" ||
+    draft.answer.trim() !== "" ||
+    draft.labels.length > 0;
+  const guard = useUnsavedChangesGuard(
+    dirty &&
+      !create.isPending &&
+      !create.isSuccess &&
+      !replace.isPending &&
+      !replace.isSuccess,
+  );
 
   const words = wordCount(draft.answer);
   const invalid =
@@ -276,7 +301,7 @@ export function CreateQuestion() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        back={{ href: "/recruiter/question-bank", label: t("back") }}
+        back={{ href: routes.recruiter.questionBank, label: t("back") }}
         title={t("title")}
         description={t("description")}
       />
@@ -533,12 +558,13 @@ export function CreateQuestion() {
                     : t("createDraft")}
                 </Button>
                 <Button
-                  type="button"
+                  asChild
                   variant="ghost"
                   className="w-full cursor-pointer"
-                  onClick={() => router.push("/recruiter/question-bank")}
                 >
-                  {t("cancel")}
+                  <Link href={routes.recruiter.questionBank}>
+                    {t("cancel")}
+                  </Link>
                 </Button>
               </div>
               {full && <p className="text-sm text-destructive">{t("full")}</p>}
@@ -561,6 +587,37 @@ export function CreateQuestion() {
         </aside>
       </form>
 
+      <Dialog
+        open={guard.leaving}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{tLeave("title")}</DialogTitle>
+            <DialogDescription>{tLeave("description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 cursor-pointer"
+              onClick={guard.stay}
+            >
+              {tLeave("stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 cursor-pointer"
+              onClick={guard.leave}
+            >
+              {tLeave("leave")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <DuplicateConflictDialog
         conflict={conflict}
         draftContent={draft.content}

@@ -12,8 +12,10 @@ import (
 // Breakdown and GradedQuestions are also null until the evaluation completed.
 type Report struct {
 	InterviewID uuid.UUID `json:"interview_id"`
-	Type        string    `json:"type" enums:"practice,recruitment"`
-	Status      string    `json:"status" enums:"in_progress,pending,completed,failed"`
+	// ApplicationID links a recruitment interview back to its Application for both the Candidate and Recruiter.
+	ApplicationID *uuid.UUID `json:"application_id,omitempty"`
+	Type          string     `json:"type" enums:"practice,recruitment"`
+	Status        string     `json:"status" enums:"in_progress,pending,completed,failed"`
 	// OverallScore is the weighted overall with two decimals (KAN-335). It is left out of the limited view (a
 	// recruitment Candidate), whose result is the Recruiter's to announce, and it is null until the evaluation
 	// completed and when the overall is withheld (see Scoring).

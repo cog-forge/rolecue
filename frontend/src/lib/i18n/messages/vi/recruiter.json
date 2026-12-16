@@ -582,6 +582,7 @@
       "approve": "Duyệt CV",
       "reject": "Từ chối CV",
       "approveWindowHint": "Duyệt CV sẽ bắt đầu khung thời gian 24 giờ để ứng viên hoàn tất phỏng vấn.",
+      "approveSlotHint": "Đã dùng {used}/{total} lượt phỏng vấn. Mỗi CV được duyệt vẫn chiếm một lượt kể cả khi ứng viên không phỏng vấn.",
       "approvedToast": "Đã duyệt CV",
       "rejectedToast": "Đã từ chối CV",
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",

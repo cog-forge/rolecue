@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { useMicrophone } from "../audio/use-microphone";
 import { roomGlass, roomIconButton } from "./room-control-button";
+import { microphoneMessage } from "@/features/interview-setup/lib/microphone-messages";
 
 export type CameraView = "conversation" | "close";
 export function RoomAudioSettings({
@@ -39,6 +40,7 @@ export function RoomAudioSettings({
   sceneReady: boolean;
 }) {
   const t = useTranslations("candidate.interviewRoom.audioSettings");
+  const tPreflight = useTranslations("candidate.setup.preflight");
   const state = microphone.snapshot;
   const active = state.stream !== null;
   const selectedMissing =
@@ -129,7 +131,7 @@ export function RoomAudioSettings({
               role="status"
               className="text-xs leading-relaxed text-(--rolecue-on-dark-muted)"
             >
-              {state.analysisWarning}
+              {microphoneMessage(state.analysisWarning, tPreflight)}
             </p>
             <Button
               variant="secondary"
@@ -143,7 +145,7 @@ export function RoomAudioSettings({
         {state.deviceWarning && (
           <div className="space-y-2">
             <p role="status" className="text-xs text-(--rolecue-on-dark-muted)">
-              {state.deviceWarning}
+              {microphoneMessage(state.deviceWarning, tPreflight)}
             </p>
             <Button
               variant="secondary"

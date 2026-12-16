@@ -294,6 +294,67 @@ function LiveRoom({
   }, [recordingOn, interrupted, pauseRecording]);
   // A recruitment report opens once its recording is uploaded; until then the room shows the upload.
   // The closing line is heard (or skipped, or capped) before the room leaves (KAN-415).
+  const sessionType = view.sessionType ?? details.data?.type ?? null;
+  const applicationId = details.data?.application_id ?? null;
+  const completionHref =
+    sessionType === "recruitment" && applicationId
+      ? routes.application(applicationId)
+      : routes.reports.detail(interviewId);
+  const exitHref =
+    sessionType === "recruitment"
+      ? applicationId
+        ? routes.application(applicationId)
+        : routes.applications
+      : routes.history;
+  const autoStartedMic = useRef(false);
+  const micStartRef = useRef(microphone.start);
+  useEffect(() => {
+    micStartRef.current = microphone.start;
+  });
+  // Auto-enable the microphone on room entry when browser permission was already granted at preflight.
+  useEffect(() => {
+    if (
+      autoStartedMic.current ||
+      !canStart ||
+      entrance.pending ||
+      completed ||
+      details.data?.completed_at !== null
+    )
+      return;
+    const permissions = navigator.permissions;
+    if (!permissions?.query) return;
+    let active = true;
+    void permissions
+      .query({ name: "microphone" as PermissionName })
+      .then((status) => {
+        if (active && status.state === "granted" && !autoStartedMic.current) {
+          autoStartedMic.current = true;
+          void micStartRef.current();
+        }
+      })
+      .catch(() => {
+        // Unsupported permission query name (e.g. Safari/Firefox): fall back to manual enable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [canStart, entrance.pending, completed, details.data?.completed_at]);
+  // Warn before closing or refreshing the tab while an interview session is actively running.
+  const warnBeforeUnload =
+    canStart &&
+    !completed &&
+    view.end === null &&
+    details.data?.completed_at === null;
+  useEffect(() => {
+    if (!warnBeforeUnload) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [warnBeforeUnload]);
   const leaveForReport =
     completed &&
     view.closing !== "playing" &&
@@ -301,12 +362,11 @@ function LiveRoom({
   useEffect(() => {
     if (!leaveForReport) return;
     const timer = window.setTimeout(
-      () => router.replace(routes.reports.detail(interviewId)),
+      () => router.replace(completionHref),
       REPORT_REDIRECT_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [leaveForReport, interviewId, router]);
-  const sessionType = view.sessionType ?? details.data?.type ?? null;
+  }, [leaveForReport, completionHref, router]);
   const available = validId && details.data !== undefined && !details.isError;
   // Wait for the session context and any required recording before mounting the intro.
   const waitingForStage =
@@ -379,6 +439,7 @@ function LiveRoom({
             <RoomLeave
               live={canLeave}
               sessionType={sessionType}
+              exitHref={exitHref}
               submitting={view.leaving === "submitting"}
               onLeave={() => {
                 entrance.finish();
@@ -508,6 +569,12 @@ function LiveRoom({
                             : { ...view, endReason }
                         }
                         interviewId={interviewId}
+                        exitHref={exitHref}
+                        exitLabel={
+                          sessionType === "recruitment"
+                            ? t("end.application")
+                            : undefined
+                        }
                         playback={playbackStatus}
                         onPlay={() => playbackController.resume()}
                         onRetry={() => {
@@ -519,7 +586,12 @@ function LiveRoom({
                             <RecordingUploadPanel
                               upload={recording.upload}
                               interviewId={interviewId}
+                              completionHref={completionHref}
+                              openingToApplication={Boolean(applicationId)}
                               onRetry={recording.retryUpload}
+                              onConfirmConsent={
+                                recording.confirmConsentAndRetry
+                              }
                               onGiveUp={recording.giveUp}
                             />
                           ) : undefined

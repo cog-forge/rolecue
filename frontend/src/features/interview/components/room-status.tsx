@@ -29,6 +29,8 @@ const endCopy: Record<
 export function RoomStatus({
   view,
   interviewId,
+  exitHref = routes.history,
+  exitLabel,
   playback,
   onPlay,
   onRetry,
@@ -36,6 +38,8 @@ export function RoomStatus({
 }: {
   view: InterviewSessionView;
   interviewId: string;
+  exitHref?: string;
+  exitLabel?: string;
   playback: PlaybackStatus;
   onPlay: () => void;
   onRetry: () => void;
@@ -138,7 +142,7 @@ export function RoomStatus({
             variant="ghost"
             className="text-white hover:bg-white/10 hover:text-white"
           >
-            <Link href={routes.history}>{t("end.history")}</Link>
+            <Link href={exitHref}>{exitLabel ?? t("end.history")}</Link>
           </Button>
         </div>
       </Banner>

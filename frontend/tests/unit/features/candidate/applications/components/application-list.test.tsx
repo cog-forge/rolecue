@@ -305,4 +305,31 @@ describe("CandidateApplicationList", () => {
     ).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
+
+  it("replaces Start interview with View application once the deadline passes locally", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-29T12:00:00Z"));
+    try {
+      mocks.get.mockResolvedValue(
+        envelope([
+          item(1, {
+            status: "interview_eligible",
+            can_start_interview: true,
+            interview_deadline: "2026-10-29T11:59:00Z",
+          }),
+        ]),
+      );
+      renderList();
+      expect(
+        await screen.findByRole("link", {
+          name: "View application for Backend Engineer 1",
+        }),
+      ).toHaveAttribute("href", `/applications/${item(1).id}`);
+      expect(
+        screen.queryByRole("link", { name: /Start interview/ }),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

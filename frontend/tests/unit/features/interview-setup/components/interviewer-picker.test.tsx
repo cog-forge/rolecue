@@ -63,7 +63,9 @@ function api({
   avatars = [avatar(mia, "Mia"), avatar(duc, "Đức")],
   saved = practiceView(),
   voices = [{ id: ava, name: "Ava - English" }],
+  avatarTotal,
 }: {
+  avatarTotal?: number;
   avatars?: ReturnType<typeof avatar>[];
   saved?: ReturnType<typeof practiceView>;
   voices?: TestVoice[];
@@ -75,7 +77,11 @@ function api({
           success: true,
           data: {
             items: avatars,
-            pagination: { limit: 12, offset: 0, total: avatars.length },
+            pagination: {
+              limit: 12,
+              offset: 0,
+              total: avatarTotal ?? avatars.length,
+            },
           },
         },
       });
@@ -314,6 +320,36 @@ it("drops an avatar or voice that is gone instead of saving it", async () => {
     expect(mocks.put).toHaveBeenCalledWith(putPath, {
       avatar_id: null,
       voice_id: null,
+      environment: "executive-3d",
+    }),
+  );
+});
+
+it("drops an avatar the API reports unavailable even when the inventory has several pages", async () => {
+  api({
+    avatars: [avatar(mia, "Mia")],
+    avatarTotal: 30,
+    saved: practiceView({
+      saved: true,
+      avatar: { id: duc, name: "Đức" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: null,
+      blockers: [
+        { code: "avatar_unavailable", field: "avatar" },
+        { code: "environment_required", field: "environment" },
+      ],
+    }),
+  });
+  renderPicker({ roleProfileId: profileId });
+  await screen.findByRole("radio", { name: /mia/i });
+  openTab(/Room/);
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
+  await waitFor(() =>
+    expect(mocks.put).toHaveBeenLastCalledWith(putPath, {
+      avatar_id: null,
+      voice_id: ava,
       environment: "executive-3d",
     }),
   );

@@ -8,7 +8,10 @@ import {
   useState,
 } from "react";
 import { completeRecordingUploadOnExit } from "./recording-api";
-import { acceptedConsentVersion } from "./recording-consent";
+import {
+  acceptedConsentVersion,
+  rememberRecordingConsent,
+} from "./recording-consent";
 import {
   createIndexedDbRecordingStore,
   type RecordingBufferStore,
@@ -132,6 +135,10 @@ export function useInterviewRecording({
   const retryUpload = useCallback(() => {
     void controllers.current?.uploader.run();
   }, []);
+  const confirmConsentAndRetry = useCallback(() => {
+    rememberRecordingConsent(ownerId);
+    void controllers.current?.uploader.run();
+  }, [ownerId]);
   const giveUp = useCallback(() => {
     void controllers.current?.uploader.giveUp();
   }, []);
@@ -144,6 +151,7 @@ export function useInterviewRecording({
     pause,
     retryCamera,
     retryUpload,
+    confirmConsentAndRetry,
     giveUp,
   };
 }

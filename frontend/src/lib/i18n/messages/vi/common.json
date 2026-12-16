@@ -56,9 +56,19 @@
       "hoursMinutes": "Còn {hours} giờ {minutes} phút"
     }
   },
+  "messageScroller": {
+    "userNavigation": "Điều hướng tin nhắn của bạn",
+    "jumpToMessage": "Chuyển đến tin nhắn của bạn: {message}",
+    "log": "Các tin nhắn trong bản ghi phỏng vấn",
+    "jumpToLatest": "Chuyển đến tin mới nhất",
+    "latest": "Mới nhất"
+  },
   "notFound": {
     "title": "Không tìm thấy trang",
     "description": "Không tìm thấy trang bạn cần. Hãy tìm kiếm hoặc chọn một trang phổ biến bên dưới.",
+    "workspaceDescription": "Trang này không tồn tại hoặc đã được di chuyển. Hãy chọn một trang trong không gian làm việc của bạn bên dưới.",
+    "workspaceHome": "Về không gian làm việc",
+    "workspaceLinks": "Các trang trong không gian làm việc",
     "home": "Về trang chủ",
     "searchPlaceholder": "Tìm trang",
     "search": "Tìm kiếm",

@@ -355,6 +355,11 @@ describe("ScreeningActions", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows how many interview slots the approvals have used", () => {
+    mount();
+    expect(screen.getByText(/1 of 5 interview slots used/)).toBeInTheDocument();
+  });
+
   it("disables Reject CV while Approve CV is pending", async () => {
     let finish: (value: unknown) => void = () => {};
     mocks.post.mockReturnValue(

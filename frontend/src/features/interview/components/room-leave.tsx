@@ -27,12 +27,14 @@ const leaveButton =
 export function RoomLeave({
   live,
   sessionType,
+  exitHref = routes.history,
   submitting,
   onLeave,
 }: {
   /** The session can still be ended from this room. */
   live: boolean;
   sessionType: "practice" | "recruitment" | null;
+  exitHref?: string;
   submitting: boolean;
   onLeave: () => void;
 }) {
@@ -41,7 +43,7 @@ export function RoomLeave({
   if (!live)
     return (
       <Button asChild variant="ghost" className={leaveButton}>
-        <Link href={routes.history}>
+        <Link href={exitHref}>
           {t("leave")}
           <ArrowUpRight aria-hidden className="size-3.5" />
         </Link>

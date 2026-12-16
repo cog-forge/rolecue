@@ -18,3 +18,10 @@ export async function getInterviewReport(
   );
   return reportEnvelopeSchema.parse(response.data).data;
 }
+
+// Re-triggers AI evaluation for a failed session (up to the backend attempt limit).
+export async function retryInterviewEvaluation(interviewId: string) {
+  await apiClient.post(
+    `/interviews/${encodeURIComponent(interviewId)}/complete`,
+  );
+}

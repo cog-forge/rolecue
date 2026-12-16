@@ -503,10 +503,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
   const tooLong = searchTooLong || locationTooLong;
 
   const updateImmediate = (patch: Partial<BoardFilters>) => {
+    // A draft over the API limit would be rejected with a 400; keep the last applied value for it.
     pushFilters({
       ...filters,
-      search: search.trim(),
-      location: location.trim(),
+      search: searchTooLong ? filters.search : search.trim(),
+      location: locationTooLong ? filters.location : location.trim(),
       ...patch,
       page: 1,
     });

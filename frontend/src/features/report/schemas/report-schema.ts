@@ -125,6 +125,8 @@ export type EndReason = z.infer<typeof endReasonSchema>;
 
 export const reportSchema = z.object({
   interview_id: z.uuid(),
+  // Present only for a recruitment interview; links back to its Application.
+  application_id: z.uuid().nullish(),
   type: reportTypeSchema,
   status: reportStatusSchema,
   // Omitted for a recruitment Candidate (the Recruiter announces the result) and null when withheld.

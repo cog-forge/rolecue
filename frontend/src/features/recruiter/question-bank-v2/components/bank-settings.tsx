@@ -76,6 +76,7 @@ import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
 import { LabelChip } from "./label-chip";
 import { UsageBanner } from "./usage-banner";
+import { routes } from "@/config/routes";
 
 // Everything about how the bank is organised and behaves, grouped: the lists questions are filed under, the values
 // each question can take, and the account preferences. The Admin console reuses the label and field panels.
@@ -125,7 +126,7 @@ export function BankSettings() {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={{ href: "/recruiter/question-bank", label: t("back") }}
+        back={{ href: routes.recruiter.questionBank, label: t("back") }}
         title={t("title")}
         description={t("description")}
       />

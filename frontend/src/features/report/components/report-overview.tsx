@@ -6,14 +6,19 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { MotionFade } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { getInterviewReport, reportKeys } from "../api/report";
+import {
+  getInterviewReport,
+  reportKeys,
+  retryInterviewEvaluation,
+} from "../api/report";
 import { apiStatus, isAccessDenied } from "../utils/api-status";
 import { ReportBody } from "./report-body";
 
@@ -61,6 +66,26 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
   }, [cache, denied]);
+  const retryEvaluation = useMutation({
+    mutationFn: () => retryInterviewEvaluation(reportId),
+    onSuccess: () => {
+      void query.refetch();
+    },
+  });
+  const retryErrorCode = isAxiosError<{ error?: { code?: string } }>(
+    retryEvaluation.error,
+  )
+    ? retryEvaluation.error.response?.data?.error?.code
+    : undefined;
+  const retryExhausted = retryErrorCode === "EVALUATION_ATTEMPTS_EXCEEDED";
+  const retryErrorMessage = retryEvaluation.isError
+    ? retryExhausted
+      ? t("retryEvaluationExhausted")
+      : retryErrorCode === "RATE_LIMITED" ||
+          apiStatus(retryEvaluation.error) === 429
+        ? t("retryEvaluationRateLimited")
+        : t("retryEvaluationError")
+    : null;
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-5 pb-6">
@@ -157,6 +182,11 @@ export function ReportOverview({ reportId }: { reportId: string }) {
             autoRefresh={autoRefreshes(query.data.status, pollState)}
             checking={query.isFetching}
             onCheckAgain={() => void query.refetch()}
+            onRetryEvaluation={
+              retryExhausted ? undefined : () => retryEvaluation.mutate()
+            }
+            retryingEvaluation={retryEvaluation.isPending}
+            retryEvaluationError={retryErrorMessage}
           />
           {query.data.type === "practice" &&
             query.data.status === "completed" &&

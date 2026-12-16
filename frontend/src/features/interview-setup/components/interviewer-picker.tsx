@@ -281,10 +281,20 @@ function InterviewerChoices({
     : 1;
   // A chosen avatar or voice that is gone (deleted, deactivated) falls back to no choice, so the
   // start never sends a reference the API would refuse.
+  // With more than one page of avatars the list cannot prove absence, so the API's own verdict on the saved
+  // avatar (blocker avatar_unavailable) counts too; otherwise the stale id would block every later save.
+  const avatarUnavailable = (value: string | null) =>
+    value !== null &&
+    saved.avatar?.id === value &&
+    saved.blockers.some(
+      (blocker) =>
+        blocker.code === "avatar_unavailable" && blocker.field === "avatar",
+    );
   const avatarGone = (value: string | null) =>
     value !== null &&
-    allAvatarsLoaded &&
-    !avatarPage?.items.some((avatar) => avatar.id === value);
+    (avatarUnavailable(value) ||
+      (allAvatarsLoaded &&
+        !avatarPage?.items.some((avatar) => avatar.id === value)));
   const voiceGone = (value: string | null) =>
     value !== null &&
     voices.isSuccess &&

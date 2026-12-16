@@ -582,6 +582,7 @@
       "approve": "Approve CV",
       "reject": "Reject CV",
       "approveWindowHint": "Approving starts a 24-hour window for the candidate to complete the interview.",
+      "approveSlotHint": "{used} of {total} interview slots used. An approval keeps its slot even if the candidate never interviews.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",

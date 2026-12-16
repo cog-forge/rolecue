@@ -9,6 +9,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { qbankKeys } from "../api/qbank2";
 import type { SearchResult, WorkItem } from "../api/types";
 import { QuestionDetail } from "./question-detail";
+import { routes } from "@/config/routes";
 
 type CachedSearchData = SearchResult | InfiniteData<SearchResult>;
 
@@ -74,7 +75,7 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <PageHeader
-        back={{ href: "/recruiter/question-bank", label: t("back") }}
+        back={{ href: routes.recruiter.questionBank, label: t("back") }}
         title={
           questionRef.toUpperCase().startsWith("QB-")
             ? questionRef.toUpperCase()

@@ -34,6 +34,7 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 	}
 	report := domain.Report{
 		InterviewID:   record.ID,
+		ApplicationID: record.ApplicationID,
 		Type:          record.Type,
 		Status:        reportStatus(record),
 		StartedAt:     record.StartedAt,

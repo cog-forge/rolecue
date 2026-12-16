@@ -135,6 +135,9 @@ func TestReportRecruitmentCandidateSeesOnlyStatus(t *testing.T) {
 		report.GradedQuestions != nil || report.Questions != nil || report.Summary != nil || report.InjectionFlagged != nil {
 		t.Fatalf("report = %+v, want the status only", report)
 	}
+	if report.ApplicationID == nil || *report.ApplicationID != scoringApplicationID {
+		t.Fatalf("report.ApplicationID = %v, want %s", report.ApplicationID, scoringApplicationID)
+	}
 	body, err := json.Marshal(report)
 	if err != nil {
 		t.Fatal(err)

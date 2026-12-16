@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { LoginView } from "@/features/auth/components/login-view";
 import { LoginForm } from "@/features/auth/components/login-form";
-import { securityReturnTo } from "@/features/auth/utils/auth-navigation";
+import { workspaceReturnTo } from "@/features/auth/utils/auth-navigation";
 import { enabledSocialProviders } from "@/features/auth/utils/social-providers";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         oauthFailed={oauth === "failed"}
         oauthError={typeof error === "string" ? error : undefined}
         sessionEnded={session === "ended"}
-        returnTo={securityReturnTo(returnTo)}
+        returnTo={workspaceReturnTo(returnTo)}
         enabledProviders={enabledSocialProviders(
           process.env.AUTH_SOCIAL_PROVIDERS,
         )}

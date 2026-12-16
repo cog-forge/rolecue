@@ -140,6 +140,24 @@ describe("validated workspace session", () => {
     );
     expect(screen.queryByText(/Protected/)).not.toBeInTheDocument();
   });
+  it("preserves a workspace deep link when the session expires", async () => {
+    window.history.replaceState(null, "", "/applications/app-42?tab=details");
+    const error = new AxiosError("expired");
+    error.response = {
+      status: 401,
+      data: {},
+      statusText: "Unauthorized",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    };
+    mocks.get.mockRejectedValue(error);
+    mount("candidate");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith(
+        "/login?session=ended&returnTo=%2Fapplications%2Fapp-42%3Ftab%3Ddetails",
+      ),
+    );
+  });
   it("fails closed for an unsupported backend role", async () => {
     mocks.get.mockResolvedValue({
       data: { success: true, data: { ...user, role: "owner" } },

@@ -412,6 +412,30 @@ describe("JobBoard", () => {
     push.mockRestore();
   });
 
+  it("keeps an over-long draft off the URL when a dropdown filter changes", async () => {
+    mocks.get.mockResolvedValue(page([posting(0)], 45));
+    mount({ ...defaultBoardFilters, search: "Go dev" });
+    fireEvent.change(
+      await screen.findByLabelText("Job title, company, or skill"),
+      { target: { value: "x".repeat(201) } },
+    );
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.keyDown(
+      screen.getByRole("combobox", { name: "Employment type" }),
+      { key: "ArrowDown" },
+    );
+    fireEvent.keyDown(
+      await screen.findByRole("option", { name: "Full-time" }),
+      { key: "Enter" },
+    );
+    expect(push).toHaveBeenCalledWith(
+      null,
+      "",
+      "/jobs?q=Go+dev&type=Full-time",
+    );
+    push.mockRestore();
+  });
+
   it("blocks a filter longer than the API allows", async () => {
     mocks.get.mockResolvedValue(page([]));
     mount();

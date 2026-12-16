@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ProductRole } from "@/config/permissions";
 import { workspaceHome } from "@/config/navigation";
+import { LoadingMorph } from "@/components/ui/loading-morph";
 import { useSessionUser } from "./session-gate";
 
 // SessionGate in the workspace layout owns session loading and verification.
@@ -26,6 +27,10 @@ export function RoleGate({
     if (!allowed) router.replace(workspaceHome(user.role));
   }, [allowed, user.role, router, pathname]);
 
-  if (!allowed) return <p role="status">{t("openingWorkspace")}</p>;
+  if (!allowed) {
+    return (
+      <LoadingMorph label={t("openingWorkspace")} className="min-h-[60vh]" />
+    );
+  }
   return children;
 }

@@ -18,6 +18,7 @@ import { useAccountManagement } from "../hooks/use-account-management";
 import { AccountsTable } from "./accounts-table";
 import { AccountsToolbar } from "./accounts-toolbar";
 import { AccountLockDialog } from "./account-lock-dialog";
+import { routes } from "@/config/routes";
 
 export function AccountManagement() {
   const tCommon = useTranslations("common");
@@ -62,7 +63,7 @@ export function AccountManagement() {
         description={t("description")}
         actions={
           <Button asChild variant="outline" className="h-10 gap-2">
-            <Link href="/admin/business-settings">
+            <Link href={routes.admin.businessSettings}>
               <SlidersHorizontal className="size-4" aria-hidden />
               {t("systemDefaults")}
             </Link>

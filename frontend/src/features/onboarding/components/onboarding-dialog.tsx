@@ -31,6 +31,10 @@ import {
 import type { SessionUser } from "@/features/auth/schemas/session-schema";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { workspaceHome } from "@/config/navigation";
+import {
+  isDefaultWorkspaceHome,
+  workspaceReturnTo,
+} from "@/features/auth/utils/auth-navigation";
 import { cn } from "@/lib/utils";
 import { selectOnboardingRole, onboardingError } from "../api/onboarding";
 import type { OnboardingRole } from "../schemas/onboarding-schema";
@@ -82,7 +86,13 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
     onSuccess: async (updated) => {
       cache.setQueryData(profileKeys.me(user.id), updated);
       await cache.invalidateQueries({ queryKey: ["auth", "me"] });
-      router.replace(workspaceHome(updated.role));
+      const current = workspaceReturnTo(
+        `${window.location.pathname}${window.location.search}`,
+      );
+      // Preserve deep links opened before onboarding; otherwise go to the role's home.
+      if (!current || isDefaultWorkspaceHome(current)) {
+        router.replace(workspaceHome(updated.role));
+      }
     },
     onError: reconcile,
   });

@@ -45,6 +45,7 @@ import { AccountLockDialog } from "./account-lock-dialog";
 import { accountDate, accountName } from "./accounts-table";
 import { useAccountClock } from "../hooks/use-account-clock";
 import { isAccountLocked } from "../schemas/account-state";
+import { routes } from "@/config/routes";
 
 type DetailTab = "overview" | "coins" | "config" | "history" | "limits";
 
@@ -135,13 +136,13 @@ export function AccountDetailPage({
     <section className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5">
-          <Link href="/admin/users">
+          <Link href={routes.admin.users}>
             <ArrowLeft className="size-4" aria-hidden />
             {t("details.backToUsers")}
           </Link>
         </Button>
         <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link href="/admin/business-settings">
+          <Link href={routes.admin.businessSettings}>
             <SlidersHorizontal className="size-3.5" aria-hidden />
             {t("systemDefaults")}
           </Link>

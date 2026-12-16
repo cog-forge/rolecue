@@ -301,3 +301,50 @@ it("starts recruitment capture before the entrance and connects only after it", 
   await connected();
   expect(FakeMediaRecorder.instances).toHaveLength(1);
 });
+
+it("redirects a completed recruitment interview to its application page when application_id is present", async () => {
+  const applicationId = "bbbbbbbb-bbbb-4bbb-8bbb-000000000099";
+  mocks.get.mockImplementation(async (path: string) =>
+    path === recordingPath
+      ? ok({ record_status: "ready" })
+      : ok({
+          ...session("recruitment", "2026-11-03T08:20:00Z"),
+          application_id: applicationId,
+        }),
+  );
+  mount();
+  const socket = await connected();
+  serve(socket, "session.completed", { evaluation_status: "pending" });
+  act(() => socket.drop(1000));
+  expect(await screen.findByText("Opening your application…")).toBeVisible();
+  await waitFor(
+    () =>
+      expect(mocks.replace).toHaveBeenCalledWith(
+        `/applications/${applicationId}`,
+      ),
+    { timeout: 3000 },
+  );
+});
+
+it("warns on beforeunload while the interview is live and clears the warning after completion", async () => {
+  serveApi({ type: "practice" });
+  mount();
+  const socket = await connected();
+  serve(socket, "session.sync", syncData({ session_type: "practice" }));
+  serve(socket, "interviewer.turn", textTurn(1));
+  serve(socket, "state", { state: "listening", position: 1 });
+  await screen.findByText("Your turn to answer");
+
+  const liveUnload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(liveUnload);
+  expect(liveUnload.defaultPrevented).toBe(true);
+
+  serve(socket, "state", { state: "completed", position: null });
+  serve(socket, "session.completed", { evaluation_status: "pending" });
+  act(() => socket.drop(1000));
+  await screen.findByText("Interview complete");
+
+  const endedUnload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(endedUnload);
+  expect(endedUnload.defaultPrevented).toBe(false);
+});

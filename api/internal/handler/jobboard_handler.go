@@ -110,9 +110,9 @@ func jobBoardFilter(c *gin.Context) (domain.BoardFilter, bool) {
 // @Param search query string false "Part of the title" maxLength(200)
 // @Param location query string false "Part of the location" maxLength(200)
 // @Param employment_type query string false "Employment type, e.g. Full-time" maxLength(200)
-// @Param seniority_level query string false "Seniority level filter" maxLength(200)
-// @Param min_salary query int false "Minimum salary filter" minimum(0)
-// @Param sort query string false "Sort order" Enums(newest, salary_desc) default(newest)
+// @Param seniority_level query string false "Seniority level, case-insensitive whole value" Enums(intern, junior, mid, senior, lead)
+// @Param min_salary query int false "Only postings whose maximum (or, when unset, minimum) salary is at least this number; salaries have no currency, so the number is compared as stored" minimum(0)
+// @Param sort query string false "Order of the results; the default is newest first" Enums(newest, salary_desc)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.BoardPosting]}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
