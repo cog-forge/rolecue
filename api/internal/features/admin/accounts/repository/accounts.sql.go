@@ -51,7 +51,7 @@ WITH sys_defaults AS (
  SELECT
    coalesce((SELECT bs.reusable_question_bank_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS reusable_question_bank_limit,
    coalesce((SELECT bs.max_active_job_postings FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 20)::int AS max_active_job_postings,
-   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 1)::int AS interview_slot_price_coins,
+   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS interview_slot_price_coins,
    coalesce((SELECT bs.practice_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS practice_price_coins,
    coalesce((SELECT bs.daily_ai_actions_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS daily_ai_actions_limit
 )
@@ -206,7 +206,7 @@ WITH sys_defaults AS (
  SELECT
    coalesce((SELECT bs.reusable_question_bank_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS reusable_question_bank_limit,
    coalesce((SELECT bs.max_active_job_postings FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 20)::int AS max_active_job_postings,
-   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 1)::int AS interview_slot_price_coins,
+   coalesce((SELECT bs.interview_slot_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS interview_slot_price_coins,
    coalesce((SELECT bs.practice_price_coins FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 5)::int AS practice_price_coins,
    coalesce((SELECT bs.daily_ai_actions_limit FROM public.business_settings bs ORDER BY bs.version DESC LIMIT 1), 100)::int AS daily_ai_actions_limit
 ), matching AS (

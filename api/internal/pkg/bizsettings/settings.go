@@ -17,7 +17,7 @@ import (
 const (
 	DefaultPracticePriceCoins         int32 = 5
 	DefaultInventorySlotPriceCoins    int32 = 1
-	DefaultInterviewSlotPriceCoins    int32 = 1
+	DefaultInterviewSlotPriceCoins    int32 = 5 // the same as one practice interview
 	DefaultMarketplaceMinPriceCoins   int32 = 1
 	DefaultMarketplaceMaxPriceCoins   int32 = 1_000_000
 	DefaultCoreQuestions              int32 = 8

@@ -64,7 +64,7 @@ func (r *Repository) postingSlotPrice(ctx context.Context, tx rowQuerier, recrui
 		return r.slotPrice(ctx), nil
 	}
 	if stored == nil {
-		return domain.PricePerInterviewSlot, nil
+		return domain.LegacyInterviewSlotPrice, nil
 	}
 	return *stored, nil
 }

@@ -4,11 +4,15 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
-// PricePerInterviewSlot is what one interview slot costs in coins (KTD8) until an Admin changes it: the default
-// of the business setting, and the price of every posting funded before prices were configurable (its
-// job_postings.interview_slot_price is NULL). A posting keeps the price it was funded at, and its refund
-// credits that price, so changing the setting never changes what an existing posting is worth.
+// PricePerInterviewSlot is what one interview slot costs in coins (KTD8) when no business settings source is
+// wired. A running API always has one, and its default is bizsettings.DefaultInterviewSlotPriceCoins (the
+// price of one practice interview). A posting keeps the price it was funded at, and its refund credits that
+// price, so changing the setting never changes what an existing posting is worth.
 const PricePerInterviewSlot int32 = 1
+
+// LegacyInterviewSlotPrice is the price of every posting funded before prices were configurable: its
+// job_postings.interview_slot_price is NULL. It never changes, or those refunds would mint coins.
+const LegacyInterviewSlotPrice int32 = 1
 
 // MinInterviewSlots and MaxInterviewSlots bound one funding purchase (KTD8).
 const (

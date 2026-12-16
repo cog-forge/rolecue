@@ -129,7 +129,7 @@ func refundUnusedCapacity(ctx context.Context, q *Queries, postingID uuid.UUID) 
 	description := fmt.Sprintf("Refund of unused interview capacity of job posting %s: %s, %d slots", postingID, ledgerTitle(basis.Title), unused)
 	// The price each slot was funded at, never the current setting: an Admin price change in between must not
 	// mint or burn coins. NULL is a posting funded when the price was always 1.
-	price := domain.PricePerInterviewSlot
+	price := domain.LegacyInterviewSlotPrice
 	if basis.InterviewSlotPrice != nil {
 		price = *basis.InterviewSlotPrice
 	}

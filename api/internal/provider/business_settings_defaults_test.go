@@ -3,7 +3,6 @@ package provider
 import (
 	"testing"
 
-	applicationdomain "github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	interviewdomain "github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	inventorydomain "github.com/cog-forge/rolecue/api/internal/features/inventory/domain"
@@ -24,7 +23,7 @@ func TestBusinessSettingDefaultsMatchTheLegacyConstants(t *testing.T) {
 	}{
 		{"practice price", int64(d.PracticePriceCoins), int64(interviewdomain.PracticeInterviewCoins)},
 		{"inventory slot price", int64(d.InventorySlotPriceCoins), int64(inventorydomain.PricePerSlot)},
-		{"interview slot price", int64(d.InterviewSlotPriceCoins), int64(applicationdomain.PricePerInterviewSlot)},
+		{"interview slot price", int64(d.InterviewSlotPriceCoins), int64(d.PracticePriceCoins)},
 		{"marketplace minimum", int64(d.MarketplaceMinPriceCoins), int64(marketplacedomain.MinPriceCoins)},
 		{"marketplace maximum", int64(d.MarketplaceMaxPriceCoins), int64(marketplacedomain.MaxPriceCoins)},
 		{"core questions", int64(d.CoreQuestions), int64(evaluationdomain.DefaultQuestionLimit)},
