@@ -315,6 +315,3 @@ export function createReusableQuestionFormSchema(
 }
 
 export const reusableQuestionFormSchema = createReusableQuestionFormSchema();
-export type ReusableQuestionFormValues = z.infer<
-  typeof reusableQuestionFormSchema
->;

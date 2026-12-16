@@ -1250,116 +1250,24 @@
   "reusableBank": {
     "title": "Ngân hàng câu hỏi",
     "description": "Thư viện riêng các câu hỏi phỏng vấn tái sử dụng của bạn. Khi nhập vào tin tuyển dụng, hệ thống tạo một bản sao độc lập.",
-    "addQuestion": "Thêm câu hỏi",
-    "capacityLabel": "{active} / {max} câu hỏi đang hoạt động",
-    "capacityHint": "Lưu trữ câu hỏi chưa dùng để giải phóng dung lượng mà không ảnh hưởng các tin tuyển dụng hiện có.",
-    "capacityAria": "Dung lượng Ngân hàng câu hỏi đang hoạt động",
-    "sortLabel": "Sắp xếp câu hỏi",
-    "referenceAnswerPrefix": "Đáp án tham khảo",
-    "usedCount": "{count, plural, =0 {Chưa nhập vào tin nào} other {Đã nhập vào # tin tuyển dụng}}",
-    "pagination": "Hiển thị {from}–{to} trên {total}",
-    "pageOf": "Trang {page} / {pages}",
-    "previous": "Trước",
-    "next": "Sau",
     "tabs": {
       "active": "Đang hoạt động",
       "needsAttention": "Cần hoàn thiện",
       "archived": "Đã lưu trữ"
     },
-    "sort": {
-      "updated_desc": "Cập nhật gần đây",
-      "created_desc": "Mới nhất",
-      "most_used": "Dùng nhiều nhất"
-    },
-    "filters": {
-      "allTopics": "Tất cả chủ đề",
-      "searchPlaceholder": "Tìm theo nội dung câu hỏi…",
-      "seniority": "Cấp bậc",
-      "allSeniority": "Mọi cấp bậc",
-      "difficulty": "Độ khó",
-      "allDifficulty": "Mọi độ khó",
-      "evaluationArea": "Mảng đánh giá",
-      "allEvaluationAreas": "Mọi mảng đánh giá",
-      "scoringGuide": "Hướng dẫn chấm điểm",
-      "allScoringGuides": "Mọi hướng dẫn chấm điểm",
-      "clear": "Xóa bộ lọc",
-      "showAllTags": "Hiện tất cả {count} thẻ",
-      "showLessTags": "Thu gọn thẻ"
-    },
-    "badges": {
-      "ready": "Sẵn sàng nhập",
-      "updateScoringGuide": "Cập nhật hướng dẫn chấm",
-      "addReferenceAnswer": "Thêm đáp án tham khảo"
-    },
-    "actions": {
-      "edit": "Sửa",
-      "archive": "Lưu trữ",
-      "restore": "Khôi phục",
-      "delete": "Xóa vĩnh viễn"
-    },
-    "toast": {
-      "archived": "Đã lưu trữ câu hỏi.",
-      "restored": "Đã khôi phục câu hỏi.",
-      "deleted": "Đã xóa vĩnh viễn câu hỏi.",
-      "actionFailed": "Không thể cập nhật câu hỏi này."
-    },
     "empty": {
       "title": "Ngân hàng câu hỏi của bạn đang trống",
-      "description": "Tạo câu hỏi mẫu tại đây hoặc lưu các câu hỏi hay từ bất kỳ tin tuyển dụng nào.",
-      "needsAttentionTitle": "Mọi câu hỏi đang hoạt động đều sẵn sàng",
-      "needsAttentionDescription": "Tất cả câu hỏi đang hoạt động trong Ngân hàng đều đã có hướng dẫn chấm điểm và đáp án tham khảo hợp lệ.",
-      "archivedTitle": "Không có câu hỏi đã lưu trữ",
-      "archivedDescription": "Các câu hỏi bạn lưu trữ sẽ hiện ở đây và có thể khôi phục hoặc xóa vĩnh viễn bất cứ lúc nào.",
-      "filteredTitle": "Không có câu hỏi phù hợp",
-      "filteredDescription": "Hãy thay đổi hoặc xóa bộ lọc để xem các câu hỏi khác."
+      "description": "Tạo câu hỏi mẫu tại đây hoặc lưu các câu hỏi hay từ bất kỳ tin tuyển dụng nào."
     },
     "error": {
       "title": "Không thể tải Ngân hàng câu hỏi"
     },
     "deleteDialog": {
       "title": "Xóa vĩnh viễn câu hỏi đã lưu trữ?",
-      "description": "Thao tác này xóa vĩnh viễn mẫu câu hỏi khỏi Ngân hàng của bạn. Các tin tuyển dụng và buổi phỏng vấn cũ không bị ảnh hưởng.",
-      "confirm": "Xóa vĩnh viễn"
+      "description": "Thao tác này xóa vĩnh viễn mẫu câu hỏi khỏi Ngân hàng của bạn. Các tin tuyển dụng và buổi phỏng vấn cũ không bị ảnh hưởng."
     },
     "editor": {
-      "createTitle": "Thêm vào Ngân hàng câu hỏi",
-      "editTitle": "Sửa mẫu Ngân hàng câu hỏi",
-      "description": "Sửa mẫu câu hỏi không làm thay đổi các câu đã nhập vào tin tuyển dụng.",
-      "contentLabel": "Câu hỏi",
-      "contentPlaceholder": "Viết một câu hỏi phỏng vấn kỹ thuật rõ ràng…",
-      "seniorityLabel": "Cấp bậc",
-      "seniorityAny": "Chọn cấp bậc",
-      "difficultyLabel": "Độ khó",
-      "notSet": "Chưa chọn",
-      "difficulty": {
-        "easy": "Dễ",
-        "medium": "Trung bình",
-        "hard": "Khó"
-      },
-      "scoringGuideLabel": "Hướng dẫn chấm điểm",
-      "scoringGuidePlaceholder": "Chọn hướng dẫn chấm điểm",
-      "scoringGuideHint": "Cần có trước khi nhập vào tin tuyển dụng.",
-      "archivedScoringGuideNotice": "Hướng dẫn chấm điểm trước đây đã bị lưu trữ hoặc xóa. Hãy chọn một hướng dẫn đang hoạt động hoặc để trống.",
-      "referenceAnswerLabel": "Đáp án tham khảo",
-      "referenceAnswerPlaceholder": "Ý chính, phương án thay thế hợp lệ và lỗi thường gặp…",
-      "wordCounter": "{words} từ · {chars} ký tự",
-      "tagsLabel": "Kỹ năng & thẻ",
-      "tagsPlaceholder": "Nhập thẻ rồi nhấn Enter (vd: go, sql)",
-      "addTag": "Thêm",
-      "removeTag": "Xóa thẻ {tag}",
-      "suggestedTags": "Gợi ý:",
-      "cancel": "Hủy",
-      "createAction": "Lưu vào Ngân hàng câu hỏi",
-      "saveChanges": "Lưu thay đổi",
-      "createdToast": "Đã thêm câu hỏi vào Ngân hàng câu hỏi.",
-      "updatedToast": "Đã cập nhật mẫu trong Ngân hàng câu hỏi.",
-      "saveError": "Không thể lưu câu hỏi này.",
-      "validation": {
-        "contentRequired": "Vui lòng nhập nội dung câu hỏi.",
-        "contentMax": "Câu hỏi tối đa {max} ký tự.",
-        "tagLength": "Mỗi thẻ cần từ 1 đến {max} ký tự.",
-        "tagsMax": "Tối đa {max} thẻ."
-      }
+      "description": "Sửa mẫu câu hỏi không làm thay đổi các câu đã nhập vào tin tuyển dụng."
     },
     "conflict": {
       "exactTitle": "Phát hiện câu hỏi trùng khớp",
