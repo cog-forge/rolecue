@@ -28,6 +28,8 @@ type CandidateApplication struct {
 	// Interview is the score and state of this Application's interview, or null (KAN-114).
 	Interview *CandidateInterview `json:"interview"`
 	CreatedAt time.Time           `json:"created_at"`
+	// UpdatedAt is the last time the Application changed: a decision, an approval or a rejection.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // CanStartInterview reports whether the Candidate may start the recruitment interview now.
@@ -39,7 +41,20 @@ func CanStartInterview(status ApplicationStatus, deadline *time.Time, now time.T
 type CandidateListFilter struct {
 	Page     int32
 	PageSize int32
+	// Statuses narrows the list to these statuses as the Candidate sees them; empty lists all.
+	Statuses []ApplicationStatus
+	// Sort is one of the CandidateSort values; empty is CandidateSortRecent.
+	Sort string
 }
+
+// Orders of the Candidate's Applications. Recent puts the interviews that can be taken now first, then the
+// newest submissions.
+const (
+	CandidateSortRecent      = "recent"
+	CandidateSortOldest      = "oldest"
+	CandidateSortUpdatedDesc = "updated_desc"
+	CandidateSortUpdatedAsc  = "updated_asc"
+)
 
 // CandidatePage is one page of the Candidate's Applications.
 type CandidatePage struct {

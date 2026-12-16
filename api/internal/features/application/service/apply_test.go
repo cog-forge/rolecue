@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"reflect"
 	"testing"
 	"time"
 
@@ -33,6 +34,7 @@ type applyRepository struct {
 	total      int64
 	listLimit  int32
 	listOffset int32
+	listFilter domain.CandidateListFilter
 	listErr    error
 
 	application domain.CandidateApplication
@@ -57,8 +59,9 @@ func (r *applyRepository) CheckIntakeFunded(_ context.Context, _ uuid.UUID) erro
 	return r.checkErr
 }
 
-func (r *applyRepository) ListCandidateApplications(_ context.Context, _ uuid.UUID, limit, offset int32) ([]domain.CandidateApplication, int64, error) {
-	r.listLimit, r.listOffset = limit, offset
+func (r *applyRepository) ListCandidateApplications(_ context.Context, _ uuid.UUID, filter domain.CandidateListFilter, offset int32) ([]domain.CandidateApplication, int64, error) {
+	r.listLimit, r.listOffset = filter.PageSize, offset
+	r.listFilter = filter
 	return r.items, r.total, r.listErr
 }
 
@@ -272,5 +275,29 @@ func TestApplyNeedsCandidatePersistenceAndCVStorage(t *testing.T) {
 	svc = applyService(t, newApplyRepository(), &fakeCVLinker{})
 	if _, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV()); !apperror.IsCode(err, apperror.CodeInternal) {
 		t.Fatalf("Apply() without CV storage error = %v, want INTERNAL_ERROR", err)
+	}
+}
+
+// The list filter reaches the repository, and an unknown status or order is refused before any read.
+func TestListMinePassesAndChecksTheFilter(t *testing.T) {
+	repository := newApplyRepository()
+	svc := applyService(t, repository, newApplyCVStore())
+	filter := domain.CandidateListFilter{
+		Page: 1, PageSize: 20, Sort: domain.CandidateSortUpdatedDesc,
+		Statuses: []domain.ApplicationStatus{domain.StatusRejected, domain.StatusApproved},
+	}
+	if _, err := svc.ListMine(context.Background(), uuid.New(), candidateRole, filter); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(repository.listFilter, filter) {
+		t.Fatalf("filter = %+v, want %+v", repository.listFilter, filter)
+	}
+	for name, bad := range map[string]domain.CandidateListFilter{
+		"sort":   {Page: 1, PageSize: 20, Sort: "title"},
+		"status": {Page: 1, PageSize: 20, Statuses: []domain.ApplicationStatus{"expired"}},
+	} {
+		if _, err := svc.ListMine(context.Background(), uuid.New(), candidateRole, bad); err == nil {
+			t.Errorf("unknown %s was accepted", name)
+		}
 	}
 }

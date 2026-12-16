@@ -24,7 +24,7 @@ type CandidateRepository interface {
 	// CheckIntakeFunded reports INTAKE_NOT_OPEN for an approved posting still without interview slots.
 	CheckIntakeFunded(ctx context.Context, postingID uuid.UUID) error
 	InsertCandidateApplication(ctx context.Context, candidateID, postingID uuid.UUID, cvKey string) (domain.Submission, error)
-	ListCandidateApplications(ctx context.Context, candidateID uuid.UUID, limit, offset int32) ([]domain.CandidateApplication, int64, error)
+	ListCandidateApplications(ctx context.Context, candidateID uuid.UUID, filter domain.CandidateListFilter, offset int32) ([]domain.CandidateApplication, int64, error)
 	GetCandidateApplication(ctx context.Context, candidateID, applicationID uuid.UUID) (domain.CandidateApplication, error)
 }
 

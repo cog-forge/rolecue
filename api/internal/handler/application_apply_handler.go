@@ -130,12 +130,14 @@ func applicationCVFile(c *gin.Context) ([]byte, bool) {
 
 // ListMine godoc
 // @Summary List your Applications
-// @Description Candidate only. Your own Applications across all postings, newest first, one page at a time. Each item shows the status, the rejection reason, the 24-hour interview deadline and whether you can start the interview now. Transcript, audio, video and CV files are never returned.
+// @Description Candidate only. Your own Applications across all postings, one page at a time, by default the interviews you can take now first, then newest. Each item shows the status, the rejection reason, the 24-hour interview deadline and whether you can start the interview now. Transcript, audio, video and CV files are never returned.
 // @Tags applications
 // @Produce json
 // @Security SessionCookie
 // @Param page query int false "Page number, starting at 1" default(1) minimum(1)
 // @Param page_size query int false "Items per page" default(20) minimum(1) maximum(100)
+// @Param status query []string false "Only these statuses; repeat for several" collectionFormat(multi) Enums(pending, interview_eligible, interviewed, approved, rejected)
+// @Param sort query string false "Order" default(recent) Enums(recent, oldest, updated_desc, updated_asc)
 // @Success 200 {object} response.Envelope{data=domain.CandidatePage}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -163,6 +165,10 @@ func (h *ApplicationHandler) ListMine(c *gin.Context) {
 			return
 		}
 		*param.value = int32(value)
+	}
+	filter.Sort = c.Query("sort")
+	for _, raw := range c.QueryArray("status") {
+		filter.Statuses = append(filter.Statuses, domain.ApplicationStatus(raw))
 	}
 	service, ok := h.candidateService(c)
 	if !ok {

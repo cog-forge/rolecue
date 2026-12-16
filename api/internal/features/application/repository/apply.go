@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -112,14 +113,19 @@ func applyLockKey(postingID, candidateID uuid.UUID) string {
 
 // ListCandidateApplications returns one page of the Candidate's Applications, interview-ready first, and
 // the total count.
-func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID uuid.UUID, limit, offset int32) ([]domain.CandidateApplication, int64, error) {
+func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID uuid.UUID, filter domain.CandidateListFilter, offset int32) ([]domain.CandidateApplication, int64, error) {
+	statuses := make([]string, 0, len(filter.Statuses))
+	for _, status := range filter.Statuses {
+		statuses = append(statuses, string(status))
+	}
 	rows, err := r.queries.ListCandidateApplications(ctx, ListCandidateApplicationsParams{
-		CandidateID: candidateID, PageLimit: limit, PageOffset: offset,
+		CandidateID: candidateID, Statuses: statuses, Sort: cmp.Or(filter.Sort, domain.CandidateSortRecent),
+		PageLimit: filter.PageSize, PageOffset: offset,
 	})
 	if err != nil {
 		return nil, 0, internal(err)
 	}
-	total, err := r.queries.CountCandidateApplications(ctx, candidateID)
+	total, err := r.queries.CountCandidateApplications(ctx, CountCandidateApplicationsParams{CandidateID: candidateID, Statuses: statuses})
 	if err != nil {
 		return nil, 0, internal(err)
 	}
@@ -130,7 +136,7 @@ func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID 
 			CompanyName: row.CompanyName, JobPostingLocation: row.JobPostingLocation,
 			Status: domain.ApplicationStatus(row.Status), RejectReason: row.RejectReason,
 			PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time,
-			InterviewDeadline: timePtr(row.InterviewDeadline), CreatedAt: row.CreatedAt.Time,
+			InterviewDeadline: timePtr(row.InterviewDeadline), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 			Interview: candidateInterview(row.InterviewID, row.InterviewCompletedAt, row.InterviewEvaluationStatus, row.InterviewEndReason),
 		})
 	}

@@ -13,14 +13,26 @@ import (
 // maxCandidatePageSize caps one page of the Candidate's Applications.
 const maxCandidatePageSize = 100
 
-// ListMine returns one page of the Candidate's own Applications, newest first. can_start_interview
-// is computed here from the stored status and deadline.
+// ListMine returns one page of the Candidate's own Applications, filtered and ordered as asked.
+// can_start_interview is computed here from the stored status and deadline.
 func (s *Service) ListMine(ctx context.Context, candidateID uuid.UUID, role string, filter domain.CandidateListFilter) (domain.CandidatePage, error) {
 	if role != candidateRole {
 		return domain.CandidatePage{}, apperror.New(apperror.CodeForbidden, "only candidates can list their applications")
 	}
 	if filter.Page < 1 || filter.PageSize < 1 || filter.PageSize > maxCandidatePageSize {
 		return domain.CandidatePage{}, apperror.New(apperror.CodeValidation, "invalid pagination parameters")
+	}
+	switch filter.Sort {
+	case "", domain.CandidateSortRecent, domain.CandidateSortOldest, domain.CandidateSortUpdatedDesc, domain.CandidateSortUpdatedAsc:
+	default:
+		return domain.CandidatePage{}, apperror.New(apperror.CodeValidation, "invalid sort")
+	}
+	for _, status := range filter.Statuses {
+		switch status {
+		case domain.StatusPending, domain.StatusInterviewEligible, domain.StatusInterviewed, domain.StatusApproved, domain.StatusRejected:
+		default:
+			return domain.CandidatePage{}, apperror.New(apperror.CodeValidation, "invalid status filter")
+		}
 	}
 	offset := int64(filter.Page-1) * int64(filter.PageSize)
 	if offset > math.MaxInt32 {
@@ -30,7 +42,7 @@ func (s *Service) ListMine(ctx context.Context, candidateID uuid.UUID, role stri
 	if !ok {
 		return domain.CandidatePage{}, apperror.New(apperror.CodeInternal, "candidate applications are not configured")
 	}
-	items, total, err := repository.ListCandidateApplications(ctx, candidateID, filter.PageSize, int32(offset))
+	items, total, err := repository.ListCandidateApplications(ctx, candidateID, filter, int32(offset))
 	if err != nil {
 		return domain.CandidatePage{}, err
 	}
