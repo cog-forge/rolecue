@@ -418,6 +418,12 @@ func (r *Router) Setup() *gin.Engine {
 	recruiter := router.Group("/recruiter", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
 	recruiter.GET("/applications", r.applicationHandler.ListOwn)
 	recruiter.GET("/applications/pending-count", r.applicationHandler.CountPendingOwn)
+	if r.evaluationHandler != nil && r.evaluationHandler.GradeBands != nil {
+		bands := r.evaluationHandler.GradeBands
+		recruiter.GET("/grade-bands", bands.Get)
+		recruiter.PUT("/grade-bands", bands.Replace)
+		recruiter.DELETE("/grade-bands", bands.Reset)
+	}
 	if r.recruiterOverviewHandler != nil {
 		recruiter.GET("/overview", r.recruiterOverviewHandler.Get)
 	}

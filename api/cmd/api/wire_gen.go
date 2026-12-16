@@ -190,7 +190,14 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	jobBoardHandler := provider.ProvideJobBoardHandler(service11)
-	evaluationHandler := provider.ProvideEvaluationHandler(service4)
+	evaluationHandler, err := provider.ProvideEvaluationHandler(service4, repository7)
+	if err != nil {
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	repository14 := provider.ProvideApplicationRepository(pool, cached)
 	service12, err := provider.ProvideApplicationService(repository14, store, dispatcher, config, memoryStore)
 	if err != nil {
