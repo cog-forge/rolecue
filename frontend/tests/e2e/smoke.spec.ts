@@ -41,9 +41,13 @@ test("public navigation and protected routes enforce login", async ({
     }),
   );
   await page.goto("/interviews");
-  await expect(page).toHaveURL(/\/login\?session=ended$/);
+  await expect(page).toHaveURL(
+    /\/login\?session=ended&returnTo=%2Finterviews$/,
+  );
   await page.goto("/admin/users");
-  await expect(page).toHaveURL(/\/login\?session=ended$/);
+  await expect(page).toHaveURL(
+    /\/login\?session=ended&returnTo=%2Fadmin%2Fusers$/,
+  );
 });
 
 test("mobile navigation exposes the landing anchors", async ({ page }) => {
