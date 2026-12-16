@@ -120,17 +120,27 @@ export function RecordingIndicator({ recording }: { recording: boolean }) {
 export function RecordingUploadPanel({
   upload,
   interviewId,
+  completionHref,
+  openingToApplication = false,
   onRetry,
+  onConfirmConsent,
   onGiveUp,
 }: {
   upload: UploadSnapshot;
   interviewId: string;
+  completionHref?: string;
+  openingToApplication?: boolean;
   onRetry: () => void;
+  onConfirmConsent?: () => void;
   onGiveUp: () => void;
 }) {
   const t = useTranslations("candidate.interviewRoom.recording.upload");
+  const tConsent = useTranslations(
+    "candidate.interviewRoom.recording.preflight.consent",
+  );
   const fmt = useFormatters();
   const [confirming, setConfirming] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
   const busy =
     upload.status === "idle" ||
     upload.status === "checking" ||
@@ -146,12 +156,19 @@ export function RecordingUploadPanel({
         : failed
           ? upload.abandoned
             ? t("abandoned")
-            : upload.reason === "rejected"
-              ? t("rejected")
-              : upload.reason === "exhausted"
-                ? t("exhausted")
-                : t("failed")
+            : upload.reason === "consent_required"
+              ? t("consentRequired")
+              : upload.reason === "rejected"
+                ? t("rejected")
+                : upload.reason === "exhausted"
+                  ? t("exhausted")
+                  : t("failed")
           : t(upload.status);
+  const needsConsent =
+    failed &&
+    !upload.abandoned &&
+    upload.reason === "consent_required" &&
+    Boolean(onConfirmConsent);
   const recoverable =
     failed && !upload.abandoned && upload.reason === "network";
   return (
@@ -186,6 +203,29 @@ export function RecordingUploadPanel({
       {upload.partial && <p className="text-white/75">{t("partial")}</p>}
       {busy && <p className="text-white/75">{t("keepOpen")}</p>}
       {recoverable && <p className="text-white/75">{t("failedNote")}</p>}
+      {needsConsent && onConfirmConsent && (
+        <div className="space-y-3 rounded-xl border border-white/15 p-3">
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-white/90">
+            <input
+              type="checkbox"
+              checked={consentChecked}
+              onChange={(event) => setConsentChecked(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+            />
+            <span>{tConsent("label")}</span>
+          </label>
+          <Button
+            variant="secondary"
+            disabled={!consentChecked}
+            onClick={() => {
+              setConsentChecked(false);
+              onConfirmConsent();
+            }}
+          >
+            {t("confirmConsentAndUpload")}
+          </Button>
+        </div>
+      )}
       {recoverable && !confirming && (
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={onRetry}>
@@ -232,13 +272,16 @@ export function RecordingUploadPanel({
         </div>
       )}
       {upload.status === "ready" ? (
-        <p className="text-white/75">{t("openingReport")}</p>
+        <p className="text-white/75">
+          {openingToApplication ? t("openingApplication") : t("openingReport")}
+        </p>
       ) : (
         !busy &&
-        !recoverable && (
+        !recoverable &&
+        !needsConsent && (
           <Button asChild variant="secondary">
-            <Link href={routes.reports.detail(interviewId)}>
-              {t("viewReport")}
+            <Link href={completionHref ?? routes.reports.detail(interviewId)}>
+              {openingToApplication ? t("viewApplication") : t("viewReport")}
             </Link>
           </Button>
         )

@@ -45,6 +45,8 @@ type InterviewRepository interface {
 	MarkInterviewEvaluationFailed(ctx context.Context, interviewID uuid.UUID) error
 	ListMetrics(ctx context.Context) ([]domain.Metric, error)
 	ListWeights(ctx context.Context, postingID uuid.UUID) ([]domain.Weight, error)
+	// RecordTranscriptRead audits a Recruiter reading the question-and-answer text of a recruitment interview.
+	RecordTranscriptRead(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
 
 // Scoring evaluates completed interviews and builds their reports. It is separate from Service, which
@@ -108,7 +110,7 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 	if err != nil {
 		return s.fail(ctx, interviewID, err)
 	}
-	plan, err := planGrading(turns, questions)
+	plan, err := planGrading(turns, questions, redactionNames(record))
 	if err != nil {
 		return s.fail(ctx, interviewID, err)
 	}
@@ -240,7 +242,7 @@ type gradingPlan struct {
 // hand-added question) is not graded: it counts as an unscored question of a partial session, and the
 // missing-coverage policy decides whether an overall can still be given. A turn that maps to no assigned
 // question means the conversation and the assignment disagree; that is an error, never a guess.
-func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) (gradingPlan, error) {
+func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, redact []string) (gradingPlan, error) {
 	byPosition := make(map[int32]domain.GradingQuestion, len(questions))
 	for _, q := range questions {
 		byPosition[q.Position] = q
@@ -289,7 +291,7 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion) 
 		}
 		plan.inputs = append(plan.inputs, domain.QuestionGradeInput{
 			QuestionPosition: q.Position, RubricName: q.RubricName, RubricDescription: q.RubricDescription,
-			ExpectedAnswer: q.ExpectedAnswer, Criteria: criteria, Turns: answered,
+			ExpectedAnswer: q.ExpectedAnswer, Criteria: criteria, Turns: answered, RedactNames: redact,
 		})
 	}
 	return plan, nil
@@ -453,4 +455,13 @@ func metricResults(assessed []domain.RubricMetricScore, weights []domain.ScoredM
 	}
 	sort.SliceStable(results, func(i, j int) bool { return compareIDs(results[i].MetricID, results[j].MetricID) < 0 })
 	return results
+}
+
+// redactionNames are the names removed from the text of a grading call before it goes to the provider
+// (KAN-298): the Candidate's own name. The grader matches the full name and each part of it.
+func redactionNames(record domain.InterviewRecord) []string {
+	if name := strings.TrimSpace(record.CandidateName); name != "" {
+		return []string{name}
+	}
+	return nil
 }

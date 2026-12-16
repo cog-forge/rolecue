@@ -228,7 +228,7 @@ func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 	}
 
 	// 8. GDPR export includes recruiter question_bank, and DELETE /account erases all rows cleanly.
-	accSvc := accountsvc.NewService(accountrepo.NewRepository(pool), noopStore{})
+	accSvc := accountsvc.NewService(accountrepo.NewRepository(pool), noopStore{}, nil)
 	exported, err := accSvc.Export(ctx, authdomain.User{ID: owner, Role: "recruiter"})
 	if err != nil {
 		t.Fatalf("account export: %v", err)

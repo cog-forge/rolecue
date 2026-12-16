@@ -178,6 +178,29 @@ describe("AccountDetailPage", () => {
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
   });
 
+  it("offers Lock again for a temporary lock that has expired", async () => {
+    mocks.get.mockResolvedValue({
+      data: {
+        success: true,
+        data: sampleRecruiter({
+          is_locked: true,
+          lock_reason: "Spam",
+          lock_expires_at: "2020-01-01T00:00:00Z",
+        }),
+      },
+    });
+    mountDetail();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Lock account" }),
+    );
+    // The expired lock no longer holds, so the dialog locks again instead of offering to unlock.
+    const dialog = await screen.findByRole("dialog", { name: "Lock account" });
+    expect(
+      within(dialog).queryByRole("heading", { name: "Unlock account" }),
+    ).toBeNull();
+  });
+
   it("renders detail navigation, KPIs, and tabs in Vietnamese", async () => {
     mountDetail("overview", "vi");
 

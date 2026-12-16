@@ -192,6 +192,10 @@ export function PostingTabs({
           })}
         </ul>
       </nav>
+      {/* title is not shown on touch or keyboard focus, so the reason is also written under the bar. */}
+      {!takesApplications(status) && (
+        <p className="py-2 text-xs text-muted-foreground">{t("unavailable")}</p>
+      )}
     </div>
   );
 }

@@ -8,7 +8,8 @@
 --     'printf %s "$SQL_B64" | base64 -d | gunzip | psql "$DATABASE_URL_MIGRATE" -X -q -v ON_ERROR_STOP=1 -f -'
 --
 -- App schemas: only `public`. Every table, type and function in api/migrations (better-auth's tables included) is
--- schema-qualified public.*; no migration creates a schema or an extension. The report at the end proves that on the
+-- schema-qualified public.*; no migration creates a schema, and migration 000084 installs the `vector` extension
+-- (CREATE EXTENSION IF NOT EXISTS vector). The report at the end proves that on the
 -- live database. If a migration ever adds a schema, add it to the three groups below (USAGE, grants, default
 -- privileges).
 --

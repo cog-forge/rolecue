@@ -125,3 +125,20 @@ func TestNewMarketplaceKeyRoundTripsAndValidates(t *testing.T) {
 		}
 	}
 }
+
+func TestIsReservedKeyCoversTheKeysTheServerWrites(t *testing.T) {
+	for key, want := range map[string]bool{
+		"mkt1:anything":           true,
+		"adj1:abc":                true,
+		"qbank-capacity-abc":      true,
+		"adj1":                    false,
+		"ADJ1:abc":                false,
+		"adj10:abc":               false,
+		"":                        false,
+		"user-chosen-slot-key-42": false,
+	} {
+		if got := IsReservedKey(key); got != want {
+			t.Errorf("IsReservedKey(%q) = %v, want %v", key, got, want)
+		}
+	}
+}

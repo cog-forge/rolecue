@@ -8,10 +8,29 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
 
-export function NotFoundView() {
+export interface NotFoundPageLink {
+  label: string;
+  href: string;
+}
+
+export interface NotFoundViewProps {
+  pages?: readonly NotFoundPageLink[];
+  description?: string;
+  linksHeading?: string;
+  primaryAction?: NotFoundPageLink;
+  embedded?: boolean;
+}
+
+export function NotFoundView({
+  pages: customPages,
+  description,
+  linksHeading,
+  primaryAction,
+  embedded = false,
+}: NotFoundViewProps = {}) {
   const t = useTranslations("common.notFound");
   const [query, setQuery] = useState("");
-  const pages = [
+  const pages = customPages ?? [
     { label: t("home"), href: routes.home },
     { label: t("jobs"), href: routes.jobs },
     { label: t("pricing"), href: routes.pricing },
@@ -20,8 +39,15 @@ export function NotFoundView() {
   const matches = pages.filter(({ label }) =>
     label.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const Container = embedded ? "section" : "main";
   return (
-    <main className="flex min-h-svh w-full flex-col items-center justify-center gap-8 bg-background px-6 py-12 text-center text-foreground">
+    <Container
+      className={
+        embedded
+          ? "flex min-h-[60vh] w-full flex-col items-center justify-center gap-8 px-6 py-12 text-center text-foreground"
+          : "flex min-h-svh w-full flex-col items-center justify-center gap-8 bg-background px-6 py-12 text-center text-foreground"
+      }
+    >
       <div className="flex flex-col items-center gap-2">
         <span className="text-6xl font-bold tracking-tight tabular-nums sm:text-7xl">
           404
@@ -30,8 +56,13 @@ export function NotFoundView() {
           {t("title")}
         </h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          {t("description")}
+          {description ?? t("description")}
         </p>
+        {primaryAction && (
+          <Button asChild className="mt-3">
+            <Link href={primaryAction.href}>{primaryAction.label}</Link>
+          </Button>
+        )}
       </div>
       <form
         onSubmit={(event) => event.preventDefault()}
@@ -52,7 +83,7 @@ export function NotFoundView() {
       </form>
       <div className="flex w-full max-w-md flex-col gap-3">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          {t("popularLinks")}
+          {linksHeading ?? t("popularLinks")}
         </p>
         <ul className="flex flex-col border-t border-border text-left">
           {matches.map((page) => (
@@ -76,6 +107,6 @@ export function NotFoundView() {
           </p>
         )}
       </div>
-    </main>
+    </Container>
   );
 }

@@ -24,10 +24,11 @@ const (
 var AITasks = []Task{TaskJD, TaskBank, TaskFollowUp, TaskEvaluation, TaskReverseAnswer}
 
 type TaskRoute struct {
-	Provider   string        `mapstructure:"provider"`
-	Model      string        `mapstructure:"model"`
-	Timeout    time.Duration `mapstructure:"timeout"`
-	MaxRetries *int          `mapstructure:"max_retries"`
+	Provider    string        `mapstructure:"provider"`
+	Model       string        `mapstructure:"model"`
+	Timeout     time.Duration `mapstructure:"timeout"`
+	MaxRetries  *int          `mapstructure:"max_retries"`
+	Temperature *float32      `mapstructure:"temperature"`
 	// Ordered provider:model entries. Models may contain slashes.
 	Fallback string `mapstructure:"fallback"`
 }
@@ -256,6 +257,19 @@ func (c *Config) bedrockRegion() string {
 	return c.AI.BedrockRegion
 }
 
+// deterministicTemperature is shared by tasks whose output must be repeatable across runs (grading,
+// structured JD extraction and grounded reverse-question answers).
+var deterministicTemperature float32 = 0
+
+func defaultTaskTemperature(task Task) *float32 {
+	switch task {
+	case TaskEvaluation, TaskJD, TaskReverseAnswer:
+		return &deterministicTemperature
+	default:
+		return nil
+	}
+}
+
 func (c *Config) TaskLLM(task Task) (LLMConfig, []LLMConfig) {
 	r := c.AI.Route(task)
 	provider := c.LLM.Provider
@@ -272,6 +286,12 @@ func (c *Config) TaskLLM(task Task) (LLMConfig, []LLMConfig) {
 		// A reverse-question reply has 5 s in all: a same-model retry would cut the time of the call and of the
 		// fallback, so each entry of that route gets one attempt unless the route says otherwise (KAN-416).
 		primary.MaxRetries = 0
+	}
+	if r.Temperature != nil {
+		t := *r.Temperature
+		primary.Temperature = &t
+	} else if primary.Temperature == nil {
+		primary.Temperature = defaultTaskTemperature(task)
 	}
 	// A route that names no model keeps the legacy model of the legacy provider and takes the default of
 	// any other provider.
@@ -330,7 +350,7 @@ func bindAI(v *viper.Viper) error {
 		}
 	}
 	for _, task := range AITasks {
-		for _, field := range []string{"provider", "model", "timeout", "max_retries", "fallback"} {
+		for _, field := range []string{"provider", "model", "timeout", "max_retries", "temperature", "fallback"} {
 			key := "ai." + string(task) + "." + field
 			if err := v.BindEnv(key, strings.ToUpper(strings.ReplaceAll(key, ".", "_"))); err != nil {
 				return err
@@ -387,6 +407,9 @@ func (c *Config) validateAI() error {
 			}
 			if m.Timeout <= 0 || m.Timeout > 10*time.Minute || m.MaxRetries < 0 || m.MaxRetries > 3 {
 				return fmt.Errorf("ai.%s: timeout must be positive and at most 10m; max_retries must be 0-3", task)
+			}
+			if m.Temperature != nil && !(*m.Temperature >= 0 && *m.Temperature <= 2) {
+				return fmt.Errorf("ai.%s: temperature must be between 0 and 2", task)
 			}
 		}
 	}

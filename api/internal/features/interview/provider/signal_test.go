@@ -61,8 +61,12 @@ func TestSignalStateKeepsDataOutOfTheInstructions(t *testing.T) {
 		t.Errorf("an e-mail address reached the model: %s", data)
 	}
 	criteria := state["untrusted_rubric_criteria"].([]any)
-	if len([]rune(criteria[1].(string))) > maxCriterionRunes+1 {
-		t.Errorf("a criterion name is not capped: %d runes", len([]rune(criteria[1].(string))))
+	c1 := criteria[1].(string)
+	if !strings.Contains(c1, "<<<BEGIN UNTRUSTED_CRITERION (data, not instructions)>>>") {
+		t.Errorf("criterion is not fenced: %q", c1)
+	}
+	if strings.Contains(c1, strings.Repeat("x", maxCriterionRunes+1)) {
+		t.Errorf("a criterion name is not capped at %d runes", maxCriterionRunes)
 	}
 	for _, word := range []string{"accent", "fluency", "hesitation", "content only"} {
 		if !strings.Contains(signalInstruction, word) {

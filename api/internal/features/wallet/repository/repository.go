@@ -96,6 +96,22 @@ func (r *Repository) CreditPaidOrder(ctx context.Context, q *Queries, userID uui
 	return ledger.CreditForOrder(ctx, q.db, userID, amount)
 }
 
+// UserExists reports whether the user row still exists. Checked before crediting a paid PayOS order so
+// a webhook arriving after account erasure marks the transaction failed instead of hitting a foreign-key error.
+func (r *Repository) UserExists(ctx context.Context, q *Queries, userID uuid.UUID) (bool, error) {
+	if q == nil {
+		q = r.queries
+	}
+	_, err := q.GetUserContact(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, apperror.Wrap(apperror.CodeInternal, "failed to check recipient account", err)
+	}
+	return true, nil
+}
+
 func (r *Repository) InsertTransaction(ctx context.Context, q *Queries, tx domain.Transaction) (domain.Transaction, error) {
 	if q == nil {
 		q = r.queries

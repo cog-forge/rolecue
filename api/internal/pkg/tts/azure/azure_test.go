@@ -369,3 +369,19 @@ func TestNewValidatesConfig(t *testing.T) {
 		}
 	}
 }
+
+// The SSML language follows the voice, so a Vietnamese voice is not declared as en-US (AIE-15).
+func TestSynthesizeDeclaresTheVoiceLanguage(t *testing.T) {
+	var gotBody string
+	c, _ := stub(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		gotBody = string(b)
+		ok(w, r)
+	})
+	if _, err := c.Synthesize(context.Background(), tts.Request{Text: "Xin chào", ProviderVoiceID: "vi-VN-HoaiMyNeural"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gotBody, `xml:lang="vi-VN"`) {
+		t.Fatalf("ssml = %s, want xml:lang vi-VN", gotBody)
+	}
+}

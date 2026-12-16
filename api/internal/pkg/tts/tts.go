@@ -123,3 +123,17 @@ func PriceModel(voiceID string) string {
 func (r Request) CountChars() int {
 	return utf8.RuneCountInString(r.Text)
 }
+
+// DefaultLanguage is the xml:lang of a voice whose name carries no locale.
+const DefaultLanguage = "en-US"
+
+var voiceLocalePattern = regexp.MustCompile(`^([a-z]{2,3}-[A-Z]{2,4})-`)
+
+// SpeakLanguage is the xml:lang an SSML document should declare for a voice: the locale prefix of the voice
+// name ("vi-VN-HoaiMyNeural" gives "vi-VN"), or DefaultLanguage when the name has none.
+func SpeakLanguage(voiceID string) string {
+	if m := voiceLocalePattern.FindStringSubmatch(voiceID); m != nil {
+		return m[1]
+	}
+	return DefaultLanguage
+}

@@ -33,7 +33,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProductRole } from "./permissions";
-import { routes } from "./routes";
+import { routes, workspacePathPrefixes } from "./routes";
 export const publicNavigation = [
   { label: "Home", href: routes.home },
   { label: "Pricing", href: routes.pricing },
@@ -315,23 +315,9 @@ export function getActiveNavigation(role: ProductRole, url: string) {
     .sort((a, b) => b.prefix.length - a.prefix.length)[0]?.item;
 }
 export function isWorkspacePath(pathname: string) {
-  return [
-    "/admin",
-    "/recruiter",
-    "/interviews",
-    "/reports",
-    routes.dashboard,
-    routes.roleProfiles.root,
-    routes.roadmaps,
-    routes.avatarStudio,
-    routes.marketplace,
-    routes.jobs,
-    routes.applications,
-    routes.history,
-    routes.billing,
-    routes.profile,
-    routes.settings,
-  ].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return workspacePathPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 export const interviewSteps = [

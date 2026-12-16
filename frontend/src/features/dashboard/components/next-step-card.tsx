@@ -123,7 +123,13 @@ export function NextStepCard({
           <ArrowButton
             variant="outline"
             className="w-full bg-background"
-            href={ready ? routes.application(ready.id) : routes.interviews.root}
+            href={
+              ready
+                ? routes.application(ready.id)
+                : ongoing
+                  ? routes.interviews.room(ongoing.id)
+                  : routes.interviews.root
+            }
             label={
               ready
                 ? t("openApplication")

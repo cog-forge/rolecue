@@ -52,6 +52,14 @@ func TestCandidateQuestions_OwnerSeesThemOthersDoNot(t *testing.T) {
 	if got[1].Source != "fixed" || got[1].FixedReason != "redirect" || len(got[1].Documents) != 0 {
 		t.Fatalf("second %+v", got[1])
 	}
+	// Reading the Candidate's questions is audited like a transcript read.
+	if n := e.count(`SELECT count(*) FROM public.recruiter_access_audit
+		WHERE recruiter_id = $1 AND application_id = $2 AND interview_id = $3 AND action = 'transcript_view'`, r, application, interview); n != 1 {
+		t.Fatalf("audit rows after the owner read = %d, want 1", n)
+	}
+	t.Cleanup(func() {
+		_, _ = e.pool.Exec(e.ctx, `DELETE FROM public.recruiter_access_audit WHERE application_id = $1`, application)
+	})
 	if _, err := e.svc().CandidateQuestions(e.ctx, other, "recruiter", p, application); !apperror.IsCode(err, apperror.CodeApplicationNotFound) {
 		t.Fatalf("another Recruiter: %v", err)
 	}

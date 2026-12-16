@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -54,6 +55,47 @@ func TestWalletTransactionsPaginationRange(t *testing.T) {
 			}
 			if tc.status == http.StatusBadRequest && !strings.Contains(w.Body.String(), "VALIDATION_ERROR") {
 				t.Fatalf("body = %s, want VALIDATION_ERROR", w.Body)
+			}
+		})
+	}
+}
+
+func TestWalletTransactionsPaginationNormalizesReturnedPageAndPageSize(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	user := authdomain.User{ID: uuid.New(), Role: "candidate", OnboardingCompleted: true}
+	for _, tc := range []struct {
+		name         string
+		query        string
+		wantPage     int
+		wantPageSize int
+	}{
+		{"zero page and oversized page_size", "?page=0&page_size=500", 1, 20},
+		{"negative page and zero page_size", "?page=-3&page_size=0", 1, 20},
+		{"valid values kept", "?page=2&page_size=50", 2, 50},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &pagingWallet{}
+			r := gin.New()
+			r.GET("/wallet/transactions", middleware.RequireAuth(onboardingSession{user}, config.CORSConfig{}), NewWalletHandler(svc).ListTransactions)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/wallet/transactions"+tc.query, nil))
+			if w.Code != http.StatusOK {
+				t.Fatalf("status = %d, body = %s", w.Code, w.Body)
+			}
+			var resp struct {
+				Data struct {
+					Page     int `json:"page"`
+					PageSize int `json:"page_size"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("unmarshal response: %v", err)
+			}
+			if resp.Data.Page != tc.wantPage || resp.Data.PageSize != tc.wantPageSize {
+				t.Fatalf("response page=%d page_size=%d, want %d/%d", resp.Data.Page, resp.Data.PageSize, tc.wantPage, tc.wantPageSize)
+			}
+			if int(svc.page) != tc.wantPage || int(svc.pageSize) != tc.wantPageSize {
+				t.Fatalf("service called with page=%d page_size=%d, want %d/%d", svc.page, svc.pageSize, tc.wantPage, tc.wantPageSize)
 			}
 		})
 	}

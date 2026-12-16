@@ -33,6 +33,8 @@ func (r *Repository) InterviewRecord(ctx context.Context, interviewID uuid.UUID)
 		Feedback:            row.Feedback,
 		InjectionFlagged:    row.InjectionFlagged,
 		CandidateID:         row.CandidateID,
+		CandidateName:       row.CandidateName,
+		ApplicationID:       uuidPtr(row.ApplicationID),
 		PostingID:           uuidPtr(row.JobPostingID),
 		RecruiterID:         uuidPtr(row.RecruiterID),
 	}, nil
@@ -279,4 +281,15 @@ func (r *Repository) CoreResultFacts(ctx context.Context, interviewID uuid.UUID)
 		})
 	}
 	return facts, nil
+}
+
+// RecordTranscriptRead writes the audit row of a Recruiter reading an interview's question-and-answer text.
+func (r *Repository) RecordTranscriptRead(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error {
+	err := r.queries.InsertReportTranscriptAccess(ctx, InsertReportTranscriptAccessParams{
+		RecruiterID: recruiterID, ApplicationID: applicationID, InterviewID: interviewID,
+	})
+	if err != nil {
+		return interviewPersistenceError(err)
+	}
+	return nil
 }

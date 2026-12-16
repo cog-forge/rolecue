@@ -3,7 +3,9 @@ import {
   challengeDestination,
   reauthenticationHref,
   securityReturnTo,
+  sessionExpiredHref,
   signedInDestination,
+  workspaceReturnTo,
 } from "@/features/auth/utils/auth-navigation";
 
 describe("auth navigation", () => {
@@ -46,5 +48,27 @@ describe("auth navigation", () => {
       "/login?returnTo=%2Fsettings",
     );
     expect(reauthenticationHref()).toBe("/login");
+  });
+
+  it("preserves safe workspace deep links with query parameters and rejects external URLs", () => {
+    expect(workspaceReturnTo("/applications/app-1?tab=status")).toBe(
+      "/applications/app-1?tab=status",
+    );
+    expect(
+      workspaceReturnTo("/recruiter/job-postings/jp-1?auth=signed-in"),
+    ).toBe("/recruiter/job-postings/jp-1");
+    expect(workspaceReturnTo("//evil.example/applications/1")).toBeUndefined();
+    expect(workspaceReturnTo("https://evil.example/dashboard")).toBeUndefined();
+    expect(workspaceReturnTo("/login")).toBeUndefined();
+    expect(
+      signedInDestination("candidate", "/applications/app-1?tab=status"),
+    ).toBe("/applications/app-1?tab=status&auth=signed-in");
+    expect(challengeDestination("/applications/app-1")).toBe(
+      "/two-factor?returnTo=%2Fapplications%2Fapp-1",
+    );
+    expect(sessionExpiredHref("/applications/app-1", "?tab=status")).toBe(
+      "/login?session=ended&returnTo=%2Fapplications%2Fapp-1%3Ftab%3Dstatus",
+    );
+    expect(sessionExpiredHref("/dashboard")).toBe("/login?session=ended");
   });
 });

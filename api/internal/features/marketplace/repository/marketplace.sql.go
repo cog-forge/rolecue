@@ -67,7 +67,8 @@ func (q *Queries) CountAdminListings(ctx context.Context, status *string) (int64
 const countCatalog = `-- name: CountCatalog :one
 SELECT count(*) FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-WHERE l.status = 'active' AND ($1::text IS NULL OR l.title ILIKE $1::text ESCAPE '\')
+JOIN public.users u ON u.id = l.seller_id
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($1::text IS NULL OR l.title ILIKE $1::text ESCAPE '\')
 `
 
 func (q *Queries) CountCatalog(ctx context.Context, pattern *string) (int64, error) {
@@ -221,7 +222,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.id = $2 AND l.status = 'active'
+WHERE l.id = $2 AND l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
 `
 
 type GetCatalogListingParams struct {
@@ -452,6 +453,20 @@ func (q *Queries) GrantPurchasedAvatar(ctx context.Context, arg GrantPurchasedAv
 	return i, err
 }
 
+const isSellerLocked = `-- name: IsSellerLocked :one
+SELECT (is_locked IS TRUE AND (lock_expires_at IS NULL OR lock_expires_at > now()))::boolean AS locked
+FROM public.users WHERE id = $1
+`
+
+// Whether the seller's account is locked right now. A lock that has expired does not count. Read without a
+// lock: the buyer's own user lock is the only user row the checkout locks.
+func (q *Queries) IsSellerLocked(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isSellerLocked, id)
+	var locked bool
+	err := row.Scan(&locked)
+	return locked, err
+}
+
 const listAdminListings = `-- name: ListAdminListings :many
 SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
@@ -519,7 +534,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
 ORDER BY l.created_at DESC, l.id DESC
 LIMIT $4 OFFSET $3
 `
@@ -590,7 +605,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
 ORDER BY l.price_coins, l.id
 LIMIT $4 OFFSET $3
 `
@@ -659,7 +674,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
 ORDER BY l.price_coins DESC, l.id DESC
 LIMIT $4 OFFSET $3
 `
@@ -880,7 +895,7 @@ const lockMarketplaceUser = `-- name: LockMarketplaceUser :one
 
 SELECT id FROM public.users
 WHERE id = $1 AND coalesce(role, 'candidate') IN ('candidate', 'recruiter')
-  AND email_verified AND NOT coalesce(is_locked, false)
+  AND email_verified AND NOT (coalesce(is_locked, false) AND (lock_expires_at IS NULL OR lock_expires_at > now()))
 FOR SHARE
 `
 

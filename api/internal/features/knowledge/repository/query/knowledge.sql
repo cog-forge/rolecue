@@ -172,3 +172,13 @@ FROM public.recruiter_document_passages p
 JOIN public.recruiter_documents d ON d.id = p.document_id
 WHERE p.id = ANY(@passage_ids::uuid[])
 ORDER BY d.title;
+
+-- A Recruiter reading the Candidate's reverse questions and the replies is audited like reading the
+-- transcript (KAN-296): they are the Candidate's own words from the interview. Same table and action as the
+-- transcript read. It writes a row only when the interview has an exchange to read.
+-- name: InsertCandidateQuestionsAccess :exec
+INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+SELECT DISTINCT @recruiter_id::uuid, i.application_id, i.id, 'transcript_view'
+FROM public.interviews i
+JOIN public.interview_reverse_exchanges e ON e.interview_id = i.id
+WHERE i.application_id = @application_id;

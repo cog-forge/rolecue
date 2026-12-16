@@ -25,7 +25,11 @@ import {
 import type { CandidateApplication } from "../schemas/candidate-application-schema";
 import { isAccessDenied } from "../utils/api-error";
 import { applicationHref } from "../utils/application-links";
-import { formatSubmitted, timeLeftText } from "../utils/application-text";
+import {
+  formatSubmitted,
+  isDeadlinePassed,
+  timeLeftText,
+} from "../utils/application-text";
 import { useNow } from "../utils/use-now";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
@@ -180,6 +184,10 @@ function ApplicationItem({
     .filter(Boolean)
     .join(" · ");
   const resuming = application.interview?.status === "in_progress";
+  const passed =
+    status === "interview_eligible" &&
+    deadline !== null &&
+    isDeadlinePassed(deadline, now);
   return (
     <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6">
       <div className="min-w-0 space-y-1.5">
@@ -213,7 +221,7 @@ function ApplicationItem({
       </div>
       <ApplicationProgress application={application} />
       <div className="flex flex-col gap-1 md:items-end">
-        {application.can_start_interview ? (
+        {application.can_start_interview && !passed ? (
           <>
             <ArrowButton
               href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}

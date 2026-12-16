@@ -60,7 +60,8 @@ type RecordingStore interface {
 //
 // Retention (decided 2026-11-03): a recording is kept for 90 days after the Application's final decision,
 // then deleted, on the normal storage provider, by the System Handler (RecordingUpkeep, KAN-272), which
-// also fails recordings that never arrived. Admin access to recordings is still an open product gate.
+// also fails recordings that never arrived. Only the owning Recruiter may read a recording or transcript;
+// any other caller, Admin included, receives APPLICATION_NOT_FOUND (404).
 type RecordingService struct {
 	repository RecordingRepository
 	store      RecordingStore

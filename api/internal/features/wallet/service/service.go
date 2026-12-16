@@ -46,6 +46,12 @@ type WalletRepository interface {
 	GetCoinTotals(ctx context.Context) (outstanding, allTimeRevenueVND, allTimeCoinsSold int64, err error)
 }
 
+// UserExistsChecker lets payment settlement detect an erased recipient account before attempting to
+// credit its wallet (which would fail with a foreign-key violation and cause PayOS to retry forever).
+type UserExistsChecker interface {
+	UserExists(ctx context.Context, q *repository.Queries, userID uuid.UUID) (bool, error)
+}
+
 type PayOSClient interface {
 	CreatePaymentLink(ctx context.Context, req payos.CreateLinkRequest) (payos.CreateLinkResponse, error)
 	VerifyWebhookData(body []byte) (*payos.WebhookData, error)
@@ -112,11 +118,8 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, apperror.Wrap(apperror.CodeInternal, "failed to generate order code", err)
 	}
 
-	// PayOS description has a 25-character limit.
-	payosDesc := cp.Name
-	if len(payosDesc) > 25 {
-		payosDesc = payosDesc[:25]
-	}
+	// PayOS description has a 25-character limit; truncate by runes so multi-byte UTF-8 characters are never split.
+	payosDesc := truncatePayOSDescription(cp.Name)
 
 	// Internal transaction description stores package name and expected price for verification.
 	dbDescription := fmt.Sprintf("Deposit: %s (%d VND)", cp.Name, cp.PriceVND)
@@ -336,7 +339,28 @@ func (s *Service) processPaymentStatus(
 				return domain.Transaction{}, apperror.New(apperror.CodePayOSError, fmt.Sprintf("amount paid %d VND is less than expected %d VND", payment.AmountPaid, expectedVND))
 			}
 		}
-		// Payment confirmed by PayOS.
+		// Payment confirmed by PayOS. If the recipient erased their account while the payment was in
+		// flight, mark the order failed and log for manual reconciliation instead of failing on the
+		// wallets.user_id foreign key constraint.
+		if txRecord.To != nil {
+			if checker, ok := s.repo.(UserExistsChecker); ok {
+				exists, err := checker.UserExists(ctx, q, *txRecord.To)
+				if err != nil {
+					return domain.Transaction{}, err
+				}
+				if !exists {
+					logger.FromContext(ctx).Error("payos paid order recipient account was erased; marked failed for reconciliation",
+						logger.Op(op),
+						zap.Int64("order_code", payment.OrderCode),
+						zap.String("transaction_id", txRecord.ID.String()),
+						zap.String("user_id", txRecord.To.String()),
+						zap.Int32("amount_coins", txRecord.Amount),
+						zap.Int("amount_vnd", payment.AmountPaid),
+					)
+					return s.repo.UpdateTransactionStatus(ctx, q, txRecord.ID, domain.StatusFailed)
+				}
+			}
+		}
 		updated, err := s.repo.UpdateTransactionStatus(ctx, q, txRecord.ID, domain.StatusSuccess)
 		if err != nil {
 			return domain.Transaction{}, err
@@ -434,10 +458,10 @@ func ValidateAdminFilter(filter *domain.AdminTransactionFilter, maxPageSize int)
 
 	txType := strings.ToLower(strings.TrimSpace(filter.Type))
 	switch txType {
-	case "", "topup", "spend", "refund":
+	case "", "topup", "spend", "refund", "adjustment":
 		filter.Type = txType
 	default:
-		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, or refund")
+		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, refund, or adjustment")
 	}
 
 	sortBy := strings.ToLower(strings.TrimSpace(filter.SortBy))
@@ -494,4 +518,14 @@ func (s *Service) ListBillingTransactions(ctx context.Context, filter domain.Adm
 
 func (s *Service) GetBillingTransaction(ctx context.Context, id uuid.UUID) (domain.AdminTransactionItem, error) {
 	return s.repo.GetAdminTransactionByID(ctx, id)
+}
+
+// truncatePayOSDescription enforces PayOS's 25-character description limit on rune boundaries so
+// multi-byte UTF-8 package names (e.g. Vietnamese) are never split mid-character.
+func truncatePayOSDescription(name string) string {
+	runes := []rune(name)
+	if len(runes) > 25 {
+		return string(runes[:25])
+	}
+	return name
 }

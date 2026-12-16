@@ -119,7 +119,7 @@ func (s *Service) GetDetail(ctx context.Context, recruiterID uuid.UUID, role str
 		FinalReview: domain.FinalReview{
 			OpensAt: record.OpensAt,
 			CanDecide: domain.CanDecide(record.Item.Status, record.OpensAt,
-				domain.InterviewsSettled(record.PostingStatus, record.InterviewsAwaiting), time.Now()),
+				domain.InterviewsSettled(record.PostingStatus, record.InterviewsAwaiting), decisionClock(record)),
 		},
 	}
 	if record.CVPath != nil {
@@ -305,4 +305,13 @@ func normalizeReason(reason *string) (*string, error) {
 		return nil, apperror.New(apperror.CodeValidation, fmt.Sprintf("reject_reason must be at most %d characters", domain.MaxRejectReasonLength))
 	}
 	return &trimmed, nil
+}
+
+// decisionClock is the clock CanDecide is judged by: the database's, which DecideApplication checks the gate
+// with, so the button and the server cannot disagree when the two machines drift apart.
+func decisionClock(record domain.DetailRecord) time.Time {
+	if !record.DBNow.IsZero() {
+		return record.DBNow
+	}
+	return time.Now()
 }

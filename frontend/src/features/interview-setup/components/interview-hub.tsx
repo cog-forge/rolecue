@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
-  listRoleProfiles,
+  listConfirmedRoleProfiles,
   roleProfileKeys,
 } from "@/features/role-profile/api/requests";
 import type { RoleSummary } from "@/features/role-profile/schemas/role-profile-schema";
@@ -142,16 +142,15 @@ function QuickStart({
   const errors = useTranslations("errors");
   const seniority = useTranslations("candidate.setup.roleProfile.seniority");
   const profiles = useQuery({
-    queryKey: roleProfileKeys.list(userId, 0),
-    queryFn: ({ signal }) => listRoleProfiles(0, signal),
+    queryKey: roleProfileKeys.confirmed(userId),
+    // Extra profiles beyond the shown ones cover those hidden because a practice is unfinished.
+    queryFn: ({ signal }) =>
+      listConfirmedRoleProfiles(signal, SHORTCUT_COUNT + 20),
     refetchOnMount: "always",
     retry: false,
   });
   const shortcuts = (profiles.data?.items ?? [])
-    .filter(
-      (profile) =>
-        profile.status === "confirmed" && !unfinished?.has(profile.id),
-    )
+    .filter((profile) => !unfinished?.has(profile.id))
     .slice(0, SHORTCUT_COUNT);
   const [first, ...otherProfiles] = shortcuts;
 
@@ -238,12 +237,12 @@ function QuickStart({
           icons={[FileText]}
           title={t("profiles.emptyTitle")}
           description={
-            profiles.data.pagination.total === 0
+            profiles.data.total === 0
               ? t("profiles.createFirst")
               : t("profiles.noShortcuts")
           }
           action={
-            profiles.data.pagination.total === 0
+            profiles.data.total === 0
               ? {
                   label: t("profiles.add"),
                   href: routes.roleProfiles.new,

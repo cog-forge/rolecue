@@ -6,6 +6,18 @@
 
 ---
 
+## 0. Backend Package Ownership Boundaries
+
+The backend splits question-bank responsibilities across three packages so posting snapshots stay decoupled from the recruiter library:
+
+| Package (`api/internal/features/`) | Primary table(s) | Ownership boundary |
+|---|---|---|
+| `questionbank` | `public.core_questions` | Per-JD / per-posting interview questions (LLM generation, metric coverage checks, lock on posting approval). |
+| `reusablebank` | `public.reusable_questions`, `public.question_topics` | Recruiter's private reusable question library (core CRUD, capacity lock, LSH duplicate detection, bulk-save from posting, snapshot import into `core_questions`). |
+| `qbank2` | `public.reusable_questions` (+ v2 metadata tables) | Question Bank 2.0 workspace extensions on top of `reusable_questions`: RQL search, saved filters, labels, custom fields, configurable options, versioning/links, entitlements, and capacity purchases. Delegates core mutations through its `Core` interface to `reusablebank`. |
+
+---
+
 ## 1. Business Problem & Value Delivered
 
 Before `WS-1A`, RoleCue forced Recruiters into an AI-first workflow:

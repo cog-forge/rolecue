@@ -168,6 +168,13 @@ func (h *WalletHandler) ListTransactions(c *gin.Context) {
 		return
 	}
 
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 20
+	}
+
 	txs, total, err := h.service.ListTransactions(c.Request.Context(), user.ID, int32(page), int32(pageSize))
 	if err != nil {
 		response.Error(c, err)
@@ -182,10 +189,13 @@ func (h *WalletHandler) ListTransactions(c *gin.Context) {
 
 // ListPackages godoc
 // @Summary List the active coin packages
-// @Description Public catalogue of the packages a top-up can buy. Inactive packages are not listed.
+// @Description Authenticated (onboarded) catalogue of active coin packages a top-up can buy. Inactive packages are not listed.
 // @Tags wallet
 // @Produce json
+// @Security SessionCookie
 // @Success 200 {object} response.Envelope{data=[]walletdomain.CoinPackage}
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
 // @Failure 500 {object} response.Envelope
 // @Router /wallet/packages [get]
 func (h *WalletHandler) ListPackages(c *gin.Context) {
@@ -479,7 +489,7 @@ func parseBillingFilter(c *gin.Context, maxPageSize int) (walletdomain.AdminTran
 // @Security SessionCookie
 // @Param search query string false "Search by transaction ID, user name/email/ID, order code, or description"
 // @Param status query string false "Filter by status (pending, success, failed, cancelled)"
-// @Param type query string false "Filter by transaction type (topup, spend, refund)"
+// @Param type query string false "Filter by transaction type (topup, spend, refund, adjustment)"
 // @Param package query string false "Filter by package or feature name"
 // @Param amount_min query int false "Minimum amount filter"
 // @Param amount_max query int false "Maximum amount filter"
@@ -519,7 +529,7 @@ func (h *WalletHandler) AdminGetBillingSummary(c *gin.Context) {
 // @Param page_size query int false "Page size" default(20) minimum(1) maximum(100)
 // @Param search query string false "Search by transaction ID, user name/email/ID, order code, or description"
 // @Param status query string false "Filter by status (pending, success, failed, cancelled)"
-// @Param type query string false "Filter by transaction type (topup, spend, refund)"
+// @Param type query string false "Filter by transaction type (topup, spend, refund, adjustment)"
 // @Param package query string false "Filter by package or feature name"
 // @Param amount_min query int false "Minimum amount filter"
 // @Param amount_max query int false "Maximum amount filter"
@@ -610,7 +620,7 @@ var vietnamTime = time.FixedZone("UTC+07:00", 7*60*60)
 // @Security SessionCookie
 // @Param search query string false "Search by transaction ID, user name/email/ID, order code, or description"
 // @Param status query string false "Filter by status (pending, success, failed, cancelled)"
-// @Param type query string false "Filter by transaction type (topup, spend, refund)"
+// @Param type query string false "Filter by transaction type (topup, spend, refund, adjustment)"
 // @Param package query string false "Filter by package or feature name"
 // @Param amount_min query int false "Minimum amount filter"
 // @Param amount_max query int false "Maximum amount filter"

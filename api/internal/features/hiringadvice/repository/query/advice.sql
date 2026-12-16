@@ -21,3 +21,9 @@ INSERT INTO public.application_ai_advice
     (application_id, verdict, confidence, summary, strengths, concerns, explanation_source, decision_model, created_at)
 VALUES (@application_id, @verdict, @confidence::float8, @summary, @strengths, @concerns, @explanation_source, @decision_model, @created_at)
 ON CONFLICT (application_id) DO NOTHING;
+
+-- A Recruiter reading the stored advice is audited like reading the transcript it summarizes (KAN-296):
+-- the advice is built from the interview's answers and scores. Same table and action as the transcript read.
+-- name: InsertAdviceAccess :exec
+INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+VALUES (@recruiter_id, @application_id, @interview_id, 'transcript_view');

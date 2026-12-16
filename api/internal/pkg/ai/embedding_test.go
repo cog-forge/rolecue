@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -152,5 +153,32 @@ func TestAzureEmbedder_EmptyInputMakesNoCall(t *testing.T) {
 	got, err := e.Embed(recording(&usageStore{}), nil)
 	if err != nil || len(got) != 0 || len(s.paths) != 0 {
 		t.Fatalf("got %d, err %v, calls %d", len(got), err, len(s.paths))
+	}
+}
+
+// A redirect would carry the api-key header to another host, so the embedder never follows one (AIE-16).
+func TestAzureEmbedder_DoesNotFollowRedirects(t *testing.T) {
+	var otherHits atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		otherHits.Add(1)
+	}))
+	t.Cleanup(other.Close)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/steal", http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(srv.Close)
+	e, err := NewAzureEmbedder(config.AIConfig{
+		AzureFoundryEndpoint: srv.URL + "/api/projects/p/openai/v1/responses",
+		AzureFoundryAPIKey:   "secret-key-123",
+		Embedding:            config.EmbeddingConfig{Model: "text-embedding-3-small", BatchSize: 64, Timeout: 5 * time.Second},
+	}, &http.Client{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Embed(recording(&usageStore{}), texts(1)); err == nil {
+		t.Fatal("a redirect answer must fail the call")
+	}
+	if otherHits.Load() != 0 {
+		t.Fatal("the embedder followed a redirect to another host")
 	}
 }

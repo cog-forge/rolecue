@@ -3,20 +3,25 @@ import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ReportExport } from "./report-export";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   CircleAlert,
   Clock,
   FileText,
   Info,
   LoaderCircle,
+  Play,
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { routes } from "@/config/routes";
 import type { Report, ReportQuestion } from "../schemas/report-schema";
 import { groupByQuestion } from "../utils/question-groups";
 import { formatInterviewTime } from "../utils/report-text";
@@ -42,12 +47,18 @@ export function ReportBody({
   onCheckAgain,
   checking,
   autoRefresh = false,
+  onRetryEvaluation,
+  retryingEvaluation = false,
+  retryEvaluationError = null,
 }: {
   report: Report;
   onCheckAgain: () => void;
   checking: boolean;
   /** The page refetches by itself while evaluation is pending (bounded). */
   autoRefresh?: boolean;
+  onRetryEvaluation?: () => void;
+  retryingEvaluation?: boolean;
+  retryEvaluationError?: string | null;
 }) {
   const t = useTranslations("candidate.report");
   const fmt = useFormatters();
@@ -100,10 +111,14 @@ export function ReportBody({
       <EndNotice report={report} />
 
       <StatusNotice
+        interviewId={report.interview_id}
         status={status}
         onCheckAgain={onCheckAgain}
         checking={checking}
         autoRefresh={autoRefresh}
+        onRetryEvaluation={onRetryEvaluation}
+        retryingEvaluation={retryingEvaluation}
+        retryEvaluationError={retryEvaluationError}
       />
 
       {finished && (report.scoring || report.summary) ? (
@@ -190,12 +205,35 @@ export function ReportBody({
       ) : null}
 
       {finished && type === "recruitment" && !report.breakdown ? (
-        <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
-          <ShieldCheck
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <p className="max-w-prose leading-relaxed">{t("recruitmentNote")}</p>
+        <div className="space-y-4 rounded-xl border bg-muted/30 p-4 text-sm sm:p-5">
+          <div className="flex items-start gap-3 text-muted-foreground">
+            <ShieldCheck
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <div className="space-y-1.5">
+              <p className="max-w-prose leading-relaxed">
+                {t("recruitmentNote")}
+              </p>
+              <p className="max-w-prose leading-relaxed">
+                {t("recruitmentNextStep")}
+              </p>
+            </div>
+          </div>
+          <div className="sm:ms-7">
+            <Button asChild className="min-h-11 gap-2">
+              <Link
+                href={
+                  report.application_id
+                    ? routes.application(report.application_id)
+                    : routes.applications
+                }
+              >
+                {t("viewApplication")}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>
@@ -380,15 +418,23 @@ function EndNotice({ report }: { report: Report }) {
 }
 
 function StatusNotice({
+  interviewId,
   status,
   onCheckAgain,
   checking,
   autoRefresh,
+  onRetryEvaluation,
+  retryingEvaluation,
+  retryEvaluationError,
 }: {
+  interviewId: string;
   status: Report["status"];
   onCheckAgain: () => void;
   checking: boolean;
   autoRefresh: boolean;
+  onRetryEvaluation?: () => void;
+  retryingEvaluation: boolean;
+  retryEvaluationError: string | null;
 }) {
   const t = useTranslations("candidate.report");
   if (status === "completed") return null;
@@ -398,7 +444,16 @@ function StatusNotice({
         variant="compact"
         title={t("notice.failed.title")}
         description={t("notice.failed.text")}
-      />
+        onRetry={onRetryEvaluation}
+        retryLabel={t("retryEvaluation")}
+        isRetrying={retryingEvaluation}
+      >
+        {retryEvaluationError && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {retryEvaluationError}
+          </p>
+        )}
+      </ErrorState>
     );
   if (status === "pending")
     return (
@@ -439,12 +494,20 @@ function StatusNotice({
       <p className="mt-2 text-sm text-muted-foreground">
         {t(`notice.${status}.text`)}
       </p>
-      <RotateButton
-        className="mt-4 min-h-11 rounded-md bg-background text-sm"
-        label={t("checkAgain")}
-        busy={checking}
-        onClick={onCheckAgain}
-      />
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button asChild className="min-h-11 gap-2 rounded-md text-sm">
+          <Link href={routes.interviews.room(interviewId)}>
+            <Play className="size-4" aria-hidden="true" />
+            {t("continueInterview")}
+          </Link>
+        </Button>
+        <RotateButton
+          className="min-h-11 rounded-md bg-background text-sm"
+          label={t("checkAgain")}
+          busy={checking}
+          onClick={onCheckAgain}
+        />
+      </div>
     </section>
   );
 }

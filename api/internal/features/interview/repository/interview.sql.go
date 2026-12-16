@@ -759,6 +759,64 @@ func (q *Queries) ListCatalogMetrics(ctx context.Context) ([]uuid.UUID, error) {
 	return items, nil
 }
 
+const listEvaluationRetryInterviews = `-- name: ListEvaluationRetryInterviews :many
+SELECT i.id, a.candidate_id
+FROM public.interviews i
+JOIN public.applications a ON a.id = i.application_id
+WHERE i.completed_at IS NOT NULL
+  AND i.evaluation_attempts < $1::int
+  AND ((i.evaluation_status = 'failed'
+        AND (i.evaluation_claimed_at IS NULL
+             OR i.evaluation_claimed_at < statement_timestamp() - make_interval(secs => $2::float8)))
+       OR (i.evaluation_status = 'pending'
+           AND (i.evaluation_claimed_at IS NULL
+                OR i.evaluation_claimed_at < statement_timestamp() - make_interval(secs => $3::float8))))
+ORDER BY i.completed_at, i.id
+LIMIT $4
+`
+
+type ListEvaluationRetryInterviewsParams struct {
+	MaxAttempts       int32
+	RetryAfterSeconds float64
+	StaleSeconds      float64
+	BatchSize         int32
+}
+
+type ListEvaluationRetryInterviewsRow struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+// Completed recruitment interviews whose evaluation needs another run and has attempts left, oldest first,
+// with their owner: a failed evaluation not claimed for @retry_after_seconds (so a provider outage does not
+// burn every attempt in a minute), or a pending one whose claim is older than @stale_seconds (the run died
+// with its process). The list is a hint: End claims the evaluation under the session lock, so one caller
+// runs it. Practice sessions are left to their owner, because a retry spends the owner's LLM budget.
+func (q *Queries) ListEvaluationRetryInterviews(ctx context.Context, arg ListEvaluationRetryInterviewsParams) ([]ListEvaluationRetryInterviewsRow, error) {
+	rows, err := q.db.Query(ctx, listEvaluationRetryInterviews,
+		arg.MaxAttempts,
+		arg.RetryAfterSeconds,
+		arg.StaleSeconds,
+		arg.BatchSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEvaluationRetryInterviewsRow
+	for rows.Next() {
+		var i ListEvaluationRetryInterviewsRow
+		if err := rows.Scan(&i.ID, &i.CandidateID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listInterviewRequirements = `-- name: ListInterviewRequirements :many
 SELECT r.name, r.target, COALESCE(r.type::text, '')::text AS type
 FROM public.interviews i

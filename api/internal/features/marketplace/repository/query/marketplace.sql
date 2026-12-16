@@ -5,7 +5,7 @@
 -- name: LockMarketplaceUser :one
 SELECT id FROM public.users
 WHERE id = $1 AND coalesce(role, 'candidate') IN ('candidate', 'recruiter')
-  AND email_verified AND NOT coalesce(is_locked, false)
+  AND email_verified AND NOT (coalesce(is_locked, false) AND (lock_expires_at IS NULL OR lock_expires_at > now()))
 FOR SHARE;
 
 -- name: GetOwnedAvatarAsset :one
@@ -133,7 +133,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
 ORDER BY l.created_at DESC, l.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
@@ -145,7 +145,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
 ORDER BY l.price_coins, l.id
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
@@ -157,14 +157,15 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
 ORDER BY l.price_coins DESC, l.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: CountCatalog :one
 SELECT count(*) FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-WHERE l.status = 'active' AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\');
+JOIN public.users u ON u.id = l.seller_id
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\');
 
 -- name: GetCatalogListing :one
 SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,
@@ -174,7 +175,7 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.id = sqlc.arg(id) AND l.status = 'active';
+WHERE l.id = sqlc.arg(id) AND l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()));
 
 -- Checkout (KAN-370). Lock order of api/docs/marketplace-checkout-api.md: buyer user (LockMarketplaceUser, shared),
 -- buyer inventory, listing, asset (both shared), then the wallets inside ledger.MarketplaceTransfer.
@@ -235,3 +236,9 @@ SELECT asset_id FROM public.avatar_listings WHERE id = $1;
 -- The address of a seller or buyer, for the marketplace emails. No other account column is read.
 -- name: GetUserEmail :one
 SELECT email FROM public.users WHERE id = @id;
+
+-- Whether the seller's account is locked right now. A lock that has expired does not count. Read without a
+-- lock: the buyer's own user lock is the only user row the checkout locks.
+-- name: IsSellerLocked :one
+SELECT (is_locked IS TRUE AND (lock_expires_at IS NULL OR lock_expires_at > now()))::boolean AS locked
+FROM public.users WHERE id = $1;

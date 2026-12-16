@@ -32,8 +32,6 @@ const (
 	// every browser plays it. A voice recorded at 24 kHz is upsampled by the service.
 	outputFormat = "audio-48khz-192kbitrate-mono-mp3"
 	mimeType     = "audio/mpeg"
-	// language is the SSML document language. The interview speaks English only.
-	language = "en-US"
 
 	defaultMaxRetries = 2
 	defaultBackoff    = 250 * time.Millisecond
@@ -322,7 +320,7 @@ func ctxError(err error) error {
 // buildSSML wraps the text in a one-voice SSML document, escaping both values.
 func buildSSML(req tts.Request) ([]byte, error) {
 	var b bytes.Buffer
-	b.WriteString(`<speak version="1.0" xml:lang="` + language + `"><voice name="`)
+	b.WriteString(`<speak version="1.0" xml:lang="` + tts.SpeakLanguage(req.ProviderVoiceID) + `"><voice name="`)
 	if err := xml.EscapeText(&b, []byte(req.ProviderVoiceID)); err != nil {
 		return nil, err
 	}

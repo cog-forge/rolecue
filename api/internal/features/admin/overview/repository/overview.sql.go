@@ -195,7 +195,8 @@ func (q *Queries) CountOverviewInterviews(ctx context.Context, arg CountOverview
 
 const countOverviewJobPostings = `-- name: CountOverviewJobPostings :one
 SELECT
-    count(*) FILTER (WHERE status = 'pending') AS pending,
+    -- A draft (pending, not yet submitted) is not in the moderation queue, so it is not counted.
+    count(*) FILTER (WHERE status = 'pending' AND review_submitted) AS pending,
     count(*) FILTER (WHERE status = 'open') AS open,
     count(*) FILTER (WHERE status = 'intake_closed') AS intake_closed,
     count(*) FILTER (WHERE status = 'closed') AS closed,

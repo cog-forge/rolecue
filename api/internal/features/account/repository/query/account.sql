@@ -205,3 +205,12 @@ DELETE FROM public.reusable_questions WHERE owner_id = @id;
 -- sessions, accounts, two_factors and upload_grants go with the user row (ON DELETE CASCADE).
 -- name: DeleteAccount :exec
 DELETE FROM public.users WHERE id = @id;
+
+-- The intake_closed postings the account applied to. Deleting its Applications may leave such a posting with
+-- no live Application, and nothing else would then run its terminal close and refund (decision, expiry and
+-- close intake are the only other triggers).
+-- name: ListCandidateIntakeClosedPostings :many
+SELECT DISTINCT a.job_posting_id
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE a.candidate_id = @id AND jp.status = 'intake_closed';

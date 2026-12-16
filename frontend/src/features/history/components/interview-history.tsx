@@ -302,9 +302,9 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       header: t("columns.next"),
       cell: (item) => (
         <div className="flex flex-wrap items-center gap-x-4">
-          {item.type === "practice" && item.status === "in_progress" && (
+          {item.status === "in_progress" && (
             <Link
-              href={routes.interviews.root}
+              href={routes.interviews.room(item.id)}
               className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {t("continue")}

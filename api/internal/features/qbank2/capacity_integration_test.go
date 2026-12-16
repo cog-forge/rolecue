@@ -84,6 +84,11 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 		t.Fatalf("balance after replay = %d, want 3", b)
 	}
 
+	// Reusing the same key with a different coin amount is refused rather than silently replaying.
+	if _, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0001"); err == nil {
+		t.Fatal("reusing idempotency key with a different coin amount must be rejected")
+	}
+
 	// A second purchase with a new key adds on top.
 	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0002")
 	if err != nil {

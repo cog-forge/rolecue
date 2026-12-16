@@ -57,11 +57,14 @@ func run(configPath string) error {
 	if liveErr := app.LiveInterviews.Hub().Shutdown(liveCtx); liveErr != nil {
 		app.Logger.Warn("Live interviews did not stop in time", logger.Error(liveErr))
 	}
-	// The signal context is already cancelled, so the jobs are stopping; wait for their runs in flight.
+	// The signal context is already cancelled, so the jobs and expiry pass are stopping; wait for runs in flight.
 	jobsCtx, cancelJobs := context.WithTimeout(context.Background(), app.Config.Server.ShutdownTimeout)
 	defer cancelJobs()
 	if jobsErr := app.Jobs.Stop(jobsCtx); jobsErr != nil {
 		app.Logger.Warn("System jobs did not stop in time", logger.Error(jobsErr))
+	}
+	if expiryErr := app.Expiry.Stop(jobsCtx); expiryErr != nil {
+		app.Logger.Warn("Application expiry runner did not stop in time", logger.Error(expiryErr))
 	}
 	return err
 }

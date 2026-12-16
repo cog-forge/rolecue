@@ -3,6 +3,8 @@ package provider
 import (
 	apprepository "github.com/cog-forge/rolecue/api/internal/features/application/repository"
 	appservice "github.com/cog-forge/rolecue/api/internal/features/application/service"
+	walletrepository "github.com/cog-forge/rolecue/api/internal/features/wallet/repository"
+	walletservice "github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 )
@@ -16,4 +18,5 @@ var (
 	_ appservice.CapacityRepository       = (*apprepository.Repository)(nil)
 	_ appservice.CandidateRepository      = (*apprepository.Repository)(nil)
 	_ appservice.CVStore                  = (storage.Store)(nil)
+	_ walletservice.UserExistsChecker     = (*walletrepository.Repository)(nil)
 )

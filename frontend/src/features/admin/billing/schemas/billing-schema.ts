@@ -133,12 +133,13 @@ export const transactionTypeFilterSchema = z.enum([
   "topup",
   "spend",
   "refund",
+  "adjustment",
 ]);
 
 export type TransactionTypeFilter = z.infer<typeof transactionTypeFilterSchema>;
 
 export type AdminTransactionQuery = {
-  tab?: "all" | "topup" | "spend" | "refund";
+  tab?: "all" | "topup" | "spend" | "refund" | "adjustment";
   page: number;
   pageSize?: number;
   search?: string;
@@ -212,6 +213,7 @@ export const revenueReportSchema = z.object({
   ),
   outstanding_coins: z.number(),
   outstanding_value_vnd: z.number(),
+  series_truncated: z.boolean().optional().default(false),
 });
 export type RevenueReport = z.infer<typeof revenueReportSchema>;
 

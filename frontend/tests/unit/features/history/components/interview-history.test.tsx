@@ -324,4 +324,34 @@ describe("InterviewHistory", () => {
     fireEvent.click(reset);
     expect(mocks.push).toHaveBeenLastCalledWith("/history", { scroll: false });
   });
+
+  it("links both practice and recruitment in-progress interviews straight to their rooms", async () => {
+    const ongoingPractice = practice(1, {
+      status: "in_progress",
+      completed_at: null,
+      score: null,
+    });
+    const ongoingRecruitment = practice(2, {
+      type: "recruitment",
+      job_posting_title: "Platform Engineer",
+      application_id: APPLICATION,
+      status: "in_progress",
+      completed_at: null,
+      score: null,
+    });
+    mocks.get.mockResolvedValue(
+      envelope([ongoingPractice, ongoingRecruitment]),
+    );
+    renderHistory();
+    const links = await screen.findAllByRole("link", { name: "Continue" });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute(
+      "href",
+      `/interviews/${ongoingPractice.id}/room`,
+    );
+    expect(links[1]).toHaveAttribute(
+      "href",
+      `/interviews/${ongoingRecruitment.id}/room`,
+    );
+  });
 });

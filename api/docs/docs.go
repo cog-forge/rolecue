@@ -1281,7 +1281,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Filter by transaction type (topup, spend, refund)",
+                        "description": "Filter by transaction type (topup, spend, refund, adjustment)",
                         "name": "type",
                         "in": "query"
                     },
@@ -1481,7 +1481,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Filter by transaction type (topup, spend, refund)",
+                        "description": "Filter by transaction type (topup, spend, refund, adjustment)",
                         "name": "type",
                         "in": "query"
                     },
@@ -1612,7 +1612,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Filter by transaction type (topup, spend, refund)",
+                        "description": "Filter by transaction type (topup, spend, refund, adjustment)",
                         "name": "type",
                         "in": "query"
                     },
@@ -3371,6 +3371,94 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/users/{id}/config": {
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Despite using PATCH, this endpoint applies full-replacement semantics designed for the Admin config form: every override field (question_bank_limit, max_active_job_postings, interview_slot_price_coins, practice_price_coins, daily_ai_actions_limit, plan_tier) is written as supplied, so omitted or null values reset that override to the system default. feature_flags replaces all admin-managed boolean flags (omitted or empty clears them) while preserving non-boolean preference keys.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-users"
+                ],
+                "summary": "Replace per-user configuration overrides",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Complete set of per-user overrides (null resets to system default)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.UserConfigRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Account"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/{id}/lock": {
             "post": {
                 "security": [
@@ -4723,7 +4811,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Creates a session, or returns the existing recruitment session of the Application (200, no side effects). A practice session needs a confirmed role profile of yours and charges 5 coins once; starting again while that role profile still has an unfinished practice session returns it (200) without charging. A new practice or recruitment session needs a saved, ready interview setup (GET /interview-setups/...; see api/docs/interview-setup-api.md): if it is not, the start is refused with SETUP_NOT_READY, error.details.blockers lists what is missing ({code, field}), and nothing is charged or taken; resuming an existing session and a retry with the same Idempotency-Key are never refused for it. A practice session uses the saved avatar and voice: avatar_id and voice_id are optional and, when present, must equal the saved ones (otherwise VALIDATION_ERROR). A recruitment session needs no role profile and takes its interviewer and voice from the posting (sending avatar_id or voice_id is a VALIDATION_ERROR); it needs an interview_eligible Application inside its 24-hour deadline, a funded posting with a free interview slot, and a question bank; it is free. Errors: VALIDATION_ERROR (bad type, missing or unknown reference, avatar_id or voice_id different from the saved setup), SETUP_NOT_READY (409, with error.details.blockers), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND, APPLICATION_NOT_FOUND (not yours or missing), APPLICATION_NOT_ELIGIBLE, INTERVIEW_CAPACITY_NOT_FUNDED, INTERVIEW_CAPACITY_FULL, ROLE_PROFILE_REQUIRED (practice only), JD_NOT_FOUND (role profile missing or not yours), QUESTION_BANK_NOT_READY, QUESTION_BANK_COVERAGE_INSUFFICIENT (recruitment only: the bank cannot cover every weighted metric within the question limit; nothing is created or charged. A practice session never fails for coverage: it asks the questions that cover as many metrics as its bank allows, and the metrics it cannot measure are withheld from the report, never scored 0), INSUFFICIENT_BALANCE.",
+                "description": "Candidate only. Creates a session, or returns the existing recruitment session of the Application (200, no side effects). A practice session needs a confirmed role profile of yours and charges the configured practice price once (default 5 coins, configurable 0..1000 via business settings); starting again while that role profile still has an unfinished practice session returns it (200) without charging. A new practice or recruitment session needs a saved, ready interview setup (GET /interview-setups/...; see api/docs/interview-setup-api.md): if it is not, the start is refused with SETUP_NOT_READY, error.details.blockers lists what is missing ({code, field}), and nothing is charged or taken; resuming an existing session and a retry with the same Idempotency-Key are never refused for it. A practice session uses the saved avatar and voice: avatar_id and voice_id are optional and, when present, must equal the saved ones (otherwise VALIDATION_ERROR). A recruitment session needs no role profile and takes its interviewer and voice from the posting (sending avatar_id or voice_id is a VALIDATION_ERROR); it needs an interview_eligible Application inside its 24-hour deadline, a funded posting with a free interview slot, and a question bank; it is free. Errors: VALIDATION_ERROR (bad type, missing or unknown reference, avatar_id or voice_id different from the saved setup), SETUP_NOT_READY (409, with error.details.blockers), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND, APPLICATION_NOT_FOUND (not yours or missing), APPLICATION_NOT_ELIGIBLE, INTERVIEW_CAPACITY_NOT_FUNDED, INTERVIEW_CAPACITY_FULL, ROLE_PROFILE_REQUIRED (practice only), JD_NOT_FOUND (role profile missing or not yours), QUESTION_BANK_NOT_READY, QUESTION_BANK_COVERAGE_INSUFFICIENT (recruitment only: the bank cannot cover every weighted metric within the question limit; nothing is created or charged. A practice session never fails for coverage: it asks the questions that cover as many metrics as its bank allows, and the metrics it cannot measure are withheld from the report, never scored 0), INSUFFICIENT_BALANCE.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6242,7 +6330,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate/Recruiter only. Buys 1 to 10 slots at 1 coin each, up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with mkt1: are reserved for Marketplace purchases and are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.",
+                "description": "Candidate/Recruiter only. Buys 1 to 10 slots at the live per-slot coin price configured in business settings (default 1 coin per slot), up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with server-reserved prefixes (mkt1:, adj1:, qbank-capacity-) are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6341,7 +6429,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first. Search the title and location (case-insensitive, part of the text) and filter by employment type (case-insensitive, whole value). Never includes the question bank, evaluation weights, interview capacity or the reject reason.",
+                "description": "Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first by default (or salary_desc via sort). Search the title and location (case-insensitive, part of the text) and filter by employment type, seniority level, minimum salary, and publication window. Never includes the question bank, evaluation weights, interview capacity or the reject reason.",
                 "produces": [
                     "application/json"
                 ],
@@ -6399,6 +6487,36 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Employment type, e.g. Full-time",
                         "name": "employment_type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "intern",
+                            "junior",
+                            "mid",
+                            "senior",
+                            "lead"
+                        ],
+                        "type": "string",
+                        "description": "Seniority level, case-insensitive whole value",
+                        "name": "seniority_level",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Only postings whose maximum (or, when unset, minimum) salary is at least this number; salaries have no currency, so the number is compared as stored",
+                        "name": "min_salary",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "newest",
+                            "salary_desc"
+                        ],
+                        "type": "string",
+                        "description": "Order of the results; the default is newest first",
+                        "name": "sort",
                         "in": "query"
                     }
                 ],
@@ -11959,6 +12077,38 @@ const docTemplate = `{
                 }
             }
         },
+        "/readyz": {
+            "get": {
+                "description": "Verifies PostgreSQL connectivity and a clean, applied schema_migrations state.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "health"
+                ],
+                "summary": "Check service readiness",
+                "responses": {
+                    "200": {
+                        "description": "status: ready",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "status: unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/recruiter/applications": {
             "get": {
                 "security": [
@@ -14918,7 +15068,12 @@ const docTemplate = `{
         },
         "/wallet/packages": {
             "get": {
-                "description": "Public catalogue of the packages a top-up can buy. Inactive packages are not listed.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Authenticated (onboarded) catalogue of active coin packages a top-up can buy. Inactive packages are not listed.",
                 "produces": [
                     "application/json"
                 ],
@@ -14946,6 +15101,18 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
                         }
                     },
                     "500": {
@@ -15255,6 +15422,172 @@ const docTemplate = `{
                 "COIN_RECIPIENT_BALANCE_LIMIT",
                 "INVALID_PROFILE_PHOTO",
                 "PROFILE_PHOTO_UPLOAD_UNAVAILABLE"
+            ],
+            "x-enum-comments": {
+                "CodeAccountLocked": "wire string kept as USER_INACTIVE for client compatibility"
+            },
+            "x-enum-descriptions": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "wire string kept as USER_INACTIVE for client compatibility",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
             ],
             "x-enum-varnames": [
                 "CodeRoleConflict",
@@ -17573,6 +17906,32 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.ExportCandidateGoal": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "priority_item_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "target_date": {
+                    "type": "string"
+                },
+                "target_score": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "weekly_sessions_target": {
+                    "type": "integer"
+                }
+            }
+        },
         "domain.ExportCandidateQuestion": {
             "type": "object",
             "properties": {
@@ -17738,6 +18097,9 @@ const docTemplate = `{
                 "employment_type": {
                     "type": "string"
                 },
+                "goal": {
+                    "$ref": "#/definitions/domain.ExportRecruiterGoal"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -17791,6 +18153,35 @@ const docTemplate = `{
                         "candidate",
                         "recruiter"
                     ]
+                }
+            }
+        },
+        "domain.ExportRecruiterGoal": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "min_score_threshold": {
+                    "type": "number"
+                },
+                "target_applications": {
+                    "type": "integer"
+                },
+                "target_deadline": {
+                    "type": "string"
+                },
+                "target_hires": {
+                    "type": "integer"
+                },
+                "target_interviewed": {
+                    "type": "integer"
+                },
+                "target_qualified": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -17910,6 +18301,14 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "goal": {
+                    "description": "Goal is the Candidate's practice goal attached to this Role Profile.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.ExportCandidateGoal"
+                        }
+                    ]
+                },
                 "id": {
                     "type": "string"
                 },
@@ -17973,6 +18372,50 @@ const docTemplate = `{
                 },
                 "question": {
                     "type": "string"
+                },
+                "telemetry": {
+                    "$ref": "#/definitions/domain.ExportTurnTelemetry"
+                }
+            }
+        },
+        "domain.ExportTurnTelemetry": {
+            "type": "object",
+            "properties": {
+                "append_count": {
+                    "type": "integer"
+                },
+                "client_thinking_ms": {
+                    "type": "integer"
+                },
+                "had_reconnect": {
+                    "type": "boolean"
+                },
+                "input_mode": {
+                    "type": "string"
+                },
+                "low_confidence": {
+                    "type": "boolean"
+                },
+                "nudge_count": {
+                    "type": "integer"
+                },
+                "repeat_count": {
+                    "type": "integer"
+                },
+                "replace_count": {
+                    "type": "integer"
+                },
+                "retake_count": {
+                    "type": "integer"
+                },
+                "speaking_duration_ms": {
+                    "type": "integer"
+                },
+                "was_held": {
+                    "type": "boolean"
+                },
+                "word_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -19751,6 +20194,10 @@ const docTemplate = `{
         "domain.Report": {
             "type": "object",
             "properties": {
+                "application_id": {
+                    "description": "ApplicationID links a recruitment interview back to its Application for both the Candidate and Recruiter.",
+                    "type": "string"
+                },
                 "breakdown": {
                     "description": "Breakdown is one entry per session metric: every weighted metric (with a null score when no graded\nquestion assessed it) and every assessed metric. Null in the limited view and until completed.",
                     "type": "array",
@@ -21274,6 +21721,38 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.UserConfigRequest": {
+            "type": "object",
+            "properties": {
+                "daily_ai_actions_limit": {
+                    "type": "integer"
+                },
+                "feature_flags": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "boolean"
+                    }
+                },
+                "interview_slot_price_coins": {
+                    "type": "integer"
+                },
+                "max_active_job_postings": {
+                    "type": "integer"
+                },
+                "plan_tier": {
+                    "type": "string"
+                },
+                "practice_price_coins": {
+                    "type": "integer"
+                },
+                "question_bank_limit": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Verdict": {
             "type": "string",
             "enum": [
@@ -22001,6 +22480,10 @@ const docTemplate = `{
                         "video/mp4"
                     ],
                     "example": "video/webm"
+                },
+                "recording_started_at": {
+                    "description": "RecordingStartedAt is the optional client MediaRecorder start time (RFC3339).",
+                    "type": "string"
                 },
                 "size": {
                     "description": "Size is the byte size of the recording, 1 to 524288000.",

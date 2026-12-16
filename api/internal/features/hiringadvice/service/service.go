@@ -54,6 +54,8 @@ type Repository interface {
 	Get(ctx context.Context, applicationID uuid.UUID) (*domain.Stored, error)
 	// Save keeps the advice unless one is already stored, and returns what is stored.
 	Save(ctx context.Context, advice domain.Stored) (domain.Stored, error)
+	// RecordAccess writes the audit row of a Recruiter reading stored advice (KAN-296).
+	RecordAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
 
 // Reports reads the evaluation report of an interview as the Recruiter may see it.
@@ -92,7 +94,8 @@ func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, p
 	if role != recruiterRole {
 		return domain.State{}, apperror.New(apperror.CodeForbidden, "only recruiters can read hiring advice")
 	}
-	if _, err := s.repository.Target(ctx, recruiterID, postingID, applicationID); err != nil {
+	target, err := s.repository.Target(ctx, recruiterID, postingID, applicationID)
+	if err != nil {
 		return domain.State{}, err
 	}
 	state := domain.State{Available: s.advisor != nil}
@@ -101,6 +104,10 @@ func (s *Service) Get(ctx context.Context, recruiterID uuid.UUID, role string, p
 		return domain.State{}, err
 	}
 	if stored != nil {
+		// Reading advice that summarizes the interview is audited, and fails closed: no audit row, no advice.
+		if err := s.auditRead(ctx, recruiterID, applicationID, target); err != nil {
+			return domain.State{}, err
+		}
 		state.Advice = &stored.Advice
 	}
 	return state, nil
@@ -125,6 +132,9 @@ func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role stri
 		return domain.Advice{}, err
 	}
 	if stored != nil {
+		if err := s.auditRead(ctx, recruiterID, applicationID, target); err != nil {
+			return domain.Advice{}, err
+		}
 		return stored.Advice, nil
 	}
 	if target.ApplicationStatus != interviewedState {
@@ -150,6 +160,15 @@ func (s *Service) Generate(ctx context.Context, recruiterID uuid.UUID, role stri
 	}
 	s.release(ctx, recruiterID)
 	return domain.Advice{}, err
+}
+
+// auditRead writes the audit row of a Recruiter reading stored advice. A fresh advice needs none: building it
+// reads the report, which audits the read itself.
+func (s *Service) auditRead(ctx context.Context, recruiterID, applicationID uuid.UUID, target Target) error {
+	if target.InterviewID == nil {
+		return nil
+	}
+	return s.repository.RecordAccess(ctx, recruiterID, applicationID, *target.InterviewID)
 }
 
 // compose gets the verdict, then the reasons. Only a failed decision is an error: when the writer fails or

@@ -394,6 +394,13 @@
     "noAnswer": "No answer recorded.",
     "followUp": "Follow-up",
     "recruitmentNote": "Detailed feedback for recruitment interviews is not shown here.",
+    "recruitmentNextStep": "The recruiter will review your interview and update the status on your application.",
+    "viewApplication": "View my application",
+    "continueInterview": "Continue interview",
+    "retryEvaluation": "Retry evaluation",
+    "retryEvaluationExhausted": "The maximum number of evaluation retry attempts has been reached for this interview.",
+    "retryEvaluationRateLimited": "Too many requests. Please wait a moment and try again.",
+    "retryEvaluationError": "We couldn't restart evaluation right now. Please try again in a moment.",
     "score": "{score} / 100",
     "scoreText": "{score} out of 100",
     "noScore": "No score yet",
@@ -573,7 +580,8 @@
       "gaveUpTitle": "We couldn't reconnect",
       "gaveUpText": "Check your connection, then try again. Your saved answers are kept.",
       "retry": "Try again",
-      "history": "Back to interview history"
+      "history": "Back to interview history",
+      "application": "Back to my application"
     },
     "recovery": {
       "accepted": "Your previous answer was received.",
@@ -665,6 +673,14 @@
         "muted": "Muted",
         "on": "Mic on",
         "off": "Mic off"
+      },
+      "cameraError": {
+        "insecure": "Camera access requires HTTPS or localhost in a supported browser.",
+        "permission-denied": "Camera permission is blocked. Allow camera access in your browser and try again.",
+        "no-device": "No camera was found. Connect a camera and try again.",
+        "device-unavailable": "Your camera is unavailable. Close other apps using it and try again.",
+        "device-lost": "Your camera disconnected. Reconnect it and try again.",
+        "failed": "We could not open your camera. Check your device and try again."
       }
     },
     "recording": {
@@ -710,6 +726,8 @@
         "failed": "We couldn't upload your recording.",
         "failedNote": "Check your connection and try again. The recording stays in this browser until it is uploaded.",
         "rejected": "This recording can't be uploaded. The recruiter will see that it failed.",
+        "consentRequired": "Recording consent is required before this recording can be uploaded.",
+        "confirmConsentAndUpload": "Confirm consent and upload",
         "exhausted": "You have used every upload attempt for this recording, so it can't be uploaded again. The recruiter will see that it failed.",
         "abandoned": "The recording was not uploaded and was deleted from this browser. The recruiter will see that it failed.",
         "missing": "This browser doesn't have the recording. If you took the interview on another device, open this page there to upload it.",
@@ -723,7 +741,9 @@
         "confirm": "Delete recording",
         "keep": "Keep trying",
         "viewReport": "View report",
-        "openingReport": "Opening your report…"
+        "openingReport": "Opening your report…",
+        "viewApplication": "View my application",
+        "openingApplication": "Opening your application…"
       },
       "preflight": {
         "title": "Camera and recording",
@@ -1283,6 +1303,10 @@
       "slotsNamed": "Interview slots: {title}",
       "slots": "Interview slots",
       "avatar": "Avatar storage",
+      "adminAdjustment": "Admin adjustment",
+      "questionBankCapacity": "Question Bank capacity",
+      "questionCount": "{count, plural, one {# question} other {# questions}}",
+      "marketplaceAvatar": "Marketplace avatar: {title}",
       "other": "Coin transaction",
       "slotCount": "{count, plural, one {# slot} other {# slots}}",
       "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}"
@@ -1453,7 +1477,8 @@
       "viewMine": "View my application",
       "title": "Apply for {title}",
       "description": "The recruiter reviews your CV first; no interview starts from this step.",
-      "descriptionWhere": "{where}. The recruiter reviews your CV first; no interview starts from this step."
+      "descriptionWhere": "{where}. The recruiter reviews your CV first; no interview starts from this step.",
+      "terms": "You can apply to each job once and cannot withdraw afterwards. The recruiter who owns this job posting sees your CV. If they approve it, you have 24 hours to take the interview."
     },
     "cvForm": {
       "errors": {
@@ -1834,6 +1859,7 @@
     },
     "startPanel": {
       "recruitmentNote": "Free for you. The company covers this interview.",
+      "freePracticeNote": "This practice session is free.",
       "price": "Price",
       "balance": "Your balance",
       "balanceValue": "{amount} coins",

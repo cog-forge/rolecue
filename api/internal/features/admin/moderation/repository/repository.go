@@ -30,9 +30,8 @@ type Repository struct {
 // Option configures a Repository.
 type Option func(*Repository)
 
-// WithQuestionLimit sets how many core questions one interview session asks, the limit the approval's
-// metric-coverage check uses. It must be the value the interview start uses (the default applies when it is
-// not set or not positive).
+// WithQuestionLimit sets the fallback question limit used by approval metric-coverage checks when the
+// posting's bank is empty. Non-empty recruitment banks deliver all stored core questions (len(bank)).
 func WithQuestionLimit(limit int) Option {
 	return func(r *Repository) { r.questionLimit = evaluationdomain.ResolveQuestionLimit(limit) }
 }
@@ -224,7 +223,7 @@ func (r *Repository) SetQuestionComment(ctx context.Context, postingID, question
 		return persistenceError(err)
 	}
 	if n == 0 {
-		return apperror.New(apperror.CodeJobPostingNotFound, "question not found in this job posting")
+		return apperror.New(apperror.CodeJobPostingNotFound, "question not found in this pending job posting")
 	}
 	return nil
 }

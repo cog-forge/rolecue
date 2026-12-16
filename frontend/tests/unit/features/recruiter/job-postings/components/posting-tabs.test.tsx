@@ -40,6 +40,18 @@ describe("PostingTabs", () => {
     );
   });
 
+  it("also writes the reason under the tabs, since a title does not show on touch", () => {
+    renderWithIntl(
+      <PostingTabs postingId={postingId} active="overview" status="pending" />,
+    );
+    expect(
+      screen.getByText(
+        "Available once an administrator approves the posting and you fund interview slots",
+        { selector: "p" },
+      ),
+    ).toBeVisible();
+  });
+
   it("is labelled in Vietnamese", () => {
     renderWithIntl(
       <PostingTabs postingId={postingId} active="overview" status="pending" />,

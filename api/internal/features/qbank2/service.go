@@ -1,3 +1,7 @@
+// Package qbank2 implements Question Bank 2.0 extensions (RQL search, saved filters, labels,
+// custom fields, configurable options, versioning, entitlements, and capacity purchases) on top of
+// reusable_questions. Per-posting core_questions belong to features/questionbank, and core
+// reusable_questions CRUD/LSH/import belong to features/reusablebank (delegated via Core).
 package qbank2
 
 import (

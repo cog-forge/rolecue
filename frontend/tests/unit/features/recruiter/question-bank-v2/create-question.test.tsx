@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   listRubrics: vi.fn(),
   listTopics: vi.fn(),
-  push: vi.fn(),
+  replace: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
@@ -59,7 +59,7 @@ vi.mock("goey-toast", () => ({
   gooeyToast: { success: mocks.success, error: mocks.error },
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }));
 
 polyfillSelect();
@@ -173,6 +173,19 @@ describe("new question form: custom fields and layout", () => {
     });
   });
 
+  it("asks before Cancel throws away what was typed, and not when nothing was", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
+    write("What is a goroutine leak?");
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    expect(await screen.findByText("Leave without saving?")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Stay on this page" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Leave without saving?")).toBeNull(),
+    );
+  });
+
   it("shows how far the question is from ready", async () => {
     await renderForm();
     const bar = screen.getByRole("progressbar", { name: "Ready to use" });
@@ -214,7 +227,7 @@ describe("new question form", () => {
     expect(body.difficulty).toBe("expert");
     expect(body.question_type).toBe("case_study");
     expect(body.content).toBe("What is a goroutine leak?");
-    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
   });
 
   it("pre-fills the account's defaults once", async () => {
@@ -415,8 +428,10 @@ describe("duplicate conflict replace existing", () => {
     await waitFor(() =>
       expect(mocks.success).toHaveBeenCalledWith("Existing question updated"),
     );
-    expect(mocks.push).toHaveBeenCalledWith(
-      `/recruiter/question-bank?peek=${existingId}`,
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith(
+        `/recruiter/question-bank?peek=${existingId}`,
+      ),
     );
   });
 });

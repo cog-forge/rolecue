@@ -4,7 +4,7 @@ SHELL := /bin/sh
 PYTHON ?= python3
 TRIVY ?= trivy
 
-.PHONY: setup tooling precommit check frontend-check frontend-audit auth-audit ci image-scan image-build ensure-local-env dev dev-api dev-frontend dev-down deploy-pull deploy-up deploy-down
+.PHONY: setup tooling precommit check frontend-check auth-check frontend-audit auth-audit ci image-scan image-build ensure-local-env dev dev-api dev-frontend dev-down deploy-pull deploy-up deploy-down
 
 DEPLOY_ENV_FILE ?= .docker/deploy.env
 DEPLOY_COMPOSE := --env-file "$(DEPLOY_ENV_FILE)" -p rolecue -f .docker/compose.deploy.yaml
@@ -21,6 +21,9 @@ precommit:
 
 frontend-check:
 	cd frontend && bun run format:check && bun run lint && bun run typecheck && bun test && bun run build
+
+auth-check:
+	cd auth && bun run format:check && bun run lint && bun run typecheck && bun run test
 
 ensure-local-env:
 	@test -f .env || { echo 'Copy .env.example to .env and set local values first.'; exit 1; }
@@ -40,13 +43,14 @@ dev-down: ensure-local-env
 check: precommit
 	$(MAKE) -C api check
 	$(MAKE) frontend-check
+	$(MAKE) auth-check
 
 ci: check
 	$(MAKE) -C api test-race vuln
 	$(MAKE) frontend-audit
+	$(MAKE) auth-audit
 
 # User-approved, tooling-only exception. It expires after 2027-01-16 UTC (extended 60 days from 2026-11-17: braces 3.0.3 is still resolved; see docs/security-notes.md).
-# Picomatch has no patched npm release. Recheck GHSA-fc5q-39xc-vjpf before 2026-12-18 UTC.
 # These exceptions apply only to lockfile audits; image scanning is unchanged.
 frontend-audit auth-audit:
 	@set --; \
@@ -54,10 +58,6 @@ frontend-audit auth-audit:
 	if [ "$@" = frontend-audit ] && [ "$$today" -le 20270116 ]; then \
 		echo 'Temporary braces exception: GHSA-vfj7-8cjw-p6xm, expires 2027-01-16 UTC'; \
 		set -- "$$@" --ignore GHSA-vfj7-8cjw-p6xm; \
-	fi; \
-	if [ "$$today" -le 20261218 ]; then \
-		echo 'Temporary picomatch exception: GHSA-fc5q-39xc-vjpf, expires 2026-12-18 UTC'; \
-		set -- "$$@" --ignore GHSA-fc5q-39xc-vjpf; \
 	fi; \
 	cd "$(@:-audit=)" && bun audit --audit-level=high "$$@"
 

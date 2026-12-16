@@ -84,7 +84,6 @@ func (r *Router) WithBusinessSettingsHandler(h *handler.AdminBusinessSettingsHan
 	return r
 }
 
-// WithAccountHandler enables DELETE /account and GET /account/export (KAN-280, KAN-282).
 // WithRubricHandler adds the scoring rubric routes (KAN-326). Without it they are not registered.
 func (r *Router) WithRubricHandler(h *handler.RubricHandler) *Router {
 	r.rubricHandler = h
@@ -133,6 +132,7 @@ func (r *Router) WithRecruiterOverviewHandler(h *handler.RecruiterOverviewHandle
 	return r
 }
 
+// WithAccountHandler enables DELETE /account and GET /account/export (KAN-280, KAN-282).
 func (r *Router) WithAccountHandler(h *accounthandler.Handler) *Router {
 	r.accountHandler = h
 	return r
@@ -223,6 +223,7 @@ func (r *Router) Setup() *gin.Engine {
 	limits := r.requestLimits()
 
 	router.GET("/health", r.healthHandler.Health)
+	router.GET("/readyz", r.healthHandler.Readyz)
 	// The prices users are charged, public so the marketing pages show what the API charges. It reads the
 	// in-memory settings cache, not the database.
 	if r.businessSettingsHandler != nil {
@@ -255,7 +256,7 @@ func (r *Router) Setup() *gin.Engine {
 
 	inventory := router.Group("/inventory", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate", "recruiter"))
 	inventory.GET("", r.inventoryHandler.Summary)
-	inventory.POST("/purchase", r.inventoryHandler.PurchaseSlot)
+	inventory.POST("/purchase", with(limits.expensive, r.inventoryHandler.PurchaseSlot)...)
 	inventory.GET("/avatars", r.inventoryHandler.List)
 	inventory.GET("/avatars/:id", r.inventoryHandler.Get)
 	inventory.DELETE("/avatars/:id", r.inventoryHandler.Delete)
@@ -267,7 +268,7 @@ func (r *Router) Setup() *gin.Engine {
 		market.GET("/listings/:id", r.marketplaceHandler.CatalogItem)
 		market.GET("/listings/:id/preview", r.marketplaceHandler.CatalogPreview)
 		market.GET("/listings/:id/preview-model", with(limits.expensive, r.marketplaceHandler.CatalogModelPreview)...)
-		market.POST("/listings/:id/purchase", r.marketplaceHandler.Purchase)
+		market.POST("/listings/:id/purchase", with(limits.expensive, r.marketplaceHandler.Purchase)...)
 		market.GET("/eligible-avatars", r.marketplaceHandler.EligibleAvatars)
 		market.GET("/my-listings", r.marketplaceHandler.MyListings)
 		market.POST("/my-listings", r.marketplaceHandler.Create)
@@ -281,7 +282,7 @@ func (r *Router) Setup() *gin.Engine {
 	}
 
 	profilesJD := router.Group("/role-profiles", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding())
-	profilesJD.POST("", r.roleProfileHandler.Create)
+	profilesJD.POST("", with(limits.expensive, r.roleProfileHandler.Create)...)
 	profilesJD.POST("/uploads", with(limits.expensive, r.roleProfileHandler.CreateUpload)...)
 	profilesJD.POST("/uploads/:id/complete", with(limits.expensive, r.roleProfileHandler.CompleteUpload)...)
 	profilesJD.GET("", r.roleProfileHandler.List)
@@ -333,7 +334,7 @@ func (r *Router) Setup() *gin.Engine {
 	router.POST("/wallet/webhook/payos", r.walletHandler.HandlePayOSWebhook)
 
 	jobPostings := router.Group("/job-postings", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding())
-	jobPostings.POST("", r.jobPostingHandler.Create)
+	jobPostings.POST("", with(limits.expensive, r.jobPostingHandler.Create)...)
 	jobPostings.POST("/extract", with(limits.llm, r.jobPostingHandler.Extract)...)
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
 	jobPostings.GET("", r.jobPostingHandler.List)
@@ -361,29 +362,34 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/:id/close-intake", r.applicationHandler.CloseIntake)
 	jobPostings.GET("/:id/interview-capacity", r.applicationHandler.CapacityState)
 	jobPostings.POST("/:id/interview-capacity", r.applicationHandler.FundCapacity)
-	// The final decision and the recruiter evidence reads answer a non-owner with 404 from the
-	// service, so they carry no RequireRole: a role middleware would turn that into a 403.
+	// Role checks live in each service: decision, ai-advice, video-analysis and reverse-questions answer a
+	// non-recruiter role with 403 and another recruiter who does not own the posting with 404. Recording and
+	// transcript below conceal existence from every non-owner (including wrong roles) with 404, so this group
+	// carries no RequireRole middleware.
 	jobPostings.POST("/:id/applications/:applicationId/decision", r.applicationHandler.Decide)
-	// AI hiring advice, on the Recruiter's request only. Like the decision it answers a non-owner with 404 from
-	// the service. Asking runs two models, so it shares the LLM rate limit.
+	// AI hiring advice, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning recruiters).
+	// Asking runs two models, so it shares the LLM rate limit; the service charges the daily budget itself, after
+	// its cache and ownership checks, so the route must not charge it a second time.
 	if r.hiringAdviceHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/ai-advice", r.hiringAdviceHandler.Get)
-		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llm, r.hiringAdviceHandler.Generate)...)
+		jobPostings.POST("/:id/applications/:applicationId/ai-advice", with(limits.llmRateOnly, r.hiringAdviceHandler.Generate)...)
 	}
-	// AI analysis of the recording, on the Recruiter's request only. A non-owner gets 404 from the service. Asking
-	// sends the whole video to the analyzer, so it shares the expensive rate limit.
+	// AI analysis of the recording, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning
+	// recruiters). Asking sends the whole video to the analyzer, so it shares the expensive rate limit.
 	if r.videoAnalysisHandler != nil {
 		jobPostings.GET("/:id/applications/:applicationId/video-analysis", r.videoAnalysisHandler.Get)
 		jobPostings.POST("/:id/applications/:applicationId/video-analysis", with(limits.expensive, r.videoAnalysisHandler.Request)...)
 	}
 	// Reverse questions (KAN-416): the documents a posting answers from, and the Recruiter's test box, which makes
-	// one model call and so shares the LLM rate limit. A non-owner gets 404 from the service.
+	// one model call and so shares the LLM rate limit; the answer service charges the daily budget only when it
+	// calls the model (403 for non-recruiters, 404 for non-owning recruiters).
 	if r.knowledgeHandler != nil {
 		jobPostings.GET("/:id/knowledge-documents", r.knowledgeHandler.PostingDocuments)
 		jobPostings.PUT("/:id/knowledge-documents", r.knowledgeHandler.SetPostingDocuments)
-		jobPostings.POST("/:id/reverse-preview", with(limits.llm, r.knowledgeHandler.Preview)...)
+		jobPostings.POST("/:id/reverse-preview", with(limits.llmRateOnly, r.knowledgeHandler.Preview)...)
 		jobPostings.GET("/:id/applications/:applicationId/reverse-questions", r.knowledgeHandler.CandidateQuestions)
 	}
+	// Recording and transcript answer every non-owner (including wrong roles) with 404 from the service.
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
 	if r.analyticsHandler != nil {
@@ -498,7 +504,8 @@ func (r *Router) Setup() *gin.Engine {
 	jobBoard := router.Group("/job-board", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 	jobBoard.GET("", r.jobBoardHandler.List)
 	jobBoard.GET("/:id", r.jobBoardHandler.Get)
-	jobBoard.POST("/:id/applications", r.applicationHandler.Apply)
+	// Submitting an application uploads up to 5 MB to S3 before the DB insert, so rate-limit it as expensive.
+	jobBoard.POST("/:id/applications", with(limits.expensive, r.applicationHandler.Apply)...)
 
 	// The Candidate's own Applications. /recruiter/applications is the Recruiter's view.
 	candidateApplications := router.Group("/applications", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
@@ -513,7 +520,7 @@ func (r *Router) Setup() *gin.Engine {
 	// Completing a session can start an LLM evaluation, so it is limited per user on top of the attempts
 	// cap (KAN-259): a burst of five covers double clicks and reconnects, then one every 12 seconds.
 	completeLimiter := middleware.NewUserRateLimiter(12*time.Second, 5)
-	interviews.POST("", r.interviewHandlers.Sessions.Create)
+	interviews.POST("", with(limits.expensive, r.interviewHandlers.Sessions.Create)...)
 	// The preflight speech check runs a short recording through the live speech-to-text engine. It costs
 	// provider time without an LLM call, so it takes the expensive chain (per-IP and per-user limits).
 	interviews.POST("/speech-check", with(limits.expensive, r.interviewHandlers.SpeechCheck.Check)...)
@@ -553,7 +560,7 @@ func (r *Router) Setup() *gin.Engine {
 	}
 	admin.GET("/job-postings", r.moderationHandler.List)
 	admin.GET("/job-postings/:id", r.moderationHandler.Get)
-	admin.POST("/job-postings/:id/ai-review", r.moderationHandler.ReviewWithAI)
+	admin.POST("/job-postings/:id/ai-review", with(limits.llm, r.moderationHandler.ReviewWithAI)...)
 	admin.PATCH("/job-postings/:id/questions/:questionId/comment", r.moderationHandler.CommentQuestion)
 	admin.POST("/job-postings/:id/approve", r.moderationHandler.Approve)
 	admin.POST("/job-postings/:id/reject", r.moderationHandler.Reject)

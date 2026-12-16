@@ -107,7 +107,7 @@ AI task routing is described in [`api/docs/ai-routing.md`](api/docs/ai-routing.m
 ## Architecture at a glance
 
 ```text
-api/          Go API, migrations (000001 to 000038), background jobs and integration tests
+api/          Go API, migrations (86 versions, 000001 to 000089; see api/migrations/README-demo.md), background jobs and integration tests
 frontend/     Next.js application, shared UI, unit tests and Playwright tests
 auth/         Better Auth runtime and authentication configuration
 infra/aws/    Terraform for the AWS production stack (bootstrap and prod)

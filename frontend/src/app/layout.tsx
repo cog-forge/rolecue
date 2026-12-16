@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "goey-toast/styles.css";
 import "./globals.css";
 import { site } from "@/config/site";
+import { workspacePathRegexSource } from "@/config/routes";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -59,13 +60,15 @@ export default async function RootLayout({
   const locale = await getLocale();
   // Set by src/proxy.ts; the inline theme script needs it under the nonce-based CSP.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Keep inline theme script in sync with workspacePathPrefixes so dark mode never flashes.
+  const themeInitScript = `var t="system";try{var p=JSON.parse(localStorage.getItem("rolecue.workspace-preferences")||"null");t=p?.state?.theme??p?.theme??t;if(t!=="light"&&t!=="dark"&&t!=="system")t="system"}catch{}var w=new RegExp(${JSON.stringify(workspacePathRegexSource())}).test(location.pathname);document.documentElement.classList.toggle("dark",w&&(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)))`;
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: String.raw`var t="system";try{var p=JSON.parse(localStorage.getItem("rolecue.workspace-preferences")||"null");t=p?.state?.theme??p?.theme??t;if(t!=="light"&&t!=="dark"&&t!=="system")t="system"}catch{}var w=/^\/(admin|recruiter|dashboard|interviews|reports|role-profiles|avatar-studio|jobs|applications|history|billing|profile|settings)(\/|$)/.test(location.pathname);document.documentElement.classList.toggle("dark",w&&(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)))`,
+            __html: themeInitScript,
           }}
         />
       </head>

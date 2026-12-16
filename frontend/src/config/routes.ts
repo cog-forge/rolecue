@@ -88,3 +88,29 @@ export const routes = {
     aiCosts: "/admin/ai-costs",
   },
 } as const;
+
+// Shared source of truth for workspace path matching (client navigation + SSR inline theme script).
+export const workspacePathPrefixes = [
+  "/admin",
+  "/recruiter",
+  "/interviews",
+  "/reports",
+  routes.dashboard,
+  routes.roleProfiles.root,
+  routes.roadmaps,
+  routes.avatarStudio,
+  routes.marketplace,
+  routes.jobs,
+  routes.applications,
+  routes.history,
+  routes.billing,
+  routes.profile,
+  routes.settings,
+] as const;
+
+export function workspacePathRegexSource() {
+  const segments = workspacePathPrefixes.map((prefix) =>
+    prefix.replace(/^\//, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return `^\\/(${segments.join("|")})(\\/|$)`;
+}

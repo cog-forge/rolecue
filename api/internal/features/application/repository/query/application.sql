@@ -118,8 +118,10 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS 
        a.interview_deadline, a.reject_reason, a.updated_at,
        a.cv_path,
        jp.status::text AS posting_status, jp.interview_slot,
-       (SELECT count(*) FROM public.applications c
-        WHERE c.job_posting_id = jp.id AND c.interview_deadline IS NOT NULL)::bigint AS cv_approvals,
+       -- Counts erased approvals too, like CountCVApprovals, so the detail and the capacity panel agree.
+       ((SELECT count(*) FROM public.applications c
+         WHERE c.job_posting_id = jp.id AND c.interview_deadline IS NOT NULL) + jp.erased_interviews)::bigint AS cv_approvals,
+       statement_timestamp()::timestamptz AS db_now,
        (SELECT MAX(d.interview_deadline) FROM public.applications d
         WHERE d.job_posting_id = jp.id)::timestamptz AS final_opens_at,
        (SELECT count(*) FROM public.applications w

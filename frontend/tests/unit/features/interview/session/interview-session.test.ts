@@ -674,6 +674,39 @@ describe("leave", () => {
     expect(t.view().phase).toBe("COMPLETED");
   });
 
+  // The camera gate and the 3D intro keep the room from starting the session, and the Candidate can still
+  // leave from there. The server ends the session, so the room must show the end, not stay on "Submitting".
+  it("shows the end when the Candidate leaves before the session started", async () => {
+    const { typed, transport } = fakeTransport();
+    const endSession = vi.fn(async () => ({
+      id: "00000000-0000-4000-8000-000000000001",
+      completed_at: "2026-11-03T10:00:00Z",
+      end_reason: "left" as const,
+      evaluation_status: "pending" as const,
+    }));
+    const session = createInterviewSession({
+      transport: typed,
+      playback: { play: vi.fn(), stop: vi.fn() },
+      endSession,
+    });
+    await expect(session.leave()).resolves.toBe(true);
+    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(session.getSnapshot()).toMatchObject({
+      phase: "COMPLETED",
+      leaving: "idle",
+      end: { reason: "completed" },
+    });
+    expect(transport.connect).not.toHaveBeenCalled();
+  });
+
+  it("ignores the end of a leave once the room was torn down", async () => {
+    t.toListening();
+    const left = t.session.leave();
+    t.session.stop();
+    await expect(left).resolves.toBe(false);
+    expect(t.view().phase).not.toBe("COMPLETED");
+  });
+
   it("follows a server-side end that arrives on the socket first", async () => {
     t.toListening();
     const left = t.session.leave();

@@ -18,6 +18,8 @@ export const roleProfileKeys = {
   lists: (userId: string) => [...roleProfileKeys.all(userId), "list"] as const,
   list: (userId: string, offset: number) =>
     [...roleProfileKeys.lists(userId), offset] as const,
+  confirmed: (userId: string) =>
+    [...roleProfileKeys.lists(userId), "confirmed"] as const,
   search: (userId: string) =>
     [...roleProfileKeys.lists(userId), "search"] as const,
   detail: (userId: string, id: string) =>
@@ -37,6 +39,30 @@ export async function listRoleProfiles(
     signal,
   });
   return listEnvelopeSchema.parse(response.data).data;
+}
+
+// The API cannot filter by status, so a user whose newest profiles are all drafts would see none of the
+// confirmed ones on page one. Walk further pages (bounded) until enough confirmed profiles are found.
+export async function listConfirmedRoleProfiles(
+  signal: AbortSignal | undefined,
+  wanted: number,
+  maxPages = 5,
+) {
+  const limit = 100;
+  const confirmed: RoleSummary[] = [];
+  let offset = 0;
+  let total = 0;
+  for (let page = 0; page < maxPages && confirmed.length < wanted; page++) {
+    const result = await listRoleProfiles(offset, signal, limit);
+    for (const profile of result.items) {
+      if (profile.status === "confirmed") confirmed.push(profile);
+    }
+    offset += result.items.length;
+    total = result.pagination.total;
+    if (result.items.length === 0 || offset >= total) break;
+  }
+  // total counts every profile, so an empty list can tell "none yet" from "none confirmed".
+  return { items: confirmed, total };
 }
 
 // The API only supports pagination. Active filters need the whole list of summaries.

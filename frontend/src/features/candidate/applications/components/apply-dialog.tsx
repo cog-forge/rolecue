@@ -85,6 +85,7 @@ export function ApplyDialog({
                 {where ? t("descriptionWhere", { where }) : t("description")}
               </DialogDescription>
             </DialogHeader>
+            <p className="text-sm text-muted-foreground">{t("terms")}</p>
             <CvApplyForm
               postingId={posting.id}
               onApplied={setCreated}

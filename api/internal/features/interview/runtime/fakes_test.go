@@ -46,6 +46,8 @@ type fakeSessions struct {
 	// skipped are the positions passed on purpose; marked the core questions with a recording failure.
 	skipped []int32
 	marked  []int32
+	// confirmBudget is the time left on the context ConfirmDraft received.
+	confirmBudget time.Duration
 }
 
 func (f *fakeSessions) Skip(_ context.Context, _ uuid.UUID, _ string, _ uuid.UUID, question domain.AskedQuestion) (domain.Session, error) {
@@ -215,6 +217,11 @@ func (f *fakeSessions) SaveDraft(_ context.Context, _ uuid.UUID, _ string, _ uui
 }
 
 func (f *fakeSessions) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
+	if deadline, ok := ctx.Deadline(); ok {
+		f.mu.Lock()
+		f.confirmBudget = time.Until(deadline)
+		f.mu.Unlock()
+	}
 	f.mu.Lock()
 	draft := f.openDraft(reviewed.Position)
 	f.mu.Unlock()

@@ -150,6 +150,8 @@ export const reviewPostingEnvelopeSchema = z.object({
     raw_text: z.string().nullable(),
     review_submitted: z.boolean(),
     core_question_count: z.number().int().nonnegative(),
+    // Questions without an active rubric and a valid expected answer; approval is refused while any remain.
+    grading_incomplete_count: z.number().int().nonnegative().optional(),
     questions: z.array(reviewQuestionSchema).optional(),
     // Whether the bank measures every metric the posting is scored on (KAN-377). Approval is refused while it
     // does not, so the Admin sees the reason before deciding.

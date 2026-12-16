@@ -5,6 +5,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"strings"
 	"time"
@@ -46,6 +47,8 @@ type Signer interface {
 // PreviewWriter stores the preview image of a listing under its convention key (storage.Store satisfies it).
 type PreviewWriter interface {
 	PutAt(ctx context.Context, key string, body io.ReadSeeker, contentType string) error
+	// Head says whether an object exists: a missing one is storage.ErrNotFound.
+	Head(ctx context.Context, key string) (storage.ObjectInfo, error)
 }
 
 type Service struct {
@@ -98,8 +101,9 @@ func isWebP(b []byte) bool {
 	return len(b) >= 20 && bytes.Equal(b[0:4], []byte("RIFF")) && bytes.Equal(b[8:12], []byte("WEBP")) && bytes.Equal(b[12:15], []byte("VP8"))
 }
 
-// SavePreview stores the preview image of one of the seller's own listings, whatever its status, at the
+// SavePreview stores the preview image of one of the seller's own listings at the
 // convention key previews/<asset_id>.webp. The key is built from the listing, never taken from the client.
+// Before the listing is approved the seller may replace it; afterwards only a missing preview can be filled.
 func (s *Service) SavePreview(ctx context.Context, seller, id uuid.UUID, image []byte) error {
 	l, err := s.MyListing(ctx, seller, id)
 	if err != nil {
@@ -110,6 +114,17 @@ func (s *Service) SavePreview(ctx context.Context, seller, id uuid.UUID, image [
 	}
 	if s.writer == nil {
 		return apperror.New(apperror.CodeInternal, "preview storage is not configured")
+	}
+	// The preview is public and shared by every listing of the asset. Once a listing has been approved the
+	// image an Admin saw must not be swapped, so the seller can only fill in a preview that is missing.
+	if l.Status == domain.StatusActive || l.Status == domain.StatusDelisted || l.Status == domain.StatusSuspended {
+		_, err := s.writer.Head(ctx, domain.PreviewKey(l.AssetID))
+		switch {
+		case err == nil:
+			return apperror.New(apperror.CodeMarketplaceInvalidTransition, "the preview of a published listing cannot be replaced")
+		case !errors.Is(err, storage.ErrNotFound):
+			return apperror.Wrap(apperror.CodeInternal, "unable to check the preview", err)
+		}
 	}
 	if err := s.writer.PutAt(ctx, domain.PreviewKey(l.AssetID), bytes.NewReader(image), "image/webp"); err != nil {
 		return apperror.Wrap(apperror.CodeInternal, "unable to store the preview", err)

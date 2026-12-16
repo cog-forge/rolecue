@@ -56,9 +56,19 @@
       "hoursMinutes": "{hours} h {minutes} min left"
     }
   },
+  "messageScroller": {
+    "userNavigation": "User message navigation",
+    "jumpToMessage": "Jump to user message: {message}",
+    "log": "Interview transcript messages",
+    "jumpToLatest": "Jump to latest",
+    "latest": "Latest"
+  },
   "notFound": {
     "title": "Page not found",
     "description": "We could not find the page you were looking for. Try searching, or pick one of the popular pages below.",
+    "workspaceDescription": "This workspace page does not exist or may have moved. Choose one of your workspace pages below.",
+    "workspaceHome": "Return to workspace",
+    "workspaceLinks": "Your workspace pages",
     "home": "Return home",
     "searchPlaceholder": "Search pages",
     "search": "Search",

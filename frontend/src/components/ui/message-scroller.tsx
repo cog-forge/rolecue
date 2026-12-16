@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ArrowDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 const HORIZONTAL_WAVE = [2.8, 2.15, 1.55, 1.2];
 const VERTICAL_WAVE = [1.4, 1.22, 1.1, 1.04];
@@ -54,6 +55,7 @@ function MessageScroller({
   emptyState,
   ...props
 }: MessageScrollerProps) {
+  const t = useTranslations("common.messageScroller");
   const [following, setFollowing] = useState(true);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState(
@@ -173,7 +175,7 @@ function MessageScroller({
         {...props}
       >
         <nav
-          aria-label="User message navigation"
+          aria-label={t("userNavigation")}
           className="absolute inset-y-0 left-3 z-10 flex w-6 flex-col justify-center gap-0.5 py-2"
           onPointerLeave={() => setHoveredIndex(null)}
         >
@@ -188,7 +190,7 @@ function MessageScroller({
               <Tooltip key={message.id} open={isHovered}>
                 <TooltipTrigger
                   aria-current={isActive ? "true" : undefined}
-                  aria-label={`Jump to user message: ${message.content}`}
+                  aria-label={t("jumpToMessage", { message: message.content })}
                   className="flex h-2.5 w-full items-center rounded-sm border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   onBlur={() => setHoveredIndex(null)}
                   onClick={() => selectMessage(message)}
@@ -223,7 +225,7 @@ function MessageScroller({
         <div
           ref={viewportRef}
           role="log"
-          aria-label="Interview transcript messages"
+          aria-label={t("log")}
           aria-live="polite"
           aria-relevant="additions"
           tabIndex={0}
@@ -249,13 +251,13 @@ function MessageScroller({
         {!following && (
           <Button
             type="button"
-            aria-label="Jump to latest"
+            aria-label={t("jumpToLatest")}
             variant="secondary"
             className="absolute right-4 bottom-4 h-10 rounded-full text-xs shadow-lg"
             onClick={() => setFollowing(true)}
           >
             <ArrowDown aria-hidden />
-            Latest
+            {t("latest")}
           </Button>
         )}
       </section>

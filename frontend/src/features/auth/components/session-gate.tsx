@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { meSchema, type SessionUser } from "../schemas/session-schema";
 export type { SessionUser } from "../schemas/session-schema";
 import { apiClient } from "@/lib/api/client";
-import { routes } from "@/config/routes";
+import { sessionExpiredHref } from "../utils/auth-navigation";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { authClient } from "@/lib/auth/client";
@@ -71,7 +71,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     if (forbidden) void account.refetch();
   };
   useEffect(() => {
-    if (unauthorized) router.replace(`${routes.login}?session=ended`);
+    if (unauthorized) {
+      router.replace(
+        sessionExpiredHref(window.location.pathname, window.location.search),
+      );
+    }
   }, [router, unauthorized]);
   useEffect(() => {
     const validated = session.data && !session.error && !session.isFetching;

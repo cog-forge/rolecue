@@ -513,6 +513,16 @@ export function StartPanel({
               </dd>
             </div>
           </dl>
+        ) : practice ? (
+          // A free practice session costs nothing; the company does not pay for it. Until the live price is
+          // known nothing is claimed, and resuming a session shows no price at all.
+          plan.kind === "new" && pricing.settled ? (
+            <p className="text-sm text-muted-foreground">
+              {t("freePracticeNote")}
+            </p>
+          ) : (
+            <span />
+          )
         ) : (
           <p className="text-sm text-muted-foreground">
             {t("recruitmentNote")}

@@ -1,7 +1,7 @@
 -- name: LockInventoryOwner :one
 SELECT id FROM public.users
 WHERE id = $1 AND coalesce(role, 'candidate') IN ('candidate', 'recruiter')
-  AND email_verified AND NOT coalesce(is_locked, false)
+  AND email_verified AND NOT (coalesce(is_locked, false) AND (lock_expires_at IS NULL OR lock_expires_at > now()))
 FOR SHARE;
 
 -- name: EnsureInventory :exec

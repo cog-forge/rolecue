@@ -26,7 +26,7 @@ The `Makefile` `frontend-audit` target ignores this `braces` advisory (tooling-o
 `micromatch`). `frontend/bun.lock` still resolves `braces@3.0.3` (`micromatch@4.0.8` depends on
 `^3.0.3`), so the exception cannot be removed yet. The expiry was extended by 60 days, from
 2026-11-17 to 2027-01-16 UTC. Re-check `bun audit` before that date and drop the exception once a
-patched `braces` is resolvable. Not verified with `bun audit` locally (bun is not installed here).
+patched `braces` is resolvable (enforced in CI via `make frontend-audit`).
 
 ## CSP rollout (KAN-258)
 
@@ -134,10 +134,10 @@ crash-loop. Roll out on staging first and check `docker logs` for
 
 Time-sensitive waiver. The Makefile `frontend-audit` target ignores
 `GHSA-vfj7-8cjw-p6xm` (braces, a tooling-only exception) via
-`bun audit --ignore` while `date -u +%Y%m%d` is at most `20261117`. After
-2026-11-17 UTC the audit fails until the dependency is upgraded or the waiver
-is renewed with a written reason. Re-check the advisory before that date
-instead of extending it by default.
+`bun audit --ignore`. Originally set to expire after `2026-11-17`, it was extended
+to `2027-01-16 UTC` (see KAN-306e above and `Makefile`). After `2027-01-16 UTC` the
+audit fails until the dependency is upgraded or the waiver is renewed with a written
+reason. Re-check the advisory before that date instead of extending it by default.
 
 ## KAN-303
 
@@ -186,8 +186,10 @@ Supply-chain controls in `.github/dependabot.yml` and `.github/workflows/ci.yml`
 
 Deploy secret exposure. No secret was added, removed or renamed.
 
-Secret flow. GitHub environment `production` (secrets and vars) is read by the
-`deploy` job on the self-hosted `rolecue-production` runner. They are now set as
+Secret flow. In `.github/workflows/ci.yml`, the self-hosted `deploy` job currently
+runs on the `rolecue-staging` runner without a GitHub `environment:` and reads
+repository-level secrets/vars (moving them into a dedicated GitHub environment
+remains a recommended repository setting below). They are set as
 step-level `env` on the single "Pull promoted images and deploy" step instead of
 the whole job, so checkout, registry login, cosign installation and signature
 verification (and any action they run) never see them. `docker compose`
@@ -225,7 +227,7 @@ configure them):
   "Fork pull request workflows" to require approval for all outside
   collaborators, and keep "Send write tokens to workflows from fork pull requests"
   and "Send secrets to workflows from fork pull requests" off.
-- Self-hosted runner: dedicated host for `rolecue-production`, not shared with
+- Self-hosted runner: dedicated host for `rolecue-staging` (or any production runner), not shared with
   other repositories, ephemeral or at least cleaned between runs
   (`_work` can retain checked-out files), and restricted to this repository in
   its runner group so a pull-request workflow cannot target it.
@@ -447,12 +449,10 @@ model and fails when an injected answer earns high points or is not flagged. It 
 - **Not verified:** the suite and the workflow were not run (no API key, no network eval). The promptfoo
   version default, the Gemini provider id and the variable templating were written from documentation.
 
-### Temporary picomatch dependency audit exception
+### Picomatch dependency audit exception (removed)
 
-The auth and frontend lockfile audits allow GHSA-fc5q-39xc-vjpf through
-2026-12-18 UTC while no patched npm release is available. The auth production
-install omits optional peers, including the Vitest chain that pulled in
-picomatch. This exception applies to the Bun lockfile audits only. Image scans
-retain their existing policy, and Next.js also ships its own compiled matcher.
-Recheck upstream and remove the exception as soon as patched dependencies can
-be resolved.
+The auth and frontend lockfile audits used to allow GHSA-fc5q-39xc-vjpf through
+2026-12-18 UTC while no patched npm release was available. GitHub has since withdrawn
+that advisory and the npm audit endpoint returns nothing for picomatch 4.0.7 or 2.3.2,
+so the exception was removed from the `Makefile` before it expired. If an audit reports
+picomatch again, fix it by upgrading, or add a dated exception here and in the `Makefile`.

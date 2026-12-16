@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { LoginView } from "@/features/auth/components/login-view";
 import { TwoFactorForm } from "@/features/auth/components/two-factor-form";
-import { securityReturnTo } from "@/features/auth/utils/auth-navigation";
+import { workspaceReturnTo } from "@/features/auth/utils/auth-navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.twoFactor");
@@ -15,7 +15,7 @@ export default async function TwoFactorPage({
   const { returnTo } = await searchParams;
   return (
     <LoginView>
-      <TwoFactorForm returnTo={securityReturnTo(returnTo)} />
+      <TwoFactorForm returnTo={workspaceReturnTo(returnTo)} />
     </LoginView>
   );
 }

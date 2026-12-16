@@ -98,6 +98,7 @@
         "reasonGiven": "Lý do đã gửi cho nhà tuyển dụng:",
         "notSubmitted": "Nhà tuyển dụng vẫn đang chuẩn bị tin này và chưa gửi đi để kiểm duyệt.",
         "noQuestions": "Nhà tuyển dụng cần thêm câu hỏi cốt lõi trước khi tin này có thể được duyệt.",
+        "gradingIncomplete": "{count} câu hỏi chưa có rubric đang dùng hoặc đáp án mong đợi hợp lệ. Máy chủ sẽ từ chối duyệt cho đến khi nhà tuyển dụng sửa.",
         "approve": "Duyệt",
         "reject": "Từ chối"
       },
@@ -678,6 +679,9 @@
         "emptyTitle": "Chưa có thay đổi nào",
         "emptyDescription": "Chưa có lượt điều chỉnh xu hoặc ngoại lệ cấu hình nào từ quản trị viên cho tài khoản này.",
         "configUpdate": "Cập nhật cấu hình",
+        "accountLock": "Khóa tài khoản",
+        "accountUnlock": "Mở khóa tài khoản",
+        "entitlementUpdate": "Cập nhật hạn mức",
         "byActor": "bởi {name}",
         "defaultValue": "mặc định"
       }
@@ -916,7 +920,8 @@
         "tabs": {
           "topup": "Nạp xu qua PayOS",
           "spend": "Chi tiêu xu",
-          "refund": "Hoàn xu"
+          "refund": "Hoàn xu",
+          "adjustment": "Điều chỉnh"
         },
         "reset": "Đặt lại bộ lọc",
         "export": "Xuất CSV",
@@ -957,7 +962,8 @@
         "types": {
           "topup": "Nạp xu qua PayOS",
           "spend": "Chi tiêu xu",
-          "refund": "Hoàn xu"
+          "refund": "Hoàn xu",
+          "adjustment": "Điều chỉnh quản trị"
         },
         "status": {
           "success": "Đã thanh toán",

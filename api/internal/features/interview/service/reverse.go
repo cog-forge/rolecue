@@ -170,8 +170,8 @@ func (s *Service) reverseEligible(ctx context.Context, session domain.Session) (
 		s.reverse.limit, hasDocuments), nil
 }
 
-// replyReverse chooses the reply of a stored question and freezes it. The Candidate's daily AI budget pays for the
-// model call. A reply another socket froze first wins.
+// replyReverse chooses the reply of a stored question and freezes it. In practice the Candidate's daily AI budget
+// pays for the model call; in a recruitment interview nobody's personal budget does. A reply another socket froze first wins.
 func (s *Service) replyReverse(ctx context.Context, candidateID uuid.UUID, session domain.Session, pending domain.ReverseExchange) error {
 	postingID, roleTitle, err := s.reverse.repo.ReverseContext(ctx, session.ID)
 	if err != nil {
@@ -179,7 +179,9 @@ func (s *Service) replyReverse(ctx context.Context, candidateID uuid.UUID, sessi
 	}
 	var answer kd.Answer
 	if session.Type == domain.TypeRecruitment && postingID != nil {
-		answer = s.reverse.answerer.AnswerRecruitment(ctx, candidateID, *postingID, pending.Question)
+		// The company paid for this interview, so the Candidate's own daily budget does not (the same rule as
+		// follow-ups and signals); the reverse-question limit of the session bounds the calls.
+		answer = s.reverse.answerer.AnswerRecruitment(ctx, uuid.Nil, *postingID, pending.Question)
 	} else {
 		answer = s.reverse.answerer.AnswerPractice(ctx, candidateID, roleTitle, pending.Question)
 	}

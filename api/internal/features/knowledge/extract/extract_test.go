@@ -119,3 +119,20 @@ func TestExtract_PDFOutputCapFails(t *testing.T) {
 		t.Fatalf("got %q, err %v", got.Text, err)
 	}
 }
+
+func TestPopplerCommandDoesNotInheritSecrets(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://rolecue:secret@db/rolecue")
+	t.Setenv("LLM_API_KEY", "sk-secret")
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "bedrock-secret")
+
+	cmd := popplerCommand(context.Background(), "pdfinfo", "in.pdf")
+	if cmd.Env == nil {
+		t.Fatal("poppler command left cmd.Env nil, which inherits the full process environment")
+	}
+	for _, entry := range cmd.Env {
+		key, _, _ := strings.Cut(entry, "=")
+		if key == "DATABASE_URL" || key == "LLM_API_KEY" || key == "AWS_BEARER_TOKEN_BEDROCK" {
+			t.Fatalf("secret %q leaked into poppler command env", key)
+		}
+	}
+}

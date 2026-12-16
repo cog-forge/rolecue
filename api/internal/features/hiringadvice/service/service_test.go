@@ -27,10 +27,19 @@ type fakeRepo struct {
 	targetErr error
 	stored    *domain.Stored
 	saves     int
+	audits    int
+	auditErr  error
 }
 
 func (f *fakeRepo) Target(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (Target, error) {
 	return f.target, f.targetErr
+}
+
+func (f *fakeRepo) RecordAccess(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	if f.auditErr == nil {
+		f.audits++
+	}
+	return f.auditErr
 }
 
 func (f *fakeRepo) Get(context.Context, uuid.UUID) (*domain.Stored, error) { return f.stored, nil }
@@ -314,5 +323,41 @@ func TestEvidenceIsCappedAndCleaned(t *testing.T) {
 	got := h.advisor.decideSeen.Questions[0].Criteria[0].Feedback
 	if len([]rune(got)) > maxFeedbackRunes {
 		t.Fatalf("feedback has %d runes, want at most %d", len([]rune(got)), maxFeedbackRunes)
+	}
+}
+
+// SEC-02: advice summarizes the interview's answers and scores, so a Recruiter reading stored advice leaves
+// an audit row, and no row means no advice.
+func TestReadingStoredAdviceIsAudited(t *testing.T) {
+	h := newHarness(t)
+	h.repo.stored = &domain.Stored{Advice: domain.Advice{ApplicationID: applicationID, Summary: "earlier"}}
+
+	if _, err := h.svc.Get(context.Background(), recruiterID, "recruiter", postingID, applicationID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.Generate(context.Background(), recruiterID, "recruiter", postingID, applicationID); err != nil {
+		t.Fatal(err)
+	}
+	if h.repo.audits != 2 {
+		t.Fatalf("audit rows = %d, want one for the Get and one for the repeated Generate", h.repo.audits)
+	}
+
+	h.repo.auditErr = errors.New("audit table unavailable")
+	state, err := h.svc.Get(context.Background(), recruiterID, "recruiter", postingID, applicationID)
+	if err == nil || state.Advice != nil {
+		t.Fatalf("Get() = %+v, %v, want the audit failure and no advice", state, err)
+	}
+	if advice, err := h.svc.Generate(context.Background(), recruiterID, "recruiter", postingID, applicationID); err == nil || advice.Summary != "" {
+		t.Fatalf("Generate() = %+v, %v, want the audit failure and no advice", advice, err)
+	}
+}
+
+func TestAdviceThatDoesNotExistYetWritesNoAuditRow(t *testing.T) {
+	h := newHarness(t)
+	if _, err := h.svc.Get(context.Background(), recruiterID, "recruiter", postingID, applicationID); err != nil {
+		t.Fatal(err)
+	}
+	if h.repo.audits != 0 {
+		t.Fatalf("audit rows = %d, want none when nothing was read", h.repo.audits)
 	}
 }

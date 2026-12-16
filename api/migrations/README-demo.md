@@ -89,3 +89,11 @@ Set the agreed password once in SSM as a `SecureString` at `/rolecue/prod/ROLECU
    ```
 
 5. Restore the desired counts. Verify sign-in for an Admin, a Recruiter and a Candidate. On the Recruiter account, open a CV and a recording for **Final decision**. On the Candidate account, open an avatar in Avatar Studio and a Practice Report.
+
+## Pre-demo checklist (T-60 min)
+
+- **Reset & seed timing:** Open interview windows expire ~18 hours after a reset. Reset and re-seed shortly before the demo, and confirm active deadlines are still in the future.
+- **Media check:** Run `bun api/migrations/seed-demo.mjs check-media <bizfly|aws>` (and `prepare-media` if any demo object was removed by retention).
+- **Outbound email caution:** Seeded accounts use `@gmail.com` placeholder addresses. Keep outbound email in `log` mode (or pointed at a safe test sink) on demo/staging deployments so notifications are not sent to external mailboxes.
+- **Final decision gate:** Final Approve/Reject opens once `NOW() >= MAX(interview_deadline)` **or** earlier as soon as posting intake is closed and no `interview_eligible` applications remain (`api/internal/features/application/domain/lifecycle.go`).
+- **Migration numbering note:** `api/migrations/` currently contains 86 versions (`000001` through `000089`). Versions `000079`, `000082`, and `000083` are intentionally absent due to parallel PR renumbering; `golang-migrate` handles non-contiguous version numbers natively. The demo seed scripts live alongside the SQL migrations here only for convenience when building `.docker/migrate/seed-demo.Dockerfile`.

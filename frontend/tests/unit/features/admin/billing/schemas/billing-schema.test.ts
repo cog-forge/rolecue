@@ -3,6 +3,8 @@ import {
   adminTransactionSchema,
   adminTransactionPageSchema,
   billingSummarySchema,
+  revenueReportSchema,
+  transactionTypeFilterSchema,
 } from "@/features/admin/billing/schemas/billing-schema";
 
 describe("admin billing schemas", () => {
@@ -110,5 +112,57 @@ describe("admin billing schemas", () => {
     expect(parsed.total_transactions).toBe(9);
     expect(parsed.package_breakdown).toHaveLength(1);
     expect(parsed.feature_breakdown).toHaveLength(1);
+  });
+
+  it("accepts adjustment in transactionTypeFilterSchema", () => {
+    expect(transactionTypeFilterSchema.parse("adjustment")).toBe("adjustment");
+  });
+
+  it("preserves series_truncated in revenueReportSchema with false default", () => {
+    const base = {
+      compare: "previous_period",
+      granularity: "day",
+      window: { from: "2026-10-01T00:00:00Z", to: "2026-10-02T00:00:00Z" },
+      comparison_window: {
+        from: "2026-09-30T00:00:00Z",
+        to: "2026-10-01T00:00:00Z",
+      },
+      current: {
+        revenue_vnd: 0,
+        successful_topups: 0,
+        topup_attempts: 0,
+        payment_success_rate: 0,
+        paying_users: 0,
+        new_payers: 0,
+        average_order_vnd: 0,
+        coins_sold: 0,
+        coins_spent: 0,
+        coins_refunded: 0,
+      },
+      comparison: {
+        revenue_vnd: 0,
+        successful_topups: 0,
+        topup_attempts: 0,
+        payment_success_rate: 0,
+        paying_users: 0,
+        new_payers: 0,
+        average_order_vnd: 0,
+        coins_sold: 0,
+        coins_spent: 0,
+        coins_refunded: 0,
+      },
+      series: [],
+      by_role: [],
+      by_package: [],
+      spend_by_feature: [],
+      outstanding_coins: 0,
+      outstanding_value_vnd: 0,
+    };
+
+    expect(revenueReportSchema.parse(base).series_truncated).toBe(false);
+    expect(
+      revenueReportSchema.parse({ ...base, series_truncated: true })
+        .series_truncated,
+    ).toBe(true);
   });
 });

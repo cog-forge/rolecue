@@ -236,7 +236,7 @@ func TestInjectionStaysInsideUntrustedDataUnderEveryGuideline(t *testing.T) {
 		var data struct {
 			Exchanges []struct{ Answer string } `json:"untrusted_exchanges"`
 		}
-		if err := json.Unmarshal([]byte(m.messages[1].Content), &data); err != nil || len(data.Exchanges) != 1 || data.Exchanges[0].Answer != attack {
+		if err := json.Unmarshal([]byte(m.messages[1].Content), &data); err != nil || len(data.Exchanges) != 1 || data.Exchanges[0].Answer != textsafe.Fence("UNTRUSTED_ANSWER", attack, 0) {
 			t.Fatalf("tone %s: the answer must stay in untrusted_exchanges, got %+v (%v)", tone, data, err)
 		}
 		if !strings.HasPrefix(m.messages[0].Content, "Decide whether a technical interviewer asks one follow-up") ||

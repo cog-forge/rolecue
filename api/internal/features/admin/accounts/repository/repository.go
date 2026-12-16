@@ -79,7 +79,7 @@ func (r *Repository) AdjustWallet(ctx context.Context, actorAdminID, targetUserI
 		return domain.WalletAdjustResult{}, apperror.New(apperror.CodeForbidden, "only Candidate and Recruiter wallets can be adjusted")
 	}
 
-	scopedKey := "adj1:" + req.IdempotencyKey
+	scopedKey := adminAdjustmentKey(targetUserID, req.IdempotencyKey)
 	if existing, err := q.FindAdminAuditByKey(ctx, scopedKey); err == nil {
 		if existing.TargetUserID != targetUserID || existing.DeltaAmount == nil || *existing.DeltaAmount != req.Delta {
 			return domain.WalletAdjustResult{}, apperror.New(apperror.CodeValidation, "idempotency key already used for a different adjustment")
@@ -299,4 +299,36 @@ func persistenceError(err error) error {
 		return apperror.Wrap(apperror.CodeAccountNotFound, "account not found", err)
 	}
 	return apperror.Wrap(apperror.CodeInternal, "account persistence failed", err)
+}
+
+// RecordLockAudit writes who locked or unlocked an account, and why. The reason is the public lock reason the
+// Admin typed; an unlock has none.
+func (r *Repository) RecordLockAudit(ctx context.Context, actorAdminID, targetUserID uuid.UUID, locking bool, reason string) error {
+	action := "account_unlock"
+	if locking {
+		action = "account_lock"
+	}
+	beforeJSON, _ := json.Marshal(map[string]any{"is_locked": !locking})
+	afterJSON, _ := json.Marshal(map[string]any{"is_locked": locking})
+	if reason == "" {
+		reason = action
+	}
+	err := r.queries.InsertAdminAuditLog(ctx, InsertAdminAuditLogParams{
+		ActorAdminID: actorAdminID,
+		TargetUserID: targetUserID,
+		Action:       action,
+		BeforeState:  beforeJSON,
+		AfterState:   afterJSON,
+		Reason:       reason,
+	})
+	if err != nil {
+		return persistenceError(err)
+	}
+	return nil
+}
+
+// adminAdjustmentKey scopes a client idempotency key to the target account while keeping the
+// adj1: namespace prefix so per-user advisory locks serialize every conflicting write.
+func adminAdjustmentKey(targetUserID uuid.UUID, idempotencyKey string) string {
+	return "adj1:" + targetUserID.String() + ":" + idempotencyKey
 }

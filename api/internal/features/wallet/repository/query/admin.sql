@@ -255,6 +255,7 @@ SELECT
     t.status::text AS status,
     COALESCE(t.payos_order_code, '') AS payos_order_code,
     CASE
+        WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
         WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
         ELSE 'spend'
@@ -287,6 +288,7 @@ SELECT
         ELSE 0::bigint
     END)::bigint AS paid_vnd,
     (CASE
+        WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
         WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
         ELSE -abs(t.amount)::bigint

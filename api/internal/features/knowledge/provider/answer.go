@@ -2,6 +2,7 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -85,7 +86,7 @@ func (a *EinoAnswerer) Answer(ctx context.Context, in domain.ModelInput) (domain
 	if a.model == nil {
 		return domain.Reply{}, errors.New("answer model is not configured")
 	}
-	data := answerData{Question: clean(in.Question, maxQuestionRunes)}
+	data := answerData{Question: textsafe.Fence("UNTRUSTED_QUESTION", in.Question, maxQuestionRunes)}
 	instruction := practiceInstruction
 	labels := map[string]uuid.UUID{}
 	if len(in.Passages) > 0 {
@@ -94,14 +95,21 @@ func (a *EinoAnswerer) Answer(ctx context.Context, in domain.ModelInput) (domain
 			label := "p" + strconv.Itoa(i+1)
 			labels[label] = h.PassageID
 			data.Passages = append(data.Passages, passageData{
-				Label: label, Document: clean(h.DocumentTitle, maxTitleRunes), Section: clean(h.SectionTitle, maxTitleRunes),
-				Text: clean(h.Content, maxPassageRunes),
+				Label:    label,
+				Document: textsafe.Fence("UNTRUSTED_DOCUMENT", h.DocumentTitle, maxTitleRunes),
+				Section:  textsafe.Fence("UNTRUSTED_SECTION", h.SectionTitle, maxTitleRunes),
+				Text:     textsafe.Fence("UNTRUSTED_PASSAGE", h.Content, maxPassageRunes),
 			})
 		}
 	} else {
-		data.RoleTitle = clean(in.RoleTitle, maxTitleRunes)
+		data.RoleTitle = textsafe.Fence("UNTRUSTED_ROLE_TITLE", in.RoleTitle, maxTitleRunes)
 	}
-	payload, err := json.Marshal(data)
+	// No HTML escaping, so the fence markers reach the model as written.
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	err := enc.Encode(data)
+	payload := bytes.TrimRight(buf.Bytes(), "\n")
 	if err != nil {
 		return domain.Reply{}, fmt.Errorf("encode answer input: %w", err)
 	}
@@ -117,8 +125,6 @@ func (a *EinoAnswerer) Answer(ctx context.Context, in domain.ModelInput) (domain
 	}
 	return decode(response.Content, labels)
 }
-
-func clean(s string, maxRunes int) string { return textsafe.Truncate(textsafe.Clean(s), maxRunes) }
 
 // decode accepts exactly one JSON object with the three fields and nothing else; every citation must be a label
 // that was given. Errors name the rule, never the content.
@@ -143,7 +149,7 @@ func decode(content string, labels map[string]uuid.UUID) (domain.Reply, error) {
 	if raw.Answerable == nil || raw.Answer == nil || raw.Citations == nil {
 		return domain.Reply{}, invalid("reply is missing a field")
 	}
-	reply := domain.Reply{Answerable: *raw.Answerable, Answer: *raw.Answer}
+	reply := domain.Reply{Answerable: *raw.Answerable, Answer: textsafe.SanitizeOutput(*raw.Answer)}
 	for _, label := range *raw.Citations {
 		id, ok := labels[strings.TrimSpace(label)]
 		if !ok {

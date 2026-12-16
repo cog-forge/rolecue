@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -49,6 +50,8 @@ type Repository interface {
 	AdjustWallet(context.Context, uuid.UUID, uuid.UUID, domain.WalletAdjustRequest) (domain.WalletAdjustResult, error)
 	UpdateUserConfig(context.Context, uuid.UUID, uuid.UUID, domain.UserConfigRequest) (domain.Account, error)
 	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
+	// RecordLockAudit writes the audit row of a lock or unlock the identity service confirmed.
+	RecordLockAudit(ctx context.Context, actorAdminID, targetUserID uuid.UUID, locking bool, reason string) error
 }
 
 type AuthAdmin interface {
@@ -59,6 +62,15 @@ type AuthAdmin interface {
 type EntitlementInvalidator interface {
 	Invalidate(userID uuid.UUID)
 }
+
+// EntitlementReader returns the effective integer entitlement of a user and where it came from.
+type EntitlementReader interface {
+	Int(ctx context.Context, userID uuid.UUID, key string) (int64, string, error)
+}
+
+// questionBankLimitKey is the entitlement the question bank enforces: overrides, plan and defaults, plus the
+// questions the Recruiter bought.
+const questionBankLimitKey = "qbank.max_active_questions"
 
 type Service struct {
 	repository   Repository
@@ -187,7 +199,18 @@ func (s *Service) UpdateConfig(ctx context.Context, actorAdminID, targetUserID u
 }
 
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (domain.Account, error) {
-	return s.repository.Get(ctx, id)
+	account, err := s.repository.Get(ctx, id)
+	if err != nil {
+		return account, err
+	}
+	// The query knows only user_configs and the system default. The limit the bank enforces also counts
+	// entitlement overrides, the plan and purchased capacity, so the detail asks for that one.
+	if reader, ok := s.entitlements.(EntitlementReader); ok {
+		if limit, _, err := reader.Int(ctx, id, questionBankLimitKey); err == nil && limit > 0 && limit <= math.MaxInt32 {
+			account.QuestionBankLimit = int32(limit)
+		}
+	}
+	return account, nil
 }
 
 func (s *Service) ListAuditLogs(ctx context.Context, targetUserID uuid.UUID) ([]domain.AuditLogEntry, error) {
@@ -197,7 +220,7 @@ func (s *Service) ListAuditLogs(ctx context.Context, targetUserID uuid.UUID) ([]
 	return s.repository.ListAuditLogs(ctx, targetUserID)
 }
 
-func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, locking bool, request domain.LockRequest) (domain.Transition, error) {
+func (s *Service) SetLock(ctx context.Context, actorAdminID uuid.UUID, cookie string, id uuid.UUID, locking bool, request domain.LockRequest) (domain.Transition, error) {
 	if locking {
 		request.Reason = strings.TrimSpace(request.Reason)
 		if request.Reason == "" || utf8.RuneCountInString(request.Reason) > 500 {
@@ -222,6 +245,13 @@ func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, lock
 		if err != nil {
 			return err
 		}
+		// Better Auth confirms only identity and lock fields. Keep the limits, prices and balances loaded
+		// under the lock, or the response carries zeroes the Admin UI rejects as invalid.
+		confirmed := updated.User
+		account.Name, account.Email, account.Image, account.Role = confirmed.Name, confirmed.Email, confirmed.Image, confirmed.Role
+		account.EmailVerified, account.IsLocked = confirmed.EmailVerified, confirmed.IsLocked
+		account.LockReason, account.LockExpiresAt, account.UpdatedAt = confirmed.LockReason, confirmed.LockExpiresAt, confirmed.UpdatedAt
+		updated.User = account
 		result = updated
 		result.Changed = true
 		return nil
@@ -231,6 +261,13 @@ func (s *Service) SetLock(ctx context.Context, cookie string, id uuid.UUID, lock
 	}
 	if result.Changed && s.cache != nil {
 		s.cache.Bump(cache.NSJobBoard(), cache.NSAdminOverview())
+	}
+	if result.Changed {
+		// The change is confirmed and cannot be undone here, so a failed audit write is logged, not returned.
+		if err := s.repository.RecordLockAudit(ctx, actorAdminID, id, locking, request.Reason); err != nil {
+			logger.FromContext(ctx).Error("account lock audit could not be written", logger.Op("accounts.set_lock"),
+				logger.String("user_id", id.String()), logger.Error(err))
+		}
 	}
 	logLockDecision(ctx, id, locking, result, request)
 	return result, nil

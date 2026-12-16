@@ -582,6 +582,7 @@
       "approve": "Approve CV",
       "reject": "Reject CV",
       "approveWindowHint": "Approving starts a 24-hour window for the candidate to complete the interview.",
+      "approveSlotHint": "{used} of {total} interview slots used. An approval keeps its slot even if the candidate never interviews.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",
@@ -1249,116 +1250,24 @@
   "reusableBank": {
     "title": "Question Bank",
     "description": "Your private library of reusable interview questions. Importing into a job posting creates an independent copy.",
-    "addQuestion": "Add question",
-    "capacityLabel": "{active} / {max} active questions",
-    "capacityHint": "Archive unused questions to free capacity without affecting any existing job posting.",
-    "capacityAria": "Question Bank active capacity",
-    "sortLabel": "Sort questions",
-    "referenceAnswerPrefix": "Reference answer",
-    "usedCount": "{count, plural, =0 {Not imported yet} one {Imported into # posting} other {Imported into # postings}}",
-    "pagination": "Showing {from}–{to} of {total}",
-    "pageOf": "Page {page} of {pages}",
-    "previous": "Previous",
-    "next": "Next",
     "tabs": {
       "active": "Active",
       "needsAttention": "Needs attention",
       "archived": "Archived"
     },
-    "sort": {
-      "updated_desc": "Recently updated",
-      "created_desc": "Newest first",
-      "most_used": "Most used"
-    },
-    "filters": {
-      "allTopics": "All topics",
-      "searchPlaceholder": "Search question text…",
-      "seniority": "Seniority",
-      "allSeniority": "All seniority levels",
-      "difficulty": "Difficulty",
-      "allDifficulty": "All difficulties",
-      "evaluationArea": "Evaluation area",
-      "allEvaluationAreas": "All evaluation areas",
-      "scoringGuide": "Scoring guide",
-      "allScoringGuides": "All scoring guides",
-      "clear": "Clear filters",
-      "showAllTags": "Show all {count} tags",
-      "showLessTags": "Show fewer tags"
-    },
-    "badges": {
-      "ready": "Ready to import",
-      "updateScoringGuide": "Update scoring guide",
-      "addReferenceAnswer": "Add reference answer"
-    },
-    "actions": {
-      "edit": "Edit",
-      "archive": "Archive",
-      "restore": "Restore",
-      "delete": "Delete permanently"
-    },
-    "toast": {
-      "archived": "Question archived.",
-      "restored": "Question restored.",
-      "deleted": "Question permanently deleted.",
-      "actionFailed": "Could not update this question."
-    },
     "empty": {
       "title": "Your Question Bank is empty",
-      "description": "Create reusable questions here or save strong questions from any job posting.",
-      "needsAttentionTitle": "All active questions are ready",
-      "needsAttentionDescription": "Every active question in your Bank already has an active scoring guide and a valid reference answer.",
-      "archivedTitle": "No archived questions",
-      "archivedDescription": "Questions you archive appear here and can be restored or permanently deleted anytime.",
-      "filteredTitle": "No matching questions",
-      "filteredDescription": "Adjust or clear your filters to see other questions."
+      "description": "Create reusable questions here or save strong questions from any job posting."
     },
     "error": {
       "title": "Could not load your Question Bank"
     },
     "deleteDialog": {
       "title": "Delete archived question permanently?",
-      "description": "This permanently removes the template from your Question Bank. Existing job postings and past interviews are never affected.",
-      "confirm": "Delete permanently"
+      "description": "This permanently removes the template from your Question Bank. Existing job postings and past interviews are never affected."
     },
     "editor": {
-      "createTitle": "Add to Question Bank",
-      "editTitle": "Edit Question Bank template",
-      "description": "Editing a template never changes questions already imported into job postings.",
-      "contentLabel": "Question",
-      "contentPlaceholder": "Write a self-contained technical interview question…",
-      "seniorityLabel": "Seniority level",
-      "seniorityAny": "Select seniority",
-      "difficultyLabel": "Difficulty",
-      "notSet": "Not set",
-      "difficulty": {
-        "easy": "Easy",
-        "medium": "Medium",
-        "hard": "Hard"
-      },
-      "scoringGuideLabel": "Scoring guide",
-      "scoringGuidePlaceholder": "Choose a scoring guide",
-      "scoringGuideHint": "Required before importing into a job posting.",
-      "archivedScoringGuideNotice": "The previous scoring guide was archived or removed. Choose an active scoring guide or leave unset.",
-      "referenceAnswerLabel": "Reference answer",
-      "referenceAnswerPlaceholder": "Key points, acceptable alternatives, and common misconceptions…",
-      "wordCounter": "{words} words · {chars} chars",
-      "tagsLabel": "Skills & tags",
-      "tagsPlaceholder": "Type a tag and press Enter (e.g. go, sql)",
-      "addTag": "Add",
-      "removeTag": "Remove tag {tag}",
-      "suggestedTags": "Suggested:",
-      "cancel": "Cancel",
-      "createAction": "Save to Question Bank",
-      "saveChanges": "Save changes",
-      "createdToast": "Question added to your Question Bank.",
-      "updatedToast": "Question Bank item updated.",
-      "saveError": "Could not save this question.",
-      "validation": {
-        "contentRequired": "Question text is required.",
-        "contentMax": "Keep the question to {max} characters or fewer.",
-        "tagLength": "Each tag must be 1 to {max} characters.",
-        "tagsMax": "Use at most {max} tags."
-      }
+      "description": "Editing a template never changes questions already imported into job postings."
     },
     "conflict": {
       "exactTitle": "Duplicate question found",

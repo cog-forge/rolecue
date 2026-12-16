@@ -119,14 +119,15 @@ func (s *seeder) jobDescription() uuid.UUID {
 	return id
 }
 
-// posting inserts a Job Posting with the given status; it has no interview slot.
+// posting inserts a Job Posting with the given status; it has no interview slot. A pending posting is
+// submitted for review, so it is in the moderation queue; draft inserts one that is not.
 func (s *seeder) posting(recruiterID uuid.UUID, status string) uuid.UUID {
 	s.t.Helper()
 	jdID := s.jobDescription()
 	id := uuid.New()
-	s.exec(`INSERT INTO public.job_postings (id, status, jd_id, recruiter_id, title)
-		VALUES ($1, $2::public.job_posting_status, $3, $4, 'overview posting')`,
-		id, status, jdID, recruiterID)
+	s.exec(`INSERT INTO public.job_postings (id, status, jd_id, recruiter_id, title, review_submitted)
+		VALUES ($1, $2::public.job_posting_status, $3, $4, 'overview posting', $5)`,
+		id, status, jdID, recruiterID, status == "pending")
 	s.later(`DELETE FROM public.job_postings WHERE id = $1`, id)
 	return id
 }
@@ -574,4 +575,20 @@ func TestOverviewJSONCarriesNoPersonalData(t *testing.T) {
 			t.Fatalf("overview JSON contains personal data %q", personal)
 		}
 	}
+}
+
+// A draft is pending but not submitted: the Admin queue does not show it, so the overview must not count it.
+func TestOverviewPendingPostingsLeaveOutDrafts(t *testing.T) {
+	ctx, tx := openTx(t)
+	s := newSeeder(t, ctx, tx)
+	svc := newService(t, tx)
+	before := postingCounts(read(t, ctx, svc, 30).JobPostings)
+
+	recruiter := s.user("recruiter")
+	s.posting(recruiter, "pending")
+	draft := s.posting(recruiter, "pending")
+	s.exec(`UPDATE public.job_postings SET review_submitted = false WHERE id = $1`, draft)
+
+	after := postingCounts(read(t, ctx, svc, 30).JobPostings)
+	assertDelta(t, "job_postings.pending", after["pending"]-before["pending"], 1)
 }

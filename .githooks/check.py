@@ -17,11 +17,34 @@ if check in ("prettier", "eslint"):
     args = ["--check"] if check == "prettier" else ["--max-warnings=0"]
     paths = [str(Path("..").joinpath(file)) for file in files]
     sys.exit(subprocess.call(["bun", "--no-env-file", "x", "--no-install", check, *args, "--", *paths], cwd="frontend"))
+
+
+def is_sops_encrypted(path):
+    """True for a SOPS dotenv file whose every value is encrypted (the repo tracks these on purpose)."""
+    if not path.name.endswith(".sops.env"):
+        return False
+    try:
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
+    except (OSError, UnicodeDecodeError):
+        return False
+    values = {}
+    for line in lines:
+        key, separator, value = line.partition("=")
+        if not separator:
+            return False
+        values[key] = value
+    if "sops_mac" not in values:
+        return False
+    return all(key.startswith("sops_") or value.startswith("ENC[") for key, value in values.items())
+
+
 failed = False
 for file in files:
     path = Path(file)
     try:
         if check == "credentials":
+            if is_sops_encrypted(path):
+                continue
             if (path.name.startswith(".env") and path.name != ".env.example") or path.name.endswith(".env") or ".aws" in path.parts or path.suffix in (".pem", ".key", ".p12", ".pfx"):
                 raise ValueError("credential/environment file must not be committed")
         else:

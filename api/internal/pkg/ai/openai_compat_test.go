@@ -230,3 +230,38 @@ func TestOpenAICompatStreamUnsupported(t *testing.T) {
 		t.Fatal("Stream must be unsupported")
 	}
 }
+
+func TestOpenAICompatTemperature(t *testing.T) {
+	zero := float32(0)
+	for _, tc := range []struct {
+		name     string
+		model    string
+		wantSent bool
+	}{
+		{"gpt-oss sends temperature", "openai/gpt-oss-120b", true},
+		{"gpt-5 reasoning omits temperature", "gpt-5.4", false},
+		{"o3 reasoning omits temperature", "o3-mini", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var body map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				_, _ = w.Write([]byte(compatOKBody))
+			}))
+			defer srv.Close()
+			cfg := compatConfig(srv.URL)
+			cfg.Model = tc.model
+			cfg.Temperature = &zero
+			if _, err := compatGenerate(t, cfg); err != nil {
+				t.Fatal(err)
+			}
+			got, present := body["temperature"]
+			if present != tc.wantSent {
+				t.Fatalf("temperature present=%v (%v), want %v", present, got, tc.wantSent)
+			}
+			if tc.wantSent && got != float64(0) {
+				t.Fatalf("temperature = %v, want 0", got)
+			}
+		})
+	}
+}

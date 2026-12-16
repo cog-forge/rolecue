@@ -9,6 +9,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/marketplace/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -42,6 +43,11 @@ func (w *previewWriter) PutAt(_ context.Context, key string, body io.ReadSeeker,
 	w.key, w.contentType = key, contentType
 	w.body, _ = io.ReadAll(body)
 	return w.err
+}
+
+// Head reports no object, so the writer fills a missing preview unless a test wraps it in headWriter.
+func (w *previewWriter) Head(context.Context, string) (storage.ObjectInfo, error) {
+	return storage.ObjectInfo{}, storage.ErrNotFound
 }
 
 // webp builds the smallest byte string that looks like a WebP file: RIFF, size, WEBP, a VP8 chunk.
@@ -133,5 +139,45 @@ func TestPreviewSourceAvatarNamesTheSellersOwnAvatar(t *testing.T) {
 	gone := service.New(previewRepo{listing: listing, found: true}, nil)
 	if _, err := gone.PreviewSourceAvatar(context.Background(), seller, listing.ID); !apperror.IsCode(err, apperror.CodeMarketplaceListingNotFound) {
 		t.Fatalf("a seller without the avatar got %v", err)
+	}
+}
+
+// headWriter lets a test say whether the preview object already exists.
+type headWriter struct {
+	*previewWriter
+	exists bool
+}
+
+func (w headWriter) Head(context.Context, string) (storage.ObjectInfo, error) {
+	if w.exists {
+		return storage.ObjectInfo{Size: 1}, nil
+	}
+	return storage.ObjectInfo{}, storage.ErrNotFound
+}
+
+// An approved listing's preview is what the Admin saw: the seller can fill a missing one, never replace it.
+func TestSavePreviewCannotReplaceTheImageOfAPublishedListing(t *testing.T) {
+	seller := uuid.New()
+	for _, status := range []domain.Status{domain.StatusActive, domain.StatusDelisted, domain.StatusSuspended} {
+		listing := domain.Listing{ID: uuid.New(), SellerID: seller, AssetID: uuid.New(), Status: status}
+		writer := &previewWriter{}
+		svc := service.New(previewRepo{listing: listing, found: true}, nil)
+		svc.SetPreviewWriter(headWriter{writer, true})
+		if err := svc.SavePreview(context.Background(), seller, listing.ID, webp(0)); !apperror.IsCode(err, apperror.CodeMarketplaceInvalidTransition) || writer.calls != 0 {
+			t.Fatalf("%s with an existing preview: err = %v, writes = %d, want a refusal and no write", status, err, writer.calls)
+		}
+		svc.SetPreviewWriter(headWriter{writer, false})
+		if err := svc.SavePreview(context.Background(), seller, listing.ID, webp(0)); err != nil || writer.calls != 1 {
+			t.Fatalf("%s with no preview: err = %v, writes = %d, want the missing preview filled", status, err, writer.calls)
+		}
+	}
+	for _, status := range []domain.Status{domain.StatusDraft, domain.StatusPending, domain.StatusRejected} {
+		listing := domain.Listing{ID: uuid.New(), SellerID: seller, AssetID: uuid.New(), Status: status}
+		writer := &previewWriter{}
+		svc := service.New(previewRepo{listing: listing, found: true}, nil)
+		svc.SetPreviewWriter(headWriter{writer, true})
+		if err := svc.SavePreview(context.Background(), seller, listing.ID, webp(0)); err != nil || writer.calls != 1 {
+			t.Fatalf("%s: err = %v, writes = %d, want the preview replaced before approval", status, err, writer.calls)
+		}
 	}
 }

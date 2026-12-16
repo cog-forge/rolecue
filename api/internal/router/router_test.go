@@ -354,3 +354,22 @@ func TestAdminOverviewRouteRequiresAdminAndIsReadOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestReadyzRouteRegistered(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cfg := &config.Config{CORS: config.CORSConfig{AllowOrigins: []string{"http://localhost:3000"}}}
+	ready := handler.NewHealthHandlerWithReadiness(func(context.Context) error { return nil })
+	r := NewRouter(cfg, &logger.Logger{Logger: zap.NewNop()}, handler.NewAuthHandler(routerAuth{}),
+		ready, &handler.RoleProfileHandler{}, &handler.ProfileHandler{},
+		handler.NewWalletHandler(&routerWallet{}), handler.NewQuestionBankHandler(nil, time.Minute),
+		&handler.ModerationHandler{}, &handler.OnboardingHandler{}, &handler.AccountsHandler{}, &handler.InventoryHandler{},
+		&handler.AvatarCreateHandler{}, &handler.VoiceCatalogHandler{}, &handler.JobPostingHandler{}, &handler.VoiceHandler{},
+		&handler.JobBoardHandler{}, &handler.EvaluationHandler{}, &handler.ApplicationHandler{}, &handler.AdminInterviewsHandler{},
+		&handler.AdminOverviewHandler{}, &handler.InterviewHandlers{}).Setup()
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /readyz status = %d, want %d", w.Code, http.StatusOK)
+	}
+}

@@ -104,8 +104,19 @@ describe("auth audit log", () => {
         event: "auth.sign_in",
         outcome: "success",
         userId: user.id,
+        ip: "203.0.113.7",
       }),
     ]);
+  });
+
+  it("never records the address a client put at the left of X-Forwarded-For", async () => {
+    await post(
+      "/sign-in/email",
+      { email, password: wrongPassword },
+      { "x-forwarded-for": "6.6.6.6, 203.0.113.7" },
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0]!.ip).toBeUndefined();
   });
 
   it("records a lockout when a locked account tries to sign in", async () => {

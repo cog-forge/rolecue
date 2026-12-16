@@ -43,7 +43,7 @@ func (s *objectStore) deletedKeys() []string {
 
 func (w *world) eraser() (*accountsvc.Service, *objectStore) {
 	store := &objectStore{}
-	return accountsvc.NewService(accountrepo.NewRepository(w.pool), store), store
+	return accountsvc.NewService(accountrepo.NewRepository(w.pool), store, nil), store
 }
 
 func (w *world) erase(svc *accountsvc.Service, user uuid.UUID) error {

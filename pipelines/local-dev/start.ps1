@@ -119,25 +119,40 @@ for ($i = 0; $i -lt 30; $i++) {
 
 # 6. Apply SQL migrations natively (<0.5s)
 if (-not $SkipMigrate) {
-  $migrateBin = Join-Path $RepoRoot "api\.tools\migrate-v4.19.0\migrate.exe"
-  if (Test-Path $migrateBin) {
-    $encodedUser = [System.Uri]::EscapeDataString($dbUser)
-    $encodedPass = [System.Uri]::EscapeDataString($dbPass)
-    $dbUrl = "postgres://${encodedUser}:${encodedPass}@127.0.0.1:${dbPort}/${dbName}?sslmode=disable"
-    Write-Host "[db] Running migrations up..." -ForegroundColor Green
-    Push-Location (Join-Path $RepoRoot "api")
-    # migrate.exe writes progress to stderr; relax "Stop" so PowerShell 5.1 does not abort on it.
-    $prevEAP = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    & $migrateBin -path migrations -database $dbUrl up 2>&1 | ForEach-Object { "$_" }
-    $migrateExit = $LASTEXITCODE
-    $ErrorActionPreference = $prevEAP
-    Pop-Location
-    if ($migrateExit -ne 0 -and $migrateExit -ne 1) {
-      throw "Migration failed with exit code $migrateExit"
+  $migrateDir = Join-Path $RepoRoot "api\.tools\migrate-v4.19.0"
+  $migrateBin = Join-Path $migrateDir "migrate.exe"
+  if (-not (Test-Path $migrateBin)) {
+    Write-Host "[setup] Installing golang-migrate v4.19.0 into $migrateDir..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path $migrateDir | Out-Null
+    $prevGoArch = $env:GOARCH
+    $prevGoBin = $env:GOBIN
+    $env:GOARCH = "amd64"
+    $env:GOBIN = $migrateDir
+    try {
+      go install -tags "postgres" github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0
+      if ($LASTEXITCODE -ne 0 -or -not (Test-Path $migrateBin)) {
+        throw "Failed to install migrate.exe (exit code $LASTEXITCODE)."
+      }
+    } finally {
+      $env:GOARCH = $prevGoArch
+      $env:GOBIN = $prevGoBin
     }
-  } else {
-    Write-Host "[db] migrate.exe not found at $migrateBin; skipping native migrate." -ForegroundColor Yellow
+  }
+  $encodedUser = [System.Uri]::EscapeDataString($dbUser)
+  $encodedPass = [System.Uri]::EscapeDataString($dbPass)
+  $dbUrl = "postgres://${encodedUser}:${encodedPass}@127.0.0.1:${dbPort}/${dbName}?sslmode=disable"
+  Write-Host "[db] Running migrations up..." -ForegroundColor Green
+  Push-Location (Join-Path $RepoRoot "api")
+  # migrate.exe writes progress to stderr; relax "Stop" so PowerShell 5.1 does not abort on it.
+  $prevEAP = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  & $migrateBin -path migrations -database $dbUrl up 2>&1 | ForEach-Object { "$_" }
+  $migrateExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEAP
+  Pop-Location
+  # golang-migrate v4 exits 0 on success or "no change", and non-zero (1) on actual SQL/dirty/auth errors.
+  if ($migrateExit -ne 0) {
+    throw "Migration failed with exit code $migrateExit"
   }
 }
 

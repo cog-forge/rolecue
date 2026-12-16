@@ -68,6 +68,9 @@ type WalletAdjustResult struct {
 	Replayed      bool      `json:"replayed"`
 }
 
+// UserConfigRequest carries the complete set of per-user overrides submitted by the Admin config form.
+// Callers must send every override field: omitted or nil values intentionally reset the column to NULL
+// (system default), and FeatureFlags replaces all admin-managed boolean flags.
 type UserConfigRequest struct {
 	QuestionBankLimit       *int32          `json:"question_bank_limit"`
 	MaxActiveJobPostings    *int32          `json:"max_active_job_postings"`

@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
   AlertTriangle,
   History,
+  KeyRound,
   LoaderCircle,
+  Lock,
   Minus,
   Plus,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Unlock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -103,9 +107,13 @@ export function AccountCoinsPanel({
   const [reason, setReason] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [idempotencyKey, setIdempotencyKey] = useState(() =>
-    crypto.randomUUID(),
-  );
+  // One key per (user, signedDelta) intent: retrying an ambiguous 5xx/network failure reuses the key
+  // so the server applies it once, while changing direction/amount or hitting a confirmed 4xx rotates it.
+  const attemptRef = useRef<{
+    userId: string;
+    delta: number;
+    key: string;
+  } | null>(null);
 
   const parsedAmount = Number.parseInt(amountInput, 10);
   const validAmount =
@@ -124,19 +132,30 @@ export function AccountCoinsPanel({
   const validReason = cleanReason.length >= 3 && cleanReason.length <= 255;
 
   const mut = useMutation({
-    mutationFn: () =>
-      adjustAccountCoins(user.id, {
+    mutationFn: () => {
+      if (
+        attemptRef.current?.userId !== user.id ||
+        attemptRef.current?.delta !== signedDelta
+      ) {
+        attemptRef.current = {
+          userId: user.id,
+          delta: signedDelta,
+          key: crypto.randomUUID(),
+        };
+      }
+      return adjustAccountCoins(user.id, {
         delta: signedDelta,
         reason: cleanReason,
-        idempotency_key: idempotencyKey,
-      }),
+        idempotency_key: attemptRef.current.key,
+      });
+    },
     onSuccess: (res) => {
+      attemptRef.current = null;
       onUpdated(res.user);
       setConfirmOpen(false);
       setSubmitError(null);
       setAmountInput("");
       setReason("");
-      setIdempotencyKey(crypto.randomUUID());
       gooeyToast.success(
         t("toastSuccess", {
           direction: res.delta > 0 ? "credit" : "debit",
@@ -146,6 +165,14 @@ export function AccountCoinsPanel({
       );
     },
     onError: (err) => {
+      if (
+        isAxiosError(err) &&
+        err.response &&
+        err.response.status >= 400 &&
+        err.response.status < 500
+      ) {
+        attemptRef.current = null;
+      }
       const msg = getAccountActionError(err, errorsT, t("toastFailed"));
       setSubmitError(msg);
       gooeyToast.error(msg);
@@ -1231,6 +1258,30 @@ export function AccountAuditHistoryPanel({
                     {delta >= 0
                       ? `+${tKpi("coinsUnit", { count: fmt.number(delta) })}`
                       : `-${tKpi("coinsUnit", { count: fmt.number(Math.abs(delta)) })}`}
+                  </Badge>
+                ) : entry.action === "account_lock" ? (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-destructive/35 bg-destructive/10 text-destructive"
+                  >
+                    <Lock className="size-3" aria-hidden />
+                    {t("accountLock")}
+                  </Badge>
+                ) : entry.action === "account_unlock" ? (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+                  >
+                    <Unlock className="size-3" aria-hidden />
+                    {t("accountUnlock")}
+                  </Badge>
+                ) : entry.action.startsWith("entitlement_") ? (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-primary/35 bg-primary/10 text-brand-primary-ink"
+                  >
+                    <KeyRound className="size-3" aria-hidden />
+                    {t("entitlementUpdate")}
                   </Badge>
                 ) : (
                   <Badge

@@ -123,6 +123,7 @@ import { QuestionPeek } from "./question-peek";
 import { ReusableBankCalibrationStrip } from "@/features/analytics/components/reusable-bank-calibration-strip";
 import { SavedFiltersMenu } from "./saved-filters-menu";
 import { UsageBanner, useBankUsage } from "./usage-banner";
+import { routes } from "@/config/routes";
 
 const NONE = "__none__";
 const SORTABLE: Record<string, string> = {
@@ -522,7 +523,7 @@ export function QuestionBankWorkspace() {
         actions={
           <>
             <Button asChild variant="outline" className={pillClass}>
-              <Link href="/recruiter/question-bank/settings">
+              <Link href={routes.recruiter.questionBankSettings}>
                 <Settings2 className="size-4" aria-hidden />
                 {t("manage")}
               </Link>
@@ -534,7 +535,7 @@ export function QuestionBankWorkspace() {
               </Button>
             ) : (
               <Button asChild className={pillClass}>
-                <Link href="/recruiter/question-bank/new">
+                <Link href={routes.recruiter.questionBankNew}>
                   <Plus className="size-4" aria-hidden />
                   {t("create")}
                 </Link>

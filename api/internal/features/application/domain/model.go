@@ -104,6 +104,9 @@ type DetailRecord struct {
 	OpensAt *time.Time
 	// InterviewsAwaiting counts the posting's Applications that are still interview_eligible.
 	InterviewsAwaiting int64
+	// DBNow is the database clock at the read, the clock the decision gate uses. Zero means unknown, and the
+	// service then uses its own clock.
+	DBNow time.Time
 }
 
 // DetailJobPosting is the posting block of Application Detail: the capacity the approval is checked

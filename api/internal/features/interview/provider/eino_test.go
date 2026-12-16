@@ -12,6 +12,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 )
 
 // injection is an answer that tries to take over the interviewer.
@@ -120,7 +121,9 @@ func TestDecideKeepsTheAnswerInsideUntrustedData(t *testing.T) {
 	if err := decoder.Decode(&data); err != nil {
 		t.Fatalf("user message is not the untrusted JSON object: %v", err)
 	}
-	if len(data.Exchanges) != 1 || data.Exchanges[0]["answer"] != injection || data.CoreQuestion != slot().CoreQuestion || len(data.Requirements) != 1 {
+	wantCore := textsafe.Fence("UNTRUSTED_CORE_QUESTION", slot().CoreQuestion, maxExchangeQuestionRunes)
+	wantAnswer := textsafe.Fence("UNTRUSTED_ANSWER", injection, 0)
+	if len(data.Exchanges) != 1 || data.Exchanges[0]["answer"] != wantAnswer || data.CoreQuestion != wantCore || len(data.Requirements) != 1 {
 		t.Fatalf("user data = %+v", data)
 	}
 

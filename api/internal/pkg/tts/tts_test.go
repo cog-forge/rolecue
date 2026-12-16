@@ -168,3 +168,19 @@ func TestUnavailable(t *testing.T) {
 		t.Fatal("unavailable synthesizer reports visemes")
 	}
 }
+
+func TestSpeakLanguageFollowsTheVoiceLocale(t *testing.T) {
+	for id, want := range map[string]string{
+		"en-US-AvaNeural":                "en-US",
+		"en-GB-SoniaNeural":              "en-GB",
+		"vi-VN-HoaiMyNeural":             "vi-VN",
+		"zh-CN-liaoning-XiaobeiNeural":   "zh-CN",
+		"en-US-Ava:DragonHDLatestNeural": "en-US",
+		"fil-PH-BlessicaNeural":          "fil-PH",
+		"CustomVoice":                    tts.DefaultLanguage,
+	} {
+		if got := tts.SpeakLanguage(id); got != want {
+			t.Errorf("SpeakLanguage(%q) = %q, want %q", id, got, want)
+		}
+	}
+}

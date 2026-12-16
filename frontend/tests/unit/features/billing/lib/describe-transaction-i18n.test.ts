@@ -52,6 +52,30 @@ describe("describeTransaction in Vietnamese", () => {
       title: "Dung lượng lưu trữ avatar",
       detail: "3 ô",
     });
+    expect(
+      describeTransaction("Admin adjustment: Bù xu sự cố", t, fmt),
+    ).toEqual({
+      kind: "admin_adjustment",
+      title: "Điều chỉnh bởi quản trị viên",
+      detail: "Bù xu sự cố",
+    });
+    expect(
+      describeTransaction(
+        "Question Bank capacity: 100 questions for 1 coin(s)",
+        t,
+        fmt,
+      ),
+    ).toEqual({
+      kind: "question_bank_capacity",
+      title: "Dung lượng ngân hàng câu hỏi",
+      detail: "100 câu hỏi",
+    });
+    expect(
+      describeTransaction("Marketplace avatar: Friendly Mentor", t, fmt),
+    ).toEqual({
+      kind: "marketplace_avatar",
+      title: "Avatar chợ giao dịch: Friendly Mentor",
+    });
     expect(describeTransaction("Manual adjustment", t, fmt).title).toBe(
       "Manual adjustment",
     );

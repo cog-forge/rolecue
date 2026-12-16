@@ -53,8 +53,11 @@ type InterviewRecord struct {
 	// InjectionFlagged is set when the evaluation could not fully trust the Candidate's answers (KAN-253).
 	InjectionFlagged bool
 	CandidateID      uuid.UUID
-	PostingID        *uuid.UUID
-	RecruiterID      *uuid.UUID
+	// CandidateName is the Candidate's account name, used only to mask it in text sent to a provider.
+	CandidateName string
+	ApplicationID *uuid.UUID
+	PostingID     *uuid.UUID
+	RecruiterID   *uuid.UUID
 }
 
 // Turn kinds: a core question of the session, or a bounded follow-up the live interviewer asked about one

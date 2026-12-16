@@ -31,7 +31,10 @@ export const sessionOptions = (maxAgeDays: number) => {
 export function createAuth(config: AuthEnv, database: Pool) {
   const { baseURL, appURL, secret, domain, secure, cookiePrefix } = config;
   const mailer = createMailer(config.email);
-  const audit = createAuditLog({ secret });
+  const audit = createAuditLog({
+    secret,
+    trustedProxies: config.trustedProxies,
+  });
   return betterAuth({
     ...authOptions,
     plugins: [...authOptions.plugins, audit.plugin],

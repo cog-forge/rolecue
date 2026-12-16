@@ -173,6 +173,9 @@ type LLMConfig struct {
 	// MaxOutputTokens caps one completion, which bounds the cost of a single call. Zero leaves the
 	// provider default.
 	MaxOutputTokens int `mapstructure:"max_output_tokens"`
+	// Temperature controls sampling randomness when supported by the provider/model. Nil leaves the
+	// provider default; TaskLLM assigns deterministic defaults (0) for evaluation, JD extraction and reverse answers.
+	Temperature *float32 `mapstructure:"temperature"`
 	// BaseURL is the API root of an OpenAI-compatible or Bedrock provider (KAN-386). It is derived from the
 	// provider by AIConfig, never read from config, so a key cannot be pointed at another host.
 	BaseURL string `mapstructure:"-"`
@@ -245,9 +248,8 @@ type EmailConfig struct {
 }
 
 // QuestionBankConfig holds the core-question bank settings. Size is the number of questions
-// generated per bank. The default is 20 questions per generation: enough for one interview (fewer than ten core
-// questions) and small enough for one LLM call budget now that each question also carries a rubric
-// choice and an expected answer (KAN-329). 0 disables generation.
+// generated per bank. The code fallback default is 20 when unset (KAN-329); api/configs/config.yaml and
+// bizsettings default to 50, while AWS prod sets 30 via QUESTION_BANK_SIZE. 0 disables generation.
 type QuestionBankConfig struct {
 	Size int `mapstructure:"size"`
 }
@@ -271,10 +273,11 @@ const MaxQuestionBankSize = 100
 // voice (default en-US-JennyNeural, team decision 2026-10-30; set it empty for text-only turns); and TTSCacheEntries, the size of the in-memory synthesis cache (0
 // disables it).
 //
-// Bounded follow-ups (KAN-56): FollowUpLimit is the most follow-ups the live interviewer asks after one
-// core question (default 1, coordinator proposal 2026-11-03; 0 turns follow-ups off and the interview is
-// core questions only); FollowUpTimeout bounds one follow-up decision (0 uses 5s), after which the
-// interview moves on to the next core question.
+// Bounded follow-ups (KAN-56, KAN-392): FollowUpLimit is the most follow-ups the live interviewer asks
+// after one core question (default 1). When live business settings are active, values below 1 are floored
+// to 1 (follow-ups cannot be turned off in production; 0 only applies when bizsettings is nil).
+// FollowUpTimeout bounds one follow-up decision (0 uses 5s), after which the interview moves on to the
+// next core question.
 type InterviewConfig struct {
 	QuestionLimit          int           `mapstructure:"question_limit"`
 	STTProvider            string        `mapstructure:"stt_provider"`
@@ -667,6 +670,10 @@ func (c *Config) Validate() error {
 	if c.IsProduction() {
 		if err := c.Database.validateProduction(); err != nil {
 			return err
+		}
+		// A production boot with limiters off would run unthrottled with no signal, so refuse it.
+		if !c.RateLimit.Enabled {
+			return errors.New("production requires rate_limit.enabled (RATE_LIMIT_ENABLED=true)")
 		}
 	}
 	if c.CORS.AllowCredentials {

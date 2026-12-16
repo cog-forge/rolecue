@@ -85,4 +85,43 @@ describe("InterviewHub", () => {
       await screen.findByRole("link", { name: "Start practicing" }),
     ).toHaveAttribute("href", "/interviews/new/setup");
   });
+
+  it("finds a confirmed Role Profile that sits beyond the newest page of drafts", async () => {
+    const summary = (n: number, status: string) => ({
+      id: `33333333-3333-4333-8333-${String(n).padStart(12, "0")}`,
+      title: n === 150 ? "Older confirmed role" : `Draft ${n}`,
+      seniorityLevel: null,
+      status,
+      createdAt: "2026-10-12T08:00:00Z",
+    });
+    mocks.get.mockImplementation(
+      (url: string, options?: { params?: { offset?: number } }) => {
+        if (url === "/interviews")
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: { items: [], total: 0, page: 1, page_size: 100 },
+            },
+          });
+        if (url === "/role-profiles") {
+          const offset = options?.params?.offset ?? 0;
+          const items =
+            offset === 0
+              ? Array.from({ length: 100 }, (_, n) => summary(n, "draft"))
+              : [summary(150, "confirmed")];
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: { items, pagination: { limit: 100, offset, total: 101 } },
+            },
+          });
+        }
+        return Promise.reject(new Error(`unexpected GET ${url}`));
+      },
+    );
+
+    renderHub("en");
+
+    expect(await screen.findByText("Older confirmed role")).toBeInTheDocument();
+  });
 });

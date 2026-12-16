@@ -57,6 +57,10 @@ func newOpenAICompat(cfg config.LLMConfig) (model.BaseChatModel, error) {
 		limit := cfg.MaxOutputTokens
 		conf.MaxCompletionTokens = &limit
 	}
+	if cfg.Temperature != nil && supportsTemperature(cfg.Model) {
+		temp := *cfg.Temperature
+		conf.Temperature = &temp
+	}
 	inner, err := einoopenai.NewChatModel(context.Background(), conf)
 	if err != nil {
 		return nil, fmt.Errorf("create %s chat model: %w", cfg.Provider, err)
@@ -69,6 +73,21 @@ func titleFor(provider string) string {
 		return "RoleCue"
 	}
 	return ""
+}
+
+// supportsTemperature reports whether an OpenAI-compatible model accepts the temperature parameter
+// alongside ReasoningEffort=low. OpenAI o-series and GPT-5 reasoning models reject temperature with 400.
+func supportsTemperature(modelName string) bool {
+	name := strings.ToLower(strings.TrimSpace(modelName))
+	if slash := strings.LastIndex(name, "/"); slash >= 0 {
+		name = name[slash+1:]
+	}
+	for _, prefix := range []string{"gpt-5", "o1", "o3", "o4"} {
+		if strings.HasPrefix(name, prefix) {
+			return false
+		}
+	}
+	return true
 }
 
 func (m *compatModel) Generate(ctx context.Context, input []*schema.Message, opts ...model.Option) (*schema.Message, error) {

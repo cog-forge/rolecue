@@ -1,9 +1,19 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import NotFound from "@/app/not-found";
+import WorkspaceNotFound from "@/app/(workspace)/not-found";
 import WorkspaceError from "@/app/(workspace)/error";
 import Loading from "@/app/(workspace)/loading";
+import { workspacePathRegexSource } from "@/config/routes";
+import { isWorkspacePath } from "@/config/navigation";
 import { renderWithIntl } from "../../helpers/intl";
+
+const sessionMocks = vi.hoisted(() => ({
+  role: "recruiter" as "candidate" | "recruiter" | "admin",
+}));
+vi.mock("@/features/auth/components/session-gate", () => ({
+  useSessionUser: () => ({ id: "u-1", role: sessionMocks.role }),
+}));
 
 describe("shared page states", () => {
   it("renders the not-found page in Vietnamese", () => {
@@ -59,5 +69,38 @@ describe("shared page states", () => {
   it("announces loading in Vietnamese", () => {
     renderWithIntl(<Loading />, { locale: "vi" });
     expect(screen.getByRole("status")).toHaveTextContent("Đang tải trang");
+  });
+
+  it("renders role-aware workspace 404 destinations instead of public login/job links", () => {
+    sessionMocks.role = "recruiter";
+    renderWithIntl(<WorkspaceNotFound />, { locale: "en" });
+    expect(
+      screen.getByRole("link", { name: "Return to workspace" }),
+    ).toHaveAttribute("href", "/recruiter/dashboard");
+    expect(screen.getByRole("link", { name: "Postings" })).toHaveAttribute(
+      "href",
+      "/recruiter/job-postings",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps inline theme script workspace regex aligned with isWorkspacePath", () => {
+    const regex = new RegExp(workspacePathRegexSource());
+    for (const path of [
+      "/marketplace",
+      "/marketplace/my-listings",
+      "/roadmaps",
+      "/dashboard",
+      "/recruiter/job-postings",
+    ]) {
+      expect(regex.test(path)).toBe(true);
+      expect(isWorkspacePath(path)).toBe(true);
+    }
+    for (const path of ["/", "/login", "/pricing", "/privacy"]) {
+      expect(regex.test(path)).toBe(false);
+      expect(isWorkspacePath(path)).toBe(false);
+    }
   });
 });

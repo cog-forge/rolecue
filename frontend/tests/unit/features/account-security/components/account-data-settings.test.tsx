@@ -57,6 +57,22 @@ describe("DeleteAccountSettings", () => {
     expect(confirm).toBeEnabled();
   });
 
+  it("warns that the wallet is lost, and tells a recruiter about the open-work block", () => {
+    openDialog();
+    expect(screen.getByText(/coins left in your wallet/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/cannot delete an account that has open/i),
+    ).toBeNull();
+  });
+
+  it("tells a recruiter up front that open postings block deletion", () => {
+    user.role = "recruiter";
+    openDialog();
+    expect(
+      screen.getByText(/cannot delete an account that has open/i),
+    ).toBeInTheDocument();
+  });
+
   it("deletes, then ends the session", async () => {
     deleteMyAccount.mockResolvedValueOnce(undefined);
     signOut.mockResolvedValueOnce({ error: null });

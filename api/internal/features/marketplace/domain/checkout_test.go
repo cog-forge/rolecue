@@ -102,6 +102,7 @@ func TestDecidePurchaseOrder(t *testing.T) {
 		"rejected":       {with(func(f *domain.PurchaseFacts) { f.ListingStatus = domain.StatusRejected }), apperror.CodeMarketplaceListingNotFound},
 		"delisted":       {with(func(f *domain.PurchaseFacts) { f.ListingStatus = domain.StatusDelisted }), apperror.CodeMarketplaceListingUnavailable},
 		"suspended":      {with(func(f *domain.PurchaseFacts) { f.ListingStatus = domain.StatusSuspended }), apperror.CodeMarketplaceListingUnavailable},
+		"seller locked":  {with(func(f *domain.PurchaseFacts) { f.SellerLocked = true }), apperror.CodeMarketplaceListingUnavailable},
 		"blocked":        {with(func(f *domain.PurchaseFacts) { f.AssetStatus = "blocked" }), apperror.CodeMarketplaceAssetNotReady},
 		"own listing":    {with(func(f *domain.PurchaseFacts) { f.Seller = buyer; f.AlreadyOwned = true }), apperror.CodeMarketplaceOwnListing},
 		"price changed":  {with(func(f *domain.PurchaseFacts) { f.ConfirmedPrice = 19; f.AlreadyOwned = true }), apperror.CodeMarketplacePriceChanged},

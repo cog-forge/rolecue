@@ -98,6 +98,7 @@
         "reasonGiven": "Reason given to the recruiter:",
         "notSubmitted": "The recruiter is still preparing this posting and has not submitted it for review.",
         "noQuestions": "The recruiter must add core questions before this posting can be approved.",
+        "gradingIncomplete": "{count, plural, one {# question has no active rubric or valid expected answer.} other {# questions have no active rubric or valid expected answer.}} The server will refuse approval until the recruiter fixes them.",
         "approve": "Approve",
         "reject": "Reject"
       },
@@ -678,6 +679,9 @@
         "emptyTitle": "No changes recorded yet",
         "emptyDescription": "No admin coin adjustments or configuration overrides have been recorded for this account.",
         "configUpdate": "Config update",
+        "accountLock": "Account locked",
+        "accountUnlock": "Account unlocked",
+        "entitlementUpdate": "Entitlement update",
         "byActor": "by {name}",
         "defaultValue": "default"
       }
@@ -916,7 +920,8 @@
         "tabs": {
           "topup": "PayOS top-ups",
           "spend": "Coin spending",
-          "refund": "Refunds"
+          "refund": "Refunds",
+          "adjustment": "Adjustments"
         },
         "reset": "Reset Filters",
         "export": "Export CSV",
@@ -957,7 +962,8 @@
         "types": {
           "topup": "PayOS top-up",
           "spend": "Coin spend",
-          "refund": "Coin refund"
+          "refund": "Coin refund",
+          "adjustment": "Admin adjustment"
         },
         "status": {
           "success": "Paid",

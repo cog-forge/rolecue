@@ -28,7 +28,7 @@ const (
 	CodeJDNotFound                 Code = "JD_NOT_FOUND"
 	CodeInvalidCredentials         Code = "INVALID_CREDENTIALS"
 	CodeAccountNotFound            Code = "USER_NOT_FOUND"
-	CodeAccountLocked              Code = "USER_INACTIVE"
+	CodeAccountLocked              Code = "USER_INACTIVE" // wire string kept as USER_INACTIVE for client compatibility
 	CodeInvalidToken               Code = "INVALID_TOKEN"
 	CodeAuthUnavailable            Code = "AUTH_UNAVAILABLE"
 	CodeForbidden                  Code = "FORBIDDEN"

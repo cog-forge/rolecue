@@ -194,10 +194,11 @@ func (h *InventoryHandler) Get(c *gin.Context) {
 }
 
 // validPurchaseKey accepts an absent key (empty) or up to maxIdempotencyKeyLength printable ASCII bytes. The
-// Marketplace namespace (mkt1:) belongs to the avatar checkout and is refused here, so a slot purchase can never
-// answer to a Marketplace key (api/docs/marketplace-checkout-api.md).
+// Marketplace namespace (mkt1:) belongs to the avatar checkout and the Admin and capacity prefixes to the server;
+// they are refused here, so a slot purchase can never answer to one of their keys
+// (api/docs/marketplace-checkout-api.md).
 func validPurchaseKey(key string) bool {
-	if len(key) > maxIdempotencyKeyLength || ledger.IsMarketplaceKey(key) {
+	if len(key) > maxIdempotencyKeyLength || ledger.IsReservedKey(key) {
 		return false
 	}
 	for i := 0; i < len(key); i++ {
@@ -210,7 +211,7 @@ func validPurchaseKey(key string) bool {
 
 // PurchaseSlot godoc
 // @Summary Purchase inventory slots
-// @Description Candidate/Recruiter only. Buys 1 to 10 slots at 1 coin each, up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with mkt1: are reserved for Marketplace purchases and are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.
+// @Description Candidate/Recruiter only. Buys 1 to 10 slots at the live per-slot coin price configured in business settings (default 1 coin per slot), up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with server-reserved prefixes (mkt1:, adj1:, qbank-capacity-) are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.
 // @Tags inventory
 // @Produce json
 // @Security SessionCookie
@@ -236,8 +237,8 @@ func (h *InventoryHandler) PurchaseSlot(c *gin.Context) {
 		return
 	}
 	key := strings.TrimSpace(c.GetHeader("Idempotency-Key"))
-	if ledger.IsMarketplaceKey(key) {
-		response.Error(c, apperror.New(apperror.CodeValidation, "Idempotency-Key prefix mkt1: is reserved for Marketplace purchases"))
+	if ledger.IsReservedKey(key) {
+		response.Error(c, apperror.New(apperror.CodeValidation, "Idempotency-Key prefix is reserved for the server (mkt1:, adj1:, qbank-capacity-)"))
 		return
 	}
 	if !validPurchaseKey(key) {

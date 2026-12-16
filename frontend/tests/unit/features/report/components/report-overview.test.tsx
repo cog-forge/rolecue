@@ -17,6 +17,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     full_name: "Cand",
@@ -27,7 +28,9 @@ const mocks = vi.hoisted(() => ({
     image: null,
   },
 }));
-vi.mock("@/lib/api/client", () => ({ apiClient: { get: mocks.get } }));
+vi.mock("@/lib/api/client", () => ({
+  apiClient: { get: mocks.get, post: mocks.post },
+}));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
@@ -458,12 +461,107 @@ describe("ReportOverview", () => {
     expect(
       screen.queryByRole("button", { name: "Check again" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Retry evaluation" }),
+    ).toBeEnabled();
   });
 
-  it("shows only the status for a recruitment report the Candidate may see", async () => {
+  it("retries a failed evaluation via POST /interviews/:id/complete and handles exhausted retries", async () => {
+    mocks.get
+      .mockResolvedValueOnce(
+        envelope(
+          report({
+            status: "failed",
+            overall_score: null,
+            summary: null,
+            breakdown: null,
+            questions: null,
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        envelope(
+          report({
+            status: "pending",
+            overall_score: null,
+            summary: null,
+            breakdown: null,
+            questions: null,
+          }),
+        ),
+      );
+    mocks.post.mockResolvedValueOnce({ data: { success: true } });
+    renderReport();
+    const retry = await screen.findByRole("button", {
+      name: "Retry evaluation",
+    });
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith(
+        `/interviews/${INTERVIEW}/complete`,
+      ),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Your interview is being evaluated",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the retry button and explains when evaluation retries are exhausted", async () => {
     mocks.get.mockResolvedValue(
       envelope(
         report({
+          status: "failed",
+          overall_score: null,
+          summary: null,
+          breakdown: null,
+          questions: null,
+        }),
+      ),
+    );
+    mocks.post.mockRejectedValueOnce(
+      failure(409, "EVALUATION_ATTEMPTS_EXCEEDED"),
+    );
+    renderReport();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retry evaluation" }),
+    );
+    expect(
+      await screen.findByText(
+        "The maximum number of evaluation retry attempts has been reached for this interview.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry evaluation" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links an in-progress report directly back to the interview room", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        report({
+          status: "in_progress",
+          completed_at: null,
+          overall_score: null,
+          summary: null,
+          breakdown: null,
+          questions: null,
+        }),
+      ),
+    );
+    renderReport();
+    expect(
+      await screen.findByRole("link", { name: "Continue interview" }),
+    ).toHaveAttribute("href", `/interviews/${INTERVIEW}/room`);
+  });
+
+  it("shows only the status for a recruitment report the Candidate may see", async () => {
+    const applicationId = "77777777-7777-4777-8777-777777777777";
+    mocks.get.mockResolvedValue(
+      envelope(
+        report({
+          application_id: applicationId,
           type: "recruitment",
           overall_score: undefined,
           summary: null,
@@ -487,6 +585,9 @@ describe("ReportOverview", () => {
         "Detailed feedback for recruitment interviews is not shown here.",
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "View my application" }),
+    ).toHaveAttribute("href", `/applications/${applicationId}`);
   });
 
   it("shows a not-found state for a report the Candidate cannot read", async () => {

@@ -364,6 +364,27 @@ func (q *Queries) HasPostingDocuments(ctx context.Context, jobPostingID uuid.UUI
 	return exists, err
 }
 
+const insertCandidateQuestionsAccess = `-- name: InsertCandidateQuestionsAccess :exec
+INSERT INTO public.recruiter_access_audit (recruiter_id, application_id, interview_id, action)
+SELECT DISTINCT $1::uuid, i.application_id, i.id, 'transcript_view'
+FROM public.interviews i
+JOIN public.interview_reverse_exchanges e ON e.interview_id = i.id
+WHERE i.application_id = $2
+`
+
+type InsertCandidateQuestionsAccessParams struct {
+	RecruiterID   uuid.UUID
+	ApplicationID *uuid.UUID
+}
+
+// A Recruiter reading the Candidate's reverse questions and the replies is audited like reading the
+// transcript (KAN-296): they are the Candidate's own words from the interview. Same table and action as the
+// transcript read. It writes a row only when the interview has an exchange to read.
+func (q *Queries) InsertCandidateQuestionsAccess(ctx context.Context, arg InsertCandidateQuestionsAccessParams) error {
+	_, err := q.db.Exec(ctx, insertCandidateQuestionsAccess, arg.RecruiterID, arg.ApplicationID)
+	return err
+}
+
 const insertPassage = `-- name: InsertPassage :exec
 INSERT INTO public.recruiter_document_passages (document_id, ordinal, section_title, content, embedding, embedding_model)
 VALUES ($1, $2, $3, $4, $5, $6)

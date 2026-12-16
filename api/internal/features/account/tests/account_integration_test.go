@@ -81,7 +81,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	ctx, pool := openPool(t)
 	f := &fixture{t: t, ctx: ctx, pool: pool, repo: repository.NewRepository(pool), store: &recordingStore{}, jdOf: map[uuid.UUID]uuid.UUID{}}
-	f.svc = service.NewService(f.repo, f.store)
+	f.svc = service.NewService(f.repo, f.store, nil)
 	t.Cleanup(f.cleanup)
 	return f
 }

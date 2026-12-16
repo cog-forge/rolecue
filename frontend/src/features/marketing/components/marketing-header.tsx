@@ -17,6 +17,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { routes } from "@/config/routes";
+import { workspaceHome } from "@/config/navigation";
+import type { ProductRole } from "@/config/permissions";
+import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 import { landingFocus, primaryButton } from "./rolecue-landing-styles";
 
@@ -38,11 +41,26 @@ const mobileNavLink = cn(
   "flex min-h-11 items-center justify-between border-b border-(--rolecue-border-soft) px-3 text-[0.95rem] font-medium text-(--rolecue-ink) no-underline transition-colors duration-150 hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
 );
 
+function resolveWorkspaceHref(role: unknown) {
+  if (role === "admin" || role === "recruiter" || role === "candidate") {
+    return workspaceHome(role as ProductRole);
+  }
+  return routes.dashboard;
+}
+
 export function MarketingHeader() {
   const common = useTranslations("common");
   const t = useTranslations("public.header");
   const [isCompact, setIsCompact] = useState(false);
   const { scrollY } = useScroll();
+  const { data: session } = authClient.useSession();
+  const signedIn = Boolean(session?.user);
+  const accountHref = signedIn
+    ? resolveWorkspaceHref(
+        (session?.user as { role?: unknown } | undefined)?.role,
+      )
+    : routes.login;
+  const accountLabel = signedIn ? t("openWorkspace") : t("signIn");
 
   useMotionValueEvent(scrollY, "change", (current) => {
     const shouldBeCompact = current > compactHeaderThreshold;
@@ -130,7 +148,7 @@ export function MarketingHeader() {
                   "min-h-11 px-4 py-2 text-[0.8rem] max-[760px]:px-3 max-[760px]:text-xs",
                 )}
               >
-                <Link href={routes.login}>{t("signIn")}</Link>
+                <Link href={accountHref}>{accountLabel}</Link>
               </Button>
 
               <Sheet>
@@ -192,9 +210,9 @@ export function MarketingHeader() {
                           landingFocus,
                           "group/button mt-3 min-h-11 w-full justify-between px-4 text-sm",
                         )}
-                        href={routes.login}
+                        href={accountHref}
                       >
-                        {t("signIn")}
+                        {accountLabel}
                         <ArrowRight
                           aria-hidden="true"
                           className="transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover/button:translate-x-1 motion-reduce:transform-none! motion-reduce:transition-none!"

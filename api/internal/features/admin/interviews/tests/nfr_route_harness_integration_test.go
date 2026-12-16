@@ -167,14 +167,14 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool, nil), store)
 	marketplace := marketplaceservice.New(provider.ProvideMarketplaceRepository(pool), store)
 	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store)
-	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store)
+	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store, nil)
 
 	// The advice feature is off (no models), but its routes are registered and must keep their access rules.
 	hiringAdvice, err := provider.ProvideHiringAdviceService(provider.ProvideHiringAdviceRepository(pool), scoring, nil, nil)
 	hiringAdvice = mustMatrix(t, hiringAdvice, err)
 
 	return provider.ProvideRouter(cfg, log,
-		handler.NewAuthHandler(auth), handler.NewHealthHandler(),
+		handler.NewAuthHandler(auth), provider.ProvideHealthHandler(pool),
 		provider.ProvideRoleProfileHandler(profiles, documents, roads), handler.NewProfileHandler(profile),
 		handler.NewWalletHandler(walletService), handler.NewQuestionBankHandler(bank, time.Second),
 		nil, provider.ProvideOnboardingHandler(auth), nil, handler.NewInventoryHandler(inventory),

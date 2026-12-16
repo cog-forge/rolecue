@@ -64,8 +64,8 @@ type Service struct {
 // SetCache installs the optional cache store; nil disables caching.
 func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
-// New builds the service. Decisions are logged because the brain asks for an admin audit trail
-// while the frozen schema has no audit table.
+// New builds the service. Moderation decisions emit structured audit logs via log (they are not currently
+// persisted to public.admin_audit_logs).
 func New(repository Repository, texts TextStore, log *logger.Logger) (*Service, error) {
 	if repository == nil || texts == nil {
 		return nil, fmt.Errorf("moderation repository and text store are required")
