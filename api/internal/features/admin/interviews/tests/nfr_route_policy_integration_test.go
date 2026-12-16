@@ -149,6 +149,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"POST /job-postings/:id/applications/:applicationId/reject-cv":  {access: "recruiter", ownerScoped: true, fixture: "recruitment dossier", ownerDenial: matrixConcealedOwner},
 	"POST /job-postings/:id/close-intake":                           {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"POST /job-postings/:id/interview-capacity":                     {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
+	"POST /job-postings/:id/withdraw":                               {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"POST /job-postings/:id/questions":                              {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"POST /job-postings/:id/questions/apply-rubric":                 {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"POST /job-postings/:id/questions/generate":                     {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},

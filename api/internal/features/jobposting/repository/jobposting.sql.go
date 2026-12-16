@@ -713,3 +713,21 @@ func (q *Queries) UpdatePosting(ctx context.Context, arg UpdatePostingParams) er
 	)
 	return err
 }
+
+const withdrawPosting = `-- name: WithdrawPosting :exec
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = NOW()
+WHERE id = $1 AND recruiter_id = $2 AND status = 'pending' AND review_submitted
+`
+
+type WithdrawPostingParams struct {
+	ID          uuid.UUID
+	RecruiterID uuid.UUID
+}
+
+// The Recruiter takes a posting back out of the Admin queue. Called only after LockOwnedPosting.
+func (q *Queries) WithdrawPosting(ctx context.Context, arg WithdrawPostingParams) error {
+	_, err := q.db.Exec(ctx, withdrawPosting, arg.ID, arg.RecruiterID)
+	return err
+}

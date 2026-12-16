@@ -26,6 +26,7 @@ type JobPostingService interface {
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
 	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
+	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	UploadDocument(ctx context.Context, recruiterID uuid.UUID, role string, data []byte) (domain.Document, error)
 	Document(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.DocumentLink, error)
 }
@@ -478,6 +479,39 @@ func (h *JobPostingHandler) Submit(c *gin.Context) {
 		return
 	}
 	result, err := h.service.Submit(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+// Withdraw godoc
+// @Summary Withdraw your Job Posting from Admin review
+// @Description Recruiter only. Takes a posting out of the Admin queue so it can be edited and submitted again. Repeating it changes nothing; a posting that is not pending returns 409. Trusted Origin required.
+// @Tags job-postings
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Success 200 {object} response.Envelope{data=domain.JobPosting}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/{id}/withdraw [post]
+func (h *JobPostingHandler) Withdraw(c *gin.Context) {
+	userID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	id, ok := jobPostingID(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Withdraw(c.Request.Context(), userID, role, id)
 	if err != nil {
 		response.Error(c, err)
 		return

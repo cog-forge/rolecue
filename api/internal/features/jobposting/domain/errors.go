@@ -17,6 +17,9 @@ var (
 
 	ErrResubmitRequired = apperror.New(apperror.CodeJobPostingNotPending, "a rejected job posting is sent for review again with resubmit")
 
+	// ErrNotInReview: only a posting in the Admin queue can be withdrawn.
+	ErrNotInReview = apperror.New(apperror.CodeJobPostingNotPending, "only a job posting waiting for Admin review can be withdrawn")
+
 	// ErrBankNotReady: the Admin interviews from the bank, so it must not be empty when submitted.
 	ErrBankNotReady = apperror.New(apperror.CodeQuestionBankNotReady, "add at least one interview question before submitting for review")
 

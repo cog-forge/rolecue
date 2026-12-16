@@ -165,6 +165,13 @@ SET status = 'pending',
     submission_count = submission_count + 1
 WHERE id = @id AND recruiter_id = @recruiter_id;
 
+-- The Recruiter takes a posting back out of the Admin queue. Called only after LockOwnedPosting.
+-- name: WithdrawPosting :exec
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = NOW()
+WHERE id = @id AND recruiter_id = @recruiter_id AND status = 'pending' AND review_submitted;
+
 -- name: GetJDRefinementNote :one
 SELECT COALESCE(refinement_note, '')::text AS refinement_note FROM public.job_descriptions WHERE id = @id;
 

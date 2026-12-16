@@ -22,7 +22,7 @@ type fakeRepository struct {
 	updateErr error
 	grants    map[string]*fakeGrant
 
-	createCalls, listCalls, getCalls, updateCalls, resubmitCalls int
+	createCalls, listCalls, getCalls, updateCalls, resubmitCalls, withdrawCalls int
 	recruiter                                                    uuid.UUID
 	created                                                      domain.NewPosting
 	filter                                                       domain.ListFilter
@@ -271,6 +271,12 @@ func TestNonRecruitersAreForbidden(t *testing.T) {
 }
 
 // Submit behaves like Resubmit here; the status rules between them live in the repository.
+func (f *fakeRepository) Withdraw(_ context.Context, recruiterID, _ uuid.UUID) error {
+	f.recruiter = recruiterID
+	f.withdrawCalls++
+	return f.err
+}
+
 func (f *fakeRepository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
 	return f.Resubmit(ctx, recruiterID, id)
 }

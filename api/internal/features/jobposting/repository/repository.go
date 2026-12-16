@@ -311,6 +311,23 @@ func (r *Repository) SubmissionNotice(ctx context.Context, id uuid.UUID) (domain
 	return domain.SubmissionNotice{Title: posting.Title, RecruiterName: posting.RecruiterName, AdminEmails: admins}, nil
 }
 
+// Withdraw takes a posting out of the Admin queue under the posting lock, so it cannot cross an Admin's
+// decision. Withdrawing one that was already taken out succeeds and changes nothing.
+func (r *Repository) Withdraw(ctx context.Context, recruiterID, id uuid.UUID) error {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		current, err := q.LockOwnedPosting(ctx, LockOwnedPostingParams{ID: id, RecruiterID: recruiterID})
+		if err != nil {
+			return err
+		}
+		if domain.Status(current.Status) != domain.StatusPending {
+			return domain.ErrNotInReview
+		}
+		return q.WithdrawPosting(ctx, WithdrawPostingParams{ID: id, RecruiterID: recruiterID})
+	})
+	return persistenceError(err)
+}
+
 // submit sends a posting that is in status from and reports whether it changed anything.
 func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from domain.Status) (bool, error) {
 	changed := false

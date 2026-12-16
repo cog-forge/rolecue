@@ -34,6 +34,7 @@ type Repository interface {
 	Update(ctx context.Context, recruiterID, id uuid.UUID, patch domain.Edit, document *domain.NewDocument) error
 	Submit(ctx context.Context, recruiterID, id uuid.UUID) error
 	Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error
+	Withdraw(ctx context.Context, recruiterID, id uuid.UUID) error
 }
 
 // DocumentStore keeps the JD PDF; job_descriptions.content_path holds the key it returns. Postings
@@ -313,6 +314,28 @@ func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role stri
 	if changed {
 		s.notifyAdmins(ctx, id, "resubmitted")
 	}
+	return s.read(ctx, recruiterID, id)
+}
+
+// Withdraw takes the Recruiter's posting out of the Admin queue; it goes back to being prepared and is
+// submitted again with Submit. Repeating it is safe.
+func (s *Service) Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
+	if err := requireRecruiter(role); err != nil {
+		return domain.JobPosting{}, err
+	}
+	if err := s.repository.Withdraw(ctx, recruiterID, id); err != nil {
+		return domain.JobPosting{}, err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSPosting(id),
+			cache.NSModeration(),
+			cache.NSAdminOverview(),
+		)
+	}
+	logger.FromContext(ctx).Info("job posting withdrawn from review", logger.Op("jobposting.withdraw"),
+		zap.String("posting_id", id.String()), zap.String("user_id", recruiterID.String()))
 	return s.read(ctx, recruiterID, id)
 }
 
