@@ -1060,6 +1060,8 @@ func (h *QBank2Handler) AdminDeleteLabel(c *gin.Context) { h.deleteLabel(c) }
 type purchaseCapacityBody struct {
 	Coins          int    `json:"coins"`
 	IdempotencyKey string `json:"idempotency_key"`
+	// Renew starts the block after the ones already running instead of at once.
+	Renew bool `json:"renew"`
 }
 
 // PurchaseCapacity buys more Question Bank capacity with interview coins (QuestionsPerCoin questions per coin).
@@ -1072,7 +1074,7 @@ func (h *QBank2Handler) PurchaseCapacity(c *gin.Context) {
 	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
 		return
 	}
-	r, err := h.svc.PurchaseCapacity(c.Request.Context(), userID, role, b.Coins, b.IdempotencyKey)
+	r, err := h.svc.PurchaseCapacity(c.Request.Context(), userID, role, b.Coins, b.IdempotencyKey, b.Renew)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -1082,6 +1084,20 @@ func (h *QBank2Handler) PurchaseCapacity(c *gin.Context) {
 		return
 	}
 	response.Created(c, r)
+}
+
+// CapacityStatus returns the bought Question Bank capacity, its end dates and any expiry warning.
+func (h *QBank2Handler) CapacityStatus(c *gin.Context) {
+	userID, role, ok := reusableBankUser(c)
+	if !ok {
+		return
+	}
+	status, err := h.svc.CapacityStatus(c.Request.Context(), userID, role)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, status)
 }
 
 type limitRequestBody struct {

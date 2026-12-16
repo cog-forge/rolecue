@@ -1,12 +1,14 @@
 package provider
 
 import (
+	"cmp"
 	"context"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	applicationservice "github.com/cog-forge/rolecue/api/internal/features/application/service"
+	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
@@ -42,6 +44,7 @@ const (
 	jobVideoAnalysis       = "videoanalysis.process"
 	jobKnowledgeIngest     = "knowledge.ingest"
 	jobPendingTopUps       = "wallet.pending_topups"
+	jobBankCapacity        = "questionbank.capacity_expiry"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -64,7 +67,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 
 // ProvideSystemJobs builds the System Handler's job runner (KAN-174) with every enabled job. main starts
 // it with the API and stops it on shutdown. With jobs.enabled off the runner has no job.
-func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, wallets *walletservice.Service, log *logger.Logger) (*jobs.Runner, error) {
+func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, wallets *walletservice.Service, bank *qbank2.Service, log *logger.Logger) (*jobs.Runner, error) {
 	locker, err := jobs.NewPostgresLocker(pool)
 	if err != nil {
 		return nil, err
@@ -129,6 +132,12 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.PendingTopUps.Enabled, jobs.Job{
 			Name: jobPendingTopUps, Interval: settings.PendingTopUps.Interval,
 			Run: countRun(jobPendingTopUps, "settled", wallets.ExpirePendingTopUps),
+		}},
+		// Archives, then deletes, the Question Bank items over the limit once bought capacity expired. It shares
+		// the recording retention's pace: both work in days.
+		{true, jobs.Job{
+			Name: jobBankCapacity, Interval: cmp.Or(settings.RecordingRetention.Interval, time.Hour),
+			Run: countRun(jobBankCapacity, "changed", bank.EnforceCapacityExpiry),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{
