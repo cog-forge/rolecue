@@ -109,8 +109,8 @@ type postingSpec struct {
 	rawText              *string
 	createdAt            time.Time
 	requirements         []string
-	slot                 int32
-	unfunded             bool // interview_slot stays NULL: approved, but the Recruiter has not funded it
+	slot                 int32 // funded Interview Slots; 0 means the default of 1, since the column refuses 0
+	unfunded             bool  // interview_slot stays NULL: approved, but the Recruiter has not funded it
 	rejectReason         *string
 }
 
@@ -128,7 +128,8 @@ func (s *seed) posting(recruiter uuid.UUID, p postingSpec) uuid.UUID {
 	s.later(`DELETE FROM public.core_questions WHERE jd_id = $1`, jdID)
 	var slot *int32
 	if !p.unfunded {
-		slot = &p.slot
+		funded := max(p.slot, 1)
+		slot = &funded
 	}
 	s.exec(`INSERT INTO public.job_postings (id, status, jd_id, recruiter_id, title, location, employment_type,
 			salary_min, salary_max, interview_duration, interview_slot, reject_reason, created_at)
