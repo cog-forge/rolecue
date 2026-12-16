@@ -224,7 +224,8 @@ export function createAuditLog(options: {
             event: "auth.sign_in",
             outcome: "success",
             userId: session.userId,
-            ip: cleanIp(session.ipAddress),
+            // Already resolved to one address by Better Auth, so it is only validated here.
+            ip: clientIpFromForwardedFor(session.ipAddress),
           });
         },
       },
