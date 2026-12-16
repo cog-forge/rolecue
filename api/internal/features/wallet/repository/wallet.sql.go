@@ -287,6 +287,62 @@ func (q *Queries) ListActiveCoinPackages(ctx context.Context) ([]CoinPackage, er
 	return items, nil
 }
 
+const listPendingTopUps = `-- name: ListPendingTopUps :many
+SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
+FROM public.transactions
+WHERE status = 'pending' AND currency = 'VND' AND payos_order_code IS NOT NULL AND created_at < $1
+ORDER BY created_at, id
+LIMIT $2
+`
+
+type ListPendingTopUpsParams struct {
+	CreatedBefore pgtype.Timestamptz
+	PageLimit     int32
+}
+
+type ListPendingTopUpsRow struct {
+	ID             uuid.UUID
+	From           string
+	To             string
+	Amount         int32
+	Currency       string
+	Description    *string
+	Status         TransactionStatus
+	PayosOrderCode *string
+	CreatedAt      pgtype.Timestamptz
+}
+
+// Top-ups still waiting for payment, oldest first, for the expiry job.
+func (q *Queries) ListPendingTopUps(ctx context.Context, arg ListPendingTopUpsParams) ([]ListPendingTopUpsRow, error) {
+	rows, err := q.db.Query(ctx, listPendingTopUps, arg.CreatedBefore, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPendingTopUpsRow
+	for rows.Next() {
+		var i ListPendingTopUpsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.From,
+			&i.To,
+			&i.Amount,
+			&i.Currency,
+			&i.Description,
+			&i.Status,
+			&i.PayosOrderCode,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTransactionsByUserID = `-- name: ListTransactionsByUserID :many
 SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 FROM public.transactions

@@ -146,7 +146,9 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, err
 	}
 
+	expiresAt := int(time.Now().Add(PendingTopUpTTL).Unix())
 	payosReq := payos.CreateLinkRequest{
+		ExpiredAt:   &expiresAt,
 		OrderCode:   orderCode,
 		Amount:      int(cp.PriceVND),
 		Description: payosDesc,
@@ -211,7 +213,10 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 			return err
 		}
 
-		if txRecord.Status != domain.StatusPending {
+		// A top-up failed or cancelled here that PayOS reports paid is still credited: the money arrived.
+		late := payment.Status == payos.PaymentLinkStatusPaid &&
+			(txRecord.Status == domain.StatusFailed || txRecord.Status == domain.StatusCancelled)
+		if txRecord.Status != domain.StatusPending && !late {
 			// Already processed — idempotent, do nothing.
 			logger.FromContext(ctx).Info("payos webhook replay ignored", logger.Op(opPayOSWebhook),
 				zap.String("reason", "already_processed"), zap.Int64("order_code", orderCode),

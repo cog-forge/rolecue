@@ -77,6 +77,7 @@ func TestJobsConfigValidate(t *testing.T) {
 		RecordingRetention: JobConfig{Interval: time.Hour},
 		RoadmapCatchup:     RoadmapCatchupJobConfig{JobConfig: JobConfig{Interval: time.Minute}, BatchSize: 100},
 		InterviewReminders: InterviewRemindersJobConfig{JobConfig: JobConfig{Interval: 10 * time.Minute}, Lead: 6 * time.Hour},
+		PendingTopUps:      JobConfig{Interval: 5 * time.Minute},
 		VideoAnalysis:      JobConfig{Interval: 10 * time.Second},
 		KnowledgeIngest:    JobConfig{Interval: 15 * time.Second},
 	}

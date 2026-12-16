@@ -214,6 +214,22 @@ func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.U
 	return txs, total, nil
 }
 
+// ListPendingTopUps returns the top-ups created before createdBefore that are still pending.
+func (r *Repository) ListPendingTopUps(ctx context.Context, createdBefore time.Time, limit int32) ([]domain.Transaction, error) {
+	rows, err := r.queries.ListPendingTopUps(ctx, ListPendingTopUpsParams{
+		CreatedBefore: pgtype.Timestamptz{Time: createdBefore, Valid: true},
+		PageLimit:     limit,
+	})
+	if err != nil {
+		return nil, apperror.Wrap(apperror.CodeInternal, "failed to list pending top-ups", err)
+	}
+	txs := make([]domain.Transaction, 0, len(rows))
+	for _, row := range rows {
+		txs = append(txs, toDomainTransaction(row.ID, row.From, row.To, row.Amount, row.Currency, row.Description, row.Status, row.PayosOrderCode, row.CreatedAt))
+	}
+	return txs, nil
+}
+
 func (r *Repository) ListCoinPackages(ctx context.Context) ([]domain.CoinPackage, error) {
 	rows, err := r.queries.ListActiveCoinPackages(ctx)
 	if err != nil {

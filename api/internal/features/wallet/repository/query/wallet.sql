@@ -48,6 +48,14 @@ SELECT COUNT(*)
 FROM public.transactions
 WHERE "from" = @tx_user_id OR "to" = @tx_user_id;
 
+-- Top-ups still waiting for payment, oldest first, for the expiry job.
+-- name: ListPendingTopUps :many
+SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
+FROM public.transactions
+WHERE status = 'pending' AND currency = 'VND' AND payos_order_code IS NOT NULL AND created_at < @created_before
+ORDER BY created_at, id
+LIMIT @page_limit;
+
 -- name: ListActiveCoinPackages :many
 SELECT id, name, price, description, amount, currency, is_active
 FROM public.coin_packages
