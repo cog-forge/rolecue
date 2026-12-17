@@ -25,7 +25,6 @@ vi.mock("@/features/auth/components/session-gate", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.search,
-  useRouter: () => ({ push: mocks.push }),
 }));
 
 const APPLICATION = "66666666-6666-4666-8666-666666666666";
@@ -74,6 +73,7 @@ function renderHistory(locale: "en" | "vi" = "en") {
 }
 
 beforeEach(() => {
+  vi.spyOn(window.history, "pushState").mockImplementation(mocks.push);
   vi.clearAllMocks();
   mocks.get.mockReset();
   mocks.search = new URLSearchParams();
@@ -162,11 +162,13 @@ describe("InterviewHistory", () => {
     renderHistory();
     await screen.findByRole("table");
     fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
-    expect(mocks.push).toHaveBeenLastCalledWith("/history?type=recruitment", {
-      scroll: false,
-    });
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/history?type=recruitment",
+    );
     fireEvent.click(screen.getByRole("radio", { name: "All interviews" }));
-    expect(mocks.push).toHaveBeenLastCalledWith("/history", { scroll: false });
+    expect(mocks.push).toHaveBeenLastCalledWith(null, "", "/history");
   });
 
   it("links a recruitment row to its Application and never shows its score", async () => {
@@ -229,21 +231,25 @@ describe("InterviewHistory", () => {
       signal: expect.any(AbortSignal),
     });
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
-    expect(mocks.push).toHaveBeenLastCalledWith("/history?type=practice", {
-      scroll: false,
-    });
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/history?type=practice",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(mocks.push).toHaveBeenLastCalledWith(
+      null,
+      "",
       "/history?type=practice&page=3",
-      { scroll: false },
     );
     fireEvent.change(screen.getByLabelText("Jump to page"), {
       target: { value: "3" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(mocks.push).toHaveBeenLastCalledWith(
+      null,
+      "",
       "/history?type=practice&page=3",
-      { scroll: false },
     );
   });
 
@@ -322,7 +328,7 @@ describe("InterviewHistory", () => {
     renderHistory();
     const reset = await screen.findByRole("button", { name: "Reset filters" });
     fireEvent.click(reset);
-    expect(mocks.push).toHaveBeenLastCalledWith("/history", { scroll: false });
+    expect(mocks.push).toHaveBeenLastCalledWith(null, "", "/history");
   });
 
   it("links both practice and recruitment in-progress interviews straight to their rooms", async () => {

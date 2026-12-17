@@ -23,7 +23,6 @@ vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => mocks.search,
 }));
 

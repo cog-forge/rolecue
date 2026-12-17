@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
   useQuery,
@@ -57,11 +57,10 @@ export function CandidateApplicationList() {
   const params = useSearchParams();
   const page = pageFrom(params.get("page"));
   const filters = filtersFrom(params);
-  const router = useRouter();
   const now = useNow();
   // A new filter or order starts again at the first page.
   const apply = (next: ApplicationListFilters) =>
-    router.replace(applicationsHref(next), { scroll: false });
+    window.history.replaceState(null, "", applicationsHref(next));
 
   const query = useQuery({
     queryKey: candidateApplicationKeys.list(user.id, page, filters),

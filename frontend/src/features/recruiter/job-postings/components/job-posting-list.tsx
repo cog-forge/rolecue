@@ -213,7 +213,7 @@ export function JobPostingList() {
         <SearchForm key={filters.search} filters={filters} />
       </div>
 
-      {query.isPending ? (
+      {query.isPending || switching ? (
         <div role="status" className="space-y-3">
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-16 rounded-lg" />
@@ -273,16 +273,7 @@ export function JobPostingList() {
         </EmptyState>
       ) : page ? (
         <>
-          <p role="status" className="sr-only">
-            {switching ? t("switching") : ""}
-          </p>
-          <div
-            aria-busy={switching}
-            className={cn(
-              "rounded-xl border transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
-              switching && "opacity-60",
-            )}
-          >
+          <div className="rounded-xl border">
             {/* A table from xl up; below that each posting is a two-line row, so the page never
                 scrolls sideways. Fixed widths keep every status tab laid out the same. */}
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">

@@ -136,7 +136,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
         </p>
       )}
 
-      {query.isPending ? (
+      {query.isPending || query.isPlaceholderData ? (
         <div role="status" className="space-y-3">
           <span className="sr-only">{t("loading")}</span>
           <div aria-hidden>
