@@ -14,7 +14,13 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
-import { CircleAlert, Coins, LoaderCircle, RotateCcw } from "lucide-react";
+import {
+  CircleAlert,
+  Coins,
+  LoaderCircle,
+  RotateCcw,
+  Upload,
+} from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -193,10 +199,18 @@ function PersonalInventory({
             <Coins aria-hidden /> {t("buySlots")}
           </Button>
         ) : canCreate ? (
-          <CreateButton
-            href={routes.avatarStudioNew}
-            label={t("createAvatar")}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <CreateButton
+              href={routes.avatarStudioUpload}
+              label={t("uploadVrm")}
+              icon={Upload}
+              variant="outline"
+            />
+            <CreateButton
+              href={routes.avatarStudioNew}
+              label={t("createAvatar")}
+            />
+          </div>
         ) : (
           <CreateButton
             disabled

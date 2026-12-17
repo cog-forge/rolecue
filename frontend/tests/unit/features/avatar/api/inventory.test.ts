@@ -5,6 +5,8 @@ import {
   inventoryFailure,
   listAvatars,
   purchaseSlots,
+  uploadVrmAvatar,
+  vrmRefusalReason,
 } from "@/features/avatar/api/inventory";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 vi.mock("@/lib/api/client", () => ({ apiClient: mocks }));
+const upload = vi.hoisted(() => ({ uploadToStorage: vi.fn() }));
+vi.mock("@/lib/api/storage-upload", () => upload);
 
 function apiError(status: number, data?: unknown) {
   return new AxiosError(
@@ -138,5 +142,81 @@ describe("inventory requests", () => {
     );
     mocks.delete.mockResolvedValue({ status: 200, data: {} });
     await expect(deleteAvatar("x")).rejects.toThrow();
+  });
+});
+
+describe("uploadVrmAvatar", () => {
+  const avatar = {
+    id: "7f3c1d52-9a41-4f43-bd36-0d2a8d8c3c11",
+    name: "Mia",
+    personality: "Calm",
+    source: "uploaded",
+    created_at: "2026-12-17T10:00:00Z",
+    updated_at: "2026-12-17T10:00:00Z",
+  };
+  const file = new File(["glTF"], "mia.vrm");
+
+  it("sends the file straight to storage, then completes with the details", async () => {
+    upload.uploadToStorage.mockResolvedValue("upload-1");
+    mocks.post.mockResolvedValue({
+      status: 201,
+      data: { success: true, data: avatar },
+    });
+    const onUploaded = vi.fn();
+    const created = await uploadVrmAvatar(
+      file,
+      { name: " Mia ", personality: "Calm" },
+      { onUploaded },
+    );
+    expect(upload.uploadToStorage).toHaveBeenCalledWith(
+      "/inventory/avatars/vrm-uploads",
+      { content_type: "model/gltf-binary", size_bytes: file.size },
+      file,
+      expect.any(Object),
+    );
+    expect(mocks.post).toHaveBeenCalledWith(
+      "/inventory/avatars/vrm-uploads/upload-1/complete",
+      { name: "Mia", personality: "Calm" },
+      expect.objectContaining({ timeout: 0 }),
+    );
+    expect(onUploaded).toHaveBeenCalledOnce();
+    expect(created.source).toBe("uploaded");
+  });
+
+  it("does not complete an upload that failed", async () => {
+    upload.uploadToStorage.mockRejectedValue(new Error("PUT failed"));
+    await expect(
+      uploadVrmAvatar(file, { name: "Mia", personality: "Calm" }),
+    ).rejects.toThrow("PUT failed");
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("vrmRefusalReason", () => {
+  it("reads why the API refused the model", () => {
+    const refusal = {
+      success: false,
+      error: {
+        code: "AVATAR_VRM_INVALID",
+        message: "x",
+        details: { reason: "vrm0_unsupported" },
+      },
+    };
+    expect(vrmRefusalReason(apiError(422, refusal))).toBe("vrm0_unsupported");
+  });
+
+  it("is null for any other failure", () => {
+    expect(vrmRefusalReason(apiError(409, envelope("INVENTORY_FULL")))).toBe(
+      null,
+    );
+    expect(vrmRefusalReason(new Error("boom"))).toBe(null);
+  });
+});
+
+describe("a refused VRM is a confirmed failure", () => {
+  it("lets the screen offer another file instead of an unknown outcome", () => {
+    expect(
+      inventoryFailure(apiError(422, envelope("AVATAR_VRM_INVALID")), "create"),
+    ).toEqual({ confirmed: true, code: "AVATAR_VRM_INVALID", denied: false });
   });
 });

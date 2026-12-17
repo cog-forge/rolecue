@@ -858,6 +858,7 @@
       "intro": "Create 3D avatars from your photos, give each one a personality, and keep them in your private inventory.",
       "buySlots": "Buy slots",
       "createAvatar": "Create avatar",
+      "uploadVrm": "Upload VRM",
       "checking": "Checking your avatar slots.",
       "checkFailed": "Your avatar slots couldn't be checked.",
       "loading": "Loading your avatars…",
@@ -895,6 +896,7 @@
       }
     },
     "card": {
+      "uploaded": "Uploaded",
       "renderUnavailable": "3D isn't available on this device",
       "previewFailed": "Couldn't render the preview",
       "open3d": "Open {name} in 3D",
@@ -909,6 +911,10 @@
       "price": "{price} per slot"
     },
     "preview": {
+      "license": "Uploaded model",
+      "uploaded": "Uploaded VRM",
+      "viewLicense": "View the model's licence",
+      "noLipSync": "No lip-sync: the mouth stays still while it speaks.",
       "defaultTitle": "Avatar preview",
       "hint": "Drag to turn the avatar, scroll or pinch to zoom.",
       "missing": "This avatar no longer exists in your inventory.",
@@ -1558,6 +1564,80 @@
         "updated_desc": "Recently updated",
         "updated_asc": "Least recently updated"
       }
+    }
+  },
+  "avatarUpload": {
+    "back": "Back to your avatars",
+    "title": "Upload your own avatar",
+    "intro": "Bring a ready-made VRM model. Look at it in 3D first, name it, and use it as your interviewer in practice interviews.",
+    "dropHere": "Drop your VRM file here",
+    "hint": "A .vrm file, VRM 1.0, up to {max} MB.",
+    "choose": "Choose a VRM file",
+    "remove": "Remove file",
+    "progressLabel": "Upload progress",
+    "inventoryFull": "Your avatar slots are full. Free a slot or buy another one to upload.",
+    "manage": "Manage your avatars",
+    "rules": {
+      "label": "What we accept",
+      "title": "What we accept",
+      "format": "VRM 1.0 files only. Older VRM 0.x models need to be exported again as 1.0.",
+      "lipSync": "Lip-sync expressions are recommended, not required. Without them the mouth stays still while the interviewer talks.",
+      "private": "Only you can use this avatar, for your own practice interviews. Selling it on the Marketplace is a separate step and goes through review."
+    },
+    "previewHint": "This is a preview from your computer. Nothing has been uploaded yet.",
+    "viewerLabel": "3D preview of {name}",
+    "form": { "label": "Avatar details" },
+    "model": {
+      "file": "File",
+      "authors": "Author",
+      "license": "Licence",
+      "viewLicense": "View the model's licence",
+      "noLicense": "The model does not name a licence"
+    },
+    "lipSync": {
+      "yes": "This model has lip-sync expressions.",
+      "no": "This model has no lip-sync expressions, so its mouth will not move when the interviewer speaks. You can still use it."
+    },
+    "save": "Save avatar",
+    "chooseAnother": "Choose another file",
+    "cancel": "Cancel upload",
+    "uploading": {
+      "title": "Uploading your avatar",
+      "body": "Sending {name} to secure storage.",
+      "percent": "{percent}% uploaded"
+    },
+    "checking": {
+      "title": "Checking your model",
+      "body": "We are checking that this is a valid VRM 1.0 and saving it to your avatars.",
+      "hint": "This can take a little while for large models.",
+      "keepOpen": "Keep this page open until it finishes."
+    },
+    "success": {
+      "title": "{name} is ready",
+      "body": "Your avatar is in your inventory. Pick it as the interviewer when you set up a practice interview.",
+      "preview": "Preview avatar",
+      "back": "Back to your avatars",
+      "another": "Upload another"
+    },
+    "unknown": {
+      "title": "We could not confirm the result",
+      "body": "The connection dropped while we were saving. Check your avatars before uploading again, so you do not end up with two copies.",
+      "check": "Check my avatars"
+    },
+    "reasons": {
+      "generic": "We could not use this file as an avatar. Check that it is a VRM 1.0 model and try again.",
+      "too_large": "This file is too large.",
+      "empty": "This file is empty.",
+      "invalid_container": "This is not a valid VRM file. It may be damaged.",
+      "not_vrm": "This file is not a VRM model.",
+      "vrm0_unsupported": "This is a VRM 0.x model. Export it again as VRM 1.0 and upload that file.",
+      "spec_version_unsupported": "This VRM version is not supported. Use VRM 1.0.",
+      "external_reference": "This model points at files outside it. Export it as a single self-contained .vrm.",
+      "invalid_reference": "The model's data is inconsistent, so it cannot be loaded. Export it again.",
+      "missing_humanoid_bone": "The model is missing part of the humanoid skeleton (for example the head, spine or arms).",
+      "too_complex": "This model is too detailed to load. Reduce its meshes, materials or triangles and export again.",
+      "texture_too_large": "One of the model's textures is too large. Use textures of 4096 px or less.",
+      "texture_format_unsupported": "A texture in this model uses an unsupported image format. Use PNG or JPEG."
     }
   },
   "avatarStudio": {

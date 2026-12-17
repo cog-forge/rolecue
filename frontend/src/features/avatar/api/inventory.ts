@@ -1,6 +1,8 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
+import { uploadToStorage } from "@/lib/api/storage-upload";
+import { vrmContentType } from "../lib/vrm-file";
 import {
   avatarDetailEnvelopeSchema,
   avatarEnvelopeSchema,
@@ -111,6 +113,38 @@ export async function createAvatar(
   return avatarEnvelopeSchema.parse(response.data).data;
 }
 
+// A ready-made VRM 1.0 goes straight to storage (docs/uploads.md); the API reads it back, checks it and only
+// then creates the avatar. onUploaded fires when the bytes are stored and the API is checking them.
+export async function uploadVrmAvatar(
+  file: File,
+  metadata: AvatarMetadata,
+  {
+    onProgress,
+    onUploaded,
+    signal,
+  }: {
+    onProgress?: (percent: number) => void;
+    onUploaded?: () => void;
+    signal?: AbortSignal;
+  } = {},
+) {
+  const details = avatarMetadataSchema.parse(metadata);
+  const uploadId = await uploadToStorage(
+    "/inventory/avatars/vrm-uploads",
+    { content_type: vrmContentType, size_bytes: file.size },
+    file,
+    { onProgress, signal },
+  );
+  onUploaded?.();
+  // Reading 100 MiB back and checking it can take a while; the API bounds it with its own deadline.
+  const response = await apiClient.post<unknown>(
+    `/inventory/avatars/vrm-uploads/${uploadId}/complete`,
+    details,
+    { signal, timeout: 0 },
+  );
+  return avatarEnvelopeSchema.parse(response.data).data;
+}
+
 class UnexpectedResponseError extends Error {}
 
 const errorEnvelopeSchema = z.object({
@@ -125,6 +159,7 @@ const confirmedCodes = {
     "VALIDATION_ERROR",
     "INVENTORY_FULL",
     "AVATAR_SOURCE_TOO_LARGE",
+    "AVATAR_VRM_INVALID",
     "AVATAR_SOURCE_UNSUPPORTED",
     "AVATAR_CONVERTER_UNAVAILABLE",
     "AVATAR_CONVERSION_FAILED",
@@ -161,6 +196,20 @@ export function inventoryFailure(
     }
   }
   return { confirmed: false, denied: false };
+}
+
+const vrmRefusalSchema = z.object({
+  error: z.object({
+    code: z.literal("AVATAR_VRM_INVALID"),
+    details: z.object({ reason: z.string() }),
+  }),
+});
+
+// Why the API refused an uploaded VRM (error.details.reason), or null for any other failure.
+export function vrmRefusalReason(error: unknown) {
+  if (!isAxiosError(error)) return null;
+  const body = vrmRefusalSchema.safeParse(error.response?.data);
+  return body.success ? body.data.error.details.reason : null;
 }
 
 export function isAccessDenied(error: unknown) {

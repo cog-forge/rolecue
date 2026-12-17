@@ -16,6 +16,7 @@ import {
 import { renderAvatarPortrait } from "@/components/avatar-viewer/render-portrait";
 import { StudioBackdrop } from "@/components/avatar-viewer/studio-backdrop";
 import { isWebGLAvailable } from "@/components/avatar-viewer/webgl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
@@ -185,10 +186,13 @@ export function AvatarSlotCard({
             <h2 className="truncate text-sm font-semibold" title={avatar.name}>
               {avatar.name}
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <time dateTime={avatar.created_at}>
                 {fmt.date(avatar.created_at, "dayMonthYear")}
               </time>
+              {avatar.source === "uploaded" && (
+                <Badge variant="secondary">{t("uploaded")}</Badge>
+              )}
             </p>
           </div>
           <Button

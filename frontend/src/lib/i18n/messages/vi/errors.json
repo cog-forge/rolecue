@@ -10,6 +10,7 @@
     "DOCUMENT_STORAGE_UNAVAILABLE": "Hiện không thể lưu tài liệu. Vui lòng thử lại sau ít phút.",
     "INVENTORY_FULL": "Các ô avatar của bạn đã đầy. Hãy thêm ô mới hoặc xóa bớt một avatar.",
     "AVATAR_SOURCE_TOO_LARGE": "Tệp avatar quá lớn.",
+    "AVATAR_VRM_INVALID": "Không dùng được tệp này làm avatar. Hãy kiểm tra đây là mô hình VRM 1.0.",
     "AVATAR_SOURCE_UNSUPPORTED": "Định dạng tệp avatar này chưa được hỗ trợ.",
     "AVATAR_CONVERTER_UNAVAILABLE": "Hiện chưa thể xử lý avatar. Vui lòng thử lại sau.",
     "AVATAR_CONVERSION_FAILED": "Không thể xử lý avatar này. Hãy thử avatar khác.",
