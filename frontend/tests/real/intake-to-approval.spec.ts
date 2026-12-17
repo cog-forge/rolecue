@@ -2,8 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // No page.route here: every request reaches the real API and auth service, seeded by
 // api/migrations/seed-demo.mjs.
-const password =
-  process.env.ROLECUE_DEMO_PASSWORD ?? "smoke-e2e-only-password";
+const password = process.env.ROLECUE_DEMO_PASSWORD ?? "smoke-e2e-only-password";
 const postingTitle = "QA Automation Engineer at Lotus Systems · Funding needed";
 
 async function signIn(page: Page, email: string) {
@@ -38,9 +37,7 @@ test("Recruiter funds slots, Candidate applies, Recruiter approves the CV", asyn
 
   const capacity = recruiter.locator("#interview-capacity");
   await capacity.getByLabel("Interview slots to fund").fill("2");
-  await capacity
-    .getByRole("button", { name: "Fund interview slots" })
-    .click();
+  await capacity.getByRole("button", { name: "Fund interview slots" }).click();
   await recruiter
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm & fund" })
@@ -49,9 +46,7 @@ test("Recruiter funds slots, Candidate applies, Recruiter approves the CV", asyn
 
   await signIn(candidate, "trong.candidate@gmail.com");
   await candidate.goto(`/jobs/${postingId}`);
-  await candidate
-    .getByRole("button", { name: "Apply with your CV" })
-    .click();
+  await candidate.getByRole("button", { name: "Apply with your CV" }).click();
   const dialog = candidate.getByRole("dialog");
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "smoke-cv.pdf",

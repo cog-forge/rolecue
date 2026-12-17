@@ -25,7 +25,7 @@ func TestRevenueReportExposesTruncatedSeries(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			report := service.BuildRevenueReport(req,
-				domain.RevenuePeriodData{Truncated: tc.current}, domain.RevenuePeriodData{Truncated: tc.comparison}, 0, 0, 0)
+				domain.RevenuePeriodData{Truncated: tc.current}, domain.RevenuePeriodData{Truncated: tc.comparison}, domain.CoinTotals{})
 			assert.Equal(t, tc.want, report.SeriesTruncated)
 
 			raw, err := json.Marshal(report)

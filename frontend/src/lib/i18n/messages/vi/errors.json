@@ -163,7 +163,11 @@
     "KNOWLEDGE_LIMIT_REACHED": "Bạn đã có 50 tài liệu. Hãy xóa bớt trước khi tải thêm.",
     "KNOWLEDGE_FILE_TOO_LARGE": "Tài liệu tối đa 5 MB.",
     "KNOWLEDGE_UNSUPPORTED_TYPE": "Hãy tải PDF có chữ chọn được, DOCX, Markdown hoặc tệp văn bản.",
-    "KNOWLEDGE_INVALID_STATE": "Tài liệu không thể làm việc này ở trạng thái hiện tại."
+    "KNOWLEDGE_INVALID_STATE": "Tài liệu không thể làm việc này ở trạng thái hiện tại.",
+    "REAUTHENTICATION_REQUIRED": "Nhập mật khẩu hiện tại hoặc mã xác thực, hoặc đăng nhập lại.",
+    "REAUTHENTICATION_FAILED": "Mật khẩu hoặc mã không đúng.",
+    "ACCOUNT_HAS_PENDING_PAYMENT": "Một giao dịch nạp coin đang được xử lý. Hãy thử lại khi giao dịch xong.",
+    "WALLET_FORFEIT_NOT_CONFIRMED": "Hãy xác nhận số coin còn lại trong ví sẽ bị mất."
   },
   "auth": {
     "accountLocked": "Tài khoản của bạn đã bị quản trị viên khóa. Hãy liên hệ bộ phận hỗ trợ để được xem xét. Bạn có thể đăng nhập lại khi khóa hết hạn hoặc khi quản trị viên mở khóa tài khoản.",

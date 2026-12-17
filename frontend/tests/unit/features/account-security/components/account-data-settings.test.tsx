@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,18 +7,34 @@ import {
   DeleteAccountSettings,
 } from "@/features/account-security/components/account-data-settings";
 
-const { fetchMyDataExport, deleteMyAccount, signOut, endLocalSession, user } =
-  vi.hoisted(() => ({
-    fetchMyDataExport: vi.fn(),
-    deleteMyAccount: vi.fn(),
-    signOut: vi.fn(),
-    endLocalSession: vi.fn(),
-    user: { role: "candidate", email: "alex@example.test" },
-  }));
+const needs = {
+  has_password: false,
+  has_totp: false,
+  recent_sign_in: true,
+  wallet_balance: 0,
+  pending_payment: false,
+};
+
+const {
+  fetchErasureRequirements,
+  fetchMyDataExport,
+  deleteMyAccount,
+  signOut,
+  endLocalSession,
+  user,
+} = vi.hoisted(() => ({
+  fetchErasureRequirements: vi.fn(),
+  fetchMyDataExport: vi.fn(),
+  deleteMyAccount: vi.fn(),
+  signOut: vi.fn(),
+  endLocalSession: vi.fn(),
+  user: { role: "candidate", email: "alex@example.test" },
+}));
 
 vi.mock("@/features/account-security/api/account", () => ({
   EXPORT_LINK_MINUTES: 15,
   ERASURE_CONFIRMATION: "DELETE",
+  fetchErasureRequirements,
   fetchMyDataExport,
   deleteMyAccount,
 }));
@@ -36,14 +53,56 @@ describe("DeleteAccountSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     user.role = "candidate";
+    fetchErasureRequirements.mockResolvedValue(needs);
   });
 
   function openDialog() {
-    renderWithIntl(<DeleteAccountSettings />);
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient()}>
+        <DeleteAccountSettings />
+      </QueryClientProvider>,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
   }
 
-  it("keeps the delete button disabled until the confirmation word is typed", () => {
+  async function typeConfirmation() {
+    fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
+      target: { value: "DELETE" },
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Delete my account" }),
+      ).toBeEnabled(),
+    );
+  }
+
+  it("asks for the password and the forfeit before it can delete", async () => {
+    fetchErasureRequirements.mockResolvedValue({
+      ...needs,
+      has_password: true,
+      wallet_balance: 3,
+    });
+    deleteMyAccount.mockResolvedValueOnce(undefined);
+    openDialog();
+    const confirm = screen.getByRole("button", { name: "Delete my account" });
+    fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
+      target: { value: "DELETE" },
+    });
+    fireEvent.change(await screen.findByLabelText("Current password"), {
+      target: { value: "secret" },
+    });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(deleteMyAccount).toHaveBeenCalledWith({
+        password: "secret",
+        forfeit_balance: true,
+      }),
+    );
+  });
+
+  it("keeps the delete button disabled until the confirmation word is typed", async () => {
     openDialog();
     const confirm = screen.getByRole("button", { name: "Delete my account" });
     expect(confirm).toBeDisabled();
@@ -54,7 +113,7 @@ describe("DeleteAccountSettings", () => {
     fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
       target: { value: "DELETE" },
     });
-    expect(confirm).toBeEnabled();
+    await waitFor(() => expect(confirm).toBeEnabled());
   });
 
   it("warns that the wallet is lost, and tells a recruiter about the open-work block", () => {
@@ -77,9 +136,7 @@ describe("DeleteAccountSettings", () => {
     deleteMyAccount.mockResolvedValueOnce(undefined);
     signOut.mockResolvedValueOnce({ error: null });
     openDialog();
-    fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
-      target: { value: "DELETE" },
-    });
+    await typeConfirmation();
     fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     await waitFor(() => expect(endLocalSession).toHaveBeenCalledTimes(1));
     expect(deleteMyAccount).toHaveBeenCalledTimes(1);
@@ -100,9 +157,7 @@ describe("DeleteAccountSettings", () => {
       }),
     );
     openDialog();
-    fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
-      target: { value: "DELETE" },
-    });
+    await typeConfirmation();
     fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You cannot delete your account",

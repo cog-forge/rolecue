@@ -163,7 +163,11 @@
     "KNOWLEDGE_LIMIT_REACHED": "You already have 50 documents. Delete one before uploading another.",
     "KNOWLEDGE_FILE_TOO_LARGE": "Documents can be up to 5 MB.",
     "KNOWLEDGE_UNSUPPORTED_TYPE": "Upload a PDF with selectable text, a DOCX, a Markdown or a text file.",
-    "KNOWLEDGE_INVALID_STATE": "This document cannot do that in its current state."
+    "KNOWLEDGE_INVALID_STATE": "This document cannot do that in its current state.",
+    "REAUTHENTICATION_REQUIRED": "Enter your current password or an authenticator code, or sign in again.",
+    "REAUTHENTICATION_FAILED": "The password or code is not correct.",
+    "ACCOUNT_HAS_PENDING_PAYMENT": "A top-up is still being processed. Try again once it finishes.",
+    "WALLET_FORFEIT_NOT_CONFIRMED": "Confirm that the coins left in your wallet will be lost."
   },
   "auth": {
     "accountLocked": "Your account has been locked by an administrator. Contact support to request a review. You can sign in again once the lock expires or an administrator unlocks your account.",

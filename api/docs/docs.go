@@ -22,7 +22,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Requires {\"confirm\":\"DELETE\"} (or your email address). A Recruiter with open job postings or any applications on their postings is refused with ACCOUNT_HAS_ACTIVE_WORK (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE. Stored files are deleted first and the database rows last in one transaction, so a failed call can be repeated. Trusted Origin required; unknown fields reject the whole request.",
+                "description": "Requires {\"confirm\":\"DELETE\"} (or your email address) and proof of identity: \"password\" or \"totp_code\" when the account has either (REAUTHENTICATION_REQUIRED or REAUTHENTICATION_FAILED, 403), else a sign-in newer than 10 minutes. A top-up pending for less than 24 hours is refused with ACCOUNT_HAS_PENDING_PAYMENT (409); coins left in the wallet need \"forfeit_balance\":true (WALLET_FORFEIT_NOT_CONFIRMED, 409) and are recorded as forfeited. A notice is emailed. A Recruiter with open job postings or any applications on their postings is refused with ACCOUNT_HAS_ACTIVE_WORK (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE. Stored files are deleted first and the database rows last in one transaction, so a failed call can be repeated. Trusted Origin required; unknown fields reject the whole request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -90,6 +90,67 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/account/deletion-requirements": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Sign-in methods to prove identity with, whether the sign-in is newer than 10 minutes, the coins that would be forfeited and whether a top-up is still pending.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "What deleting your own account will ask for",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.ErasureRequirements"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -4159,7 +4220,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only, your own Applications. Returns the status, the rejection reason, the interview deadline (set on CV approval) and can_start_interview, which is true only while the Application is interview_eligible, the posting is funded and open or intake_closed, and the deadline has not passed. Includes a stable blocker code for ineligible states. Expired interview_eligible rows are presented as rejected even before the expiry worker persists that transition. Another Candidate's Application is not found.",
+                "description": "Candidate only, your own Applications. Returns the status, the rejection reason, the interview deadline (set on CV approval) and can_start_interview, which is true only while the Application is interview_eligible, the posting is funded and open or intake_closed, and the deadline has not passed. Includes a stable blocker code for ineligible states. Expired interview_eligible rows are presented as rejected even before the expiry worker persists that transition. Another Candidate's Application is not found. The posting object carries the published job description, requirements and interview duration, also after intake closed.",
                 "produces": [
                     "application/json"
                 ],
@@ -5677,7 +5738,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Visibility: the Candidate who owns a practice interview sees all of it (criterion names of a non-system rubric are blanked). The Candidate who owns a recruitment interview sees only interview_id, type, status, started_at, completed_at, end_reason and question_count; overall_score is omitted and summary, scoring, breakdown, questions, graded_questions, summary_source and injection_flagged are absent or null. The Recruiter of the posting sees a recruitment interview in full. Everyone else gets INTERVIEW_NOT_FOUND. status is in_progress until the interview is completed, then the evaluation status (pending, completed or failed). Rubric grading (KAN-336): each graded core question has criterion results (points over max_points, a verbatim evidence quote from an answer to that question, feedback), its question metrics (100 x earned / max of its criteria of each metric) and a total for reading only. breakdown holds the session metrics (the mean over the graded questions that assess each metric) with the weight the overall used; a weighted metric no graded question assessed has a null score. overall_score is the weighted mean of the session metrics (2 decimals). scoring.outcome is complete, partial (fewer questions graded than assigned) or withheld (overall_score null; scoring.withheld_reason says why: missing_metric_coverage, no_answers, no_gradable_questions). scoring.method legacy marks an evaluation made before rubric grading, without criterion results. summary, scoring, breakdown and graded_questions are null until the evaluation completed. summary_source is always \"ai\". injection_flagged is true when the evaluation suspected the Candidate answers tried to steer it. Expected answers and scoring guides are never returned.",
+                "description": "Visibility: the Candidate who owns a practice interview sees all of it (criterion names of a non-system rubric are blanked). The Candidate who owns a recruitment interview sees only interview_id, type, status, started_at, completed_at, end_reason and question_count; overall_score is omitted and summary, scoring, breakdown, questions, graded_questions, summary_source and injection_flagged are absent or null. The Recruiter of the posting sees a recruitment interview in full. Everyone else gets INTERVIEW_NOT_FOUND. status is in_progress until the interview is completed, then the evaluation status (pending, completed or failed). Rubric grading (KAN-336): each graded core question has criterion results (points over max_points, a verbatim evidence quote from an answer to that question, feedback), its question metrics (100 x earned / max of its criteria of each metric) and a total for reading only. breakdown holds the session metrics (the mean over the graded questions that assess each metric) with the weight the overall used; a weighted metric no graded question assessed has a null score. overall_score is the weighted mean of the session metrics (2 decimals). scoring.outcome is complete, partial (fewer questions graded than assigned) or withheld (overall_score null; scoring.withheld_reason says why: missing_metric_coverage, no_answers, no_gradable_questions, partial_session for a recruitment interview abandoned before every question was answered). Unanswered questions of a session that ended left or stopped_early count 0 and are listed as not_answered with counted_as_zero true; other unanswered questions are left out (counted_as_zero false). scoring.method legacy marks an evaluation made before rubric grading, without criterion results. summary, scoring, breakdown and graded_questions are null until the evaluation completed. summary_source is always \"ai\". injection_flagged is true when the evaluation suspected the Candidate answers tried to steer it. Expected answers and scoring guides are never returned.",
                 "produces": [
                     "application/json"
                 ],
@@ -7292,6 +7353,82 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only. Permanently deletes a pending (draft or waiting for review) or rejected posting with its Job Description, question bank and evaluation weights, freeing its place in the active posting limit. A posting that was approved returns 409. Trusted Origin required.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "job-postings"
+                ],
+                "summary": "Delete your Job Posting that never opened",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -15699,6 +15836,10 @@ const docTemplate = `{
                 "KNOWLEDGE_INVALID_STATE",
                 "ACCOUNT_HAS_ACTIVE_WORK",
                 "ADMIN_CANNOT_SELF_DELETE",
+                "REAUTHENTICATION_REQUIRED",
+                "REAUTHENTICATION_FAILED",
+                "ACCOUNT_HAS_PENDING_PAYMENT",
+                "WALLET_FORFEIT_NOT_CONFIRMED",
                 "ROADMAP_GENERATING",
                 "ROADMAP_GENERATION_FAILED",
                 "INVALID_ROADMAP_GENERATION_OUTPUT",
@@ -15738,6 +15879,10 @@ const docTemplate = `{
                 "",
                 "",
                 "wire string kept as USER_INACTIVE for client compatibility",
+                "",
+                "",
+                "",
+                "",
                 "",
                 "",
                 "",
@@ -16028,6 +16173,10 @@ const docTemplate = `{
                 "CodeKnowledgeInvalidState",
                 "CodeAccountHasActiveWork",
                 "CodeAdminCannotSelfDelete",
+                "CodeReauthRequired",
+                "CodeReauthFailed",
+                "CodeAccountHasPendingPayment",
+                "CodeWalletForfeitUnconfirmed",
                 "CodeRoadmapGenerating",
                 "CodeRoadmapGenerationFailed",
                 "CodeInvalidRoadmapGenerationOutput",
@@ -16852,7 +17001,12 @@ const docTemplate = `{
                 "cancelled_count": {
                     "type": "integer"
                 },
+                "coins_adjusted": {
+                    "description": "CoinsAdjusted is the signed total of Admin adjustments and erasure forfeitures.",
+                    "type": "integer"
+                },
                 "coins_net": {
+                    "description": "CoinsNet is sold - spent + refunded + adjusted: the change in coins users hold.",
                     "type": "integer"
                 },
                 "coins_refunded": {
@@ -16862,6 +17016,10 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "coins_spent": {
+                    "type": "integer"
+                },
+                "coins_traded": {
+                    "description": "CoinsTraded moved between two users on the marketplace; the platform neither gained nor lost it.",
                     "type": "integer"
                 },
                 "failed_count": {
@@ -16886,7 +17044,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "success_rate": {
-                    "description": "percent of PayOS deposit attempts that succeeded",
+                    "description": "see DepositSuccessRate",
                     "type": "number"
                 },
                 "successful_deposits": {
@@ -17428,6 +17586,14 @@ const docTemplate = `{
                 "job_posting_title": {
                     "type": "string"
                 },
+                "posting": {
+                    "description": "Posting is what the posting published; null on the list.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.CandidatePosting"
+                        }
+                    ]
+                },
                 "reject_reason": {
                     "type": "string"
                 },
@@ -17488,6 +17654,37 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "domain.CandidatePosting": {
+            "type": "object",
+            "properties": {
+                "interview_duration": {
+                    "type": "integer"
+                },
+                "raw_text": {
+                    "type": "string"
+                },
+                "requirements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.CandidateRequirement"
+                    }
+                }
+            }
+        },
+        "domain.CandidateRequirement": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
                 }
             }
         },
@@ -18096,6 +18293,38 @@ const docTemplate = `{
                 "confirm": {
                     "description": "Confirm must be \"DELETE\" or the account's email address.",
                     "type": "string"
+                },
+                "forfeit_balance": {
+                    "description": "ForfeitBalance agrees to lose the coins left in the wallet.",
+                    "type": "boolean"
+                },
+                "password": {
+                    "description": "Password is the current password; TOTPCode a current authenticator code. An account that has either\nmust send one of them.",
+                    "type": "string"
+                },
+                "totp_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.ErasureRequirements": {
+            "type": "object",
+            "properties": {
+                "has_password": {
+                    "type": "boolean"
+                },
+                "has_totp": {
+                    "type": "boolean"
+                },
+                "pending_payment": {
+                    "type": "boolean"
+                },
+                "recent_sign_in": {
+                    "description": "RecentSignIn is whether the sign-in is newer than RecentSignInWindow; it matters when there is neither.",
+                    "type": "boolean"
+                },
+                "wallet_balance": {
+                    "type": "integer"
                 }
             }
         },
@@ -20684,6 +20913,10 @@ const docTemplate = `{
         "domain.ReportGradedQuestion": {
             "type": "object",
             "properties": {
+                "counted_as_zero": {
+                    "description": "CountedAsZero is true for a not_answered question that counts 0 in the overall because the Candidate\nleft or the interview was stopped early. False means the question is left out.",
+                    "type": "boolean"
+                },
                 "criteria": {
                     "type": "array",
                     "items": {
@@ -20820,7 +21053,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "withheld_reason": {
-                    "description": "WithheldReason: missing_metric_coverage (a weighted metric no graded question assessed; it is never\ncounted as 0 and the other weights are not rescaled), no_answers, no_gradable_questions, or\npartial_session (reserved by the policy, not used by the settled policy).",
+                    "description": "WithheldReason: missing_metric_coverage (a weighted metric no graded question assessed; it is never\ncounted as 0 and the other weights are not rescaled), no_answers, no_gradable_questions, or\npartial_session (a recruitment interview abandoned before every question was answered).",
                     "type": "string",
                     "enum": [
                         "missing_metric_coverage",
@@ -20916,6 +21149,9 @@ const docTemplate = `{
                 "average_order_vnd": {
                     "type": "integer"
                 },
+                "coins_adjusted": {
+                    "type": "integer"
+                },
                 "coins_refunded": {
                     "type": "integer"
                 },
@@ -20923,6 +21159,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "coins_spent": {
+                    "type": "integer"
+                },
+                "coins_traded": {
                     "type": "integer"
                 },
                 "new_payers": {
@@ -20980,7 +21219,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "outstanding_coins": {
-                    "description": "Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price\npaid per coin over all time.",
+                    "description": "Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price\npaid per coin over all time; coins an Admin granted for free are left out of the value.",
                     "type": "integer"
                 },
                 "outstanding_value_vnd": {
@@ -21551,7 +21790,7 @@ const docTemplate = `{
                     ]
                 },
                 "deadline": {
-                    "description": "Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was\ndelivered. Null without a limit or before the first question. The server decides with its own clock.",
+                    "description": "Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was\ndelivered, and for a recruitment session never past its interview window (SessionDeadline). Null\nbefore the first question and for practice. The server decides with its own clock.",
                     "type": "string"
                 },
                 "end_reason": {
@@ -21977,16 +22216,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {

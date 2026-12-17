@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	accountdomain "github.com/cog-forge/rolecue/api/internal/features/account/domain"
+
 	"github.com/cog-forge/rolecue/api/internal/features/account/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/account/service"
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
@@ -81,7 +83,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	ctx, pool := openPool(t)
 	f := &fixture{t: t, ctx: ctx, pool: pool, repo: repository.NewRepository(pool), store: &recordingStore{}, jdOf: map[uuid.UUID]uuid.UUID{}}
-	f.svc = service.NewService(f.repo, f.store, nil)
+	f.svc = service.NewService(f.repo, f.store, nil, recentSignIn{})
 	t.Cleanup(f.cleanup)
 	return f
 }
@@ -96,14 +98,14 @@ func (f *fixture) cleanup() {
 	// Candidates go first: a recruiter is only erasable once no application is left on their postings.
 	var blocked []uuid.UUID
 	for _, id := range f.users {
-		if _, err := f.repo.Erase(ctx, id); errors.Is(err, repository.ErrActiveWork) {
+		if _, err := f.repo.Erase(ctx, id, true); errors.Is(err, repository.ErrActiveWork) {
 			blocked = append(blocked, id)
 		} else if err != nil {
 			f.t.Errorf("cleanup erase %s: %v", id, err)
 		}
 	}
 	for _, id := range blocked {
-		if _, err := f.repo.Erase(ctx, id); err != nil {
+		if _, err := f.repo.Erase(ctx, id, true); err != nil {
 			f.t.Errorf("cleanup erase %s: %v", id, err)
 		}
 	}
@@ -229,7 +231,7 @@ func TestEraseCandidateCascadesAndLeavesOthersUntouched(t *testing.T) {
 		t.Fatalf("seed is wrong: %+v", bobBefore)
 	}
 
-	if err := f.svc.Erase(f.ctx, alice, "DELETE"); err != nil {
+	if err := f.svc.Erase(f.ctx, alice, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -247,7 +249,7 @@ func TestEraseCandidateCascadesAndLeavesOthersUntouched(t *testing.T) {
 		t.Fatalf("deleted keys = %v, want exactly alice's %v", got, want)
 	}
 	// Erasing an account that is already gone succeeds, so a retried request is safe.
-	if _, err := f.repo.Erase(f.ctx, alice.ID); err != nil {
+	if _, err := f.repo.Erase(f.ctx, alice.ID, true); err != nil {
 		t.Fatalf("second erase: %v", err)
 	}
 }
@@ -259,7 +261,7 @@ func TestEraseRecruiterRefusedWhileWorkIsActive(t *testing.T) {
 	posting := f.posting(recruiter.ID, "open", jdKey)
 	app, _ := f.application(carol.ID, posting, "pending", cvKey, uuid.NewString())
 
-	err := f.svc.Erase(f.ctx, recruiter, "DELETE")
+	err := f.svc.Erase(f.ctx, recruiter, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil)
 	if !apperror.IsCode(err, apperror.CodeAccountHasActiveWork) {
 		t.Fatalf("erase = %v, want ACCOUNT_HAS_ACTIVE_WORK", err)
 	}
@@ -271,7 +273,7 @@ func TestEraseRecruiterRefusedWhileWorkIsActive(t *testing.T) {
 	// the other Candidate's CV, recording and history, so it stays refused until a person removes them.
 	f.exec(`UPDATE public.job_postings SET status = 'closed' WHERE id = $1`, posting)
 	f.exec(`UPDATE public.applications SET status = 'rejected' WHERE id = $1`, app)
-	if err := f.svc.Erase(f.ctx, recruiter, "DELETE"); !apperror.IsCode(err, apperror.CodeAccountHasActiveWork) {
+	if err := f.svc.Erase(f.ctx, recruiter, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); !apperror.IsCode(err, apperror.CodeAccountHasActiveWork) {
 		t.Fatalf("erase after closing = %v, want ACCOUNT_HAS_ACTIVE_WORK", err)
 	}
 	if f.count(`SELECT count(*) FROM public.applications WHERE id = $1`, app) != 1 {
@@ -293,7 +295,7 @@ func (f *fixture) recordKeyOf(app uuid.UUID) string {
 func TestEraseRefusesAdmin(t *testing.T) {
 	f := newFixture(t)
 	admin := f.user("admin")
-	if err := f.svc.Erase(f.ctx, admin, "DELETE"); !apperror.IsCode(err, apperror.CodeAdminCannotSelfDelete) {
+	if err := f.svc.Erase(f.ctx, admin, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); !apperror.IsCode(err, apperror.CodeAdminCannotSelfDelete) {
 		t.Fatalf("erase = %v, want ADMIN_CANNOT_SELF_DELETE", err)
 	}
 	if f.count(`SELECT count(*) FROM public.users WHERE id = $1`, admin.ID) != 1 {
@@ -384,7 +386,7 @@ func TestEraseKeepsTheUsedInterviewSlotOfThePosting(t *testing.T) {
 		t.Fatalf("seed capacity = %+v, want consumed 1, approvals 1, refundable 2", before)
 	}
 
-	if err := f.svc.Erase(f.ctx, alice, "DELETE"); err != nil {
+	if err := f.svc.Erase(f.ctx, alice, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatal(err)
 	}
 	after, err := capacity.GetCapacity(f.ctx, recruiter.ID, posting)

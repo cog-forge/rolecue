@@ -45,6 +45,7 @@ const (
 	jobKnowledgeIngest     = "knowledge.ingest"
 	jobPendingTopUps       = "wallet.pending_topups"
 	jobBankCapacity        = "questionbank.capacity_expiry"
+	jobWalletReconcile     = "wallet.reconcile_pending"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -138,6 +139,11 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{true, jobs.Job{
 			Name: jobBankCapacity, Interval: cmp.Or(settings.RecordingRetention.Interval, time.Hour),
 			Run: countRun(jobBankCapacity, "changed", bank.EnforceCapacityExpiry),
+		}},
+		// Settles pending PayOS top-ups whose webhook was lost and whose payer never returned (N-6).
+		{settings.WalletReconcile.Enabled, jobs.Job{
+			Name: jobWalletReconcile, Interval: settings.WalletReconcile.Interval,
+			Run: countRun(jobWalletReconcile, "settled", wallets.ReconcilePending),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{

@@ -14,9 +14,7 @@ function setup(
   getUserMedia = vi.fn(async () => asStream(new FakeAvStream())),
   store = createMemoryRecordingStore(),
   room = new FakeTrack("audio"),
-  microphoneTrack = vi.fn(
-    async () => room as unknown as MediaStreamTrack,
-  ),
+  microphoneTrack = vi.fn(async () => room as unknown as MediaStreamTrack),
 ) {
   const buffer = store.open("candidate-1", "interview-a");
   const recorder = createSessionRecorder({

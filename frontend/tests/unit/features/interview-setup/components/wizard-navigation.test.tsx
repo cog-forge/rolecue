@@ -49,9 +49,7 @@ it("links every step and keeps the choices once a Role Profile is chosen", () =>
   mocks.search = `roleProfileId=${profileId}`;
   mount();
   expect(steps()[0]).toHaveTextContent(/^Role & topic$/);
-  expect(
-    screen.getByRole("link", { name: "Check & start" }),
-  ).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Check & start" })).toHaveAttribute(
     "href",
     `/interviews/new/preflight?roleProfileId=${profileId}`,
   );

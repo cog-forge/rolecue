@@ -92,12 +92,12 @@ type MetricEvidence struct {
 
 // QuestionEvidence is one assigned core question with its criterion results.
 type QuestionEvidence struct {
-	Number   int32
-	Status   string
+	Number int32
+	Status string
 	// CountedAsZero marks an unanswered question that lowered the overall.
 	CountedAsZero bool
-	Total    *float64
-	Criteria []CriterionEvidence
+	Total         *float64
+	Criteria      []CriterionEvidence
 }
 
 // CriterionEvidence is one graded criterion with the evaluator's reason for the points.

@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	accountdomain "github.com/cog-forge/rolecue/api/internal/features/account/domain"
+	"net/http"
 	"os"
 	"sync"
 	"testing"
@@ -228,7 +230,7 @@ func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 	}
 
 	// 8. GDPR export includes recruiter question_bank, and DELETE /account erases all rows cleanly.
-	accSvc := accountsvc.NewService(accountrepo.NewRepository(pool), noopStore{}, nil)
+	accSvc := accountsvc.NewService(accountrepo.NewRepository(pool), noopStore{}, nil, recentSignIn{})
 	exported, err := accSvc.Export(ctx, authdomain.User{ID: owner, Role: "recruiter"})
 	if err != nil {
 		t.Fatalf("account export: %v", err)
@@ -236,7 +238,7 @@ func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 	if len(exported.QuestionBank) != 1 || exported.QuestionBank[0].ID != q1.ID {
 		t.Fatalf("expected 1 exported bank question, got %+v", exported.QuestionBank)
 	}
-	if err := accSvc.Erase(ctx, authdomain.User{ID: owner, Email: "unused", Role: "recruiter"}, "DELETE"); err != nil {
+	if err := accSvc.Erase(ctx, authdomain.User{ID: owner, Email: "unused", Role: "recruiter"}, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatalf("account erase: %v", err)
 	}
 	var remaining int
@@ -404,4 +406,13 @@ func TestReusableBankLSHLookup(t *testing.T) {
 	if err != nil || len(got[0]) != 1 || got[0][0].Existing.ID != cur.ID {
 		t.Fatalf("edited question must be found by its new text: %v %+v", err, got[0])
 	}
+}
+
+// recentSignIn stands in for the auth service: the session was just created.
+type recentSignIn struct{}
+
+func (recentSignIn) VerifyPassword(context.Context, *http.Request, string) error { return nil }
+func (recentSignIn) VerifyTOTP(context.Context, *http.Request, string) error     { return nil }
+func (recentSignIn) SessionStartedAt(context.Context, *http.Request) (time.Time, error) {
+	return time.Now(), nil
 }

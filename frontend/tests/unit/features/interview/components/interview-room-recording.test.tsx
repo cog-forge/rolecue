@@ -157,14 +157,13 @@ it("starts a recruitment interview only once the camera recording runs, and disc
   camera.resolve(asStream(new FakeAvStream()));
   await connected();
   // One camera capture and one microphone capture: the recording clones the room's track.
-  expect(media.getUserMedia.mock.calls.map(([constraints]) => constraints)).toEqual(
-    [{ video: expect.any(Object) }, { audio: true, video: false }],
-  );
+  expect(
+    media.getUserMedia.mock.calls.map(([constraints]) => constraints),
+  ).toEqual([{ video: expect.any(Object) }, { audio: true, video: false }]);
   expect(FakeMediaRecorder.instances).toHaveLength(1);
   // The camera request above was the deferred one, so this is the microphone's stream.
   const [microphone] = media.streams;
-  const recorded = FakeMediaRecorder.latest()
-    .stream as unknown as FakeAvStream;
+  const recorded = FakeMediaRecorder.latest().stream as unknown as FakeAvStream;
   expect(microphone?.audio?.clones).toContain(recorded.audio);
   expect(screen.getByText("Recording")).toBeVisible();
   expect(

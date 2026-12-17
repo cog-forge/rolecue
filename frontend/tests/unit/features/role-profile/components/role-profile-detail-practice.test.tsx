@@ -48,9 +48,7 @@ async function confirm(forPractice: boolean) {
       </IntlWrapper>
     </QueryClientProvider>,
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Confirm role" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm role" }));
   await waitFor(() => expect(mocks.push).toHaveBeenCalledOnce());
 }
 

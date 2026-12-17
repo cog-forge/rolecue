@@ -78,7 +78,7 @@ type CriterionGrade struct {
 // order. Feedback is stored on the core turn; Summary is one short sentence that joins the session summary.
 type QuestionGrade struct {
 	// NotAsked is set only on the zero grade of a question the session never reached.
-	NotAsked bool
+	NotAsked         bool
 	QuestionPosition int32
 	Criteria         []CriterionGrade
 	Feedback         string

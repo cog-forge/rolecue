@@ -97,7 +97,8 @@ func TestBuildRevenueReport_ComparesBucketsMixAndFeatures(t *testing.T) {
 		},
 	}
 
-	report := service.BuildRevenueReport(req, current, comparison, 300, 600000, 600)
+	report := service.BuildRevenueReport(req, current, comparison,
+		domain.CoinTotals{Outstanding: 300, RevenueVND: 600000, CoinsSold: 600})
 
 	assert.Equal(t, "day", report.Granularity)
 	assert.True(t, report.ComparisonWindow.From.Equal(vnDay(2025, 10, 1)))
@@ -138,7 +139,7 @@ func TestBuildRevenueReport_MonthBucketsAndEmptyComparison(t *testing.T) {
 		},
 	}
 
-	report := service.BuildRevenueReport(req, current, domain.RevenuePeriodData{}, 0, 0, 0)
+	report := service.BuildRevenueReport(req, current, domain.RevenuePeriodData{}, domain.CoinTotals{})
 
 	assert.Equal(t, "month", report.Granularity)
 	require.Len(t, report.Series, 3)
@@ -174,7 +175,8 @@ func TestGetRevenueReport_ValidatesAndLoadsBothWindows(t *testing.T) {
 			Return(domain.RevenuePeriodData{Summary: domain.BillingSummary{TotalRevenue: 200000}}, nil).Once()
 		repo.On("GetRevenuePeriod", mock.Anything, mock.MatchedBy(func(t time.Time) bool { return t.Equal(vnDay(2025, 10, 1)) }), mock.Anything).
 			Return(domain.RevenuePeriodData{Summary: domain.BillingSummary{TotalRevenue: 150000}}, nil).Once()
-		repo.On("GetCoinTotals", mock.Anything).Return(int64(503), int64(700000), int64(700), nil).Once()
+		repo.On("GetCoinTotals", mock.Anything).
+			Return(domain.CoinTotals{Outstanding: 503, RevenueVND: 700000, CoinsSold: 700}, nil).Once()
 
 		report, err := svc.GetRevenueReport(ctx, domain.RevenueReportRequest{From: from, To: to})
 
@@ -192,7 +194,7 @@ func TestBuildRevenueReport_LeavesPendingPaymentsOutOfTheSuccessRate(t *testing.
 	// 3 paid, 2 failed and 1 still waiting at PayOS: the waiting one has no outcome yet.
 	current := domain.RevenuePeriodData{Summary: domain.BillingSummary{SuccessfulDeposits: 3, TotalDeposits: 6, PendingCount: 1}}
 
-	report := service.BuildRevenueReport(req, current, domain.RevenuePeriodData{}, 0, 0, 0)
+	report := service.BuildRevenueReport(req, current, domain.RevenuePeriodData{}, domain.CoinTotals{})
 
 	assert.Equal(t, int64(5), report.Current.TopupAttempts)
 	assert.Equal(t, 60.0, report.Current.PaymentSuccessRate)

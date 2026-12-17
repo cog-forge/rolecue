@@ -131,7 +131,7 @@ func (q *Queries) GetTransactionByPayOSOrderCode(ctx context.Context, payosOrder
 }
 
 const getTransactionByPayOSOrderCodeForUpdate = `-- name: GetTransactionByPayOSOrderCodeForUpdate :one
-SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
+SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at, expected_vnd
 FROM public.transactions
 WHERE payos_order_code = $1
 FOR UPDATE
@@ -147,6 +147,7 @@ type GetTransactionByPayOSOrderCodeForUpdateRow struct {
 	Status         TransactionStatus
 	PayosOrderCode *string
 	CreatedAt      pgtype.Timestamptz
+	ExpectedVnd    *int64
 }
 
 func (q *Queries) GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context, payosOrderCode *string) (GetTransactionByPayOSOrderCodeForUpdateRow, error) {
@@ -162,6 +163,7 @@ func (q *Queries) GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context, p
 		&i.Status,
 		&i.PayosOrderCode,
 		&i.CreatedAt,
+		&i.ExpectedVnd,
 	)
 	return i, err
 }
@@ -200,8 +202,8 @@ func (q *Queries) GetWalletByUserID(ctx context.Context, userID uuid.UUID) (Wall
 }
 
 const insertTransaction = `-- name: InsertTransaction :one
-INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, expected_vnd)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 `
 
@@ -213,6 +215,7 @@ type InsertTransactionParams struct {
 	Description    *string
 	Status         TransactionStatus
 	PayosOrderCode *string
+	ExpectedVnd    *int64
 }
 
 type InsertTransactionRow struct {
@@ -236,6 +239,7 @@ func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionPa
 		arg.Description,
 		arg.Status,
 		arg.PayosOrderCode,
+		arg.ExpectedVnd,
 	)
 	var i InsertTransactionRow
 	err := row.Scan(
@@ -280,6 +284,41 @@ func (q *Queries) ListActiveCoinPackages(ctx context.Context) ([]CoinPackage, er
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingDeposits = `-- name: ListPendingDeposits :many
+SELECT payos_order_code::bigint AS order_code
+FROM public.transactions
+WHERE status = 'pending' AND payos_order_code IS NOT NULL AND payos_order_code ~ '^[0-9]+$'
+  AND created_at < $1
+ORDER BY reconcile_checked_at NULLS FIRST, created_at
+LIMIT $2
+`
+
+type ListPendingDepositsParams struct {
+	CreatedBefore pgtype.Timestamptz
+	BatchSize     int32
+}
+
+// Pending PayOS orders old enough to ask PayOS about, least recently checked first.
+func (q *Queries) ListPendingDeposits(ctx context.Context, arg ListPendingDepositsParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listPendingDeposits, arg.CreatedBefore, arg.BatchSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var order_code int64
+		if err := rows.Scan(&order_code); err != nil {
+			return nil, err
+		}
+		items = append(items, order_code)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -399,9 +438,40 @@ func (q *Queries) ListTransactionsByUserID(ctx context.Context, arg ListTransact
 	return items, nil
 }
 
+const lockPaymentRecipient = `-- name: LockPaymentRecipient :one
+SELECT id FROM public.users WHERE id = $1 FOR KEY SHARE
+`
+
+// Locks the recipient against a concurrent account erasure (FOR UPDATE on the same row) until the payment
+// commits. No row means the account is gone.
+func (q *Queries) LockPaymentRecipient(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockPaymentRecipient, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const markDepositChecked = `-- name: MarkDepositChecked :exec
+UPDATE public.transactions
+SET reconcile_checked_at = $1
+WHERE payos_order_code = $2
+`
+
+type MarkDepositCheckedParams struct {
+	CheckedAt      pgtype.Timestamptz
+	PayosOrderCode *string
+}
+
+func (q *Queries) MarkDepositChecked(ctx context.Context, arg MarkDepositCheckedParams) error {
+	_, err := q.db.Exec(ctx, markDepositChecked, arg.CheckedAt, arg.PayosOrderCode)
+	return err
+}
+
 const updateTransactionStatus = `-- name: UpdateTransactionStatus :one
 UPDATE public.transactions
-SET status = $1
+SET status = $1,
+    expected_vnd = COALESCE(expected_vnd,
+        CASE WHEN payos_order_code IS NOT NULL THEN substring(description from '\(([0-9]{1,15}) VND\)')::bigint END)
 WHERE id = $2
 RETURNING id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 `
@@ -423,6 +493,7 @@ type UpdateTransactionStatusRow struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+// An order written without expected_vnd (by an API instance older than migration 000093) gets it here.
 func (q *Queries) UpdateTransactionStatus(ctx context.Context, arg UpdateTransactionStatusParams) (UpdateTransactionStatusRow, error) {
 	row := q.db.QueryRow(ctx, updateTransactionStatus, arg.Status, arg.ID)
 	var i UpdateTransactionStatusRow

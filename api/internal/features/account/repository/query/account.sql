@@ -17,6 +17,23 @@ SELECT
   (SELECT count(*) FROM public.applications a JOIN public.job_postings jp ON jp.id = a.job_posting_id
      WHERE jp.recruiter_id = @id)::bigint AS applications_in_progress;
 
+-- name: HasPassword :one
+SELECT EXISTS (SELECT 1 FROM public.accounts
+  WHERE user_id = @id AND provider_id = 'credential' AND password IS NOT NULL AND password <> '')::boolean;
+
+-- A PayOS order that may still be paid: erasing now would take the money and leave no wallet to credit. An
+-- older order no longer blocks; a payment arriving for it is closed as failed for manual reconciliation.
+-- name: HasPendingDeposit :one
+SELECT EXISTS (SELECT 1 FROM public.transactions
+  WHERE "to" = (@id::uuid)::text AND status = 'pending' AND payos_order_code IS NOT NULL
+    AND created_at > statement_timestamp() - interval '24 hours')::boolean;
+
+-- name: GetWalletBalance :one
+SELECT COALESCE((SELECT balance FROM public.wallets WHERE user_id = @id), 0)::integer;
+
+-- name: LockWalletBalance :one
+SELECT balance FROM public.wallets WHERE user_id = @id FOR UPDATE;
+
 -- Every object key the account owns that no one else can reference: CVs, recordings, JD PDFs and the keys of
 -- issued upload grants. Avatar models are not listed: a model object can be shared with other accounts (a copy
 -- bought from a listing), so its deletion is decided inside the erasure transaction (DeleteOrphanAssets) and the

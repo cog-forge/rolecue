@@ -21,9 +21,12 @@ type fakeService struct {
 	user    authdomain.User
 }
 
-func (f *fakeService) Erase(_ context.Context, u authdomain.User, confirm string) error {
+func (f *fakeService) Requirements(context.Context, authdomain.User, *http.Request) (domain.ErasureRequirements, error) {
+	return domain.ErasureRequirements{}, f.err
+}
+func (f *fakeService) Erase(_ context.Context, u authdomain.User, in domain.ErasureRequest, _ *http.Request) error {
 	f.calls++
-	f.confirm, f.user = confirm, u
+	f.confirm, f.user = in.Confirm, u
 	return f.err
 }
 func (f *fakeService) Export(_ context.Context, u authdomain.User) (domain.DataExport, error) {
