@@ -17,7 +17,8 @@ import (
 
 // Service is what the handler calls.
 type Service interface {
-	Erase(ctx context.Context, user authdomain.User, confirm string) error
+	Erase(ctx context.Context, user authdomain.User, in domain.ErasureRequest, request *http.Request) error
+	Requirements(ctx context.Context, user authdomain.User, request *http.Request) (domain.ErasureRequirements, error)
 	Export(ctx context.Context, user authdomain.User) (domain.DataExport, error)
 }
 
@@ -32,7 +33,7 @@ type ErasureResult struct {
 
 // Erase godoc
 // @Summary Permanently delete your own account and data
-// @Description Requires {"confirm":"DELETE"} (or your email address). A Recruiter with open job postings or any applications on their postings is refused with ACCOUNT_HAS_ACTIVE_WORK (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE. Stored files are deleted first and the database rows last in one transaction, so a failed call can be repeated. Trusted Origin required; unknown fields reject the whole request.
+// @Description Requires {"confirm":"DELETE"} (or your email address) and proof of identity: "password" or "totp_code" when the account has either (REAUTHENTICATION_REQUIRED or REAUTHENTICATION_FAILED, 403), else a sign-in newer than 10 minutes. A top-up pending for less than 24 hours is refused with ACCOUNT_HAS_PENDING_PAYMENT (409); coins left in the wallet need "forfeit_balance":true (WALLET_FORFEIT_NOT_CONFIRMED, 409) and are recorded as forfeited. A notice is emailed. A Recruiter with open job postings or any applications on their postings is refused with ACCOUNT_HAS_ACTIVE_WORK (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE. Stored files are deleted first and the database rows last in one transaction, so a failed call can be repeated. Trusted Origin required; unknown fields reject the whole request.
 // @Tags account
 // @Accept json
 // @Produce json
@@ -70,11 +71,38 @@ func (h *Handler) Erase(c *gin.Context) {
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
 		return
 	}
-	if err := h.service.Erase(c.Request.Context(), user, body.Confirm); err != nil {
+	if err := h.service.Erase(c.Request.Context(), user, *body, c.Request); err != nil {
 		response.Error(c, err)
 		return
 	}
 	response.OK(c, ErasureResult{Deleted: true})
+}
+
+// Requirements godoc
+// @Summary What deleting your own account will ask for
+// @Description Sign-in methods to prove identity with, whether the sign-in is newer than 10 minutes, the coins that would be forfeited and whether a top-up is still pending.
+// @Tags account
+// @Produce json
+// @Security SessionCookie
+// @Success 200 {object} response.Envelope{data=domain.ErasureRequirements}
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /account/deletion-requirements [get]
+func (h *Handler) Requirements(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	data, err := h.service.Requirements(c.Request.Context(), user, c.Request)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, data)
 }
 
 // Export godoc

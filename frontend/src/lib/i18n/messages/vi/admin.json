@@ -921,7 +921,8 @@
           "topup": "Nạp xu qua PayOS",
           "spend": "Chi tiêu xu",
           "refund": "Hoàn xu",
-          "adjustment": "Điều chỉnh"
+          "adjustment": "Điều chỉnh",
+          "trade": "Giao dịch chợ"
         },
         "reset": "Đặt lại bộ lọc",
         "export": "Xuất CSV",
@@ -963,7 +964,8 @@
           "topup": "Nạp xu qua PayOS",
           "spend": "Chi tiêu xu",
           "refund": "Hoàn xu",
-          "adjustment": "Điều chỉnh quản trị"
+          "adjustment": "Điều chỉnh quản trị",
+          "trade": "Giao dịch trên chợ"
         },
         "status": {
           "success": "Đã thanh toán",

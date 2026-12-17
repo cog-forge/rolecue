@@ -89,7 +89,7 @@ func (f *noticeFake) InsertCandidateApplication(_ context.Context, _, _ uuid.UUI
 	return f.submission, nil
 }
 
-func (f *noticeFake) ListCandidateApplications(_ context.Context, _ uuid.UUID, _, _ int32) ([]domain.CandidateApplication, int64, error) {
+func (f *noticeFake) ListCandidateApplications(_ context.Context, _ uuid.UUID, _ domain.CandidateListFilter, _ int32) ([]domain.CandidateApplication, int64, error) {
 	return nil, 0, nil
 }
 

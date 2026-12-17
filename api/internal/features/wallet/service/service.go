@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +20,14 @@ import (
 const (
 	opPayOSWebhook = "wallet.payos_webhook"
 	opDepositSync  = "wallet.deposit_sync"
+	opReconcile    = "wallet.reconcile_pending"
+)
+
+const (
+	// reconcileMinAge leaves a fresh checkout to its webhook and return page.
+	reconcileMinAge = 3 * time.Minute
+	// reconcileBatch bounds the PayOS calls of one reconcile run.
+	reconcileBatch = 50
 )
 
 type WalletRepository interface {
@@ -43,7 +50,10 @@ type WalletRepository interface {
 	GetBillingSummary(ctx context.Context, filter domain.AdminTransactionFilter) (domain.BillingSummary, error)
 	// Revenue report: one window's summary, successful top-ups and new payers, and the coin totals now.
 	GetRevenuePeriod(ctx context.Context, from, to time.Time) (domain.RevenuePeriodData, error)
-	GetCoinTotals(ctx context.Context) (outstanding, allTimeRevenueVND, allTimeCoinsSold int64, err error)
+	GetCoinTotals(ctx context.Context) (domain.CoinTotals, error)
+	// Pending PayOS orders for the reconcile job.
+	ListPendingDeposits(ctx context.Context, createdBefore time.Time, limit int32) ([]int64, error)
+	MarkDepositChecked(ctx context.Context, orderCode int64, at time.Time) error
 }
 
 // UserExistsChecker lets payment settlement detect an erased recipient account before attempting to
@@ -125,6 +135,7 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 	dbDescription := fmt.Sprintf("Deposit: %s (%d VND)", cp.Name, cp.PriceVND)
 
 	// Create pending transaction record first
+	expectedVND := int64(cp.PriceVND)
 	var txRecord domain.Transaction
 	err = s.repo.ExecTx(ctx, func(q *repository.Queries) error {
 		created, err := s.repo.InsertTransaction(ctx, q, domain.Transaction{
@@ -135,6 +146,7 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 			Description:    dbDescription,
 			Status:         domain.StatusPending,
 			PayOSOrderCode: &orderCode,
+			ExpectedVND:    &expectedVND,
 		})
 		if err != nil {
 			return err
@@ -146,7 +158,9 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, err
 	}
 
+	expiresAt := int(time.Now().Add(PendingTopUpTTL).Unix())
 	payosReq := payos.CreateLinkRequest{
+		ExpiredAt:   &expiresAt,
 		OrderCode:   orderCode,
 		Amount:      int(cp.PriceVND),
 		Description: payosDesc,
@@ -211,7 +225,10 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 			return err
 		}
 
-		if txRecord.Status != domain.StatusPending {
+		// A top-up failed or cancelled here that PayOS reports paid is still credited: the money arrived.
+		late := payment.Status == payos.PaymentLinkStatusPaid &&
+			(txRecord.Status == domain.StatusFailed || txRecord.Status == domain.StatusCancelled)
+		if txRecord.Status != domain.StatusPending && !late {
 			// Already processed — idempotent, do nothing.
 			logger.FromContext(ctx).Info("payos webhook replay ignored", logger.Op(opPayOSWebhook),
 				zap.String("reason", "already_processed"), zap.Int64("order_code", orderCode),
@@ -275,18 +292,31 @@ func (s *Service) SyncDepositStatus(ctx context.Context, userID uuid.UUID, order
 		return txRecord, nil
 	}
 
+	payment, err := s.fetchPaymentLink(ctx, orderCode)
+	if err != nil {
+		return domain.Transaction{}, err
+	}
+	return s.settlePending(ctx, opDepositSync, orderCode, payment)
+}
+
+// fetchPaymentLink reads the authoritative state of one order from PayOS.
+func (s *Service) fetchPaymentLink(ctx context.Context, orderCode int64) (*payos.PaymentLink, error) {
 	payment, err := s.payos.GetPaymentLink(ctx, orderCode)
 	if err != nil {
-		return domain.Transaction{}, apperror.Wrap(apperror.CodePayOSError, "failed to get PayOS payment link", err)
+		return nil, apperror.Wrap(apperror.CodePayOSError, "failed to get PayOS payment link", err)
 	}
-
 	if payment.OrderCode != orderCode {
-		return domain.Transaction{}, apperror.New(apperror.CodePayOSError, "payos order code mismatch")
+		return nil, apperror.New(apperror.CodePayOSError, "payos order code mismatch")
 	}
+	return payment, nil
+}
 
+// settlePending applies a fetched payment link to the order under its row lock. An order that already left
+// pending is returned unchanged; only the call that moves it logs and emails.
+func (s *Service) settlePending(ctx context.Context, op string, orderCode int64, payment *payos.PaymentLink) (domain.Transaction, error) {
 	var updatedTx domain.Transaction
 	settled := false
-	err = s.repo.ExecTx(ctx, func(q *repository.Queries) error {
+	err := s.repo.ExecTx(ctx, func(q *repository.Queries) error {
 		lockedTx, err := s.repo.GetTransactionByPayOSOrderCodeForUpdate(ctx, q, orderCode)
 		if err != nil {
 			return err
@@ -309,7 +339,7 @@ func (s *Service) SyncDepositStatus(ctx context.Context, userID uuid.UUID, order
 		return domain.Transaction{}, err
 	}
 	if settled {
-		logDepositSettled(ctx, opDepositSync, updatedTx, payment)
+		logDepositSettled(ctx, op, updatedTx, payment)
 		s.notifyDeposit(ctx, updatedTx, payment)
 	}
 
@@ -333,11 +363,10 @@ func (s *Service) processPaymentStatus(
 			logPaymentRejected(ctx, op, "amount_invalid_or_underpaid", payment, 0)
 			return domain.Transaction{}, apperror.New(apperror.CodePayOSError, "payment amount is invalid or underpaid")
 		}
-		if expectedVND, ok := parseExpectedVND(txRecord.Description); ok {
-			if payment.AmountPaid < expectedVND {
-				logPaymentRejected(ctx, op, "amount_below_expected", payment, expectedVND)
-				return domain.Transaction{}, apperror.New(apperror.CodePayOSError, fmt.Sprintf("amount paid %d VND is less than expected %d VND", payment.AmountPaid, expectedVND))
-			}
+		if txRecord.ExpectedVND != nil && int64(payment.AmountPaid) < *txRecord.ExpectedVND {
+			expectedVND := int(*txRecord.ExpectedVND)
+			logPaymentRejected(ctx, op, "amount_below_expected", payment, expectedVND)
+			return domain.Transaction{}, apperror.New(apperror.CodePayOSError, fmt.Sprintf("amount paid %d VND is less than expected %d VND", payment.AmountPaid, expectedVND))
 		}
 		// Payment confirmed by PayOS. If the recipient erased their account while the payment was in
 		// flight, mark the order failed and log for manual reconciliation instead of failing on the
@@ -413,23 +442,6 @@ func generateOrderCode() (int64, error) {
 	return min + nBig.Int64(), nil
 }
 
-func parseExpectedVND(desc string) (int, bool) {
-	idx := strings.LastIndex(desc, " VND)")
-	if idx == -1 {
-		return 0, false
-	}
-	start := strings.LastIndex(desc[:idx], "(")
-	if start == -1 {
-		return 0, false
-	}
-	numStr := strings.TrimSpace(desc[start+1 : idx])
-	val, err := strconv.Atoi(numStr)
-	if err != nil || val <= 0 {
-		return 0, false
-	}
-	return val, true
-}
-
 // ValidateAdminFilter validates and normalizes read-only Admin billing/revenue filter parameters.
 func ValidateAdminFilter(filter *domain.AdminTransactionFilter, maxPageSize int) error {
 	if maxPageSize <= 0 {
@@ -458,10 +470,10 @@ func ValidateAdminFilter(filter *domain.AdminTransactionFilter, maxPageSize int)
 
 	txType := strings.ToLower(strings.TrimSpace(filter.Type))
 	switch txType {
-	case "", "topup", "spend", "refund", "adjustment":
+	case "", "topup", "spend", "refund", "adjustment", "trade":
 		filter.Type = txType
 	default:
-		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, refund, or adjustment")
+		return apperror.New(apperror.CodeValidation, "invalid type filter: must be topup, spend, refund, adjustment, or trade")
 	}
 
 	sortBy := strings.ToLower(strings.TrimSpace(filter.SortBy))

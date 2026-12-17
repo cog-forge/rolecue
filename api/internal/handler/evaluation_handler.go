@@ -22,7 +22,11 @@ type EvaluationService interface {
 	ReplaceWeights(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, inputs []domain.WeightInput) (domain.PostingWeights, error)
 	ResetWeights(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.PostingWeights, error)
 }
-type EvaluationHandler struct{ service EvaluationService }
+type EvaluationHandler struct {
+	service EvaluationService
+	// GradeBands serves the Recruiter's grade colours; nil leaves its routes unmounted.
+	GradeBands *GradeBandHandler
+}
 
 func NewEvaluationHandler(service EvaluationService) *EvaluationHandler {
 	return &EvaluationHandler{service: service}

@@ -22,7 +22,9 @@ func (r *Repository) ChooseNext(ctx context.Context, candidateID, id uuid.UUID) 
 		if err != nil {
 			return err
 		}
-		if header.CompletedAt.Valid {
+		// Practice only: the overall is a flat percentage with no difficulty calibration, so Recruitment asks the
+		// plan as sampled to keep Candidates of one posting comparable.
+		if header.CompletedAt.Valid || domain.Type(header.Type) != domain.TypePractice {
 			return nil
 		}
 		_, turns, err := readTurns(ctx, q, id)
@@ -73,7 +75,7 @@ func (r *Repository) ChooseNext(ctx context.Context, candidateID, id uuid.UUID) 
 		in := domain.ChoiceInput{
 			Planned: *planned, Current: current, Last: signalOf(previous.Signal),
 			Excluded: excluded, Bank: bank,
-			SameRoadmapItem: domain.Type(header.Type) == domain.TypePractice,
+			SameRoadmapItem: true,
 			Seed:            domain.ChoiceSeed(id, position),
 		}
 		if position >= 3 {

@@ -204,6 +204,12 @@ const (
 	// Account erasure (KAN-280).
 	CodeAccountHasActiveWork  Code = "ACCOUNT_HAS_ACTIVE_WORK"
 	CodeAdminCannotSelfDelete Code = "ADMIN_CANNOT_SELF_DELETE"
+	// Irreversible actions ask for proof again: none was given (or the sign-in is too old), or it was wrong.
+	CodeReauthRequired Code = "REAUTHENTICATION_REQUIRED"
+	CodeReauthFailed   Code = "REAUTHENTICATION_FAILED"
+	// Erasure would lose money in flight, or coins the owner has not agreed to give up.
+	CodeAccountHasPendingPayment Code = "ACCOUNT_HAS_PENDING_PAYMENT"
+	CodeWalletForfeitUnconfirmed Code = "WALLET_FORFEIT_NOT_CONFIRMED"
 
 	// Learning Roadmap generation (KAN-343): topics generated from the confirmed requirements.
 	CodeRoadmapGenerating              Code = "ROADMAP_GENERATING"

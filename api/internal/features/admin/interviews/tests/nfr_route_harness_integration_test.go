@@ -140,6 +140,8 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	evalRepo := provider.ProvideEvaluationRepository(pool, cfg, nil)
 	weights, err := evaluation.New(evalRepo, 100)
 	weights = mustMatrix(t, weights, err)
+	evaluationHandler, err := provider.ProvideEvaluationHandler(weights, evalRepo)
+	evaluationHandler = mustMatrix(t, evaluationHandler, err)
 	scoring, err := evaluation.NewScoring(evalRepo, evalprovider.NewUnavailableGrader(errMatrixProvider))
 	scoring = mustMatrix(t, scoring, err)
 	rubrics, err := provider.ProvideRubricService(evalRepo, cache.NewMemoryStore(1024))
@@ -167,7 +169,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool, nil), store)
 	marketplace := marketplaceservice.New(provider.ProvideMarketplaceRepository(pool), store)
 	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store)
-	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store, nil)
+	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store, applications, cfg, nil)
 
 	// The advice feature is off (no models), but its routes are registered and must keep their access rules.
 	hiringAdvice, err := provider.ProvideHiringAdviceService(provider.ProvideHiringAdviceRepository(pool), scoring, nil, nil)
@@ -179,7 +181,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 		handler.NewWalletHandler(walletService), handler.NewQuestionBankHandler(bank, time.Second),
 		nil, provider.ProvideOnboardingHandler(auth), nil, handler.NewInventoryHandler(inventory),
 		nil, nil, provider.ProvideJobPostingHandler(postings, postingExtraction), nil, nil,
-		handler.NewEvaluationHandler(weights), handler.NewApplicationHandler(applications), nil, nil,
+		evaluationHandler, handler.NewApplicationHandler(applications), nil, nil,
 		protectedInterview, nil, provider.ProvideAccountHandler(account), handler.NewRubricHandler(rubrics),
 		provider.ProvideRoadmapHandler(provider.ProvideRoadmapReadService(roadmapRepo)),
 		handler.NewMarketplaceHandler(marketplace), handler.NewInterviewSetupHandler(setup),

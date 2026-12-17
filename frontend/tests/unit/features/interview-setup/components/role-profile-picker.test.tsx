@@ -153,6 +153,10 @@ it("continues a selected profile to the interviewer step", async () => {
     "href",
     `/interviews/new/interviewer?roleProfileId=${frontend}`,
   );
+  // The requirements check is a side path of this step, not a step of its own.
+  expect(
+    screen.getByRole("link", { name: "Check requirements" }),
+  ).toHaveAttribute("href", `/interviews/new/skills?roleProfileId=${frontend}`);
 });
 
 it("makes an unfinished interview a distinct, free resume path", async () => {
@@ -187,7 +191,7 @@ it("asks for a confirmed Role Profile when there is none", async () => {
   ).toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: /add a role profile/i }),
-  ).toHaveAttribute("href", "/role-profiles/new");
+  ).toHaveAttribute("href", "/interviews/new/job-description");
 });
 
 it("sends a profile that still needs review back to its page", async () => {
@@ -198,5 +202,5 @@ it("sends a profile that still needs review back to its page", async () => {
   ).toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: "Return to Role Profile" }),
-  ).toHaveAttribute("href", `/role-profiles/${draft}`);
+  ).toHaveAttribute("href", `/role-profiles/${draft}?from=practice`);
 });

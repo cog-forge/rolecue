@@ -117,6 +117,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Description:    &descStarter,
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess1,
+		ExpectedVnd:    vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -129,6 +130,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Description:    &descPro,
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess2,
+		ExpectedVnd:    vnd(100000),
 	})
 	require.NoError(t, err)
 
@@ -141,6 +143,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Description:    &descPro,
 		Status:         repository.TransactionStatusPending,
 		PayosOrderCode: &orderPending,
+		ExpectedVnd:    vnd(100000),
 	})
 	require.NoError(t, err)
 
@@ -153,6 +156,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Description:    &descStarter,
 		Status:         repository.TransactionStatusFailed,
 		PayosOrderCode: &orderFailed,
+		ExpectedVnd:    vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -165,6 +169,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Description:    &descStarter,
 		Status:         repository.TransactionStatusCancelled,
 		PayosOrderCode: &orderCancelled,
+		ExpectedVnd:    vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -279,7 +284,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	q := repository.New(tx)
 
 	// Case 1: Historical row before package was renamed and repriced ("Legacy Starter Pack (40000 VND)").
-	// Must preserve historical package name ("Legacy Starter Pack") and historical price (40,000 VND) from description.
+	// Must preserve the historical package name and the price stored on the order.
 	order1 := "800001"
 	descRenamed := "Deposit: Legacy Starter Pack (40000 VND)"
 	txRenamed, err := q.InsertTransaction(ctx, repository.InsertTransactionParams{
@@ -290,11 +295,12 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Description:    &descRenamed,
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order1,
+		ExpectedVnd:    vnd(40000),
 	})
 	require.NoError(t, err)
 
-	// Case 2: Row with missing "(N VND)" suffix ("Deposit: Starter Pack v2").
-	// Must fall back to matching coin_packages row ("Starter Pack v2" -> 60,000 VND).
+	// Case 2: a description without the "(N VND)" suffix. The stored price (55,000) wins over the package's
+	// current one (60,000): revenue is read from expected_vnd, never from the text or the price list.
 	order2 := "800002"
 	descNoSuffix := "Deposit: Starter Pack v2"
 	txNoSuffix, err := q.InsertTransaction(ctx, repository.InsertTransactionParams{
@@ -305,6 +311,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Description:    &descNoSuffix,
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order2,
+		ExpectedVnd:    vnd(55000),
 	})
 	require.NoError(t, err)
 
@@ -320,6 +327,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Description:    &descRetired,
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order3,
+		ExpectedVnd:    vnd(500000),
 	})
 	require.NoError(t, err)
 
@@ -332,7 +340,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	gotNoSuffix, err := q.GetAdminTransactionByID(ctx, txNoSuffix.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Starter Pack v2", gotNoSuffix.PackageOrFeature)
-	require.Equal(t, int64(60000), gotNoSuffix.PaidVnd)
+	require.Equal(t, int64(55000), gotNoSuffix.PaidVnd)
 	require.Equal(t, int64(100), gotNoSuffix.CoinAmount)
 
 	gotCollision, err := q.GetAdminTransactionByID(ctx, txCollision.ID)
@@ -341,11 +349,11 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	require.Equal(t, int64(500000), gotCollision.PaidVnd)
 	require.Equal(t, int64(1000), gotCollision.CoinAmount, "coin amount must not be overwritten by Micro Trial Pack's 2 coins")
 
-	// Total revenue across the 3 deposits: 40,000 + 60,000 + 500,000 = 600,000 VND
+	// Total revenue across the 3 deposits: 40,000 + 55,000 + 500,000 = 595,000 VND
 	// Total coins sold across the 3 deposits: 100 + 100 + 1,000 = 1,200 coins
 	summary, err := q.GetAdminBillingSummary(ctx, repository.GetAdminBillingSummaryParams{})
 	require.NoError(t, err)
-	require.Equal(t, int64(600000), summary.TotalRevenue)
+	require.Equal(t, int64(595000), summary.TotalRevenue)
 	require.Equal(t, int64(3), summary.SuccessfulDeposits)
 	require.Equal(t, int64(1200), summary.CoinsSold)
 
@@ -361,7 +369,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	}, pkgBreakdown[0])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
 		PackageName:  "Starter Pack v2",
-		RevenueVnd:   60000,
+		RevenueVnd:   55000,
 		DepositCount: 1,
 		CoinsSold:    100,
 	}, pkgBreakdown[1])
@@ -393,3 +401,6 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	require.NoError(t, err)
 	require.Empty(t, rowsMiss)
 }
+
+// vnd is an order price for a fixture row.
+func vnd(amount int64) *int64 { return &amount }

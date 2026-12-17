@@ -165,6 +165,13 @@ SET status = 'pending',
     submission_count = submission_count + 1
 WHERE id = @id AND recruiter_id = @recruiter_id;
 
+-- The Recruiter takes a posting back out of the Admin queue. Called only after LockOwnedPosting.
+-- name: WithdrawPosting :exec
+UPDATE public.job_postings
+SET review_submitted = false,
+    review_withdrawn_at = NOW()
+WHERE id = @id AND recruiter_id = @recruiter_id AND status = 'pending' AND review_submitted;
+
 -- name: GetJDRefinementNote :one
 SELECT COALESCE(refinement_note, '')::text AS refinement_note FROM public.job_descriptions WHERE id = @id;
 
@@ -184,3 +191,28 @@ SELECT jp.title, u.name AS recruiter_name
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id
 WHERE jp.id = @id;
+
+-- Discarding a posting that never opened. The row lock makes a concurrent Admin approval wait and then find
+-- nothing to decide. applied is belt and braces: only an open posting takes applications.
+-- name: LockPostingForDelete :one
+SELECT jp.jd_id, jp.status::text AS status,
+       EXISTS (SELECT 1 FROM public.applications a WHERE a.job_posting_id = jp.id)::boolean AS applied
+FROM public.job_postings jp
+WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id
+FOR UPDATE OF jp;
+
+-- name: DeletePostingMetrics :exec
+DELETE FROM public.metrics_percentage WHERE job_posting_id = @job_posting_id;
+
+-- name: DeletePosting :exec
+DELETE FROM public.job_postings WHERE id = @id;
+
+-- name: DeletePostingCoreQuestions :exec
+DELETE FROM public.core_questions WHERE jd_id = @jd_id;
+
+-- name: DeletePostingRequirements :exec
+DELETE FROM public.requirements WHERE jd_id = @jd_id;
+
+-- name: DeletePostingJobDescription :one
+DELETE FROM public.job_descriptions WHERE id = @id
+RETURNING content_path;

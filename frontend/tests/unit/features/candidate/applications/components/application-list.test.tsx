@@ -274,7 +274,7 @@ describe("CandidateApplicationList", () => {
     expect(badges[0].querySelector("svg[aria-hidden='true']")).not.toBeNull();
   });
 
-  it("marks the list aria-busy while switching pages", async () => {
+  it("shows skeleton rows while switching pages", async () => {
     mocks.get
       .mockResolvedValueOnce(
         envelope(
@@ -298,11 +298,12 @@ describe("CandidateApplicationList", () => {
     mocks.search = new URLSearchParams("page=2");
     view.rerender(tree());
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Loading applications…",
+      "Loading your applications…",
     );
+    // Skeleton rows stand in for the list, so the previous page is not mistaken for the new one.
     expect(
-      screen.getByRole("list", { name: "Your applications" }),
-    ).toHaveAttribute("aria-busy", "true");
+      screen.queryByRole("list", { name: "Your applications" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 

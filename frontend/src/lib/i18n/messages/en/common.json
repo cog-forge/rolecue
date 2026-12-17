@@ -30,6 +30,13 @@
       "error": "Upload failed"
     }
   },
+  "employmentTypes": {
+    "fullTime": "Full-time",
+    "partTime": "Part-time",
+    "contract": "Contract",
+    "internship": "Internship",
+    "freelance": "Freelance"
+  },
   "labels": {
     "all": "All",
     "notSet": "Not set",

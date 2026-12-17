@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,6 +46,16 @@ func NewDatabasePool(cfg *config.DatabaseConfig) (*pgxpool.Pool, error) {
 	}
 	if cfg.ConnMaxLifetime > 0 {
 		pgxConfig.MaxConnLifetime = cfg.ConnMaxLifetime
+	}
+
+	for name, limit := range map[string]time.Duration{
+		"statement_timeout":                   cfg.StatementTimeout,
+		"lock_timeout":                        cfg.LockTimeout,
+		"idle_in_transaction_session_timeout": cfg.IdleInTransactionTimeout,
+	} {
+		if limit > 0 {
+			pgxConfig.ConnConfig.RuntimeParams[name] = strconv.FormatInt(limit.Milliseconds(), 10)
+		}
 	}
 
 	// Failed and slow queries are logged by query name, never with their parameters.

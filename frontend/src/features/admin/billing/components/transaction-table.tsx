@@ -86,7 +86,13 @@ const statusIcons = {
   cancelled: Ban,
 } as const;
 
-const transactionTypes = ["topup", "spend", "refund", "adjustment"] as const;
+const transactionTypes = [
+  "topup",
+  "spend",
+  "refund",
+  "adjustment",
+  "trade",
+] as const;
 type KnownTransactionType = (typeof transactionTypes)[number];
 
 function isKnownType(type: string): type is KnownTransactionType {

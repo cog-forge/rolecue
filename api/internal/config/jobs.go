@@ -26,12 +26,16 @@ type JobsConfig struct {
 	// InterviewReminders emails a Candidate whose interview deadline is within Lead and who has not been
 	// reminded yet. The default of 6 hours is a design call (the deadline is 24 hours after the CV approval).
 	InterviewReminders InterviewRemindersJobConfig `mapstructure:"interview_reminders"`
+	// PendingTopUps fails the coin top-ups that were never paid.
+	PendingTopUps JobConfig `mapstructure:"pending_topups"`
 	// VideoAnalysis starts the queued video analyses and reads the running ones. It only has work when the
 	// analyzer is configured.
 	VideoAnalysis JobConfig `mapstructure:"video_analysis"`
 	// KnowledgeIngest extracts, splits and embeds the Recruiter documents waiting in processing (KAN-416). It
 	// only has work when an embedding deployment is configured.
 	KnowledgeIngest JobConfig `mapstructure:"knowledge_ingest"`
+	// WalletReconcile asks PayOS about pending top-ups that no webhook or return page settled.
+	WalletReconcile JobConfig `mapstructure:"wallet_reconcile"`
 }
 
 // JobConfig is the switch and the interval of one job.
@@ -94,10 +98,14 @@ var jobEnv = map[string]string{
 	"jobs.interview_reminders.enabled":  "JOBS_INTERVIEW_REMINDERS_ENABLED",
 	"jobs.interview_reminders.interval": "JOBS_INTERVIEW_REMINDERS_INTERVAL",
 	"jobs.interview_reminders.lead":     "JOBS_INTERVIEW_REMINDERS_LEAD",
+	"jobs.pending_topups.enabled":       "JOBS_PENDING_TOPUPS_ENABLED",
+	"jobs.pending_topups.interval":      "JOBS_PENDING_TOPUPS_INTERVAL",
 	"jobs.video_analysis.enabled":       "JOBS_VIDEO_ANALYSIS_ENABLED",
 	"jobs.video_analysis.interval":      "JOBS_VIDEO_ANALYSIS_INTERVAL",
 	"jobs.knowledge_ingest.enabled":     "JOBS_KNOWLEDGE_INGEST_ENABLED",
 	"jobs.knowledge_ingest.interval":    "JOBS_KNOWLEDGE_INGEST_INTERVAL",
+	"jobs.wallet_reconcile.enabled":     "JOBS_WALLET_RECONCILE_ENABLED",
+	"jobs.wallet_reconcile.interval":    "JOBS_WALLET_RECONCILE_INTERVAL",
 }
 
 func setJobDefaults(v *viper.Viper) {
@@ -116,10 +124,14 @@ func setJobDefaults(v *viper.Viper) {
 	v.SetDefault("jobs.interview_reminders.enabled", true)
 	v.SetDefault("jobs.interview_reminders.interval", "10m")
 	v.SetDefault("jobs.interview_reminders.lead", "6h")
+	v.SetDefault("jobs.pending_topups.enabled", true)
+	v.SetDefault("jobs.pending_topups.interval", "5m")
 	v.SetDefault("jobs.video_analysis.enabled", true)
 	v.SetDefault("jobs.video_analysis.interval", "10s")
 	v.SetDefault("jobs.knowledge_ingest.enabled", true)
 	v.SetDefault("jobs.knowledge_ingest.interval", "15s")
+	v.SetDefault("jobs.wallet_reconcile.enabled", true)
+	v.SetDefault("jobs.wallet_reconcile.interval", "5m")
 }
 
 func bindJobEnv(v *viper.Viper) error {
@@ -143,8 +155,10 @@ func (c JobsConfig) Validate() error {
 		"recording_retention": c.RecordingRetention.Interval,
 		"roadmap_catchup":     c.RoadmapCatchup.Interval,
 		"interview_reminders": c.InterviewReminders.Interval,
+		"pending_topups":      c.PendingTopUps.Interval,
 		"video_analysis":      c.VideoAnalysis.Interval,
 		"knowledge_ingest":    c.KnowledgeIngest.Interval,
+		"wallet_reconcile":    c.WalletReconcile.Interval,
 	} {
 		if interval < MinJobInterval || interval > MaxJobInterval {
 			return fmt.Errorf("jobs.%s.interval must be between %s and %s", name, MinJobInterval, MaxJobInterval)

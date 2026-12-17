@@ -141,7 +141,11 @@ export const documentLinkSchema = z.object({
   expires_at: z.iso.datetime({ offset: true }),
 });
 
-export const voiceSchema = z.object({ id: z.uuid(), name: z.string() });
+export const voiceSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  locale: z.string().nullish(),
+});
 export type Voice = z.infer<typeof voiceSchema>;
 
 // GET /inventory/avatars: the Recruiter's own interviewer models.

@@ -328,6 +328,40 @@ describe("InterviewResult", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("says which unanswered questions counted as zero", async () => {
+    mocks.get.mockImplementation((path: string) =>
+      path.endsWith("/report")
+        ? Promise.resolve({
+            data: {
+              ...report,
+              data: {
+                ...report.data,
+                graded_questions: report.data.graded_questions.map((item) =>
+                  item.status === "not_answered"
+                    ? { ...item, counted_as_zero: true }
+                    : item,
+                ),
+              },
+            },
+          })
+        : routes(path),
+    );
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
+
+    expect(
+      await screen.findByTestId("unanswered-counted-zero"),
+    ).toHaveTextContent("was not answered and counts as 0");
+    expect(
+      screen.getByText(
+        "Not answered: counted as 0 points because the interview was left or stopped early.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Not answered: not graded and not counted as zero."),
+    ).not.toBeInTheDocument();
+  });
+
   it("surfaces the prompt-injection alert before the evaluation panel is opened", async () => {
     mocks.get.mockImplementation((path: string) =>
       path.endsWith("/report")

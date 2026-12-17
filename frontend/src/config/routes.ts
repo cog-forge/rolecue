@@ -13,6 +13,9 @@ export const routes = {
     root: "/role-profiles",
     new: "/role-profiles/new",
     detail: (id: string) => `/role-profiles/${segment(id)}`,
+    // Opened from the practice wizard: confirming returns to its interviewer step.
+    detailForPractice: (id: string) =>
+      `/role-profiles/${segment(id)}?from=practice`,
     roadmap: (id: string) => `/role-profiles/${segment(id)}/roadmap`,
   },
   marketplace: "/marketplace",

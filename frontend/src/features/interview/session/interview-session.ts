@@ -801,7 +801,7 @@ export function createInterviewSession({
       });
     },
     /** Leaves: ends the session on the server now. The answers stored so far are evaluated and the rest
-     * stay unanswered; the room then shows the end and opens the report. An answer still in flight is
+     * count as 0; the room then shows the end and opens the report. An answer still in flight is
      * dropped. Resolves true once the session ended. */
     async leave() {
       if (view.leaving === "submitting" || view.phase === "COMPLETED")

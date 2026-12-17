@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
   useQuery,
@@ -135,11 +135,12 @@ function HistoryPanel({
   total: number;
 }) {
   const t = useTranslations("candidate.history");
-  const router = useRouter();
   const page = filters.page;
   const current: HistoryTypeFilter = filters.type ?? "all";
+  // The URL changes at once, without waiting for the server to render the route again, so the tab and the
+  // skeleton react to the click itself.
   const go = (next: HistoryFilters) =>
-    router.push(historyHref(next), { scroll: false });
+    window.history.pushState(null, "", historyHref(next));
   const pastEnd = !loading && items.length === 0 && page > 1;
   const empty = !loading && items.length === 0 && page === 1;
   return (

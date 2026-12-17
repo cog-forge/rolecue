@@ -5,6 +5,7 @@ import type {
   BankPrefs,
   BulkOutcome,
   CapacityPurchase,
+  CapacityStatus,
   Entitlement,
   EntitlementDefinition,
   FacetOption,
@@ -68,6 +69,7 @@ export const qbankKeys = {
     [...qbankKeys.all(userId), "saved-filters"] as const,
   entitlements: (userId: string) =>
     [...qbankKeys.all(userId), "entitlements"] as const,
+  capacity: (userId: string) => [...qbankKeys.all(userId), "capacity"] as const,
   optionSets: (userId: string) =>
     [...qbankKeys.all(userId), "option-sets"] as const,
   prefs: (userId: string) => [...qbankKeys.all(userId), "prefs"] as const,
@@ -362,8 +364,15 @@ export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
   );
 
 // ---- buying capacity with coins ----
-export const purchaseCapacity = (coins: number, idempotencyKey: string) =>
+export const purchaseCapacity = (
+  coins: number,
+  idempotencyKey: string,
+  renew?: boolean,
+) =>
   send<CapacityPurchase>("post", `${BASE}/capacity/purchase`, {
     coins,
     idempotency_key: idempotencyKey,
+    ...(renew ? { renew: true } : {}),
   });
+export const getCapacityStatus = (signal?: AbortSignal) =>
+  get<CapacityStatus>(`${BASE}/capacity`, signal);

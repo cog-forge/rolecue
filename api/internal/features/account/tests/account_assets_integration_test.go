@@ -3,8 +3,13 @@
 package tests
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 	"testing"
+	"time"
+
+	accountdomain "github.com/cog-forge/rolecue/api/internal/features/account/domain"
 
 	"github.com/google/uuid"
 )
@@ -47,7 +52,7 @@ func TestEraseSellerKeepsTheSharedAssetOfABuyer(t *testing.T) {
 			VALUES ($1, $2, 'Listed', 'calm', 5, 'mine')`, seller.ID, asset)
 	}
 
-	if err := f.svc.Erase(f.ctx, seller, "DELETE"); err != nil {
+	if err := f.svc.Erase(f.ctx, seller, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -82,7 +87,7 @@ func TestEraseBuyerNeverDeletesTheSellersModel(t *testing.T) {
 	f.avatarOn(seller.ID, asset)
 	f.avatarOn(buyer.ID, asset)
 
-	if err := f.svc.Erase(f.ctx, buyer, "DELETE"); err != nil {
+	if err := f.svc.Erase(f.ctx, buyer, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.store.deleted) != 0 {
@@ -94,4 +99,13 @@ func TestEraseBuyerNeverDeletesTheSellersModel(t *testing.T) {
 	if f.count(`SELECT count(*) FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id WHERE inv.user_id = $1`, seller.ID) != 1 {
 		t.Fatal("the seller's avatar was touched")
 	}
+}
+
+// recentSignIn stands in for the auth service: the session was just created.
+type recentSignIn struct{}
+
+func (recentSignIn) VerifyPassword(context.Context, *http.Request, string) error { return nil }
+func (recentSignIn) VerifyTOTP(context.Context, *http.Request, string) error     { return nil }
+func (recentSignIn) SessionStartedAt(context.Context, *http.Request) (time.Time, error) {
+	return time.Now(), nil
 }

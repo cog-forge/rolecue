@@ -150,6 +150,10 @@ definitions:
     - KNOWLEDGE_INVALID_STATE
     - ACCOUNT_HAS_ACTIVE_WORK
     - ADMIN_CANNOT_SELF_DELETE
+    - REAUTHENTICATION_REQUIRED
+    - REAUTHENTICATION_FAILED
+    - ACCOUNT_HAS_PENDING_PAYMENT
+    - WALLET_FORFEIT_NOT_CONFIRMED
     - ROADMAP_GENERATING
     - ROADMAP_GENERATION_FAILED
     - INVALID_ROADMAP_GENERATION_OUTPUT
@@ -188,6 +192,10 @@ definitions:
     - ""
     - ""
     - wire string kept as USER_INACTIVE for client compatibility
+    - ""
+    - ""
+    - ""
+    - ""
     - ""
     - ""
     - ""
@@ -477,6 +485,10 @@ definitions:
     - CodeKnowledgeInvalidState
     - CodeAccountHasActiveWork
     - CodeAdminCannotSelfDelete
+    - CodeReauthRequired
+    - CodeReauthFailed
+    - CodeAccountHasPendingPayment
+    - CodeWalletForfeitUnconfirmed
     - CodeRoadmapGenerating
     - CodeRoadmapGenerationFailed
     - CodeInvalidRoadmapGenerationOutput
@@ -1056,13 +1068,23 @@ definitions:
         type: integer
       cancelled_count:
         type: integer
+      coins_adjusted:
+        description: CoinsAdjusted is the signed total of Admin adjustments and erasure
+          forfeitures.
+        type: integer
       coins_net:
+        description: 'CoinsNet is sold - spent + refunded + adjusted: the change in
+          coins users hold.'
         type: integer
       coins_refunded:
         type: integer
       coins_sold:
         type: integer
       coins_spent:
+        type: integer
+      coins_traded:
+        description: CoinsTraded moved between two users on the marketplace; the platform
+          neither gained nor lost it.
         type: integer
       failed_count:
         type: integer
@@ -1079,7 +1101,7 @@ definitions:
       success_count:
         type: integer
       success_rate:
-        description: percent of PayOS deposit attempts that succeeded
+        description: see DepositSuccessRate
         type: number
       successful_deposits:
         type: integer
@@ -1459,10 +1481,18 @@ definitions:
         type: string
       job_posting_title:
         type: string
+      posting:
+        allOf:
+        - $ref: '#/definitions/domain.CandidatePosting'
+        description: Posting is what the posting published; null on the list.
       reject_reason:
         type: string
       status:
         $ref: '#/definitions/domain.ApplicationStatus'
+      updated_at:
+        description: 'UpdatedAt is the last time the Application changed: a decision,
+          an approval or a rejection.'
+        type: string
     type: object
   domain.CandidateInterview:
     properties:
@@ -1500,6 +1530,26 @@ definitions:
         type: integer
       total:
         type: integer
+    type: object
+  domain.CandidatePosting:
+    properties:
+      interview_duration:
+        type: integer
+      raw_text:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/domain.CandidateRequirement'
+        type: array
+    type: object
+  domain.CandidateRequirement:
+    properties:
+      name:
+        type: string
+      target:
+        type: string
+      type:
+        type: string
     type: object
   domain.Capacity:
     properties:
@@ -1931,6 +1981,31 @@ definitions:
       confirm:
         description: Confirm must be "DELETE" or the account's email address.
         type: string
+      forfeit_balance:
+        description: ForfeitBalance agrees to lose the coins left in the wallet.
+        type: boolean
+      password:
+        description: |-
+          Password is the current password; TOTPCode a current authenticator code. An account that has either
+          must send one of them.
+        type: string
+      totp_code:
+        type: string
+    type: object
+  domain.ErasureRequirements:
+    properties:
+      has_password:
+        type: boolean
+      has_totp:
+        type: boolean
+      pending_payment:
+        type: boolean
+      recent_sign_in:
+        description: RecentSignIn is whether the sign-in is newer than RecentSignInWindow;
+          it matters when there is neither.
+        type: boolean
+      wallet_balance:
+        type: integer
     type: object
   domain.EvaluationStatus:
     enum:
@@ -2420,6 +2495,27 @@ definitions:
     - StatusGenerating
     - StatusReady
     - StatusFailed
+  domain.GradeBand:
+    properties:
+      color:
+        description: 'Color is #rrggbb.'
+        type: string
+      label:
+        description: Label is the Recruiter's name for the range; empty lets the client
+          show its own.
+        type: string
+      up_to:
+        type: integer
+    type: object
+  domain.GradeBandList:
+    properties:
+      bands:
+        items:
+          $ref: '#/definitions/domain.GradeBand'
+        type: array
+      is_default:
+        type: boolean
+    type: object
   domain.Group:
     properties:
       calls:
@@ -3713,6 +3809,11 @@ definitions:
     type: object
   domain.ReportGradedQuestion:
     properties:
+      counted_as_zero:
+        description: |-
+          CountedAsZero is true for a not_answered question that counts 0 in the overall because the Candidate
+          left or the interview was stopped early. False means the question is left out.
+        type: boolean
       criteria:
         items:
           $ref: '#/definitions/domain.ReportCriterion'
@@ -3824,7 +3925,7 @@ definitions:
         description: |-
           WithheldReason: missing_metric_coverage (a weighted metric no graded question assessed; it is never
           counted as 0 and the other weights are not rescaled), no_answers, no_gradable_questions, or
-          partial_session (reserved by the policy, not used by the settled policy).
+          partial_session (a recruitment interview abandoned before every question was answered).
         enum:
         - missing_metric_coverage
         - partial_session
@@ -3889,11 +3990,15 @@ definitions:
     properties:
       average_order_vnd:
         type: integer
+      coins_adjusted:
+        type: integer
       coins_refunded:
         type: integer
       coins_sold:
         type: integer
       coins_spent:
+        type: integer
+      coins_traded:
         type: integer
       new_payers:
         description: paying users whose first ever successful top-up is in the window
@@ -3935,7 +4040,7 @@ definitions:
       outstanding_coins:
         description: |-
           Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price
-          paid per coin over all time.
+          paid per coin over all time; coins an Admin granted for free are left out of the value.
         type: integer
       outstanding_value_vnd:
         type: integer
@@ -4360,7 +4465,8 @@ definitions:
       deadline:
         description: |-
           Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
-          delivered. Null without a limit or before the first question. The server decides with its own clock.
+          delivered, and for a recruitment session never past its interview window (SessionDeadline). Null
+          before the first question and for practice. The server decides with its own clock.
         type: string
       end_reason:
         allOf:
@@ -6106,12 +6212,17 @@ paths:
     delete:
       consumes:
       - application/json
-      description: Requires {"confirm":"DELETE"} (or your email address). A Recruiter
-        with open job postings or any applications on their postings is refused with
-        ACCOUNT_HAS_ACTIVE_WORK (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE.
-        Stored files are deleted first and the database rows last in one transaction,
-        so a failed call can be repeated. Trusted Origin required; unknown fields
-        reject the whole request.
+      description: 'Requires {"confirm":"DELETE"} (or your email address) and proof
+        of identity: "password" or "totp_code" when the account has either (REAUTHENTICATION_REQUIRED
+        or REAUTHENTICATION_FAILED, 403), else a sign-in newer than 10 minutes. A
+        top-up pending for less than 24 hours is refused with ACCOUNT_HAS_PENDING_PAYMENT
+        (409); coins left in the wallet need "forfeit_balance":true (WALLET_FORFEIT_NOT_CONFIRMED,
+        409) and are recorded as forfeited. A notice is emailed. A Recruiter with
+        open job postings or any applications on their postings is refused with ACCOUNT_HAS_ACTIVE_WORK
+        (409, counts only); an Administrator with ADMIN_CANNOT_SELF_DELETE. Stored
+        files are deleted first and the database rows last in one transaction, so
+        a failed call can be repeated. Trusted Origin required; unknown fields reject
+        the whole request.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -6163,6 +6274,44 @@ paths:
       security:
       - SessionCookie: []
       summary: Permanently delete your own account and data
+      tags:
+      - account
+  /account/deletion-requirements:
+    get:
+      description: Sign-in methods to prove identity with, whether the sign-in is
+        newer than 10 minutes, the coins that would be forfeited and whether a top-up
+        is still pending.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ErasureRequirements'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: What deleting your own account will ask for
       tags:
       - account
   /account/export:
@@ -8686,10 +8835,11 @@ paths:
       - admin-voices
   /applications:
     get:
-      description: Candidate only. Your own Applications across all postings, newest
-        first, one page at a time. Each item shows the status, the rejection reason,
-        the 24-hour interview deadline and whether you can start the interview now.
-        Transcript, audio, video and CV files are never returned.
+      description: Candidate only. Your own Applications across all postings, one
+        page at a time, by default the interviews you can take now first, then newest.
+        Each item shows the status, the rejection reason, the 24-hour interview deadline
+        and whether you can start the interview now. Transcript, audio, video and
+        CV files are never returned.
       parameters:
       - default: 1
         description: Page number, starting at 1
@@ -8704,6 +8854,29 @@ paths:
         minimum: 1
         name: page_size
         type: integer
+      - collectionFormat: multi
+        description: Only these statuses; repeat for several
+        in: query
+        items:
+          enum:
+          - pending
+          - interview_eligible
+          - interviewed
+          - approved
+          - rejected
+          type: string
+        name: status
+        type: array
+      - default: recent
+        description: Order
+        enum:
+        - recent
+        - oldest
+        - updated_desc
+        - updated_asc
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -8745,7 +8918,9 @@ paths:
         is funded and open or intake_closed, and the deadline has not passed. Includes
         a stable blocker code for ineligible states. Expired interview_eligible rows
         are presented as rejected even before the expiry worker persists that transition.
-        Another Candidate's Application is not found.
+        Another Candidate's Application is not found. The posting object carries the
+        published job description, requirements and interview duration, also after
+        intake closed.
       parameters:
       - description: Application ID
         format: uuid
@@ -9760,12 +9935,16 @@ paths:
         graded question assessed has a null score. overall_score is the weighted mean
         of the session metrics (2 decimals). scoring.outcome is complete, partial
         (fewer questions graded than assigned) or withheld (overall_score null; scoring.withheld_reason
-        says why: missing_metric_coverage, no_answers, no_gradable_questions). scoring.method
-        legacy marks an evaluation made before rubric grading, without criterion results.
-        summary, scoring, breakdown and graded_questions are null until the evaluation
-        completed. summary_source is always "ai". injection_flagged is true when the
-        evaluation suspected the Candidate answers tried to steer it. Expected answers
-        and scoring guides are never returned.'
+        says why: missing_metric_coverage, no_answers, no_gradable_questions, partial_session
+        for a recruitment interview abandoned before every question was answered).
+        Unanswered questions of a session that ended left or stopped_early count 0
+        and are listed as not_answered with counted_as_zero true; other unanswered
+        questions are left out (counted_as_zero false). scoring.method legacy marks
+        an evaluation made before rubric grading, without criterion results. summary,
+        scoring, breakdown and graded_questions are null until the evaluation completed.
+        summary_source is always "ai". injection_flagged is true when the evaluation
+        suspected the Candidate answers tried to steer it. Expected answers and scoring
+        guides are never returned.'
       parameters:
       - description: Interview ID
         format: uuid
@@ -10709,6 +10888,59 @@ paths:
       tags:
       - job-postings
   /job-postings/{id}:
+    delete:
+      description: Recruiter only. Permanently deletes a pending (draft or waiting
+        for review) or rejected posting with its Job Description, question bank and
+        evaluation weights, freeing its place in the active posting limit. A posting
+        that was approved returns 409. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Delete your Job Posting that never opened
+      tags:
+      - job-postings
     get:
       description: Recruiter only. Includes the JD text, confirmed requirements and
         whether the question bank exists. Another Recruiter's posting is not found.
@@ -12780,6 +13012,64 @@ paths:
       summary: Submit your prepared Job Posting for Admin review
       tags:
       - job-postings
+  /job-postings/{id}/withdraw:
+    post:
+      description: Recruiter only. Takes a posting out of the Admin queue so it can
+        be edited and submitted again. Repeating it changes nothing; a posting that
+        is not pending returns 409. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.JobPosting'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Withdraw your Job Posting from Admin review
+      tags:
+      - job-postings
   /job-postings/documents:
     post:
       consumes:
@@ -14301,6 +14591,109 @@ paths:
       summary: Count Applications awaiting CV review
       tags:
       - applications
+  /recruiter/grade-bands:
+    delete:
+      description: Recruiter only. Removes your saved ranges. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Go back to the built-in grade colours
+      tags:
+      - evaluation
+    get:
+      description: Recruiter only. The colour ranges used on your results, or the
+        built-in ones when none are saved.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read your grade colours
+      tags:
+      - evaluation
+    put:
+      consumes:
+      - application/json
+      description: 'Recruiter only. Replaces the whole list: 1 to 20 ranges with rising
+        up_to percentages ending at 100, each with a #rrggbb colour and an optional
+        name. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Save your grade colours
+      tags:
+      - evaluation
   /recruiter/overview:
     get:
       description: 'Recruiter only. Read-only aggregates over the caller''s own Job

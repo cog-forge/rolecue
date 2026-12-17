@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
@@ -30,7 +31,16 @@ type fakeRepo struct {
 	apps      []domain.ExportApplication
 	interview []domain.ExportInterview
 	setups    []domain.ExportInterviewSetup
+
+	hasPassword, pending bool
+	balance              int32
 }
+
+func (f *fakeRepo) HasPassword(context.Context, uuid.UUID) (bool, error) { return f.hasPassword, nil }
+func (f *fakeRepo) PendingPayment(context.Context, uuid.UUID) (bool, error) {
+	return f.pending, nil
+}
+func (f *fakeRepo) WalletBalance(context.Context, uuid.UUID) (int32, error) { return f.balance, nil }
 
 func (f *fakeRepo) Account(context.Context, uuid.UUID) (domain.Identity, error) {
 	return domain.Identity{}, nil
@@ -43,7 +53,7 @@ func (f *fakeRepo) StorageKeys(context.Context, uuid.UUID) ([]string, error) {
 	f.calls = append(f.calls, "keys")
 	return f.keys, nil
 }
-func (f *fakeRepo) Erase(context.Context, uuid.UUID) ([]string, error) {
+func (f *fakeRepo) Erase(context.Context, uuid.UUID, bool) ([]string, error) {
 	f.calls = append(f.calls, "erase")
 	if f.eraseErr == nil {
 		f.erased = true
@@ -111,8 +121,50 @@ func (s *fakeStore) PresignGetWithOverrides(_ context.Context, key string, ttl t
 	return storage.SignedRequest{URL: "https://store.test/" + key, ExpiresAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).Add(ttl)}, nil
 }
 
+// fakeProof is a sign-in from startedAt whose password is "right".
+type fakeProof struct{ startedAt time.Time }
+
+func (fakeProof) VerifyPassword(_ context.Context, _ *http.Request, password string) error {
+	if password != "right" {
+		return apperror.New(apperror.CodeReauthFailed, "wrong")
+	}
+	return nil
+}
+func (fakeProof) VerifyTOTP(context.Context, *http.Request, string) error { return nil }
+func (f fakeProof) SessionStartedAt(context.Context, *http.Request) (time.Time, error) {
+	return f.startedAt, nil
+}
+
 func newService(r *fakeRepo, s *fakeStore) *Service {
-	return &Service{repository: r, store: s, now: func() time.Time { return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC) }}
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	return &Service{repository: r, store: s, proof: fakeProof{startedAt: now}, now: func() time.Time { return now }}
+}
+
+func confirm(word string) domain.ErasureRequest { return domain.ErasureRequest{Confirm: word} }
+
+func TestEraseAsksForProofAndProtectsMoney(t *testing.T) {
+	ctx, u := context.Background(), user("candidate")
+	repo := &fakeRepo{hasPassword: true, balance: 3}
+	svc := newService(repo, &fakeStore{})
+	in := confirm("DELETE")
+	code(t, svc.Erase(ctx, u, in, nil), apperror.CodeReauthRequired)
+	in.Password = "wrong"
+	code(t, svc.Erase(ctx, u, in, nil), apperror.CodeReauthFailed)
+	in.Password = "right"
+	code(t, svc.Erase(ctx, u, in, nil), apperror.CodeWalletForfeitUnconfirmed)
+	in.ForfeitBalance, repo.pending = true, true
+	code(t, svc.Erase(ctx, u, in, nil), apperror.CodeAccountHasPendingPayment)
+	repo.pending = false
+	if repo.erased {
+		t.Fatal("erased before every check passed")
+	}
+	if err := svc.Erase(ctx, u, in, nil); err != nil || !repo.erased {
+		t.Fatalf("err = %v, erased = %v", err, repo.erased)
+	}
+
+	old := newService(&fakeRepo{}, &fakeStore{})
+	old.proof = fakeProof{startedAt: old.now().Add(-domain.RecentSignInWindow - time.Second)}
+	code(t, old.Erase(ctx, u, confirm("DELETE"), nil), apperror.CodeReauthRequired)
 }
 
 func user(role string) authdomain.User {
@@ -129,9 +181,9 @@ func code(t *testing.T, err error, want apperror.Code) {
 func TestEraseRefusals(t *testing.T) {
 	repo, store := &fakeRepo{keys: []string{"k1"}}, &fakeStore{}
 	svc := newService(repo, store)
-	code(t, svc.Erase(context.Background(), user("admin"), "DELETE"), apperror.CodeAdminCannotSelfDelete)
-	code(t, svc.Erase(context.Background(), user("candidate"), "delete me"), apperror.CodeValidation)
-	code(t, svc.Erase(context.Background(), user("candidate"), ""), apperror.CodeValidation)
+	code(t, svc.Erase(context.Background(), user("admin"), confirm("DELETE"), nil), apperror.CodeAdminCannotSelfDelete)
+	code(t, svc.Erase(context.Background(), user("candidate"), confirm("delete me"), nil), apperror.CodeValidation)
+	code(t, svc.Erase(context.Background(), user("candidate"), confirm(""), nil), apperror.CodeValidation)
 	if len(repo.calls) != 0 || len(store.deleted) != 0 {
 		t.Fatalf("refusals touched data: %v %v", repo.calls, store.deleted)
 	}
@@ -140,7 +192,7 @@ func TestEraseRefusals(t *testing.T) {
 func TestEraseRefusesActiveRecruiterWithCountsOnly(t *testing.T) {
 	repo := &fakeRepo{work: domain.ErasureBlockers{OpenPostings: 2, ApplicationsInProgress: 5}, keys: []string{"k1"}}
 	store := &fakeStore{}
-	err := newService(repo, store).Erase(context.Background(), user("recruiter"), "DELETE")
+	err := newService(repo, store).Erase(context.Background(), user("recruiter"), confirm("DELETE"), nil)
 	code(t, err, apperror.CodeAccountHasActiveWork)
 	var appErr *apperror.AppError
 	if !errors.As(err, &appErr) || appErr.Message != "close your work before deleting the account: 2 open job postings, 5 applications on your postings" {
@@ -155,7 +207,7 @@ func TestEraseDeletesObjectsBeforeRows(t *testing.T) {
 	repo := &fakeRepo{keys: []string{"cv", "https://example.test/jd", "rec"}}
 	store := &fakeStore{missing: map[string]bool{"rec": true}}
 	u := user("candidate")
-	if err := newService(repo, store).Erase(context.Background(), u, " person@example.TEST "); err != nil {
+	if err := newService(repo, store).Erase(context.Background(), u, confirm(" person@example.TEST "), nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(store.deleted) != 1 || store.deleted[0] != "cv" {
@@ -171,13 +223,13 @@ func TestEraseStorageFailureKeepsTheAccountAndCanBeRetried(t *testing.T) {
 	store := &fakeStore{failOn: "b"}
 	svc := newService(repo, store)
 	u := user("candidate")
-	code(t, svc.Erase(context.Background(), u, "DELETE"), apperror.CodeInternal)
+	code(t, svc.Erase(context.Background(), u, confirm("DELETE"), nil), apperror.CodeInternal)
 	if repo.erased {
 		t.Fatal("rows were deleted although storage failed")
 	}
 	store.failOn = ""
 	store.missing = map[string]bool{"a": true} // already removed by the first attempt
-	if err := svc.Erase(context.Background(), u, "DELETE"); err != nil {
+	if err := svc.Erase(context.Background(), u, confirm("DELETE"), nil); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	if !repo.erased {
@@ -187,7 +239,7 @@ func TestEraseStorageFailureKeepsTheAccountAndCanBeRetried(t *testing.T) {
 
 func TestEraseRaceWithNewActiveWork(t *testing.T) {
 	repo := &fakeRepo{eraseErr: repository.ErrActiveWork}
-	err := newService(repo, &fakeStore{}).Erase(context.Background(), user("recruiter"), "DELETE")
+	err := newService(repo, &fakeStore{}).Erase(context.Background(), user("recruiter"), confirm("DELETE"), nil)
 	// The recheck reports the counts again; here the fake reports none, so the refusal carries zeros.
 	code(t, err, apperror.CodeAccountHasActiveWork)
 }
@@ -249,7 +301,7 @@ func TestExportRefusesAdminAndAnonymous(t *testing.T) {
 func TestEraseRemovesOrphanModelsAfterCommitAndKeepsReferencedOnes(t *testing.T) {
 	repo := &fakeRepo{keys: []string{"cv"}, models: []string{"gone", "gone", "taken", "missing"}, inUse: map[string]bool{"taken": true}}
 	store := &fakeStore{missing: map[string]bool{"missing": true}}
-	if err := newService(repo, store).Erase(context.Background(), user("candidate"), "DELETE"); err != nil {
+	if err := newService(repo, store).Erase(context.Background(), user("candidate"), confirm("DELETE"), nil); err != nil {
 		t.Fatal(err)
 	}
 	if fmt.Sprint(store.deleted) != "[cv gone]" {
@@ -265,7 +317,7 @@ func TestEraseRemovesOrphanModelsAfterCommitAndKeepsReferencedOnes(t *testing.T)
 func TestEraseModelCleanupFailureLeavesAnOrphanObject(t *testing.T) {
 	repo := &fakeRepo{models: []string{"bad", "good"}}
 	store := &fakeStore{failOn: "bad"}
-	if err := newService(repo, store).Erase(context.Background(), user("candidate"), "DELETE"); err != nil {
+	if err := newService(repo, store).Erase(context.Background(), user("candidate"), confirm("DELETE"), nil); err != nil {
 		t.Fatalf("erasure failed after commit: %v", err)
 	}
 	if fmt.Sprint(store.deleted) != "[good]" || !repo.erased {
@@ -273,7 +325,7 @@ func TestEraseModelCleanupFailureLeavesAnOrphanObject(t *testing.T) {
 	}
 	repo = &fakeRepo{models: []string{"a"}, inUseErr: errors.New("db down")}
 	store = &fakeStore{}
-	if err := newService(repo, store).Erase(context.Background(), user("candidate"), "DELETE"); err != nil || len(store.deleted) != 0 {
+	if err := newService(repo, store).Erase(context.Background(), user("candidate"), confirm("DELETE"), nil); err != nil || len(store.deleted) != 0 {
 		t.Fatalf("err = %v deleted = %v: an unverified object must be kept", err, store.deleted)
 	}
 }
@@ -298,7 +350,7 @@ func TestEraseSettlesThePostingsTheCandidateAppliedTo(t *testing.T) {
 	settler := &fakeSettler{err: errors.New("settle failed")}
 	svc := newService(repo, &fakeStore{})
 	svc.settler = settler
-	if err := svc.Erase(context.Background(), user("candidate"), "DELETE"); err != nil {
+	if err := svc.Erase(context.Background(), user("candidate"), confirm("DELETE"), nil); err != nil {
 		t.Fatalf("a settle failure after the commit must not fail the erasure: %v", err)
 	}
 	if settler.calls != 1 || len(settler.got) != 1 || settler.got[0] != posting || !repo.erased {
@@ -309,7 +361,7 @@ func TestEraseSettlesThePostingsTheCandidateAppliedTo(t *testing.T) {
 	again := &fakeSettler{}
 	svc = newService(failed, &fakeStore{})
 	svc.settler = again
-	if err := svc.Erase(context.Background(), user("candidate"), "DELETE"); err == nil || again.calls != 0 {
+	if err := svc.Erase(context.Background(), user("candidate"), confirm("DELETE"), nil); err == nil || again.calls != 0 {
 		t.Fatalf("err = %v, settler calls = %d, want nothing settled when the erasure failed", err, again.calls)
 	}
 }

@@ -44,7 +44,7 @@ export function TopicScore({
       <p className="font-medium tabular-nums">
         {item.score === null
           ? t("notEvaluated")
-          : t("score", { score: fmt.number(item.score) })}
+          : t("average", { score: fmt.number(item.score) })}
       </p>
       {item.score !== null && item.evidence_question_count < windowSize && (
         <p className="text-xs text-muted-foreground">{t("provisional")}</p>

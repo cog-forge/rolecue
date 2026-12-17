@@ -29,10 +29,17 @@ const (
 	WithheldNoGradableQuestions RubricWithheldReason = "no_gradable_questions"
 )
 
+// End reasons the evaluation and the report act on; they mirror the interview feature. left and stopped_early
+// come from the Candidate's own choice or answers, timed_out from the clock and abandoned from inactivity.
+const (
+	EndReasonLeft         = "left"
+	EndReasonStoppedEarly = "stopped_early"
+	EndReasonTimedOut     = "timed_out"
+	EndReasonAbandoned    = "abandoned"
+)
+
 // InterviewRecord is one interview with the owners the report visibility rules need. PostingID and
 // RecruiterID are set for recruitment sessions only.
-// EndReasonTimedOut is the end reason of a session the time limit ended; it mirrors the interview feature.
-const EndReasonTimedOut = "timed_out"
 
 type InterviewRecord struct {
 	ID          uuid.UUID
@@ -99,6 +106,10 @@ type GradingQuestion struct {
 	RubricDescription string
 	ExpectedAnswer    string
 	Criteria          []GradingCriterion
+	// Delivered is true when the question was shown to the Candidate (interview_questions.asked_at);
+	// RecordingFailed when a recording of it could not be turned into text.
+	Delivered       bool
+	RecordingFailed bool
 }
 
 // GradingCriterion is one criterion of a rubric as the evaluation loads it.
@@ -131,6 +142,9 @@ type QuestionResult struct {
 	Position int32
 	Total    float64
 	Criteria []CriterionGrade
+	// NotAsked marks a question counted as 0 without ever being shown. It counts in this session's overall
+	// but gets no question score, so question statistics and the Roadmap do not take it as evidence.
+	NotAsked bool
 }
 
 // MetricResult is one session metric as it is stored: Score is nil for a weighted metric no graded question

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	accountdomain "github.com/cog-forge/rolecue/api/internal/features/account/domain"
+
 	"github.com/google/uuid"
 )
 
@@ -68,7 +70,7 @@ func TestEraseRemovesRoadmapRowsInOrderAndLeavesOthersUntouched(t *testing.T) {
 
 	// Topics are referenced by assessments, a focused session and bank questions, all of which restrict or detach:
 	// none of them may stop the erasure.
-	if err := f.svc.Erase(f.ctx, alice, "DELETE"); err != nil {
+	if err := f.svc.Erase(f.ctx, alice, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
 		t.Fatalf("erase with Roadmap rows: %v", err)
 	}
 	if got := f.roadmapRows(alice.ID); got != (roadmapRows{}) {
@@ -90,7 +92,7 @@ func TestEraseRemovesRoadmapRowsInOrderAndLeavesOthersUntouched(t *testing.T) {
 		}
 	}
 	// Retried erasure of a gone account is safe.
-	if _, err := f.repo.Erase(f.ctx, alice.ID); err != nil {
+	if _, err := f.repo.Erase(f.ctx, alice.ID, true); err != nil {
 		t.Fatalf("second erase: %v", err)
 	}
 }

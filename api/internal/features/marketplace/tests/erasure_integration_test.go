@@ -4,6 +4,8 @@ package tests
 
 import (
 	"context"
+	accountdomain "github.com/cog-forge/rolecue/api/internal/features/account/domain"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -43,11 +45,11 @@ func (s *objectStore) deletedKeys() []string {
 
 func (w *world) eraser() (*accountsvc.Service, *objectStore) {
 	store := &objectStore{}
-	return accountsvc.NewService(accountrepo.NewRepository(w.pool), store, nil), store
+	return accountsvc.NewService(accountrepo.NewRepository(w.pool), store, nil, recentSignIn{}), store
 }
 
 func (w *world) erase(svc *accountsvc.Service, user uuid.UUID) error {
-	return svc.Erase(w.ctx, authdomain.User{ID: user, Role: "candidate"}, "DELETE")
+	return svc.Erase(w.ctx, authdomain.User{ID: user, Role: "candidate"}, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil)
 }
 
 func (w *world) assetKey(asset uuid.UUID) string {
@@ -284,4 +286,13 @@ func TestEraseWaitsForAPurchaseInFlightAndKeepsTheModel(t *testing.T) {
 	if len(store.deletedKeys()) != 0 || !w.assetExists(s.listing.AssetID) || w.owned(buyer, s.listing.AssetID) != 1 {
 		t.Fatalf("the buyer's model was lost: deleted %v", store.deletedKeys())
 	}
+}
+
+// recentSignIn stands in for the auth service: the session was just created.
+type recentSignIn struct{}
+
+func (recentSignIn) VerifyPassword(context.Context, *http.Request, string) error { return nil }
+func (recentSignIn) VerifyTOTP(context.Context, *http.Request, string) error     { return nil }
+func (recentSignIn) SessionStartedAt(context.Context, *http.Request) (time.Time, error) {
+	return time.Now(), nil
 }

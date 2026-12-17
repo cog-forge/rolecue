@@ -5,6 +5,9 @@ import "github.com/google/uuid"
 // Canonical namespace builders for Job Posting lifecycle & Question Banks.
 // Embed Epoch(ns) in cache keys and call Bump(ns...) after DB commits.
 
+// NSSessions covers every cached session check; bumped when an account is locked or unlocked.
+func NSSessions() string { return "auth:sessions" }
+
 func NSJobBoard() string { return "jobboard" }
 
 func NSJobBoardCandidate(candidateID uuid.UUID) string {

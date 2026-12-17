@@ -5,6 +5,7 @@ import {
   asStream,
   FakeAvStream,
   FakeMediaRecorder,
+  FakeTrack,
   namedError,
 } from "./recording-fakes";
 
@@ -12,10 +13,17 @@ let clock = 1_000;
 function setup(
   getUserMedia = vi.fn(async () => asStream(new FakeAvStream())),
   store = createMemoryRecordingStore(),
+  room = new FakeTrack("audio"),
+  microphoneTrack = vi.fn(async () => room as unknown as MediaStreamTrack),
 ) {
   const buffer = store.open("candidate-1", "interview-a");
   const recorder = createSessionRecorder({
     buffer,
+    microphoneTrack,
+    combine: (tracks) => {
+      const [video, audio] = tracks as unknown as FakeTrack[];
+      return asStream(new FakeAvStream(video, audio));
+    },
     getUserMedia,
     createRecorder: (stream, options) =>
       new FakeMediaRecorder(stream, options) as unknown as MediaRecorder,
@@ -23,8 +31,11 @@ function setup(
     secure: () => true,
     now: () => clock,
   });
-  return { recorder, buffer, store, getUserMedia };
+  return { recorder, buffer, store, getUserMedia, room, microphoneTrack };
 }
+const recorded = () =>
+  FakeMediaRecorder.latest().stream as unknown as FakeAvStream;
+const track = (fake: FakeTrack) => fake as unknown as MediaStreamTrack;
 beforeEach(() => {
   clock = 1_000;
   FakeMediaRecorder.reset();
@@ -33,12 +44,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("starting", () => {
   it("records camera and microphone together at the modest bitrate, in 5 s slices", async () => {
-    const { recorder, getUserMedia } = setup();
+    const { recorder, getUserMedia, room } = setup();
     await recorder.start();
+    // Camera only: the audio is a clone of the room microphone, never a second capture.
     expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
       video: expect.objectContaining({ width: { ideal: 640 } }),
-      audio: { echoCancellation: true, noiseSuppression: true },
     });
+    expect(recorded().audio).toBe(room.clones[0]);
     const media = FakeMediaRecorder.latest();
     expect(media.options).toEqual({
       mimeType: "video/webm;codecs=vp8,opus",
@@ -77,14 +89,40 @@ describe("starting", () => {
 
   it("treats a stream without a camera track as no device and releases it", async () => {
     const stream = new FakeAvStream(null);
-    const { recorder } = setup(vi.fn(async () => asStream(stream)));
+    const { recorder, room } = setup(vi.fn(async () => asStream(stream)));
     await recorder.start();
     expect(recorder.getSnapshot()).toMatchObject({
       status: "error",
       error: "no-device",
     });
     expect(stream.audio?.stop).toHaveBeenCalled();
+    expect(room.stop).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["permission-denied", "permission-denied"],
+    ["constraints", "no-device"],
+    ["device-unavailable", "device-unavailable"],
+    ["unknown", "failed"],
+  ])(
+    "reports a %s microphone as %s and releases the camera",
+    async (code, expected) => {
+      const stream = new FakeAvStream();
+      const { recorder } = setup(
+        vi.fn(async () => asStream(stream)),
+        createMemoryRecordingStore(),
+        new FakeTrack("audio"),
+        vi.fn().mockRejectedValue({ code }),
+      );
+      await recorder.start();
+      expect(recorder.getSnapshot()).toMatchObject({
+        status: "error",
+        error: expected,
+      });
+      expect(stream.video?.stop).toHaveBeenCalled();
+      expect(FakeMediaRecorder.instances).toHaveLength(0);
+    },
+  );
 
   it("refuses a browser that cannot record video before asking for the camera", async () => {
     FakeMediaRecorder.supported = new Set();
@@ -174,13 +212,57 @@ describe("recording", () => {
   });
 
   it("follows the room's microphone mute on the recorded track", async () => {
-    const { recorder } = setup();
+    const { recorder, room } = setup();
     recorder.setAudioEnabled(false);
     await recorder.start();
-    const stream = FakeMediaRecorder.latest().stream as unknown as FakeAvStream;
+    const stream = recorded();
     expect(stream.audio?.enabled).toBe(false);
     recorder.setAudioEnabled(true);
     expect(stream.audio?.enabled).toBe(true);
     expect(stream.video?.enabled).toBe(true);
+    expect(room.enabled).toBe(true);
+  });
+
+  it("records the newly chosen microphone as the next segment on the same camera", async () => {
+    const { recorder, buffer, getUserMedia, room } = setup();
+    await recorder.start();
+    const first = recorded();
+    FakeMediaRecorder.latest().emit([1, 2]);
+
+    const headset = new FakeTrack("audio", "usb-headset");
+    recorder.setMicrophoneTrack(track(headset));
+    expect(FakeMediaRecorder.instances).toHaveLength(2);
+    expect(recorded().audio).toBe(headset.clones[0]);
+    expect(recorded().video).toBe(first.video);
+    expect(first.audio?.stop).toHaveBeenCalled();
+    expect(first.video?.stop).not.toHaveBeenCalled();
+    expect(room.stop).not.toHaveBeenCalled();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(recorder.getSnapshot()).toMatchObject({ status: "recording" });
+    expect(recorder.getSnapshot().stream).toBe(
+      FakeMediaRecorder.latest().stream,
+    );
+
+    // The same track again, or no track while the room reopens it, changes nothing.
+    recorder.setMicrophoneTrack(track(headset));
+    recorder.setMicrophoneTrack(null);
+    expect(FakeMediaRecorder.instances).toHaveLength(2);
+
+    FakeMediaRecorder.latest().emit([3]);
+    await recorder.stop();
+    const segments = await buffer.load();
+    expect(segments.map((segment) => segment.bytes)).toEqual([3, 2]);
+    expect(recorder.getSnapshot().bytes).toBe(5);
+    expect(first.video?.stop).toHaveBeenCalled();
+  });
+
+  it("stops the recording when the recorded microphone is unplugged", async () => {
+    const { recorder, room } = setup();
+    await recorder.start();
+    room.unplug();
+    expect(recorder.getSnapshot()).toMatchObject({
+      status: "error",
+      error: "device-lost",
+    });
   });
 });

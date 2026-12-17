@@ -191,8 +191,9 @@ test("recruitment interviewer failure keeps the 2D fallback without inventory ac
     }),
   ).toBeVisible();
   await expect(page.getByText("Internal server information")).toHaveCount(0);
+  // A recruitment recording opens the room microphone itself and records that same track.
   await expect(
-    page.getByRole("button", { name: "Enable microphone" }),
+    page.getByRole("button", { name: "Mute microphone" }),
   ).toBeEnabled();
   expect(calls.companyInterviewerReads).toBe(1);
   expect(calls.inventoryReads).toEqual([]);

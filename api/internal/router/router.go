@@ -249,7 +249,9 @@ func (r *Router) Setup() *gin.Engine {
 	if r.accountHandler != nil {
 		account := router.Group("/account", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins))
 		account.GET("/export", r.accountHandler.Export)
-		account.DELETE("", r.accountHandler.Erase)
+		account.GET("/deletion-requirements", r.accountHandler.Requirements)
+		// Rate limited: each attempt may check a password or an authenticator code.
+		account.DELETE("", with(limits.expensive, r.accountHandler.Erase)...)
 	}
 
 	router.POST("/onboarding/role", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), r.onboardingHandler.SelectRole)
@@ -343,6 +345,8 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.PATCH("/:id", r.jobPostingHandler.Update)
 	jobPostings.POST("/:id/submit", r.jobPostingHandler.Submit)
 	jobPostings.POST("/:id/resubmit", r.jobPostingHandler.Resubmit)
+	jobPostings.POST("/:id/withdraw", r.jobPostingHandler.Withdraw)
+	jobPostings.DELETE("/:id", r.jobPostingHandler.Delete)
 	jobPostings.GET("/:id/document", r.jobPostingHandler.Document)
 	jobPostings.GET("/:id/questions", r.questionBankHandler.List)
 	jobPostings.POST("/:id/questions/generate", with(limits.llmRateOnly, r.questionBankHandler.Generate)...)
@@ -417,6 +421,12 @@ func (r *Router) Setup() *gin.Engine {
 	recruiter := router.Group("/recruiter", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
 	recruiter.GET("/applications", r.applicationHandler.ListOwn)
 	recruiter.GET("/applications/pending-count", r.applicationHandler.CountPendingOwn)
+	if r.evaluationHandler != nil && r.evaluationHandler.GradeBands != nil {
+		bands := r.evaluationHandler.GradeBands
+		recruiter.GET("/grade-bands", bands.Get)
+		recruiter.PUT("/grade-bands", bands.Replace)
+		recruiter.DELETE("/grade-bands", bands.Reset)
+	}
 	if r.recruiterOverviewHandler != nil {
 		recruiter.GET("/overview", r.recruiterOverviewHandler.Get)
 	}
@@ -467,6 +477,7 @@ func (r *Router) Setup() *gin.Engine {
 		recruiter.POST("/question-bank/bulk/restore", with(limits.expensive, qb.BulkRestore)...)
 		recruiter.POST("/question-bank/bulk/edit", with(limits.expensive, qb.BulkEdit)...)
 		recruiter.GET("/question-bank/entitlements", qb.MyEntitlements)
+		recruiter.GET("/question-bank/capacity", qb.CapacityStatus)
 		recruiter.POST("/question-bank/capacity/purchase", qb.PurchaseCapacity)
 		recruiter.GET("/question-bank/limit-requests", qb.MyLimitRequests)
 		recruiter.POST("/question-bank/limit-requests", qb.RequestLimit)

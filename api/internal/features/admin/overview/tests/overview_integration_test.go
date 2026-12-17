@@ -147,8 +147,9 @@ func (s *seeder) roleProfile(candidateID uuid.UUID) uuid.UUID {
 func (s *seeder) application(postingID, candidateID uuid.UUID, status string, createdAt time.Time) uuid.UUID {
 	s.t.Helper()
 	id := uuid.New()
-	s.exec(`INSERT INTO public.applications (id, job_posting_id, candidate_id, cv_path, status, created_at)
-		VALUES ($1, $2, $3, 'cvs/overview.pdf', $4::public.application_status, $5)`,
+	s.exec(`INSERT INTO public.applications (id, job_posting_id, candidate_id, cv_path, status, created_at, interview_deadline)
+		VALUES ($1, $2, $3, 'cvs/overview.pdf', $4::public.application_status, $5,
+			CASE WHEN $4::text = 'interview_eligible' THEN now() + interval '1 day' END)`,
 		id, postingID, candidateID, status, createdAt)
 	s.later(`DELETE FROM public.applications WHERE id = $1`, id)
 	return id

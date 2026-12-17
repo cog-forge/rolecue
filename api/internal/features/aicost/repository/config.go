@@ -14,11 +14,18 @@ import (
 // farFuture bounds a total over every call from a date on.
 var farFuture = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 
+// repriceTimeout replaces the pool statement_timeout inside a repricing transaction: it rewrites every
+// metered call since a date, which grows with usage.
+const repriceTimeout = `SET LOCAL statement_timeout = '5min'`
+
 // AddPrice appends a price version and prices the calls that had none, in one transaction.
 func (r *Repository) AddPrice(ctx context.Context, adminID uuid.UUID, in domain.PriceInput) (domain.Price, error) {
 	var price domain.Price
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
+		if _, err := tx.Exec(ctx, repriceTimeout); err != nil {
+			return err
+		}
 		if err := q.LockRepricing(ctx); err != nil {
 			return err
 		}
@@ -61,6 +68,9 @@ func (r *Repository) Recalculate(ctx context.Context, adminID uuid.UUID, from ti
 	run := domain.RepriceRun{From: from.UTC(), Provider: provider, Model: model}
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
+		if _, err := tx.Exec(ctx, repriceTimeout); err != nil {
+			return err
+		}
 		if err := q.LockRepricing(ctx); err != nil {
 			return err
 		}

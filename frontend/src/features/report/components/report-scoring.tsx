@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
@@ -7,9 +8,11 @@ import {
   ChevronRight,
   CircleDashed,
   CircleOff,
+  Palette,
   SignalHigh,
   SignalLow,
   SignalMedium,
+  TriangleAlert,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
@@ -29,6 +32,8 @@ import {
   uncoveredMetrics,
   weightShare,
 } from "../utils/scoring";
+import { GradePoints } from "./grade-points";
+import { useGradeColours } from "./grade-bands-context";
 
 // The rubric score explanation (KAN-337), shared by the Candidate's practice report and the Recruiter's
 // application result. It reads only what the authorized report returned and renders the chain the server
@@ -58,6 +63,23 @@ export function ScoringSummary({
   const overall = report.overall_score;
   const formula = overallFormula(report, fmt.number);
   const missing = uncoveredMetrics(breakdown);
+  const zeroed = (report.graded_questions ?? []).filter(
+    (question) => question.counted_as_zero,
+  );
+  const zeroedNote = zeroed.length > 0 && (
+    <p
+      className="flex max-w-prose items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300"
+      data-testid="unanswered-counted-zero"
+    >
+      <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
+      {t("countedZeroSummary", {
+        count: zeroed.length,
+        numbers: fmt.list(
+          zeroed.map((question) => fmt.number(question.question_number)),
+        ),
+      })}
+    </p>
+  );
   const candidate = presentation === "candidate";
   const MetricsTitle = candidate ? "h2" : "h3";
   const context = legacy ? (
@@ -175,6 +197,7 @@ export function ScoringSummary({
         </div>
       )}
       {!candidate && context}
+      {!candidate && zeroedNote}
       {!candidate && calculation}
     </div>
   );
@@ -208,6 +231,7 @@ export function ScoringSummary({
         score
       )}
       {candidate && context}
+      {candidate && zeroedNote}
       {(!candidate || breakdown.length > 0) && (
         <div className="space-y-3">
           <div>
@@ -420,9 +444,11 @@ export function QuestionGrading({
   if (question.status === "not_answered")
     return (
       <p className="text-sm text-muted-foreground">
-        {unanswered?.question_number === question.question_number
-          ? t(`unanswered.${unanswered.reason}`)
-          : t("notAnswered")}
+        {question.counted_as_zero
+          ? t("notAnsweredZero")
+          : unanswered?.question_number === question.question_number
+            ? t(`unanswered.${unanswered.reason}`)
+            : t("notAnswered")}
       </p>
     );
   return (
@@ -436,12 +462,12 @@ export function QuestionGrading({
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
         />
         <span className="font-medium">{t("grading")}</span>
-        <span className="tabular-nums">
+        <GradePoints earned={question.earned} max={question.max}>
           {t("points", {
             points: fmt.number(question.earned),
             max: fmt.number(question.max),
           })}
-        </span>
+        </GradePoints>
         {question.total !== null ? (
           <span className="text-muted-foreground tabular-nums">
             {t("questionTotal", {
@@ -495,12 +521,12 @@ function CriterionItem({ criterion }: { criterion: ReportCriterion }) {
     <li className="space-y-1" data-testid="criterion">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-medium [overflow-wrap:anywhere]">{name}</span>
-        <span className="tabular-nums">
+        <GradePoints earned={criterion.points} max={criterion.max_points}>
           {t("points", {
             points: fmt.number(criterion.points),
             max: fmt.number(criterion.max_points),
           })}
-        </span>
+        </GradePoints>
       </div>
       <p className="text-xs text-muted-foreground">{criterion.metric_name}</p>
       {criterion.evidence ? (
@@ -533,12 +559,24 @@ export function GradedQuestionList({
 }) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
+  const { editHref } = useGradeColours();
   if (graded.length === 0) return null;
   return (
     <section aria-labelledby="graded-questions-title" className="space-y-3">
-      <h3 id="graded-questions-title" className="font-medium">
-        {t("byQuestion")}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="graded-questions-title" className="font-medium">
+          {t("byQuestion")}
+        </h3>
+        {editHref && (
+          <Link
+            href={editHref}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-primary/50 bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Palette className="size-3.5" aria-hidden />
+            {t("editColours")}
+          </Link>
+        )}
+      </div>
       <ol className="space-y-4">
         {graded.map((item) => {
           const core = questions?.find(

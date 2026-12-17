@@ -60,14 +60,6 @@
       },
       "emptyTitle": "Chưa có hồ sơ vị trí"
     },
-    "wallet": {
-      "title": "Số dư xu",
-      "loading": "Đang tải số dư xu…",
-      "error": "Không thể tải số dư xu của bạn.",
-      "unit": "xu",
-      "description": "Xu được dùng để luyện tập phỏng vấn với AI.",
-      "view": "Xem giao dịch"
-    },
     "progress": {
       "title": "Tiến bộ luyện tập",
       "windowLabel": "Phạm vi lịch sử luyện tập",
@@ -216,14 +208,13 @@
   "setupNavigation": {
     "stepsLabel": "Các bước tạo cuộc phỏng vấn",
     "steps": {
-      "0": "Hồ sơ vị trí",
-      "1": "Yêu cầu",
-      "2": "Thiết lập",
-      "3": "Người phỏng vấn",
-      "4": "Kiểm tra trước"
+      "0": "Vai trò và chủ đề",
+      "1": "Người phỏng vấn và phòng",
+      "2": "Kiểm tra và bắt đầu"
     },
     "unfinished": "Cuộc phỏng vấn chưa hoàn thành",
-    "progress": "Bắt đầu <time>{when}</time> · Đã trả lời <count>{answered}/{total}</count> câu hỏi"
+    "progress": "Bắt đầu <time>{when}</time> · Đã trả lời <count>{answered}/{total}</count> câu hỏi",
+    "needsProfile": "Hãy chọn một Hồ sơ vị trí trước."
   },
   "jobBoard": {
     "board": {
@@ -434,13 +425,13 @@
     "autoRefreshStopped": "Vẫn đang đánh giá. Hãy kiểm tra lại sau ít phút.",
     "end": {
       "leftTitle": "Bạn đã rời buổi phỏng vấn sớm",
-      "leftText": "Buổi phỏng vấn kết thúc khi bạn rời phòng. Chỉ những câu bạn đã trả lời được chấm điểm.",
+      "leftText": "Buổi phỏng vấn kết thúc khi bạn rời phòng. Những câu bạn chưa trả lời tính 0 điểm.",
       "abandonedTitle": "Buổi phỏng vấn đã kết thúc vì không có hoạt động",
       "abandonedText": "Quá lâu không có câu hỏi hay câu trả lời nào nên buổi phỏng vấn đã được kết thúc. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
       "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn và câu trả lời của bạn đã được lưu. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
-      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm như bình thường.",
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm.",
       "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
     },
     "exportPdf": "Xuất PDF",
@@ -460,9 +451,9 @@
         "missing_metric_coverage": "Không câu nào được chấm có đánh giá {metrics}. Tiêu chí đo không có bằng chứng không bao giờ bị tính là 0, và trọng số còn lại không được chia lại để che khoảng trống đó.",
         "no_answers": "Không có câu nào được trả lời nên không có gì để chấm.",
         "no_gradable_questions": "Các câu đã trả lời không có barem chấm điểm nên không thể chấm.",
-        "partial_session": "Không phải câu nào cũng được chấm nên chưa có điểm tổng."
+        "partial_session": "Buổi phỏng vấn kết thúc do không có hoạt động khi chưa trả lời hết câu hỏi nên không có điểm tổng."
       },
-      "partial": "Dựa trên {graded}/{assigned} câu. Câu bỏ qua tính 0 điểm. Câu chưa trả lời hoặc không chấm được sẽ không được tính.",
+      "partial": "Dựa trên {graded}/{assigned} câu. Câu bỏ qua tính 0 điểm. Câu chưa trả lời do hết giờ hoặc lỗi, và câu không chấm được, sẽ không được tính.",
       "legacy": "Buổi phỏng vấn này được chấm trước khi có chấm theo barem nên không có chi tiết từng tiêu chí.",
       "formulaTitle": "Cách tính điểm tổng",
       "aboutScores": "Về điểm đánh giá",
@@ -487,6 +478,8 @@
       "noQuote": "Không có trích dẫn: không câu trả lời nào liên quan đến tiêu chí này.",
       "why": "Lý do",
       "notAnswered": "Chưa trả lời: không được chấm và không tính là 0.",
+      "notAnsweredZero": "Chưa trả lời: tính 0 điểm vì buổi phỏng vấn đã bị rời hoặc dừng sớm.",
+      "countedZeroSummary": "Câu {numbers} chưa được trả lời và tính 0 điểm vì buổi phỏng vấn đã bị rời hoặc dừng sớm.",
       "notGradable": "Câu này không có barem chấm điểm nên chưa được chấm.",
       "byQuestion": "Chấm điểm theo từng câu",
       "questionLabel": "Câu {number}.",
@@ -502,9 +495,36 @@
         "recording_failed": "Lỗi ghi âm: không chuyển được câu trả lời thành chữ. Không tính điểm.",
         "timed_out": "Hết giờ trước khi có câu trả lời. Không tính vào điểm tổng.",
         "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
-      }
+      },
+      "editColours": "Màu điểm"
     },
-    "skipped": "Đã bỏ qua."
+    "skipped": "Đã bỏ qua.",
+    "gradeColours": {
+      "title": "Màu theo mức điểm",
+      "description": "Tô màu điểm trên kết quả phỏng vấn. Thêm bao nhiêu khoảng tuỳ bạn; mỗi khoảng kết thúc ở một tỉ lệ phần trăm số điểm.",
+      "loading": "Đang tải màu điểm…",
+      "loadFailed": "Không tải được màu điểm.",
+      "retry": "Thử lại",
+      "fromZero": "Từ 0%",
+      "above": "Trên {from}%",
+      "upTo": "đến",
+      "upToAria": "Khoảng {n} kết thúc ở (phần trăm)",
+      "colourAria": "Màu của khoảng {n}",
+      "nameAria": "Tên của khoảng {n}",
+      "namePlaceholder": "Tên (không bắt buộc), ví dụ Tốt",
+      "remove": "Xoá",
+      "removeAria": "Xoá khoảng {n}",
+      "add": "Thêm khoảng",
+      "reset": "Dùng màu mặc định",
+      "save": "Lưu màu",
+      "savedToast": "Đã lưu màu điểm",
+      "problem": {
+        "range": "Mỗi mốc phải là số nguyên từ 0 đến 100.",
+        "order": "Mỗi khoảng phải kết thúc cao hơn khoảng trước.",
+        "color": "Hãy chọn màu cho mọi khoảng.",
+        "end": "Khoảng cuối phải kết thúc ở 100%."
+      }
+    }
   },
   "interviewRoom": {
     "preparingRoom": "Đang chuẩn bị phòng phỏng vấn…",
@@ -521,7 +541,7 @@
     "leaveDialog": {
       "title": "Rời phòng và kết thúc buổi phỏng vấn?",
       "description": "Rời phòng sẽ kết thúc buổi phỏng vấn ngay. Đây không phải tạm dừng: bạn không thể quay lại buổi này.",
-      "answers": "Các câu trả lời bạn đã đưa ra sẽ được nộp và chấm điểm. Những câu chưa trả lời sẽ được tính là chưa trả lời.",
+      "answers": "Các câu trả lời bạn đã đưa ra sẽ được nộp và chấm điểm. Những câu chưa trả lời tính 0 điểm.",
       "practice": "Số xu của buổi luyện tập này không được hoàn lại.",
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
       "disconnect": "Nếu mất kết nối thì không tính là rời phòng: hãy kết nối lại để tiếp tục từ chỗ đang dở.",
@@ -563,7 +583,7 @@
       "timedOutTitle": "Đã hết giờ, câu trả lời của bạn đã được lưu",
       "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn. Chỉ những câu bạn đã trả lời được chấm điểm.",
       "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
-      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên người phỏng vấn dừng tại đây. Câu trả lời của bạn đã được lưu và sẽ được chấm."
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên người phỏng vấn dừng tại đây. Câu trả lời của bạn đã được lưu và sẽ được chấm; những câu chưa trả lời tính 0 điểm."
     },
     "end": {
       "supersededTitle": "Buổi phỏng vấn đang tiếp tục ở cửa sổ khác",
@@ -1356,7 +1376,7 @@
     "page": {
       "eyebrow": "Ứng viên",
       "title": "Đơn ứng tuyển của tôi",
-      "description": "Mọi CV bạn đã gửi, kèm trạng thái hiện tại, mới nhất trước."
+      "description": "Mọi CV bạn đã gửi, kèm trạng thái hiện tại."
     },
     "status": {
       "pending": "Đang chờ xét duyệt CV",
@@ -1408,7 +1428,9 @@
       "viewAria": "Xem đơn ứng tuyển cho {title}",
       "startAria": "Bắt đầu phỏng vấn cho {title}",
       "resumeAria": "Tiếp tục phỏng vấn cho {title}",
-      "switching": "Đang tải đơn ứng tuyển…"
+      "noMatchTitle": "Không có đơn phù hợp",
+      "noMatchBody": "Hãy chọn trạng thái khác hoặc xoá bộ lọc.",
+      "updated": "Cập nhật <time>{date}</time>"
     },
     "detail": {
       "back": "Quay lại đơn ứng tuyển của tôi",
@@ -1453,6 +1475,11 @@
         "abandoned": "Kết thúc do không có hoạt động",
         "timed_out": "Kết thúc do hết giờ",
         "stopped_early": "Người phỏng vấn kết thúc sớm"
+      },
+      "shortWindow": "Khung phỏng vấn của bạn chỉ còn {minutes} phút, ít hơn thời lượng {duration} phút. Buổi phỏng vấn sẽ kết thúc khi hết khung giờ, và những câu bạn đã trả lời đến lúc đó vẫn được đánh giá.",
+      "posting": {
+        "title": "Thông tin vị trí ứng tuyển",
+        "interviewLength": "Thời lượng phỏng vấn: {minutes} phút"
       }
     },
     "hiringSteps": {
@@ -1522,6 +1549,18 @@
         "application_decided": "Hồ sơ đã có kết quả cuối cùng. Xem trạng thái và lý do từ chối nếu có.",
         "posting_unavailable": "Tin tuyển dụng này không còn cho phép phỏng vấn.",
         "not_eligible": "Hồ sơ hiện chưa đủ điều kiện phỏng vấn."
+      }
+    },
+    "filters": {
+      "button": "Lọc",
+      "sortLabel": "Sắp xếp đơn ứng tuyển",
+      "remove": "Bỏ lọc {name}",
+      "clearAll": "Xoá tất cả",
+      "sort": {
+        "recent": "Mới nộp nhất",
+        "oldest": "Cũ nhất",
+        "updated_desc": "Mới cập nhật",
+        "updated_asc": "Cập nhật lâu nhất"
       }
     }
   },
@@ -1732,7 +1771,8 @@
       "hint": {
         "checking": "Đang kiểm tra cuộc phỏng vấn chưa hoàn thành…",
         "choose": "Hãy chọn một hồ sơ vị trí để tiếp tục."
-      }
+      },
+      "reviewRequirements": "Xem lại yêu cầu"
     },
     "interviewer": {
       "title": "Chọn người phỏng vấn",
@@ -2061,6 +2101,7 @@
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
     "score": "{score}/100",
+    "average": "Trung bình {score}/100",
     "evidence": "{count}/{total} câu hỏi khác nhau",
     "provisional": "Điểm tạm · cần thêm câu hỏi",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",

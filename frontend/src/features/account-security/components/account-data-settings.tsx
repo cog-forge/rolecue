@@ -9,7 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   SecurityPanel,
   SecurityRow,
@@ -19,6 +22,7 @@ import { useEndLocalSession } from "@/features/auth/hooks/use-sign-out";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { authClient } from "@/lib/auth/client";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useQuery } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
 import { AlertCircle, Download, LoaderCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -27,6 +31,7 @@ import {
   deleteMyAccount,
   ERASURE_CONFIRMATION,
   EXPORT_LINK_MINUTES,
+  fetchErasureRequirements,
   fetchMyDataExport,
 } from "../api/account";
 
@@ -179,16 +184,43 @@ function DeleteAccountForm({
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [forfeit, setForfeit] = useState(false);
+  // Read each time the dialog opens: the balance and pending payments change.
+  const requirements = useQuery({
+    queryKey: ["account", "deletion-requirements"],
+    queryFn: ({ signal }) => fetchErasureRequirements(signal),
+    retry: false,
+    gcTime: 0,
+  });
+  const needs = requirements.data;
+  const askPassword = needs?.has_password === true;
+  const askCode = !askPassword && needs?.has_totp === true;
+  const signInAgain =
+    needs !== undefined && !askPassword && !askCode && !needs.recent_sign_in;
+  const coins = needs?.wallet_balance ?? 0;
+  const ready =
+    needs !== undefined &&
+    !needs.pending_payment &&
+    !signInAgain &&
+    (!askPassword || password !== "") &&
+    (!askCode || code.trim() !== "") &&
+    (coins <= 0 || forfeit);
   const matches = typed.trim() === ERASURE_CONFIRMATION;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!matches || pending) return;
+    if (!matches || !ready || pending) return;
     setPending(true);
     onBusyChange(true);
     setError(null);
     try {
-      await deleteMyAccount();
+      await deleteMyAccount({
+        ...(askPassword && { password }),
+        ...(askCode && { totp_code: code.trim() }),
+        ...(coins > 0 && { forfeit_balance: forfeit }),
+      });
     } catch (failure) {
       setError(message(failure));
       setPending(false);
@@ -222,6 +254,72 @@ function DeleteAccountForm({
         <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm font-medium text-foreground wrap-anywhere">
           {user.email}
         </p>
+      )}
+      {requirements.isPending && (
+        <div role="status">
+          <Skeleton className="h-16 rounded-lg" />
+          <span className="sr-only">{t("checking")}</span>
+        </div>
+      )}
+      {requirements.isError && (
+        <ErrorState
+          variant="compact"
+          title={t("checkFailed")}
+          description={message(requirements.error)}
+          onRetry={() => void requirements.refetch()}
+          retryLabel={t("retry")}
+          isRetrying={requirements.isFetching}
+        />
+      )}
+      {needs?.pending_payment && (
+        <p className="text-sm text-destructive">{t("pendingPayment")}</p>
+      )}
+      {signInAgain && (
+        <p className="text-sm text-destructive">{t("signInAgain")}</p>
+      )}
+      {askPassword && (
+        <div className="space-y-2">
+          <label
+            htmlFor={`${inputId}-password`}
+            className="text-sm font-medium"
+          >
+            {t("passwordLabel")}
+          </label>
+          <Input
+            id={`${inputId}-password`}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            disabled={pending}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+      )}
+      {askCode && (
+        <div className="space-y-2">
+          <label htmlFor={`${inputId}-code`} className="text-sm font-medium">
+            {t("codeLabel")}
+          </label>
+          <Input
+            id={`${inputId}-code`}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={8}
+            value={code}
+            disabled={pending}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </div>
+      )}
+      {coins > 0 && (
+        <label className="flex cursor-pointer items-start gap-2 text-sm">
+          <Checkbox
+            checked={forfeit}
+            disabled={pending}
+            onCheckedChange={(value) => setForfeit(value === true)}
+          />
+          <span>{t("forfeit", { coins })}</span>
+        </label>
       )}
       <div className="space-y-2">
         <label htmlFor={inputId} className="text-sm font-medium">
@@ -263,7 +361,7 @@ function DeleteAccountForm({
           type="submit"
           variant="destructive"
           className="min-h-11"
-          disabled={!matches || pending}
+          disabled={!matches || !ready || pending}
           aria-busy={pending}
         >
           {pending && <LoaderCircle className="animate-spin" aria-hidden />}

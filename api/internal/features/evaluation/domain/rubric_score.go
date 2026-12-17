@@ -45,8 +45,10 @@ const (
 	MissingCoverageRenormalize MissingCoveragePolicy = "renormalize_weights"
 )
 
-// PartialSessionPolicy says what happens when fewer core questions were scored than were assigned (an
-// abandoned or left session, a skipped or failed question). Unscored questions are never counted as zero.
+// PartialSessionPolicy says what happens when fewer core questions were scored than were assigned (a timed out
+// or abandoned session, a failed question). The calculator never invents a zero for a question it was not given;
+// the evaluation service decides which questions count as 0 (skipped, or unanswered in a session the Candidate
+// left or that was stopped early).
 type PartialSessionPolicy string
 
 const (

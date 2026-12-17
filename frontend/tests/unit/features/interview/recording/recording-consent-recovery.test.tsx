@@ -137,6 +137,7 @@ describe("localized room media warnings (UXN-03)", () => {
               },
             },
             start: vi.fn(),
+            acquireTrack: vi.fn(),
             retry: vi.fn(),
             refreshDevices: vi.fn(),
             selectDevice: vi.fn(),

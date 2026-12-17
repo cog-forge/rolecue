@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/dblock"
 	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
 	"time"
 
@@ -22,6 +23,8 @@ import (
 type Repository struct {
 	pool    *pgxpool.Pool
 	queries *Queries
+	// locks serializes background passes across instances without using the pool.
+	locks *dblock.Locker
 	// prices, when set, supplies the interview slot price an Admin can change; without it
 	// domain.PricePerInterviewSlot stands.
 	prices bizsettings.Source
@@ -64,13 +67,13 @@ func (r *Repository) postingSlotPrice(ctx context.Context, tx rowQuerier, recrui
 		return r.slotPrice(ctx), nil
 	}
 	if stored == nil {
-		return domain.PricePerInterviewSlot, nil
+		return domain.LegacyInterviewSlotPrice, nil
 	}
 	return *stored, nil
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool, queries: New(pool)}
+	return &Repository{pool: pool, queries: New(pool), locks: dblock.New(pool)}
 }
 
 // ApproveCV grants interview eligibility when the posting is open and has a free interview slot.

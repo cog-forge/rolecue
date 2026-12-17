@@ -23,6 +23,10 @@ import (
 type VerifiedSession struct {
 	UserID     uuid.UUID
 	SetCookies []string
+	// ExpiresAt is when the session ends; zero when unknown.
+	ExpiresAt time.Time
+	// CreatedAt is when the person signed in; a refreshed session keeps it.
+	CreatedAt time.Time
 }
 
 type SessionVerifier interface {
@@ -45,7 +49,31 @@ func (v *HTTPVerifier) authCookieName(name string) bool {
 // Verify asks the auth service whether the request's session is valid. Every rejection carries a reason
 // in its error chain, which the response layer logs. The upstream call is also logged as one step with its
 // duration, HTTP status and a classified reason. Cookie values, the URL query and the body never reach a log.
-func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (result VerifiedSession, err error) {
+func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (VerifiedSession, error) {
+	return v.verify(ctx, v.sessionCookies(incoming))
+}
+
+// sessionCookies returns the request's auth cookies, the only part of it the auth service sees.
+func (v *HTTPVerifier) sessionCookies(incoming *http.Request) []*http.Cookie {
+	var cookies []*http.Cookie
+	for _, cookie := range incoming.Cookies() {
+		if v.authCookieName(cookie.Name) {
+			cookies = append(cookies, cookie)
+		}
+	}
+	return cookies
+}
+
+func hasSessionToken(cookies []*http.Cookie) bool {
+	for _, cookie := range cookies {
+		if strings.HasSuffix(cookie.Name, ".session_token") && cookie.Value != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func (v *HTTPVerifier) verify(ctx context.Context, cookies []*http.Cookie) (result VerifiedSession, err error) {
 	if v.cfg.Timeout <= 0 || v.cfg.URL == "" || v.cfg.CookiePrefix == "" {
 		return result, fmt.Errorf("%w: verifier not configured", domain.ErrUnavailable)
 	}
@@ -53,16 +81,10 @@ func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (resu
 	if err != nil {
 		return result, fmt.Errorf("%w: build session request", domain.ErrUnavailable)
 	}
-	hasToken := false
-	for _, cookie := range incoming.Cookies() {
-		if v.authCookieName(cookie.Name) {
-			req.AddCookie(cookie)
-			if strings.HasSuffix(cookie.Name, ".session_token") && cookie.Value != "" {
-				hasToken = true
-			}
-		}
+	for _, cookie := range cookies {
+		req.AddCookie(cookie)
 	}
-	if !hasToken {
+	if !hasSessionToken(cookies) {
 		return result, fmt.Errorf("%w: no session cookie", domain.ErrInvalidSession)
 	}
 	req.Header.Set("Accept", "application/json")
@@ -129,6 +151,7 @@ func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (resu
 			ID             string    `json:"id"`
 			UserID         string    `json:"userId"`
 			ExpiresAt      time.Time `json:"expiresAt"`
+			CreatedAt      time.Time `json:"createdAt"`
 			ImpersonatedBy *string   `json:"impersonatedBy"`
 		} `json:"session"`
 	}
@@ -152,7 +175,8 @@ func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (resu
 	if payload.Session.ImpersonatedBy != nil && *payload.Session.ImpersonatedBy != "" {
 		return reject(domain.ErrInvalidSession, "impersonated_session")
 	}
-	result.UserID = userID
+	result.UserID, result.ExpiresAt = userID, payload.Session.ExpiresAt
+	result.CreatedAt = payload.Session.CreatedAt
 	return result, nil
 }
 

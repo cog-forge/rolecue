@@ -99,10 +99,11 @@ func CanDecide(status ApplicationStatus, opensAt *time.Time, settled bool, now t
 }
 
 // ExpiredForRejection is the auto-reject rule (KAN-214): an interview_eligible Application whose
-// deadline is strictly before now and whose interview has not completed. A session that was started
-// but not completed counts as expired. The SQL in expiry.sql applies the same predicate.
-func ExpiredForRejection(status ApplicationStatus, deadline *time.Time, interviewCompleted bool, now time.Time) bool {
-	return status == StatusInterviewEligible && deadline != nil && deadline.Before(now) && !interviewCompleted
+// deadline is strictly before now and whose interview has no result. A result is a completed session, or
+// one with a stored answer or draft, which the System Handler closes and evaluates. A session that was
+// started with nothing answered counts as expired. The SQL in expiry.sql applies the same predicate.
+func ExpiredForRejection(status ApplicationStatus, deadline *time.Time, hasResult bool, now time.Time) bool {
+	return status == StatusInterviewEligible && deadline != nil && deadline.Before(now) && !hasResult
 }
 
 var (

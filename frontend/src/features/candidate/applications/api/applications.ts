@@ -5,14 +5,19 @@ import {
   candidateApplicationPageEnvelopeSchema,
   createdApplicationEnvelopeSchema,
 } from "../schemas/candidate-application-schema";
+import type { ApplicationListFilters } from "../utils/list-filters";
 
 // Scoped to the user: the lists and details belong to one Candidate.
 export const candidateApplicationKeys = {
   all: (userId: string) => ["candidate-applications", userId] as const,
   lists: (userId: string) =>
     [...candidateApplicationKeys.all(userId), "list"] as const,
-  list: (userId: string, page: number) =>
-    [...candidateApplicationKeys.lists(userId), page] as const,
+  list: (userId: string, page: number, filters?: ApplicationListFilters) =>
+    [
+      ...candidateApplicationKeys.lists(userId),
+      page,
+      ...(filters ? [filters] : []),
+    ] as const,
   details: (userId: string) =>
     [...candidateApplicationKeys.all(userId), "detail"] as const,
   detail: (userId: string, id: string) =>
@@ -22,9 +27,19 @@ export const candidateApplicationKeys = {
 export async function listCandidateApplications(
   page: number,
   signal?: AbortSignal,
+  filters?: ApplicationListFilters,
 ) {
   const response = await apiClient.get<unknown>("/applications", {
-    params: { page, page_size: APPLICATION_PAGE_SIZE },
+    params: {
+      page,
+      page_size: APPLICATION_PAGE_SIZE,
+      ...(filters?.statuses.length ? { status: filters.statuses } : {}),
+      ...(filters && filters.sort !== "recent" ? { sort: filters.sort } : {}),
+    },
+    // The API reads repeated keys (status=a&status=b), not status[]=a.
+    ...(filters?.statuses.length
+      ? { paramsSerializer: { indexes: null } }
+      : {}),
     signal,
   });
   return candidateApplicationPageEnvelopeSchema.parse(response.data).data;

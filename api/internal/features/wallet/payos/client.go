@@ -38,6 +38,8 @@ type CreateLinkRequest struct {
 	Description string `json:"description"`
 	ReturnURL   string `json:"returnUrl"`
 	CancelURL   string `json:"cancelUrl"`
+	// ExpiredAt is the Unix time after which the link can no longer be paid; nil leaves it open.
+	ExpiredAt *int `json:"expiredAt,omitempty"`
 }
 
 type CreateLinkResponse struct {
@@ -151,6 +153,7 @@ func (c *Client) CreatePaymentLink(ctx context.Context, req CreateLinkRequest) (
 		Description: req.Description,
 		ReturnUrl:   req.ReturnURL,
 		CancelUrl:   req.CancelURL,
+		ExpiredAt:   req.ExpiredAt,
 	})
 	if err != nil {
 		return CreateLinkResponse{}, fmt.Errorf("payos: create payment link: %w", err)

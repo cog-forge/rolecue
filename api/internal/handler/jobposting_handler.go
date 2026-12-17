@@ -26,6 +26,8 @@ type JobPostingService interface {
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
 	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
+	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
+	Delete(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) error
 	UploadDocument(ctx context.Context, recruiterID uuid.UUID, role string, data []byte) (domain.Document, error)
 	Document(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.DocumentLink, error)
 }
@@ -485,6 +487,39 @@ func (h *JobPostingHandler) Submit(c *gin.Context) {
 	response.OK(c, result)
 }
 
+// Withdraw godoc
+// @Summary Withdraw your Job Posting from Admin review
+// @Description Recruiter only. Takes a posting out of the Admin queue so it can be edited and submitted again. Repeating it changes nothing; a posting that is not pending returns 409. Trusted Origin required.
+// @Tags job-postings
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Success 200 {object} response.Envelope{data=domain.JobPosting}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/{id}/withdraw [post]
+func (h *JobPostingHandler) Withdraw(c *gin.Context) {
+	userID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	id, ok := jobPostingID(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Withdraw(c.Request.Context(), userID, role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
 // Resubmit godoc
 // @Summary Send your rejected Job Posting for review again
 // @Description Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.
@@ -517,6 +552,38 @@ func (h *JobPostingHandler) Resubmit(c *gin.Context) {
 		return
 	}
 	response.OK(c, result)
+}
+
+// Delete godoc
+// @Summary Delete your Job Posting that never opened
+// @Description Recruiter only. Permanently deletes a pending (draft or waiting for review) or rejected posting with its Job Description, question bank and evaluation weights, freeing its place in the active posting limit. A posting that was approved returns 409. Trusted Origin required.
+// @Tags job-postings
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Success 200 {object} response.Envelope
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/{id} [delete]
+func (h *JobPostingHandler) Delete(c *gin.Context) {
+	userID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	id, ok := jobPostingID(c)
+	if !ok {
+		return
+	}
+	if err := h.service.Delete(c.Request.Context(), userID, role, id); err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, gin.H{"id": id})
 }
 
 // UploadDocument godoc

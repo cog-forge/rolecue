@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/account/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/account/repository"
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -22,7 +24,10 @@ type Repository interface {
 	Account(context.Context, uuid.UUID) (domain.Identity, error)
 	ActiveWork(context.Context, uuid.UUID) (domain.ErasureBlockers, error)
 	StorageKeys(context.Context, uuid.UUID) ([]string, error)
-	Erase(context.Context, uuid.UUID) ([]string, error)
+	Erase(context.Context, uuid.UUID, bool) ([]string, error)
+	HasPassword(context.Context, uuid.UUID) (bool, error)
+	PendingPayment(context.Context, uuid.UUID) (bool, error)
+	WalletBalance(context.Context, uuid.UUID) (int32, error)
 	IntakeClosedPostings(context.Context, uuid.UUID) ([]uuid.UUID, error)
 	ModelKeyInUse(context.Context, string) (bool, error)
 	ExportProfile(context.Context, uuid.UUID) (domain.ExportProfile, error)
@@ -47,15 +52,122 @@ type PostingSettler interface {
 	SettlePostings(ctx context.Context, postingIDs []uuid.UUID) error
 }
 
+// IdentityProof checks again who holds the session of a request. The auth service's verifier provides it.
+type IdentityProof interface {
+	VerifyPassword(ctx context.Context, request *http.Request, password string) error
+	VerifyTOTP(ctx context.Context, request *http.Request, code string) error
+	SessionStartedAt(ctx context.Context, request *http.Request) (time.Time, error)
+}
+
+// Mailer queues mail without waiting for the provider. The email Dispatcher satisfies it.
+type Mailer interface{ Dispatch(string, email.Message) }
+
 type Service struct {
 	repository Repository
 	store      Store
 	settler    PostingSettler
+	proof      IdentityProof
+	mailer     Mailer
 	now        func() time.Time
 }
 
-func NewService(repo *repository.Repository, store Store, settler PostingSettler) *Service {
-	return &Service{repository: repo, store: store, settler: settler, now: time.Now}
+func NewService(repo *repository.Repository, store Store, settler PostingSettler, proof IdentityProof) *Service {
+	return &Service{repository: repo, store: store, settler: settler, proof: proof, now: time.Now}
+}
+
+// SetMailer makes an erasure send its notice. Set it before the service serves requests.
+func (s *Service) SetMailer(mailer Mailer) { s.mailer = mailer }
+
+// Requirements reports what erasing the account will ask of its owner.
+func (s *Service) Requirements(ctx context.Context, user authdomain.User, request *http.Request) (domain.ErasureRequirements, error) {
+	var out domain.ErasureRequirements
+	if err := erasable(user); err != nil {
+		return out, err
+	}
+	var err error
+	if out.HasPassword, err = s.repository.HasPassword(ctx, user.ID); err != nil {
+		return out, err
+	}
+	out.HasTOTP = user.TwoFactorEnabled
+	if out.RecentSignIn, err = s.signedInRecently(ctx, request); err != nil {
+		return out, err
+	}
+	if out.WalletBalance, err = s.repository.WalletBalance(ctx, user.ID); err != nil {
+		return out, err
+	}
+	out.PendingPayment, err = s.repository.PendingPayment(ctx, user.ID)
+	return out, err
+}
+
+func erasable(user authdomain.User) error {
+	if user.ID == uuid.Nil {
+		return apperror.New(apperror.CodeInvalidToken, "authentication required")
+	}
+	if user.Role == "admin" {
+		return apperror.New(apperror.CodeAdminCannotSelfDelete, "administrator accounts cannot be deleted here")
+	}
+	return nil
+}
+
+func (s *Service) signedInRecently(ctx context.Context, request *http.Request) (bool, error) {
+	started, err := s.proof.SessionStartedAt(ctx, request)
+	if err != nil {
+		return false, err
+	}
+	return !started.IsZero() && s.now().Sub(started) <= domain.RecentSignInWindow, nil
+}
+
+// proveIdentity asks for the current password or an authenticator code. An account with neither (social
+// sign-in only) must have signed in within domain.RecentSignInWindow.
+func (s *Service) proveIdentity(ctx context.Context, user authdomain.User, in domain.ErasureRequest, request *http.Request) error {
+	hasPassword, err := s.repository.HasPassword(ctx, user.ID)
+	if err != nil {
+		return err
+	}
+	switch {
+	case hasPassword && in.Password != "":
+		return s.proof.VerifyPassword(ctx, request, in.Password)
+	case user.TwoFactorEnabled && in.TOTPCode != "":
+		return s.proof.VerifyTOTP(ctx, request, in.TOTPCode)
+	case hasPassword || user.TwoFactorEnabled:
+		return apperror.New(apperror.CodeReauthRequired, "enter your current password or an authenticator code")
+	}
+	recent, err := s.signedInRecently(ctx, request)
+	if err != nil {
+		return err
+	}
+	if !recent {
+		return apperror.New(apperror.CodeReauthRequired, "sign in again, then delete the account within 10 minutes")
+	}
+	return nil
+}
+
+// checkMoney refuses while a payment is in flight, and until the owner agrees to lose the coins left.
+func (s *Service) checkMoney(ctx context.Context, userID uuid.UUID, forfeit bool) (int32, error) {
+	pending, err := s.repository.PendingPayment(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	if pending {
+		return 0, pendingPaymentError()
+	}
+	balance, err := s.repository.WalletBalance(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	if balance > 0 && !forfeit {
+		return 0, forfeitError()
+	}
+	return balance, nil
+}
+
+func pendingPaymentError() error {
+	return apperror.New(apperror.CodeAccountHasPendingPayment,
+		"a top-up is still being processed; wait for it to finish or try again in 24 hours")
+}
+
+func forfeitError() error {
+	return apperror.New(apperror.CodeWalletForfeitUnconfirmed, "confirm that the coins left in your wallet will be lost")
 }
 
 // Erase deletes the signed-in account. Order matters for retries: the checks run first, then the stored objects
@@ -69,16 +181,17 @@ func NewService(repo *repository.Repository, store Store, settler PostingSettler
 // deleted rows are removed after the commit, one by one, and only when no asset stores the key any more. A failure
 // there is logged and leaves an unreferenced object behind: the account is already gone and an orphan object
 // is harmless, while a deleted object under a live avatar is not.
-func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm string) error {
-	if user.ID == uuid.Nil {
-		return apperror.New(apperror.CodeInvalidToken, "authentication required")
+func (s *Service) Erase(ctx context.Context, user authdomain.User, in domain.ErasureRequest, request *http.Request) error {
+	if err := erasable(user); err != nil {
+		return err
 	}
-	if user.Role == "admin" {
-		return apperror.New(apperror.CodeAdminCannotSelfDelete, "administrator accounts cannot be deleted here")
-	}
-	confirm = strings.TrimSpace(confirm)
+	confirm := strings.TrimSpace(in.Confirm)
 	if confirm != domain.ErasureConfirmation && (user.Email == "" || !strings.EqualFold(confirm, user.Email)) {
 		return apperror.New(apperror.CodeValidation, `confirm must be "DELETE" or your email address`)
+	}
+	// Before anything is revealed or removed.
+	if err := s.proveIdentity(ctx, user, in, request); err != nil {
+		return err
 	}
 	work, err := s.repository.ActiveWork(ctx, user.ID)
 	if err != nil {
@@ -86,6 +199,10 @@ func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm strin
 	}
 	if !work.None() {
 		return activeWorkError(work)
+	}
+	forfeited, err := s.checkMoney(ctx, user.ID, in.ForfeitBalance)
+	if err != nil {
+		return err
 	}
 	keys, err := s.repository.StorageKeys(ctx, user.ID)
 	if err != nil {
@@ -108,9 +225,14 @@ func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm strin
 	if err != nil {
 		return err
 	}
-	objects, err := s.repository.Erase(ctx, user.ID)
+	objects, err := s.repository.Erase(ctx, user.ID, in.ForfeitBalance)
 	if err != nil {
-		if errors.Is(err, repository.ErrActiveWork) {
+		switch {
+		case errors.Is(err, repository.ErrPendingPayment):
+			return pendingPaymentError()
+		case errors.Is(err, repository.ErrBalanceNotForfeited):
+			return forfeitError()
+		case errors.Is(err, repository.ErrActiveWork):
 			w, werr := s.repository.ActiveWork(ctx, user.ID)
 			if werr != nil {
 				return werr
@@ -126,7 +248,27 @@ func (s *Service) Erase(ctx context.Context, user authdomain.User, confirm strin
 	removed := s.removeUnreferencedObjects(ctx, user.ID, objects)
 	logger.FromContext(ctx).Info("account erased", logger.Op("account.erase"),
 		logger.String("user_id", user.ID.String()), logger.Int("object_count", len(keys)+removed))
+	s.notifyErased(user, forfeited)
 	return nil
+}
+
+// notifyErased tells the address of the erased account, in both interface languages: the account and its
+// language preference no longer exist.
+func (s *Service) notifyErased(user authdomain.User, forfeited int32) {
+	if s.mailer == nil || user.Email == "" {
+		return
+	}
+	english := "Your RoleCue account and its data have been deleted. If you did not do this, contact support right away."
+	vietnamese := "Tài khoản RoleCue và dữ liệu của bạn đã bị xóa. Nếu không phải bạn thực hiện, hãy liên hệ hỗ trợ ngay."
+	if forfeited > 0 {
+		english += fmt.Sprintf(" The %d coins left in your wallet were forfeited.", forfeited)
+		vietnamese += fmt.Sprintf(" %d xu còn lại trong ví đã bị hủy.", forfeited)
+	}
+	s.mailer.Dispatch("account:erased:"+user.ID.String(), email.Message{
+		To:      user.Email,
+		Subject: "Your RoleCue account was deleted / Tài khoản RoleCue đã bị xóa",
+		Body:    english + "\n\n" + vietnamese + "\n",
+	})
 }
 
 // removeUnreferencedObjects deletes the former profile photo and orphaned models after the commit.

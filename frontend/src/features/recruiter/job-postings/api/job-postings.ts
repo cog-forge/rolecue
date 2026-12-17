@@ -123,3 +123,8 @@ export async function listAvatars(signal?: AbortSignal) {
   });
   return avatarPageEnvelopeSchema.parse(response.data).data;
 }
+
+export async function withdrawPosting(id: string) {
+  const response = await apiClient.post<unknown>(`${postingPath(id)}/withdraw`);
+  return postingEnvelopeSchema.parse(response.data).data;
+}

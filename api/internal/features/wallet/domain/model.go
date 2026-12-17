@@ -35,6 +35,8 @@ type Transaction struct {
 	Status         TransactionStatus `json:"status"`
 	PayOSOrderCode *int64            `json:"payos_order_code"`
 	CreatedAt      time.Time         `json:"created_at"`
+	// ExpectedVND is the VND a PayOS order asks for; nil on COIN rows. Only settlement reads it.
+	ExpectedVND *int64 `json:"-"`
 }
 
 // CoinPackage represents a top-up package.
@@ -65,7 +67,7 @@ type AdminTransactionFilter struct {
 	PageSize    int
 	Search      string
 	Status      string // "", "pending", "success", "failed", "cancelled"
-	Type        string // "", "topup", "spend", "refund", "adjustment"
+	Type        string // "", "topup", "spend", "refund", "adjustment", "trade"
 	PackageName string
 	AmountMin   *int64
 	AmountMax   *int64
@@ -118,35 +120,42 @@ type FeatureCoinItem struct {
 	SpendCount  int64  `json:"spend_count"`
 }
 
-// DepositSuccessRate returns the share of PayOS deposit attempts that succeeded, as a percentage
-// rounded to one decimal. Internal coin rows are always 'success', so they are not part of the base.
-func DepositSuccessRate(successfulDeposits, totalDeposits int64) float64 {
-	if totalDeposits <= 0 {
+// DepositSuccessRate is the one definition of the payment success rate: successful deposits over settled
+// ones (paid, failed or cancelled), as a percentage rounded to one decimal. A payment still waiting at PayOS
+// has no outcome yet, so it is not an attempt that failed. Internal coin rows are not part of the base.
+func DepositSuccessRate(successfulDeposits, totalDeposits, pendingDeposits int64) float64 {
+	settled := totalDeposits - pendingDeposits
+	if settled <= 0 {
 		return 0
 	}
-	return math.Round(float64(successfulDeposits)/float64(totalDeposits)*1000) / 10
+	return math.Round(float64(successfulDeposits)/float64(settled)*1000) / 10
 }
 
 // BillingSummary is the shared read-only financial summary used by both Payment Transactions and Revenue Reports.
 // Per KAN-192, TotalRevenue only sums transactions with status = 'success' and non-empty payos_order_code.
 type BillingSummary struct {
-	TotalRevenue       int64                `json:"total_revenue"`
-	SuccessfulDeposits int64                `json:"successful_deposits"`
-	TotalDeposits      int64                `json:"total_deposits"`
-	SuccessCount       int64                `json:"success_count"`
-	PendingCount       int64                `json:"pending_count"`
-	FailedCount        int64                `json:"failed_count"`
-	CancelledCount     int64                `json:"cancelled_count"`
-	TotalTransactions  int64                `json:"total_transactions"`
-	AverageDeposit     int64                `json:"average_deposit"`
-	UniquePayers       int64                `json:"unique_payers"`
-	CoinsSold          int64                `json:"coins_sold"`
-	CoinsSpent         int64                `json:"coins_spent"`
-	CoinsRefunded      int64                `json:"coins_refunded"`
-	CoinsNet           int64                `json:"coins_net"`
-	SuccessRate        float64              `json:"success_rate"` // percent of PayOS deposit attempts that succeeded
-	PackageBreakdown   []PackageRevenueItem `json:"package_breakdown"`
-	FeatureBreakdown   []FeatureCoinItem    `json:"feature_breakdown"`
+	TotalRevenue       int64 `json:"total_revenue"`
+	SuccessfulDeposits int64 `json:"successful_deposits"`
+	TotalDeposits      int64 `json:"total_deposits"`
+	SuccessCount       int64 `json:"success_count"`
+	PendingCount       int64 `json:"pending_count"`
+	FailedCount        int64 `json:"failed_count"`
+	CancelledCount     int64 `json:"cancelled_count"`
+	TotalTransactions  int64 `json:"total_transactions"`
+	AverageDeposit     int64 `json:"average_deposit"`
+	UniquePayers       int64 `json:"unique_payers"`
+	CoinsSold          int64 `json:"coins_sold"`
+	CoinsSpent         int64 `json:"coins_spent"`
+	CoinsRefunded      int64 `json:"coins_refunded"`
+	// CoinsAdjusted is the signed total of Admin adjustments and erasure forfeitures.
+	CoinsAdjusted int64 `json:"coins_adjusted"`
+	// CoinsTraded moved between two users on the marketplace; the platform neither gained nor lost it.
+	CoinsTraded int64 `json:"coins_traded"`
+	// CoinsNet is sold - spent + refunded + adjusted: the change in coins users hold.
+	CoinsNet         int64                `json:"coins_net"`
+	SuccessRate      float64              `json:"success_rate"` // see DepositSuccessRate
+	PackageBreakdown []PackageRevenueItem `json:"package_breakdown"`
+	FeatureBreakdown []FeatureCoinItem    `json:"feature_breakdown"`
 }
 
 // Revenue report (KAN-192 iteration 2): a window compared with the same dates a year earlier or with
@@ -181,6 +190,8 @@ type RevenuePeriodMetrics struct {
 	CoinsSold          int64   `json:"coins_sold"`
 	CoinsSpent         int64   `json:"coins_spent"`
 	CoinsRefunded      int64   `json:"coins_refunded"`
+	CoinsAdjusted      int64   `json:"coins_adjusted"`
+	CoinsTraded        int64   `json:"coins_traded"`
 }
 
 // RevenueSeriesPoint is one bucket of the window and the bucket at the same index of the comparison.
@@ -223,7 +234,7 @@ type RevenueReport struct {
 	// by_role are partial while the summary totals (current, comparison, by_package) stay complete.
 	SeriesTruncated bool `json:"series_truncated"`
 	// Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price
-	// paid per coin over all time.
+	// paid per coin over all time; coins an Admin granted for free are left out of the value.
 	OutstandingCoins    int64 `json:"outstanding_coins"`
 	OutstandingValueVND int64 `json:"outstanding_value_vnd"`
 }
@@ -250,4 +261,12 @@ type Contact struct {
 	Name  string
 	Email string
 	Role  string
+}
+
+// CoinTotals is what the revenue report needs to value the coins users hold.
+type CoinTotals struct {
+	Outstanding   int64
+	RevenueVND    int64
+	CoinsSold     int64
+	CoinsAdjusted int64
 }

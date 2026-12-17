@@ -6,6 +6,7 @@ import type { InterviewSessionView } from "../session/interview-session";
 
 /** The calm warning comes 5 minutes before the end, or halfway through a limit shorter than 10 minutes. */
 const WARNING_MS = 5 * 60 * 1000;
+const WINDOW_ONLY_MS = 60 * 60 * 1000;
 
 export function warningThresholdMs(limitSeconds: number) {
   return Math.min(WARNING_MS, (limitSeconds * 1000) / 2);
@@ -32,8 +33,9 @@ function answering(view: InterviewSessionView) {
 }
 
 /**
- * Time left of a recruitment interview with a time limit (docs/interview-ws-protocol.md §3.2). It shows
- * nothing without a limit (practice, a posting without a duration) and starts with the first question.
+ * Time left of a recruitment interview (docs/interview-ws-protocol.md §3.2). It shows nothing without a
+ * deadline (practice) and starts with the first question. A posting without a duration only has its
+ * interview window as a deadline, so it is shown once that is less than an hour away.
  * The server ends the interview; this only counts down, warns calmly near the end and, at zero, says the
  * answer in progress may finish. It never blocks the Candidate.
  */
@@ -60,11 +62,17 @@ export function RoomTimer({
     };
   }, [running, now]);
 
-  if (deadlineAt === null || timeLimitSeconds === null) return null;
+  if (deadlineAt === null) return null;
   if (view.phase === "COMPLETED") return null;
   const remaining = deadlineAt - current;
+  if (timeLimitSeconds === null && remaining > WINDOW_ONLY_MS) return null;
   const timeUp = remaining <= 0;
-  const warning = !timeUp && remaining <= warningThresholdMs(timeLimitSeconds);
+  const warning =
+    !timeUp &&
+    remaining <=
+      (timeLimitSeconds === null
+        ? WARNING_MS
+        : warningThresholdMs(timeLimitSeconds));
   const label = timeUp
     ? answering(view)
       ? t("finishingAnswer")

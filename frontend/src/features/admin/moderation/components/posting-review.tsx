@@ -46,6 +46,7 @@ import { PostingStatus } from "./posting-status";
 import type { Formatters } from "@/lib/i18n/formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 type DetailsTranslator = ReturnType<
   typeof useTranslations<"admin.moderation.review.details">
@@ -382,6 +383,7 @@ function DecisionPanel({
 }
 
 function DetailsCard({ posting }: { posting: ReviewPosting }) {
+  const employmentType = useEmploymentType();
   const t = useTranslations("admin.moderation.review.details");
   const tCommon = useTranslations("common");
   const fmt = useFormatters();
@@ -406,7 +408,10 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
     [t("company"), posting.company_name ?? null],
     [t("seniority"), posting.seniority_level ?? null],
     [t("location"), posting.location],
-    [t("employmentType"), posting.employment_type],
+    [
+      t("employmentType"),
+      posting.employment_type && employmentType(posting.employment_type),
+    ],
     [t("salary"), salary(posting, fmt, t)],
     [
       t("interviewSlots"),

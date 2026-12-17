@@ -127,7 +127,7 @@ func TestAccountErasureLeavesNoSetups(t *testing.T) {
 	if n := s.count(owned, f.candidate); n != 2 {
 		t.Fatalf("setups before = %d", n)
 	}
-	if _, err := repository.NewRepository(s.pool).Erase(s.ctx, f.candidate); err != nil {
+	if _, err := repository.NewRepository(s.pool).Erase(s.ctx, f.candidate, true); err != nil {
 		t.Fatalf("erasure: %v", err)
 	}
 	if n := s.count(`SELECT count(*) FROM public.interview_setups WHERE role_profile_id = $1 OR application_id = $2`, profile, f.application); n != 0 {

@@ -47,11 +47,11 @@ func (s *Service) GetRevenueReport(ctx context.Context, req domain.RevenueReport
 	if err != nil {
 		return domain.RevenueReport{}, err
 	}
-	outstanding, allTimeRevenue, allTimeCoinsSold, err := s.repo.GetCoinTotals(ctx)
+	totals, err := s.repo.GetCoinTotals(ctx)
 	if err != nil {
 		return domain.RevenueReport{}, err
 	}
-	return BuildRevenueReport(req, current, comparison, outstanding, allTimeRevenue, allTimeCoinsSold), nil
+	return BuildRevenueReport(req, current, comparison, totals), nil
 }
 
 // ComparisonWindow returns the same dates one year earlier (29 February becomes 28 February), or the
@@ -98,7 +98,7 @@ func FeatureCategory(description string) string {
 // BuildRevenueReport turns the two windows' data into the report. Buckets are calendar days or months
 // in Vietnam time, and the comparison is matched to the window bucket by bucket.
 func BuildRevenueReport(req domain.RevenueReportRequest, current, comparison domain.RevenuePeriodData,
-	outstandingCoins, allTimeRevenueVND, allTimeCoinsSold int64) domain.RevenueReport {
+	totals domain.CoinTotals) domain.RevenueReport {
 	compFrom, compTo := ComparisonWindow(req.From, req.To, req.Compare)
 	granularity := ReportGranularity(req.From, req.To)
 
@@ -112,11 +112,12 @@ func BuildRevenueReport(req domain.RevenueReportRequest, current, comparison dom
 		ByRole:           roleMix(current.Topups, comparison.Topups),
 		ByPackage:        packageMix(current.Summary.PackageBreakdown, comparison.Summary.PackageBreakdown),
 		SpendByFeature:   featureSpend(current.Summary.FeatureBreakdown, comparison.Summary.FeatureBreakdown),
-		OutstandingCoins: outstandingCoins,
+		OutstandingCoins: totals.Outstanding,
 		SeriesTruncated:  current.Truncated || comparison.Truncated,
 	}
-	if allTimeCoinsSold > 0 {
-		report.OutstandingValueVND = outstandingCoins * allTimeRevenueVND / allTimeCoinsSold
+	// Coins an Admin granted for free are not money the platform holds.
+	if prepaid := totals.Outstanding - max(totals.CoinsAdjusted, 0); prepaid > 0 && totals.CoinsSold > 0 {
+		report.OutstandingValueVND = prepaid * totals.RevenueVND / totals.CoinsSold
 	}
 
 	starts := bucketStarts(req.From, req.To, granularity)
@@ -143,18 +144,19 @@ func BuildRevenueReport(req domain.RevenueReportRequest, current, comparison dom
 
 func periodMetrics(data domain.RevenuePeriodData) domain.RevenuePeriodMetrics {
 	s := data.Summary
-	// A payment still waiting at PayOS has no outcome yet, so it is not an attempt that failed.
 	settled := max(s.TotalDeposits-s.PendingCount, 0)
 	metrics := domain.RevenuePeriodMetrics{
 		RevenueVND:         s.TotalRevenue,
 		SuccessfulTopups:   s.SuccessfulDeposits,
 		TopupAttempts:      settled,
-		PaymentSuccessRate: domain.DepositSuccessRate(s.SuccessfulDeposits, settled),
+		PaymentSuccessRate: domain.DepositSuccessRate(s.SuccessfulDeposits, s.TotalDeposits, s.PendingCount),
 		PayingUsers:        s.UniquePayers,
 		NewPayers:          data.NewPayers,
 		CoinsSold:          s.CoinsSold,
 		CoinsSpent:         s.CoinsSpent,
 		CoinsRefunded:      s.CoinsRefunded,
+		CoinsAdjusted:      s.CoinsAdjusted,
+		CoinsTraded:        s.CoinsTraded,
 	}
 	if s.SuccessfulDeposits > 0 {
 		metrics.AverageOrderVND = s.TotalRevenue / s.SuccessfulDeposits

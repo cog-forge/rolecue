@@ -65,6 +65,7 @@ import {
   getBank,
   questionBankKeys,
 } from "@/features/recruiter/question-bank/api/question-bank";
+import { WithdrawSubmission } from "./withdraw-submission";
 import { ReviewSubmissionDialog } from "@/features/recruiter/question-bank/components/review-submission-dialog";
 import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
 import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
@@ -82,6 +83,7 @@ import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/
 import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // Codes after which the cached posting is stale: its status or question bank changed elsewhere.
 // Refetching shows the server's truth and the matching locks.
@@ -473,7 +475,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         status={posting.status}
       />
 
-      {(nextStepText || action) && (
+      {(nextStepText || action || inReview) && (
         <div
           className={cn(
             "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
@@ -496,6 +498,23 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               </p>
             )}
           </div>
+          {inReview && (
+            <WithdrawSubmission
+              postingId={posting.id}
+              onWithdrawn={(withdrawn) => {
+                cache.setQueryData(key, withoutInputWarnings(withdrawn));
+                void cache.invalidateQueries({ queryKey: bankKey });
+                void cache.invalidateQueries({
+                  queryKey: jobPostingKeys.lists(user.id),
+                });
+                void cache.invalidateQueries({
+                  queryKey: dashboardKeys.all(user.id),
+                });
+                gooeyToast.success(th("withdrawnToast"));
+              }}
+              onRefused={() => void cache.invalidateQueries({ queryKey: key })}
+            />
+          )}
           {canSubmitFromOverview ? (
             <div className="flex flex-col gap-1 sm:items-end">
               <Button
@@ -895,18 +914,8 @@ function BankLink({
   );
 }
 
-function formatEmploymentType(raw: string | null | undefined, notSet: string) {
-  if (!raw) return notSet;
-  const normalized = raw.trim().toLowerCase();
-  if (normalized === "full_time" || normalized === "full-time")
-    return "Full-time";
-  if (normalized === "part_time" || normalized === "part-time")
-    return "Part-time";
-  if (normalized === "freelance") return "Freelance";
-  return raw.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
-}
-
 function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
+  const employmentType = useEmploymentType();
   const t = useTranslations("recruiter.postings.detail.readOnly");
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
@@ -948,7 +957,9 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
               {t("employmentType")}
             </span>
             <p className="text-sm font-semibold text-foreground">
-              {formatEmploymentType(posting.employment_type, notSet)}
+              {posting.employment_type
+                ? employmentType(posting.employment_type)
+                : notSet}
             </p>
           </div>
 

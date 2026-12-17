@@ -40,11 +40,13 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	repository := provider.ProvideAuthRepository(pool)
-	authService := provider.ProvideAuthService(config, repository)
+	memoryStore, cleanup3 := provider.ProvideCache()
+	authService := provider.ProvideAuthService(config, repository, memoryStore)
 	authHandler := provider.ProvideAuthHandler(authService)
 	healthHandler := provider.ProvideHealthHandler(pool)
 	extractionService, err := provider.ProvideRoleProfileExtraction(config)
 	if err != nil {
+		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
@@ -54,7 +56,6 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	cached := provider.ProvideBusinessSettingsSource(repositoryRepository, config)
 	repository2 := provider.ProvideQuestionBankRepository(pool, config, cached)
 	guard := provider.ProvideLLMBudget(config, pool)
-	memoryStore, cleanup3 := provider.ProvideCache()
 	service, err := provider.ProvideQuestionBankService(config, repository2, cached, guard, memoryStore)
 	if err != nil {
 		cleanup3()
@@ -190,7 +191,14 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	jobBoardHandler := provider.ProvideJobBoardHandler(service11)
-	evaluationHandler := provider.ProvideEvaluationHandler(service4)
+	evaluationHandler, err := provider.ProvideEvaluationHandler(service4, repository7)
+	if err != nil {
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	repository14 := provider.ProvideApplicationRepository(pool, cached)
 	service12, err := provider.ProvideApplicationService(repository14, store, dispatcher, config, memoryStore)
 	if err != nil {
@@ -288,7 +296,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	adminGuidelinesHandler := provider.ProvideAdminGuidelinesHandler(service18)
 	interviewHandlers := provider.ProvideInterviewHandlers(interviewHandler, interviewHistoryHandler, interviewReportHandler, interviewRecordingHandler, interviewLiveHandler, speechCheckHandler, adminGuidelinesHandler)
 	repository21 := provider.ProvideAccountRepository(pool)
-	service19 := provider.ProvideAccountService(repository21, store, service12)
+	service19 := provider.ProvideAccountService(repository21, store, service12, config, dispatcher)
 	handler := provider.ProvideAccountHandler(service19)
 	rubrics, err := provider.ProvideRubricService(repository7, memoryStore)
 	if err != nil {
@@ -398,7 +406,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, logger)
+	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, service3, qbank2Service, logger)
 	if err != nil {
 		cleanup5()
 		cleanup4()

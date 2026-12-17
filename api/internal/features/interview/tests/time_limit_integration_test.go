@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	apprepository "github.com/cog-forge/rolecue/api/internal/features/application/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -88,12 +89,12 @@ func TestTimeLimitReadModelStartsWithTheFirstQuestion(t *testing.T) {
 		t.Fatalf("read model deadline = %v, want %v", after.Deadline, delivery.Deadline)
 	}
 
-	// A posting without a duration and a practice session have no limit.
+	// A posting without a duration ends with its interview window; a practice session has no limit.
 	noLimitCandidate, _, noLimit := s.timedRecruitment(svc, nil)
 	if _, err := svc.Deliver(ctx, noLimitCandidate, "candidate", noLimit); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := svc.Get(ctx, noLimitCandidate, "candidate", noLimit); err != nil || got.TimeLimitMinutes != nil || got.Deadline != nil {
+	if got, err := svc.Get(ctx, noLimitCandidate, "candidate", noLimit); err != nil || got.TimeLimitMinutes != nil || got.Deadline == nil || got.Deadline.Before(time.Now().Add(23*time.Hour)) {
 		t.Fatalf("no duration: %+v err=%v", got, err)
 	}
 	practiceCandidate := s.user("candidate")
@@ -202,4 +203,49 @@ func TestEndTimedOutEndsDroppedSessionsPastTheGrace(t *testing.T) {
 		t.Fatal("a repeated pass changed the ending")
 	}
 	noMoreEvaluations(t, evaluator, dropped)
+}
+
+// The window closed on a dropped session: with an answer stored it is left to this pass, which evaluates it;
+// with nothing answered it is left to the expiry pass.
+func TestEndTimedOutClosesAnsweredSessionsOnceTheWindowClosed(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc, evaluator := lifecycleService(t, pool, 3)
+	answeredCandidate, answeredApp, answered := s.timedRecruitment(svc, nil)
+	_, silentApp, silent := s.timedRecruitment(svc, nil)
+	if _, err := svc.AppendTurn(ctx, answeredCandidate, "candidate", answered, 1, "stored before the window closed"); err != nil {
+		t.Fatal(err)
+	}
+	s.setDeadlineInPast(answeredApp)
+	s.setDeadlineInPast(silentApp)
+
+	// The expiry pass runs first and must leave the answered session alone.
+	// Passes are serialised across test packages, so repeat until this one had its turn.
+	for range 50 {
+		if _, err := apprepository.NewRepository(pool).AutoRejectExpiredIDs(ctx, time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+		if s.applicationStatus(silentApp) == "rejected" {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if got := s.applicationStatus(answeredApp); got != "interview_eligible" {
+		t.Fatalf("answered application = %s after expiry, want it left to the interview job", got)
+	}
+	if got := s.applicationStatus(silentApp); got != "rejected" {
+		t.Fatalf("unanswered application = %s after expiry, want rejected", got)
+	}
+
+	endTimedOutAll(t, ctx, svc, s.dbNow())
+	if completedAt, reason := s.ended(answered); completedAt == nil || reason == nil || *reason != string(domain.EndTimedOut) {
+		t.Fatalf("answered session: completed_at=%v reason=%v, want timed_out", completedAt, reason)
+	}
+	if got := s.applicationStatus(answeredApp); got != "interviewed" {
+		t.Fatalf("answered application = %s, want interviewed", got)
+	}
+	waitEvaluation(t, evaluator, answered)
+	if completedAt, _ := s.ended(silent); completedAt != nil {
+		t.Fatal("a session with nothing answered was ended")
+	}
 }

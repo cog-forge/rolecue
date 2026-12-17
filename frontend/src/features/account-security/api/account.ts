@@ -17,8 +17,35 @@ export async function fetchMyDataExport(signal?: AbortSignal) {
   return exportEnvelopeSchema.parse(response.data).data;
 }
 
-export async function deleteMyAccount() {
+const requirementsSchema = z.object({
+  data: z.object({
+    has_password: z.boolean(),
+    has_totp: z.boolean(),
+    recent_sign_in: z.boolean(),
+    wallet_balance: z.number(),
+    pending_payment: z.boolean(),
+  }),
+});
+
+export type ErasureRequirements = z.infer<typeof requirementsSchema>["data"];
+
+/** What the API will ask for before it erases the signed-in account. */
+export async function fetchErasureRequirements(signal?: AbortSignal) {
+  const response = await apiClient.get<unknown>(
+    "/account/deletion-requirements",
+    { signal },
+  );
+  return requirementsSchema.parse(response.data).data;
+}
+
+export type ErasureProof = {
+  password?: string;
+  totp_code?: string;
+  forfeit_balance?: boolean;
+};
+
+export async function deleteMyAccount(proof: ErasureProof = {}) {
   await apiClient.delete("/account", {
-    data: { confirm: ERASURE_CONFIRMATION },
+    data: { confirm: ERASURE_CONFIRMATION, ...proof },
   });
 }

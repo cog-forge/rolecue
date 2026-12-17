@@ -400,7 +400,8 @@ export function ApplicationResults({
     : defaultApplicationFilters;
   const handler = onSelect ?? onOpen;
 
-  if (query.isPending)
+  // Skeleton rows while a new tab or page loads, so the previous rows are not mistaken for it.
+  if (query.isPending || switching)
     return (
       <div role="status" className="space-y-2">
         {Array.from({ length: 5 }, (_, i) => (
@@ -470,20 +471,13 @@ export function ApplicationResults({
 
   return (
     <div className="space-y-3">
-      <p role="status" className="sr-only">
-        {switching ? t("list.loading") : ""}
-      </p>
       <ul
         aria-label={t("list.listLabel", {
           first: firstRow,
           last: lastRow,
           total,
         })}
-        aria-busy={switching}
-        className={cn(
-          "divide-y rounded-xl border bg-card transition-opacity duration-200 motion-reduce:transition-none",
-          switching && "opacity-60",
-        )}
+        className="divide-y rounded-xl border bg-card"
       >
         {page.items.map((application) => (
           <ApplicationRow

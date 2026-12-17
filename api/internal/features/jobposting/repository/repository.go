@@ -88,12 +88,58 @@ func (r *Repository) Quota(ctx context.Context, recruiterID uuid.UUID) (domain.Q
 	return postingQuota(ctx, r.pool, recruiterID)
 }
 
+// Delete removes a pending or rejected posting with its Job Description, requirements, question bank and
+// evaluation weights, in foreign key order. It returns the storage key of the Job Description, empty when it
+// had none, for the caller to remove once the rows are gone.
+func (r *Repository) Delete(ctx context.Context, recruiterID, id uuid.UUID) (string, error) {
+	var contentPath string
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		posting, err := q.LockPostingForDelete(ctx, LockPostingForDeleteParams{ID: id, RecruiterID: recruiterID})
+		if err != nil {
+			return err
+		}
+		status := domain.Status(posting.Status)
+		if posting.Applied || (status != domain.StatusPending && status != domain.StatusRejected) {
+			return domain.ErrNotDeletable
+		}
+		if err := q.DeletePostingMetrics(ctx, id); err != nil {
+			return err
+		}
+		if err := q.DeletePosting(ctx, id); err != nil {
+			return err
+		}
+		if err := q.DeletePostingCoreQuestions(ctx, posting.JdID); err != nil {
+			return err
+		}
+		if err := q.DeletePostingRequirements(ctx, posting.JdID); err != nil {
+			return err
+		}
+		path, err := q.DeletePostingJobDescription(ctx, posting.JdID)
+		if err != nil {
+			return err
+		}
+		if path != nil {
+			contentPath = *path
+		}
+		return nil
+	})
+	if err != nil {
+		return "", persistenceError(err)
+	}
+	return contentPath, nil
+}
+
 // Create returns the stored posting built inside the transaction, so a successful insert is never
 // reported as a failure by a read after commit (a client retry would then create a duplicate).
 func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input domain.NewPosting) (domain.Record, error) {
 	var record domain.Record
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
+		// Count and insert one Recruiter's postings one at a time, so parallel creates cannot pass the limit.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('job-posting-quota:' || $1::text, 0))`, recruiterID.String()); err != nil {
+			return err
+		}
 		// Enforce effective max_active_job_postings (per-user override → live business_settings → 20).
 		quota, err := postingQuota(ctx, tx, recruiterID)
 		if err != nil {
@@ -309,6 +355,23 @@ func (r *Repository) SubmissionNotice(ctx context.Context, id uuid.UUID) (domain
 		return domain.SubmissionNotice{}, persistenceError(err)
 	}
 	return domain.SubmissionNotice{Title: posting.Title, RecruiterName: posting.RecruiterName, AdminEmails: admins}, nil
+}
+
+// Withdraw takes a posting out of the Admin queue under the posting lock, so it cannot cross an Admin's
+// decision. Withdrawing one that was already taken out succeeds and changes nothing.
+func (r *Repository) Withdraw(ctx context.Context, recruiterID, id uuid.UUID) error {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.queries.WithTx(tx)
+		current, err := q.LockOwnedPosting(ctx, LockOwnedPostingParams{ID: id, RecruiterID: recruiterID})
+		if err != nil {
+			return err
+		}
+		if domain.Status(current.Status) != domain.StatusPending {
+			return domain.ErrNotInReview
+		}
+		return q.WithdrawPosting(ctx, WithdrawPostingParams{ID: id, RecruiterID: recruiterID})
+	})
+	return persistenceError(err)
 }
 
 // submit sends a posting that is in status from and reports whether it changed anything.

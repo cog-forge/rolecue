@@ -86,7 +86,7 @@ func TestDefaultsCarryTheStartupConfig(t *testing.T) {
 	if v.StaleRecordingGraceMinutes != 5 {
 		t.Errorf("grace = %d", v.StaleRecordingGraceMinutes)
 	}
-	if v.PracticePriceCoins != 5 || v.InventorySlotPriceCoins != 1 || v.InterviewSlotPriceCoins != 1 {
+	if v.PracticePriceCoins != 5 || v.InventorySlotPriceCoins != 1 || v.InterviewSlotPriceCoins != 5 {
 		t.Errorf("prices must keep today's constants: %+v", v)
 	}
 }

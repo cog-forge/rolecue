@@ -40,7 +40,7 @@
     "grandfathered": "Bạn đang vượt giới hạn hiện tại. Không có gì bị xoá: bạn vẫn sửa và lưu trữ được, nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn.",
     "purchased": "{n} đã mua",
     "details": "Con số {limit} đến từ đâu",
-    "breakdown": "{base} theo {source} của bạn, cộng {n} mua bằng coin ({coins} coin). Dung lượng đã mua không hết hạn."
+    "breakdown": "{base} từ {source}, cộng {n} mua bằng coin ({coins} coin) cho kỳ hiện tại."
   },
   "list": {
     "title": "Ngân hàng câu hỏi",
@@ -786,7 +786,7 @@
   "capacity": {
     "buy": "Mua thêm",
     "title": "Mua thêm dung lượng Question Bank",
-    "description": "1 coin thêm {perCoin} câu hỏi vào Question Bank của bạn. Giá: {price} cho {perCoin} câu hỏi.",
+    "description": "1 coin thêm {perCoin} câu hỏi vào Question Bank trong {days} ngày. Giá: {price} cho {perCoin} câu.",
     "coinsLabel": "Số coin muốn dùng",
     "coinsHint": "Bắt buộc. Số nguyên từ 1 đến {max}.",
     "less": "Bớt một coin",
@@ -798,11 +798,23 @@
     "balanceUnavailable": "Không tải được",
     "notEnough": "Bạn không đủ coin.",
     "addCoins": "Nạp coin",
-    "permanent": "Dung lượng đã mua được giữ vĩnh viễn và không hoàn lại.",
     "cancel": "Hủy",
     "confirm": "Thanh toán {coins} coin",
     "confirmEmpty": "Thanh toán",
-    "bought": "Xong: +{questions} câu hỏi. Giới hạn hiện tại là {limit}."
+    "bought": "Xong: +{questions} câu hỏi. Giới hạn hiện tại là {limit}.",
+    "when": "Bắt đầu khi nào?",
+    "startNow": "Cộng ngay",
+    "renewFrom": "Gia hạn: bắt đầu từ {date}",
+    "expiryRule": "Hết thời hạn, hãy mua tiếp để giữ phần thêm. Nếu bank vượt hạn mức, bạn có {grace} ngày; sau đó các câu mới nhất vượt hạn mức sẽ bị lưu trữ và bị xoá sau {purge} ngày. Coin không được hoàn lại.",
+    "status": {
+      "open": "Mở Question Bank",
+      "warningTitle": "Câu hỏi sẽ bị lưu trữ vào {date}",
+      "warningBody": "Dung lượng đã mua hết hạn ngày {expired}. Hãy mua tiếp hoặc dọn bớt: {count} câu mới nhất vượt hạn mức sẽ bị lưu trữ, rồi bị xoá sau {days} ngày.",
+      "archived": "{count} câu đã bị lưu trữ do hết hạn dung lượng. Mua tiếp và khôi phục trước ngày {date}, khi bắt đầu xoá.",
+      "plansLabel": "Dung lượng đã mua",
+      "plan": "+{n} từ {from} đến {to}"
+    },
+    "again": "Mua lại"
   },
   "import": {
     "truncatedNotice": "Đang hiển thị {loaded} / {total} câu hỏi sẵn sàng. Hãy thu hẹp tìm kiếm hoặc tải thêm để xem phần còn lại.",

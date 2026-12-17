@@ -104,9 +104,18 @@ func (m *MockRepo) GetRevenuePeriod(ctx context.Context, from, to time.Time) (do
 	return args.Get(0).(domain.RevenuePeriodData), args.Error(1)
 }
 
-func (m *MockRepo) GetCoinTotals(ctx context.Context) (outstanding, allTimeRevenueVND, allTimeCoinsSold int64, err error) {
+func (m *MockRepo) GetCoinTotals(ctx context.Context) (domain.CoinTotals, error) {
 	args := m.Called(ctx)
-	return args.Get(0).(int64), args.Get(1).(int64), args.Get(2).(int64), args.Error(3)
+	return args.Get(0).(domain.CoinTotals), args.Error(1)
+}
+
+func (m *MockRepo) ListPendingDeposits(ctx context.Context, createdBefore time.Time, limit int32) ([]int64, error) {
+	args := m.Called(ctx, createdBefore, limit)
+	return args.Get(0).([]int64), args.Error(1)
+}
+
+func (m *MockRepo) MarkDepositChecked(ctx context.Context, orderCode int64, at time.Time) error {
+	return m.Called(ctx, orderCode, at).Error(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -975,12 +984,15 @@ func TestHandlePayOSWebhook_PriceMismatch_AgainstExpectedVND(t *testing.T) {
 		Status:     payos.PaymentLinkStatusPaid,
 	}, nil)
 
+	// The description carries no price: the check reads the expected_vnd column.
+	expected := int64(50000)
 	pendingTx := domain.Transaction{
 		ID:             uuid.New(),
 		Amount:         100,
-		Description:    "Deposit: Starter Pack (50000 VND)",
+		Description:    "Deposit: Starter Pack",
 		Status:         domain.StatusPending,
 		PayOSOrderCode: &orderCode,
+		ExpectedVND:    &expected,
 	}
 	mockRepo.On("GetTransactionByPayOSOrderCodeForUpdate", mock.Anything, (*repository.Queries)(nil), orderCode).Return(pendingTx, nil)
 
@@ -1322,13 +1334,18 @@ func TestValidateAdminFilter_DateWindowAndCreatedAtSort(t *testing.T) {
 	})
 }
 
+func TestDepositSuccessRate_LeavesPendingDepositsOutOfTheBase(t *testing.T) {
+	assert.Equal(t, 50.0, domain.DepositSuccessRate(2, 5, 1), "2 paid of 4 settled attempts")
+	assert.Equal(t, 0.0, domain.DepositSuccessRate(0, 3, 3), "nothing has settled yet")
+}
+
 func TestDepositSuccessRate_CountsPayOSDepositsOnly(t *testing.T) {
 	// 2 paid out of 5 PayOS attempts. Internal coin rows (always 'success') are not part of either
 	// argument, so a busy coin ledger cannot inflate the deposit success rate.
-	assert.Equal(t, 40.0, domain.DepositSuccessRate(2, 5))
-	assert.Equal(t, 66.7, domain.DepositSuccessRate(2, 3))
-	assert.Equal(t, 100.0, domain.DepositSuccessRate(4, 4))
-	assert.Equal(t, 0.0, domain.DepositSuccessRate(0, 0), "no deposit attempts must not divide by zero")
+	assert.Equal(t, 40.0, domain.DepositSuccessRate(2, 5, 0))
+	assert.Equal(t, 66.7, domain.DepositSuccessRate(2, 3, 0))
+	assert.Equal(t, 100.0, domain.DepositSuccessRate(4, 4, 0))
+	assert.Equal(t, 0.0, domain.DepositSuccessRate(0, 0, 0), "no deposit attempts must not divide by zero")
 }
 
 func TestValidateAdminFilter_AcceptsAdjustmentType(t *testing.T) {

@@ -2,8 +2,8 @@
 
 How a reported UI bug goes from a Discord message to a merged fix, with **before and after proof for every bug**.
 
-Feedback comes from `#ui-fixing` (read it with the exporter, see `reference-discord-export`); results are pushed to
-`#ui-fixing-results` (channel `1582335146370138122`).
+Feedback comes from `#ui-fixing` and `#bug` (read them with the exporter, see `reference-discord-export`); results are
+pushed to `#ui-fixing-results` (channel `1582335146370138122`), and each finished report gets a `DONE` reply.
 
 ## Steps, per bug
 
@@ -27,7 +27,13 @@ Feedback comes from `#ui-fixing` (read it with the exporter, see `reference-disc
 6. **Post it**, one bug, one message:
    `node pipelines/ui-fixing/scripts/post-bug.mjs work/<bug>/bug.json` (add `--dry-run` to preview the text).
    The message has the description, the BEFORE picture and the AFTER picture, in that order.
-7. Open or update the PR, and link the posted message in it if useful.
+7. **Reply `DONE` to the report.** Put the link of each message that reported the bug (right-click > Copy Message
+   Link) in `"source"` in `bug.json`, then:
+   `node pipelines/ui-fixing/scripts/reply-done.mjs work/<bug>/bug.json` (add `--dry-run` to list the targets).
+   For a finished item without pictures, pass the message link instead of a `bug.json`. A message that already has the
+   bot's `DONE` is skipped. Reply only when **everything** in that message is finished: not for a bug that was only
+   explained, left out or half fixed. The bot needs View Channel, Read Message History and Send Messages there.
+8. Open or update the PR, and link the posted message in it if useful.
 
 ## Rules
 
@@ -46,4 +52,5 @@ Feedback comes from `#ui-fixing` (read it with the exporter, see `reference-disc
 | `scripts/compare.mjs` | Capture the same mocked page on the unfixed and the fixed app: `before.png` + `after.png` |
 | `scenarios/` | One scenario per bug, plus `_qbank.mjs` and `_posting-bank.mjs` shared API mocks |
 | `scripts/post-bug.mjs` | Post one bug (text + before + after) to the results channel |
+| `scripts/reply-done.mjs` | Reply `DONE` to the messages that reported a finished bug |
 | `templates/bug.example.json` | Starting point for a bug file |

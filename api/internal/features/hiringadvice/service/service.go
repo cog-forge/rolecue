@@ -263,7 +263,7 @@ func evidenceFromReport(postingTitle string, r ed.Report) domain.Evidence {
 		if len(e.Questions) == maxQuestions {
 			break
 		}
-		question := domain.QuestionEvidence{Number: q.QuestionNumber, Status: q.Status, Total: q.Total}
+		question := domain.QuestionEvidence{Number: q.QuestionNumber, Status: q.Status, CountedAsZero: q.CountedAsZero, Total: q.Total}
 		for _, c := range q.Criteria {
 			if len(question.Criteria) == maxCriteria {
 				break

@@ -373,6 +373,44 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 	return i, err
 }
 
+const getWalletBalance = `-- name: GetWalletBalance :one
+SELECT COALESCE((SELECT balance FROM public.wallets WHERE user_id = $1), 0)::integer
+`
+
+func (q *Queries) GetWalletBalance(ctx context.Context, id uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, getWalletBalance, id)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const hasPassword = `-- name: HasPassword :one
+SELECT EXISTS (SELECT 1 FROM public.accounts
+  WHERE user_id = $1 AND provider_id = 'credential' AND password IS NOT NULL AND password <> '')::boolean
+`
+
+func (q *Queries) HasPassword(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPassword, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const hasPendingDeposit = `-- name: HasPendingDeposit :one
+SELECT EXISTS (SELECT 1 FROM public.transactions
+  WHERE "to" = ($1::uuid)::text AND status = 'pending' AND payos_order_code IS NOT NULL
+    AND created_at > statement_timestamp() - interval '24 hours')::boolean
+`
+
+// A PayOS order that may still be paid: erasing now would take the money and leave no wallet to credit. An
+// older order no longer blocks; a payment arriving for it is closed as failed for manual reconciliation.
+func (q *Queries) HasPendingDeposit(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPendingDeposit, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const keepUsedInterviewSlots = `-- name: KeepUsedInterviewSlots :exec
 UPDATE public.job_postings jp SET erased_interviews = jp.erased_interviews + used.n
 FROM (SELECT a.job_posting_id, count(*)::int AS n
@@ -563,6 +601,17 @@ type LockCandidateAssetsParams struct {
 func (q *Queries) LockCandidateAssets(ctx context.Context, arg LockCandidateAssetsParams) error {
 	_, err := q.db.Exec(ctx, lockCandidateAssets, arg.AssetIds, arg.ID)
 	return err
+}
+
+const lockWalletBalance = `-- name: LockWalletBalance :one
+SELECT balance FROM public.wallets WHERE user_id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockWalletBalance(ctx context.Context, id uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, lockWalletBalance, id)
+	var balance int32
+	err := row.Scan(&balance)
+	return balance, err
 }
 
 const modelKeyInUse = `-- name: ModelKeyInUse :one

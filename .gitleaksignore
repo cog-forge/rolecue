@@ -1,0 +1,2 @@
+# Throwaway credential of the disposable smoke-test MinIO (127.0.0.1 only, destroyed after the run).
+75bc086fb42733fad0ebd2fde9755647bc641048:.docker/e2e/up.sh:curl-auth-user:26

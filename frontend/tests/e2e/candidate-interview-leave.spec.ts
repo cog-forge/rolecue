@@ -96,7 +96,7 @@ test("Leave asks first, then submits at once and opens the report of a left inte
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("It is not a pause");
   await expect(dialog).toContainText(
-    "Questions you haven't answered stay unanswered.",
+    "Questions you haven't answered count as 0.",
   );
   await expect(dialog).toContainText(
     "The coins for this practice are not refunded.",

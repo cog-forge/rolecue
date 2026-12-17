@@ -39,6 +39,7 @@ import {
   targetLabel,
 } from "../utils/format";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // Only a website the profile rules accept (https, a host, no credentials) becomes a link.
 function safeWebsite(value: string | null) {
@@ -177,6 +178,7 @@ function PostingContent({
   canApply: boolean;
   variant: Variant;
 }) {
+  const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const [applying, setApplying] = useState(false);
@@ -193,7 +195,7 @@ function PostingContent({
       ? [
           {
             label: t("detail.facts.employmentType"),
-            value: posting.employment_type,
+            value: employmentType(posting.employment_type),
           },
         ]
       : []),
@@ -364,7 +366,7 @@ function PostingContent({
 }
 
 // Required skills come first; past SKILLS_SHOWN the rest wait behind "Show all".
-function Skills({ requirements }: { requirements: BoardRequirement[] }) {
+export function Skills({ requirements }: { requirements: BoardRequirement[] }) {
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const [expanded, setExpanded] = useState(false);
@@ -430,7 +432,7 @@ function Skills({ requirements }: { requirements: BoardRequirement[] }) {
   );
 }
 
-function JobDescription({ text }: { text: string }) {
+export function JobDescription({ text }: { text: string }) {
   const t = useTranslations("candidate.jobBoard.detail");
   const id = useId();
   const [expanded, setExpanded] = useState(false);

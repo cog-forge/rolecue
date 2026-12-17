@@ -31,9 +31,10 @@ from what the sampler planned.
 - **Admin switch `adaptive_interview` off:** no choice is made, the plan is asked exactly as sampled. The
   switch is read when each question ends, so turning it on or off mid-session applies from the next
   position; a position that already has a choice keeps it.
-- **Practice and recruitment both run the policy** (decided 2026-12-13). The comparability gate below must
-  pass before this ships; if the live check fails, recruitment goes back to asking its plan and the result is
-  reviewed before anything else changes.
+- **Practice only** (decided 2026-12-16, replaces the 2026-12-13 decision to run it in recruitment too).
+  Recruitment asks its plan as sampled. The overall is a flat percentage of each question's own rubric with no
+  difficulty calibration, so two Candidates asked different difficulties are not comparable. The early stop
+  still applies to recruitment.
 - The signal itself is never shown to anyone and never feeds a score (policy spec). Nothing here changes
   grading: a variant is graded like any question, by its own rubric.
 
@@ -69,7 +70,8 @@ both NULL, `choice_reason` in the five values, the step in the three). No new ta
 
 ## Comparability gate (recruitment)
 
-Two Candidates for one posting can be asked different variants. Recruitment ships adaptive only if this holds:
+Kept as the record of the 2026-12-13 gate. It shows that scoring ignores difficulty, not that unequal difficulty
+ranks Candidates fairly, which is why recruitment no longer adapts:
 
 1. A fixture test shows the scoring path takes no difficulty as input: the same criterion points give the
    same question metric and the same session metric for an easy, a medium and a hard variant of one metric.

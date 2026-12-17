@@ -12,6 +12,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { MorphButton, type MorphPhase } from "@/components/ui/morph-button";
 import {
   Select,
@@ -235,12 +236,11 @@ export function PreflightCheck({
             <span className="text-xs text-muted-foreground">{activity}</span>
           )}
         </div>
-        <meter
+        <Progress
           aria-label={t("meterLabel")}
-          min={0}
-          max={1}
-          value={state.level}
-          className="block h-2 w-full"
+          value={Math.round(state.level * 100)}
+          className="h-2"
+          indicatorClassName="bg-(--rolecue-cue-green) duration-75"
         />
       </div>
 

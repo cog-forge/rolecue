@@ -70,6 +70,7 @@ import {
 } from "../utils/format";
 import { JobPostingDetail } from "./job-posting-detail";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
@@ -341,8 +342,9 @@ function PostingCard({
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const salary = salaryText(posting, fmt, t);
+  const employmentType = useEmploymentType();
   const facts = [
-    posting.employment_type,
+    posting.employment_type && employmentType(posting.employment_type),
     levelText(posting.seniority_level, t),
     salary,
   ].filter(Boolean);
@@ -495,6 +497,7 @@ const LOCATION_PRESETS = [
 ] as const;
 
 function FilterForm({ filters }: { filters: BoardFilters }) {
+  const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
   const [search, setSearch] = useState(filters.search);
   const [location, setLocation] = useState(filters.location);
@@ -670,7 +673,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
             <SelectItem value={ALL_FILTER}>{t("type.all")}</SelectItem>
             {BOARD_EMPLOYMENT_TYPES.map((typeOption) => (
               <SelectItem key={typeOption} value={typeOption}>
-                {typeOption}
+                {employmentType(typeOption)}
               </SelectItem>
             ))}
           </SelectContent>

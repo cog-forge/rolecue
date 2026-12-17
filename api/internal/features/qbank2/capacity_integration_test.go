@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
@@ -42,7 +43,7 @@ func balanceOf(t *testing.T, ctx context.Context, pool *pgxpool.Pool, owner uuid
 	return b
 }
 
-// QB2-C01: 1 coin buys 100 more active questions, for good, charged once per idempotency key.
+// QB2-C01: 1 coin buys 100 more active questions for 30 days, charged once per idempotency key.
 func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	ctx, pool, svc, _ := setup(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
@@ -52,7 +53,7 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001")
+	got, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	}
 
 	// The same key again is the same purchase: nothing more is charged or added.
-	again, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001")
+	again, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,12 +86,12 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	}
 
 	// Reusing the same key with a different coin amount is refused rather than silently replaying.
-	if _, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0001"); err == nil {
+	if _, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0001", false); err == nil {
 		t.Fatal("reusing idempotency key with a different coin amount must be rejected")
 	}
 
 	// A second purchase with a new key adds on top.
-	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0002")
+	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0002", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +106,7 @@ func TestPurchaseCapacityRefusals(t *testing.T) {
 	owner := seedUser(t, ctx, pool, "recruiter")
 	fundWallet(t, ctx, pool, owner, 1)
 
-	_, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0003")
+	_, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0003", false)
 	var app *apperror.AppError
 	if !errors.As(err, &app) || app.Code != apperror.CodeInsufficientBalance {
 		t.Fatalf("err = %v, want INSUFFICIENT_BALANCE", err)
@@ -125,8 +126,95 @@ func TestPurchaseCapacityRefusals(t *testing.T) {
 		"short key":   {1, "k", "recruiter"},
 		"not a buyer": {1, "test-key-0006", "candidate"},
 	} {
-		if _, err := svc.PurchaseCapacity(ctx, owner, tc.role, tc.coins, tc.key); err == nil {
+		if _, err := svc.PurchaseCapacity(ctx, owner, tc.role, tc.coins, tc.key, false); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+// QB2-C03: a block lasts 30 days; after the 14-day warning the newest questions over the limit are archived,
+// and 30 days later they are deleted. An early renewal starts when the running block ends.
+func TestCapacityExpiryArchivesThenDeletesWhatIsOverTheLimit(t *testing.T) {
+	ctx, pool, svc, core := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	fundWallet(t, ctx, pool, owner, 3)
+	// A limit of 1 without any bought capacity.
+	if _, err := pool.Exec(ctx, `INSERT INTO public.account_entitlement_overrides (user_id, key, value, reason, set_by)
+		VALUES ($1, $2, '1', 'test limit', $1)`, owner, qbank2.KeyMaxActive); err != nil {
+		t.Fatal(err)
+	}
+	// An override replaces the base only; bought blocks are added on top of it.
+	first, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0001", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := first.ExpiresAt.Sub(first.StartsAt); got != 30*24*time.Hour {
+		t.Fatalf("block length = %v, want 30 days", got)
+	}
+	renewed, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0002", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !renewed.StartsAt.Equal(first.ExpiresAt) {
+		t.Fatalf("renewal starts %v, want when the running block ends %v", renewed.StartsAt, first.ExpiresAt)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM public.bank_capacity_purchases WHERE id = $1`, renewed.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	oldest := mustCreate(t, ctx, core, owner, "How would you detect a goroutine leak in a Go service?")
+	newest := mustCreate(t, ctx, core, owner, "Explain how a database index speeds up a range query.")
+	expire := func(daysAgo int) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, `UPDATE public.bank_capacity_purchases
+			SET starts_at = now() - make_interval(days => $2 + 30), expires_at = now() - make_interval(days => $2)
+			WHERE owner_id = $1`, owner, daysAgo); err != nil {
+			t.Fatal(err)
+		}
+		svc.Ents.Invalidate(owner)
+	}
+
+	// Inside the grace time nothing moves and the recruiter is warned.
+	expire(1)
+	status, err := svc.CapacityStatus(ctx, owner, "recruiter")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Warning == nil || status.Warning.Questions != 1 {
+		t.Fatalf("warning = %+v, want 1 question about to be archived", status.Warning)
+	}
+	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	active := func(id uuid.UUID) (ok bool) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT is_active FROM public.reusable_questions WHERE id = $1`, id).Scan(&ok); err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if !active(oldest.ID) || !active(newest.ID) {
+		t.Fatal("a question was archived inside the grace time")
+	}
+
+	// After the grace time the newest one over the limit is archived; the oldest stays.
+	expire(15)
+	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if !active(oldest.ID) || active(newest.ID) {
+		t.Fatal("want only the newest question archived")
+	}
+
+	// 30 days after the archive it is deleted.
+	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now().AddDate(0, 0, 31)); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE owner_id = $1`, owner).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
+	if left != 1 {
+		t.Fatalf("questions left = %d, want 1", left)
 	}
 }

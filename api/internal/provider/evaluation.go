@@ -24,8 +24,16 @@ func ProvideEvaluationService(cfg *config.Config, repo *repository.Repository, c
 	svc.SetCache(c)
 	return svc, nil
 }
-func ProvideEvaluationHandler(svc *service.Service) *handler.EvaluationHandler {
-	return handler.NewEvaluationHandler(svc)
+
+// ProvideEvaluationHandler also mounts the Recruiter's grade colours, stored beside the other scoring settings.
+func ProvideEvaluationHandler(svc *service.Service, repo *repository.Repository) (*handler.EvaluationHandler, error) {
+	bands, err := service.NewGradeBands(repo)
+	if err != nil {
+		return nil, err
+	}
+	h := handler.NewEvaluationHandler(svc)
+	h.GradeBands = handler.NewGradeBandHandler(bands)
+	return h, nil
 }
 
 func ProvideRubricService(repo *repository.Repository, c cache.Store) (*service.Rubrics, error) {

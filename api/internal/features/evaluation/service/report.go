@@ -124,8 +124,13 @@ func (s *Scoring) explain(record domain.InterviewRecord, results domain.StoredRe
 	}
 	answered, skipped := map[int32]bool{}, map[int32]bool{}
 	for _, turn := range turns {
-		if turn.Skipped && turn.Kind == domain.TurnCore {
-			skipped[turn.QuestionNumber] = true
+		if turn.Kind == domain.TurnCore {
+			if turn.Skipped {
+				skipped[turn.QuestionNumber] = true
+			} else {
+				// A core turn is stored only with an answer; retention clears the text but keeps the turn.
+				answered[turn.QuestionNumber] = true
+			}
 		}
 		if turn.Answer != nil && strings.TrimSpace(*turn.Answer) != "" {
 			answered[turn.QuestionNumber] = true
@@ -151,6 +156,9 @@ func (s *Scoring) explain(record domain.InterviewRecord, results domain.StoredRe
 		switch {
 		case skipped[q.Position]:
 			item.Status = domain.QuestionSkipped
+		case len(criteria[q.Position]) > 0 && !answered[q.Position]:
+			// Criterion rows without an answer are the zeros of a session that was left or stopped early.
+			item.Status, item.CountedAsZero = domain.QuestionNotAnswered, true
 		case len(criteria[q.Position]) > 0:
 			item.Status = domain.QuestionGraded
 		case answered[q.Position]:

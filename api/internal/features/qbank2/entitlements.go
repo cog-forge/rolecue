@@ -150,7 +150,8 @@ func (e *Entitlements) load(ctx context.Context, userID uuid.UUID) (map[string]r
 	// Capacity bought with coins sits on top of whatever the chain above gave.
 	if base, ok := out[KeyMaxActive]; ok {
 		var bought int64
-		if err := e.db.QueryRow(ctx, `SELECT COALESCE(sum(questions), 0)::bigint FROM public.bank_capacity_purchases WHERE owner_id = $1`, userID).Scan(&bought); err != nil {
+		if err := e.db.QueryRow(ctx, `SELECT COALESCE(sum(questions), 0)::bigint FROM public.bank_capacity_purchases
+			WHERE owner_id = $1 AND starts_at <= now() AND expires_at > now()`, userID).Scan(&bought); err != nil {
 			return nil, fmt.Errorf("purchased capacity: %w", err)
 		}
 		if n, isInt := base.value.(int64); isInt && bought > 0 {

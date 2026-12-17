@@ -52,6 +52,7 @@ import {
   rememberRecordingConsent,
 } from "@/features/interview/recording/recording-consent";
 import { CandidateApplicationStatusBadge } from "@/features/candidate/applications/components/application-status";
+import { ShortWindowNotice } from "@/features/candidate/applications/components/short-window-notice";
 import { useNow } from "@/features/candidate/applications/utils/use-now";
 import { AvatarPortrait } from "./avatar-portrait";
 import { PreflightCheck, type MicrophoneReadiness } from "./preflight-check";
@@ -68,7 +69,7 @@ import {
   type RoomBackgroundId,
 } from "@/features/interview/components/room-backgrounds";
 
-// Step 5: review the saved setup, check the microphone, then start or resume.
+// Step 3: review the saved setup, check the microphone, then start or resume.
 export function InterviewReadiness(params: SetupParams) {
   const t = useTranslations("candidate.setup");
   const [readiness, setReadiness] = useState<MicrophoneReadiness>("not-ready");
@@ -718,6 +719,13 @@ function RecruitmentReadiness({
           : { kind: "new", request: { type: "recruitment", applicationId } }
       }
     >
+      {!inProgress && (
+        <ShortWindowNotice
+          deadline={deadline}
+          durationMinutes={data.posting?.interview_duration}
+          now={now}
+        />
+      )}
       {deadline && (
         <dl className="divide-y rounded-lg border text-sm">
           <div className="flex items-center justify-between gap-4 px-4 py-3">

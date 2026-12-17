@@ -9,7 +9,8 @@ import (
 
 // chooseNextQuestion decides which question fills the next core position, now that a core question ended
 // (KAN-394, spec/SPEC-KAN-394-adaptive-questions.md). The repository decides under the session lock, once per
-// position: a repeat, a retry or a reconnect finds the position decided and changes nothing. It runs only when
+// position: a repeat, a retry or a reconnect finds the position decided and changes nothing, and it leaves a
+// Recruitment session on its plan. It runs only when
 // the Admin's adaptive_interview switch is on (the same switch as the early stop); off, the plan is asked as it
 // was sampled. A failure never fails the interview: the position keeps its planned question, which is what an
 // Admin who turned the feature off gets anyway.

@@ -19,7 +19,6 @@ import { PracticeProgressCard } from "./practice-progress-card";
 import { PracticeFocusCard } from "./practice-focus-card";
 import { NextStepCard } from "./next-step-card";
 import { RoleProfilesCard } from "./role-profiles-card";
-import { WalletCard } from "./wallet-card";
 import { AccountUsageCard } from "@/features/analytics/components/account-usage-card";
 
 export function DashboardOverview() {
@@ -47,13 +46,12 @@ export function DashboardOverview() {
       <BentoGrid>
         <NextStepCard
           practice={practice}
-          className="md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-start-1"
+          className="md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-1"
         />
         <PracticeProgressCard
           query={practice}
           className="md:col-span-6 xl:col-span-8 xl:col-start-1 xl:row-span-2 xl:row-start-1"
         />
-        <WalletCard className="md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-start-2" />
         <PracticeActivityCard
           query={practice}
           className="md:col-span-6 xl:col-span-7"

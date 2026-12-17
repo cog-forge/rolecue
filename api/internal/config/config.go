@@ -78,7 +78,12 @@ type DatabaseConfig struct {
 	MaxOpenConns    int           `mapstructure:"max_open_conns"`
 	MaxIdleConns    int           `mapstructure:"max_idle_conns"`
 	ConnMaxLifetime time.Duration `mapstructure:"conn_max_lifetime"`
-	DebugLevel      string        `mapstructure:"debug_level"`
+	// Server-side limits on every API pool session, so a stuck statement, lock wait or open transaction
+	// cannot hold others up indefinitely. Zero leaves the server default. Migrations do not use them.
+	StatementTimeout         time.Duration `mapstructure:"statement_timeout"`
+	LockTimeout              time.Duration `mapstructure:"lock_timeout"`
+	IdleInTransactionTimeout time.Duration `mapstructure:"idle_in_transaction_session_timeout"`
+	DebugLevel               string        `mapstructure:"debug_level"`
 }
 
 // DSN returns the PostgreSQL connection string.
@@ -237,14 +242,17 @@ type EmailConfig struct {
 	MarketplacePurchaseReceiptTemplateID   string `mapstructure:"marketplace_purchase_receipt_template_id"`
 	MarketplacePurchaseSoldTemplateID      string `mapstructure:"marketplace_purchase_sold_template_id"`
 
-	Provider    string        `mapstructure:"provider"`
-	From        string        `mapstructure:"from"`
-	APIKey      string        `mapstructure:"api_key"`
-	Timeout     time.Duration `mapstructure:"timeout"`
-	Workers     int           `mapstructure:"workers"`
-	QueueSize   int           `mapstructure:"queue_size"`
-	MaxAttempts int           `mapstructure:"max_attempts"`
-	Backoff     time.Duration `mapstructure:"backoff"`
+	Provider string `mapstructure:"provider"`
+	// AllowLogProvider lets a production profile boot without sending mail (EMAIL_ALLOW_LOG_PROVIDER). Off
+	// by default.
+	AllowLogProvider bool          `mapstructure:"allow_log_provider"`
+	From             string        `mapstructure:"from"`
+	APIKey           string        `mapstructure:"api_key"`
+	Timeout          time.Duration `mapstructure:"timeout"`
+	Workers          int           `mapstructure:"workers"`
+	QueueSize        int           `mapstructure:"queue_size"`
+	MaxAttempts      int           `mapstructure:"max_attempts"`
+	Backoff          time.Duration `mapstructure:"backoff"`
 }
 
 // QuestionBankConfig holds the core-question bank settings. Size is the number of questions
@@ -279,8 +287,11 @@ const MaxQuestionBankSize = 100
 // FollowUpTimeout bounds one follow-up decision (0 uses 5s), after which the interview moves on to the
 // next core question.
 type InterviewConfig struct {
-	QuestionLimit          int           `mapstructure:"question_limit"`
-	STTProvider            string        `mapstructure:"stt_provider"`
+	QuestionLimit int    `mapstructure:"question_limit"`
+	STTProvider   string `mapstructure:"stt_provider"`
+	// AllowFakeSTT lets a production profile boot with the fake transcriber, which stores a fixed sentence
+	// for every spoken answer (INTERVIEW_ALLOW_FAKE_STT). Off by default.
+	AllowFakeSTT           bool          `mapstructure:"allow_fake_stt"`
 	STTTimeout             time.Duration `mapstructure:"stt_timeout"`
 	STTConfidenceThreshold float64       `mapstructure:"stt_confidence_threshold"`
 	DefaultProviderVoiceID string        `mapstructure:"default_provider_voice_id"`
@@ -441,6 +452,7 @@ func Load(configPath string) (*Config, error) {
 		"tts.timeout":                             "TTS_TIMEOUT",
 		"tts.sync_locales":                        "TTS_SYNC_LOCALES",
 		"email.provider":                          "EMAIL_PROVIDER",
+		"email.allow_log_provider":                "EMAIL_ALLOW_LOG_PROVIDER",
 		"email.from":                              "EMAIL_FROM",
 		"email.api_key":                           "RESEND_API_KEY",
 		"email.timeout":                           "EMAIL_TIMEOUT",
@@ -480,6 +492,7 @@ func Load(configPath string) (*Config, error) {
 		"evaluation.weight_total":             "EVALUATION_WEIGHT_TOTAL",
 		"interview.question_limit":            "INTERVIEW_QUESTION_LIMIT",
 		"interview.stt_provider":              "INTERVIEW_STT_PROVIDER",
+		"interview.allow_fake_stt":            "INTERVIEW_ALLOW_FAKE_STT",
 		"interview.stt_timeout":               "INTERVIEW_STT_TIMEOUT",
 		"interview.stt_confidence_threshold":  "INTERVIEW_STT_CONFIDENCE_THRESHOLD",
 		"interview.default_provider_voice_id": "INTERVIEW_DEFAULT_PROVIDER_VOICE_ID",
@@ -577,6 +590,9 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("database.max_open_conns", 25)
 	v.SetDefault("database.max_idle_conns", 10)
 	v.SetDefault("database.conn_max_lifetime", "5m")
+	v.SetDefault("database.statement_timeout", "30s")
+	v.SetDefault("database.lock_timeout", "5s")
+	v.SetDefault("database.idle_in_transaction_session_timeout", "60s")
 
 	v.SetDefault("auth.url", "http://localhost:3000")
 	v.SetDefault("auth.timeout", "5s")
@@ -619,6 +635,7 @@ func setDefaults(v *viper.Viper) {
 
 	// Email defaults: log only (nothing is sent), two workers, three attempts with a doubling backoff.
 	v.SetDefault("email.provider", "log")
+	v.SetDefault("email.allow_log_provider", false)
 	v.SetDefault("email.timeout", "10s")
 	v.SetDefault("email.workers", 2)
 	v.SetDefault("email.queue_size", 256)
@@ -634,6 +651,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("evaluation.weight_total", 100)
 	v.SetDefault("interview.question_limit", 8)
 	v.SetDefault("interview.stt_provider", STTProviderFake)
+	v.SetDefault("interview.allow_fake_stt", false)
 	v.SetDefault("interview.stt_timeout", "30s")
 	v.SetDefault("interview.stt_confidence_threshold", 0.70)
 	v.SetDefault("interview.default_provider_voice_id", "en-US-JennyNeural")
@@ -674,6 +692,14 @@ func (c *Config) Validate() error {
 		// A production boot with limiters off would run unthrottled with no signal, so refuse it.
 		if !c.RateLimit.Enabled {
 			return errors.New("production requires rate_limit.enabled (RATE_LIMIT_ENABLED=true)")
+		}
+		// Both fallbacks run "successfully" while destroying evidence or silently sending nothing, so a
+		// production boot must ask for them by name.
+		if c.Interview.STTProvider != STTProviderAzure && !c.Interview.AllowFakeSTT {
+			return errors.New("production requires interview.stt_provider=azure (INTERVIEW_STT_PROVIDER), or INTERVIEW_ALLOW_FAKE_STT=true to store placeholder answers")
+		}
+		if c.Email.Provider != "resend" && !c.Email.AllowLogProvider {
+			return errors.New("production requires email.provider=resend (EMAIL_PROVIDER), or EMAIL_ALLOW_LOG_PROVIDER=true to send no mail")
 		}
 	}
 	if c.CORS.AllowCredentials {

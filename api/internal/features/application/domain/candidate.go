@@ -6,6 +6,23 @@ import (
 	"github.com/google/uuid"
 )
 
+// CandidatePosting is the public content of the posting an Application was made to: the job description, the
+// skills it asks for and the interview time limit. Only the single-Application read carries it.
+type CandidatePosting struct {
+	InterviewDuration *int32                 `json:"interview_duration"`
+	RawText           string                 `json:"raw_text"`
+	Requirements      []CandidateRequirement `json:"requirements"`
+	// ContentPath is set when the job description is a stored text object; the service reads it into RawText.
+	ContentPath string `json:"-"`
+}
+
+// CandidateRequirement is one requirement of a posting.
+type CandidateRequirement struct {
+	Name   string `json:"name"`
+	Target string `json:"target"`
+	Type   string `json:"type"`
+}
+
 // CandidateApplication is one of the Candidate's own Applications. It carries the status, the
 // rejection reason and the interview deadline, and no transcript, audio, video or CV storage key.
 type CandidateApplication struct {
@@ -17,6 +34,8 @@ type CandidateApplication struct {
 	JobPostingLocation *string           `json:"job_posting_location"`
 	Status             ApplicationStatus `json:"status"`
 	RejectReason       *string           `json:"reject_reason"`
+	// Posting is what the posting published; null on the list.
+	Posting *CandidatePosting `json:"posting,omitempty"`
 	// InterviewDeadline is set on CV approval: approval time + 24 hours.
 	InterviewDeadline *time.Time `json:"interview_deadline"`
 	// CanStartInterview is true only while the Application is interview_eligible and the deadline
@@ -28,6 +47,8 @@ type CandidateApplication struct {
 	// Interview is the score and state of this Application's interview, or null (KAN-114).
 	Interview *CandidateInterview `json:"interview"`
 	CreatedAt time.Time           `json:"created_at"`
+	// UpdatedAt is the last time the Application changed: a decision, an approval or a rejection.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // CanStartInterview reports whether the Candidate may start the recruitment interview now.
@@ -39,7 +60,20 @@ func CanStartInterview(status ApplicationStatus, deadline *time.Time, now time.T
 type CandidateListFilter struct {
 	Page     int32
 	PageSize int32
+	// Statuses narrows the list to these statuses as the Candidate sees them; empty lists all.
+	Statuses []ApplicationStatus
+	// Sort is one of the CandidateSort values; empty is CandidateSortRecent.
+	Sort string
 }
+
+// Orders of the Candidate's Applications. Recent puts the interviews that can be taken now first, then the
+// newest submissions.
+const (
+	CandidateSortRecent      = "recent"
+	CandidateSortOldest      = "oldest"
+	CandidateSortUpdatedDesc = "updated_desc"
+	CandidateSortUpdatedAsc  = "updated_asc"
+)
 
 // CandidatePage is one page of the Candidate's Applications.
 type CandidatePage struct {

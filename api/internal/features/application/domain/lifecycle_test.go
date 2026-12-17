@@ -105,7 +105,7 @@ func TestExpiredForRejectionBoundaryAndInterviewState(t *testing.T) {
 		{"before the deadline", StatusInterviewEligible, &deadline, false, deadline.Add(-time.Second), false},
 		{"exactly at the deadline is not yet expired", StatusInterviewEligible, &deadline, false, deadline, false},
 		{"after the deadline, no interview", StatusInterviewEligible, &deadline, false, deadline.Add(time.Second), true},
-		{"after the deadline, started but not completed", StatusInterviewEligible, &deadline, false, deadline.Add(time.Hour), true},
+		{"after the deadline, started with nothing answered", StatusInterviewEligible, &deadline, false, deadline.Add(time.Hour), true},
 		{"after the deadline, interview completed", StatusInterviewEligible, &deadline, true, deadline.Add(time.Hour), false},
 		{"after the deadline, interviewed", StatusInterviewed, &deadline, true, deadline.Add(time.Hour), false},
 		{"after the deadline, pending CV", StatusPending, &deadline, false, deadline.Add(time.Hour), false},

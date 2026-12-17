@@ -46,7 +46,7 @@ RETURNING id, job_posting_id, status::text AS status, created_at;
 -- Each group is newest first. The interview columns carry only session id, completion and state.
 -- name: ListCandidateApplications :many
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp.location AS job_posting_location,
-       a.status::text AS status, a.reject_reason, a.interview_deadline, a.created_at,
+       a.status::text AS status, a.reject_reason, a.interview_deadline, a.created_at, a.updated_at,
        (jp.status NOT IN ('open', 'intake_closed') OR jp.interview_slot IS NULL OR (jp.status = 'intake_closed' AND a.status = 'pending'))::boolean AS posting_unavailable,
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
@@ -56,15 +56,25 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.candidate_id = @candidate_id
-ORDER BY COALESCE(a.status = 'interview_eligible'
+  AND (cardinality(@statuses::text[]) = 0
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+                 THEN 'rejected' ELSE a.status::text END) = ANY(@statuses::text[]))
+ORDER BY CASE WHEN @sort::text = 'updated_desc' THEN a.updated_at END DESC,
+         CASE WHEN @sort::text = 'updated_asc' THEN a.updated_at END ASC,
+         CASE WHEN @sort::text = 'oldest' THEN a.created_at END ASC,
+         CASE WHEN @sort::text = 'recent' THEN COALESCE(a.status = 'interview_eligible'
                   AND a.interview_deadline > statement_timestamp()
                   AND jp.status IN ('open', 'intake_closed')
-                  AND jp.interview_slot IS NOT NULL, false) DESC,
+                  AND jp.interview_slot IS NOT NULL, false) END DESC,
          a.created_at DESC, a.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountCandidateApplications :one
-SELECT count(*) FROM public.applications WHERE candidate_id = @candidate_id;
+SELECT count(*) FROM public.applications a
+WHERE a.candidate_id = @candidate_id
+  AND (cardinality(@statuses::text[]) = 0
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+                 THEN 'rejected' ELSE a.status::text END) = ANY(@statuses::text[]));
 
 -- name: GetCandidateApplication :one
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp.location AS job_posting_location,
@@ -78,3 +88,18 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- What the posting published, for the Candidate who applied to it. It is read through their Application,
+-- so it stays readable after intake closes and the posting leaves the job board.
+-- name: GetCandidatePosting :one
+SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- name: ListCandidatePostingRequirements :many
+SELECT name, target, type::text AS type
+FROM public.requirements
+WHERE jd_id = @jd_id
+ORDER BY name, id;

@@ -1066,7 +1066,13 @@ func (c *conn) answerFailed(ctx context.Context, id string, err error) bool {
 	case apperror.CodeValidation:
 		c.retryAnswer(id, string(apperror.CodeValidation), appMessage(err))
 		return false
-	case apperror.CodeApplicationNotEligible, apperror.CodeInterviewNotFound, apperror.CodeForbidden:
+	case apperror.CodeApplicationNotEligible:
+		// The window closed under an answer: end the session on what is stored, if it still can be.
+		if c.timeRanOut(ctx) && c.endTimedOut(ctx, id, false) {
+			return true
+		}
+		return c.fatal(err, id)
+	case apperror.CodeInterviewNotFound, apperror.CodeForbidden:
 		return c.fatal(err, id)
 	}
 	c.log.Error("live interview answer could not be stored", "error", err)

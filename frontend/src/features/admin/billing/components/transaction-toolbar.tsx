@@ -48,6 +48,7 @@ const TABS: TransactionTypeFilter[] = [
   "spend",
   "refund",
   "adjustment",
+  "trade",
 ];
 const STATUSES = ["success", "pending", "failed", "cancelled"] as const;
 
