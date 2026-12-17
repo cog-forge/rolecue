@@ -151,7 +151,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                         <span className="font-medium">
                           {item.score === null
                             ? t("notEvaluated")
-                            : t("score", { score: fmt.number(item.score) })}
+                            : t("average", { score: fmt.number(item.score) })}
                         </span>
                       </div>
                     </div>
