@@ -217,7 +217,7 @@ it("records the microphone chosen at preflight", async () => {
   expect(audio).toEqual([{ deviceId: { exact: "usb-headset" } }]);
 });
 
-it("switches the microphone on by itself when the browser already allows it", async () => {
+it("keeps the microphone off on entry even with permission granted", async () => {
   Object.defineProperty(navigator, "permissions", {
     configurable: true,
     value: { query: vi.fn(async () => ({ state: "granted" })) },
@@ -225,12 +225,10 @@ it("switches the microphone on by itself when the browser already allows it", as
   serveApi({ type: "practice" });
   mount();
   await connected();
-  await waitFor(() =>
-    expect(media.getUserMedia).toHaveBeenCalledExactlyOnceWith({
-      audio: true,
-      video: false,
-    }),
-  );
+  expect(media.getUserMedia).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole("button", { name: "Enable microphone" }),
+  ).toBeVisible();
 });
 
 it("never records a practice interview or calls the recording API", async () => {

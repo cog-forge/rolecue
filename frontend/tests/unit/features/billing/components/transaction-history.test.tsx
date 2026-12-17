@@ -345,13 +345,11 @@ describe("marketplace trade directions", () => {
       ).toBeVisible();
       expect(screen.getByText("Refund Bot")).toBeVisible();
       expect(screen.getByText("+20")).toBeVisible();
-      fireEvent.mouseDown(
-        screen.getByRole("tab", {
+      expect(
+        screen.queryByRole("tab", {
           name: locale === "en" ? "Refunds" : "Hoàn xu",
         }),
-        { button: 0, ctrlKey: false },
-      );
-      expect(screen.queryByText("Refund Bot")).toBeNull();
+      ).not.toBeInTheDocument();
     },
   );
   it("labels a buyer's payment as spent even when the listing name contains refund", () => {

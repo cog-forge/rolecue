@@ -127,7 +127,9 @@ describe("BillingOverview in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Tất cả giao dịch" })).toBeVisible();
     expect(screen.getByRole("tab", { name: "Nạp xu (PayOS)" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Hoàn xu" })).toBeVisible();
+    expect(
+      screen.queryByRole("tab", { name: "Hoàn xu" }),
+    ).not.toBeInTheDocument();
 
     // Ledger wording is mapped to labels; VND keeps its Vietnamese format.
     expect(await screen.findByText("Gói Standard")).toBeInTheDocument();

@@ -836,6 +836,33 @@ async function recordAndReview(socket: FakeSocket, draft: object) {
   serve(socket, "state", { state: "listening", position: 1 });
 }
 
+it.each([false, true])(
+  "keeps the microphone choice between answers (muted: %s)",
+  async (muted) => {
+    const { socket, calls } = await reviewing();
+    if (muted)
+      fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm answer" }));
+    serve(socket, "state", { state: "processing", position: 1 });
+    serve(socket, "answer.accepted", {
+      position: 1,
+      answered_count: 1,
+      duplicate: false,
+    });
+    serve(socket, "interviewer.turn", textTurn(2, { question_number: 2 }));
+    expect(calls).toEqual(["start", "stop"]);
+    serve(socket, "state", { state: "listening", position: 2 });
+    expect(
+      screen.getByRole("button", {
+        name: muted ? "Unmute microphone" : "Mute microphone",
+      }),
+    ).toBeVisible();
+    expect(calls).toEqual(
+      muted ? ["start", "stop"] : ["start", "stop", "start"],
+    );
+  },
+);
+
 it("reviews a spoken answer: record again, add more and confirm", async () => {
   const { socket, calls } = await reviewing();
   expect(screen.getByText("I build APIs.")).toBeVisible();

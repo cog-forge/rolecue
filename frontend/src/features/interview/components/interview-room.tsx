@@ -312,39 +312,6 @@ function LiveRoom({
         ? routes.application(applicationId)
         : routes.applications
       : routes.history;
-  const autoStartedMic = useRef(false);
-  const micStartRef = useRef(microphone.start);
-  useEffect(() => {
-    micStartRef.current = microphone.start;
-  });
-  // Auto-enable the microphone on room entry when browser permission was already granted at preflight.
-  useEffect(() => {
-    if (
-      autoStartedMic.current ||
-      !canStart ||
-      entrance.pending ||
-      completed ||
-      details.data?.completed_at !== null
-    )
-      return;
-    const permissions = navigator.permissions;
-    if (!permissions?.query) return;
-    let active = true;
-    void permissions
-      .query({ name: "microphone" as PermissionName })
-      .then((status) => {
-        if (active && status.state === "granted" && !autoStartedMic.current) {
-          autoStartedMic.current = true;
-          void micStartRef.current();
-        }
-      })
-      .catch(() => {
-        // Unsupported permission query name (e.g. Safari/Firefox): fall back to manual enable.
-      });
-    return () => {
-      active = false;
-    };
-  }, [canStart, entrance.pending, completed, details.data?.completed_at]);
   // Warn before closing or refreshing the tab while an interview session is actively running.
   const warnBeforeUnload =
     canStart &&
