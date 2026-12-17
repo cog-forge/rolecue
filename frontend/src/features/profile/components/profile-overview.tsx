@@ -1,4 +1,5 @@
 "use client";
+import { QuotaDialog } from "@/features/quota/quota-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useCallback, useEffect } from "react";
@@ -96,6 +97,7 @@ export function ProfileOverview() {
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
           {t("header.description")}
         </p>
+        {user.role !== "admin" && <QuotaDialog />}
       </header>
       {accessDenied ? (
         <div className="space-y-4 rounded-xl border border-destructive/25 bg-destructive/5 p-6">

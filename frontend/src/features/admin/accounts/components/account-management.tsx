@@ -1,4 +1,5 @@
 "use client";
+import { QuotaDialog } from "@/features/quota/quota-dialog";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
@@ -62,12 +63,15 @@ export function AccountManagement() {
         titleRef={heading}
         description={t("description")}
         actions={
-          <Button asChild variant="outline" className="h-10 gap-2">
-            <Link href={routes.admin.businessSettings}>
-              <SlidersHorizontal className="size-4" aria-hidden />
-              {t("systemDefaults")}
-            </Link>
-          </Button>
+          <>
+            <QuotaDialog admin />
+            <Button asChild variant="outline" className="h-10 gap-2">
+              <Link href={routes.admin.businessSettings}>
+                <SlidersHorizontal className="size-4" aria-hidden />
+                {t("systemDefaults")}
+              </Link>
+            </Button>
+          </>
         }
       />
       {accessDenied ? (

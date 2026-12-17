@@ -1,4 +1,5 @@
 "use client";
+import { QuotaDialog } from "@/features/quota/quota-dialog";
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -100,6 +101,7 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
             <div className="space-y-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <SourceBadge source={result.source} />
+                {result.fixed_reason === "budget" && <QuotaDialog />}
                 {isReason(result.fixed_reason) && (
                   <span className="text-muted-foreground text-xs">
                     {reasonT(result.fixed_reason)}

@@ -1,4 +1,5 @@
 "use client";
+import { QuotaDialog } from "@/features/quota/quota-dialog";
 import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
 import { markRoomStart } from "@/features/interview/session/room-entrance";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -267,9 +268,10 @@ export function StartPanel({
     consentMissing ||
     walletBlocks ||
     priceLoading;
-  const problem = start.isError
+  const failure = start.isError ? startFailure(start.error) : null;
+  const problem = failure
     ? describeStartFailure(
-        startFailure(start.error),
+        failure,
         {
           type,
           cost: practiceCoins,
@@ -410,6 +412,9 @@ export function StartPanel({
     <>
       {dialog}
       {newRoom && busy && !differentSession && !preparing && <RoomLoading />}
+      {failure?.confirmed && failure.code === "LLM_BUDGET_EXCEEDED" && (
+        <QuotaDialog />
+      )}
       {problem && (
         <Problem
           message={problem.message}
