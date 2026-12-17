@@ -26,9 +26,14 @@ export function AccountUsageCard() {
     return null;
   }
 
-  const speakingMinutes = data.candidate
-    ? Math.round(data.candidate.total_speaking_ms / 60000)
+  // Rounded to whole minutes, a few spoken answers would read as "0 min".
+  const speakingSeconds = data.candidate
+    ? Math.round(data.candidate.total_speaking_ms / 1000)
     : 0;
+  const spokenTime =
+    speakingSeconds < 60
+      ? `${speakingSeconds} sec`
+      : `${Math.floor(speakingSeconds / 60)} min ${speakingSeconds % 60} sec`;
 
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5">
@@ -110,7 +115,7 @@ export function AccountUsageCard() {
           <div className="rounded-xl border bg-muted/20 p-3">
             <p className="text-muted-foreground">Spoken Time</p>
             <p className="mt-1 text-base font-bold tabular-nums">
-              {speakingMinutes} min
+              {spokenTime}
             </p>
           </div>
           <div className="rounded-xl border bg-muted/20 p-3">
