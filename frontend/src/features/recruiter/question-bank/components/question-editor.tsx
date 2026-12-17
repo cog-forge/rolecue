@@ -13,6 +13,8 @@ import {
   type QuestionValues,
 } from "../schemas/question-bank-schema";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
+import { applyFieldMessages } from "@/lib/forms/server-field-errors";
 
 // One form for adding and editing a question. The draft stays when the request fails, because
 // the parent keeps the editor mounted and only closes it on success.
@@ -24,6 +26,7 @@ export function QuestionEditor({
   pending,
   disabled = false,
   error,
+  serverError,
   submitLabel,
   pendingLabel,
   onSubmit,
@@ -37,6 +40,8 @@ export function QuestionEditor({
   pending: boolean;
   disabled?: boolean;
   error: string | null;
+  // The failed request itself: when the API names the content field, its message goes under the field.
+  serverError?: unknown;
   submitLabel: string;
   pendingLabel: string;
   onSubmit: (content: string) => Promise<boolean>;
@@ -56,6 +61,7 @@ export function QuestionEditor({
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors, isDirty, isValid },
   } = useForm<QuestionValues>({
     resolver: zodResolver(schema),
@@ -65,6 +71,14 @@ export function QuestionEditor({
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
+  const fieldMessages = useFieldMessages();
+  const serverFields = useMemo(
+    () => (serverError ? fieldMessages(serverError) : []),
+    [serverError, fieldMessages],
+  );
+  useEffect(() => {
+    applyFieldMessages(setError, serverFields);
+  }, [serverFields, setError]);
   const content = useWatch({ control, name: "content" });
   const fieldError = errors.content?.message;
   const hintId = `${id}-hint`;
@@ -107,7 +121,7 @@ export function QuestionEditor({
           {fieldError}
         </p>
       )}
-      {error && (
+      {error && serverFields.length === 0 && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

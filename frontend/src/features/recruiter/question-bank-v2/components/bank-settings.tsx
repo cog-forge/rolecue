@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -46,6 +46,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { FieldError } from "@/components/ui/field";
+import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -231,6 +233,7 @@ export function LabelsManager({
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const [formRef, fieldErrors] = useServerFieldErrors<HTMLElement>();
   const a: Api = api ?? {
     listLabels: () => listLabels(true),
     createLabel,
@@ -254,23 +257,34 @@ export function LabelsManager({
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const create = useMutation({
-    mutationFn: () => a.createLabel({ name: name.trim(), color }),
+    mutationFn: () => {
+      fieldErrors.clear();
+      return a.createLabel({ name: name.trim(), color });
+    },
     onSuccess: () => {
       setName("");
       refresh();
     },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
+    // A refused name is shown under the name box; anything else is a toast.
+    onError: (e) => {
+      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+    },
   });
   const update = useMutation({
     mutationFn: (v: {
       id: string;
       body: { name?: string; color?: string; archived?: boolean };
-    }) => a.updateLabel(v.id, v.body),
+    }) => {
+      fieldErrors.clear();
+      return a.updateLabel(v.id, v.body);
+    },
     onSuccess: () => {
       setEditing(null);
       refresh();
     },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
+    onError: (e) => {
+      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+    },
   });
 
   const remove = useMutation({
@@ -311,6 +325,8 @@ export function LabelsManager({
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
 
+  const createError = create.isError ? fieldErrors.errors.name : undefined;
+  const editError = update.isError ? fieldErrors.errors.name : undefined;
   const rows = (labels.data ?? []).filter((l) =>
     scope === "owner" ? true : l.system,
   );
@@ -328,6 +344,7 @@ export function LabelsManager({
   const chosenUses = deleting.reduce((n, l) => n + l.usage_count, 0);
   return (
     <section
+      ref={formRef}
       className="space-y-3 rounded-xl border p-4"
       aria-labelledby="qb-labels-h"
     >
@@ -351,10 +368,20 @@ export function LabelsManager({
           <Input
             id="qb-label-name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              fieldErrors.clear("name");
+            }}
             maxLength={32}
             className="w-56"
+            aria-invalid={!!createError}
+            aria-describedby={createError ? "qb-label-name-error" : undefined}
           />
+          {createError && (
+            <FieldError id="qb-label-name-error" className="text-xs">
+              {createError}
+            </FieldError>
+          )}
         </div>
         <ColorField value={color} onChange={setColor} label={t("color")} />
         <Button
@@ -484,6 +511,8 @@ export function LabelsManager({
         onClose={() => setEditing(null)}
         onSave={(body) => editing && update.mutate({ id: editing.id, body })}
         busy={update.isPending}
+        error={editError}
+        onEdit={() => fieldErrors.clear("name")}
       />
       <Dialog
         open={deleting.length > 0}
@@ -533,11 +562,15 @@ function EditLabelDialog({
   onClose,
   onSave,
   busy,
+  error,
+  onEdit,
 }: {
   label: LabelModel | null;
   onClose: () => void;
   onSave: (b: { name?: string; color?: string }) => void;
   busy: boolean;
+  error?: string;
+  onEdit: () => void;
 }) {
   const t = useTranslations("qbank.settings.labels");
   return (
@@ -550,6 +583,8 @@ function EditLabelDialog({
             onClose={onClose}
             onSave={onSave}
             busy={busy}
+            error={error}
+            onEdit={onEdit}
             title={t("editTitle")}
           />
         )}
@@ -563,15 +598,24 @@ function EditLabelForm({
   onClose,
   onSave,
   busy,
+  error,
+  onEdit,
   title,
 }: {
   label: LabelModel;
   onClose: () => void;
   onSave: (b: { name?: string; color?: string }) => void;
   busy: boolean;
+  error?: string;
+  onEdit: () => void;
   title: string;
 }) {
   const t = useTranslations("qbank.settings.labels");
+  const nameRef = useRef<HTMLInputElement>(null);
+  // The dialog is outside the page's form, so it brings its own field into focus.
+  useEffect(() => {
+    if (error) nameRef.current?.focus();
+  }, [error]);
   const [name, setName] = useState(label.name);
   const [color, setColor] = useState(label.color);
   return (
@@ -585,10 +629,21 @@ function EditLabelForm({
           <Label htmlFor="qb-label-edit">{t("name")}</Label>
           <Input
             id="qb-label-edit"
+            ref={nameRef}
             value={name}
             maxLength={32}
-            onChange={(e) => setName(e.target.value)}
+            aria-invalid={!!error}
+            aria-describedby={error ? "qb-label-edit-error" : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              onEdit();
+            }}
           />
+          {error && (
+            <FieldError id="qb-label-edit-error" className="text-xs">
+              {error}
+            </FieldError>
+          )}
         </div>
         <ColorField value={color} onChange={setColor} label={t("color")} />
       </div>

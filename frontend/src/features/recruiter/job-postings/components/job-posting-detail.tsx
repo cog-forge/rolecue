@@ -2,7 +2,7 @@
 import { ErrorState } from "@/components/ui/error-state";
 import { levelLabel } from "../utils/levels";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -67,7 +67,7 @@ import {
 } from "@/features/recruiter/question-bank/api/question-bank";
 import { WithdrawSubmission } from "./withdraw-submission";
 import { ReviewSubmissionDialog } from "@/features/recruiter/question-bank/components/review-submission-dialog";
-import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
+import { apiError, isAccessDenied } from "../utils/api-error";
 import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
 import { PostingApplications } from "./posting-applications";
 import { JdDocumentLink } from "./jd-document-link";
@@ -290,7 +290,6 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const guard = useUnsavedChangesGuard(
     dirty && !save.isPending && !sendForReview.isPending,
   );
-  const issue = useMemo(() => inputIssue(save.error), [save.error]);
 
   const back = {
     href: routes.recruiter.jobPostings,
@@ -612,7 +611,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           locks={locks}
           submitting={save.isPending}
           submitError={saveError}
-          serverIssue={issue}
+          serverError={save.isError ? save.error : undefined}
           onDirtyChange={setDirty}
           onSubmit={(values) => {
             const patch = postingPatch(values, posting);

@@ -57,12 +57,20 @@ import {
   type JobPosting,
   type PostingValues,
 } from "../schemas/job-posting-schema";
-import { isAccessDenied, type InputIssue } from "../utils/api-error";
+import { isAccessDenied } from "../utils/api-error";
 import { InterviewerPreview } from "./interviewer-preview";
 import { VoicePreviewButton } from "./voice-preview-button";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
-import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import {
+  useApiErrorMessage,
+  useFieldMessages,
+} from "@/lib/i18n/use-api-error-message";
+import {
+  applyFieldMessages,
+  scrollToFirstFieldError,
+  type FieldMessageOptions,
+} from "@/lib/forms/server-field-errors";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 import { useVoiceAccent } from "@/lib/i18n/voice-accent";
 
@@ -71,39 +79,19 @@ const PDF_FILE_TYPES = "application/pdf,.pdf";
 const isPdf = (file: File) =>
   file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 
+// API field names a save can refuse that this form also has under the same name.
+const postingServerFields = new Set([
+  "refinement_note",
+  "interview_duration",
+  "salary_max",
+  "raw_text",
+]);
+
 const employmentTypes = [
   ["fullTime", "Full-time"],
   ["partTime", "Part-time"],
   ["freelance", "Freelance"],
 ] as const;
-
-function scrollToFirstFormError(root: HTMLFormElement | null) {
-  if (!root) return;
-  requestAnimationFrame(() => {
-    const target = root.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"]',
-    );
-    if (!target) return;
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView?.({
-      behavior: reducedMotion ? "auto" : "smooth",
-      block: "center",
-    });
-    if (target.getAttribute("aria-invalid") === "true") {
-      target.focus?.({ preventScroll: true });
-      return;
-    }
-    const fieldId = target.id.replace(/-error$/, "");
-    if (fieldId && fieldId !== target.id) {
-      const controlEl = root.querySelector<HTMLElement>(
-        `#${CSS.escape(fieldId)}`,
-      );
-      controlEl?.focus?.({ preventScroll: true });
-    }
-  });
-}
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -117,7 +105,7 @@ export function PostingForm({
   locks,
   submitting,
   submitError,
-  serverIssue = null,
+  serverError,
   onDirtyChange,
   onSubmit,
 }: {
@@ -127,8 +115,8 @@ export function PostingForm({
   locks: PostingFormLocks;
   submitting: boolean;
   submitError: string | null;
-  // The field the server refused (JOB_POSTING_INPUT_INVALID), highlighted like a validation error.
-  serverIssue?: InputIssue | null;
+  // The failed save: a field the API names gets its message under that field.
+  serverError?: unknown;
   onDirtyChange?: (dirty: boolean) => void;
   onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
 }) {
@@ -165,29 +153,34 @@ export function PostingForm({
   } = form;
   const rows = useFieldArray({ control, name: "requirements" });
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!serverIssue) return;
-    const names = {
-      too_short: v("requirementNameTooShort"),
-      no_letter: v("requirementNameNoLetter"),
-      repeated: v("requirementNameRepeated"),
-      contact: v("requirementNameContact"),
-      injection: v("requirementNameInjection"),
+  const fieldMessages = useFieldMessages();
+  const serverFields = useMemo(() => {
+    if (!serverError) return [];
+    const options: FieldMessageOptions = {
+      name: ({ field, index }) => {
+        if (field === "requirements")
+          return index === null ? null : `requirements.${index}.name`;
+        return postingServerFields.has(field) ? field : null;
+      },
+      reason: ({ field, reason }) => {
+        if (field === "refinement_note") return v("refinementInjection");
+        if (field !== "requirements") return undefined;
+        const names: Record<string, string> = {
+          too_short: v("requirementNameTooShort"),
+          no_letter: v("requirementNameNoLetter"),
+          repeated: v("requirementNameRepeated"),
+          contact: v("requirementNameContact"),
+          injection: v("requirementNameInjection"),
+        };
+        return reason ? names[reason] : undefined;
+      },
     };
-    if (serverIssue.field === "refinement_note")
-      setError(
-        "refinement_note",
-        { type: "server", message: v("refinementInjection") },
-        { shouldFocus: true },
-      );
-    else if (serverIssue.index !== null)
-      setError(
-        `requirements.${serverIssue.index}.name`,
-        { type: "server", message: names[serverIssue.reason] },
-        { shouldFocus: true },
-      );
-    scrollToFirstFormError(formRef.current);
-  }, [serverIssue, setError, v]);
+    return fieldMessages(serverError, options);
+  }, [serverError, fieldMessages, v]);
+  useEffect(() => {
+    if (!applyFieldMessages(setError, serverFields)) return;
+    scrollToFirstFieldError(formRef.current);
+  }, [serverFields, setError]);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const avatars = useQuery({
@@ -355,13 +348,13 @@ export function PostingForm({
             },
             { shouldFocus: true },
           );
-          scrollToFirstFormError(formEl);
+          scrollToFirstFieldError(formEl);
           return;
         }
         onSubmit(values, requirementsChanged);
       },
       () => {
-        scrollToFirstFormError(formEl);
+        scrollToFirstFieldError(formEl);
       },
     )(event);
   };
@@ -965,7 +958,7 @@ export function PostingForm({
 
       <p className="text-sm text-muted-foreground">{t("next")}</p>
 
-      {submitError && (
+      {submitError && serverFields.length === 0 && (
         <Notice role="alert" tone="danger">
           <p className="text-destructive">{submitError}</p>
         </Notice>

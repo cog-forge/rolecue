@@ -1120,6 +1120,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       maxLength={query.data.max_question_length}
                       pending={add.isPending}
                       error={formError(add, t("add.failed"))}
+                      serverError={add.isError ? add.error : undefined}
                       submitLabel={t("edit.save")}
                       pendingLabel={tCommon("actions.saving")}
                       onCancel={() => {
@@ -1154,6 +1155,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 addError={
                   add.isError ? errorMessage(add.error, t("add.failed")) : null
                 }
+                addServerError={add.isError ? add.error : undefined}
                 newQuestionDirty={addDirty}
                 onNewQuestionDirtyChange={setAddDirty}
                 onAddQuestion={async (content) => {
@@ -1236,6 +1238,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         maxLength={query.data.max_question_length}
                         pending={update.isPending}
                         error={formError(update, t("edit.failed"))}
+                        serverError={update.isError ? update.error : undefined}
                         submitLabel={t("edit.save")}
                         pendingLabel={tCommon("actions.saving")}
                         onCancel={() => {

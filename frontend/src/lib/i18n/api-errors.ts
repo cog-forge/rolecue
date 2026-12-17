@@ -32,6 +32,10 @@ const nonSpecificCodes = new Set<string>([
   "VALIDATION_ERROR",
 ]);
 
+export function isNonSpecificCode(code: string) {
+  return nonSpecificCodes.has(code);
+}
+
 // Translated text for an API failure, chosen by the stable error code only:
 // 1. a code the catalog knows (errors.api.<CODE>), unless it is non-specific and the caller
 //    passed its own translated copy for this action,

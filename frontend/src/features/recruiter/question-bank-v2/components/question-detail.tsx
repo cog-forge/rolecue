@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -43,6 +43,8 @@ import {
 } from "@/features/recruiter/reusable-bank/api/reusable-bank";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { ScoringSection } from "./scoring-section";
+import { FieldError } from "@/components/ui/field";
+import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
@@ -115,6 +117,7 @@ function DetailBody({
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const [formRef, fieldErrors] = useServerFieldErrors<HTMLDivElement>();
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
   const archived = item.status === "archived";
@@ -141,8 +144,10 @@ function DetailBody({
   const [conflict, setConflict] = useState<FieldConflictError | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (fields: Parameters<typeof saveFields>[1]) =>
-      saveFields(item, fields),
+    mutationFn: (fields: Parameters<typeof saveFields>[1]) => {
+      fieldErrors.clear();
+      return saveFields(item, fields);
+    },
     onSuccess: (updated) => {
       cache.setQueryData(qbankKeys.detail(user.id, item.id), updated);
       cache.setQueryData(qbankKeys.detail(user.id, item.key), updated);
@@ -155,6 +160,7 @@ function DetailBody({
         setConflict(e);
         return;
       }
+      if (fieldErrors.capture(e)) return;
       gooeyToast.error(errorMessage(e));
     },
   });
@@ -170,7 +176,10 @@ function DetailBody({
 
   const peek = mode === "peek";
   return (
-    <div className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-6")}>
+    <div
+      ref={formRef}
+      className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-6")}
+    >
       <header
         className={cn(
           "flex flex-wrap items-center gap-2",
@@ -321,6 +330,7 @@ function DetailBody({
               max={1000}
               disabled={archived}
               required
+              error={fieldErrors.errors.content}
               onSave={(v) => save({ content: v })}
               large
             />
@@ -721,6 +731,7 @@ function TextBlock({
   disabled,
   required,
   large,
+  error,
   onSave,
 }: {
   icon: LucideIcon;
@@ -734,9 +745,12 @@ function TextBlock({
   disabled?: boolean;
   required?: boolean;
   large?: boolean;
+  /** A message the API gave for this field after a save. */
+  error?: string;
   onSave: (v: string) => void;
 }) {
   const t = useTranslations("qbank.detail");
+  const errorId = `${useId()}-error`;
   const [draft, setDraft] = useState(value);
   const [prevValue, setPrevValue] = useState(value);
   if (prevValue !== value) {
@@ -766,7 +780,8 @@ function TextBlock({
         maxLength={max}
         disabled={disabled}
         aria-label={label}
-        aria-invalid={!!empty}
+        aria-invalid={!!empty || !!error}
+        aria-describedby={error ? errorId : undefined}
         className={cn(large && "text-base")}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -775,6 +790,11 @@ function TextBlock({
           if (e.key === "Escape") setDraft(value);
         }}
       />
+      {error && (
+        <FieldError id={errorId} className="text-xs">
+          {error}
+        </FieldError>
+      )}
       {dirty && !disabled && (
         <div className="flex gap-2">
           <Button
