@@ -12,6 +12,7 @@ import {
   SignalHigh,
   SignalLow,
   SignalMedium,
+  TriangleAlert,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
@@ -62,6 +63,23 @@ export function ScoringSummary({
   const overall = report.overall_score;
   const formula = overallFormula(report, fmt.number);
   const missing = uncoveredMetrics(breakdown);
+  const zeroed = (report.graded_questions ?? []).filter(
+    (question) => question.counted_as_zero,
+  );
+  const zeroedNote = zeroed.length > 0 && (
+    <p
+      className="flex max-w-prose items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300"
+      data-testid="unanswered-counted-zero"
+    >
+      <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
+      {t("countedZeroSummary", {
+        count: zeroed.length,
+        numbers: fmt.list(
+          zeroed.map((question) => fmt.number(question.question_number)),
+        ),
+      })}
+    </p>
+  );
   const candidate = presentation === "candidate";
   const MetricsTitle = candidate ? "h2" : "h3";
   const context = legacy ? (
@@ -179,6 +197,7 @@ export function ScoringSummary({
         </div>
       )}
       {!candidate && context}
+      {!candidate && zeroedNote}
       {!candidate && calculation}
     </div>
   );
@@ -212,6 +231,7 @@ export function ScoringSummary({
         score
       )}
       {candidate && context}
+      {candidate && zeroedNote}
       {(!candidate || breakdown.length > 0) && (
         <div className="space-y-3">
           <div>
@@ -424,9 +444,11 @@ export function QuestionGrading({
   if (question.status === "not_answered")
     return (
       <p className="text-sm text-muted-foreground">
-        {unanswered?.question_number === question.question_number
-          ? t(`unanswered.${unanswered.reason}`)
-          : t("notAnswered")}
+        {question.counted_as_zero
+          ? t("notAnsweredZero")
+          : unanswered?.question_number === question.question_number
+            ? t(`unanswered.${unanswered.reason}`)
+            : t("notAnswered")}
       </p>
     );
   return (

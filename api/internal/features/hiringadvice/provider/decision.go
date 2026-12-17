@@ -49,6 +49,7 @@ type stateCriterion struct {
 type stateQuestion struct {
 	Number   int32            `json:"number"`
 	Status   string           `json:"status"`
+	Zeroed   bool             `json:"counted_as_zero,omitempty"`
 	Total    *float64         `json:"total"`
 	Criteria []stateCriterion `json:"criteria"`
 }
@@ -81,7 +82,7 @@ func State(e domain.Evidence) any {
 		state.Metrics = append(state.Metrics, stateMetric{Name: m.Name, Score: m.Score, Weight: m.Weight})
 	}
 	for _, q := range e.Questions {
-		question := stateQuestion{Number: q.Number, Status: q.Status, Total: q.Total, Criteria: make([]stateCriterion, 0, len(q.Criteria))}
+		question := stateQuestion{Number: q.Number, Status: q.Status, Zeroed: q.CountedAsZero, Total: q.Total, Criteria: make([]stateCriterion, 0, len(q.Criteria))}
 		for _, c := range q.Criteria {
 			question.Criteria = append(question.Criteria, stateCriterion{
 				Name: c.Name, Metric: c.Metric, Points: c.Points, MaxPoints: c.MaxPoints, Feedback: c.Feedback,

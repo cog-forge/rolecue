@@ -94,6 +94,8 @@ type MetricEvidence struct {
 type QuestionEvidence struct {
 	Number   int32
 	Status   string
+	// CountedAsZero marks an unanswered question that lowered the overall.
+	CountedAsZero bool
 	Total    *float64
 	Criteria []CriterionEvidence
 }

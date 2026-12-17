@@ -79,7 +79,10 @@ func (r *Repository) GradingQuestions(ctx context.Context, interviewID uuid.UUID
 	var rubricIDs []uuid.UUID
 	seen := map[uuid.UUID]bool{}
 	for _, row := range rows {
-		q := domain.GradingQuestion{Position: row.Position, RubricID: uuidPtr(row.RubricID)}
+		q := domain.GradingQuestion{
+			Position: row.Position, RubricID: uuidPtr(row.RubricID),
+			Delivered: row.Delivered, RecordingFailed: row.RecordingFailed,
+		}
 		if row.ExpectedAnswer != nil {
 			q.ExpectedAnswer = *row.ExpectedAnswer
 		}
@@ -187,6 +190,9 @@ func (r *Repository) SaveInterviewEvaluation(ctx context.Context, interviewID uu
 				if err != nil {
 					return interviewPersistenceError(err)
 				}
+			}
+			if question.NotAsked {
+				continue
 			}
 			err := q.SetQuestionScore(ctx, SetQuestionScoreParams{InterviewID: interviewID, Position: question.Position, Score: question.Total})
 			if err != nil {

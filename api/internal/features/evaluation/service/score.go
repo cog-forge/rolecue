@@ -110,7 +110,7 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 	if err != nil {
 		return s.fail(ctx, interviewID, err)
 	}
-	plan, err := planGrading(turns, questions, redactionNames(record))
+	plan, err := planGrading(turns, questions, redactionNames(record), endReason(record))
 	if err != nil {
 		return s.fail(ctx, interviewID, err)
 	}
@@ -133,7 +133,7 @@ func (s *Scoring) Evaluate(ctx context.Context, interviewID uuid.UUID) error {
 		if gradeErr != nil {
 			return s.fail(ctx, interviewID, gradeErr)
 		}
-		evaluation, err = s.buildEvaluation(record, plan, append(grades, plan.zeros...), metrics)
+		evaluation, err = s.buildEvaluation(record, plan, append(grades, plan.zeros...), metrics, s.policyFor(record, plan))
 		if err != nil {
 			return s.fail(ctx, interviewID, err)
 		}
@@ -233,8 +233,36 @@ type gradingPlan struct {
 	coreTurn map[int32]int32
 	// answered counts the assigned questions with at least one non-empty answer (graded or not).
 	answered int
-	// zeros are the grades of the skipped questions that have a rubric: 0 on every criterion, no grading call.
+	// zeros are the grades of the questions that count 0 without a grading call: skipped ones, and unanswered
+	// ones of a session that was left or stopped early.
 	zeros []domain.QuestionGrade
+	// unanswered counts the gradable questions left out of the score because nothing answered them.
+	unanswered int
+}
+
+// countsUnanswered reports whether a question nothing answered scores 0. Leaving and the early stop after weak
+// answers are the Candidate's own doing, so they must not beat skipping. Time running out or a session lost
+// to inactivity leaves the question out instead.
+func countsUnanswered(endReason string) bool {
+	return endReason == domain.EndReasonLeft || endReason == domain.EndReasonStoppedEarly
+}
+
+func endReason(record domain.InterviewRecord) string {
+	if record.EndReason == nil {
+		return ""
+	}
+	return *record.EndReason
+}
+
+// policyFor withholds the overall of an abandoned recruitment session with questions left out: inactivity may
+// be a lost connection, so they are not zeros, but an overall over fewer questions would rank above finished
+// sessions.
+func (s *Scoring) policyFor(record domain.InterviewRecord, plan gradingPlan) domain.ScoringPolicy {
+	policy := s.policy
+	if record.Type == domain.InterviewTypeRecruitment && endReason(record) == domain.EndReasonAbandoned && plan.unanswered > 0 {
+		policy.PartialSession = domain.PartialSessionWithhold
+	}
+	return policy
 }
 
 // planGrading groups the turns by the core question they belong to and builds one grading input per answered
@@ -242,7 +270,7 @@ type gradingPlan struct {
 // hand-added question) is not graded: it counts as an unscored question of a partial session, and the
 // missing-coverage policy decides whether an overall can still be given. A turn that maps to no assigned
 // question means the conversation and the assignment disagree; that is an error, never a guess.
-func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, redact []string) (gradingPlan, error) {
+func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, redact []string, endReason string) (gradingPlan, error) {
 	byPosition := make(map[int32]domain.GradingQuestion, len(questions))
 	for _, q := range questions {
 		byPosition[q.Position] = q
@@ -275,11 +303,22 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 			continue
 		}
 		answered := answers[q.Position]
+		gradable := q.RubricID != nil && len(q.Criteria) > 0 && strings.TrimSpace(q.ExpectedAnswer) != ""
 		if len(answered) == 0 {
+			// A recording that could not be transcribed is our failure, never a zero.
+			switch {
+			case !gradable || q.RecordingFailed:
+			case countsUnanswered(endReason):
+				grade := skippedGrade(q)
+				grade.NotAsked = !q.Delivered
+				plan.zeros = append(plan.zeros, grade)
+			default:
+				plan.unanswered++
+			}
 			continue
 		}
 		plan.answered++
-		if q.RubricID == nil || len(q.Criteria) == 0 || strings.TrimSpace(q.ExpectedAnswer) == "" {
+		if !gradable {
 			continue
 		}
 		criteria := make([]domain.GradeCriterion, 0, len(q.Criteria))
@@ -297,8 +336,8 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 	return plan, nil
 }
 
-// skippedGrade is the result of a question the Candidate passed on purpose (KAN-410): 0 points on every
-// criterion, with nothing to quote.
+// skippedGrade is the result of a question that counts 0 without grading (passed on purpose, KAN-410, or left
+// unanswered when the Candidate left): 0 points on every criterion, with nothing to quote.
 func skippedGrade(q domain.GradingQuestion) domain.QuestionGrade {
 	grade := domain.QuestionGrade{QuestionPosition: q.Position}
 	for _, c := range q.Criteria {
@@ -384,7 +423,7 @@ func (s *Scoring) gradeAll(ctx context.Context, interviewID uuid.UUID, inputs []
 }
 
 // buildEvaluation applies the calculator to the validated grades and assembles what is stored.
-func (s *Scoring) buildEvaluation(record domain.InterviewRecord, plan gradingPlan, grades []domain.QuestionGrade, metrics []domain.ScoredMetric) (domain.Evaluation, error) {
+func (s *Scoring) buildEvaluation(record domain.InterviewRecord, plan gradingPlan, grades []domain.QuestionGrade, metrics []domain.ScoredMetric, policy domain.ScoringPolicy) (domain.Evaluation, error) {
 	input := domain.RubricScoreInput{Weights: metrics, AssignedQuestions: record.QuestionCount}
 	byPosition := make(map[int32]domain.QuestionGrade, len(grades))
 	for _, grade := range grades {
@@ -397,7 +436,7 @@ func (s *Scoring) buildEvaluation(record domain.InterviewRecord, plan gradingPla
 		input.Questions = append(input.Questions, points)
 		byPosition[grade.QuestionPosition] = grade
 	}
-	score, err := CalculateRubricScore(input, s.policy)
+	score, err := CalculateRubricScore(input, policy)
 	if err != nil {
 		return domain.Evaluation{}, err
 	}
@@ -408,7 +447,7 @@ func (s *Scoring) buildEvaluation(record domain.InterviewRecord, plan gradingPla
 	var summaries []string
 	for _, q := range score.Questions {
 		grade := byPosition[q.Position]
-		evaluation.Questions = append(evaluation.Questions, domain.QuestionResult{Position: q.Position, Total: q.Total, Criteria: grade.Criteria})
+		evaluation.Questions = append(evaluation.Questions, domain.QuestionResult{Position: q.Position, Total: q.Total, Criteria: grade.Criteria, NotAsked: grade.NotAsked})
 		evaluation.InjectionFlagged = evaluation.InjectionFlagged || grade.InjectionFlagged
 		if position, ok := plan.coreTurn[q.Position]; ok && grade.Feedback != "" {
 			evaluation.TurnFeedback = append(evaluation.TurnFeedback, domain.TurnFeedback{Position: position, Feedback: grade.Feedback})
