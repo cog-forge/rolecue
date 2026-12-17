@@ -339,6 +339,8 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("", with(limits.expensive, r.jobPostingHandler.Create)...)
 	jobPostings.POST("/extract", with(limits.llm, r.jobPostingHandler.Extract)...)
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
+	jobPostings.POST("/document-uploads", with(limits.expensive, r.jobPostingHandler.CreateDocumentUpload)...)
+	jobPostings.POST("/document-uploads/:uploadId/complete", with(limits.expensive, r.jobPostingHandler.CompleteDocumentUpload)...)
 	jobPostings.GET("", r.jobPostingHandler.List)
 	jobPostings.GET("/quota", r.jobPostingHandler.Quota)
 	jobPostings.GET("/locations", middleware.RequireRole("recruiter"), r.jobBoardHandler.Locations)
@@ -411,6 +413,7 @@ func (r *Router) Setup() *gin.Engine {
 		knowledge := router.Group("/knowledge-documents", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("recruiter"))
 		knowledge.GET("", r.knowledgeHandler.List)
 		knowledge.POST("", with(limits.expensive, r.knowledgeHandler.Upload)...)
+		knowledge.POST("/uploads", with(limits.expensive, r.knowledgeHandler.CreateUpload)...)
 		knowledge.GET("/:documentId/passages", r.knowledgeHandler.Passages)
 		knowledge.POST("/:documentId/approve", r.knowledgeHandler.Approve)
 		knowledge.POST("/:documentId/retry", r.knowledgeHandler.Retry)
@@ -519,6 +522,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobBoard.GET("/:id", r.jobBoardHandler.Get)
 	// Submitting an application uploads up to 5 MB to S3 before the DB insert, so rate-limit it as expensive.
 	jobBoard.POST("/:id/applications", with(limits.expensive, r.applicationHandler.Apply)...)
+	jobBoard.POST("/:id/applications/cv-uploads", with(limits.expensive, r.applicationHandler.CreateCVUpload)...)
 
 	// The Candidate's own Applications. /recruiter/applications is the Recruiter's view.
 	candidateApplications := router.Group("/applications", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))

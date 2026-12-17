@@ -14,6 +14,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/profile/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	_ "golang.org/x/image/webp"
@@ -26,26 +27,39 @@ const (
 )
 
 type photoStore interface {
-	PresignPut(context.Context, string, int64, time.Duration) (storage.UploadGrant, error)
 	Download(context.Context, string) (storage.Object, error)
 	Upload(context.Context, io.ReadSeeker, string) (string, error)
 	Delete(context.Context, string) error
 }
 
 type photoRepository interface {
-	RecordPhotoUpload(context.Context, uuid.UUID, uuid.UUID) error
-	HasPhotoUpload(context.Context, uuid.UUID, uuid.UUID, time.Time) (bool, error)
-	ListExpiredPhotoUploads(context.Context, time.Time) ([]uuid.UUID, error)
-	RemovePhotoUpload(context.Context, uuid.UUID) error
 	OwnsProfilePhoto(context.Context, uuid.UUID, uuid.UUID) (bool, error)
 	UpdatePhoto(context.Context, uuid.UUID, string, domain.Patch, uuid.UUID, time.Time) (domain.Profile, uuid.UUID, error)
 }
 
-func WithPhotoUploads(repo photoRepository, store photoStore) Option {
+// photoUploads is the shared upload flow. The photo reads the upload without taking it: the grant is
+// consumed in the same transaction as the profile PATCH (UpdatePhoto).
+type photoUploads interface {
+	Create(context.Context, uuid.UUID, uploadgrant.Policy, uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
+	Read(context.Context, uuid.UUID, uploadgrant.Policy, uuid.UUID) (uploadgrant.Upload, error)
+}
+
+func WithPhotoUploads(repo photoRepository, store photoStore, uploads photoUploads) Option {
 	return func(s *Service) {
 		s.photos = repo
 		s.photoStore = store
+		s.photoUploads = uploads
 	}
+}
+
+var photoPolicy = uploadgrant.Policy{
+	Purpose:      uploadgrant.PurposeProfilePhoto,
+	MaxBytes:     maxPhotoBytes,
+	ContentTypes: []string{"image/jpeg", "image/png", "image/webp"},
+	TTL:          photoUploadTTL,
+	TooLarge:     invalidPhoto(),
+	Invalid:      invalidPhoto(),
+	Unavailable:  domain.ErrPhotoUploadUnavailable,
 }
 
 func validPhotoType(contentType string) bool {
@@ -71,19 +85,11 @@ func (s *Service) CreatePhotoUpload(ctx context.Context, owner uuid.UUID, input 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	s.removeExpiredPhotoUploads(ctx)
-	grant, err := s.photoStore.PresignPut(ctx, input.ContentType, input.SizeBytes, photoUploadTTL)
+	ticket, err := s.photoUploads.Create(ctx, owner, photoPolicy, uploadgrant.TicketRequest{ContentType: input.ContentType, SizeBytes: input.SizeBytes})
 	if err != nil {
-		return domain.PhotoUpload{}, photoStorageError(err)
-	}
-	key, err := uuid.Parse(grant.Key)
-	if err != nil {
-		return domain.PhotoUpload{}, photoStorageError(err)
-	}
-	if err := s.photos.RecordPhotoUpload(ctx, owner, key); err != nil {
 		return domain.PhotoUpload{}, err
 	}
-	return domain.PhotoUpload{UploadID: key, Request: grant.Request}, nil
+	return domain.PhotoUpload{UploadID: ticket.UploadID, Request: ticket.Request}, nil
 }
 
 func (s *Service) attachPhoto(ctx context.Context, owner uuid.UUID, role string, patch domain.Patch) (domain.Profile, error) {
@@ -96,28 +102,19 @@ func (s *Service) attachPhoto(ctx context.Context, owner uuid.UUID, role string,
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	issuedAfter := time.Now().Add(-photoUploadTTL)
-	found, err := s.photos.HasPhotoUpload(ctx, owner, grant, issuedAfter)
+	// UpdatePhoto consumes the grant only if it is still inside the upload window.
+	issuedAfter := time.Now().Add(-2 * photoUploadTTL)
+	upload, err := s.photoUploads.Read(ctx, owner, photoPolicy, grant)
 	if err != nil {
 		return domain.Profile{}, err
 	}
-	if !found {
-		return domain.Profile{}, domain.ErrPhotoUploadUnavailable
-	}
-	photo, err := s.photoStore.Download(ctx, grant.String())
-	if errors.Is(err, storage.ErrNotFound) {
-		return domain.Profile{}, domain.ErrPhotoUploadUnavailable
-	}
-	if err != nil {
-		return domain.Profile{}, photoStorageError(err)
-	}
-	data, err := verifiedPhoto(photo)
+	data, err := verifiedPhoto(upload.Data, upload.ContentType)
 	if err != nil {
 		return domain.Profile{}, err
 	}
 	// The client can still overwrite the staging object while its PUT is valid.
 	// Publish the verified bytes under a fresh server-only key.
-	stored, err := s.photoStore.Upload(ctx, bytes.NewReader(data), photo.ContentType)
+	stored, err := s.photoStore.Upload(ctx, bytes.NewReader(data), upload.ContentType)
 	if err != nil {
 		return domain.Profile{}, photoStorageError(err)
 	}
@@ -131,16 +128,10 @@ func (s *Service) attachPhoto(ctx context.Context, owner uuid.UUID, role string,
 	return s.replacePhoto(ctx, owner, role, patch, grant, key, issuedAfter)
 }
 
-func verifiedPhoto(photo storage.Object) ([]byte, error) {
-	defer func() { _ = photo.Body.Close() }()
-	if !validPhotoType(photo.ContentType) || photo.Size <= 0 || photo.Size > maxPhotoBytes {
-		return nil, invalidPhoto()
-	}
-	data, err := io.ReadAll(io.LimitReader(photo.Body, maxPhotoBytes+1))
-	if err != nil {
-		return nil, photoStorageError(err)
-	}
-	if int64(len(data)) != photo.Size || http.DetectContentType(data) != photo.ContentType {
+// verifiedPhoto checks the bytes the upload flow read (type, size and length are checked there): the
+// sniffed type must be the declared one and the image must decode within the pixel limit.
+func verifiedPhoto(data []byte, contentType string) ([]byte, error) {
+	if !validPhotoType(contentType) || len(data) == 0 || len(data) > maxPhotoBytes || http.DetectContentType(data) != contentType {
 		return nil, invalidPhoto()
 	}
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
@@ -189,24 +180,6 @@ func (s *Service) ReadPhoto(ctx context.Context, owner, key uuid.UUID) (storage.
 		return storage.Object{}, notFound
 	}
 	return object, nil
-}
-
-func (s *Service) removeExpiredPhotoUploads(ctx context.Context) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	// Keep grants past their PUT expiry so completed or abandoned staging objects can be swept.
-	keys, err := s.photos.ListExpiredPhotoUploads(ctx, time.Now().Add(-3*photoUploadTTL))
-	if err != nil {
-		logger.FromContext(ctx).Warn("could not list expired profile photo uploads", logger.Error(err))
-		return
-	}
-	for _, key := range keys {
-		if s.deletePhoto(ctx, key) {
-			if err := s.photos.RemovePhotoUpload(ctx, key); err != nil {
-				logger.FromContext(ctx).Warn("could not remove expired profile photo grant", logger.Error(err))
-			}
-		}
-	}
 }
 
 func (s *Service) deletePhoto(ctx context.Context, key uuid.UUID) bool {

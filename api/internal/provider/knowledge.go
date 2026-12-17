@@ -14,6 +14,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmbudget"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -27,8 +28,9 @@ func ProvideKnowledgeRepository(pool *pgxpool.Pool) *repository.Repository {
 // ProvideKnowledgeService builds the Recruiter knowledge base (KAN-416). The library always works; ingestion and
 // replies need the embedding deployment (AI_EMBEDDING_MODEL on the Foundry resource). Without it documents wait
 // in processing and every reverse question gets the fixed line; the server still starts.
-func ProvideKnowledgeService(repo *repository.Repository, store storage.Store, cfg *config.Config, budget llmbudget.Guard, log *logger.Logger) *service.Service {
+func ProvideKnowledgeService(repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow, cfg *config.Config, budget llmbudget.Guard, log *logger.Logger) *service.Service {
 	s := service.NewService(repo, store)
+	s.SetUploads(uploads)
 	embeddingReady := false
 	if !cfg.AI.EmbeddingEnabled() {
 		log.Warn("knowledge base is off: AI_EMBEDDING_MODEL or the Foundry resource is not set", logger.Op("provider.knowledge"))

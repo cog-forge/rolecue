@@ -5061,6 +5061,11 @@ definitions:
         example: 1
         type: integer
     type: object
+  handler.ApplyRequest:
+    properties:
+      cv_upload_id:
+        type: string
+    type: object
   handler.BulkSaveConfirmItemRequest:
     properties:
       action:
@@ -5624,6 +5629,26 @@ definitions:
       section_title:
         type: string
     type: object
+  handler.KnowledgeUploadRequest:
+    properties:
+      file_name:
+        type: string
+      replaces:
+        type: string
+      title:
+        type: string
+      upload_id:
+        type: string
+    type: object
+  handler.KnowledgeUploadTicketRequest:
+    properties:
+      file_name:
+        example: handbook.pdf
+        type: string
+      size_bytes:
+        example: 204800
+        type: integer
+    type: object
   handler.PayOSWebhookAck:
     properties:
       code:
@@ -5996,6 +6021,22 @@ definitions:
         type: integer
     required:
     - order_code
+    type: object
+  handler.UploadTicket:
+    properties:
+      request:
+        $ref: '#/definitions/storage.SignedRequest'
+      upload_id:
+        type: string
+    type: object
+  handler.UploadTicketRequest:
+    properties:
+      content_type:
+        example: application/pdf
+        type: string
+      size_bytes:
+        example: 204800
+        type: integer
     type: object
   handler.WalletTransactionPage:
     properties:
@@ -10669,14 +10710,17 @@ paths:
   /job-board/{id}/applications:
     post:
       consumes:
+      - application/json
       - multipart/form-data
-      description: 'Candidate only. Send one PDF as the multipart part "file" (at
-        most 5 MB). The Application starts pending, is visible to the Recruiter at
-        once and needs no interview. Submissions are not capped by interview capacity.
-        Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a
-        Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake
-        closed, or the Recruiter has not funded interview slots yet; nothing is uploaded),
-        ALREADY_APPLIED (you already applied to this posting).'
+      description: 'Candidate only. Send {"cv_upload_id": ...} as JSON after a presigned
+        CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated,
+        one PDF as the multipart part "file" (at most 5 MB). The Application starts
+        pending, is visible to the Recruiter at once and needs no interview. Submissions
+        are not capped by interview capacity. Errors: VALIDATION_ERROR (no single
+        PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not
+        open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded
+        interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied
+        to this posting).'
       parameters:
       - description: Job Posting ID
         format: uuid
@@ -10684,10 +10728,14 @@ paths:
         name: id
         required: true
         type: string
-      - description: CV as a PDF, at most 5 MB
+      - description: The presigned CV upload to apply with
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/handler.ApplyRequest'
+      - description: 'Deprecated: CV as a PDF, at most 5 MB'
         in: formData
         name: file
-        required: true
         type: file
       produces:
       - application/json
@@ -10728,6 +10776,69 @@ paths:
       security:
       - SessionCookie: []
       summary: Apply to an open Job Posting with your CV
+      tags:
+      - job-board
+  /job-board/{id}/applications/cv-uploads:
+    post:
+      consumes:
+      - application/json
+      description: 'Candidate only. Declare the CV (application/pdf, up to 5 MB) and
+        get a presigned PUT bound to that type and size, valid for 5 minutes. PUT
+        the file, then apply with POST /job-board/{id}/applications and {"cv_upload_id":
+        upload_id}. Errors: VALIDATION_ERROR (not a PDF of at most 5 MB), FORBIDDEN,
+        JOB_POSTING_NOT_FOUND, INTAKE_NOT_OPEN (nothing is uploaded).'
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The CV to upload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UploadTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.UploadTicket'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Start a CV upload for an application
       tags:
       - job-board
   /job-board/locations:
@@ -13115,15 +13226,122 @@ paths:
       summary: Withdraw your Job Posting from Admin review
       tags:
       - job-postings
+  /job-postings/document-uploads:
+    post:
+      consumes:
+      - application/json
+      description: 'Recruiter only. Declare the PDF (application/pdf, up to 5 MB)
+        and get a presigned PUT bound to that type and size, valid for 5 minutes.
+        PUT the file, then call POST /job-postings/document-uploads/{uploadId}/complete.
+        Errors: PDF_TOO_LARGE, INVALID_PDF (not a PDF, or empty). Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: The PDF to upload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UploadTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.UploadTicket'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Start a JD PDF upload
+      tags:
+      - job-postings
+  /job-postings/document-uploads/{uploadId}/complete:
+    post:
+      description: 'Recruiter only. Reads the uploaded PDF back, checks it (type,
+        size, selectable text) and stores it. Returns the same document_id and raw_text
+        as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not
+        yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT,
+        JD_TOO_LONG. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Upload ID
+        format: uuid
+        in: path
+        name: uploadId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.Document'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Finish a JD PDF upload
+      tags:
+      - job-postings
   /job-postings/documents:
     post:
       consumes:
       - multipart/form-data
-      description: Recruiter only. Stores the PDF (up to 5 MB, with selectable text)
-        and returns its document_id and the text read from it. Pass document_id to
-        POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting;
-        pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin
-        required.
+      deprecated: true
+      description: 'Deprecated: kept for clients already in the field; new clients
+        use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up
+        to 5 MB, with selectable text) and returns its document_id and the text read
+        from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id}
+        on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions.
+        Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -13173,7 +13391,7 @@ paths:
             $ref: '#/definitions/response.Envelope'
       security:
       - SessionCookie: []
-      summary: Upload a JD PDF
+      summary: 'Upload a JD PDF (deprecated: use the presigned document upload)'
       tags:
       - job-postings
   /job-postings/extract:
@@ -13344,12 +13562,15 @@ paths:
       - knowledge
     post:
       consumes:
+      - application/json
       - multipart/form-data
-      description: Recruiter only. Multipart with one file (PDF with selectable text,
-        DOCX, Markdown or text, up to 5 MB), an optional title and an optional replaces
-        (the id of a document this one is a new version of). The document starts in
-        processing; the server extracts, splits and embeds it in the background, then
-        it waits in review until the Recruiter approves it. At most 50 documents (KNOWLEDGE_LIMIT_REACHED);
+      description: Recruiter only. Send JSON {upload_id, file_name, title, replaces}
+        after a presigned upload (POST /knowledge-documents/uploads), or, deprecated,
+        multipart with one file (PDF with selectable text, DOCX, Markdown or text,
+        up to 5 MB), an optional title and an optional replaces (the id of a document
+        this one is a new version of). The document starts in processing; the server
+        extracts, splits and embeds it in the background, then it waits in review
+        until the Recruiter approves it. At most 50 documents (KNOWLEDGE_LIMIT_REACHED);
         a new version does not count. Trusted Origin required.
       parameters:
       - description: Trusted frontend origin
@@ -13357,10 +13578,14 @@ paths:
         name: Origin
         required: true
         type: string
-      - description: Document
+      - description: The presigned upload to add
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/handler.KnowledgeUploadRequest'
+      - description: 'Deprecated: the document'
         in: formData
         name: file
-        required: true
         type: file
       - description: Title, default the file name
         in: formData
@@ -13556,6 +13781,60 @@ paths:
       security:
       - SessionCookie: []
       summary: Process a document again after a provider failure
+      tags:
+      - knowledge
+  /knowledge-documents/uploads:
+    post:
+      consumes:
+      - application/json
+      description: 'Recruiter only. Declare the file (PDF, DOCX, Markdown or text
+        by its extension, up to 5 MB) and get a presigned PUT bound to its type and
+        size, valid for 5 minutes. PUT the file with the returned headers, then add
+        it with POST /knowledge-documents and {"upload_id": ...}. Errors: KNOWLEDGE_FILE_TOO_LARGE,
+        KNOWLEDGE_UNSUPPORTED_TYPE, VALIDATION_ERROR (empty). Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: The document to upload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.KnowledgeUploadTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.UploadTicket'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Start a document upload
       tags:
       - knowledge
   /marketplace/eligible-avatars:

@@ -32,53 +32,6 @@ func (q *Queries) ConsumePhotoUpload(ctx context.Context, arg ConsumePhotoUpload
 	return result.RowsAffected(), nil
 }
 
-const hasPhotoUpload = `-- name: HasPhotoUpload :one
-SELECT EXISTS (
-    SELECT 1 FROM public.upload_grants
-    WHERE key = $1 AND owner_id = $2 AND purpose = 'profile_photo'
-      AND consumed_at IS NULL AND created_at > $3
-)
-`
-
-type HasPhotoUploadParams struct {
-	Key         uuid.UUID
-	OwnerID     uuid.UUID
-	IssuedAfter pgtype.Timestamptz
-}
-
-func (q *Queries) HasPhotoUpload(ctx context.Context, arg HasPhotoUploadParams) (bool, error) {
-	row := q.db.QueryRow(ctx, hasPhotoUpload, arg.Key, arg.OwnerID, arg.IssuedAfter)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
-const listExpiredPhotoUploads = `-- name: ListExpiredPhotoUploads :many
-SELECT key FROM public.upload_grants
-WHERE purpose = 'profile_photo' AND created_at < $1
-ORDER BY created_at LIMIT 8
-`
-
-func (q *Queries) ListExpiredPhotoUploads(ctx context.Context, issuedBefore pgtype.Timestamptz) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listExpiredPhotoUploads, issuedBefore)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var key uuid.UUID
-		if err := rows.Scan(&key); err != nil {
-			return nil, err
-		}
-		items = append(items, key)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const lockProfilePhoto = `-- name: LockProfilePhoto :one
 SELECT profile_photo_key FROM public.users WHERE id = $1 FOR UPDATE
 `
@@ -106,13 +59,4 @@ func (q *Queries) OwnsProfilePhoto(ctx context.Context, arg OwnsProfilePhotoPara
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const removePhotoUpload = `-- name: RemovePhotoUpload :exec
-DELETE FROM public.upload_grants WHERE key = $1 AND purpose = 'profile_photo'
-`
-
-func (q *Queries) RemovePhotoUpload(ctx context.Context, key uuid.UUID) error {
-	_, err := q.db.Exec(ctx, removePhotoUpload, key)
-	return err
 }

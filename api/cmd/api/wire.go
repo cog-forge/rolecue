@@ -52,6 +52,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideCache,
 		wire.Bind(new(cache.Store), new(*cache.MemoryStore)),
 		provider.ProvideStorage,
+		provider.ProvideUploadFlow,
 		provider.ProvideSynthesizer,
 		provider.ProvideInventoryRepository,
 		provider.ProvideInventoryService,

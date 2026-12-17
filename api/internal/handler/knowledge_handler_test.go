@@ -15,6 +15,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/domain"
 	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -28,11 +29,21 @@ type knowledgeSpy struct {
 	uploads   int
 	preview   knowledgeservice.Preview
 	approveID uuid.UUID
+	ticket    uploadgrant.TicketRequest
+	staged    uuid.UUID
 }
 
 func (s *knowledgeSpy) Upload(_ context.Context, _ uuid.UUID, role string, in knowledgeservice.Upload) (domain.Document, error) {
 	s.uploads++
 	s.upload, s.role = in, role
+	return domain.Document{ID: uuid.New(), Title: in.Title, Status: domain.StatusProcessing}, s.err
+}
+func (s *knowledgeSpy) CreateUpload(_ context.Context, _ uuid.UUID, role string, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error) {
+	s.role, s.ticket = role, input
+	return uploadgrant.Ticket{UploadID: uuid.New()}, s.err
+}
+func (s *knowledgeSpy) UploadStaged(_ context.Context, _ uuid.UUID, role string, id uuid.UUID, in knowledgeservice.Upload) (domain.Document, error) {
+	s.staged, s.upload, s.role = id, in, role
 	return domain.Document{ID: uuid.New(), Title: in.Title, Status: domain.StatusProcessing}, s.err
 }
 func (s *knowledgeSpy) List(_ context.Context, _ uuid.UUID, role string) ([]domain.Document, error) {
@@ -72,6 +83,7 @@ func knowledgeRouter(user authdomain.User, svc KnowledgeService) *gin.Engine {
 	auth := middleware.RequireAuth(onboardingSession{user}, config.CORSConfig{AllowOrigins: []string{"http://localhost:3000"}})
 	h := NewKnowledgeHandler(svc)
 	r.POST("/knowledge-documents", auth, h.Upload)
+	r.POST("/knowledge-documents/uploads", auth, h.CreateUpload)
 	r.GET("/knowledge-documents", auth, h.List)
 	r.POST("/knowledge-documents/:documentId/approve", auth, h.Approve)
 	r.PUT("/job-postings/:id/knowledge-documents", auth, h.SetPostingDocuments)
@@ -226,5 +238,36 @@ func TestKnowledgeCandidateQuestions(t *testing.T) {
 	spy.err = domain.ErrForbidden
 	if w := send(knowledgeRouter(recruiterUser, spy), http.MethodGet, path, nil, ""); w.Code != http.StatusForbidden {
 		t.Fatalf("forbidden: %d", w.Code)
+	}
+}
+
+// The file name, never the browser, decides the type the presigned PUT is bound to.
+func TestKnowledgeCreateUpload_TypeComesFromTheFileName(t *testing.T) {
+	spy := &knowledgeSpy{}
+	w := send(knowledgeRouter(recruiterUser, spy), http.MethodPost, "/knowledge-documents/uploads",
+		bytes.NewBufferString(`{"file_name":"Handbook.DOCX","size_bytes":42}`), "application/json")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body)
+	}
+	if spy.ticket.ContentType != domain.MimeDOCX || spy.ticket.SizeBytes != 42 {
+		t.Fatalf("ticket request = %+v", spy.ticket)
+	}
+	w = send(knowledgeRouter(recruiterUser, &knowledgeSpy{}), http.MethodPost, "/knowledge-documents/uploads",
+		bytes.NewBufferString(`{"file_name":"photo.png","size_bytes":42}`), "application/json")
+	if w.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("unsupported type status = %d", w.Code)
+	}
+}
+
+func TestKnowledgeUpload_JSONTakesTheStagedUpload(t *testing.T) {
+	spy := &knowledgeSpy{}
+	id := uuid.New()
+	w := send(knowledgeRouter(recruiterUser, spy), http.MethodPost, "/knowledge-documents",
+		bytes.NewBufferString(`{"upload_id":"`+id.String()+`","file_name":"notes.md","title":"Notes"}`), "application/json")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body)
+	}
+	if spy.staged != id || spy.upload.MimeType != domain.MimeMarkdown || spy.upload.Title != "Notes" || spy.uploads != 0 {
+		t.Fatalf("staged = %s, upload = %+v, multipart uploads = %d", spy.staged, spy.upload, spy.uploads)
 	}
 }

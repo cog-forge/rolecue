@@ -9,14 +9,15 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/profile/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func ProvideProfileRepository(pool *pgxpool.Pool) *repository.Repository {
 	return repository.NewRepository(pool)
 }
-func ProvideProfileService(cfg *config.Config, repo *repository.Repository, store storage.Store) *service.Service {
-	return service.NewService(repo, service.WithImageHosts(profileImageHosts(cfg)), service.WithPhotoUploads(repo, store))
+func ProvideProfileService(cfg *config.Config, repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow) *service.Service {
+	return service.NewService(repo, service.WithImageHosts(profileImageHosts(cfg)), service.WithPhotoUploads(repo, store, uploads))
 }
 func ProvideProfileHandler(svc *service.Service) *handler.ProfileHandler {
 	return handler.NewProfileHandler(svc)

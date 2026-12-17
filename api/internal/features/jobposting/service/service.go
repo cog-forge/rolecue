@@ -13,6 +13,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -71,6 +72,7 @@ type Service struct {
 	parser     PDFParser
 	inputs     InputChecker
 	cache      cache.Store
+	uploads    uploadgrant.Uploads
 }
 
 // SetCache installs the optional cache store; nil disables caching.

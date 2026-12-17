@@ -130,7 +130,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	extraction = mustMatrix(t, extraction, err)
 	profiles, err := roleprofile.NewRoleProfileApplication(extraction, profilesRepo, bank, time.Second)
 	profiles = mustMatrix(t, profiles, err).WithRoadmap(roads)
-	documents := roleprofile.NewRoleProfileDocumentApplication(profilesRepo, store, matrixPDFParser{})
+	documents := roleprofile.NewRoleProfileDocumentApplication(profilesRepo, store, provider.ProvideUploadFlow(pool, store), matrixPDFParser{})
 	postings, err := jobposting.New(provider.ProvideJobPostingRepository(pool, cfg, nil), store, matrixPDFParser{})
 	postings = mustMatrix(t, postings, err)
 	postingExtraction, err := jobposting.NewExtraction(extraction, time.Second)
@@ -168,7 +168,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 	walletService := wallet.NewService(provider.ProvideWalletRepository(pool), matrixPayOS{paymentClient})
 	inventory := provider.ProvideInventoryService(provider.ProvideInventoryRepository(pool, nil), store)
 	marketplace := marketplaceservice.New(provider.ProvideMarketplaceRepository(pool), store)
-	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store)
+	profile := provider.ProvideProfileService(cfg, provider.ProvideProfileRepository(pool), store, provider.ProvideUploadFlow(pool, store))
 	account := provider.ProvideAccountService(provider.ProvideAccountRepository(pool), store, applications, cfg, nil)
 
 	// The advice feature is off (no models), but its routes are registered and must keep their access rules.

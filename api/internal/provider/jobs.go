@@ -18,6 +18,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -46,6 +47,7 @@ const (
 	jobPendingTopUps       = "wallet.pending_topups"
 	jobBankCapacity        = "questionbank.capacity_expiry"
 	jobWalletReconcile     = "wallet.reconcile_pending"
+	jobAbandonedUploads    = "upload.abandoned"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -68,7 +70,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 
 // ProvideSystemJobs builds the System Handler's job runner (KAN-174) with every enabled job. main starts
 // it with the API and stops it on shutdown. With jobs.enabled off the runner has no job.
-func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, wallets *walletservice.Service, bank *qbank2.Service, log *logger.Logger) (*jobs.Runner, error) {
+func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, wallets *walletservice.Service, bank *qbank2.Service, uploads *uploadgrant.Flow, log *logger.Logger) (*jobs.Runner, error) {
 	locker, err := jobs.NewPostgresLocker(pool)
 	if err != nil {
 		return nil, err
@@ -144,6 +146,12 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.WalletReconcile.Enabled, jobs.Job{
 			Name: jobWalletReconcile, Interval: settings.WalletReconcile.Interval,
 			Run: countRun(jobWalletReconcile, "settled", wallets.ReconcilePending),
+		}},
+		// Deletes presigned uploads nobody completed and stored documents nobody attached (docs/uploads.md).
+		// Always on, like the capacity expiry: it only removes objects no record points at.
+		{true, jobs.Job{
+			Name: jobAbandonedUploads, Interval: 15 * time.Minute,
+			Run: countRun(jobAbandonedUploads, "deleted", uploads.SweepAbandoned),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{
