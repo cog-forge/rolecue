@@ -65,6 +65,7 @@ import {
   getBank,
   questionBankKeys,
 } from "@/features/recruiter/question-bank/api/question-bank";
+import { WithdrawSubmission } from "./withdraw-submission";
 import { ReviewSubmissionDialog } from "@/features/recruiter/question-bank/components/review-submission-dialog";
 import { apiError, inputIssue, isAccessDenied } from "../utils/api-error";
 import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
@@ -474,7 +475,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         status={posting.status}
       />
 
-      {(nextStepText || action) && (
+      {(nextStepText || action || inReview) && (
         <div
           className={cn(
             "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
@@ -497,6 +498,23 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               </p>
             )}
           </div>
+          {inReview && (
+            <WithdrawSubmission
+              postingId={posting.id}
+              onWithdrawn={(withdrawn) => {
+                cache.setQueryData(key, withoutInputWarnings(withdrawn));
+                void cache.invalidateQueries({ queryKey: bankKey });
+                void cache.invalidateQueries({
+                  queryKey: jobPostingKeys.lists(user.id),
+                });
+                void cache.invalidateQueries({
+                  queryKey: dashboardKeys.all(user.id),
+                });
+                gooeyToast.success(th("withdrawnToast"));
+              }}
+              onRefused={() => void cache.invalidateQueries({ queryKey: key })}
+            />
+          )}
           {canSubmitFromOverview ? (
             <div className="flex flex-col gap-1 sm:items-end">
               <Button

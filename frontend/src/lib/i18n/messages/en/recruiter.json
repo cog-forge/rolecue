@@ -314,6 +314,13 @@
         "jobDescription": {
           "title": "Job description"
         }
+      },
+      "withdraw": {
+        "action": "Withdraw submission",
+        "title": "Withdraw this submission?",
+        "description": "The posting leaves the admin review queue. You can edit it and submit it again at any time.",
+        "confirm": "Withdraw",
+        "failed": "We couldn't withdraw the submission. Reload the page and try again."
       }
     },
     "form": {
@@ -1222,8 +1229,8 @@
       "savedInBankBadge": "Saved in Bank",
       "adminCommentLabel": "Admin review comment",
       "pendingLockNotice": "Adding or importing the first question locks this posting's JD requirements and seniority.",
-      "withdrawnBannerTitle": "Submission withdrawn after edit",
-      "withdrawnBannerBody": "Your posting left the admin review queue when its questions or weights changed. Review everything and submit again when ready.",
+      "withdrawnBannerTitle": "Submission withdrawn",
+      "withdrawnBannerBody": "Your posting is not in the admin review queue: you withdrew it, or its questions or weights changed. Review everything and submit again when ready.",
       "withdrawnSubmitAgain": "Submit again",
       "rejectedClearModalTitle": "Save questions before clearing this posting's questions?",
       "rejectedClearModalBody": "Changing the JD, seniority, requirements, or refinement note on a rejected posting will clear its {count, plural, one {# interview question} other {# interview questions}}. You can save them to your Question Bank first.",
@@ -1233,7 +1240,8 @@
       "inconsistentModalBody": "This posting already has {count, plural, one {# interview question} other {# interview questions}}. Updating the role title, requirements, or interview settings may make some existing questions out of sync.",
       "inconsistentSaveStay": "Save & stay here",
       "inconsistentSaveReview": "Save & review questions",
-      "saveAndSetupQuestions": "Save & Set Up Questions"
+      "saveAndSetupQuestions": "Save & Set Up Questions",
+      "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again."
     },
     "difficulty": {
       "easy": "Easy",

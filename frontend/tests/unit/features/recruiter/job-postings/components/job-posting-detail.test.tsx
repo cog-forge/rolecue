@@ -1131,7 +1131,7 @@ describe("JobPostingDetail", () => {
     );
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(
-      screen.getByText("Submission withdrawn after edit"),
+      screen.getByText("Submission withdrawn"),
     ).toBeInTheDocument();
     unmount();
 

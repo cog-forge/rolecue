@@ -314,6 +314,13 @@
         "jobDescription": {
           "title": "Mô tả công việc"
         }
+      },
+      "withdraw": {
+        "action": "Rút yêu cầu duyệt",
+        "title": "Rút yêu cầu duyệt này?",
+        "description": "Tin sẽ rời hàng chờ duyệt của quản trị viên. Bạn có thể sửa và gửi lại bất cứ lúc nào.",
+        "confirm": "Rút yêu cầu",
+        "failed": "Không rút được yêu cầu duyệt. Hãy tải lại trang và thử lại."
       }
     },
     "form": {
@@ -1222,8 +1229,8 @@
       "savedInBankBadge": "Đã lưu trong Ngân hàng",
       "adminCommentLabel": "Nhận xét từ quản trị viên",
       "pendingLockNotice": "Thêm hoặc nhập câu hỏi đầu tiên sẽ khóa yêu cầu JD và cấp bậc của tin tuyển dụng này.",
-      "withdrawnBannerTitle": "Đã rút khỏi hàng chờ duyệt sau khi chỉnh sửa",
-      "withdrawnBannerBody": "Tin tuyển dụng đã rời hàng chờ duyệt của quản trị viên sau khi thay đổi câu hỏi hoặc trọng số. Hãy rà soát và gửi duyệt lại khi sẵn sàng.",
+      "withdrawnBannerTitle": "Đã rút yêu cầu duyệt",
+      "withdrawnBannerBody": "Tin tuyển dụng không còn trong hàng chờ duyệt: bạn đã rút, hoặc câu hỏi/trọng số đã thay đổi. Hãy kiểm tra lại và gửi duyệt khi sẵn sàng.",
       "withdrawnSubmitAgain": "Gửi duyệt lại",
       "rejectedClearModalTitle": "Lưu câu hỏi trước khi xóa bộ câu hỏi của tin?",
       "rejectedClearModalBody": "Thay đổi JD, cấp bậc, yêu cầu hoặc ghi chú tinh chỉnh trên tin bị từ chối sẽ xóa {count} câu hỏi phỏng vấn hiện tại. Bạn có thể lưu chúng vào Ngân hàng câu hỏi trước.",
@@ -1233,7 +1240,8 @@
       "inconsistentModalBody": "Tin tuyển dụng này đã có {count} câu hỏi phỏng vấn. Thay đổi tiêu đề, yêu cầu hoặc cấu hình phỏng vấn có thể khiến một số câu hỏi đã tạo không còn khớp với tin tuyển dụng.",
       "inconsistentSaveStay": "Lưu & ở lại trang này",
       "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
-      "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi"
+      "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi",
+      "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại."
     },
     "difficulty": {
       "easy": "Dễ",
