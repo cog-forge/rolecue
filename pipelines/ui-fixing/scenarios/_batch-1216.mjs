@@ -3,4 +3,4 @@ export const id = (n, group = "a") => `${group.repeat(8)}-${group.repeat(4)}-4${
 export const candidate = { full_name: "Trần Minh Khang", email: "khang@example.com", role: "candidate" };
 export const paged = (items, total = items.length) => ({ items, total, page: 1, page_size: 20 });
 export const listed = (items) => ({ items, pagination: { limit: 100, offset: 0, total: items.length } });
-export const wallet = { user_id: id(1), balance: 1040 };
+export const wallet = { id: id(1, "e"), user_id: id(1), balance: 1040 };
