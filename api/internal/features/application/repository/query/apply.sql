@@ -88,3 +88,18 @@ JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- What the posting published, for the Candidate who applied to it. It is read through their Application,
+-- so it stays readable after intake closes and the posting leaves the job board.
+-- name: GetCandidatePosting :one
+SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- name: ListCandidatePostingRequirements :many
+SELECT name, target, type::text AS type
+FROM public.requirements
+WHERE jd_id = @jd_id
+ORDER BY name, id;

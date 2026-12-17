@@ -10,6 +10,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"DELETE /account":                                               {access: "session"},
 	"DELETE /admin/voices/:id":                                      {access: "admin+mfa", middlewareOnly: true},
 	"DELETE /inventory/avatars/:id":                                 {access: "onboarded-session", ownerScoped: true, fixture: "avatar", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},
+	"DELETE /job-postings/:id":                                      {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"DELETE /job-postings/:id/evaluation-weights":                   {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"DELETE /job-postings/:id/questions/:questionId":                {access: "recruiter", ownerScoped: true, fixture: "posting question", ownerDenial: matrixConcealedOwner},
 	"DELETE /role-profiles/:id":                                     {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},

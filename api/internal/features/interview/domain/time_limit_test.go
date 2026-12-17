@@ -52,3 +52,30 @@ func TestTimeUpAtAndAfterTheDeadline(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// A recruitment session must be completed before interview_deadline, so its own deadline never passes it.
+func TestSessionDeadlineStaysInsideTheInterviewWindow(t *testing.T) {
+	asked := time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)
+	limit := int32(30)
+	cases := []struct {
+		name   string
+		limit  *int32
+		window *time.Time
+		want   *time.Time
+	}{
+		{"practice has no window", &limit, nil, ptr(asked.Add(30 * time.Minute))},
+		{"window far away", &limit, ptr(asked.Add(24 * time.Hour)), ptr(asked.Add(30 * time.Minute))},
+		{"window closes first", &limit, ptr(asked.Add(10 * time.Minute)), ptr(asked.Add(8 * time.Minute))},
+		{"no duration runs to the window", nil, ptr(asked.Add(time.Hour)), ptr(asked.Add(58 * time.Minute))},
+		{"started inside the margin", &limit, ptr(asked.Add(time.Minute)), ptr(asked.Add(time.Minute))},
+	}
+	for _, c := range cases {
+		got := SessionDeadline(c.limit, &asked, c.window)
+		if got == nil || !got.Equal(*c.want) {
+			t.Errorf("%s: deadline %v, want %v", c.name, got, *c.want)
+		}
+	}
+	if got := SessionDeadline(&limit, nil, ptr(asked)); got != nil {
+		t.Errorf("before the first question: %v, want none", *got)
+	}
+}

@@ -1475,6 +1475,11 @@
         "abandoned": "Ended after a period without activity",
         "timed_out": "Ended when the time ran out",
         "stopped_early": "Ended early by the interviewer"
+      },
+      "shortWindow": "Only {minutes, plural, one {# minute} other {# minutes}} left in your interview window, less than the {duration}-minute interview. It ends when the window does, and what you have answered by then is assessed.",
+      "posting": {
+        "title": "About this position",
+        "interviewLength": "Interview length: {minutes, plural, one {# minute} other {# minutes}}"
       }
     },
     "hiringSteps": {

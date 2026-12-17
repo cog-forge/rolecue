@@ -135,6 +135,40 @@ func (q *Queries) GetCandidateApplication(ctx context.Context, arg GetCandidateA
 	return i, err
 }
 
+const getCandidatePosting = `-- name: GetCandidatePosting :one
+SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE a.id = $1 AND a.candidate_id = $2
+`
+
+type GetCandidatePostingParams struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+type GetCandidatePostingRow struct {
+	JdID              uuid.UUID
+	InterviewDuration *int32
+	RawText           *string
+	ContentPath       *string
+}
+
+// What the posting published, for the Candidate who applied to it. It is read through their Application,
+// so it stays readable after intake closes and the posting leaves the job board.
+func (q *Queries) GetCandidatePosting(ctx context.Context, arg GetCandidatePostingParams) (GetCandidatePostingRow, error) {
+	row := q.db.QueryRow(ctx, getCandidatePosting, arg.ID, arg.CandidateID)
+	var i GetCandidatePostingRow
+	err := row.Scan(
+		&i.JdID,
+		&i.InterviewDuration,
+		&i.RawText,
+		&i.ContentPath,
+	)
+	return i, err
+}
+
 const insertCandidateApplication = `-- name: InsertCandidateApplication :one
 INSERT INTO public.applications (job_posting_id, candidate_id, status, cv_path)
 VALUES ($1, $2, 'pending', $3)
@@ -255,6 +289,39 @@ func (q *Queries) ListCandidateApplications(ctx context.Context, arg ListCandida
 			&i.InterviewEvaluationStatus,
 			&i.InterviewEndReason,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCandidatePostingRequirements = `-- name: ListCandidatePostingRequirements :many
+SELECT name, target, type::text AS type
+FROM public.requirements
+WHERE jd_id = $1
+ORDER BY name, id
+`
+
+type ListCandidatePostingRequirementsRow struct {
+	Name   string
+	Target string
+	Type   string
+}
+
+func (q *Queries) ListCandidatePostingRequirements(ctx context.Context, jdID uuid.UUID) ([]ListCandidatePostingRequirementsRow, error) {
+	rows, err := q.db.Query(ctx, listCandidatePostingRequirements, jdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCandidatePostingRequirementsRow
+	for rows.Next() {
+		var i ListCandidatePostingRequirementsRow
+		if err := rows.Scan(&i.Name, &i.Target, &i.Type); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -344,6 +344,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/:id/submit", r.jobPostingHandler.Submit)
 	jobPostings.POST("/:id/resubmit", r.jobPostingHandler.Resubmit)
 	jobPostings.POST("/:id/withdraw", r.jobPostingHandler.Withdraw)
+	jobPostings.DELETE("/:id", r.jobPostingHandler.Delete)
 	jobPostings.GET("/:id/document", r.jobPostingHandler.Document)
 	jobPostings.GET("/:id/questions", r.questionBankHandler.List)
 	jobPostings.POST("/:id/questions/generate", with(limits.llmRateOnly, r.questionBankHandler.Generate)...)

@@ -28,6 +28,8 @@ import { useNow } from "../utils/use-now";
 import { CompanyInterviewer } from "./company-interviewer";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
+import { PostingContent } from "./posting-content";
+import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
 
@@ -226,6 +228,13 @@ function ApplicationContent({
           <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
         </div>
       )}
+      {application.can_start_interview && !passed && !resuming && (
+        <ShortWindowNotice
+          deadline={deadline}
+          durationMinutes={application.posting?.interview_duration}
+          now={now}
+        />
+      )}
       {application.can_start_interview && !passed && (
         <CompanyInterviewer userId={user.id} applicationId={application.id} />
       )}
@@ -245,6 +254,7 @@ function ApplicationContent({
           </p>
         </div>
       )}
+      {application.posting && <PostingContent posting={application.posting} />}
     </div>
   );
 }
