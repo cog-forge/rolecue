@@ -1453,6 +1453,11 @@
         "abandoned": "Kết thúc do không có hoạt động",
         "timed_out": "Kết thúc do hết giờ",
         "stopped_early": "Người phỏng vấn kết thúc sớm"
+      },
+      "shortWindow": "Khung phỏng vấn của bạn chỉ còn {minutes} phút, ít hơn thời lượng {duration} phút. Buổi phỏng vấn sẽ kết thúc khi hết khung giờ, và những câu bạn đã trả lời đến lúc đó vẫn được đánh giá.",
+      "posting": {
+        "title": "Thông tin vị trí ứng tuyển",
+        "interviewLength": "Thời lượng phỏng vấn: {minutes} phút"
       }
     },
     "hiringSteps": {

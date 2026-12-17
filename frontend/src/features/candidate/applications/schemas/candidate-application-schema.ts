@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { boardRequirementSchema } from "@/features/job-board/schemas/job-board-schema";
 
 // Mirrors the Go Candidate Application contract (KAN-112, snake_case). It never carries the CV
 // storage key, transcript, audio or video.
@@ -24,6 +25,14 @@ export const candidateApplicationSchema = z.object({
   job_posting_location: z.string().nullable().optional(),
   status: candidateApplicationStatusSchema,
   reject_reason: z.string().nullable(),
+  // The posting's published content; only the single-Application read carries it.
+  posting: z
+    .object({
+      interview_duration: z.number().int().nullable(),
+      raw_text: z.string(),
+      requirements: z.array(boardRequirementSchema),
+    })
+    .nullish(),
   interview_deadline: z.iso.datetime({ offset: true }).nullable(),
   can_start_interview: z.boolean(),
   blocker: z

@@ -55,6 +55,8 @@ type Delivery struct {
 	// Session); both nil without a limit, Deadline also nil before the first question is delivered.
 	TimeLimitMinutes *int32
 	Deadline         *time.Time
+	// WindowEndsAt is the Application's interview_deadline, which caps Deadline; nil for practice.
+	WindowEndsAt *time.Time
 	// Draft is the unconfirmed answer to Question, nil without one (KAN-389).
 	Draft *AnswerDraft
 	// RestoredQuestion means the open question was already delivered or prepared before this read.

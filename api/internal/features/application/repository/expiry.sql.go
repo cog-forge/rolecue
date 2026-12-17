@@ -19,14 +19,18 @@ WHERE a.status = 'interview_eligible'
   AND a.interview_deadline < COALESCE($1::timestamptz, statement_timestamp())
   AND NOT EXISTS (
       SELECT 1 FROM public.interviews i
-      WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+      WHERE i.application_id = a.id
+        AND (i.completed_at IS NOT NULL
+             OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+             OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = i.id))
   )
 ORDER BY a.job_posting_id
 `
 
 // The postings that hold at least one expired Application. An Application is expired when it is still
-// interview_eligible, its deadline is before now, and no interview of it has completed. A started but
-// not completed interview is expired too (the Candidate did not finish in time).
+// interview_eligible, its deadline is before now, and no interview of it has completed or has anything to
+// evaluate. A started session with nothing answered is expired too. One with a stored answer or a draft is
+// not: the interview timed-out job closes it and it is evaluated.
 func (q *Queries) ListPostingsWithExpiredApplications(ctx context.Context, now pgtype.Timestamptz) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listPostingsWithExpiredApplications, now)
 	if err != nil {
@@ -96,7 +100,10 @@ WHERE a.job_posting_id = $2
   AND a.interview_deadline < COALESCE($3::timestamptz, statement_timestamp())
   AND NOT EXISTS (
       SELECT 1 FROM public.interviews i
-      WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
+      WHERE i.application_id = a.id
+        AND (i.completed_at IS NOT NULL
+             OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+             OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = i.id))
   )
 RETURNING a.id
 `

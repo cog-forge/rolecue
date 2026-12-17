@@ -86,6 +86,50 @@ func New(repository Repository, documents DocumentStore, parser PDFParser) (*Ser
 	return &Service{repository: repository, documents: documents, parser: parser}, nil
 }
 
+// deletionRepository and documentRemover are optional capabilities of the Repository and DocumentStore.
+type deletionRepository interface {
+	Delete(ctx context.Context, recruiterID, id uuid.UUID) (string, error)
+}
+
+type documentRemover interface {
+	Delete(ctx context.Context, key string) error
+}
+
+// Delete discards the Recruiter's pending or rejected posting that never opened, which frees its place in
+// the active posting limit.
+func (s *Service) Delete(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) error {
+	if err := requireRecruiter(role); err != nil {
+		return err
+	}
+	repository, ok := s.repository.(deletionRepository)
+	if !ok {
+		return apperror.New(apperror.CodeInternal, "job posting deletion is not configured")
+	}
+	contentPath, err := repository.Delete(ctx, recruiterID, id)
+	if err != nil {
+		return err
+	}
+	if s.cache != nil {
+		s.cache.Bump(
+			cache.NSJobPostingOwner(recruiterID),
+			cache.NSPosting(id),
+			cache.NSModeration(),
+			cache.NSAdminOverview(),
+			cache.NSRecruiterOverview(recruiterID),
+		)
+	}
+	logger.FromContext(ctx).Info("job posting deleted", logger.Op("jobposting.delete"),
+		zap.String("posting_id", id.String()), zap.String("user_id", recruiterID.String()))
+	// The rows are gone, so a failed file removal is only logged.
+	if remover, ok := s.documents.(documentRemover); ok && contentPath != "" {
+		if err := remover.Delete(context.WithoutCancel(ctx), contentPath); err != nil {
+			logger.FromContext(ctx).Warn("deleted job posting file could not be removed",
+				logger.Op("jobposting.delete"), logger.Cause(err))
+		}
+	}
+	return nil
+}
+
 func requireRecruiter(role string) error {
 	if role != recruiterRole {
 		return apperror.New(apperror.CodeForbidden, "only recruiters can manage job postings")

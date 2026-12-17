@@ -103,6 +103,31 @@ func Deadline(limitMinutes *int32, firstAskedAt *time.Time) *time.Time {
 	return &deadline
 }
 
+// RecruitmentSubmitMargin keeps a recruitment session's deadline inside its Application's interview window,
+// so the answer in progress can still be stored and the session ended before the window closes.
+const RecruitmentSubmitMargin = 2 * time.Minute
+
+// SessionDeadline is Deadline kept inside the Application's interview window: an interview must be completed
+// before interview_deadline, so a session that could not use its whole time limit ends early by time limit and
+// is evaluated, instead of being lost when the window closes. A posting without a duration runs to the window
+// too. windowEndsAt is nil for practice. A session whose first question came inside the margin runs to the
+// window's end.
+func SessionDeadline(limitMinutes *int32, firstAskedAt, windowEndsAt *time.Time) *time.Time {
+	deadline := Deadline(limitMinutes, firstAskedAt)
+	if windowEndsAt == nil || firstAskedAt == nil {
+		return deadline
+	}
+	end := windowEndsAt.Add(-RecruitmentSubmitMargin)
+	if !end.After(*firstAskedAt) {
+		end = *windowEndsAt
+	}
+	end = end.UTC()
+	if deadline == nil || end.Before(*deadline) {
+		return &end
+	}
+	return deadline
+}
+
 // TimeUp reports whether a session's deadline is reached at now. A session without a deadline never runs
 // out of time.
 func TimeUp(deadline *time.Time, now time.Time) bool {
@@ -204,7 +229,8 @@ type Session struct {
 	// duration. Null for practice and for a posting without one; such a session never runs out of time.
 	TimeLimitMinutes *int32 `json:"time_limit_minutes"`
 	// Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
-	// delivered. Null without a limit or before the first question. The server decides with its own clock.
+	// delivered, and for a recruitment session never past its interview window (SessionDeadline). Null
+	// before the first question and for practice. The server decides with its own clock.
 	Deadline *time.Time `json:"deadline"`
 }
 

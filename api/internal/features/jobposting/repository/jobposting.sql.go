@@ -111,6 +111,54 @@ func (q *Queries) DeleteCoreQuestions(ctx context.Context, jdID uuid.UUID) error
 	return err
 }
 
+const deletePosting = `-- name: DeletePosting :exec
+DELETE FROM public.job_postings WHERE id = $1
+`
+
+func (q *Queries) DeletePosting(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePosting, id)
+	return err
+}
+
+const deletePostingCoreQuestions = `-- name: DeletePostingCoreQuestions :exec
+DELETE FROM public.core_questions WHERE jd_id = $1
+`
+
+func (q *Queries) DeletePostingCoreQuestions(ctx context.Context, jdID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePostingCoreQuestions, jdID)
+	return err
+}
+
+const deletePostingJobDescription = `-- name: DeletePostingJobDescription :one
+DELETE FROM public.job_descriptions WHERE id = $1
+RETURNING content_path
+`
+
+func (q *Queries) DeletePostingJobDescription(ctx context.Context, id uuid.UUID) (*string, error) {
+	row := q.db.QueryRow(ctx, deletePostingJobDescription, id)
+	var content_path *string
+	err := row.Scan(&content_path)
+	return content_path, err
+}
+
+const deletePostingMetrics = `-- name: DeletePostingMetrics :exec
+DELETE FROM public.metrics_percentage WHERE job_posting_id = $1
+`
+
+func (q *Queries) DeletePostingMetrics(ctx context.Context, jobPostingID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePostingMetrics, jobPostingID)
+	return err
+}
+
+const deletePostingRequirements = `-- name: DeletePostingRequirements :exec
+DELETE FROM public.requirements WHERE jd_id = $1
+`
+
+func (q *Queries) DeletePostingRequirements(ctx context.Context, jdID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePostingRequirements, jdID)
+	return err
+}
+
 const deleteRequirements = `-- name: DeleteRequirements :exec
 DELETE FROM public.requirements WHERE jd_id = $1
 `
@@ -560,6 +608,34 @@ func (q *Queries) LockOwnedPosting(ctx context.Context, arg LockOwnedPostingPara
 		&i.RequiredAvatarID,
 		&i.ReviewSubmitted,
 	)
+	return i, err
+}
+
+const lockPostingForDelete = `-- name: LockPostingForDelete :one
+SELECT jp.jd_id, jp.status::text AS status,
+       EXISTS (SELECT 1 FROM public.applications a WHERE a.job_posting_id = jp.id)::boolean AS applied
+FROM public.job_postings jp
+WHERE jp.id = $1 AND jp.recruiter_id = $2
+FOR UPDATE OF jp
+`
+
+type LockPostingForDeleteParams struct {
+	ID          uuid.UUID
+	RecruiterID uuid.UUID
+}
+
+type LockPostingForDeleteRow struct {
+	JdID    uuid.UUID
+	Status  string
+	Applied bool
+}
+
+// Discarding a posting that never opened. The row lock makes a concurrent Admin approval wait and then find
+// nothing to decide. applied is belt and braces: only an open posting takes applications.
+func (q *Queries) LockPostingForDelete(ctx context.Context, arg LockPostingForDeleteParams) (LockPostingForDeleteRow, error) {
+	row := q.db.QueryRow(ctx, lockPostingForDelete, arg.ID, arg.RecruiterID)
+	var i LockPostingForDeleteRow
+	err := row.Scan(&i.JdID, &i.Status, &i.Applied)
 	return i, err
 }
 

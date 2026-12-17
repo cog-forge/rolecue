@@ -475,8 +475,9 @@ func TestPracticeSessionJSONShowsEmptyTurns(t *testing.T) {
 }
 
 // TestAnswersAndCompletionAreRefusedOnceTheWindowIsClosed proves a started recruitment session takes no
-// answer and cannot be completed after its deadline or after the Application left interview_eligible,
-// so a rejected Candidate cannot end with a score. A completion that already happened stays idempotent.
+// answer after its deadline; ending it then only keeps what was already answered, as timed out and completed
+// at the deadline. Once the Application left interview_eligible it cannot be completed, so a rejected
+// Candidate cannot end with a score.
 func TestAnswersAndCompletionAreRefusedOnceTheWindowIsClosed(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
@@ -496,8 +497,20 @@ func TestAnswersAndCompletionAreRefusedOnceTheWindowIsClosed(t *testing.T) {
 	s.setDeadlineInPast(late)
 	_, err = svc.AppendTurn(ctx, candidate, "candidate", started.ID, 2, "after the deadline")
 	assertCode(t, err, apperror.CodeApplicationNotEligible)
-	_, err = svc.Complete(ctx, candidate, "candidate", started.ID)
-	assertCode(t, err, apperror.CodeApplicationNotEligible)
+	if _, err = svc.Complete(ctx, candidate, "candidate", started.ID); err != nil {
+		t.Fatalf("Complete() after the window with a stored answer error = %v", err)
+	}
+	completedAt, reason := s.ended(started.ID)
+	if completedAt == nil || reason == nil || *reason != string(domain.EndTimedOut) {
+		t.Fatalf("completed_at=%v reason=%v, want timed_out", completedAt, reason)
+	}
+	if n := s.count(`SELECT count(*) FROM public.interviews i JOIN public.applications a ON a.id = i.application_id
+		WHERE i.id = $1 AND i.completed_at <= a.interview_deadline`, started.ID); n != 1 {
+		t.Fatal("the completion is not recorded inside the window")
+	}
+	if got := s.applicationStatus(late); got != "interviewed" {
+		t.Fatalf("application status = %s, want interviewed", got)
+	}
 
 	other := s.user("candidate")
 	s.confirmedProfile(other, 1)

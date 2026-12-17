@@ -137,6 +137,36 @@ func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID 
 	return items, total, nil
 }
 
+// CandidatePosting reads what the posting of one of the Candidate's Applications published.
+func (r *Repository) CandidatePosting(ctx context.Context, candidateID, applicationID uuid.UUID) (domain.CandidatePosting, error) {
+	row, err := r.queries.GetCandidatePosting(ctx, GetCandidatePostingParams{ID: applicationID, CandidateID: candidateID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.CandidatePosting{}, domain.ErrApplicationNotFound
+	}
+	if err != nil {
+		return domain.CandidatePosting{}, internal(err)
+	}
+	requirements, err := r.queries.ListCandidatePostingRequirements(ctx, row.JdID)
+	if err != nil {
+		return domain.CandidatePosting{}, internal(err)
+	}
+	posting := domain.CandidatePosting{
+		InterviewDuration: row.InterviewDuration,
+		Requirements:      make([]domain.CandidateRequirement, 0, len(requirements)),
+	}
+	if row.RawText != nil {
+		posting.RawText = *row.RawText
+	} else if row.ContentPath != nil {
+		posting.ContentPath = *row.ContentPath
+	}
+	for _, requirement := range requirements {
+		posting.Requirements = append(posting.Requirements, domain.CandidateRequirement{
+			Name: requirement.Name, Target: requirement.Target, Type: requirement.Type,
+		})
+	}
+	return posting, nil
+}
+
 // GetCandidateApplication reads one of the Candidate's own Applications. Another Candidate's
 // Application is application not found.
 func (r *Repository) GetCandidateApplication(ctx context.Context, candidateID, applicationID uuid.UUID) (domain.CandidateApplication, error) {

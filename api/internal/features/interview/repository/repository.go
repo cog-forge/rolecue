@@ -520,7 +520,7 @@ func (r *Repository) deliver(ctx context.Context, candidateID, id uuid.UUID, def
 		}
 		if delivery.Deadline == nil {
 			// The first delivered question starts the clock of a session with a time limit.
-			delivery.Deadline = domain.Deadline(delivery.TimeLimitMinutes, &asked.AskedAt.Time)
+			delivery.Deadline = domain.SessionDeadline(delivery.TimeLimitMinutes, &asked.AskedAt.Time, delivery.WindowEndsAt)
 		}
 		return nil
 	})
@@ -626,7 +626,8 @@ func (r *Repository) atTurnBoundary(ctx context.Context, candidateID, id uuid.UU
 		}
 		d := domain.Delivery{
 			Type: domain.Type(header.Type), QuestionCount: questionCount, AnsweredCount: int32(len(turns)),
-			TimeLimitMinutes: header.TimeLimitMinutes, Deadline: domain.Deadline(header.TimeLimitMinutes, timePtr(header.FirstAskedAt)),
+			TimeLimitMinutes: header.TimeLimitMinutes, Deadline: domain.SessionDeadline(header.TimeLimitMinutes, timePtr(header.FirstAskedAt), timePtr(header.WindowEndsAt)),
+			WindowEndsAt: timePtr(header.WindowEndsAt),
 		}
 		if voice != nil {
 			d.ProviderVoiceID = *voice
@@ -687,7 +688,7 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 					return err
 				}
 			}
-			if err := requireOpenWindow(ctx, q, header.ApplicationID); err != nil {
+			if err := requireEndable(ctx, q, header.ApplicationID, params.ID); err != nil {
 				return err
 			}
 			questionCount, turns, err := readTurns(ctx, q, params.ID)
@@ -1236,7 +1237,7 @@ func readSession(ctx context.Context, q *Queries, candidateID, id uuid.UUID) (do
 		EndReason:        (*domain.EndReason)(row.EndReason),
 		EvaluationStatus: domain.EvaluationStatus(row.EvaluationStatus),
 		QuestionCount:    questionCount, AnsweredCount: domain.AnsweredCore(turns), AnsweredTurns: int32(len(turns)), Turns: &turns,
-		TimeLimitMinutes: row.TimeLimitMinutes, Deadline: domain.Deadline(row.TimeLimitMinutes, timePtr(row.FirstAskedAt)),
+		TimeLimitMinutes: row.TimeLimitMinutes, Deadline: domain.SessionDeadline(row.TimeLimitMinutes, timePtr(row.FirstAskedAt), timePtr(row.WindowEndsAt)),
 	}
 	if row.CompletedAt.Valid {
 		return session, nil
@@ -1269,6 +1270,23 @@ func timePtr(value pgtype.Timestamptz) *time.Time {
 	}
 	t := value.Time
 	return &t
+}
+
+// requireEndable is requireOpenWindow for ending a session: a window that closed on a session with stored
+// answers still lets it end, so the answers are evaluated instead of being lost.
+func requireEndable(ctx context.Context, q *Queries, applicationID *uuid.UUID, interviewID uuid.UUID) error {
+	err := requireOpenWindow(ctx, q, applicationID)
+	if !errors.Is(err, domain.ErrApplicationNotEligible) {
+		return err
+	}
+	closable, queryErr := q.SessionClosableAfterWindow(ctx, interviewID)
+	if queryErr != nil {
+		return internal(queryErr)
+	}
+	if !closable {
+		return err
+	}
+	return nil
 }
 
 // requireOpenWindow refuses a recruitment session whose Application was decided or rejected, or whose

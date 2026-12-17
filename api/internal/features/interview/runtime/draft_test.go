@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync/atomic"
@@ -388,5 +389,51 @@ func TestConfirmGetsTheTurnBudget(t *testing.T) {
 	sessions.mu.Unlock()
 	if want := h.engine.turnTimeout() - 5*time.Second; got < want || got <= persistTimeout {
 		t.Fatalf("ConfirmDraft budget = %s, want about %s (more than %s)", got, h.engine.turnTimeout(), persistTimeout)
+	}
+}
+
+// The window closed just as the late answer was confirmed: the session still ends on the stored draft
+// instead of failing with APPLICATION_NOT_ELIGIBLE.
+func TestAnswerRefusedByTheClosedWindowEndsTheSessionWithTheDraft(t *testing.T) {
+	deadline := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	repo := timedRepository(deadline, "Q1", "Q2")
+	transcriber := NewFakeTranscriber()
+	h := followUpHarness(t, repo, &followUpDecider{}, 0, withTranscriber(transcriber))
+	var late atomic.Bool
+	h.engine.now = func() time.Time {
+		if late.Load() {
+			return deadline.Add(time.Minute)
+		}
+		return time.Now()
+	}
+	c, _, turn := h.connect()
+	c.listen("played-1", turn.Position)
+
+	late.Store(true)
+	repo.mu.Lock()
+	past := time.Now().Add(-time.Second)
+	repo.deadline = &past
+	repo.confirmErr = domain.ErrApplicationNotEligible
+	repo.mu.Unlock()
+	transcriber.SetText("my last words")
+	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
+	c.expectState(StateProcessing)
+	var completed SessionCompleted
+	for completed.EndReason == nil {
+		msg := c.next()
+		if msg.Type == TypeError {
+			t.Fatalf("the socket reported an error instead of ending: %s", msg.Data)
+		}
+		if msg.Type == TypeSessionCompleted {
+			if err := json.Unmarshal(msg.Data, &completed); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if *completed.EndReason != string(domain.EndTimedOut) {
+		t.Fatalf("completed = %+v", completed)
+	}
+	if turns := repo.storedTurns(); len(turns) != 1 || turns[0].Answer != "my last words" {
+		t.Fatalf("stored turns = %+v", turns)
 	}
 }

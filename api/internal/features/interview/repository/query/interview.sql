@@ -194,6 +194,7 @@ FOR UPDATE OF i;
 SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar_id, i.voice_id,
        i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id,
        jp.interview_duration AS time_limit_minutes,
+       a.interview_deadline AS window_ends_at,
        (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::timestamptz AS first_asked_at
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
@@ -253,8 +254,12 @@ ORDER BY r.name, r.id;
 -- the first ending's time and reason; a repeat changes nothing.
 -- name: SetInterviewEnded :exec
 UPDATE public.interviews
-SET completed_at = statement_timestamp(), end_reason = @end_reason
-WHERE id = @id AND completed_at IS NULL;
+-- A recruitment session closed after its window is recorded as completed at the window's end: its answers
+-- were all stored before it. LEAST skips the NULL of a practice session.
+SET completed_at = LEAST(statement_timestamp(),
+        (SELECT a.interview_deadline FROM public.applications a WHERE a.id = interviews.application_id)),
+    end_reason = @end_reason
+WHERE interviews.id = @id AND interviews.completed_at IS NULL;
 
 -- The last activity of a session, derived from what is stored (no activity column): the start, the latest
 -- question the interviewer delivered (core or follow-up), the latest stored answer and the latest
@@ -292,21 +297,26 @@ WHERE i.completed_at IS NULL
 ORDER BY i.started_at, i.id
 LIMIT @batch_size;
 
--- Unfinished recruitment sessions whose interview time limit ran out before @deadline_before (the deadline
--- plus the grace an answer in progress gets), oldest first, with their owner. The deadline is the posting's
--- interview duration after the first delivered question; a session with no delivered question or a posting
--- without a duration has none. Like the abandonment list, only a session whose Application still accepts the
--- interview is listed. The list is a hint: End runs under the session lock and never changes an ended session.
+-- Unfinished recruitment sessions the System Handler has to close, oldest first, with their owner. Either the
+-- interview time limit ran out before @deadline_before (the deadline plus the grace an answer in progress
+-- gets) while the window is open, or the window itself has closed on a session that has something to
+-- evaluate (the expiry pass leaves those to this job). The deadline is the posting's interview duration
+-- after the first delivered question; a session with no delivered question or a posting without a duration
+-- has none. The list is a hint: End runs under the session lock and never changes an ended session.
 -- name: ListTimedOutInterviews :many
 SELECT i.id, a.candidate_id
 FROM public.interviews i
 JOIN public.applications a ON a.id = i.application_id
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE i.completed_at IS NULL
-  AND jp.interview_duration IS NOT NULL
-  AND a.status = 'interview_eligible' AND a.interview_deadline > @now::timestamptz
-  AND (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)
-      + make_interval(mins => jp.interview_duration) < @deadline_before::timestamptz
+  AND a.status = 'interview_eligible'
+  AND ((a.interview_deadline > @now::timestamptz
+        AND jp.interview_duration IS NOT NULL
+        AND (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)
+            + make_interval(mins => jp.interview_duration) < @deadline_before::timestamptz)
+       OR (a.interview_deadline <= @now::timestamptz
+           AND (EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+                OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = i.id))))
 ORDER BY i.started_at, i.id
 LIMIT @batch_size;
 
@@ -344,6 +354,19 @@ SELECT (status = 'interview_eligible' AND interview_deadline > statement_timesta
 FROM public.applications
 WHERE id = @id
 FOR SHARE;
+
+-- True when a session can still be closed although its window has passed: its Application is still waiting
+-- for the interview and something was answered, so ending it keeps the result. Only ending uses this; no new
+-- answer is accepted after the window.
+-- name: SessionClosableAfterWindow :one
+SELECT (a.status = 'interview_eligible'
+        AND a.interview_deadline <= statement_timestamp()
+        AND (EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = i.id)
+             OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = i.id)))::boolean AS closable
+FROM public.interviews i
+JOIN public.applications a ON a.id = i.application_id
+WHERE i.id = @id
+FOR SHARE OF a;
 
 -- One run owns an evaluation at a time. A completed interview is claimed when its evaluation failed, or
 -- when it is pending and was never claimed or its last claim is older than @stale_seconds (the run died

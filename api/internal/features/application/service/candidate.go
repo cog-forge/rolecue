@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"io"
 	"math"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -59,7 +62,56 @@ func (s *Service) GetMine(ctx context.Context, candidateID uuid.UUID, role strin
 		return domain.CandidateApplication{}, err
 	}
 	candidatePreflight(&application, time.Now())
+	s.attachPosting(ctx, candidateID, &application)
 	return application, nil
+}
+
+// maxPostingTextBytes matches the job board's limit for a job description stored as a text object.
+const maxPostingTextBytes = 80_000
+
+// candidatePostingRepository and postingTextStore are optional: a service built without them answers
+// without the posting content.
+type candidatePostingRepository interface {
+	CandidatePosting(ctx context.Context, candidateID, applicationID uuid.UUID) (domain.CandidatePosting, error)
+}
+
+type postingTextStore interface {
+	Download(ctx context.Context, key string) (storage.Object, error)
+}
+
+// attachPosting adds what the posting published. It is extra reading material, so a failure is logged and
+// leaves the Application (and its Start button) readable.
+func (s *Service) attachPosting(ctx context.Context, candidateID uuid.UUID, a *domain.CandidateApplication) {
+	repository, ok := s.repository.(candidatePostingRepository)
+	if !ok {
+		return
+	}
+	posting, err := repository.CandidatePosting(ctx, candidateID, a.ID)
+	if err != nil {
+		logger.FromContext(ctx).Warn("application posting content could not be read",
+			logger.Op("application.candidate_posting"), logger.Cause(err))
+		return
+	}
+	if store, ok := s.cvLinker.(postingTextStore); ok && posting.ContentPath != "" {
+		if posting.RawText, err = readPostingText(ctx, store, posting.ContentPath); err != nil {
+			logger.FromContext(ctx).Warn("application posting text could not be read",
+				logger.Op("application.candidate_posting"), logger.Cause(err))
+		}
+	}
+	a.Posting = &posting
+}
+
+func readPostingText(ctx context.Context, store postingTextStore, key string) (string, error) {
+	object, err := store.Download(ctx, key)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = object.Body.Close() }()
+	text, err := io.ReadAll(io.LimitReader(object.Body, maxPostingTextBytes))
+	if err != nil {
+		return "", err
+	}
+	return string(text), nil
 }
 
 // Read-time expiry is authoritative even between expiry worker passes; reads never mutate capacity.

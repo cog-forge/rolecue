@@ -7,6 +7,8 @@ import (
 )
 
 var (
+	ErrNotDeletable = apperror.New(apperror.CodeJobPostingNotEditable,
+		"only a pending or rejected job posting that never opened can be deleted")
 	ErrNotEditable = apperror.New(apperror.CodeJobPostingNotEditable, "only a pending or rejected job posting can be edited")
 
 	// ErrTextLocked: the JD text is corrected only after a rejection, when it may be what the Admin
