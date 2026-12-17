@@ -86,7 +86,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	flow := provider.ProvideUploadFlow(pool, store)
-	pdfParser := provider.ProvideRoleProfilePDFParser(config)
+	pdfParser := provider.ProvideRoleProfilePDFParser(config, logger)
 	roleProfileDocumentApplication := provider.ProvideRoleProfileDocumentApplication(roleProfileRepository, store, flow, pdfParser)
 	roleProfileHandler := provider.ProvideRoleProfileHandler(roleProfileApplication, roleProfileDocumentApplication, serviceService)
 	repository4 := provider.ProvideProfileRepository(pool)

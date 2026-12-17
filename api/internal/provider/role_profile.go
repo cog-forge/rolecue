@@ -12,6 +12,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -40,25 +41,49 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	return app.WithRoadmap(roadmap), nil
 }
 
-// ProvideRoleProfilePDFParser reads a Role Profile PDF with the model when the JD task runs on Gemini, which
-// accepts PDF input, and always keeps Poppler as the fallback. Any other provider reads PDFs with Poppler only.
-func ProvideRoleProfilePDFParser(cfg *config.Config) service.PDFParser {
+// pdfModelTimeout is the client timeout of the PDF model; the parser also bounds each call by the request's own
+// deadline (see rp.AIPDFParser), so this is only the ceiling.
+const pdfModelTimeout = 25 * time.Second
+
+// pdfModel picks the model that reads Role Profile PDFs: the first Gemini entry of the JD route (primary, then
+// fallbacks), else the legacy LLM_* settings when they are Gemini. Gemini is the provider that takes a PDF as
+// input, so the choice does not depend on which provider answers the extraction itself: a deployment that runs
+// extraction on Groq or Azure Foundry still reads scanned PDFs with Gemini.
+func pdfModel(cfg *config.Config) (config.LLMConfig, bool) {
+	primary, fallbacks := cfg.TaskLLM(config.TaskJD)
+	for _, candidate := range append(append([]config.LLMConfig{primary}, fallbacks...), cfg.LLM) {
+		if candidate.Provider == config.ProviderGemini && candidate.APIKey != "" && candidate.Model != "" {
+			return candidate, true
+		}
+	}
+	return config.LLMConfig{}, false
+}
+
+// ProvideRoleProfilePDFParser reads a Role Profile PDF with a Gemini model when one is configured, and always
+// keeps Poppler as the fallback. Without a Gemini model, Poppler reads PDFs alone.
+func ProvideRoleProfilePDFParser(cfg *config.Config, log *logger.Logger) service.PDFParser {
 	poppler := service.PopplerParser{}
-	primary, _ := cfg.TaskLLM(config.TaskJD)
-	if primary.Provider != config.ProviderGemini {
+	chosen, ok := pdfModel(cfg)
+	if !ok {
+		log.Info("role profile pdf parser: Poppler only (no Gemini model configured)", logger.Op("provider.roleprofile_pdf"))
 		return poppler
 	}
-	// A transcription is longer than an extraction reply, so it gets a larger output cap and its own timeout.
-	primary.MaxOutputTokens = 8192
-	primary.Timeout = 60 * time.Second
-	chatModel, err := ai.NewChatModel(context.Background(), primary)
+	// A transcription is longer than an extraction reply, so it gets a larger output cap. One attempt only:
+	// a retry would spend the time Poppler needs as the fallback.
+	chosen.MaxOutputTokens = 8192
+	chosen.Timeout = pdfModelTimeout
+	chosen.MaxRetries = 0
+	chatModel, err := ai.NewChatModel(context.Background(), chosen)
 	if err != nil {
+		log.Warn("role profile pdf parser: Poppler only (model could not be built)", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
 		return poppler
 	}
 	parser, err := rp.NewAIPDFParser(chatModel, poppler)
 	if err != nil {
+		log.Warn("role profile pdf parser: Poppler only", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
 		return poppler
 	}
+	log.Info("role profile pdf parser: Gemini with Poppler fallback", logger.Op("provider.roleprofile_pdf"), logger.String("model", chosen.Model))
 	return parser
 }
 func ProvideRoleProfileDocumentApplication(repo *repository.RoleProfileRepository, store storage.Store, uploads *uploadgrant.Flow, parser service.PDFParser) *service.RoleProfileDocumentApplication {

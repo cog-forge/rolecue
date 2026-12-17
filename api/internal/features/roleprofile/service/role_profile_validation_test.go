@@ -68,6 +68,51 @@ func TestBuildReviewDowngradesLevelWithoutEvidence(t *testing.T) {
 	}
 }
 
+// A level needs a quote about this skill: a quote about Docker cannot make Kubernetes an Expert.
+func TestBuildReviewDowngradesLevelWhoseQuoteIsAboutAnotherSkill(t *testing.T) {
+	jd := domain.StructuredJD{
+		Title: "Platform Engineer",
+		Skills: []domain.ExtractedSkill{
+			{Name: "Kubernetes", Category: domain.Tool, Target: "Expert", EvidenceText: ptr("Deep expertise in Docker is required")},
+			{Name: "Docker", Category: domain.Tool, Target: "Expert", EvidenceText: ptr("Deep expertise in Docker is required")},
+		},
+		Technologies: []string{}, DomainKnowledge: []string{},
+	}
+	review, report := BuildReview(jd)
+	got := targets(review)
+	if got["Kubernetes"] != "Unspecified" || got["Docker"] != "Expert" {
+		t.Errorf("targets = %v", got)
+	}
+	if report != (TargetReport{Kept: 1, Downgraded: 1}) {
+		t.Errorf("report = %+v", report)
+	}
+}
+
+func TestEvidenceMentionsSkill(t *testing.T) {
+	for _, c := range []struct {
+		name, quote string
+		want        bool
+	}{
+		{"Kubernetes", "Solid Kubernetes knowledge", true},
+		{"Kubernetes", "Running workloads on k8s in production", true},
+		{"PostgreSQL", "strong command of Postgres", true},
+		{"Redis caching", "Basic knowledge of Redis", true},
+		{"Go concurrency", "You should have a strong command of Go", true},
+		{"Node.js", "hands-on with Node.js services", true},
+		{"C++", "advanced C++ knowledge", true},
+		{"REST API design", "Deep expertise in API design", false},
+		{"Kubernetes", "Deep expertise in Docker is required", false},
+		{"Go", "Good to know the market", false},
+		{"Spring Boot", "3+ years working with Spring Boot", true},
+		{"Spring Boot", "Strong Java background", false},
+		{"Terraform", "", false},
+	} {
+		if got := evidenceMentionsSkill(c.name, c.quote); got != c.want {
+			t.Errorf("evidenceMentionsSkill(%q, %q) = %v, want %v", c.name, c.quote, got, c.want)
+		}
+	}
+}
+
 // A quote that is not in the JD is still rejected by the evidence gate, not silently accepted.
 func TestInventedQuoteStillFailsEvidenceGate(t *testing.T) {
 	jd := domain.StructuredJD{
