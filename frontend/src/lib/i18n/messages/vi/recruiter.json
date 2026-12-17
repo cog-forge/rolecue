@@ -214,7 +214,6 @@
         "title_desc": "Tiêu đề Z đến A"
       },
       "loading": "Đang tải tin tuyển dụng của bạn…",
-      "switching": "Đang tải tin tuyển dụng…",
       "denied": {
         "title": "Bạn không có quyền truy cập tin tuyển dụng",
         "description": "Đang kiểm tra quyền truy cập tài khoản của bạn… Nếu thông báo này vẫn còn, hãy đăng nhập lại bằng tài khoản nhà tuyển dụng."

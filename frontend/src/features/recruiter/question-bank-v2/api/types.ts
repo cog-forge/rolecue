@@ -195,6 +195,28 @@ export type CapacityPurchase = {
   limit: number;
   purchased_total: number;
   replayed: boolean;
+  starts_at?: string;
+  expires_at?: string;
+};
+
+export type CapacityStatus = {
+  questions_per_coin: number;
+  period_days: number;
+  grace_days: number;
+  purge_days: number;
+  blocks: {
+    coins: number;
+    questions: number;
+    starts_at: string;
+    expires_at: string;
+  }[];
+  warning: {
+    expired_at: string;
+    archives_at: string;
+    questions: number;
+  } | null;
+  archived: number;
+  purges_at: string | null;
 };
 
 export type EntitlementDefinition = {

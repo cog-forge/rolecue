@@ -40,7 +40,7 @@
     "grandfathered": "You are above the current limit. Nothing was removed: you can still edit and archive questions, but you cannot add or restore until you are below the limit.",
     "purchased": "{n} bought",
     "details": "Where {limit} comes from",
-    "breakdown": "{base} from your {source}, plus {n} bought with coins ({coins, plural, one {# coin} other {# coins}}). Purchased capacity never expires."
+    "breakdown": "{base} from your {source}, plus {n} bought with coins ({coins, plural, one {# coin} other {# coins}}) for the current period."
   },
   "list": {
     "title": "Question Bank",
@@ -786,7 +786,7 @@
   "capacity": {
     "buy": "Buy more",
     "title": "Buy Question Bank capacity",
-    "description": "1 coin adds {perCoin} more questions to your Question Bank. Price: {price} for {perCoin} questions.",
+    "description": "1 coin adds {perCoin} more questions to your Question Bank for {days} days. Price: {price} for {perCoin} questions.",
     "coinsLabel": "Coins to spend",
     "coinsHint": "Required. A whole number from 1 to {max}.",
     "less": "One coin less",
@@ -798,11 +798,22 @@
     "balanceUnavailable": "Unavailable",
     "notEnough": "You do not have enough coins.",
     "addCoins": "Add coins",
-    "permanent": "Bought capacity is kept for good and cannot be refunded.",
     "cancel": "Cancel",
     "confirm": "Pay {coins, plural, one {# coin} other {# coins}}",
     "confirmEmpty": "Pay",
-    "bought": "Done: +{questions} questions. Your limit is now {limit}."
+    "bought": "Done: +{questions} questions. Your limit is now {limit}.",
+    "when": "When should it start?",
+    "startNow": "Add now",
+    "renewFrom": "Renew: start on {date}",
+    "expiryRule": "When the period ends, buy again to keep the extra room. If your bank is then over its limit, you have {grace} days; after that the newest questions over the limit are archived and deleted {purge} days later. Coins are not refunded.",
+    "status": {
+      "open": "Open Question Bank",
+      "warningTitle": "Questions will be archived on {date}",
+      "warningBody": "Capacity you bought ended on {expired}. Buy again, or make room: {count, plural, one {# newest question} other {# newest questions}} over your limit will be archived, then deleted {days} days later.",
+      "archived": "{count, plural, one {# question was} other {# questions were}} archived because capacity ended. Buy again and restore them before {date}, when deletion starts.",
+      "plansLabel": "Bought capacity",
+      "plan": "+{n} from {from} to {to}"
+    }
   },
   "import": {
     "truncatedNotice": "Showing {loaded} of {total} ready questions. Narrow your search or load more to see the rest.",

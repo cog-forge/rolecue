@@ -14,6 +14,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { getMyEntitlements, qbankKeys } from "../api/qbank2";
 import { BuyCapacityButton, QUESTIONS_PER_COIN } from "./buy-capacity";
+import { CapacityNotice } from "./capacity-notice";
 
 export function useBankUsage() {
   const user = useSessionUser();
@@ -109,6 +110,9 @@ export function UsageBanner() {
             {t("grandfathered")}
           </p>
         )}
+        <div className="mt-2 empty:hidden">
+          <CapacityNotice action={<BuyCapacityButton limit={limit} />} />
+        </div>
       </section>
     </MotionFade>
   );

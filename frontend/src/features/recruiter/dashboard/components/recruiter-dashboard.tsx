@@ -9,6 +9,7 @@ import {
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components/capacity-notice";
 import { ErrorState } from "@/components/ui/error-state";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -197,6 +198,8 @@ export function RecruiterDashboard() {
           />
         }
       />
+
+      {!denied && <CapacityNotice alertsOnly />}
 
       {denied ? (
         <Notice role="alert" tone="locked" title={t("denied.title")}>
