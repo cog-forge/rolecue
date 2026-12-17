@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/config"
 	roleprofileprovider "github.com/cog-forge/rolecue/api/internal/features/roleprofile/provider"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
@@ -130,14 +132,18 @@ func TestLLMPDF(t *testing.T) {
 	if err != nil {
 		t.Fatal("invalid configuration")
 	}
-	llm := cfg.LLM
-	llm.MaxOutputTokens = 8192
-	llm.Timeout = 60 * time.Second
-	chatModel, err := ai.NewChatModel(context.Background(), llm)
+	// The same chain production uses: the JD task's providers that read images, then Poppler.
+	route, err := ai.NewVisionRoute(context.Background(), cfg, config.TaskJD, 25*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	parser, err := roleprofileprovider.NewAIPDFParser(chatModel, service.PopplerParser{})
+	fmt.Println("chain:", strings.Join(route.Providers(), ", "))
+	generate := func(ctx context.Context, messages []*schema.Message) (*schema.Message, error) {
+		return ai.Run(ctx, route, func(ctx context.Context, m model.BaseChatModel) (*schema.Message, error) {
+			return m.Generate(ctx, messages)
+		})
+	}
+	parser, err := roleprofileprovider.NewAIPDFParser(generate, service.RenderPDFPages, service.PopplerParser{})
 	if err != nil {
 		t.Fatal(err)
 	}

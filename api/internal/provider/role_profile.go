@@ -2,7 +2,11 @@ package provider
 
 import (
 	"context"
+	"strings"
 	"time"
+
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/schema"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	questionbankservice "github.com/cog-forge/rolecue/api/internal/features/questionbank/service"
@@ -41,49 +45,33 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	return app.WithRoadmap(roadmap), nil
 }
 
-// pdfModelTimeout is the client timeout of the PDF model; the parser also bounds each call by the request's own
-// deadline (see rp.AIPDFParser), so this is only the ceiling.
-const pdfModelTimeout = 25 * time.Second
+// pdfChainBudget is the time the whole model chain has to read one PDF. The upload request has 45 seconds for
+// everything, and the parser also keeps half of what is left for Poppler (see rp.AIPDFParser).
+const pdfChainBudget = 25 * time.Second
 
-// pdfModel picks the model that reads Role Profile PDFs: the first Gemini entry of the JD route (primary, then
-// fallbacks), else the legacy LLM_* settings when they are Gemini. Gemini is the provider that takes a PDF as
-// input, so the choice does not depend on which provider answers the extraction itself: a deployment that runs
-// extraction on Groq or Azure Foundry still reads scanned PDFs with Gemini.
-func pdfModel(cfg *config.Config) (config.LLMConfig, bool) {
-	primary, fallbacks := cfg.TaskLLM(config.TaskJD)
-	for _, candidate := range append(append([]config.LLMConfig{primary}, fallbacks...), cfg.LLM) {
-		if candidate.Provider == config.ProviderGemini && candidate.APIKey != "" && candidate.Model != "" {
-			return candidate, true
-		}
-	}
-	return config.LLMConfig{}, false
-}
-
-// ProvideRoleProfilePDFParser reads a Role Profile PDF with a Gemini model when one is configured, and always
-// keeps Poppler as the fallback. Without a Gemini model, Poppler reads PDFs alone.
+// ProvideRoleProfilePDFParser reads a Role Profile PDF with the models of the JD task: the pages are rendered to
+// images and sent down the task's own chain, so the provider the deployment trusts for the task (Azure Foundry in
+// production) answers first and the image-capable fallbacks follow. Poppler reads the file as text when the whole
+// chain fails, and stays the source of the refusals. Without any image-capable provider, Poppler reads alone.
 func ProvideRoleProfilePDFParser(cfg *config.Config, log *logger.Logger) service.PDFParser {
 	poppler := service.PopplerParser{}
-	chosen, ok := pdfModel(cfg)
-	if !ok {
-		log.Info("role profile pdf parser: Poppler only (no Gemini model configured)", logger.Op("provider.roleprofile_pdf"))
-		return poppler
-	}
-	// A transcription is longer than an extraction reply, so it gets a larger output cap. One attempt only:
-	// a retry would spend the time Poppler needs as the fallback.
-	chosen.MaxOutputTokens = 8192
-	chosen.Timeout = pdfModelTimeout
-	chosen.MaxRetries = 0
-	chatModel, err := ai.NewChatModel(context.Background(), chosen)
-	if err != nil {
-		log.Warn("role profile pdf parser: Poppler only (model could not be built)", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
-		return poppler
-	}
-	parser, err := rp.NewAIPDFParser(chatModel, poppler)
+	route, err := ai.NewVisionRoute(context.Background(), cfg, config.TaskJD, pdfChainBudget)
 	if err != nil {
 		log.Warn("role profile pdf parser: Poppler only", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
 		return poppler
 	}
-	log.Info("role profile pdf parser: Gemini with Poppler fallback", logger.Op("provider.roleprofile_pdf"), logger.String("model", chosen.Model))
+	generate := func(ctx context.Context, messages []*schema.Message) (*schema.Message, error) {
+		return ai.Run(ctx, route, func(ctx context.Context, m model.BaseChatModel) (*schema.Message, error) {
+			return m.Generate(ctx, messages)
+		})
+	}
+	parser, err := rp.NewAIPDFParser(generate, service.RenderPDFPages, poppler)
+	if err != nil {
+		log.Warn("role profile pdf parser: Poppler only", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
+		return poppler
+	}
+	log.Info("role profile pdf parser: page images through the JD chain, Poppler as fallback", logger.Op("provider.roleprofile_pdf"),
+		logger.String("chain", strings.Join(route.Providers(), ", ")))
 	return parser
 }
 func ProvideRoleProfileDocumentApplication(repo *repository.RoleProfileRepository, store storage.Store, uploads *uploadgrant.Flow, parser service.PDFParser) *service.RoleProfileDocumentApplication {

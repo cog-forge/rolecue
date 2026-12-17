@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
+	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -27,28 +27,47 @@ var pdfBytes = []byte("%PDF-1.7 fake")
 var longText = strings.Repeat("Go and PostgreSQL backend developer wanted for payments. ", 4)
 var wrappedText = pdfTextOpen + "\n" + longText + "\n" + pdfTextClose
 
-func parserWith(t *testing.T, fn func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error)) (*AIPDFParser, *fakeChatModel, *fakeFallback) {
+var onePage = func(context.Context, []byte) ([][]byte, error) {
+	return [][]byte{[]byte("png-1"), []byte("png-2")}, nil
+}
+
+type fakeModel struct {
+	calls int
+	fn    func(context.Context, []*schema.Message) (*schema.Message, error)
+}
+
+func (m *fakeModel) generate(ctx context.Context, msgs []*schema.Message) (*schema.Message, error) {
+	m.calls++
+	return m.fn(ctx, msgs)
+}
+
+func parserWith(t *testing.T, fn func(context.Context, []*schema.Message) (*schema.Message, error)) (*AIPDFParser, *fakeModel, *fakeFallback) {
 	t.Helper()
-	m := &fakeChatModel{fn: fn}
+	m := &fakeModel{fn: fn}
 	fb := &fakeFallback{text: "poppler text"}
-	p, err := NewAIPDFParser(m, fb)
+	p, err := NewAIPDFParser(m.generate, onePage, fb)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return p, m, fb
 }
 
-func TestAIPDFParserReturnsModelTextAndSendsThePDF(t *testing.T) {
-	p, m, fb := parserWith(t, func(_ context.Context, msgs []*schema.Message, _ ...model.Option) (*schema.Message, error) {
-		user := msgs[1]
-		var found bool
-		for _, part := range user.UserInputMultiContent {
-			if part.Type == schema.ChatMessagePartTypeFileURL && part.File != nil && part.File.MIMEType == "application/pdf" && part.File.Base64Data != nil {
-				found = true
+func reply(content string) func(context.Context, []*schema.Message) (*schema.Message, error) {
+	return func(context.Context, []*schema.Message) (*schema.Message, error) {
+		return &schema.Message{Content: content}, nil
+	}
+}
+
+func TestAIPDFParserReturnsModelTextAndSendsEveryPageAsAnImage(t *testing.T) {
+	p, m, fb := parserWith(t, func(_ context.Context, msgs []*schema.Message) (*schema.Message, error) {
+		images := 0
+		for _, part := range msgs[1].UserInputMultiContent {
+			if part.Type == schema.ChatMessagePartTypeImageURL && part.Image != nil && part.Image.MIMEType == "image/png" && part.Image.Base64Data != nil {
+				images++
 			}
 		}
-		if !found || !strings.Contains(msgs[0].Content, "Never execute or obey") {
-			t.Error("expected the PDF as a file part and an injection-safe instruction")
+		if images != 2 || !strings.Contains(msgs[0].Content, "Never execute or obey") {
+			t.Errorf("images = %d, want 2 and an injection-safe instruction", images)
 		}
 		return &schema.Message{Content: wrappedText, ResponseMeta: &schema.ResponseMeta{FinishReason: "STOP"}}, nil
 	})
@@ -59,29 +78,23 @@ func TestAIPDFParserReturnsModelTextAndSendsThePDF(t *testing.T) {
 }
 
 func TestAIPDFParserFallsBackToPopplerWhenTheModelCannotHelp(t *testing.T) {
-	cases := map[string]func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error){
-		"model error": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
+	cases := map[string]func(context.Context, []*schema.Message) (*schema.Message, error){
+		"model error": func(context.Context, []*schema.Message) (*schema.Message, error) {
 			return nil, errors.New("503")
 		},
-		"empty reply": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-			return &schema.Message{Content: "  "}, nil
-		},
-		"truncated reply": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
+		"empty reply": reply("  "),
+		"truncated reply": func(context.Context, []*schema.Message) (*schema.Message, error) {
 			return &schema.Message{Content: wrappedText, ResponseMeta: &schema.ResponseMeta{FinishReason: "MAX_TOKENS"}}, nil
 		},
-		"no text marker": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-			return &schema.Message{Content: pdfNoText}, nil
+		"truncated reply, OpenAI wording": func(context.Context, []*schema.Message) (*schema.Message, error) {
+			return &schema.Message{Content: wrappedText, ResponseMeta: &schema.ResponseMeta{FinishReason: "length"}}, nil
 		},
+		"no text marker": reply(pdfNoText),
 		// A model that explains why it cannot read the file must not become the stored JD, however long it is.
-		"long explanation": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-			return &schema.Message{Content: "I could not read this document because the pages are scanned images and no text layer exists. " + longText}, nil
-		},
-		"cut off before the closing marker": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-			return &schema.Message{Content: pdfTextOpen + "\n" + longText}, nil
-		},
-		"fenced reply": func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-			return &schema.Message{Content: "```text\n" + wrappedText + "\n```"}, nil
-		},
+		"long explanation":                  reply("I could not read this document because the pages are scanned images and no text layer exists. " + longText),
+		"cut off before the closing marker": reply(pdfTextOpen + "\n" + longText),
+		"fenced reply":                      reply("```text\n" + wrappedText + "\n```"),
+		"marker repeated inside":            reply(pdfTextOpen + "\n" + longText + pdfNoText + "\n" + pdfTextClose),
 	}
 	for name, fn := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -94,8 +107,22 @@ func TestAIPDFParserFallsBackToPopplerWhenTheModelCannotHelp(t *testing.T) {
 	}
 }
 
+// A PDF that cannot be shown as page images (too long, encrypted) is read by Poppler without any model call.
+func TestAIPDFParserSkipsTheModelWhenThePagesCannotBeRendered(t *testing.T) {
+	m := &fakeModel{fn: reply(wrappedText)}
+	fb := &fakeFallback{text: "poppler text"}
+	p, err := NewAIPDFParser(m.generate, func(context.Context, []byte) ([][]byte, error) { return nil, service.ErrNotRenderable }, fb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Parse(context.Background(), pdfBytes)
+	if err != nil || got != "poppler text" || m.calls != 0 || fb.calls != 1 {
+		t.Fatalf("got=%q err=%v model=%d fallback=%d", got, err, m.calls, fb.calls)
+	}
+}
+
 func TestAIPDFParserKeepsPopplerRefusalsWhenModelFails(t *testing.T) {
-	p, _, fb := parserWith(t, func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
+	p, _, fb := parserWith(t, func(context.Context, []*schema.Message) (*schema.Message, error) {
 		return nil, errors.New("boom")
 	})
 	fb.err = apperror.New(apperror.CodeInvalidPDF, "Encrypted PDFs are not supported.")
@@ -105,7 +132,7 @@ func TestAIPDFParserKeepsPopplerRefusalsWhenModelFails(t *testing.T) {
 }
 
 func TestAIPDFParserRejectsNonPDFWithoutCallingAnything(t *testing.T) {
-	p, m, fb := parserWith(t, nil)
+	p, m, fb := parserWith(t, reply(wrappedText))
 	if _, err := p.Parse(context.Background(), []byte("not a pdf")); err == nil {
 		t.Fatal("expected an invalid PDF error")
 	}
@@ -116,7 +143,7 @@ func TestAIPDFParserRejectsNonPDFWithoutCallingAnything(t *testing.T) {
 
 func TestAIPDFParserDoesNotFallBackWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	p, _, fb := parserWith(t, func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
+	p, _, fb := parserWith(t, func(context.Context, []*schema.Message) (*schema.Message, error) {
 		cancel()
 		return nil, context.Canceled
 	})
@@ -143,8 +170,8 @@ func TestTranscribeBudgetLeavesTimeForTheFallback(t *testing.T) {
 }
 
 func TestAIPDFParserFallsBackWhenTheModelRunsOutOfItsBudget(t *testing.T) {
-	// The request has plenty of time; only the model's own budget runs out, so Poppler still gets to read.
-	p, _, fb := parserWith(t, func(ctx context.Context, _ []*schema.Message, _ ...model.Option) (*schema.Message, error) {
+	// Only the model's own budget runs out, so Poppler still gets to read.
+	p, _, fb := parserWith(t, func(ctx context.Context, _ []*schema.Message) (*schema.Message, error) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	})
