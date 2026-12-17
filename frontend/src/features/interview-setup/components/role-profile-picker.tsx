@@ -12,6 +12,7 @@ import {
   ArrowRight,
   FileText,
   History,
+  ListChecks,
   Plus,
   TriangleAlert,
 } from "lucide-react";
@@ -36,7 +37,7 @@ import { SetupHeader } from "./setup-header";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
-// Step 3: the confirmed Role Profile the interview is built from. The choice lives in the URL.
+// Step 1: the confirmed Role Profile the interview is built from. The choice lives in the URL.
 export function RoleProfilePicker({
   roleProfileId,
   focusItemId,
@@ -130,7 +131,7 @@ export function RoleProfilePicker({
           description={t("roleProfile.confirmFirst.description")}
         />
         <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
-          <Link href={routes.roleProfiles.detail(linked.id)}>
+          <Link href={routes.roleProfiles.detailForPractice(linked.id)}>
             {t("roleProfile.confirmFirst.action")}
           </Link>
         </Button>
@@ -162,7 +163,7 @@ export function RoleProfilePicker({
           description={t("roleProfile.empty.description")}
           action={{
             label: t("roleProfile.add"),
-            href: routes.roleProfiles.new,
+            href: routes.interviews.new.jobDescription,
             icon: Plus,
           }}
           secondaryAction={{
@@ -299,15 +300,34 @@ export function RoleProfilePicker({
         </ResumeCallout>
       ) : (
         <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <Button
-            asChild
-            variant="ghost"
-            className="h-auto min-h-11 whitespace-normal py-2"
-          >
-            <Link href={routes.roleProfiles.new}>
-              <Plus aria-hidden="true" /> {t("roleProfile.add")}
-            </Link>
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              asChild
+              variant="ghost"
+              className="h-auto min-h-11 whitespace-normal py-2"
+            >
+              <Link href={routes.interviews.new.jobDescription}>
+                <Plus aria-hidden="true" /> {t("roleProfile.add")}
+              </Link>
+            </Button>
+            {selected && (
+              <Button
+                asChild
+                variant="ghost"
+                className="h-auto min-h-11 whitespace-normal py-2"
+              >
+                <Link
+                  href={setupHref(routes.interviews.new.skills, {
+                    roleProfileId: selected.id,
+                    focusItemId,
+                  })}
+                >
+                  <ListChecks aria-hidden="true" />{" "}
+                  {t("roleProfile.reviewRequirements")}
+                </Link>
+              </Button>
+            )}
+          </div>
           <div className="flex flex-col gap-2 sm:items-end">
             {selected && !unfinished.isPending ? (
               <Button

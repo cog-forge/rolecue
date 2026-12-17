@@ -179,6 +179,8 @@ function LiveRoom({
     ownerId: userId,
     mode: recordingMode,
     micMuted: microphone.snapshot.muted,
+    micStream: microphone.snapshot.stream,
+    microphoneTrack: microphone.acquireTrack,
   });
   const canStart =
     validId &&

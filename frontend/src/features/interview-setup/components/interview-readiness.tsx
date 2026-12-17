@@ -68,7 +68,7 @@ import {
   type RoomBackgroundId,
 } from "@/features/interview/components/room-backgrounds";
 
-// Step 5: review the saved setup, check the microphone, then start or resume.
+// Step 3: review the saved setup, check the microphone, then start or resume.
 export function InterviewReadiness(params: SetupParams) {
   const t = useTranslations("candidate.setup");
   const [readiness, setReadiness] = useState<MicrophoneReadiness>("not-ready");

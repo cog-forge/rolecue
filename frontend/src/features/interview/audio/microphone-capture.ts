@@ -27,7 +27,8 @@ export interface MicrophoneSnapshot {
   selectedDeviceId: string;
   actualDeviceId: string | null;
   actualDeviceLabel: string | null;
-  /** Borrowed, controller-owned stream. Consumers must not stop/mutate/clone its tracks. */
+  /** Borrowed, controller-owned stream. Consumers must not stop or mutate its tracks. A clone
+   * (the recruitment recording) is owned, and released, by whoever made it. */
   stream: MediaStream | null;
   /** Increments on successful acquisition, not on meter updates. */
   revision: number;

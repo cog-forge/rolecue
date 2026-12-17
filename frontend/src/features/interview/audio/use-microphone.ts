@@ -52,6 +52,15 @@ export function useMicrophone() {
   return {
     snapshot,
     start: () => controller.current?.start(),
+    /** Starts the capture if needed and returns its track, for the recording to clone. */
+    acquireTrack: async () => {
+      const capture = controller.current;
+      await capture?.start();
+      const snapshot = capture?.getSnapshot();
+      const track = snapshot?.stream?.getAudioTracks()[0];
+      if (track) return track;
+      throw snapshot?.error ?? { code: "unknown" };
+    },
     retry: () => controller.current?.retry(),
     refreshDevices: () => controller.current?.refreshDevices(),
     selectDevice: (id: string) => {

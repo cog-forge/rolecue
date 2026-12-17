@@ -74,7 +74,10 @@ describe("RequirementsStep", () => {
       name: "Edit requirements",
     });
     expect(editLinks).toHaveLength(1);
-    expect(editLinks[0]).toHaveAttribute("href", `/role-profiles/${profileId}`);
+    expect(editLinks[0]).toHaveAttribute(
+      "href",
+      `/role-profiles/${profileId}?from=practice`,
+    );
   });
 
   it("offers retry when loading the Role Profile fails", async () => {

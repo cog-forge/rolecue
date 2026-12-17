@@ -49,12 +49,17 @@ export function useInterviewRecording({
   ownerId,
   mode,
   micMuted,
+  micStream,
+  microphoneTrack,
   store,
 }: {
   interviewId: string;
   ownerId: string;
   mode: RecordingMode;
   micMuted: boolean;
+  /** The room microphone, shared with the answer recorder. */
+  micStream: MediaStream | null;
+  microphoneTrack: () => Promise<MediaStreamTrack>;
   store?: RecordingBufferStore;
 }) {
   const controllers = useRef<{
@@ -64,6 +69,10 @@ export function useInterviewRecording({
   const [recorder, setRecorder] = useState(INITIAL_RECORDER_SNAPSHOT);
   const [upload, setUpload] = useState(INITIAL_UPLOAD_SNAPSHOT);
   const enabled = mode !== "off";
+  const acquireTrack = useRef(microphoneTrack);
+  useEffect(() => {
+    acquireTrack.current = microphoneTrack;
+  });
   const begin = useEffectEvent(
     (current: NonNullable<typeof controllers.current>) => {
       current.recorder.setAudioEnabled(!micMuted);
@@ -75,7 +84,10 @@ export function useInterviewRecording({
     if (!enabled) return;
     const buffer = (store ?? browserStore()).open(ownerId, interviewId);
     const current = {
-      recorder: createSessionRecorder({ buffer }),
+      recorder: createSessionRecorder({
+        buffer,
+        microphoneTrack: () => acquireTrack.current(),
+      }),
       uploader: createRecordingUploader({
         interviewId,
         buffer,
@@ -117,6 +129,13 @@ export function useInterviewRecording({
   useEffect(() => {
     controllers.current?.recorder.setAudioEnabled(!micMuted);
   }, [micMuted]);
+  // A device change reaches the recording as a new segment; the status dependency catches a change
+  // made while the camera was still opening.
+  useEffect(() => {
+    controllers.current?.recorder.setMicrophoneTrack(
+      micStream?.getAudioTracks()[0] ?? null,
+    );
+  }, [micStream, recorder.status]);
 
   /** The interview completed: close the last segment, then upload the whole recording. */
   const finish = useCallback(async () => {

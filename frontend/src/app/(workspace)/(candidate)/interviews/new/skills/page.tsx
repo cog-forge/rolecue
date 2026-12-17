@@ -3,8 +3,8 @@ import { routes } from "@/config/routes";
 import { RequirementsStep } from "@/features/interview-setup/components/requirements-step";
 import { readSetupParams } from "@/features/interview-setup/lib/setup-params";
 
-// Step 2 of the wizard. Without a selected Role Profile there is nothing to show, so it still sends
-// the reader to start one.
+// A requirements check beside the wizard's first step. Without a selected Role Profile there is nothing
+// to show, so it sends the reader to start one.
 export default async function Page({
   searchParams,
 }: {

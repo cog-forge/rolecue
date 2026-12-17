@@ -38,13 +38,20 @@ import { RoleProfileStatus } from "./role-profile-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { RoleReviewForm } from "./role-review-form";
 import { RoleReviewSummary } from "./role-review-summary";
+import { setupHref } from "@/features/interview-setup/lib/setup-params";
 import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
 
 type ReviewAction = {
   kind: "save" | "confirm";
   review: RoleReview;
 };
-export function RoleProfileDetail({ id }: { id: string }) {
+export function RoleProfileDetail({
+  id,
+  forPractice = false,
+}: {
+  id: string;
+  forPractice?: boolean;
+}) {
   const t = useTranslations("candidate.roleProfiles.detail");
   const roadmapT = useTranslations("candidate.roadmap");
   const roleError = useRoleError();
@@ -267,7 +274,13 @@ export function RoleProfileDetail({ id }: { id: string }) {
               {
                 onSuccess: () => {
                   openRoadmap(() =>
-                    router.push(routes.roleProfiles.roadmap(id)),
+                    router.push(
+                      forPractice
+                        ? setupHref(routes.interviews.new.interviewer, {
+                            roleProfileId: id,
+                          })
+                        : routes.roleProfiles.roadmap(id),
+                    ),
                   );
                 },
               },

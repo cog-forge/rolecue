@@ -320,10 +320,9 @@ export function isWorkspacePath(pathname: string) {
   );
 }
 
+// The practice wizard. Writing or editing a Role Profile is a side action, not a step.
 export const interviewSteps = [
-  { label: "Role Profile", href: routes.interviews.new.jobDescription },
-  { label: "Requirements", href: routes.interviews.new.skills },
-  { label: "Setup", href: routes.interviews.new.setup },
-  { label: "Interviewer", href: routes.interviews.new.interviewer },
-  { label: "Preflight", href: routes.interviews.new.preflight },
+  { label: "Role & topic", href: routes.interviews.new.setup },
+  { label: "Interviewer & room", href: routes.interviews.new.interviewer },
+  { label: "Check & start", href: routes.interviews.new.preflight },
 ];
