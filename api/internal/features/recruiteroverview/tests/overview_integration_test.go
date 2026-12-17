@@ -91,8 +91,9 @@ func (s *seeder) application(posting uuid.UUID, status string, createdAgo time.D
 	s.t.Helper()
 	candidate := s.user("candidate")
 	id := uuid.New()
-	s.exec(`INSERT INTO public.applications (id, job_posting_id, status, candidate_id, created_at)
-		VALUES ($1, $2, $3::public.application_status, $4, now() - ($5 * interval '1 second'))`,
+	s.exec(`INSERT INTO public.applications (id, job_posting_id, status, candidate_id, created_at, interview_deadline)
+		VALUES ($1, $2, $3::public.application_status, $4, now() - ($5 * interval '1 second'),
+			CASE WHEN $3::text = 'interview_eligible' THEN now() + interval '1 day' END)`,
 		id, posting, status, candidate, int64(createdAgo/time.Second))
 	return id
 }

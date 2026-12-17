@@ -231,6 +231,11 @@ func (s *Service) SetLock(ctx context.Context, actorAdminID uuid.UUID, cookie st
 			return domain.Transition{}, apperror.New(apperror.CodeValidation, "choose a valid positive lock duration")
 		}
 	}
+	// Cached session checks are dropped even when the change fails part way: the auth service may have
+	// revoked the sessions already.
+	if s.cache != nil {
+		defer s.cache.Bump(cache.NSSessions())
+	}
 	var result domain.Transition
 	err := s.repository.WithAccountLock(ctx, id, func(account domain.Account) error {
 		if account.Role != "candidate" && account.Role != "recruiter" {

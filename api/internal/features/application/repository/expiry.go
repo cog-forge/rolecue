@@ -15,10 +15,7 @@ import (
 
 // applicationExpiryLockKey names the advisory lock of the expiry pass. Only one pass runs at a time
 // across API instances (KAN-214).
-const (
-	applicationExpiryLockKey = "application-expiry"
-	expiryUnlockTimeout      = 5 * time.Second
-)
+const applicationExpiryLockKey = "application-expiry"
 
 // AutoRejectExpired runs one expiry pass and returns how many Applications it rejected. It is
 // AutoRejectExpiredIDs without the ids.
@@ -37,30 +34,16 @@ func (r *Repository) AutoRejectExpired(ctx context.Context, now time.Time) (int,
 // Within each posting, locks are taken in the standard order (posting, then interviews, then Applications).
 // It returns the ids of the Applications it rejected (KAN-219).
 func (r *Repository) AutoRejectExpiredIDs(ctx context.Context, now time.Time) ([]uuid.UUID, error) {
-	// Acquire a session advisory lock for the pass so each posting can commit independently while still
-	// serializing concurrent instances.
-	lockConn, err := r.pool.Acquire(ctx)
+	// A session advisory lock serializes passes across instances. It lives outside the request pool, and
+	// each posting commits independently.
+	unlock, acquired, err := r.locks.TryLock(ctx, applicationExpiryLockKey)
 	if err != nil {
 		return nil, internal(err)
 	}
-	var acquired bool
-	if err := lockConn.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended($1, 0))", applicationExpiryLockKey).Scan(&acquired); err != nil {
-		lockConn.Release()
-		return nil, internal(err)
-	}
 	if !acquired {
-		lockConn.Release()
 		return nil, nil
 	}
-	defer func() {
-		unlockCtx, cancel := context.WithTimeout(context.Background(), expiryUnlockTimeout)
-		defer cancel()
-		if _, err := lockConn.Exec(unlockCtx, "SELECT pg_advisory_unlock(hashtextextended($1, 0))", applicationExpiryLockKey); err != nil {
-			// A connection that may still hold the lock must not return to the pool.
-			_ = lockConn.Conn().Close(unlockCtx)
-		}
-		lockConn.Release()
-	}()
+	defer unlock()
 
 	// A zero now means the database clock: deadlines are set with it, so the pass must judge them by it.
 	at := pgtype.Timestamptz{Time: now, Valid: !now.IsZero()}

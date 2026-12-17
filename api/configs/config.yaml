@@ -28,9 +28,16 @@ database:
   # When true, production refuses to start unless the connection uses sslmode=verify-full with a root
   # certificate (env DATABASE_REQUIRE_TLS). Off by default so existing deployments keep working.
   require_tls: false
+  # Production RDS is a db.t4g.micro (about 110 connections). 25 per API task leaves room for a second task
+  # during a rolling deploy, the auth service pool, the job lock connections and migrations.
   max_open_conns: 25
   max_idle_conns: 10
   conn_max_lifetime: 5m
+  # Limits the database enforces on API sessions (env DATABASE_STATEMENT_TIMEOUT, DATABASE_LOCK_TIMEOUT,
+  # DATABASE_IDLE_IN_TRANSACTION_SESSION_TIMEOUT). 0 turns one off. Migrations are not affected.
+  statement_timeout: 30s
+  lock_timeout: 5s
+  idle_in_transaction_session_timeout: 60s
   debug_level: info
 
 auth:
