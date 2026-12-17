@@ -21,6 +21,7 @@ export const routes = {
   marketplace: "/marketplace",
   avatarStudio: "/avatar-studio",
   avatarStudioNew: "/avatar-studio/new",
+  avatarStudioUpload: "/avatar-studio/upload",
   avatarStudioPreview: (id: string) =>
     `/avatar-studio?avatar=${encodeURIComponent(id)}`,
   jobs: "/jobs",

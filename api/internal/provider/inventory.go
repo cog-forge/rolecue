@@ -8,6 +8,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -26,8 +27,12 @@ func ProvideAvatarConversionService(repo *repository.Repository, store storage.S
 	return service.NewAvatarConversionService(repo, store, runner, cfg.AvatarConversion)
 }
 
-func ProvideAvatarCreateHandler(svc *service.AvatarConversionService, cfg *config.Config) *handler.AvatarCreateHandler {
-	return handler.NewAvatarCreateHandler(svc, cfg.AvatarConversion.MaxInputBytes, cfg.AvatarConversion.Timeout)
+func ProvideAvatarVRMService(repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow, cfg *config.Config) *service.AvatarVRMService {
+	return service.NewAvatarVRMService(repo, store, uploads, cfg.AvatarConversion)
+}
+
+func ProvideAvatarCreateHandler(svc *service.AvatarConversionService, vrm *service.AvatarVRMService, cfg *config.Config) *handler.AvatarCreateHandler {
+	return handler.NewAvatarCreateHandler(svc, cfg.AvatarConversion.MaxInputBytes, cfg.AvatarConversion.Timeout).WithVRM(vrm)
 }
 func ProvideInventoryService(repo *repository.Repository, store storage.Store) *service.Service {
 	return service.NewService(repo, store)

@@ -34,6 +34,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeInventoryFull:                    http.StatusConflict,
 	apperror.CodeAvatarSourceTooLarge:             http.StatusRequestEntityTooLarge,
 	apperror.CodeAvatarSourceUnsupported:          http.StatusUnprocessableEntity,
+	apperror.CodeAvatarVRMInvalid:                 http.StatusUnprocessableEntity,
 	apperror.CodeAvatarConverterUnavailable:       http.StatusServiceUnavailable,
 	apperror.CodeAvatarConversionFailed:           http.StatusBadGateway,
 	apperror.CodeAvatarConversionTimeout:          http.StatusGatewayTimeout,

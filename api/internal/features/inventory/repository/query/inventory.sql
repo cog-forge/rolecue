@@ -14,7 +14,8 @@ SELECT id FROM public.inventories WHERE user_id = $1 FOR UPDATE;
 -- The shared model of a new avatar: one asset per conversion, created by the owner. model_path is the object key
 -- the upload returned; the asset's payload never changes afterwards.
 -- name: InsertAvatarAsset :one
-INSERT INTO public.avatar_assets (created_by, model_path) VALUES (sqlc.arg(created_by)::uuid, sqlc.arg(model_path)::text)
+INSERT INTO public.avatar_assets (created_by, model_path, source, vrm_meta)
+VALUES (sqlc.arg(created_by)::uuid, sqlc.arg(model_path)::text, sqlc.arg(source)::text, sqlc.narg(vrm_meta)::jsonb)
 RETURNING id;
 
 -- The avatar points at its asset. Zero rows means the inventory is full (the caller rolls the asset back).
@@ -39,14 +40,16 @@ WHERE i.user_id = $1;
 
 -- Avatar models the owner created since a point in time: the persisted side of the daily conversion quota.
 -- Counted from avatar_assets.created_by, so an avatar bought on the Marketplace (someone else's asset) does not use
--- the quota and a model the owner converted keeps counting while it exists.
+-- the quota and a model the owner converted keeps counting while it exists. An uploaded VRM costs no conversion, so
+-- it is not counted.
 -- name: CountRecentInventoryAvatars :one
 SELECT count(*)::bigint FROM public.avatar_assets s
-WHERE s.created_by = sqlc.arg(owner_id)::uuid AND s.created_at >= sqlc.arg(since)::timestamptz;
+WHERE s.created_by = sqlc.arg(owner_id)::uuid AND s.source = 'converted' AND s.created_at >= sqlc.arg(since)::timestamptz;
 
 -- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at
+SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
+JOIN public.avatar_assets s ON s.id = a.asset_id
 WHERE i.user_id = $1
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
@@ -54,7 +57,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 -- The model key comes from the asset. Access is decided by inventory ownership alone: the creator of the asset,
 -- its listings and any transaction are irrelevant.
 -- name: GetInventoryAvatar :one
-SELECT a.id, a.name, a.personality, s.model_path, a.created_at, a.updated_at
+SELECT a.id, a.name, a.personality, s.model_path, a.created_at, a.updated_at, s.source, s.vrm_meta
 FROM public.avatars a
 JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id

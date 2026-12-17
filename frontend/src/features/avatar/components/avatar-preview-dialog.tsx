@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { AvatarViewer } from "@/components/avatar-viewer/avatar-viewer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -112,6 +113,34 @@ export function AvatarPreviewDialog({
                       {avatar.personality}
                     </dd>
                   </div>
+                  {avatar.vrm && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        {t("license")}
+                      </dt>
+                      <dd className="mt-1 space-y-1 [overflow-wrap:anywhere]">
+                        <Badge variant="secondary">{t("uploaded")}</Badge>
+                        {avatar.vrm.authors.length > 0 && (
+                          <p>{avatar.vrm.authors.join(", ")}</p>
+                        )}
+                        {/^https?:\/\//.test(avatar.vrm.license_url) && (
+                          <a
+                            href={avatar.vrm.license_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-sm font-medium text-brand-primary-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {t("viewLicense")}
+                          </a>
+                        )}
+                        {!avatar.vrm.lip_sync && (
+                          <p className="text-xs text-muted-foreground">
+                            {t("noLipSync")}
+                          </p>
+                        )}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("created")}

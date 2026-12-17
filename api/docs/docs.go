@@ -6410,6 +6410,220 @@ const docTemplate = `{
                 }
             }
         },
+        "/inventory/avatars/vrm-uploads": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate/Recruiter only. Answers a presigned PUT bound to the declared type and size (model/gltf-binary or application/octet-stream, up to AVATAR_MAX_OUTPUT_BYTES, 100 MiB by default). PUT the file to request.url with request.headers within 15 minutes, then POST /inventory/avatars/vrm-uploads/{uploadId}/complete. Refused with INVENTORY_FULL when no slot is free, AVATAR_SOURCE_TOO_LARGE over the cap. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "summary": "Ask to upload a VRM 1.0 avatar",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "The VRM to upload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UploadTicketRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/handler.UploadTicket"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventory/avatars/vrm-uploads/{uploadId}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate/Recruiter only. Reads the uploaded file back as a stream, checks it is a VRM 1.0 (VRM 0.x is refused; lip-sync is not required), stores a copy and creates a private avatar for practice interviews. The avatar has source \"uploaded\" and carries the model's licence as vrm. It does not count towards the daily conversion quota. Listing it on the Marketplace is a separate step and goes through review. Errors: AVATAR_VRM_INVALID (422, error.details.reason says why), AVATAR_SOURCE_TOO_LARGE, INVENTORY_FULL, VALIDATION_ERROR (not uploaded yet, not yours, used or expired). Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "summary": "Finish a VRM 1.0 avatar upload",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Upload ID",
+                        "name": "uploadId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Name and personality of the avatar",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.CreateAvatarInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.Avatar"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/inventory/avatars/{id}": {
             "get": {
                 "security": [
@@ -16507,6 +16721,7 @@ const docTemplate = `{
                 "INVENTORY_FULL",
                 "AVATAR_SOURCE_TOO_LARGE",
                 "AVATAR_SOURCE_UNSUPPORTED",
+                "AVATAR_VRM_INVALID",
                 "AVATAR_CONVERTER_UNAVAILABLE",
                 "AVATAR_CONVERSION_FAILED",
                 "AVATAR_CONVERSION_TIMEOUT",
@@ -16689,6 +16904,7 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
                 "wire string kept as USER_INACTIVE for client compatibility",
                 "",
                 "",
@@ -16844,6 +17060,7 @@ const docTemplate = `{
                 "CodeInventoryFull",
                 "CodeAvatarSourceTooLarge",
                 "CodeAvatarSourceUnsupported",
+                "CodeAvatarVRMInvalid",
                 "CodeAvatarConverterUnavailable",
                 "CodeAvatarConversionFailed",
                 "CodeAvatarConversionTimeout",
@@ -17608,8 +17825,15 @@ const docTemplate = `{
                 "personality": {
                     "type": "string"
                 },
+                "source": {
+                    "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
+                },
+                "vrm": {
+                    "$ref": "#/definitions/domain.VRMMeta"
                 }
             }
         },
@@ -17631,8 +17855,15 @@ const docTemplate = `{
                 "personality": {
                     "type": "string"
                 },
+                "source": {
+                    "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
+                },
+                "vrm": {
+                    "$ref": "#/definitions/domain.VRMMeta"
                 }
             }
         },
@@ -18752,6 +18983,17 @@ const docTemplate = `{
                     "format": "uuid"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.CreateAvatarInput": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "personality": {
                     "type": "string"
                 }
             }
@@ -23177,6 +23419,53 @@ const docTemplate = `{
                 },
                 "reason": {
                     "type": "string"
+                }
+            }
+        },
+        "domain.VRMMeta": {
+            "type": "object",
+            "properties": {
+                "allow_redistribution": {
+                    "type": "boolean"
+                },
+                "authors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "avatar_permission": {
+                    "type": "string"
+                },
+                "commercial_usage": {
+                    "type": "string"
+                },
+                "copyright_information": {
+                    "type": "string"
+                },
+                "credit_notation": {
+                    "type": "string"
+                },
+                "license_url": {
+                    "type": "string"
+                },
+                "lip_sync": {
+                    "type": "boolean"
+                },
+                "modification": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "spec_version": {
+                    "type": "string"
+                },
+                "textures": {
+                    "type": "integer"
+                },
+                "triangles": {
+                    "type": "integer"
                 }
             }
         },

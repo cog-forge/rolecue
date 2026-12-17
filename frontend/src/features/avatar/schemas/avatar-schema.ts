@@ -103,10 +103,31 @@ const capacitySchema = z.object({
 });
 export type Capacity = z.infer<typeof capacitySchema>;
 
+// Licence and facts of an uploaded VRM (domain.VRMMeta); converted avatars have none.
+const vrmMetaSchema = z.object({
+  spec_version: z.string(),
+  name: z.string(),
+  authors: z.array(z.string()),
+  copyright_information: z.string(),
+  license_url: z.string(),
+  avatar_permission: z.string(),
+  commercial_usage: z.string(),
+  credit_notation: z.string(),
+  modification: z.string(),
+  allow_redistribution: z.boolean(),
+  lip_sync: z.boolean(),
+  triangles: z.number().int(),
+  textures: z.number().int(),
+});
+export type VrmMeta = z.infer<typeof vrmMetaSchema>;
+
 const avatarSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   personality: z.string(),
+  // Absent on the purchase receipt and on older responses, which are all converted avatars.
+  source: z.enum(["converted", "uploaded"]).optional(),
+  vrm: vrmMetaSchema.nullish(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 });

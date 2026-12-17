@@ -10,6 +10,7 @@
     "DOCUMENT_STORAGE_UNAVAILABLE": "Document storage is unavailable right now. Try again in a moment.",
     "INVENTORY_FULL": "Your avatar slots are full. Add a slot or remove an avatar first.",
     "AVATAR_SOURCE_TOO_LARGE": "That avatar file is too large.",
+    "AVATAR_VRM_INVALID": "We could not use this file as an avatar. Check that it is a VRM 1.0 model.",
     "AVATAR_SOURCE_UNSUPPORTED": "That avatar file type isn't supported.",
     "AVATAR_CONVERTER_UNAVAILABLE": "Avatar processing is unavailable right now. Try again later.",
     "AVATAR_CONVERSION_FAILED": "We couldn't process this avatar. Try a different one.",

@@ -27,7 +27,7 @@ func (q *Queries) CountInventoryAvatars(ctx context.Context, userID uuid.UUID) (
 
 const countRecentInventoryAvatars = `-- name: CountRecentInventoryAvatars :one
 SELECT count(*)::bigint FROM public.avatar_assets s
-WHERE s.created_by = $1::uuid AND s.created_at >= $2::timestamptz
+WHERE s.created_by = $1::uuid AND s.source = 'converted' AND s.created_at >= $2::timestamptz
 `
 
 type CountRecentInventoryAvatarsParams struct {
@@ -37,7 +37,8 @@ type CountRecentInventoryAvatarsParams struct {
 
 // Avatar models the owner created since a point in time: the persisted side of the daily conversion quota.
 // Counted from avatar_assets.created_by, so an avatar bought on the Marketplace (someone else's asset) does not use
-// the quota and a model the owner converted keeps counting while it exists.
+// the quota and a model the owner converted keeps counting while it exists. An uploaded VRM costs no conversion, so
+// it is not counted.
 func (q *Queries) CountRecentInventoryAvatars(ctx context.Context, arg CountRecentInventoryAvatarsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countRecentInventoryAvatars, arg.OwnerID, arg.Since)
 	var column_1 int64
@@ -99,7 +100,7 @@ func (q *Queries) EnsureInventory(ctx context.Context, arg EnsureInventoryParams
 }
 
 const getInventoryAvatar = `-- name: GetInventoryAvatar :one
-SELECT a.id, a.name, a.personality, s.model_path, a.created_at, a.updated_at
+SELECT a.id, a.name, a.personality, s.model_path, a.created_at, a.updated_at, s.source, s.vrm_meta
 FROM public.avatars a
 JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
@@ -118,6 +119,8 @@ type GetInventoryAvatarRow struct {
 	ModelPath   string
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+	Source      string
+	VrmMeta     []byte
 }
 
 // The model key comes from the asset. Access is decided by inventory ownership alone: the creator of the asset,
@@ -132,6 +135,8 @@ func (q *Queries) GetInventoryAvatar(ctx context.Context, arg GetInventoryAvatar
 		&i.ModelPath,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Source,
+		&i.VrmMeta,
 	)
 	return i, err
 }
@@ -175,19 +180,27 @@ func (q *Queries) GetSlotPurchaseByKey(ctx context.Context, arg GetSlotPurchaseB
 }
 
 const insertAvatarAsset = `-- name: InsertAvatarAsset :one
-INSERT INTO public.avatar_assets (created_by, model_path) VALUES ($1::uuid, $2::text)
+INSERT INTO public.avatar_assets (created_by, model_path, source, vrm_meta)
+VALUES ($1::uuid, $2::text, $3::text, $4::jsonb)
 RETURNING id
 `
 
 type InsertAvatarAssetParams struct {
 	CreatedBy uuid.UUID
 	ModelPath string
+	Source    string
+	VrmMeta   []byte
 }
 
 // The shared model of a new avatar: one asset per conversion, created by the owner. model_path is the object key
 // the upload returned; the asset's payload never changes afterwards.
 func (q *Queries) InsertAvatarAsset(ctx context.Context, arg InsertAvatarAssetParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertAvatarAsset, arg.CreatedBy, arg.ModelPath)
+	row := q.db.QueryRow(ctx, insertAvatarAsset,
+		arg.CreatedBy,
+		arg.ModelPath,
+		arg.Source,
+		arg.VrmMeta,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -237,8 +250,9 @@ func (q *Queries) InsertInventoryAvatar(ctx context.Context, arg InsertInventory
 }
 
 const listInventoryAvatars = `-- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at
+SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
+JOIN public.avatar_assets s ON s.id = a.asset_id
 WHERE i.user_id = $1
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT $3 OFFSET $2
@@ -256,6 +270,8 @@ type ListInventoryAvatarsRow struct {
 	Personality string
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+	Source      string
+	VrmMeta     []byte
 }
 
 func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAvatarsParams) ([]ListInventoryAvatarsRow, error) {
@@ -273,6 +289,8 @@ func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAva
 			&i.Personality,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Source,
+			&i.VrmMeta,
 		); err != nil {
 			return nil, err
 		}

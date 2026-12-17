@@ -198,7 +198,7 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 		body = fmt.Sprintf(`{"rawText":%q}`, matrixJD)
 	case "POST /role-profiles/uploads":
 		body = `{"fileName":"fixture.pdf","contentType":"application/pdf","sizeBytes":50}`
-	case "POST /job-postings/document-uploads", "POST /job-board/:id/applications/cv-uploads":
+	case "POST /job-postings/document-uploads", "POST /job-board/:id/applications/cv-uploads", "POST /inventory/avatars/vrm-uploads":
 		body = `{"content_type":"application/pdf","size_bytes":50}`
 	case "PUT /role-profiles/:id":
 		body = `{"title":"Matrix role","seniorityLevel":"junior","requirements":[{"name":"PostgreSQL","kind":"technology","target":"Write database tests","type":"required"}]}`

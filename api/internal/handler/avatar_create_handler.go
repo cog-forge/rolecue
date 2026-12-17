@@ -23,6 +23,7 @@ type AvatarCreateService interface {
 
 type AvatarCreateHandler struct {
 	service AvatarCreateService
+	vrm     AvatarVRMUploadService
 	maxSize int64
 	timeout time.Duration
 }

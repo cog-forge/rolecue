@@ -15,7 +15,7 @@ import {
 
 // The preset text becomes the avatar's stored personality, which feeds the (English) interviewer,
 // so only the button labels are translated.
-const personalities = [
+export const personalities = [
   {
     label: "presetSupportive",
     value:

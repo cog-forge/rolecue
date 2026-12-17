@@ -29,12 +29,38 @@ type Capacity struct {
 	IsFull    bool  `json:"is_full"`
 }
 
+// Avatar sources: an Avaturn GLB run through the converter, or a ready-made VRM 1.0 the owner uploaded.
+const (
+	SourceConverted = "converted"
+	SourceUploaded  = "uploaded"
+)
+
+// VRMMeta is what an uploaded VRM 1.0 says about itself, already sanitized for display. Converted avatars have none.
+type VRMMeta struct {
+	SpecVersion          string   `json:"spec_version"`
+	Name                 string   `json:"name"`
+	Authors              []string `json:"authors"`
+	CopyrightInformation string   `json:"copyright_information"`
+	LicenseURL           string   `json:"license_url"`
+	AvatarPermission     string   `json:"avatar_permission"`
+	CommercialUsage      string   `json:"commercial_usage"`
+	CreditNotation       string   `json:"credit_notation"`
+	Modification         string   `json:"modification"`
+	AllowRedistribution  bool     `json:"allow_redistribution"`
+	LipSync              bool     `json:"lip_sync"`
+	Triangles            int      `json:"triangles"`
+	Textures             int      `json:"textures"`
+}
+
 type Avatar struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
 	Personality string    `json:"personality"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	// Source is "converted" or "uploaded"; VRM is set only for uploaded models.
+	Source string   `json:"source,omitempty"`
+	VRM    *VRMMeta `json:"vrm,omitempty"`
 }
 
 type CreateAvatarInput struct {

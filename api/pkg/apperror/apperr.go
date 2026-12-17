@@ -8,14 +8,16 @@ import (
 type Code string
 
 const (
-	CodeRoleConflict               Code = "ROLE_PROFILE_CONFLICT"
-	CodeInvalidPDF                 Code = "INVALID_PDF"
-	CodePDFTooLarge                Code = "PDF_TOO_LARGE"
-	CodePDFUnavailable             Code = "PDF_UNAVAILABLE"
-	CodeDocumentStorage            Code = "DOCUMENT_STORAGE_UNAVAILABLE"
-	CodeInventoryFull              Code = "INVENTORY_FULL"
-	CodeAvatarSourceTooLarge       Code = "AVATAR_SOURCE_TOO_LARGE"
-	CodeAvatarSourceUnsupported    Code = "AVATAR_SOURCE_UNSUPPORTED"
+	CodeRoleConflict            Code = "ROLE_PROFILE_CONFLICT"
+	CodeInvalidPDF              Code = "INVALID_PDF"
+	CodePDFTooLarge             Code = "PDF_TOO_LARGE"
+	CodePDFUnavailable          Code = "PDF_UNAVAILABLE"
+	CodeDocumentStorage         Code = "DOCUMENT_STORAGE_UNAVAILABLE"
+	CodeInventoryFull           Code = "INVENTORY_FULL"
+	CodeAvatarSourceTooLarge    Code = "AVATAR_SOURCE_TOO_LARGE"
+	CodeAvatarSourceUnsupported Code = "AVATAR_SOURCE_UNSUPPORTED"
+	// CodeAvatarVRMInvalid: an uploaded VRM was refused; error.details.reason says why (see converter.Reason*).
+	CodeAvatarVRMInvalid           Code = "AVATAR_VRM_INVALID"
 	CodeAvatarConverterUnavailable Code = "AVATAR_CONVERTER_UNAVAILABLE"
 	CodeAvatarConversionFailed     Code = "AVATAR_CONVERSION_FAILED"
 	CodeAvatarConversionTimeout    Code = "AVATAR_CONVERSION_TIMEOUT"

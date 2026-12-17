@@ -858,6 +858,7 @@
       "intro": "Tạo avatar 3D từ ảnh của bạn, đặt tính cách cho từng avatar và lưu chúng trong kho avatar riêng.",
       "buySlots": "Mua ô avatar",
       "createAvatar": "Tạo avatar",
+      "uploadVrm": "Tải lên VRM",
       "checking": "Đang kiểm tra các ô avatar của bạn.",
       "checkFailed": "Không thể kiểm tra các ô avatar của bạn.",
       "loading": "Đang tải avatar của bạn…",
@@ -895,6 +896,7 @@
       }
     },
     "card": {
+      "uploaded": "Đã tải lên",
       "renderUnavailable": "Thiết bị này không hỗ trợ 3D",
       "previewFailed": "Không thể hiển thị bản xem trước",
       "open3d": "Mở {name} ở chế độ 3D",
@@ -909,6 +911,10 @@
       "price": "{price} mỗi ô"
     },
     "preview": {
+      "license": "Mô hình tải lên",
+      "uploaded": "VRM tải lên",
+      "viewLicense": "Xem giấy phép của mô hình",
+      "noLipSync": "Không có khớp môi: miệng đứng yên khi nói.",
       "defaultTitle": "Xem trước avatar",
       "hint": "Kéo để xoay avatar, cuộn hoặc chụm hai ngón để phóng to.",
       "missing": "Avatar này không còn trong kho avatar của bạn.",
@@ -1558,6 +1564,80 @@
         "updated_desc": "Mới cập nhật",
         "updated_asc": "Cập nhật lâu nhất"
       }
+    }
+  },
+  "avatarUpload": {
+    "back": "Quay lại avatar của bạn",
+    "title": "Tải lên avatar của riêng bạn",
+    "intro": "Dùng mô hình VRM có sẵn. Xem trước ở dạng 3D, đặt tên, rồi chọn làm người phỏng vấn trong các buổi luyện tập.",
+    "dropHere": "Thả tệp VRM vào đây",
+    "hint": "Tệp .vrm, định dạng VRM 1.0, tối đa {max} MB.",
+    "choose": "Chọn tệp VRM",
+    "remove": "Bỏ tệp",
+    "progressLabel": "Tiến độ tải lên",
+    "inventoryFull": "Các ô avatar của bạn đã đầy. Hãy giải phóng một ô hoặc mua thêm ô để tải lên.",
+    "manage": "Quản lý avatar",
+    "rules": {
+      "label": "Tệp được chấp nhận",
+      "title": "Tệp được chấp nhận",
+      "format": "Chỉ nhận tệp VRM 1.0. Mô hình VRM 0.x cần xuất lại thành 1.0.",
+      "lipSync": "Nên có biểu cảm khớp môi nhưng không bắt buộc. Nếu thiếu, miệng sẽ đứng yên khi người phỏng vấn nói.",
+      "private": "Chỉ bạn dùng được avatar này, cho các buổi phỏng vấn luyện tập của riêng bạn. Đăng bán trên Marketplace là bước riêng và phải qua kiểm duyệt."
+    },
+    "previewHint": "Đây là bản xem trước từ máy của bạn. Chưa có gì được tải lên.",
+    "viewerLabel": "Xem trước 3D của {name}",
+    "form": { "label": "Thông tin avatar" },
+    "model": {
+      "file": "Tệp",
+      "authors": "Tác giả",
+      "license": "Giấy phép",
+      "viewLicense": "Xem giấy phép của mô hình",
+      "noLicense": "Mô hình không nêu giấy phép"
+    },
+    "lipSync": {
+      "yes": "Mô hình này có biểu cảm khớp môi.",
+      "no": "Mô hình này không có biểu cảm khớp môi nên miệng sẽ không cử động khi người phỏng vấn nói. Bạn vẫn dùng được."
+    },
+    "save": "Lưu avatar",
+    "chooseAnother": "Chọn tệp khác",
+    "cancel": "Hủy tải lên",
+    "uploading": {
+      "title": "Đang tải avatar lên",
+      "body": "Đang gửi {name} lên kho lưu trữ an toàn.",
+      "percent": "Đã tải {percent}%"
+    },
+    "checking": {
+      "title": "Đang kiểm tra mô hình",
+      "body": "Chúng tôi đang kiểm tra đây có phải VRM 1.0 hợp lệ không và lưu vào avatar của bạn.",
+      "hint": "Mô hình lớn có thể mất một lúc.",
+      "keepOpen": "Hãy giữ trang này mở đến khi hoàn tất."
+    },
+    "success": {
+      "title": "{name} đã sẵn sàng",
+      "body": "Avatar đã nằm trong kho của bạn. Hãy chọn nó làm người phỏng vấn khi thiết lập buổi luyện tập.",
+      "preview": "Xem trước avatar",
+      "back": "Quay lại avatar của bạn",
+      "another": "Tải lên avatar khác"
+    },
+    "unknown": {
+      "title": "Chưa xác nhận được kết quả",
+      "body": "Kết nối bị gián đoạn khi đang lưu. Hãy kiểm tra danh sách avatar trước khi tải lại, để tránh bị lưu hai bản.",
+      "check": "Kiểm tra avatar của tôi"
+    },
+    "reasons": {
+      "generic": "Không dùng được tệp này làm avatar. Hãy kiểm tra đây là mô hình VRM 1.0 rồi thử lại.",
+      "too_large": "Tệp này quá lớn.",
+      "empty": "Tệp này trống.",
+      "invalid_container": "Đây không phải tệp VRM hợp lệ, có thể tệp đã bị hỏng.",
+      "not_vrm": "Tệp này không phải mô hình VRM.",
+      "vrm0_unsupported": "Đây là mô hình VRM 0.x. Hãy xuất lại thành VRM 1.0 rồi tải tệp đó lên.",
+      "spec_version_unsupported": "Phiên bản VRM này chưa được hỗ trợ. Hãy dùng VRM 1.0.",
+      "external_reference": "Mô hình này trỏ đến các tệp bên ngoài. Hãy xuất thành một tệp .vrm độc lập.",
+      "invalid_reference": "Dữ liệu của mô hình không nhất quán nên không thể tải. Hãy xuất lại.",
+      "missing_humanoid_bone": "Mô hình thiếu một phần khung xương người (ví dụ đầu, cột sống hoặc tay).",
+      "too_complex": "Mô hình quá chi tiết để tải. Hãy giảm số mesh, vật liệu hoặc tam giác rồi xuất lại.",
+      "texture_too_large": "Một texture của mô hình quá lớn. Hãy dùng texture tối đa 4096 px.",
+      "texture_format_unsupported": "Một texture trong mô hình dùng định dạng ảnh không được hỗ trợ. Hãy dùng PNG hoặc JPEG."
     }
   },
   "avatarStudio": {
