@@ -921,7 +921,8 @@
           "topup": "PayOS top-ups",
           "spend": "Coin spending",
           "refund": "Refunds",
-          "adjustment": "Adjustments"
+          "adjustment": "Adjustments",
+          "trade": "Marketplace trades"
         },
         "reset": "Reset Filters",
         "export": "Export CSV",
@@ -963,7 +964,8 @@
           "topup": "PayOS top-up",
           "spend": "Coin spend",
           "refund": "Coin refund",
-          "adjustment": "Admin adjustment"
+          "adjustment": "Admin adjustment",
+          "trade": "Marketplace trade"
         },
         "status": {
           "success": "Paid",

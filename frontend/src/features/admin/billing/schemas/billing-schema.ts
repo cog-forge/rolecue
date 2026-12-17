@@ -134,12 +134,13 @@ export const transactionTypeFilterSchema = z.enum([
   "spend",
   "refund",
   "adjustment",
+  "trade",
 ]);
 
 export type TransactionTypeFilter = z.infer<typeof transactionTypeFilterSchema>;
 
 export type AdminTransactionQuery = {
-  tab?: "all" | "topup" | "spend" | "refund" | "adjustment";
+  tab?: "all" | "topup" | "spend" | "refund" | "adjustment" | "trade";
   page: number;
   pageSize?: number;
   search?: string;
