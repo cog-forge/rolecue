@@ -1275,7 +1275,6 @@
         "out": "Trang này chưa có khoản xu nào bị trừ. Bạn có thể xem các trang khác.",
         "topup": "Không có giao dịch nạp xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "spend": "Không có giao dịch chi tiêu xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
-        "refund": "Không có giao dịch hoàn xu nào trên trang này. Các trang khác có thể có giao dịch phù hợp.",
         "trade": "Trang này chưa có giao dịch chợ avatar. Các trang khác có thể có giao dịch phù hợp."
       },
       "tableLabel": "Giao dịch xu",

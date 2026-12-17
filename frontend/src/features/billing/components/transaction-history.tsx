@@ -43,15 +43,7 @@ import type {
   TransactionStatus,
 } from "../schemas/wallet-schema";
 
-const filters = [
-  "all",
-  "in",
-  "out",
-  "topup",
-  "spend",
-  "refund",
-  "trade",
-] as const;
+const filters = ["all", "in", "out", "topup", "spend", "trade"] as const;
 type FilterTab = (typeof filters)[number];
 
 const statusStyles: Record<
