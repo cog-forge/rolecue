@@ -98,7 +98,29 @@ func isSoftSkill(name string) bool {
 	}
 }
 
+// TargetReport counts what became of the proficiency targets while a review was built.
+type TargetReport struct {
+	// ModelUnspecified is the skills the model itself left Unspecified.
+	ModelUnspecified int
+	// Downgraded is the skills the model gave a level but no evidence quote for.
+	Downgraded int
+	// Kept is the skills that keep a level the model chose.
+	Kept int
+}
+
+// ReviewFromExtraction builds the review without the counts; see BuildReview.
 func ReviewFromExtraction(jd domain.StructuredJD) domain.RoleReview {
+	review, _ := BuildReview(jd)
+	return review
+}
+
+// BuildReview turns a validated extraction into a role review. The model decides each skill's target; code
+// only checks what it can check mechanically. A level is kept when the model gave a quote as evidence, and a
+// level without one is downgraded to Unspecified. ValidateEvidence then rejects a quote that is not in the JD.
+// There is no list of cue words: whether the quote supports the level is the model's judgment, guided by the
+// prompt.
+func BuildReview(jd domain.StructuredJD) (domain.RoleReview, TargetReport) {
+	var report TargetReport
 	result := domain.RoleReview{Title: jd.Title, SeniorityLevel: jd.SeniorityLevel, Requirements: make([]domain.RoleRequirement, 0)}
 	seen := make(map[string]bool)
 	for _, skill := range jd.Skills {
@@ -110,12 +132,19 @@ func ReviewFromExtraction(jd domain.StructuredJD) domain.RoleReview {
 		}
 		target := skill.Target
 		if strings.TrimSpace(target) == "" {
-			target = "Unspecified"
+			target = domain.Unspecified
 		}
-		if !targetHasExplicitEvidence(target, skill.Name, skill.EvidenceText) {
-			target = "Unspecified"
+		evidence := skill.EvidenceText
+		switch {
+		case target == domain.Unspecified:
+			report.ModelUnspecified++
+		case evidence == nil || strings.TrimSpace(*evidence) == "":
+			target = domain.Unspecified
+			report.Downgraded++
+		default:
+			report.Kept++
 		}
-		result.Requirements = append(result.Requirements, domain.RoleRequirement{Name: skill.Name, Target: target, Kind: "skill", Category: &category, Type: requirement, EvidenceText: skill.EvidenceText})
+		result.Requirements = append(result.Requirements, domain.RoleRequirement{Name: skill.Name, Target: target, Kind: "skill", Category: &category, Type: requirement, EvidenceText: evidence})
 		seen[strings.ToLower(skill.Name)] = true
 	}
 	for _, group := range []struct {
@@ -126,54 +155,27 @@ func ReviewFromExtraction(jd domain.StructuredJD) domain.RoleReview {
 			if seen[strings.ToLower(name)] {
 				continue
 			}
-			result.Requirements = append(result.Requirements, domain.RoleRequirement{Name: name, Target: "Unspecified", Kind: group.kind})
+			result.Requirements = append(result.Requirements, domain.RoleRequirement{Name: name, Target: domain.Unspecified, Kind: group.kind})
 			seen[strings.ToLower(name)] = true
 		}
 	}
-	return result
+	return result, report
 }
 
-func targetHasExplicitEvidence(target, name string, evidence *string) bool {
-	if strings.EqualFold(strings.TrimSpace(target), "Unspecified") {
-		return true
-	}
-	if evidence == nil {
-		return false
-	}
-	quote := strings.ToLower(strings.Join(strings.Fields(*evidence), " "))
-	if !strings.Contains(quote, strings.ToLower(strings.TrimSpace(name))) {
-		return false
-	}
-	var cues []string
-	switch strings.ToLower(strings.TrimSpace(target)) {
-	case "new":
-		cues = []string{"new to", "beginner in", "beginner with", "no experience with", "no prior experience with"}
-	case "familiar":
-		cues = []string{"familiar with", "familiarity with", "basic familiarity with", "basic knowledge of", "working knowledge of"}
-	case "proficient":
-		cues = []string{"proficient with", "proficient in", "proficiency with", "proficiency in"}
-	case "expert":
-		cues = []string{"expert in", "expert with", "expertise in", "expertise with", "deep expertise in"}
-	default:
-		return false
-	}
-	for _, cue := range cues {
-		if strings.Contains(quote, cue) {
-			return true
-		}
-	}
-	return false
+// normalizeForEvidence is the comparison form ValidateEvidence uses: cleaned and single-spaced.
+func normalizeForEvidence(text string) string {
+	return strings.Join(strings.Fields(textsafe.Clean(text)), " ")
 }
 
 // Evidence is a quote from source data, not a second source of AI-authored facts.
 func ValidateEvidence(review domain.RoleReview, raw string) error {
 	// Compare against the cleaned JD: the LLM only ever saw the cleaned text (NormalizeInput).
-	source := strings.Join(strings.Fields(textsafe.Clean(raw)), " ")
+	source := normalizeForEvidence(raw)
 	for index, item := range review.Requirements {
 		if item.EvidenceText == nil || strings.TrimSpace(*item.EvidenceText) == "" {
 			continue
 		}
-		excerpt := strings.Join(strings.Fields(textsafe.Clean(*item.EvidenceText)), " ")
+		excerpt := normalizeForEvidence(*item.EvidenceText)
 		if !strings.Contains(source, excerpt) {
 			// The cause names the requirement position, never the excerpt itself.
 			return apperror.Wrap(apperror.CodeValidation, "Requirement evidence must be an excerpt of the original job description.",

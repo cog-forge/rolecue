@@ -1,5 +1,7 @@
 package domain
 
+import "strings"
+
 // Seniority is optional: nil means the JD supplies insufficient evidence.
 type Seniority string
 
@@ -29,8 +31,47 @@ const (
 	Preferred Requirement = "preferred"
 )
 
+// Unspecified is the target of a skill whose proficiency the JD does not state.
+const Unspecified = "Unspecified"
+
+// ProficiencyLevel is one target a skill can have. Meaning is shown to the model, so it is the single
+// definition of the scale: the prompt and the validator are both generated from ProficiencyScale.
+type ProficiencyLevel struct {
+	Name    string
+	Meaning string
+}
+
+// ProficiencyScale lists the levels from lowest to highest. Unspecified is not a level: it is the answer when
+// no level is supported by the JD.
+var ProficiencyScale = []ProficiencyLevel{
+	{"New", "no prior experience is needed; the candidate will learn it (beginner, will be taught, no experience required)"},
+	{"Familiar", "knows the concepts and has used it lightly or occasionally (basic or working knowledge, understanding of, exposure to, awareness of, familiarity with, has used it, up to about 1 year)"},
+	{"Proficient", "can use it independently and productively in real work (proficient, strong or solid command, good knowledge, hands-on or production experience, comfortable with, about 2 to 5 years)"},
+	{"Expert", "deep mastery; designs, owns or teaches it and handles hard cases (expert, deep or advanced knowledge, mastery, in-depth, thorough, architect-level, about 6 or more years)"},
+}
+
+// CanonicalTarget returns the scale name for a case-insensitive target, or false when it is not on the scale.
+// Unspecified is accepted.
+func CanonicalTarget(target string) (string, bool) {
+	target = strings.TrimSpace(target)
+	if strings.EqualFold(target, Unspecified) {
+		return Unspecified, true
+	}
+	for _, level := range ProficiencyScale {
+		if strings.EqualFold(target, level.Name) {
+			return level.Name, true
+		}
+	}
+	return "", false
+}
+
 type ExtractedSkill struct {
-	Target       string        `json:"target,omitempty"`
+	Target string `json:"target,omitempty"`
+	// Technical is the model's judgment that the skill is a technical competency rather than a soft skill. Nil
+	// means the model did not say, which counts as technical. It is never stored.
+	Technical *bool `json:"isTechnical,omitempty"`
+	// Reason is the model's one-line justification of Target. It is for diagnostics and never stored.
+	Reason       string        `json:"reason,omitempty"`
 	EvidenceText *string       `json:"evidenceText,omitempty"`
 	Name         string        `json:"name"`
 	Category     SkillCategory `json:"category"`

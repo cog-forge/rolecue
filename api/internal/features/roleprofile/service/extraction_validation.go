@@ -104,20 +104,27 @@ func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.Stru
 			return invalid("invalid UTF-8 skill name")
 		}
 		skill.Name = strings.TrimSpace(skill.Name)
-		if isSoftSkill(skill.Name) {
-			return invalid("soft skills are not technical competencies")
+		if reviewed {
+			// A person edited this review and no model is asked again, so the short blocklist guards it.
+			if isSoftSkill(skill.Name) {
+				return invalid("soft skills are not technical competencies")
+			}
+		} else if skill.Technical != nil && !*skill.Technical {
+			// The model judged this a soft skill, in any language: drop it rather than fail the extraction.
+			continue
 		}
 		if skill.Target != "" && !boundedText(skill.Target, 1, 2000) {
 			return invalid("invalid technical target")
 		}
 		if strings.TrimSpace(skill.Target) != "" {
-			normalized := strings.ToLower(strings.TrimSpace(skill.Target))
-			switch normalized {
-			case "new", "familiar", "proficient", "expert", "unspecified":
-				skill.Target = strings.ToUpper(normalized[:1]) + normalized[1:]
-			default:
+			canonical, ok := domain.CanonicalTarget(skill.Target)
+			if !ok {
 				return invalid("skill target must be a JD proficiency level")
 			}
+			skill.Target = canonical
+		}
+		if !boundedText(skill.Reason, 0, 1000) {
+			return invalid("invalid skill reason")
 		}
 		if skill.EvidenceText != nil && !boundedText(*skill.EvidenceText, 0, 4000) {
 			return invalid("invalid skill evidence")
