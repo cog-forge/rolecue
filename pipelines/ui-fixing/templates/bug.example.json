@@ -5,5 +5,6 @@
   "fix": "Đã sửa gì, một câu.",
   "before": { "image": "before.png", "caption": "Ảnh trước khi sửa cho thấy gì." },
   "after": { "image": "after.png", "caption": "Ảnh sau khi sửa cho thấy gì." },
-  "pr": "https://github.com/cog-forge/rolecue/pull/264"
+  "pr": "https://github.com/cog-forge/rolecue/pull/264",
+  "source": ["https://discord.com/channels/<guild id>/<channel id>/<message id>"]
 }
