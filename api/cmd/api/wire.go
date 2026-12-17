@@ -72,6 +72,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideRoadmapGeneration,
 		provider.ProvideRoleProfileExtraction,
 		provider.ProvideRoleProfileService,
+		provider.ProvideRoleProfilePDFParser,
 		provider.ProvideRoleProfileDocumentApplication,
 		provider.ProvideRoleProfileHandler,
 		provider.ProvideProfileRepository,
