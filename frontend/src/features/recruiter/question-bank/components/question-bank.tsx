@@ -721,7 +721,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             query.data.posting_status === "pending" && (
               <Notice
                 role="status"
-                tone="info"
+                tone="warning"
                 title={th("withdrawnBannerTitle")}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
