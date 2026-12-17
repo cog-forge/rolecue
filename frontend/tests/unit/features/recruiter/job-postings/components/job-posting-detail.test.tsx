@@ -1130,9 +1130,7 @@ describe("JobPostingDetail", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
-    expect(
-      screen.getByText("Submission withdrawn"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Submission withdrawn")).toBeInTheDocument();
     unmount();
 
     serve(base);
