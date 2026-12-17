@@ -23,7 +23,10 @@ type AccountsService interface {
 	ListAuditLogs(context.Context, uuid.UUID) ([]domain.AuditLogEntry, error)
 }
 
-type AccountsHandler struct{ service AccountsService }
+type AccountsHandler struct {
+	service AccountsService
+	Quota   QuotaService
+}
 
 func NewAccountsHandler(service AccountsService) *AccountsHandler {
 	return &AccountsHandler{service: service}

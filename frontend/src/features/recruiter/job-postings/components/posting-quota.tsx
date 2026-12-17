@@ -1,4 +1,5 @@
 "use client";
+import { QuotaDialog } from "@/features/quota/quota-dialog";
 
 import { useQuery } from "@tanstack/react-query";
 import { Gauge, TriangleAlert } from "lucide-react";
@@ -15,6 +16,7 @@ export function usePostingQuota() {
     queryKey: jobPostingKeys.quota(user.id),
     queryFn: ({ signal }) => getPostingQuota(signal),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     retry: false,
   });
 }
@@ -62,6 +64,7 @@ export function PostingQuota() {
       <span className="text-xs">
         {full ? t("full") : nearly ? t("nearly") : t("hint")}
       </span>
+      <QuotaDialog initial="max_active_job_postings" />
     </div>
   );
 }

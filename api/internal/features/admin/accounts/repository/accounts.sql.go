@@ -296,6 +296,103 @@ func (q *Queries) ListManagedAccounts(ctx context.Context, arg ListManagedAccoun
 	return i, err
 }
 
+const pendingQuotas = `-- name: PendingQuotas :many
+SELECT r.id, r.quota_key, r.requested, r.reason, r.created_at, u.email,
+ CASE WHEN r.quota_key='max_active_job_postings'
+ THEN coalesce(c.max_active_job_postings, s.max_active_job_postings,20)
+ ELSE coalesce(c.daily_ai_actions_limit,s.daily_ai_actions_limit,100) END::int AS current_value
+FROM public.quota_requests r JOIN public.users u ON u.id=r.user_id
+LEFT JOIN public.user_configs c ON c.user_id=r.user_id
+LEFT JOIN (SELECT id, version, practice_price_coins, inventory_slot_price_coins, interview_slot_price_coins, marketplace_min_price_coins, marketplace_max_price_coins, core_questions, follow_ups_per_question, question_bank_size, min_questions_per_topic, abandoned_session_minutes, stale_recording_grace_minutes, updated_by, created_at, reusable_question_bank_limit, max_active_job_postings, daily_ai_actions_limit, adaptive_interview, clarifications_per_question, clarifications_per_session, voice_interrupt_enabled FROM public.business_settings ORDER BY version DESC LIMIT 1) s ON true
+WHERE r.status='pending' ORDER BY r.created_at LIMIT 100
+`
+
+type PendingQuotasRow struct {
+	ID           uuid.UUID
+	QuotaKey     string
+	Requested    int32
+	Reason       string
+	CreatedAt    pgtype.Timestamptz
+	Email        string
+	CurrentValue int32
+}
+
+func (q *Queries) PendingQuotas(ctx context.Context) ([]PendingQuotasRow, error) {
+	rows, err := q.db.Query(ctx, pendingQuotas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PendingQuotasRow
+	for rows.Next() {
+		var i PendingQuotasRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.QuotaKey,
+			&i.Requested,
+			&i.Reason,
+			&i.CreatedAt,
+			&i.Email,
+			&i.CurrentValue,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const quotaHistory = `-- name: QuotaHistory :many
+SELECT id, quota_key, previous, requested, reason, created_at, status, approved, note
+FROM public.quota_requests WHERE user_id = $1
+ORDER BY (status='pending') DESC, created_at DESC LIMIT 30
+`
+
+type QuotaHistoryRow struct {
+	ID        uuid.UUID
+	QuotaKey  string
+	Previous  int32
+	Requested int32
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+	Status    string
+	Approved  *int32
+	Note      string
+}
+
+func (q *Queries) QuotaHistory(ctx context.Context, userID uuid.UUID) ([]QuotaHistoryRow, error) {
+	rows, err := q.db.Query(ctx, quotaHistory, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []QuotaHistoryRow
+	for rows.Next() {
+		var i QuotaHistoryRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.QuotaKey,
+			&i.Previous,
+			&i.Requested,
+			&i.Reason,
+			&i.CreatedAt,
+			&i.Status,
+			&i.Approved,
+			&i.Note,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertUserConfig = `-- name: UpsertUserConfig :exec
 INSERT INTO public.user_configs (
     user_id, question_bank_limit, max_active_job_postings,

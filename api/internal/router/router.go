@@ -556,8 +556,13 @@ func (r *Router) Setup() *gin.Engine {
 	interviews.POST("/:id/recording", with(limits.expensive, r.interviewHandlers.Recording.CreateUpload)...)
 	interviews.POST("/:id/recording/complete", with(limits.expensive, r.interviewHandlers.Recording.CompleteUpload)...)
 
+	quota := router.Group("/quota-requests", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireRole("candidate", "recruiter"))
+	quota.GET("", r.accountsHandler.Quotas)
+	quota.POST("", with(limits.expensive, r.accountsHandler.RequestQuota)...)
 	// Every admin route sits under /admin so one role check guards the whole group.
 	admin := router.Group("/admin", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireRole("admin"))
+	admin.GET("/quota-requests", r.accountsHandler.PendingQuotas)
+	admin.POST("/quota-requests/:id/decision", r.accountsHandler.DecideQuota)
 	admin.GET("/users", r.accountsHandler.List)
 	admin.GET("/users/:id", r.accountsHandler.Get)
 	admin.POST("/users/:id/lock", r.accountsHandler.Lock)

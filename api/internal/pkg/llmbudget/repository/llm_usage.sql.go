@@ -12,6 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountDailyLimit = `-- name: AccountDailyLimit :one
+SELECT coalesce((SELECT daily_ai_actions_limit FROM public.user_configs WHERE user_id = $1::uuid),
+ (SELECT daily_ai_actions_limit FROM public.business_settings ORDER BY version DESC LIMIT 1), $2::int)::int AS daily_limit
+`
+
+type AccountDailyLimitParams struct {
+	UserID   uuid.UUID
+	Fallback int32
+}
+
+func (q *Queries) AccountDailyLimit(ctx context.Context, arg AccountDailyLimitParams) (int32, error) {
+	row := q.db.QueryRow(ctx, accountDailyLimit, arg.UserID, arg.Fallback)
+	var daily_limit int32
+	err := row.Scan(&daily_limit)
+	return daily_limit, err
+}
+
 const consumeLLMCall = `-- name: ConsumeLLMCall :one
 INSERT INTO public.llm_usage AS u (user_id, day, calls)
 VALUES ($1, $2, 1)

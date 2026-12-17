@@ -8,5 +8,5 @@ import (
 
 // ProvideLLMBudget is the per-user daily LLM budget (KAN-278) every LLM-backed operation charges.
 func ProvideLLMBudget(cfg *config.Config, pool *pgxpool.Pool) llmbudget.Guard {
-	return llmbudget.New(llmbudget.NewPostgresStore(pool), cfg.LLM.UserDailyCallBudget)
+	return llmbudget.NewAccountBudget(pool, cfg.LLM.UserDailyCallBudget)
 }

@@ -17,8 +17,9 @@ import (
 )
 
 type Repository struct {
-	pool    *pgxpool.Pool
-	queries *Queries
+	quotaEvent func(context.Context, uuid.UUID, string)
+	pool       *pgxpool.Pool
+	queries    *Queries
 }
 
 func NewRepository(pool *pgxpool.Pool) *Repository {
@@ -159,6 +160,17 @@ func (r *Repository) UpdateUserConfig(ctx context.Context, actorAdminID, targetU
 		return domain.Account{}, apperror.New(apperror.CodeForbidden, "per-user overrides apply only to Recruiter and Candidate accounts")
 	}
 
+	updated, err := writeConfig(ctx, q, actorAdminID, targetUserID, account, req)
+	if err != nil {
+		return domain.Account{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.Account{}, persistenceError(err)
+	}
+	return updated, nil
+}
+
+func writeConfig(ctx context.Context, q *Queries, actorAdminID, targetUserID uuid.UUID, account domain.Account, req domain.UserConfigRequest) (domain.Account, error) {
 	flagsJSON, _ := json.Marshal(req.FeatureFlags)
 	if len(flagsJSON) == 0 || string(flagsJSON) == "null" {
 		flagsJSON = []byte("{}")
@@ -216,9 +228,6 @@ func (r *Repository) UpdateUserConfig(ctx context.Context, actorAdminID, targetU
 		return domain.Account{}, persistenceError(err)
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return domain.Account{}, persistenceError(err)
-	}
 	return updated, nil
 }
 
