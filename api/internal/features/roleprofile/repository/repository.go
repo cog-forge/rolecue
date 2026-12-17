@@ -70,6 +70,8 @@ func readProfile(ctx context.Context, q *Queries, user, id uuid.UUID) (domain.Ro
 		}
 		profile.Requirements = append(profile.Requirements, requirement)
 	}
+	// The query orders by name; the display order (level, then priority) is applied on every read.
+	domain.SortRequirements(profile.Requirements)
 	return profile, row, nil
 }
 
