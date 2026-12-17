@@ -23471,9 +23471,6 @@ const docTemplate = `{
                 },
                 "environment": {
                     "type": "string",
-                    "enum": [
-                        "executive-3d"
-                    ],
                     "example": "executive-3d"
                 },
                 "voice_id": {
@@ -23570,9 +23567,6 @@ const docTemplate = `{
             "properties": {
                 "environment": {
                     "type": "string",
-                    "enum": [
-                        "executive-3d"
-                    ],
                     "example": "executive-3d"
                 }
             }

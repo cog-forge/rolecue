@@ -62,21 +62,15 @@ export function EnvironmentPicker({
               className="aspect-video w-full object-cover"
             />
             <span className="flex items-center justify-between gap-2 p-3 text-sm font-medium">
-              <span className="truncate">{room(`options.${item.id}`)}</span>
-              {item.scene && (
-                <span className="shrink-0 rounded-full bg-brand-secondary px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground">
-                  {room("badge")}
-                </span>
-              )}
+              <span className="truncate">{item.title}</span>
+              <span className="shrink-0 rounded-full bg-brand-secondary px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground">
+                {room("badge")}
+              </span>
             </span>
             <RadioGroupItem
               id={`${ids}-${item.id}`}
               value={item.id}
-              aria-label={
-                item.scene
-                  ? room("sceneLabel", { name: room(`options.${item.id}`) })
-                  : room(`options.${item.id}`)
-              }
+              aria-label={room("sceneLabel", { name: item.title })}
               className="absolute top-2.5 left-2.5 bg-background"
             />
             {value === item.id && (

@@ -1,7 +1,7 @@
 // A stateful stand-in for the saved-setup endpoints (KAN-231): GET and PUT of
 // /interview-setups/practice/{id} and /interview-setups/recruitment/{id}. Blockers follow the API
 // contract (api/docs/interview-setup-api.md); the stored choice survives reloads within a test.
-export const environments = ["executive-3d"];
+export const environments = ["executive-3d", "silicon-valley-3d"];
 
 type Named = Record<string, string>;
 type Stored = {

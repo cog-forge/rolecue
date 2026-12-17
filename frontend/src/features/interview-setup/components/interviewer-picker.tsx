@@ -351,7 +351,6 @@ function InterviewerChoices({
     if (hashTabs[hash]) document.getElementById(hash)?.focus();
   }, [hash]);
 
-  const room = useTranslations("candidate.interviewRoom.background");
   const [avatarValue, voiceValue, environmentValue] = useWatch({
     control: form.control,
     name: ["avatarId", "voiceId", "environment"],
@@ -600,7 +599,7 @@ function InterviewerChoices({
       label: (
         <TabLabel
           title={t("interviewer.tabs.environment")}
-          summary={chosenRoom ? room(`options.${chosenRoom.id}`) : null}
+          summary={chosenRoom?.title ?? null}
           empty={t("interviewer.tabs.notChosen")}
         />
       ),

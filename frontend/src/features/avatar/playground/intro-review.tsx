@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
+import type { RoomPack } from "@/components/avatar-viewer/rooms/packs";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { VRM } from "@pixiv/three-vrm";
 import {
@@ -49,6 +50,7 @@ const control =
   "inline-flex items-center gap-2 rounded-full bg-black/55 px-4 py-2.5 text-sm text-white backdrop-blur hover:bg-black/80 focus-visible:outline-2 disabled:opacity-50";
 
 export function IntroReview({
+  pack,
   model,
   preview,
   director,
@@ -56,6 +58,7 @@ export function IntroReview({
   quality,
   presence,
 }: {
+  pack?: RoomPack;
   model: VRM;
   preview: Preview;
   director: IntroDirector;
@@ -165,6 +168,7 @@ export function IntroReview({
             >
               <Suspense fallback={null}>
                 <EntranceScene
+                  pack={pack}
                   model={model}
                   preview={preview}
                   director={director}

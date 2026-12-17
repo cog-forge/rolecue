@@ -20,7 +20,10 @@ import type { EnvironmentStatus } from "./environment/environment-state";
 import { StudioBackdrop } from "./studio-backdrop";
 import { canRenderEnvironments, isWebGLAvailable } from "./webgl";
 
+import type { RoomPack } from "./rooms/packs";
+
 export type ExecutiveScene = {
+  pack?: RoomPack;
   entering: boolean;
   onSeated?: () => void;
   finish: () => void;
@@ -115,7 +118,7 @@ export function AvatarViewer({
     () => null,
   );
   const [reported, setReported] = useState<{
-    scene: "executive";
+    scene: string;
     status: EnvironmentStatus;
   } | null>(null);
   const [status, setStatus] = useState<CanvasStatus>({ state: "loading" });
@@ -174,7 +177,7 @@ export function AvatarViewer({
     fallbackReason,
     status.state,
   ]);
-  const scene = executive ? "executive" : undefined;
+  const scene = executive ? (executive.pack?.asset ?? "executive") : undefined;
   const sceneEnabled = !!scene && environmentCapable === true;
   const environmentStatus: EnvironmentStatus = !scene
     ? { state: "off" }
@@ -274,7 +277,7 @@ export function AvatarViewer({
         <>
           {webgl && access && (
             <ViewerBoundary
-              key={attempt + (executive ? "-executive" : "")}
+              key={attempt + (scene ?? "")}
               onFailure={() => {
                 if (entering) finish?.();
                 if (executive)

@@ -21,16 +21,14 @@ import {
 } from "@/components/avatar-viewer/motions/entrance";
 import { Interior, useRoom } from "@/components/avatar-viewer/rooms/interior";
 
-import {
-  executive,
-  type RoomPack,
-} from "@/components/avatar-viewer/rooms/packs";
+import { defaultRoom } from "@/features/interview/components/room-backgrounds";
+import type { RoomPack } from "@/components/avatar-viewer/rooms/packs";
 export type Preview = { clip: VRMAnimation; time: RefObject<number> };
 export type View =
   "follow" | "candidate" | "wide" | "door" | "desk" | "latch" | "profile";
 export function EntranceScene({
   model,
-  pack = executive,
+  pack = defaultRoom.pack,
   preview,
   view = "follow",
   director,

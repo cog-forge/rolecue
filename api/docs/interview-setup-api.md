@@ -56,9 +56,9 @@ an interview ends when every core question is answered.
 
 ## 3. Environments
 
-The supported room is `executive-3d` (Executive Prestige). The
-frontend file `src/features/interview/components/room-backgrounds.ts` is the single source; a backend test fails when
-the two lists differ. Anything else is `400 VALIDATION_ERROR` on save and `environment_unsupported` on read.
+The default room is `executive-3d` (Executive Prestige). The room pipeline generates both
+the frontend picker and the API allowlist from enabled manifests in
+`frontend/scripts/rooms/environments`. A backend test checks that the lists agree. Anything else is `400 VALIDATION_ERROR` on save and `environment_unsupported` on read.
 
 ## 4. Practice
 

@@ -26,11 +26,6 @@ const ApplicationInterviewEligible = "interview_eligible"
 // RoleProfileConfirmed is the only Role Profile status a practice interview starts from.
 const RoleProfileConfirmed = "confirmed"
 
-// Environments are the interview rooms a Candidate can choose. The ids are the picker's room background ids,
-// and the frontend file src/features/interview/components/room-backgrounds.ts stays their single source: a
-// test reads that file and fails when this list drifts from it. No SQL constraint repeats the list.
-var Environments = []string{"executive-3d"}
-
 // ValidEnvironment reports whether id is in the catalog (exact match).
 func ValidEnvironment(id string) bool { return slices.Contains(Environments, id) }
 

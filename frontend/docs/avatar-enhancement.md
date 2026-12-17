@@ -20,7 +20,7 @@ Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái
 
 ## Kiểm tra Phase 5
 
-Triển khai migration `000080_executive_room` cùng API và frontend. Executive Prestige là phòng duy nhất. Migration thay sáu mã phòng cũ bằng `executive-3d` và giữ nguyên các thiết lập chưa chọn phòng. Khi rollback, mã Executive được đổi thành mặc định cũ `cafe-3d`. Muốn khôi phục từng lựa chọn cũ cần có bản sao dữ liệu trước migration.
+Triển khai migration `000080_executive_room` cùng API và frontend. Executive Prestige là phòng mặc định. [Silicon Valley](silicon-valley.md) dùng chung pipeline và mốc tương tác. Migration thay sáu mã phòng cũ bằng `executive-3d` và giữ nguyên các thiết lập chưa chọn phòng. Khi rollback, mã Executive được đổi thành mặc định cũ `cafe-3d`. Muốn khôi phục từng lựa chọn cũ cần có bản sao dữ liệu trước migration.
 
 1. Tạo phiên luyện tập mới. Kiểm tra intro phát một lần. Khi ngồi ổn định mới mở WebSocket và nhận lời chào của phiên. Bản live không tải hai câu MP3 mẫu. Chỉ sau thao tác sẵn sàng mới sang câu hỏi đầu.
 2. Thử nút bỏ qua và Esc trong khi tải, đi bộ và ngồi xuống. Kiểm tra lời chào chỉ phát một lần và thời gian trả lời chưa chạy trong intro.

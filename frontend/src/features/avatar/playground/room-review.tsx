@@ -1,5 +1,10 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
+import {
+  roomBackgrounds,
+  defaultRoom,
+  type RoomBackground,
+} from "@/features/interview/components/room-backgrounds";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { VRMUtils, type VRM } from "@pixiv/three-vrm";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +50,7 @@ function Playback({
   return null;
 }
 export function RoomReview() {
+  const [room, setRoom] = useState<RoomBackground>(defaultRoom);
   const [intro, setIntro] = useState<IntroDirector>();
   const [quality, setQuality] = useState("standard");
   const [presence, setPresence] = useState(true);
@@ -96,6 +102,7 @@ export function RoomReview() {
   if (intro && model && preview)
     return (
       <IntroReview
+        pack={room.pack}
         model={model}
         preview={preview}
         director={intro}
@@ -111,7 +118,28 @@ export function RoomReview() {
   return (
     <main className="min-h-screen space-y-4 bg-zinc-950 p-4 text-white md:px-10">
       <header className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <h1 className="text-xl font-semibold">Executive Prestige</h1>
+        <h1 className="text-xl font-semibold">{room.title}</h1>
+        {roomBackgrounds.length > 1 && (
+          <select
+            aria-label="Phòng phỏng vấn"
+            className="bg-zinc-900 p-2"
+            value={room.id}
+            onChange={(event) => {
+              setRoom(
+                roomBackgrounds.find(
+                  (item) => item.id === event.target.value,
+                ) ?? defaultRoom,
+              );
+              seek(seatedAt);
+            }}
+          >
+            {roomBackgrounds.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="flex flex-wrap gap-2">
           {angles
             .filter(([key]) => key !== "profile" || model)
@@ -205,7 +233,13 @@ export function RoomReview() {
               {preview && model && (
                 <Playback preview={preview} playing={playing} report={seek} />
               )}
-              <EntranceScene model={model} preview={preview} view={view} />
+              <EntranceScene
+                key={room.id}
+                pack={room.pack}
+                model={model}
+                preview={preview}
+                view={view}
+              />
               {model && preview && <primitive object={model.scene} />}
             </Suspense>
           </Canvas>
