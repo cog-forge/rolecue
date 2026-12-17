@@ -107,7 +107,7 @@ export function SearchSelect({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-64 p-0"
+        className="w-(--radix-popover-trigger-width) min-w-72 p-0"
       >
         <Command shouldFilter={false}>
           <CommandInput
@@ -136,11 +136,14 @@ export function SearchSelect({
                       option.value === value ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="max-w-[55%] shrink-0 truncate">
                     {option.label}
                   </span>
                   {option.detail && (
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    <span
+                      className="ml-auto min-w-0 truncate text-xs text-muted-foreground"
+                      title={option.detail}
+                    >
                       {option.detail}
                     </span>
                   )}
