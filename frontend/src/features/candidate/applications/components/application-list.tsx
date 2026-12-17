@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
   useQuery,
@@ -31,6 +31,12 @@ import {
   timeLeftText,
 } from "../utils/application-text";
 import { useNow } from "../utils/use-now";
+import {
+  applicationsHref,
+  filtersFrom,
+  type ApplicationListFilters,
+} from "../utils/list-filters";
+import { ApplicationFilters } from "./application-filters";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -43,18 +49,23 @@ function pageFrom(value: string | null) {
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
-// The Candidate's own Applications, in the order returned by the API.
+// The Candidate's own Applications, filtered and ordered as the URL says.
 export function CandidateApplicationList() {
   const t = useTranslations("candidate.applications");
   const user = useSessionUser();
   const cache = useQueryClient();
   const params = useSearchParams();
   const page = pageFrom(params.get("page"));
+  const filters = filtersFrom(params);
+  const router = useRouter();
   const now = useNow();
+  // A new filter or order starts again at the first page.
+  const apply = (next: ApplicationListFilters) =>
+    router.replace(applicationsHref(next), { scroll: false });
 
   const query = useQuery({
-    queryKey: candidateApplicationKeys.list(user.id, page),
-    queryFn: ({ signal }) => listCandidateApplications(page, signal),
+    queryKey: candidateApplicationKeys.list(user.id, page, filters),
+    queryFn: ({ signal }) => listCandidateApplications(page, signal, filters),
     refetchOnMount: "always",
     retry: false,
     placeholderData: keepPreviousData,
@@ -64,15 +75,7 @@ export function CandidateApplicationList() {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
   }, [cache, denied]);
 
-  if (query.isPending)
-    return (
-      <div role="status" className="space-y-3">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-20 rounded-xl" />
-        ))}
-        <span className="sr-only">{t("list.loading")}</span>
-      </div>
-    );
+  if (query.isPending) return <ListSkeleton label={t("list.loading")} />;
 
   if (denied)
     return (
@@ -109,7 +112,28 @@ export function CandidateApplicationList() {
       </EmptyState>
     );
 
-  if (items.length === 0)
+  const filtered = filters.statuses.length > 0;
+  if (items.length === 0 && filtered && !switching)
+    return (
+      <div className="space-y-4">
+        <ApplicationFilters filters={filters} onChange={apply} />
+        <EmptyState
+          icons={[Inbox]}
+          title={t("list.noMatchTitle")}
+          description={t("list.noMatchBody")}
+        >
+          <Button
+            type="button"
+            className="h-11 cursor-pointer"
+            onClick={() => apply({ ...filters, statuses: [] })}
+          >
+            {t("filters.clearAll")}
+          </Button>
+        </EmptyState>
+      </div>
+    );
+
+  if (items.length === 0 && !filtered)
     return (
       <EmptyState
         icons={[Inbox]}
@@ -122,25 +146,24 @@ export function CandidateApplicationList() {
 
   return (
     <div className="space-y-4">
-      <p role="status" className="sr-only">
-        {switching ? t("list.switching") : ""}
-      </p>
-      <ul
-        aria-label={t("list.listLabel")}
-        aria-busy={switching}
-        className={cn(
-          "divide-y rounded-xl border bg-card transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
-          switching && "opacity-60",
-        )}
-      >
-        {items.map((application) => (
-          <ApplicationItem
-            key={application.id}
-            application={application}
-            now={now}
-          />
-        ))}
-      </ul>
+      <ApplicationFilters filters={filters} onChange={apply} />
+      {switching ? (
+        <ListSkeleton label={t("list.loading")} />
+      ) : (
+        <ul
+          aria-label={t("list.listLabel")}
+          className="divide-y rounded-xl border bg-card"
+        >
+          {items.map((application) => (
+            <ApplicationItem
+              key={application.id}
+              application={application}
+              now={now}
+              showUpdated={filters.sort.startsWith("updated")}
+            />
+          ))}
+        </ul>
+      )}
       <nav
         aria-label={t("list.paginationLabel")}
         className="flex flex-wrap items-center justify-between gap-3 text-sm"
@@ -151,12 +174,12 @@ export function CandidateApplicationList() {
         <div className="flex gap-2">
           <PageButton
             label={t("list.previous")}
-            href={`${routes.applications}?page=${page - 1}`}
+            href={applicationsHref(filters, page - 1)}
             disabled={switching || page <= 1}
           />
           <PageButton
             label={t("list.next")}
-            href={`${routes.applications}?page=${page + 1}`}
+            href={applicationsHref(filters, page + 1)}
             disabled={switching || lastRow >= total}
           />
         </div>
@@ -165,13 +188,38 @@ export function CandidateApplicationList() {
   );
 }
 
+// Rows in the shape of the list, so nothing jumps when the data arrives.
+function ListSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" className="divide-y rounded-xl border bg-card">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div
+          key={i}
+          className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6"
+        >
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-11 w-36 rounded-full" />
+        </div>
+      ))}
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
 // One Application: where it stands, and the one thing to do next.
 function ApplicationItem({
   application,
   now,
+  showUpdated,
 }: {
   application: CandidateApplication;
   now: number;
+  showUpdated: boolean;
 }) {
   const fmt = useFormatters();
   const t = useTranslations("candidate.applications");
@@ -213,6 +261,16 @@ function ApplicationItem({
             ),
           })}
         </p>
+        {showUpdated && application.updated_at && (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {t.rich("list.updated", {
+              date: formatSubmitted(application.updated_at, fmt),
+              time: (chunks) => (
+                <time dateTime={application.updated_at}>{chunks}</time>
+              ),
+            })}
+          </p>
+        )}
         {status === "rejected" && reason && (
           <p className="border-l-2 border-destructive/50 pl-2.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {t("list.recruiterNote", { reason })}

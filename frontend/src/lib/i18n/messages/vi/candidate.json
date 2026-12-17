@@ -1348,7 +1348,7 @@
     "page": {
       "eyebrow": "Ứng viên",
       "title": "Đơn ứng tuyển của tôi",
-      "description": "Mọi CV bạn đã gửi, kèm trạng thái hiện tại, mới nhất trước."
+      "description": "Mọi CV bạn đã gửi, kèm trạng thái hiện tại."
     },
     "status": {
       "pending": "Đang chờ xét duyệt CV",
@@ -1400,7 +1400,9 @@
       "viewAria": "Xem đơn ứng tuyển cho {title}",
       "startAria": "Bắt đầu phỏng vấn cho {title}",
       "resumeAria": "Tiếp tục phỏng vấn cho {title}",
-      "switching": "Đang tải đơn ứng tuyển…"
+      "noMatchTitle": "Không có đơn phù hợp",
+      "noMatchBody": "Hãy chọn trạng thái khác hoặc xoá bộ lọc.",
+      "updated": "Cập nhật <time>{date}</time>"
     },
     "detail": {
       "back": "Quay lại đơn ứng tuyển của tôi",
@@ -1514,6 +1516,18 @@
         "application_decided": "Hồ sơ đã có kết quả cuối cùng. Xem trạng thái và lý do từ chối nếu có.",
         "posting_unavailable": "Tin tuyển dụng này không còn cho phép phỏng vấn.",
         "not_eligible": "Hồ sơ hiện chưa đủ điều kiện phỏng vấn."
+      }
+    },
+    "filters": {
+      "button": "Lọc",
+      "sortLabel": "Sắp xếp đơn ứng tuyển",
+      "remove": "Bỏ lọc {name}",
+      "clearAll": "Xoá tất cả",
+      "sort": {
+        "recent": "Mới nộp nhất",
+        "oldest": "Cũ nhất",
+        "updated_desc": "Mới cập nhật",
+        "updated_asc": "Cập nhật lâu nhất"
       }
     }
   },

@@ -1348,7 +1348,7 @@
     "page": {
       "eyebrow": "Candidate",
       "title": "My Applications",
-      "description": "Every CV you have sent, with where it stands now, newest first."
+      "description": "Every CV you have sent, with where it stands now."
     },
     "status": {
       "pending": "Awaiting CV review",
@@ -1400,7 +1400,9 @@
       "viewAria": "View application for {title}",
       "startAria": "Start interview for {title}",
       "resumeAria": "Resume interview for {title}",
-      "switching": "Loading applications…"
+      "noMatchTitle": "No applications match",
+      "noMatchBody": "Try another status, or clear the filter.",
+      "updated": "Updated <time>{date}</time>"
     },
     "detail": {
       "back": "Back to my applications",
@@ -1514,6 +1516,18 @@
         "application_decided": "This application has a final outcome. See its status and rejection reason, if provided.",
         "posting_unavailable": "This posting is no longer available for an interview.",
         "not_eligible": "This application is not currently eligible for an interview."
+      }
+    },
+    "filters": {
+      "button": "Filter",
+      "sortLabel": "Sort applications",
+      "remove": "Remove the {name} filter",
+      "clearAll": "Clear all",
+      "sort": {
+        "recent": "Newest first",
+        "oldest": "Oldest first",
+        "updated_desc": "Recently updated",
+        "updated_asc": "Least recently updated"
       }
     }
   },

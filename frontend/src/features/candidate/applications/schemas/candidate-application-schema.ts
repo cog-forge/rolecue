@@ -38,6 +38,7 @@ export const candidateApplicationSchema = z.object({
     .nullable()
     .optional(),
   created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).optional(),
   // The Candidate's own interview of this Application: status only, never score, transcript or
   // recording (KAN-114).
   interview: z
