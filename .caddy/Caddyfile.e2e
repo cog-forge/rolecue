@@ -1,0 +1,23 @@
+{
+	admin off
+	auto_https off
+}
+
+# Same-origin front door of the full-stack smoke stack (.docker/compose.e2e.yaml, host networking).
+:3000 {
+	handle /_dev/health {
+		respond 200
+	}
+
+	handle /api/auth/* {
+		reverse_proxy 127.0.0.1:3001 {
+			header_up -X-RoleCue-Admin-Secret
+			header_up -X-RoleCue-Account-Notification
+			header_up -Forwarded
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3002
+	}
+}

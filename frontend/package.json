@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:smoke": "playwright test tests/e2e/login.spec.ts tests/e2e/smoke.spec.ts tests/e2e/security-headers.spec.ts tests/e2e/onboarding.spec.ts tests/e2e/account-security.spec.ts tests/e2e/job-board.spec.ts tests/e2e/candidate-apply.spec.ts tests/e2e/candidate-dashboard.spec.ts tests/e2e/candidate-report.spec.ts tests/e2e/recruiter-capacity.spec.ts tests/e2e/recruiter-applications.spec.ts tests/e2e/recruiter-application-detail.spec.ts tests/e2e/recruiter-application-decision.spec.ts tests/e2e/admin-moderation.spec.ts tests/e2e/wallet.spec.ts",
+    "test:e2e:real": "playwright test --config playwright.smoke.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
