@@ -491,6 +491,10 @@ func TestAnswersAndCompletionAreRefusedOnceTheWindowIsClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The live room delivers a question before it takes the answer; the delivery starts the session clock.
+	if _, err := svc.Deliver(ctx, candidate, "candidate", started.ID); err != nil {
+		t.Fatalf("Deliver() error = %v", err)
+	}
 	if _, err := svc.AppendTurn(ctx, candidate, "candidate", started.ID, 1, "inside the window"); err != nil {
 		t.Fatalf("AppendTurn() inside the window error = %v", err)
 	}

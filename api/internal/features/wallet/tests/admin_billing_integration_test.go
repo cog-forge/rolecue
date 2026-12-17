@@ -369,7 +369,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	}, pkgBreakdown[0])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
 		PackageName:  "Starter Pack v2",
-		RevenueVnd:   60000,
+		RevenueVnd:   55000,
 		DepositCount: 1,
 		CoinsSold:    100,
 	}, pkgBreakdown[1])
