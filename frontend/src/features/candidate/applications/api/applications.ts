@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { uploadToStorage } from "@/lib/api/storage-upload";
 import {
   APPLICATION_PAGE_SIZE,
   candidateApplicationEnvelopeSchema,
@@ -56,24 +57,22 @@ export async function getCandidateApplication(
   return candidateApplicationEnvelopeSchema.parse(response.data).data;
 }
 
-// One PDF CV as the single "file" part. onProgress receives whole percentages of the upload.
-// The browser sets the multipart boundary when the body is FormData.
+// The CV goes through the standard presigned upload, then the Application is created with it.
+// onProgress receives whole percentages of the upload.
 export async function uploadApplicationCv(
   postingId: string,
   file: File,
   onProgress?: (percent: number) => void,
 ) {
-  const form = new FormData();
-  form.append("file", file);
-  const response = await apiClient.post<unknown>(
-    `/job-board/${encodeURIComponent(postingId)}/applications`,
-    form,
-    {
-      onUploadProgress: (event) => {
-        if (onProgress && event.total)
-          onProgress(Math.round((event.loaded * 100) / event.total));
-      },
-    },
+  const applications = `/job-board/${encodeURIComponent(postingId)}/applications`;
+  const id = await uploadToStorage(
+    `${applications}/cv-uploads`,
+    { content_type: "application/pdf", size_bytes: file.size },
+    file,
+    { onProgress },
   );
+  const response = await apiClient.post<unknown>(applications, {
+    cv_upload_id: id,
+  });
   return createdApplicationEnvelopeSchema.parse(response.data).data;
 }

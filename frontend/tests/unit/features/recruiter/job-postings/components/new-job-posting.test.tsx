@@ -4,6 +4,12 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { NewJobPosting } from "@/features/recruiter/job-postings/components/new-job-posting";
+import {
+  mockStoragePut,
+  storageUrl,
+  uploadId,
+  uploadTicket,
+} from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -131,6 +137,11 @@ const pickFile = (file: File) => {
   fireEvent.change(input, { target: { files: [file] } });
 };
 const uploaded = envelope({ document_id: documentId, raw_text: jdText });
+let put: ReturnType<typeof mockStoragePut>;
+// The JD PDF goes through the presigned upload: a ticket, the PUT to storage, then complete.
+const ticketPath = "/job-postings/document-uploads";
+const documentStep = (path: string, done: unknown = uploaded) =>
+  path === ticketPath ? uploadTicket() : done;
 async function uploadPdf() {
   pickFile(pdf());
   expect(
@@ -151,6 +162,7 @@ beforeEach(() => {
       value: vi.fn(),
     });
   vi.clearAllMocks();
+  put = mockStoragePut();
   mocks.get.mockReset();
   mocks.post.mockReset();
   mocks.get.mockImplementation((path: string) =>
@@ -213,8 +225,8 @@ describe("NewJobPosting", () => {
     async () => {
       mocks.post.mockImplementation((path: string) =>
         Promise.resolve(
-          path === "/job-postings/documents"
-            ? uploaded
+          path.startsWith(ticketPath)
+            ? documentStep(path)
             : path === "/job-postings/extract"
               ? envelope({
                   title: "Backend Engineer",
@@ -237,9 +249,16 @@ describe("NewJobPosting", () => {
         screen.getByRole("button", { name: "Suggest requirements" }),
       ).toBeDisabled();
       await fillAndExtract();
-      const [path, body] = mocks.post.mock.calls[0] as [string, FormData];
-      expect(path).toBe("/job-postings/documents");
-      expect((body.get("file") as File).name).toBe("backend.pdf");
+      expect(mocks.post.mock.calls[0]?.slice(0, 2)).toEqual([
+        ticketPath,
+        { content_type: "application/pdf", size_bytes: pdf().size },
+      ]);
+      expect(put).toHaveBeenCalledWith(
+        expect.objectContaining({ url: storageUrl, method: "PUT" }),
+      );
+      expect(mocks.post.mock.calls[1]?.[0]).toBe(
+        `${ticketPath}/${uploadId}/complete`,
+      );
       expect(screen.getByText("backend.pdf")).toBeInTheDocument();
       expect(mocks.post).toHaveBeenCalledWith("/job-postings/extract", {
         raw_text: jdText,
@@ -280,7 +299,8 @@ describe("NewJobPosting", () => {
           "Confirm that you reviewed the requirements before submitting.",
         ),
       ).toBeInTheDocument();
-      expect(mocks.post).toHaveBeenCalledTimes(2);
+      // Ticket, complete and the suggestion request.
+      expect(mocks.post).toHaveBeenCalledTimes(3);
 
       fireEvent.click(
         screen.getByRole("checkbox", {
@@ -335,8 +355,8 @@ describe("NewJobPosting", () => {
 
   it("keeps the PDF and explains when extraction fails", async () => {
     mocks.post.mockImplementation((path: string) =>
-      path === "/job-postings/documents"
-        ? Promise.resolve(uploaded)
+      path.startsWith(ticketPath)
+        ? Promise.resolve(documentStep(path))
         : Promise.reject(
             failure(
               502,
@@ -366,7 +386,9 @@ describe("NewJobPosting", () => {
   it("retries a dropped PDF with the same file after an upload failure", async () => {
     mocks.post
       .mockRejectedValueOnce(failure(500, "INTERNAL_ERROR", "server error"))
-      .mockResolvedValueOnce(uploaded);
+      .mockImplementation((path: string) =>
+        Promise.resolve(documentStep(path)),
+      );
     mount();
     const file = pdf();
     fireEvent.drop(
@@ -380,8 +402,9 @@ describe("NewJobPosting", () => {
     expect(
       await screen.findByLabelText("Text read from the PDF"),
     ).toBeInTheDocument();
-    expect(mocks.post).toHaveBeenCalledTimes(2);
-    expect((mocks.post.mock.calls[1][1] as FormData).get("file")).toBe(file);
+    // The failed ticket, then the retry's ticket and complete.
+    expect(mocks.post).toHaveBeenCalledTimes(3);
+    expect(put).toHaveBeenCalledWith(expect.objectContaining({ data: file }));
   });
 
   it("refuses non-PDF and oversized files without uploading", async () => {
@@ -441,8 +464,8 @@ describe("NewJobPosting", () => {
   it("sends one request on a double click and keeps the draft when the server refuses", async () => {
     let reject: (reason: unknown) => void = () => {};
     mocks.post.mockImplementation((path: string) =>
-      path === "/job-postings/documents"
-        ? Promise.resolve(uploaded)
+      path.startsWith(ticketPath)
+        ? Promise.resolve(documentStep(path))
         : path === "/job-postings/extract"
           ? Promise.resolve(
               envelope({
@@ -499,8 +522,8 @@ describe("NewJobPosting", () => {
     async () => {
       mocks.post.mockImplementation((path: string) =>
         Promise.resolve(
-          path === "/job-postings/documents"
-            ? uploaded
+          path.startsWith(ticketPath)
+            ? documentStep(path)
             : path === "/job-postings/extract"
               ? envelope({
                   title: "Backend Engineer",
@@ -542,12 +565,15 @@ describe("NewJobPosting", () => {
       fireEvent.click(confirm());
       mocks.post.mockImplementation((path: string) =>
         Promise.resolve(
-          path === "/job-postings/documents"
-            ? envelope({
-                document_id: "88888888-8888-4888-8888-888888888888",
-                raw_text:
-                  "We hire Python developers for data pipelines. ".repeat(3),
-              })
+          path.startsWith(ticketPath)
+            ? documentStep(
+                path,
+                envelope({
+                  document_id: "88888888-8888-4888-8888-888888888888",
+                  raw_text:
+                    "We hire Python developers for data pipelines. ".repeat(3),
+                }),
+              )
             : envelope(created),
         ),
       );
@@ -604,8 +630,8 @@ describe("NewJobPosting input checks", () => {
   // Uploads, extracts "Go", picks the interviewer and ticks the confirmation, so only the click is left.
   async function readyToSave(onCreate: () => Promise<unknown>) {
     mocks.post.mockImplementation((path: string) =>
-      path === "/job-postings/documents"
-        ? Promise.resolve(uploaded)
+      path.startsWith(ticketPath)
+        ? Promise.resolve(documentStep(path))
         : path === "/job-postings/extract"
           ? Promise.resolve(
               envelope({
@@ -798,8 +824,13 @@ describe("NewJobPosting in Vietnamese", () => {
 
 describe("NewJobPosting UX hints and unsaved-changes guard", () => {
   it("explains why Suggest requirements is disabled and that avatar and voice are required", async () => {
-    mocks.post.mockResolvedValueOnce(
-      envelope({ document_id: documentId, raw_text: "Short JD text." }),
+    mocks.post.mockImplementation((path: string) =>
+      Promise.resolve(
+        documentStep(
+          path,
+          envelope({ document_id: documentId, raw_text: "Short JD text." }),
+        ),
+      ),
     );
     mount();
 

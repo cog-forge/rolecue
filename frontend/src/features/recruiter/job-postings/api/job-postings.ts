@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
+import { uploadToStorage, type UploadOptions } from "@/lib/api/storage-upload";
 import {
   avatarPageEnvelopeSchema,
   documentEnvelopeSchema,
@@ -83,13 +84,18 @@ export async function resubmitPosting(id: string) {
   return postingEnvelopeSchema.parse(response.data).data;
 }
 
-// The browser sets the multipart boundary when the body is FormData.
-export async function uploadDocument(file: File) {
-  const form = new FormData();
-  form.append("file", file);
+// The standard presigned upload; completing it parses the PDF and returns its text.
+export async function uploadDocument(file: File, options?: UploadOptions) {
+  const id = await uploadToStorage(
+    "/job-postings/document-uploads",
+    { content_type: "application/pdf", size_bytes: file.size },
+    file,
+    options,
+  );
   const response = await apiClient.post<unknown>(
-    "/job-postings/documents",
-    form,
+    `/job-postings/document-uploads/${encodeURIComponent(id)}/complete`,
+    undefined,
+    { signal: options?.signal, timeout: 60_000 },
   );
   return documentEnvelopeSchema.parse(response.data).data;
 }

@@ -16,7 +16,7 @@ const applicationId = "77777777-7777-4777-8777-777777777777";
 const headers = {
   "access-control-allow-origin": "http://127.0.0.1:3100",
   "access-control-allow-credentials": "true",
-  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
   "access-control-allow-headers": "Content-Type",
 };
 
@@ -69,6 +69,9 @@ type Options = {
 // the way Go does, and records every upload request.
 async function mockCandidateApply(page: Page, options: Options = {}) {
   const uploads: string[] = [];
+  const stored: Buffer[] = [];
+  const uploadId = "77777777-7777-4777-8777-777777777777";
+  const storageUrl = `http://localhost:8080/cv-storage/${uploadId}`;
   await page.route("http://localhost:8080/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -78,6 +81,27 @@ async function mockCandidateApply(page: Page, options: Options = {}) {
       route.fulfill({ status, headers, json: { success: true, data } });
 
     if (url.pathname === "/auth/me") return ok(candidate);
+    // The standard presigned upload: a ticket, then the PUT straight to storage.
+    if (
+      url.pathname === `/job-board/${postingId}/applications/cv-uploads` &&
+      method === "POST"
+    )
+      return ok(
+        {
+          upload_id: uploadId,
+          request: {
+            URL: storageUrl,
+            Method: "PUT",
+            Headers: { "Content-Type": "application/pdf" },
+            ExpiresAt: "2027-01-01T00:00:00Z",
+          },
+        },
+        201,
+      );
+    if (url.toString() === storageUrl && method === "PUT") {
+      stored.push(request.postDataBuffer() ?? Buffer.alloc(0));
+      return route.fulfill({ status: 200, headers });
+    }
     if (url.pathname === `/job-board/${postingId}` && method === "GET")
       return ok({
         ...posting,
@@ -122,7 +146,7 @@ async function mockCandidateApply(page: Page, options: Options = {}) {
       },
     });
   });
-  return { uploads };
+  return { uploads, stored, uploadId };
 }
 
 // Opens the apply dialog, then picks a PDF through its "Choose your CV (PDF)" button and the native
@@ -168,8 +192,8 @@ test("a candidate applies with a PDF CV in a dialog, sees what happens next and 
   await expect(
     page.getByText("Awaiting CV review", { exact: true }),
   ).toBeVisible();
-  expect(api.uploads).toHaveLength(1);
-  expect(api.uploads[0]).toContain('filename="cv.pdf"');
+  expect(api.stored).toHaveLength(1);
+  expect(api.uploads).toEqual([JSON.stringify({ cv_upload_id: api.uploadId })]);
 });
 
 test("applying twice shows the already-applied message and does not redirect", async ({

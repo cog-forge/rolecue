@@ -4,6 +4,12 @@ import {
   listCandidateApplications,
   uploadApplicationCv,
 } from "@/features/candidate/applications/api/applications";
+import {
+  mockStoragePut,
+  storageUrl,
+  uploadId,
+  uploadTicket,
+} from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({
@@ -19,18 +25,23 @@ beforeEach(() => {
 });
 
 describe("candidate applications API", () => {
-  it("uploads the CV as one multipart file part and reports progress", async () => {
-    mocks.post.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          id: applicationId,
-          job_posting_id: postingId,
-          status: "pending",
-          created_at: "2026-10-25T08:00:00Z",
-        },
-      },
-    });
+  it("uploads the CV to storage, then applies with the upload id", async () => {
+    const put = mockStoragePut();
+    mocks.post.mockImplementation(async (path: string) =>
+      path.endsWith("/cv-uploads")
+        ? uploadTicket()
+        : {
+            data: {
+              success: true,
+              data: {
+                id: applicationId,
+                job_posting_id: postingId,
+                status: "pending",
+                created_at: "2026-10-25T08:00:00Z",
+              },
+            },
+          },
+    );
     const onProgress = vi.fn();
     const file = new File(["%PDF-1.4"], "cv.pdf", { type: "application/pdf" });
 
@@ -42,21 +53,23 @@ describe("candidate applications API", () => {
       status: "pending",
       created_at: "2026-10-25T08:00:00Z",
     });
-    const [url, body, config] = mocks.post.mock.calls[0];
-    expect(url).toBe(`/job-board/${postingId}/applications`);
-    expect(body).toBeInstanceOf(FormData);
-    expect((body as FormData).get("file")).toBe(file);
-    (
-      config as {
-        onUploadProgress: (e: { loaded: number; total?: number }) => void;
-      }
-    ).onUploadProgress({ loaded: 1, total: 4 });
-    (
-      config as {
-        onUploadProgress: (e: { loaded: number; total?: number }) => void;
-      }
-    ).onUploadProgress({ loaded: 3 });
-    expect(onProgress.mock.calls).toEqual([[25]]);
+    expect(mocks.post.mock.calls[0]?.slice(0, 2)).toEqual([
+      `/job-board/${postingId}/applications/cv-uploads`,
+      { content_type: "application/pdf", size_bytes: file.size },
+    ]);
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: storageUrl,
+        method: "PUT",
+        data: file,
+        withCredentials: false,
+      }),
+    );
+    expect(mocks.post.mock.calls[1]).toEqual([
+      `/job-board/${postingId}/applications`,
+      { cv_upload_id: uploadId },
+    ]);
+    expect(onProgress.mock.calls).toEqual([[0], [50], [100]]);
   });
 
   it("rejects a response that does not match the contract", async () => {

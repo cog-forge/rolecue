@@ -10,6 +10,7 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { JobPostingDetail } from "@/features/recruiter/job-postings/components/job-posting-detail";
+import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -489,8 +490,11 @@ describe("JobPostingDetail", () => {
   it("replaces the PDF of a rejected posting and sends only the new document", async () => {
     serve({ ...base, status: "rejected", reject_reason: "Wrong JD." });
     const corrected = "We run Kafka and Go services for payments. ".repeat(3);
-    mocks.post.mockResolvedValue(
-      envelope({ document_id: newDocumentId, raw_text: corrected }),
+    mockStoragePut();
+    mocks.post.mockImplementation(async (path: string) =>
+      path === "/job-postings/document-uploads"
+        ? uploadTicket()
+        : envelope({ document_id: newDocumentId, raw_text: corrected }),
     );
     mocks.patch.mockResolvedValue(
       envelope({ ...base, status: "rejected", raw_text: corrected }),
