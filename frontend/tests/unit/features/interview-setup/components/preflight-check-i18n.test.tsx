@@ -32,7 +32,7 @@ it("checks the microphone in Vietnamese from idle to ready and muted", async () 
   expect(screen.getByText("Micro đang tắt tiếng")).toBeVisible();
   expect(screen.getByRole("button", { name: "Bật tiếng micro" })).toBeVisible();
   expect(
-    screen.getByRole("meter", { name: "Mức âm đầu vào của micro" }),
+    screen.getByRole("progressbar", { name: "Mức âm đầu vào của micro" }),
   ).toBeVisible();
 });
 
