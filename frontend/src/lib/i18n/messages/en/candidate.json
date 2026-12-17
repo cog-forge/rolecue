@@ -60,14 +60,6 @@
       },
       "emptyTitle": "No Role Profiles yet"
     },
-    "wallet": {
-      "title": "Coin balance",
-      "loading": "Loading your coin balance…",
-      "error": "We couldn't load your coin balance.",
-      "unit": "coins",
-      "description": "Coins are used for AI interview practice.",
-      "view": "View transactions"
-    },
     "progress": {
       "title": "Practice progress",
       "windowLabel": "Practice history window",
@@ -2061,6 +2053,7 @@
     "selectTopic": "View topic: {title}",
     "notEvaluated": "Not evaluated yet",
     "score": "{score}/100",
+    "average": "Average {score}/100",
     "evidence": "{count}/{total} different questions",
     "provisional": "Provisional score · more questions needed",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",

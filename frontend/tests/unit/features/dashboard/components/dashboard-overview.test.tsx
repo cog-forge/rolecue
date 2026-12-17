@@ -87,18 +87,12 @@ const applications = {
   },
 };
 
-const wallet = {
-  success: true,
-  data: { id: "w1", user_id: mocks.user.id, balance: 1250 },
-};
-
 // Routes each GET to its fixture so one card can fail while the others load.
 function serve(overrides: Record<string, unknown> = {}) {
   const responses: Record<string, unknown> = {
     "/role-profiles": roleProfiles,
     "/interviews": practice,
     "/applications": applications,
-    "/wallet": wallet,
     [`/interviews/${INTERVIEW_ID}/report`]: {
       success: true,
       data: {
@@ -178,7 +172,6 @@ describe("DashboardOverview", () => {
         screen.getByRole("region", { name: "Hoạt động luyện tập" }),
       ).getByText("78,00/100"),
     ).toBeInTheDocument();
-    expect(screen.getByText("1.250")).toBeInTheDocument();
   });
   it("shows a loading state per card, then each card's data", async () => {
     serve();
@@ -187,7 +180,7 @@ describe("DashboardOverview", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Dashboard",
     );
-    expect(screen.getAllByRole("status")).toHaveLength(7);
+    expect(screen.getAllByRole("status")).toHaveLength(6);
 
     expect(
       await screen.findByRole("heading", { name: "Role Profiles" }),
@@ -217,7 +210,6 @@ describe("DashboardOverview", () => {
       screen.getByText(/start the interview for/i, { exact: false }),
     ).toHaveTextContent("Platform Engineer");
 
-    expect(await screen.findByText("1,250")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith("/interviews", {
       params: { type: "practice", page: 1, page_size: 20 },
       signal: expect.any(AbortSignal),
@@ -229,20 +221,16 @@ describe("DashboardOverview", () => {
   });
 
   it("keeps the other cards working when one request fails", async () => {
-    serve({ "/wallet": failure(500) });
+    serve({ "/role-profiles": failure(500) });
     renderOverview();
 
-    const walletSection = (
-      await screen.findByRole("heading", { name: "Coin balance" })
+    expect(await screen.findByText("1 application")).toBeInTheDocument();
+    const profiles = (
+      await screen.findByRole("heading", { name: "Role Profiles" })
     ).closest("section") as HTMLElement;
     expect(
-      await within(walletSection).findByText(
-        "We couldn't load your coin balance.",
-      ),
+      await within(profiles).findByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
-
-    expect(await screen.findByText("1 Role Profile")).toBeInTheDocument();
-    expect(screen.getByText("1 application")).toBeInTheDocument();
   });
 
   it("retries a failed card on demand", async () => {

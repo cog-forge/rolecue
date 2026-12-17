@@ -301,9 +301,6 @@ test("the dashboard shows the Role Profiles, practice, application and coin card
   await expect(applications).toContainText(
     "Next step: start the interview for Backend Engineer.",
   );
-
-  const coins = page.getByRole("region", { name: "Coin balance" });
-  await expect(coins).toContainText("250 coins");
 });
 
 test("when the applications request fails, that card shows its error and the other cards still load", async ({
@@ -326,9 +323,6 @@ test("when the applications request fails, that card shows its error and the oth
   await expect(
     page.getByRole("region", { name: "Practice activity" }),
   ).toContainText("82.00/100");
-  await expect(
-    page.getByRole("region", { name: "Coin balance" }),
-  ).toContainText("250 coins");
   await page.screenshot({
     path: testInfo.outputPath("candidate-dashboard-error.png"),
     fullPage: true,
@@ -340,23 +334,23 @@ test("Try again reloads a failed card once the request recovers", async ({
   page,
 }) => {
   const { hits, recover } = await mockDashboard(page, {
-    failing: { wallet: Infinity },
+    failing: { applications: Infinity },
   });
   await page.goto("/dashboard");
 
-  const coins = page.getByRole("region", { name: "Coin balance" });
+  const applications = page.getByRole("region", { name: "Applications" });
   await expect(
-    coins.getByText("We couldn't load your coin balance."),
+    applications.getByText("We couldn't load your applications."),
   ).toBeVisible();
 
-  recover("wallet");
-  await coins.getByRole("button", { name: "Try again" }).click();
+  recover("applications");
+  await applications.getByRole("button", { name: "Try again" }).click();
 
-  await expect(coins).toContainText("250 coins");
+  await expect(applications).toContainText("1 application");
   await expect(
-    coins.getByText("We couldn't load your coin balance."),
+    applications.getByText("We couldn't load your applications."),
   ).toHaveCount(0);
-  expect(hits.wallet).toBeGreaterThanOrEqual(2);
+  expect(hits.applications).toBeGreaterThanOrEqual(2);
 });
 
 test("the dashboard switches to Vietnamese and keeps stored content", async ({

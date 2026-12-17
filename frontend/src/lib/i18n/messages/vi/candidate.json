@@ -60,14 +60,6 @@
       },
       "emptyTitle": "Chưa có hồ sơ vị trí"
     },
-    "wallet": {
-      "title": "Số dư xu",
-      "loading": "Đang tải số dư xu…",
-      "error": "Không thể tải số dư xu của bạn.",
-      "unit": "xu",
-      "description": "Xu được dùng để luyện tập phỏng vấn với AI.",
-      "view": "Xem giao dịch"
-    },
     "progress": {
       "title": "Tiến bộ luyện tập",
       "windowLabel": "Phạm vi lịch sử luyện tập",
@@ -2061,6 +2053,7 @@
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
     "score": "{score}/100",
+    "average": "Trung bình {score}/100",
     "evidence": "{count}/{total} câu hỏi khác nhau",
     "provisional": "Điểm tạm · cần thêm câu hỏi",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",
