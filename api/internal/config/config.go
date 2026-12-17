@@ -184,6 +184,9 @@ type LLMConfig struct {
 	// BaseURL is the API root of an OpenAI-compatible or Bedrock provider (KAN-386). It is derived from the
 	// provider by AIConfig, never read from config, so a key cannot be pointed at another host.
 	BaseURL string `mapstructure:"-"`
+	// PlainText asks an OpenAI-compatible provider for free text instead of a JSON object. Only code sets it
+	// (the PDF reader, which transcribes); it is never read from config.
+	PlainText bool `mapstructure:"-"`
 	// UserDailyCallBudget is the most LLM-backed operations one user may start per UTC day (KAN-278); 0 is
 	// unlimited. See internal/pkg/llmbudget.
 	UserDailyCallBudget int `mapstructure:"user_daily_call_budget"`

@@ -1,0 +1,149 @@
+[
+  {
+    "name": "explicit-depth-wording",
+    "jd": "Backend Engineer, Payments. You will build and operate our ledger services. We expect you to be proficient in Go and to have strong command of PostgreSQL, including query tuning and indexing. You should be familiar with Kafka and have basic knowledge of Kubernetes. Deep expertise in distributed transactions is a big plus. Experience with Terraform is nice to have.",
+    "expected": {
+      "Go": "Proficient",
+      "PostgreSQL": "Proficient",
+      "Kafka": "Familiar",
+      "Kubernetes": "Familiar",
+      "distributed transactions": "Expert",
+      "Terraform": "Unspecified"
+    }
+  },
+  {
+    "name": "years-per-skill",
+    "jd": "Senior Java Developer. Requirements: 6+ years of Java development, 3+ years working with Spring Boot, 2 years of hands-on experience with AWS. You have used Redis for caching. Knowledge of Docker is required. Familiarity with GraphQL is a plus.",
+    "expected": {
+      "Java": "Expert",
+      "Spring Boot": "Proficient",
+      "AWS": "Proficient",
+      "Redis": "Familiar",
+      "Docker": "Familiar",
+      "GraphQL": "Familiar"
+    }
+  },
+  {
+    "name": "bare-list",
+    "jd": "Full Stack Developer wanted for a growing startup. Our stack is TypeScript, React, Node.js and MongoDB. You will ship features end to end, work with designers, and help us improve our CI pipeline. Required: TypeScript, React. Preferred: MongoDB, GitHub Actions.",
+    "expected": {
+      "TypeScript": "Unspecified",
+      "React": "Unspecified",
+      "Node.js": "Unspecified",
+      "MongoDB": "Unspecified",
+      "GitHub Actions": "Unspecified"
+    }
+  },
+  {
+    "name": "junior-learning",
+    "jd": "Junior Data Analyst. No prior experience with SQL is needed, we will teach you. Beginners in Python are welcome, and we expect you to pick up pandas on the job. A working knowledge of Excel is required. Exposure to Tableau is helpful.",
+    "expected": {
+      "SQL": "New",
+      "Python": "New",
+      "pandas": "New",
+      "Excel": "Familiar",
+      "Tableau": "Familiar"
+    }
+  },
+  {
+    "name": "expert-ownership",
+    "jd": "Staff Site Reliability Engineer. You are an expert in Linux internals and have mastered Kubernetes in production at scale. You design and own our observability stack with Prometheus and Grafana, and you can independently debug complex networking issues. Advanced Terraform skills are required.",
+    "expected": {
+      "Linux": "Expert",
+      "Kubernetes": "Expert",
+      "Prometheus": "Proficient",
+      "Grafana": "Proficient",
+      "Terraform": "Expert"
+    }
+  },
+  {
+    "name": "hands-on-and-solid",
+    "jd": "Mobile Engineer (iOS). Solid understanding of Swift and SwiftUI is required. You have hands-on experience shipping apps to the App Store and good command of Core Data. An understanding of Combine is expected. Awareness of accessibility guidelines is a bonus.",
+    "expected": {
+      "Swift": "Proficient",
+      "SwiftUI": "Proficient",
+      "Core Data": "Proficient",
+      "Combine": "Familiar",
+      "accessibility": "Familiar"
+    }
+  },
+  {
+    "name": "mixed-soft-and-technical",
+    "jd": "QA Automation Engineer. Excellent communication and teamwork are essential. You write automated tests in Python with pytest and Selenium, and you are comfortable reading API documentation. Experience with CI systems such as Jenkins is required. Test design techniques should be second nature to you.",
+    "expected": {
+      "Python": "Proficient",
+      "pytest": "Proficient",
+      "Selenium": "Proficient",
+      "Jenkins": "Unspecified",
+      "test design": "Expert"
+    }
+  },
+  {
+    "name": "seniority-only-trap",
+    "jd": "Lead Backend Engineer. As a lead you will mentor the team and set technical direction for our services written in Go and Python. You will work with PostgreSQL and RabbitMQ every day. We are looking for someone with 10 years of software engineering experience overall.",
+    "expected": {
+      "Go": "Unspecified",
+      "Python": "Unspecified",
+      "PostgreSQL": "Unspecified",
+      "RabbitMQ": "Unspecified"
+    }
+  },
+  {
+    "name": "ml-engineer",
+    "jd": "Machine Learning Engineer. Strong proficiency in Python and PyTorch is required. You should understand the fundamentals of statistics and linear algebra, and have working knowledge of SQL. Expertise in model deployment and MLOps practices is expected. Experience with Spark is a plus.",
+    "expected": {
+      "Python": "Proficient",
+      "PyTorch": "Proficient",
+      "statistics": "Familiar",
+      "linear algebra": "Familiar",
+      "SQL": "Familiar",
+      "MLOps": "Expert",
+      "Spark": "Unspecified"
+    }
+  },
+  {
+    "name": "devops-varied",
+    "jd": "DevOps Engineer. Must be proficient with Docker and GitHub Actions. You need a basic understanding of Ansible and some exposure to Azure. We are looking for in-depth knowledge of Linux administration and advanced Bash scripting. Kubernetes experience is desirable but not mandatory.",
+    "expected": {
+      "Docker": "Proficient",
+      "GitHub Actions": "Proficient",
+      "Ansible": "Familiar",
+      "Azure": "Familiar",
+      "Linux": "Expert",
+      "Bash": "Expert",
+      "Kubernetes": "Unspecified"
+    }
+  },
+  {
+    "name": "user-sample-go-intern",
+    "jd": "  NORTHSTAR SOFTWARE LABS | SAMPLE CAREERS                                                                              FICTIONAL SAMPLE\n\n\n\n\nGo Backend Developer Intern\nEntry-level opportunity | Beginner-friendly job description\n\nLocation                                         Work type                                    Experience\nHo Chi Minh City, Vietnam                        Full-time internship                         No professional experience required\n\n\nAbout the role\nNorthstar Software Labs is looking for a motivated intern to join our backend team. You will learn to build small web services\nusing Go, work with a PostgreSQL database, and run your application locally with Docker. You will receive guidance from an\nexperienced developer.\n\nWhat you will do\n• Write simple Go functions and small backend features.\n\n• Create basic REST API endpoints that receive and return JSON.\n\n• Read and write data in PostgreSQL using simple SQL queries.\n\n• Test your endpoints, fix basic bugs, and write clear code.\n\n• Use Git to submit your work and Docker to run the application locally.\n\nBasic requirements\n• Know basic programming concepts: variables, conditions, loops, and functions.\n\n• Understand basic Go syntax, structs, slices, maps, and error handling, or be willing to learn them.\n\n• Know what an HTTP request and response are; previous REST API experience is a plus.\n\n• Have basic SQL knowledge such as SELECT, INSERT, UPDATE, and DELETE.\n\n• Be willing to ask questions, learn from feedback, and work with a team.\n\nTools and technologies\nLanguage                             API                                  Database                             Environment\nGo (Golang)                          net/http or Gin; JSON                PostgreSQL                           Git, Docker\n\nNice to have (not required)\nA small Go project on GitHub, familiarity with Postman or another API client, or basic knowledge of unit tests.\n\nInterview process\n• Short conversation about your interests and learning goals.\n\n• Basic Go and programming questions.\n\n• A small practical task, such as adding one CRUD API endpoint.\n\n\nPractice focus: keep answers simple. No advanced concurrency, channels, microservices, cloud infrastructure, or\nsystem-design knowledge is expected for this internship.\n\n\n\n\nThis document is fictional sample content created solely for testing an online interview-practice system. Northstar Software Labs is not a real\nemployer. Contact details and application links are intentionally omitted.\n\f",
+    "expected": {
+      "Go": "Familiar",
+      "SQL": "Familiar",
+      "unit tests": "Familiar",
+      "Postman": "Familiar",
+      "Git": "Unspecified",
+      "Docker": "Unspecified",
+      "PostgreSQL": "Unspecified"
+    }
+  },
+  {
+    "name": "new-go-payments-jd",
+    "jd": "Backend Engineer Intern (Go), Payments Platform\nFictional sample for testing an interview-practice system.\n\nAbout the role\nWe are hiring a backend engineering intern to help build the ledger services behind our payments\nplatform. This is an internship: you will work alongside and learn from our engineers.\n\nTechnical expectations\n• You should be proficient in Go, with a strong command of goroutines and channels.\n• Solid understanding of PostgreSQL is required, including indexing and query tuning.\n• Deep expertise in designing REST APIs is expected.\n• You have hands-on experience running Kafka in production.\n• 3+ years of experience building services with the Gin framework.\n• Working knowledge of Redis for caching.\n• Basic knowledge of Docker.\n• No prior experience with Kubernetes is needed; we will teach you.\n• Some exposure to Prometheus monitoring is a plus.\n\nAlso in our stack\nOur CI pipeline runs on GitHub Actions. Terraform is nice to have.\n\f",
+    "expected": {
+      "Go": "Proficient",
+      "goroutines": "Proficient",
+      "PostgreSQL": "Proficient",
+      "REST": "Expert",
+      "Kafka": "Proficient",
+      "Gin": "Proficient",
+      "Redis": "Familiar",
+      "Docker": "Familiar",
+      "Kubernetes": "New",
+      "Prometheus": "Familiar",
+      "GitHub Actions": "Unspecified",
+      "Terraform": "Unspecified"
+    },
+    "seniority": "intern"
+  }
+]

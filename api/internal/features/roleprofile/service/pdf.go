@@ -6,6 +6,9 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -135,4 +138,80 @@ func popplerCommand(ctx context.Context, binary string, args ...string) *exec.Cm
 	cmd := exec.CommandContext(ctx, binary, args...)
 	cmd.Env = subproc.MinimalEnv("LC_ALL=C")
 	return cmd
+}
+
+// MaxRenderedPages is the most pages the model reads. A longer PDF is read as text by Poppler instead: a JD is
+// a few pages, and every page is an image the model has to be sent and paid for.
+const MaxRenderedPages = 6
+
+// pageImageBytes bounds one rendered page, so a crafted page cannot grow the model request without limit.
+const pageImageBytes = 4 << 20
+
+// ErrNotRenderable means the PDF cannot be shown to a model as page images (too many pages, encrypted, a tool
+// missing, a page that failed). The caller reads the file as text instead; the cause is never the user's text.
+var ErrNotRenderable = errors.New("pdf cannot be rendered to page images")
+
+// RenderPDFPages renders each page of a PDF to a PNG, in page order, for a model that reads images. It runs
+// pdfinfo and pdftoppm with a scrubbed environment, like PopplerParser. Anything it cannot do returns
+// ErrNotRenderable.
+func RenderPDFPages(ctx context.Context, data []byte) ([][]byte, error) {
+	if len(data) == 0 || int64(len(data)) > MaxPDFBytes || !bytes.HasPrefix(data, []byte("%PDF-")) {
+		return nil, ErrNotRenderable
+	}
+	pdfinfo, err := exec.LookPath("pdfinfo")
+	if err != nil {
+		return nil, ErrNotRenderable
+	}
+	pdftoppm, err := exec.LookPath("pdftoppm")
+	if err != nil {
+		return nil, ErrNotRenderable
+	}
+	dir, err := os.MkdirTemp("", "rolecue-pdf-pages-")
+	if err != nil {
+		return nil, ErrNotRenderable
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	path := filepath.Join(dir, "source.pdf")
+	if err = os.WriteFile(path, data, 0600); err != nil {
+		return nil, ErrNotRenderable
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	info := popplerCommand(ctx, pdfinfo, path)
+	var details limitWriter
+	info.Stdout = &details
+	if err = info.Run(); err != nil || details.overflow {
+		return nil, ErrNotRenderable
+	}
+	pages := 0
+	for _, line := range strings.Split(details.String(), "\n") {
+		switch {
+		case strings.HasPrefix(line, "Encrypted:") && strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(line, "Encrypted:")), "yes"):
+			return nil, ErrNotRenderable
+		case strings.HasPrefix(line, "Pages:"):
+			pages, _ = strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(line, "Pages:")))
+		}
+	}
+	if pages < 1 || pages > MaxRenderedPages {
+		return nil, ErrNotRenderable
+	}
+	// 120 dpi keeps 10 pt text legible to a vision model at about 1000 x 1400 pixels a page.
+	render := popplerCommand(ctx, pdftoppm, "-png", "-r", "120", "-f", "1", "-l", strconv.Itoa(pages), path, filepath.Join(dir, "page"))
+	if err = render.Run(); err != nil {
+		return nil, ErrNotRenderable
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "page-*.png"))
+	if err != nil || len(files) != pages {
+		return nil, ErrNotRenderable
+	}
+	sort.Strings(files)
+	images := make([][]byte, 0, len(files))
+	for _, file := range files {
+		image, err := os.ReadFile(file)
+		if err != nil || len(image) == 0 || len(image) > pageImageBytes {
+			return nil, ErrNotRenderable
+		}
+		images = append(images, image)
+	}
+	return images, nil
 }

@@ -265,3 +265,52 @@ func TestOpenAICompatTemperature(t *testing.T) {
 		})
 	}
 }
+
+// The PDF reader asks for free text and sends page images: no JSON response format, and each image goes as a
+// data URI.
+func TestOpenAICompatPlainTextAndImages(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		_, _ = w.Write([]byte(compatOKBody))
+	}))
+	defer srv.Close()
+	cfg := compatConfig(srv.URL)
+	cfg.PlainText = true
+	m, err := newOpenAICompat(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := "aGVsbG8="
+	_, err = m.Generate(context.Background(), []*schema.Message{{Role: schema.User, UserInputMultiContent: []schema.MessageInputPart{
+		{Type: schema.ChatMessagePartTypeText, Text: "read"},
+		{Type: schema.ChatMessagePartTypeImageURL, Image: &schema.MessageInputImage{MessagePartCommon: schema.MessagePartCommon{Base64Data: &data, MIMEType: "image/png"}}},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := body["response_format"]; ok {
+		t.Errorf("response_format = %v, want none for plain text", body["response_format"])
+	}
+	raw, _ := json.Marshal(body["messages"])
+	if !strings.Contains(string(raw), "data:image/png;base64,aGVsbG8=") {
+		t.Errorf("image was not sent as a data URI: %s", raw)
+	}
+}
+
+func TestOpenAICompatAsksForJSONUnlessPlainText(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = w.Write([]byte(compatOKBody))
+	}))
+	defer srv.Close()
+	if _, err := compatGenerate(t, compatConfig(srv.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := body["response_format"]; !ok {
+		t.Error("extraction requests must keep the JSON response format")
+	}
+}

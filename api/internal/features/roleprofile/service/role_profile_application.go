@@ -165,7 +165,7 @@ func (a *RoleProfileApplication) Analyze(ctx context.Context, user uuid.UUID, ro
 	jd, err := a.extraction.Extract(ctx, profile.RawText)
 	if err == nil {
 		gate = "role_review"
-		review := ReviewFromExtraction(jd)
+		review, targets := BuildReview(jd)
 		review, err = ValidateRoleReview(review, false)
 		if err == nil {
 			gate = "evidence"
@@ -176,7 +176,8 @@ func (a *RoleProfileApplication) Analyze(ctx context.Context, user uuid.UUID, ro
 			var result domain.RoleProfile
 			result, err = a.repository.CompleteAnalysis(ctx, user, id, review)
 			if err == nil {
-				done(nil, logger.Int("requirements", len(review.Requirements)), logger.String("to_status", string(result.Status)))
+				done(nil, logger.Int("requirements", len(review.Requirements)), logger.String("to_status", string(result.Status)),
+					logger.Int("targets_kept", targets.Kept), logger.Int("targets_model_unspecified", targets.ModelUnspecified), logger.Int("targets_downgraded", targets.Downgraded))
 				return result, nil
 			}
 		}

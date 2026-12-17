@@ -192,3 +192,55 @@ func statusOf(err error) int {
 	}
 	return 0
 }
+
+// textOnlyProviders are the providers whose configured models take no images; a route that reads page images
+// leaves them out instead of spending a call that is certain to be rejected.
+var textOnlyProviders = map[string]bool{config.ProviderGroq: true, config.ProviderCloudflare: true}
+
+// ErrNoVisionProvider means no entry of the task's chain can read images.
+var ErrNoVisionProvider = errors.New("no image-capable provider is configured")
+
+// NewVisionRoute builds a plain-text chain for reading page images (the Role Profile PDF reader). It follows the
+// task's own chain, so the provider the deployment trusts for the task answers first and the fallbacks follow in
+// the same order, minus the providers that take no images. When the chain has no Gemini entry, the legacy LLM_*
+// Gemini settings join it last. Every entry gets one attempt, a larger output cap and its own timeout; the whole
+// chain shares budget.
+func NewVisionRoute(ctx context.Context, cfg *config.Config, task config.Task, budget time.Duration) (*Route, error) {
+	primary, fallback := cfg.TaskLLM(task)
+	chain := append([]config.LLMConfig{primary}, fallback...)
+	hasGemini := false
+	for _, c := range chain {
+		hasGemini = hasGemini || c.Provider == config.ProviderGemini
+	}
+	if !hasGemini && cfg.LLM.Provider == config.ProviderGemini {
+		chain = append(chain, cfg.LLM)
+	}
+	r := &Route{task: task, budget: budget, health: sharedHealth}
+	for _, c := range chain {
+		if textOnlyProviders[c.Provider] || c.APIKey == "" || c.Model == "" {
+			continue
+		}
+		c.PlainText, c.MaxOutputTokens, c.MaxRetries, c.Timeout = true, 8192, 0, budget
+		m, err := NewChatModel(ctx, c)
+		if err != nil {
+			return nil, err
+		}
+		if logged, ok := m.(*loggedModel); ok {
+			m = logged.inner
+		}
+		r.entries = append(r.entries, routeEntry{m, c})
+	}
+	if len(r.entries) == 0 {
+		return nil, ErrNoVisionProvider
+	}
+	return r, nil
+}
+
+// Providers lists the provider of each entry, in call order. It is for startup logs and tests.
+func (r *Route) Providers() []string {
+	names := make([]string, 0, len(r.entries))
+	for _, e := range r.entries {
+		names = append(names, e.config.Provider+":"+e.config.Model)
+	}
+	return names
+}

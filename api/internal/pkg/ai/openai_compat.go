@@ -37,8 +37,8 @@ func (e *HTTPError) Error() string { return fmt.Sprintf("LLM HTTP status %d", e.
 type compatModel struct{ inner *einoopenai.ChatModel }
 
 // newOpenAICompat builds a chat model for an OpenAI-compatible API rooted at cfg.BaseURL. It sends one HTTP
-// request per Generate (no SDK retry), never follows a redirect, and asks for a JSON object with low reasoning
-// effort, as the Groq adapter it replaces did.
+// request per Generate (no SDK retry), never follows a redirect, and asks for a JSON object (free text when
+// cfg.PlainText) with low reasoning effort, as the Groq adapter it replaces did.
 func newOpenAICompat(cfg config.LLMConfig) (model.BaseChatModel, error) {
 	client := &http.Client{
 		Timeout:       cfg.Timeout,
@@ -51,7 +51,9 @@ func newOpenAICompat(cfg config.LLMConfig) (model.BaseChatModel, error) {
 		BaseURL:         cfg.BaseURL,
 		Model:           cfg.Model,
 		ReasoningEffort: einoopenai.ReasoningEffortLevelLow,
-		ResponseFormat:  &einoopenai.ChatCompletionResponseFormat{Type: einoopenai.ChatCompletionResponseFormatTypeJSONObject},
+	}
+	if !cfg.PlainText {
+		conf.ResponseFormat = &einoopenai.ChatCompletionResponseFormat{Type: einoopenai.ChatCompletionResponseFormatTypeJSONObject}
 	}
 	if cfg.MaxOutputTokens > 0 {
 		limit := cfg.MaxOutputTokens
