@@ -57,13 +57,15 @@ const browserPaths = [
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
 ].filter(Boolean);
 const executablePath = browserPaths.find((p) => existsSync(p));
-const browser = await chromium.launch({ executablePath });
+// A scenario about the microphone passes Chrome flags for a fake device.
+const browser = await chromium.launch({ executablePath, args: scenario.launchArgs ?? [] });
 
 async function capture(label) {
   const base = bases[label];
   const context = await browser.newContext({
     viewport: scenario.viewport ?? { width: 1280, height: 900 },
     colorScheme: scenario.dark ? "dark" : "light",
+    permissions: scenario.permissions ?? [],
   });
   const page = await context.newPage();
   await page.addInitScript(() => {
