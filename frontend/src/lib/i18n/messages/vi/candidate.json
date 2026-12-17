@@ -494,9 +494,36 @@
         "recording_failed": "Lỗi ghi âm: không chuyển được câu trả lời thành chữ. Không tính điểm.",
         "timed_out": "Hết giờ trước khi có câu trả lời. Không tính vào điểm tổng.",
         "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
-      }
+      },
+      "editColours": "Màu điểm"
     },
-    "skipped": "Đã bỏ qua."
+    "skipped": "Đã bỏ qua.",
+    "gradeColours": {
+      "title": "Màu theo mức điểm",
+      "description": "Tô màu điểm trên kết quả phỏng vấn. Thêm bao nhiêu khoảng tuỳ bạn; mỗi khoảng kết thúc ở một tỉ lệ phần trăm số điểm.",
+      "loading": "Đang tải màu điểm…",
+      "loadFailed": "Không tải được màu điểm.",
+      "retry": "Thử lại",
+      "fromZero": "Từ 0%",
+      "above": "Trên {from}%",
+      "upTo": "đến",
+      "upToAria": "Khoảng {n} kết thúc ở (phần trăm)",
+      "colourAria": "Màu của khoảng {n}",
+      "nameAria": "Tên của khoảng {n}",
+      "namePlaceholder": "Tên (không bắt buộc), ví dụ Tốt",
+      "remove": "Xoá",
+      "removeAria": "Xoá khoảng {n}",
+      "add": "Thêm khoảng",
+      "reset": "Dùng màu mặc định",
+      "save": "Lưu màu",
+      "savedToast": "Đã lưu màu điểm",
+      "problem": {
+        "range": "Mỗi mốc phải là số nguyên từ 0 đến 100.",
+        "order": "Mỗi khoảng phải kết thúc cao hơn khoảng trước.",
+        "color": "Hãy chọn màu cho mọi khoảng.",
+        "end": "Khoảng cuối phải kết thúc ở 100%."
+      }
+    }
   },
   "interviewRoom": {
     "preparingRoom": "Đang chuẩn bị phòng phỏng vấn…",

@@ -8,6 +8,7 @@ import {
 } from "@/features/account-security/components/account-security";
 import { AccountCredentials } from "@/features/auth/components/account-credentials";
 import { enabledSocialProviders } from "@/features/auth/utils/social-providers";
+import { GradeColourSettings } from "@/features/report/components/grade-colour-settings";
 
 export default async function SettingsPage({
   searchParams,
@@ -22,6 +23,7 @@ export default async function SettingsPage({
         linkingFailed={linked === "failed"}
         password={<PasswordSettings />}
       />
+      <GradeColourSettings />
       <AccountDataSettings />
       <DeleteAccountSettings />
     </AccountSecurity>

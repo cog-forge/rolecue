@@ -494,9 +494,36 @@
         "recording_failed": "Recording failed: the answer could not be turned into text. Not counted.",
         "timed_out": "Time ran out before an answer. Not counted in the overall score.",
         "not_answered": "Not answered. Not counted in the overall score."
-      }
+      },
+      "editColours": "Grade colours"
     },
-    "skipped": "Skipped."
+    "skipped": "Skipped.",
+    "gradeColours": {
+      "title": "Grade colours",
+      "description": "Colour the points on interview results. Add as many ranges as you like; each one ends at a percentage of the points.",
+      "loading": "Loading your grade colours…",
+      "loadFailed": "We couldn't load your grade colours.",
+      "retry": "Try again",
+      "fromZero": "From 0%",
+      "above": "Above {from}%",
+      "upTo": "up to",
+      "upToAria": "Range {n} ends at (percent)",
+      "colourAria": "Colour of range {n}",
+      "nameAria": "Name of range {n}",
+      "namePlaceholder": "Name (optional), e.g. Good",
+      "remove": "Remove",
+      "removeAria": "Remove range {n}",
+      "add": "Add range",
+      "reset": "Use default colours",
+      "save": "Save colours",
+      "savedToast": "Grade colours saved",
+      "problem": {
+        "range": "Each end must be a whole number from 0 to 100.",
+        "order": "Each range must end higher than the one before it.",
+        "color": "Give every range a colour.",
+        "end": "The last range must end at 100%."
+      }
+    }
   },
   "interviewRoom": {
     "preparingRoom": "Preparing your interview room…",

@@ -20,6 +20,9 @@ import {
   retryInterviewEvaluation,
 } from "../api/report";
 import { apiStatus, isAccessDenied } from "../utils/api-status";
+import { getGradeBands, gradeBandKeys } from "../api/grade-bands";
+import { DEFAULT_GRADE_BANDS } from "../utils/grade-bands";
+import { GradeColoursContext } from "./grade-bands-context";
 import { ReportBody } from "./report-body";
 
 /** While evaluation is pending, refetch every few seconds for about three minutes, then leave it to
@@ -44,6 +47,18 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const validId = z.uuid().safeParse(reportId).success;
+  // A Recruiter reads results in the colours they chose; everyone else gets the built-in ones.
+  const isRecruiter = user.role === "recruiter";
+  const chosen = useQuery({
+    queryKey: gradeBandKeys.mine(user.id),
+    queryFn: ({ signal }) => getGradeBands(signal),
+    enabled: isRecruiter,
+    retry: false,
+  });
+  const gradeColours = {
+    bands: chosen.data?.bands ?? DEFAULT_GRADE_BANDS,
+    editHref: isRecruiter ? `${routes.settings}#grade-colours` : null,
+  };
   const queryKey = reportKeys.detail(user.id, reportId);
   const query = useQuery({
     queryKey,
@@ -177,17 +192,19 @@ export function ReportOverview({ reportId }: { reportId: string }) {
         ></ErrorState>
       ) : (
         <MotionFade key={query.data.status} className="space-y-5">
-          <ReportBody
-            report={query.data}
-            autoRefresh={autoRefreshes(query.data.status, pollState)}
-            checking={query.isFetching}
-            onCheckAgain={() => void query.refetch()}
-            onRetryEvaluation={
-              retryExhausted ? undefined : () => retryEvaluation.mutate()
-            }
-            retryingEvaluation={retryEvaluation.isPending}
-            retryEvaluationError={retryErrorMessage}
-          />
+          <GradeColoursContext.Provider value={gradeColours}>
+            <ReportBody
+              report={query.data}
+              autoRefresh={autoRefreshes(query.data.status, pollState)}
+              checking={query.isFetching}
+              onCheckAgain={() => void query.refetch()}
+              onRetryEvaluation={
+                retryExhausted ? undefined : () => retryEvaluation.mutate()
+              }
+              retryingEvaluation={retryEvaluation.isPending}
+              retryEvaluationError={retryErrorMessage}
+            />
+          </GradeColoursContext.Provider>
           {query.data.type === "practice" &&
             query.data.status === "completed" &&
             !query.data.injection_flagged && (
