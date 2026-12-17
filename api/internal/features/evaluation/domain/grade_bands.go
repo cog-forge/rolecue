@@ -59,3 +59,9 @@ func NormalizeGradeBands(bands []GradeBand) ([]GradeBand, error) {
 	}
 	return out, nil
 }
+
+// GradeBandList is what a Recruiter reads: the bands in force and whether they are the built-in ones.
+type GradeBandList struct {
+	Bands     []GradeBand `json:"bands"`
+	IsDefault bool        `json:"is_default"`
+}

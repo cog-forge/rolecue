@@ -23,11 +23,11 @@ type fakeRepository struct {
 	grants    map[string]*fakeGrant
 
 	createCalls, listCalls, getCalls, updateCalls, resubmitCalls, withdrawCalls int
-	recruiter                                                    uuid.UUID
-	created                                                      domain.NewPosting
-	filter                                                       domain.ListFilter
-	patch                                                        domain.Edit
-	document                                                     *domain.NewDocument
+	recruiter                                                                   uuid.UUID
+	created                                                                     domain.NewPosting
+	filter                                                                      domain.ListFilter
+	patch                                                                       domain.Edit
+	document                                                                    *domain.NewDocument
 }
 
 // RecordUpload keeps the grant; grants stays nil in tests that do not exercise ownership.

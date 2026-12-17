@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
-	"github.com/cog-forge/rolecue/api/internal/features/evaluation/service"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -12,9 +11,9 @@ import (
 
 // GradeBandService is the grade colour settings of one Recruiter.
 type GradeBandService interface {
-	Get(ctx context.Context, userID uuid.UUID, role string) (service.GradeBandList, error)
-	Replace(ctx context.Context, userID uuid.UUID, role string, bands []domain.GradeBand) (service.GradeBandList, error)
-	Reset(ctx context.Context, userID uuid.UUID, role string) (service.GradeBandList, error)
+	Get(ctx context.Context, userID uuid.UUID, role string) (domain.GradeBandList, error)
+	Replace(ctx context.Context, userID uuid.UUID, role string, bands []domain.GradeBand) (domain.GradeBandList, error)
+	Reset(ctx context.Context, userID uuid.UUID, role string) (domain.GradeBandList, error)
 }
 
 // GradeBandHandler serves the Recruiter's grade colours.
@@ -29,7 +28,7 @@ type gradeBandsBody struct {
 	Bands []domain.GradeBand `json:"bands"`
 }
 
-func (h *GradeBandHandler) respond(c *gin.Context, list service.GradeBandList, err error) {
+func (h *GradeBandHandler) respond(c *gin.Context, list domain.GradeBandList, err error) {
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -43,7 +42,7 @@ func (h *GradeBandHandler) respond(c *gin.Context, list service.GradeBandList, e
 // @Tags evaluation
 // @Produce json
 // @Security SessionCookie
-// @Success 200 {object} response.Envelope{data=service.GradeBandList}
+// @Success 200 {object} response.Envelope{data=domain.GradeBandList}
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
 // @Router /recruiter/grade-bands [get]
@@ -64,7 +63,7 @@ func (h *GradeBandHandler) Get(c *gin.Context) {
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
-// @Success 200 {object} response.Envelope{data=service.GradeBandList}
+// @Success 200 {object} response.Envelope{data=domain.GradeBandList}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
@@ -89,7 +88,7 @@ func (h *GradeBandHandler) Replace(c *gin.Context) {
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
-// @Success 200 {object} response.Envelope{data=service.GradeBandList}
+// @Success 200 {object} response.Envelope{data=domain.GradeBandList}
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
 // @Router /recruiter/grade-bands [delete]

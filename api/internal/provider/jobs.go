@@ -8,10 +8,10 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	applicationservice "github.com/cog-forge/rolecue/api/internal/features/application/service"
-	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
 	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
+	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	roadmapservice "github.com/cog-forge/rolecue/api/internal/features/roadmap/service"
 	videoanalysisservice "github.com/cog-forge/rolecue/api/internal/features/videoanalysis/service"
 	walletservice "github.com/cog-forge/rolecue/api/internal/features/wallet/service"

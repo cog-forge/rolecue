@@ -1463,6 +1463,10 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/domain.ApplicationStatus'
+      updated_at:
+        description: 'UpdatedAt is the last time the Application changed: a decision,
+          an approval or a rejection.'
+        type: string
     type: object
   domain.CandidateInterview:
     properties:
@@ -2420,6 +2424,27 @@ definitions:
     - StatusGenerating
     - StatusReady
     - StatusFailed
+  domain.GradeBand:
+    properties:
+      color:
+        description: 'Color is #rrggbb.'
+        type: string
+      label:
+        description: Label is the Recruiter's name for the range; empty lets the client
+          show its own.
+        type: string
+      up_to:
+        type: integer
+    type: object
+  domain.GradeBandList:
+    properties:
+      bands:
+        items:
+          $ref: '#/definitions/domain.GradeBand'
+        type: array
+      is_default:
+        type: boolean
+    type: object
   domain.Group:
     properties:
       calls:
@@ -4661,16 +4686,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
-    - reverse
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
-    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -8686,10 +8711,11 @@ paths:
       - admin-voices
   /applications:
     get:
-      description: Candidate only. Your own Applications across all postings, newest
-        first, one page at a time. Each item shows the status, the rejection reason,
-        the 24-hour interview deadline and whether you can start the interview now.
-        Transcript, audio, video and CV files are never returned.
+      description: Candidate only. Your own Applications across all postings, one
+        page at a time, by default the interviews you can take now first, then newest.
+        Each item shows the status, the rejection reason, the 24-hour interview deadline
+        and whether you can start the interview now. Transcript, audio, video and
+        CV files are never returned.
       parameters:
       - default: 1
         description: Page number, starting at 1
@@ -8704,6 +8730,29 @@ paths:
         minimum: 1
         name: page_size
         type: integer
+      - collectionFormat: multi
+        description: Only these statuses; repeat for several
+        in: query
+        items:
+          enum:
+          - pending
+          - interview_eligible
+          - interviewed
+          - approved
+          - rejected
+          type: string
+        name: status
+        type: array
+      - default: recent
+        description: Order
+        enum:
+        - recent
+        - oldest
+        - updated_desc
+        - updated_asc
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -12780,6 +12829,64 @@ paths:
       summary: Submit your prepared Job Posting for Admin review
       tags:
       - job-postings
+  /job-postings/{id}/withdraw:
+    post:
+      description: Recruiter only. Takes a posting out of the Admin queue so it can
+        be edited and submitted again. Repeating it changes nothing; a posting that
+        is not pending returns 409. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.JobPosting'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Withdraw your Job Posting from Admin review
+      tags:
+      - job-postings
   /job-postings/documents:
     post:
       consumes:
@@ -14301,6 +14408,109 @@ paths:
       summary: Count Applications awaiting CV review
       tags:
       - applications
+  /recruiter/grade-bands:
+    delete:
+      description: Recruiter only. Removes your saved ranges. Trusted Origin required.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Go back to the built-in grade colours
+      tags:
+      - evaluation
+    get:
+      description: Recruiter only. The colour ranges used on your results, or the
+        built-in ones when none are saved.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Read your grade colours
+      tags:
+      - evaluation
+    put:
+      consumes:
+      - application/json
+      description: 'Recruiter only. Replaces the whole list: 1 to 20 ranges with rising
+        up_to percentages ending at 100, each with a #rrggbb colour and an optional
+        name. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.GradeBandList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Save your grade colours
+      tags:
+      - evaluation
   /recruiter/overview:
     get:
       description: 'Recruiter only. Read-only aggregates over the caller''s own Job

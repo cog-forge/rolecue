@@ -15,12 +15,6 @@ type GradeBandRepository interface {
 	SaveGradeBands(ctx context.Context, userID uuid.UUID, bands []domain.GradeBand) error
 }
 
-// GradeBandList is what a Recruiter reads: the bands in force and whether they are the built-in ones.
-type GradeBandList struct {
-	Bands     []domain.GradeBand `json:"bands"`
-	IsDefault bool               `json:"is_default"`
-}
-
 // GradeBands manages the colours a Recruiter gives to grade ranges.
 type GradeBands struct{ repository GradeBandRepository }
 
@@ -40,42 +34,42 @@ func gradeBandRole(role string) error {
 }
 
 // Get returns the Recruiter's bands, or the built-in ones when none are saved.
-func (s *GradeBands) Get(ctx context.Context, userID uuid.UUID, role string) (GradeBandList, error) {
+func (s *GradeBands) Get(ctx context.Context, userID uuid.UUID, role string) (domain.GradeBandList, error) {
 	if err := gradeBandRole(role); err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
 	bands, err := s.repository.GradeBands(ctx, userID)
 	if err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
 	if len(bands) == 0 {
-		return GradeBandList{Bands: domain.DefaultGradeBands(), IsDefault: true}, nil
+		return domain.GradeBandList{Bands: domain.DefaultGradeBands(), IsDefault: true}, nil
 	}
-	return GradeBandList{Bands: bands}, nil
+	return domain.GradeBandList{Bands: bands}, nil
 }
 
 // Replace saves the Recruiter's whole list.
-func (s *GradeBands) Replace(ctx context.Context, userID uuid.UUID, role string, bands []domain.GradeBand) (GradeBandList, error) {
+func (s *GradeBands) Replace(ctx context.Context, userID uuid.UUID, role string, bands []domain.GradeBand) (domain.GradeBandList, error) {
 	if err := gradeBandRole(role); err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
 	clean, err := domain.NormalizeGradeBands(bands)
 	if err != nil {
-		return GradeBandList{}, apperror.New(apperror.CodeValidation, err.Error())
+		return domain.GradeBandList{}, apperror.New(apperror.CodeValidation, err.Error())
 	}
 	if err := s.repository.SaveGradeBands(ctx, userID, clean); err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
-	return GradeBandList{Bands: clean}, nil
+	return domain.GradeBandList{Bands: clean}, nil
 }
 
 // Reset removes the saved list, so the built-in bands apply.
-func (s *GradeBands) Reset(ctx context.Context, userID uuid.UUID, role string) (GradeBandList, error) {
+func (s *GradeBands) Reset(ctx context.Context, userID uuid.UUID, role string) (domain.GradeBandList, error) {
 	if err := gradeBandRole(role); err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
 	if err := s.repository.SaveGradeBands(ctx, userID, nil); err != nil {
-		return GradeBandList{}, err
+		return domain.GradeBandList{}, err
 	}
-	return GradeBandList{Bands: domain.DefaultGradeBands(), IsDefault: true}, nil
+	return domain.GradeBandList{Bands: domain.DefaultGradeBands(), IsDefault: true}, nil
 }
