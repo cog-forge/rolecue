@@ -379,7 +379,8 @@ func (q *Queries) ListGradingCriteria(ctx context.Context, rubricIds []uuid.UUID
 }
 
 const listGradingQuestions = `-- name: ListGradingQuestions :many
-SELECT iq.position, cq.rubric_id, cq.expected_answer, r.name AS rubric_name, r.description AS rubric_description
+SELECT iq.position, cq.rubric_id, cq.expected_answer, r.name AS rubric_name, r.description AS rubric_description,
+       (iq.asked_at IS NOT NULL)::bool AS delivered, (iq.stt_failed_at IS NOT NULL)::bool AS recording_failed
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
@@ -393,6 +394,8 @@ type ListGradingQuestionsRow struct {
 	ExpectedAnswer    *string
 	RubricName        *string
 	RubricDescription *string
+	Delivered         bool
+	RecordingFailed   bool
 }
 
 // The core questions assigned to a session with their grading configuration. An archived rubric still
@@ -413,6 +416,8 @@ func (q *Queries) ListGradingQuestions(ctx context.Context, interviewID uuid.UUI
 			&i.ExpectedAnswer,
 			&i.RubricName,
 			&i.RubricDescription,
+			&i.Delivered,
+			&i.RecordingFailed,
 		); err != nil {
 			return nil, err
 		}

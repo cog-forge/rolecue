@@ -130,6 +130,12 @@ func (r *Repository) CandidateDepthAndTraps(ctx context.Context, roleProfileID u
 		  AND i.completed_at IS NOT NULL
 		  AND i.evaluation_status = 'completed'
 		  AND NOT i.injection_flagged
+		  -- A question the session never reached has criterion zeros for the overall only, not a real attempt.
+		  AND NOT EXISTS (
+				SELECT 1 FROM public.interview_questions iq
+				WHERE iq.interview_id = ics.interview_id AND iq.position = ics.question_position
+				  AND iq.asked_at IS NULL AND iq.score IS NULL
+		  )
 		GROUP BY rc.name, m.name
 		HAVING COUNT(*) >= 5
 		   AND (AVG(CASE WHEN ics.points = 0 THEN 1.0 ELSE 0.0 END) >= 0.25

@@ -71,7 +71,7 @@ type ReportScoring struct {
 	Outcome *string `json:"outcome" enums:"complete,partial,withheld"`
 	// WithheldReason: missing_metric_coverage (a weighted metric no graded question assessed; it is never
 	// counted as 0 and the other weights are not rescaled), no_answers, no_gradable_questions, or
-	// partial_session (reserved by the policy, not used by the settled policy).
+	// partial_session (a recruitment interview abandoned before every question was answered).
 	WithheldReason *string `json:"withheld_reason" enums:"missing_metric_coverage,partial_session,no_answers,no_gradable_questions"`
 	// AssignedQuestions is the number of core questions of the session; GradedQuestions how many were graded.
 	AssignedQuestions int32 `json:"assigned_questions"`
@@ -110,6 +110,9 @@ const (
 type ReportGradedQuestion struct {
 	QuestionNumber int32  `json:"question_number"`
 	Status         string `json:"status" enums:"graded,not_answered,not_gradable,skipped"`
+	// CountedAsZero is true for a not_answered question that counts 0 in the overall because the Candidate
+	// left or the interview was stopped early. False means the question is left out.
+	CountedAsZero bool `json:"counted_as_zero"`
 	// RubricName is the rubric the question was graded with. Null when it has none, and for a Candidate when
 	// the rubric is not a system template.
 	RubricName *string `json:"rubric_name"`

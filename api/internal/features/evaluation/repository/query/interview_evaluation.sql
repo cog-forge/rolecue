@@ -54,7 +54,8 @@ LIMIT 1;
 -- grades the questions that already use it (archiving only stops new assignments). The expected answer is
 -- read only by the grader and is never returned to a client.
 -- name: ListGradingQuestions :many
-SELECT iq.position, cq.rubric_id, cq.expected_answer, r.name AS rubric_name, r.description AS rubric_description
+SELECT iq.position, cq.rubric_id, cq.expected_answer, r.name AS rubric_name, r.description AS rubric_description,
+       (iq.asked_at IS NOT NULL)::bool AS delivered, (iq.stt_failed_at IS NOT NULL)::bool AS recording_failed
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id

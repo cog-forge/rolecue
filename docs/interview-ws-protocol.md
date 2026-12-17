@@ -605,6 +605,10 @@ A skipped core question scores 0. A core question left unanswered after a record
 (`STT_FAILED`, `STT_NO_SPEECH`, `AUDIO_FORMAT_UNSUPPORTED` from transcription) is marked as such and is not
 held against the Candidate.
 
+Other questions left unanswered depend on how the session ended. `left` and `stopped_early`: they score 0, like a
+skip. `timed_out`: they are left out of the overall. `abandoned`: they are left out, and a recruitment session
+then gets no overall (`partial_session`).
+
 ### `ready`
 `{}`, with an `id`. The Candidate is ready for the first question: it ends the opening greeting (§4.3),
 in `interviewer_speaking` (skipping the rest of it) or in `listening`. The server answers with

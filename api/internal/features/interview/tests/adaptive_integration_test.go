@@ -261,7 +261,7 @@ func TestPracticeKeepsTheRoadmapItemOfThePlannedQuestion(t *testing.T) {
 	}
 }
 
-func TestARecruitmentSessionAdaptsLikeAPracticeOne(t *testing.T) {
+func TestARecruitmentSessionAsksItsPlanAsSampled(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	svc, _ := lifecycleService(t, pool, 3)
@@ -279,24 +279,16 @@ func TestARecruitmentSessionAdaptsLikeAPracticeOne(t *testing.T) {
 	for _, id := range f.planned {
 		s.exec(`UPDATE public.core_questions SET rubric_id = $2 WHERE id = $1`, id, rubric)
 	}
-	hard := f.variant("hard", 2)
-	f.end(t, 1, domain.SignalStrong)
-	if !f.choose(t) {
-		t.Fatal("nothing was decided")
-	}
-	// One strong answer holds the step, and the plan was medium: the planned question is asked, as a hold.
-	if got := f.stored(2); got.asked != f.planned[1] || got.reason != "hold" {
-		t.Fatalf("position 2 = %+v", got)
-	}
-	f.end(t, 2, domain.SignalStrong)
-	if !f.choose(t) {
-		t.Fatal("position 3 was not decided")
-	}
-	got := f.stored(3)
-	if got.step != "hard" {
-		t.Fatalf("position 3 = %+v, want the step hard", got)
-	}
-	if got.asked != hard {
-		t.Fatalf("position 3 asked %v, want the hard variant %v", got.asked, hard)
+	f.variant("hard", 2)
+	f.variant("easy", 2)
+	// Two strong answers would raise the step and a weak one lower it in practice. Here nothing is decided.
+	for position, signal := range []domain.Signal{domain.SignalStrong, domain.SignalStrong} {
+		f.end(t, int32(position+1), signal)
+		if f.choose(t) {
+			t.Fatalf("position %d was decided for a recruitment session", position+2)
+		}
+		if got := f.stored(position + 2); got.asked != f.planned[position+1] || got.step != "" || got.reason != "" {
+			t.Fatalf("position %d = %+v, want the plan untouched", position+2, got)
+		}
 	}
 }

@@ -111,6 +111,7 @@ export function reportPrintDocument(
     );
     if (item?.status === "skipped")
       return paragraph(ts(item.max > 0 ? "skipped" : "skippedUnscored"));
+    if (item?.counted_as_zero) return paragraph(ts("notAnsweredZero"));
     if (!item || item.status !== "graded") return "";
     return (
       `<div class="grading"><h4>${escape(ts("grading"))}: ${escape(ts("points", { points: number(item.earned), max: number(item.max) }))}` +

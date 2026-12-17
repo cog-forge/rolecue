@@ -16,8 +16,8 @@ import "time"
 //     position n (the same rule the grader uses). Follow-ups belong to their core and add nothing.
 //   - QuestionScore: interview_questions.score, the Barem total of the core, set only for a graded core.
 //
-// Barem keeps ignoring unanswered questions for the interview report and the session overall; the rule below
-// applies to the Roadmap's own per-question score only.
+// The session overall also counts unanswered questions as 0 when the Candidate left or the interview was
+// stopped early; the rule below applies to the Roadmap's own per-question score.
 
 // CoreOutcome is what a core question contributes to the Roadmap.
 type CoreOutcome string
