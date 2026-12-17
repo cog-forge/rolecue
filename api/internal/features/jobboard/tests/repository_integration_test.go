@@ -463,3 +463,36 @@ func TestDetailContentAndAlreadyApplied(t *testing.T) {
 		t.Fatal("already_applied = true for a Candidate who did not apply")
 	}
 }
+
+func TestLocationSuggestions(t *testing.T) {
+	ctx, b := newBoard(t)
+	key := b.seed.tag + " Đà"
+	locked := b.seed.user("recruiter", ptr("Locked"))
+	b.seed.exec("UPDATE public.users SET is_locked = true WHERE id = $1", locked)
+	b.seed.posting(locked, postingSpec{status: "open", location: ptr(key + " Locked"), createdAt: b.base, rawText: ptr("jd")})
+	other := b.seed.user("recruiter", ptr("Other"))
+	b.seed.posting(other, postingSpec{status: "pending", location: ptr(key + " Hidden"), createdAt: b.base, rawText: ptr("jd")})
+	incomplete := b.seed.posting(b.recruiter, postingSpec{status: "pending", location: ptr(key + " Incomplete"), createdAt: b.base, rawText: ptr("jd")})
+	b.seed.exec("UPDATE public.job_descriptions SET level_id=NULL WHERE id=(SELECT jd_id FROM public.job_postings WHERE id=$1)", incomplete)
+	for i, location := range []string{key + " Nẵng", key + " Nẵng", b.seed.tag + " da nang", key + " Lạt", "East " + key, "East " + key, key + " Private", key + " Unfunded"} {
+		status := "open"
+		if i == 6 {
+			status = "pending"
+		}
+		b.seed.posting(b.recruiter, postingSpec{status: status, location: &location, createdAt: b.base, unfunded: i == 7, rawText: ptr("jd")})
+	}
+	for _, tc := range []struct {
+		owner *uuid.UUID
+		limit int
+		want  string
+	}{
+		{nil, 10, key + " Nẵng|" + key + " Lạt|East " + key},
+		{&b.candidate, 1, key + " Nẵng"},
+		{&b.recruiter, 10, key + " Nẵng|" + key + " Incomplete|" + key + " Lạt|" + key + " Private|" + key + " Unfunded|East " + key},
+	} {
+		got, err := b.repo.Locations(ctx, tc.owner, b.seed.tag+" DA", tc.limit)
+		if err != nil || strings.Join(got, "|") != tc.want {
+			t.Fatalf("locations %v, %v", got, err)
+		}
+	}
+}

@@ -96,3 +96,36 @@ func openRecord(storedText *string) domain.BoardRecord {
 		},
 	}
 }
+
+func (f *fakeRepository) Locations(_ context.Context, owner *uuid.UUID, q string, limit int) ([]string, error) {
+	f.calls++
+	if owner != nil {
+		f.id = *owner
+	}
+	return []string{q}, nil
+}
+
+func TestLocationScope(t *testing.T) {
+	repo := &fakeRepository{}
+	svc := Service{repository: repo}
+	id := uuid.New()
+	for _, limit := range []int{0, 21} {
+		if _, err := svc.Locations(t.Context(), id, "candidate", "x", limit); err == nil {
+			t.Fatal("invalid limit accepted")
+		}
+	}
+	for _, q := range []string{strings.Repeat("a", 201), "bad\x00query", string([]byte{0xff})} {
+		if _, err := svc.Locations(t.Context(), id, "candidate", q, 8); err == nil {
+			t.Fatal("invalid query accepted")
+		}
+	}
+	if _, err := svc.Locations(t.Context(), id, "admin", "x", 5); err == nil || repo.calls != 0 {
+		t.Fatal("unexpected lookup")
+	}
+	for _, role := range []string{"candidate", "recruiter"} {
+		got, err := svc.Locations(t.Context(), id, role, " new ", 5)
+		if err != nil || got[0] != "new" || (repo.id == id) != (role == "recruiter") {
+			t.Fatal(role, got, err)
+		}
+	}
+}

@@ -341,6 +341,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
 	jobPostings.GET("", r.jobPostingHandler.List)
 	jobPostings.GET("/quota", r.jobPostingHandler.Quota)
+	jobPostings.GET("/locations", middleware.RequireRole("recruiter"), r.jobBoardHandler.Locations)
 	jobPostings.GET("/:id", r.jobPostingHandler.Get)
 	jobPostings.PATCH("/:id", r.jobPostingHandler.Update)
 	jobPostings.POST("/:id/submit", r.jobPostingHandler.Submit)
@@ -514,6 +515,7 @@ func (r *Router) Setup() *gin.Engine {
 	// The job board shows Candidates the open Job Postings; /job-postings stays the Recruiter's own list.
 	jobBoard := router.Group("/job-board", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 	jobBoard.GET("", r.jobBoardHandler.List)
+	jobBoard.GET("/locations", r.jobBoardHandler.Locations)
 	jobBoard.GET("/:id", r.jobBoardHandler.Get)
 	// Submitting an application uploads up to 5 MB to S3 before the DB insert, so rate-limit it as expensive.
 	jobBoard.POST("/:id/applications", with(limits.expensive, r.applicationHandler.Apply)...)

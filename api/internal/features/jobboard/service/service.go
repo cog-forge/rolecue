@@ -23,9 +23,10 @@ const (
 	maxStoredTextBytes = 80_000
 )
 
-// Repository is the persistence contract of the job board. It only ever returns postings whose
-// status is open; any other posting is reported as not found.
+// Repository is the persistence contract of the job board. Posting reads only return rows whose
+// status is open; location suggestions can also include the authenticated owner's postings.
 type Repository interface {
+	Locations(ctx context.Context, owner *uuid.UUID, q string, limit int) ([]string, error)
 	ListOpen(ctx context.Context, filter domain.BoardFilter) ([]domain.BoardPosting, int64, error)
 	GetOpen(ctx context.Context, candidateID, id uuid.UUID) (domain.BoardRecord, error)
 }
@@ -231,4 +232,26 @@ func textFilter(value *string, field string, pattern bool) (*string, error) {
 		trimmed = likeEscaper.Replace(trimmed)
 	}
 	return &trimmed, nil
+}
+
+func (s *Service) Locations(ctx context.Context, id uuid.UUID, role, q string, limit int) ([]string, error) {
+	var owner *uuid.UUID
+	switch role {
+	case "recruiter":
+		owner = &id
+	case candidateRole:
+	default:
+		return nil, apperror.New(apperror.CodeForbidden, "invalid location lookup role")
+	}
+	if limit < 1 || limit > 20 {
+		return nil, apperror.New(apperror.CodeValidation, "invalid location query")
+	}
+	term, err := textFilter(&q, "q", false)
+	if err != nil {
+		return nil, err
+	}
+	if term == nil {
+		return s.repository.Locations(ctx, owner, "", limit)
+	}
+	return s.repository.Locations(ctx, owner, *term, limit)
 }
