@@ -59,6 +59,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideInventoryHandler,
 		provider.ProvideAvatarConverter,
 		provider.ProvideAvatarConversionService,
+		provider.ProvideAvatarVRMService,
 		provider.ProvideAvatarCreateHandler,
 		provider.ProvideLogger,
 		provider.ProvideTracer,

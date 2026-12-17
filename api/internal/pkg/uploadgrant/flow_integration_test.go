@@ -250,3 +250,69 @@ func TestConsumeRefusesAStagingKey(t *testing.T) {
 	}
 	wantErr(t, Consume(ctx, pool, owner, ticket.UploadID.String(), PurposeJobPostingPDF), ErrUnavailable)
 }
+
+func TestFlowTakeStreamHandsOverTheStreamOnce(t *testing.T) {
+	flow, store, _, owner, other := testFlow(t)
+	ctx := context.Background()
+	ticket, err := flow.Create(ctx, owner, testPolicy, TicketRequest{ContentType: "application/pdf", SizeBytes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = flow.TakeStream(ctx, owner, testPolicy, ticket.UploadID)
+	wantErr(t, err, errUnavailable) // not uploaded yet; the grant stays usable
+	store.put(ticket.UploadID, "application/pdf", []byte("%PDF"))
+	_, err = flow.TakeStream(ctx, other, testPolicy, ticket.UploadID)
+	wantErr(t, err, errUnavailable)
+
+	staged, err := flow.TakeStream(ctx, owner, testPolicy, ticket.UploadID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := io.ReadAll(staged.Body)
+	if string(data) != "%PDF" || staged.Size != 4 || staged.ContentType != "application/pdf" {
+		t.Fatalf("staged = %+v, data = %q", staged, data)
+	}
+	if !store.has(ticket.UploadID) {
+		t.Fatal("the staging object stays until the feature has read it")
+	}
+	// The grant is consumed at once, so a second completion cannot start while the first reads.
+	_, err = flow.TakeStream(ctx, owner, testPolicy, ticket.UploadID)
+	wantErr(t, err, errUnavailable)
+	if err := staged.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if store.has(ticket.UploadID) {
+		t.Fatal("Close must delete the staging object")
+	}
+}
+
+func TestFlowTakeStreamChecksTheStoredObject(t *testing.T) {
+	flow, store, _, owner, _ := testFlow(t)
+	ctx := context.Background()
+	cases := []struct {
+		name        string
+		contentType string
+		data        []byte
+		want        error
+	}{
+		{"oversize", "application/pdf", bytes.Repeat([]byte("a"), 17), errTooLarge},
+		{"spoofed content type", "image/png", []byte("%PDF"), errInvalid},
+		{"empty", "application/pdf", []byte{}, errInvalid},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ticket, err := flow.Create(ctx, owner, testPolicy, TicketRequest{ContentType: "application/pdf", SizeBytes: 4})
+			if err != nil {
+				t.Fatal(err)
+			}
+			store.put(ticket.UploadID, tc.contentType, tc.data)
+			_, err = flow.TakeStream(ctx, owner, testPolicy, ticket.UploadID)
+			wantErr(t, err, tc.want)
+			// A refused object does not consume the grant (the client may re-upload within the window).
+			store.put(ticket.UploadID, "application/pdf", []byte("%PDF"))
+			if _, err := flow.TakeStream(ctx, owner, testPolicy, ticket.UploadID); err != nil {
+				t.Fatalf("grant must stay usable after a refusal: %v", err)
+			}
+		})
+	}
+}

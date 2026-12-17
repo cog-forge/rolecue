@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
@@ -85,6 +86,24 @@ func capacityOf(row GetInventoryCapacityRow) domain.Capacity {
 }
 
 func (r *Repository) Create(ctx context.Context, owner uuid.UUID, name, personality, modelPath string) (domain.Avatar, error) {
+	return r.create(ctx, owner, name, personality, modelPath, domain.SourceConverted, nil)
+}
+
+// CreateUploaded stores a ready-made VRM the owner uploaded: same asset-plus-avatar unit as Create, marked as
+// uploaded and carrying the sanitized VRM meta.
+func (r *Repository) CreateUploaded(ctx context.Context, owner uuid.UUID, name, personality, modelPath string, meta domain.VRMMeta) (domain.Avatar, error) {
+	return r.create(ctx, owner, name, personality, modelPath, domain.SourceUploaded, &meta)
+}
+
+func (r *Repository) create(ctx context.Context, owner uuid.UUID, name, personality, modelPath, source string, meta *domain.VRMMeta) (domain.Avatar, error) {
+	var metaJSON []byte
+	if meta != nil {
+		encoded, err := json.Marshal(meta)
+		if err != nil {
+			return domain.Avatar{}, persistenceError(err)
+		}
+		metaJSON = encoded
+	}
 	tx, queries, err := r.beginOwner(ctx, owner)
 	if err != nil {
 		return domain.Avatar{}, err
@@ -97,7 +116,7 @@ func (r *Repository) Create(ctx context.Context, owner uuid.UUID, name, personal
 		return domain.Avatar{}, persistenceError(err)
 	}
 	// The asset and the avatar are one unit: a full inventory rolls the asset back with the failed insert.
-	assetID, err := queries.InsertAvatarAsset(ctx, InsertAvatarAssetParams{CreatedBy: owner, ModelPath: modelPath})
+	assetID, err := queries.InsertAvatarAsset(ctx, InsertAvatarAssetParams{CreatedBy: owner, ModelPath: modelPath, Source: source, VrmMeta: metaJSON})
 	if err != nil {
 		return domain.Avatar{}, persistenceError(err)
 	}
@@ -111,7 +130,20 @@ func (r *Repository) Create(ctx context.Context, owner uuid.UUID, name, personal
 	if err := tx.Commit(ctx); err != nil {
 		return domain.Avatar{}, persistenceError(err)
 	}
-	return domain.Avatar{ID: row.ID, Name: row.Name, Personality: row.Personality, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time}, nil
+	return domain.Avatar{ID: row.ID, Name: row.Name, Personality: row.Personality, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Source: source, VRM: meta}, nil
+}
+
+// avatarOf builds the public avatar from a row. A meta document that no longer decodes is dropped rather than
+// failing the whole list: the model itself is unaffected.
+func avatarOf(id uuid.UUID, name, personality string, created, updated pgtype.Timestamptz, source string, meta []byte) domain.Avatar {
+	avatar := domain.Avatar{ID: id, Name: name, Personality: personality, CreatedAt: created.Time, UpdatedAt: updated.Time, Source: source}
+	if len(meta) > 0 {
+		var decoded domain.VRMMeta
+		if json.Unmarshal(meta, &decoded) == nil {
+			avatar.VRM = &decoded
+		}
+	}
+	return avatar
 }
 
 func (r *Repository) List(ctx context.Context, owner uuid.UUID, limit, offset int32) ([]domain.Avatar, int64, error) {
@@ -145,7 +177,7 @@ func (r *Repository) List(ctx context.Context, owner uuid.UUID, limit, offset in
 	}
 	items := make([]domain.Avatar, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, domain.Avatar{ID: row.ID, Name: row.Name, Personality: row.Personality, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time})
+		items = append(items, avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta))
 	}
 	if err := readTx.Commit(ctx); err != nil {
 		return nil, 0, persistenceError(err)
@@ -178,7 +210,7 @@ func (r *Repository) Get(ctx context.Context, owner, id uuid.UUID) (domain.Store
 	if err := tx.Commit(ctx); err != nil {
 		return domain.StoredAvatar{}, persistenceError(err)
 	}
-	return domain.StoredAvatar{Avatar: domain.Avatar{ID: row.ID, Name: row.Name, Personality: row.Personality, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time}, ModelPath: row.ModelPath}, nil
+	return domain.StoredAvatar{Avatar: avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta), ModelPath: row.ModelPath}, nil
 }
 
 // PurchaseSlot debits amount slots at PricePerSlot through the shared ledger and adds them to the

@@ -134,7 +134,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	inventoryHandler := provider.ProvideInventoryHandler(service7)
 	blender := provider.ProvideAvatarConverter(config)
 	avatarConversionService := provider.ProvideAvatarConversionService(repository9, store, blender, config)
-	avatarCreateHandler := provider.ProvideAvatarCreateHandler(avatarConversionService, config)
+	avatarVRMService := provider.ProvideAvatarVRMService(repository9, store, flow, config)
+	avatarCreateHandler := provider.ProvideAvatarCreateHandler(avatarConversionService, avatarVRMService, config)
 	repository10 := provider.ProvideVoiceCatalogRepository(pool)
 	voiceProvider, err := provider.ProvideVoiceCatalogProvider(config)
 	if err != nil {

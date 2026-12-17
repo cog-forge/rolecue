@@ -263,6 +263,8 @@ func (r *Router) Setup() *gin.Engine {
 	inventory.GET("/avatars/:id", r.inventoryHandler.Get)
 	inventory.DELETE("/avatars/:id", r.inventoryHandler.Delete)
 	inventory.POST("/avatars", with(limits.expensive, r.avatarCreateHandler.Create)...)
+	inventory.POST("/avatars/vrm-uploads", with(limits.expensive, r.avatarCreateHandler.CreateVRMUpload)...)
+	inventory.POST("/avatars/vrm-uploads/:uploadId/complete", with(limits.expensive, r.avatarCreateHandler.CompleteVRMUpload)...)
 
 	if r.marketplaceHandler != nil {
 		market := router.Group("/marketplace", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate", "recruiter"))

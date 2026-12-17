@@ -134,31 +134,14 @@ func (f *Flow) Create(ctx context.Context, owner uuid.UUID, policy Policy, input
 // checks it against the policy. It neither consumes the grant nor deletes the object, for a feature
 // that consumes the grant in its own transaction (call Discard after). Most features call Take.
 func (f *Flow) Read(ctx context.Context, owner uuid.UUID, policy Policy, id uuid.UUID) (Upload, error) {
-	var found bool
-	err := f.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.upload_grants
- WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND staged AND consumed_at IS NULL AND created_at > $4)`,
-		id, owner, policy.Purpose, f.now().Add(-2*policy.ttl())).Scan(&found)
+	if err := f.checkGrant(ctx, owner, policy, id); err != nil {
+		return Upload{}, err
+	}
+	object, err := f.open(ctx, policy, id)
 	if err != nil {
-		return Upload{}, storageError(err)
-	}
-	if !found {
-		return Upload{}, policy.Unavailable
-	}
-	object, err := f.store.Download(ctx, id.String())
-	if errors.Is(err, storage.ErrNotFound) {
-		return Upload{}, policy.Unavailable
-	}
-	if err != nil {
-		return Upload{}, storageError(err)
+		return Upload{}, err
 	}
 	defer func() { _ = object.Body.Close() }()
-	// The PUT signature binds type and length; these checks are the second line, on what arrived.
-	if object.Size > policy.MaxBytes {
-		return Upload{}, policy.TooLarge
-	}
-	if object.Size <= 0 || !policy.accepts(object.ContentType) {
-		return Upload{}, policy.Invalid
-	}
 	data, err := io.ReadAll(io.LimitReader(object.Body, policy.MaxBytes+1))
 	if err != nil {
 		return Upload{}, storageError(err)
@@ -169,6 +152,55 @@ func (f *Flow) Read(ctx context.Context, owner uuid.UUID, policy Policy, id uuid
 	return Upload{Data: data, ContentType: object.ContentType}, nil
 }
 
+// checkGrant answers policy.Unavailable unless the upload is the owner's, for this purpose, unused and recent.
+func (f *Flow) checkGrant(ctx context.Context, owner uuid.UUID, policy Policy, id uuid.UUID) error {
+	var found bool
+	err := f.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.upload_grants
+ WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND staged AND consumed_at IS NULL AND created_at > $4)`,
+		id, owner, policy.Purpose, f.now().Add(-2*policy.ttl())).Scan(&found)
+	if err != nil {
+		return storageError(err)
+	}
+	if !found {
+		return policy.Unavailable
+	}
+	return nil
+}
+
+// open starts the staging object's download and checks its size and type against the policy. The caller closes Body.
+// The PUT signature binds type and length; these checks are the second line, on what arrived.
+func (f *Flow) open(ctx context.Context, policy Policy, id uuid.UUID) (storage.Object, error) {
+	object, err := f.store.Download(ctx, id.String())
+	if errors.Is(err, storage.ErrNotFound) {
+		return storage.Object{}, policy.Unavailable
+	}
+	if err != nil {
+		return storage.Object{}, storageError(err)
+	}
+	if object.Size > policy.MaxBytes {
+		_ = object.Body.Close()
+		return storage.Object{}, policy.TooLarge
+	}
+	if object.Size <= 0 || !policy.accepts(object.ContentType) {
+		_ = object.Body.Close()
+		return storage.Object{}, policy.Invalid
+	}
+	return object, nil
+}
+
+// consume claims the grant in one statement so the same upload cannot be completed twice.
+func (f *Flow) consume(ctx context.Context, owner uuid.UUID, policy Policy, id uuid.UUID) error {
+	tag, err := f.db.Exec(ctx, `UPDATE public.upload_grants SET consumed_at = CURRENT_TIMESTAMP
+ WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND staged AND consumed_at IS NULL`, id, owner, policy.Purpose)
+	if err != nil {
+		return storageError(err)
+	}
+	if tag.RowsAffected() != 1 {
+		return policy.Unavailable
+	}
+	return nil
+}
+
 // Take reads and verifies the upload, consumes its grant so it cannot be used twice, and deletes the
 // staging object. The feature then validates the bytes and stores them under its own key.
 func (f *Flow) Take(ctx context.Context, owner uuid.UUID, policy Policy, id uuid.UUID) (Upload, error) {
@@ -176,16 +208,51 @@ func (f *Flow) Take(ctx context.Context, owner uuid.UUID, policy Policy, id uuid
 	if err != nil {
 		return Upload{}, err
 	}
-	tag, err := f.db.Exec(ctx, `UPDATE public.upload_grants SET consumed_at = CURRENT_TIMESTAMP
- WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND staged AND consumed_at IS NULL`, id, owner, policy.Purpose)
-	if err != nil {
-		return Upload{}, storageError(err)
-	}
-	if tag.RowsAffected() != 1 {
-		return Upload{}, policy.Unavailable
+	if err := f.consume(ctx, owner, policy, id); err != nil {
+		return Upload{}, err
 	}
 	f.Discard(ctx, id)
 	return upload, nil
+}
+
+// Staged is a verified staging object that is read as a stream instead of into memory, for files too large to hold.
+// Close it when done: it closes the body and deletes the staging object.
+type Staged struct {
+	Body        io.ReadCloser
+	Size        int64
+	ContentType string
+	discard     func()
+}
+
+func (s Staged) Close() error {
+	err := s.Body.Close()
+	if s.discard != nil {
+		s.discard()
+	}
+	return err
+}
+
+// NewStaged wraps a stream that has no staging object to delete, for tests of features that read one.
+func NewStaged(body io.ReadCloser, size int64, contentType string) Staged {
+	return Staged{Body: body, Size: size, ContentType: contentType}
+}
+
+// TakeStream is Take for large files: it verifies the upload and consumes its grant, but hands the feature the
+// object's stream. The feature reads it once (validating, and copying to its own key), then calls Close, which
+// deletes the staging object. Until then the object stays, and the sweeper removes it if the process dies.
+func (f *Flow) TakeStream(ctx context.Context, owner uuid.UUID, policy Policy, id uuid.UUID) (Staged, error) {
+	if err := f.checkGrant(ctx, owner, policy, id); err != nil {
+		return Staged{}, err
+	}
+	object, err := f.open(ctx, policy, id)
+	if err != nil {
+		return Staged{}, err
+	}
+	if err := f.consume(ctx, owner, policy, id); err != nil {
+		_ = object.Body.Close()
+		return Staged{}, err
+	}
+	return Staged{Body: object.Body, Size: object.Size, ContentType: object.ContentType, discard: func() { f.Discard(ctx, id) }}, nil
 }
 
 // Discard deletes a staging object after its grant was consumed. A failure leaves the object to the sweeper.

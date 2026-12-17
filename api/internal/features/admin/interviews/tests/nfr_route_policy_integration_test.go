@@ -151,6 +151,8 @@ var matrixPolicies = map[string]matrixPolicy{
 	"POST /interviews/:id/turns":                                    {access: "candidate", ownerScoped: true, fixture: "practice session", ownerDenial: matrixConcealedOwner},
 	"POST /interviews/speech-check":                                 {access: "candidate"},
 	"POST /inventory/avatars":                                       {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
+	"POST /inventory/avatars/vrm-uploads":                           {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
+	"POST /inventory/avatars/vrm-uploads/:uploadId/complete":        {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"POST /inventory/purchase":                                      {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"POST /job-board/:id/applications":                              {access: "candidate", middlewareOnly: true},
 	"POST /job-board/:id/applications/cv-uploads":                   {access: "candidate", middlewareOnly: true},

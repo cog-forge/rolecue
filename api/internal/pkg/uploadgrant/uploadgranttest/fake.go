@@ -3,7 +3,9 @@
 package uploadgranttest
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"sync"
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
@@ -56,4 +58,13 @@ func (u *Uploads) Take(_ context.Context, owner uuid.UUID, policy uploadgrant.Po
 	}
 	g.consumed = true
 	return *g.upload, nil
+}
+
+// TakeStream is Take for a feature that reads the file as a stream. The fake keeps the bytes in memory.
+func (u *Uploads) TakeStream(ctx context.Context, owner uuid.UUID, policy uploadgrant.Policy, id uuid.UUID) (uploadgrant.Staged, error) {
+	upload, err := u.Take(ctx, owner, policy, id)
+	if err != nil {
+		return uploadgrant.Staged{}, err
+	}
+	return uploadgrant.NewStaged(io.NopCloser(bytes.NewReader(upload.Data)), int64(len(upload.Data)), upload.ContentType), nil
 }

@@ -1,0 +1,251 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"testing"
+	"time"
+
+	"github.com/cog-forge/rolecue/api/internal/config"
+	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
+	"github.com/cog-forge/rolecue/api/internal/features/inventory/converter"
+	"github.com/cog-forge/rolecue/api/internal/features/inventory/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant/uploadgranttest"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
+	"github.com/google/uuid"
+)
+
+type vrmRepo struct {
+	capacity domain.Capacity
+	created  []vrmCreated
+	err      error
+}
+
+type vrmCreated struct {
+	owner       uuid.UUID
+	name, key   string
+	personality string
+	meta        domain.VRMMeta
+}
+
+func (r *vrmRepo) Summary(context.Context, uuid.UUID) (domain.Capacity, error) {
+	return r.capacity, nil
+}
+
+func (r *vrmRepo) CreateUploaded(_ context.Context, owner uuid.UUID, name, personality, key string, meta domain.VRMMeta) (domain.Avatar, error) {
+	if r.err != nil {
+		return domain.Avatar{}, r.err
+	}
+	r.created = append(r.created, vrmCreated{owner: owner, name: name, personality: personality, key: key, meta: meta})
+	return domain.Avatar{ID: uuid.New(), Name: name, Personality: personality, Source: domain.SourceUploaded, VRM: &meta}, nil
+}
+
+// vrmStore keeps what the service stores under its own key.
+type vrmStore struct {
+	uploadErr   error
+	body        []byte
+	contentType string
+	deleted     []string
+}
+
+func (s *vrmStore) Upload(_ context.Context, body io.ReadSeeker, contentType string) (string, error) {
+	if s.uploadErr != nil {
+		return "", s.uploadErr
+	}
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return "", err
+	}
+	s.body, s.contentType = data, contentType
+	return "avatars/stored", nil
+}
+
+func (s *vrmStore) Delete(_ context.Context, key string) error {
+	s.deleted = append(s.deleted, key)
+	return nil
+}
+
+// vrmCheck reads only the first bytes, like the real validator that stops at the end of the last texture.
+type vrmCheck struct {
+	info  converter.VRMInfo
+	err   error
+	size  int64
+	limit int64
+	head  []byte
+}
+
+func (c *vrmCheck) validate(r io.Reader, size, limit int64) (converter.VRMInfo, error) {
+	c.size, c.limit = size, limit
+	c.head = make([]byte, 4)
+	_, _ = io.ReadFull(r, c.head)
+	return c.info, c.err
+}
+
+type vrmEnv struct {
+	repo    *vrmRepo
+	store   *vrmStore
+	check   *vrmCheck
+	uploads *uploadgranttest.Uploads
+	service *AvatarVRMService
+}
+
+func newVRMEnv() vrmEnv {
+	env := vrmEnv{repo: &vrmRepo{capacity: domain.Capacity{Capacity: 3, Available: 2}}, store: &vrmStore{}, check: &vrmCheck{}, uploads: uploadgranttest.New()}
+	cfg := config.AvatarConversionConfig{Enabled: true, MaxInputBytes: 50 << 20, MaxOutputBytes: 100 << 20}
+	env.service = NewAvatarVRMService(env.repo, env.store, env.uploads, cfg)
+	env.service.validate = env.check.validate
+	return env
+}
+
+// uploaded plays the browser: asks for a ticket as user and PUTs data.
+func (e vrmEnv) uploaded(t *testing.T, user authdomain.User, data []byte) uuid.UUID {
+	t.Helper()
+	ticket, err := e.service.CreateUpload(context.Background(), user, uploadgrant.TicketRequest{ContentType: "model/gltf-binary", SizeBytes: int64(len(data))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.uploads.Put(ticket.UploadID, "model/gltf-binary", data)
+	return ticket.UploadID
+}
+
+// uploaderOf is the same account in good standing, so the upload exists before the case under test refuses it.
+func uploaderOf(u authdomain.User) authdomain.User {
+	return authdomain.User{ID: u.ID, Role: "candidate", EmailVerified: true}
+}
+
+func vrmInput() domain.CreateAvatarInput {
+	return domain.CreateAvatarInput{Name: "Mia", Personality: "Friendly and direct"}
+}
+
+func wantAppError(t *testing.T, err error, code apperror.Code) {
+	t.Helper()
+	var appErr *apperror.AppError
+	if !errors.As(err, &appErr) || appErr.Code != code {
+		t.Fatalf("err = %v, want code %s", err, code)
+	}
+}
+
+func TestAvatarVRMServiceStoresTheValidatedUpload(t *testing.T) {
+	env := newVRMEnv()
+	env.check.info = converter.VRMInfo{SpecVersion: "1.0", Name: "Model", Authors: []string{"A"}, LicenseURL: "https://vrm.dev/licenses/1.0/", LipSync: true, Triangles: 100, Textures: 2}
+	user := inventoryUser()
+	data := []byte("glTF-the-whole-file-including-bytes-the-validator-never-reads")
+	id := env.uploaded(t, user, data)
+
+	avatar, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(env.repo.created) != 1 {
+		t.Fatalf("created %d avatars", len(env.repo.created))
+	}
+	got := env.repo.created[0]
+	if got.owner != user.ID || got.key != "avatars/stored" || got.name != "Mia" || got.personality != "Friendly and direct" {
+		t.Fatalf("stored %+v", got)
+	}
+	if got.meta.Name != "Model" || got.meta.LicenseURL != "https://vrm.dev/licenses/1.0/" || !got.meta.LipSync || got.meta.Textures != 2 {
+		t.Fatalf("meta = %+v", got.meta)
+	}
+	if env.check.size != int64(len(data)) || env.check.limit != 100<<20 || string(env.check.head) != "glTF" {
+		t.Fatalf("validated size %d limit %d head %q; want the file size, AVATAR_MAX_OUTPUT_BYTES and the file's first bytes", env.check.size, env.check.limit, env.check.head)
+	}
+	if !bytes.Equal(env.store.body, data) || env.store.contentType != "model/gltf-binary" {
+		t.Fatalf("stored %d bytes as %q; want the uploaded file unchanged", len(env.store.body), env.store.contentType)
+	}
+	if avatar.Source != domain.SourceUploaded || avatar.VRM == nil {
+		t.Fatalf("avatar = %+v", avatar)
+	}
+}
+
+func TestAvatarVRMServiceRefusals(t *testing.T) {
+	locked := authdomain.User{ID: uuid.New(), Role: "candidate", EmailVerified: true, IsLocked: true}
+	tests := []struct {
+		name  string
+		user  authdomain.User
+		input domain.CreateAvatarInput
+		setup func(*vrmEnv)
+		code  apperror.Code
+	}{
+		{"locked account", locked, vrmInput(), func(*vrmEnv) {}, apperror.CodeForbidden},
+		{"bad metadata", inventoryUser(), domain.CreateAvatarInput{Name: " ", Personality: "x"}, func(*vrmEnv) {}, apperror.CodeValidation},
+		{"inventory full", inventoryUser(), vrmInput(), func(e *vrmEnv) { e.repo.capacity.IsFull = true }, apperror.CodeInventoryFull},
+		{"invalid vrm", inventoryUser(), vrmInput(), func(e *vrmEnv) {
+			e.check.err = &converter.VRMError{Reason: converter.ReasonMissingBone, Detail: "humanoid bone head is missing or points at no node"}
+		}, apperror.CodeAvatarVRMInvalid},
+		{"storage down", inventoryUser(), vrmInput(), func(e *vrmEnv) { e.store.uploadErr = errors.New("boom") }, apperror.CodeAvatarPersistenceFailed},
+		{"database failure", inventoryUser(), vrmInput(), func(e *vrmEnv) { e.repo.err = errors.New("db down") }, apperror.CodeAvatarPersistenceFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newVRMEnv()
+			// The upload exists for tt.user's id so only the case under test can refuse it.
+			id := env.uploaded(t, uploaderOf(tt.user), []byte("glTF....."))
+			tt.setup(&env)
+			_, err := env.service.CompleteUpload(context.Background(), tt.user, id, tt.input)
+			wantAppError(t, err, tt.code)
+			if len(env.repo.created) != 0 {
+				t.Fatal("a refused upload must not create an avatar")
+			}
+			if env.store.body != nil && tt.code != apperror.CodeAvatarPersistenceFailed {
+				t.Fatal("a refused upload must not be stored")
+			}
+		})
+	}
+}
+
+func TestAvatarVRMServiceDeletesItsCopyWhenTheDatabaseFails(t *testing.T) {
+	env := newVRMEnv()
+	env.repo.err = errors.New("db down")
+	user := inventoryUser()
+	_, err := env.service.CompleteUpload(context.Background(), user, env.uploaded(t, user, []byte("glTF....")), vrmInput())
+	wantAppError(t, err, apperror.CodeAvatarPersistenceFailed)
+	if len(env.store.deleted) != 1 || env.store.deleted[0] != "avatars/stored" {
+		t.Fatalf("deleted %v; the stored copy must not be left without an avatar", env.store.deleted)
+	}
+}
+
+func TestAvatarVRMServiceReportsTheReason(t *testing.T) {
+	env := newVRMEnv()
+	env.check.err = &converter.VRMError{Reason: converter.ReasonVRM0, Detail: "VRM 0.x is not supported; export the model as VRM 1.0"}
+	user := inventoryUser()
+	_, err := env.service.CompleteUpload(context.Background(), user, env.uploaded(t, user, []byte("glTF....")), vrmInput())
+	wantAppError(t, err, apperror.CodeAvatarVRMInvalid)
+	var appErr *apperror.AppError
+	_ = errors.As(err, &appErr)
+	details, ok := appErr.Details.(map[string]string)
+	if !ok || details["reason"] != converter.ReasonVRM0 {
+		t.Fatalf("details = %#v", appErr.Details)
+	}
+}
+
+func TestAvatarVRMServiceRefusesAnUploadItDoesNotKnow(t *testing.T) {
+	env := newVRMEnv()
+	_, err := env.service.CompleteUpload(context.Background(), inventoryUser(), uuid.New(), vrmInput())
+	wantAppError(t, err, apperror.CodeValidation)
+	owner := inventoryUser()
+	id := env.uploaded(t, owner, []byte("glTF...."))
+	_, err = env.service.CompleteUpload(context.Background(), inventoryUser(), id, vrmInput()) // another user
+	wantAppError(t, err, apperror.CodeValidation)
+}
+
+func TestAvatarVRMServiceTicketRefusals(t *testing.T) {
+	env := newVRMEnv()
+	ctx := context.Background()
+	_, err := env.service.CreateUpload(ctx, authdomain.User{ID: uuid.New(), Role: "candidate", EmailVerified: true, IsLocked: true}, uploadgrant.TicketRequest{ContentType: "model/gltf-binary", SizeBytes: 10})
+	wantAppError(t, err, apperror.CodeForbidden)
+	_, err = env.service.CreateUpload(ctx, inventoryUser(), uploadgrant.TicketRequest{ContentType: "model/gltf-binary", SizeBytes: 101 << 20})
+	wantAppError(t, err, apperror.CodeAvatarSourceTooLarge)
+	env.repo.capacity.IsFull = true
+	_, err = env.service.CreateUpload(ctx, inventoryUser(), uploadgrant.TicketRequest{ContentType: "model/gltf-binary", SizeBytes: 10})
+	wantAppError(t, err, apperror.CodeInventoryFull)
+}
+
+func TestAvatarVRMPolicy(t *testing.T) {
+	p := newVRMEnv().service.policy
+	if p.Purpose != uploadgrant.PurposeAvatarVRM || p.MaxBytes != 100<<20 || p.TTL < 15*time.Minute {
+		t.Fatalf("policy = %+v; want avatar_vrm, AVATAR_MAX_OUTPUT_BYTES and a 15 minute window for large files", p)
+	}
+}
