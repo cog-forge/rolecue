@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders } from "axios";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TopicsManager } from "@/features/recruiter/question-bank-v2/components/topics-manager";
@@ -224,6 +225,44 @@ describe("topics editing", () => {
         { name: "Arrays and slices" },
       ),
     );
+  });
+
+  it("shows a refused topic name under the name box instead of a toast", async () => {
+    mocks.patch.mockRejectedValueOnce(
+      new AxiosError("Bad Request", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 400,
+        statusText: "Bad Request",
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+        data: {
+          success: false,
+          error: {
+            code: "QUESTION_TOPIC_NAME_LENGTH",
+            message: "topic name must be 1 to 80 characters",
+          },
+        },
+      }),
+    );
+    renderWithProviders(<TopicsManager />);
+    await expand("Software Engineering");
+    const backend = await expand("Backend");
+    const own = within(backend)
+      .getByText("My arrays")
+      .closest("div") as HTMLElement;
+    fireEvent.click(within(own).getByRole("button", { name: "Rename" }));
+    const input = await screen.findByLabelText("Topic name");
+    fireEvent.change(input, { target: { value: "x".repeat(81) } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const message = await screen.findByText(
+      "A topic name must be between 1 and 80 characters.",
+    );
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", message.id);
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(mocks.error).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "Arrays" } });
+    expect(message).not.toBeInTheDocument();
   });
 
   it("asks for confirmation before deleting an own topic and cancels cleanly", async () => {

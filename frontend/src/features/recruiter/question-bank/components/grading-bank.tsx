@@ -64,6 +64,7 @@ export function GradingBank({
   adding = false,
   addDisabled = false,
   addError = null,
+  addServerError,
   newQuestionDirty = false,
   onNewQuestionDirtyChange = ignoreDirty,
   onBulkDelete,
@@ -89,6 +90,7 @@ export function GradingBank({
   adding?: boolean;
   addDisabled?: boolean;
   addError?: string | null;
+  addServerError?: unknown;
   newQuestionDirty?: boolean;
   onNewQuestionDirtyChange?: (dirty: boolean) => void;
   onBulkDelete?: (
@@ -614,6 +616,7 @@ export function GradingBank({
               maxLength={bank.max_question_length}
               pending={adding}
               error={addError}
+              serverError={addServerError}
               submitLabel={bankT("add.submit")}
               pendingLabel={bankT("add.pending")}
               onDirtyChange={onNewQuestionDirtyChange}

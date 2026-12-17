@@ -51,6 +51,8 @@ import {
 import { DuplicateConflictDialog } from "@/features/recruiter/reusable-bank/components/duplicate-conflict-dialog";
 import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic-picker";
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
+import { FieldError } from "@/components/ui/field";
+import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
@@ -100,6 +102,7 @@ export function CreateQuestion() {
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const [formRef, fieldErrors] = useServerFieldErrors();
   const usage = useBankUsage();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [conflict, setConflict] = useState<ParsedDuplicateConflict | null>(
@@ -123,8 +126,11 @@ export function CreateQuestion() {
   const missingCustom = customDefs.filter(
     (d) => d.required && !filled(valueOf(d)),
   );
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
+    // The API names the field it refused; editing that field retires its message.
+    fieldErrors.clear(k);
+  };
 
   const rubrics = useQuery({
     queryKey: rubricKeys.active(user.id),
@@ -209,8 +215,10 @@ export function CreateQuestion() {
   });
 
   const create = useMutation({
-    mutationFn: (allowSimilar: boolean) =>
-      createReusableQuestion(body(allowSimilar)),
+    mutationFn: (allowSimilar: boolean) => {
+      fieldErrors.clear();
+      return createReusableQuestion(body(allowSimilar));
+    },
     onSuccess: (q) => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
@@ -222,6 +230,7 @@ export function CreateQuestion() {
     onError: (e) => {
       const parsed = extractDuplicateConflict(e);
       if (parsed) return setConflict(parsed);
+      if (fieldErrors.capture(e)) return;
       gooeyToast.error(errorMessage(e));
     },
   });
@@ -307,6 +316,7 @@ export function CreateQuestion() {
       />
       <UsageBanner />
       <form
+        ref={formRef}
         className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
@@ -333,8 +343,19 @@ export function CreateQuestion() {
                 value={draft.content}
                 onChange={(e) => set("content", e.target.value)}
                 placeholder={t("summaryPlaceholder")}
+                aria-invalid={!!fieldErrors.errors.content}
+                aria-describedby={
+                  fieldErrors.errors.content
+                    ? "qb-new-content-error"
+                    : undefined
+                }
                 autoFocus
               />
+              {fieldErrors.errors.content && (
+                <FieldError id="qb-new-content-error">
+                  {fieldErrors.errors.content}
+                </FieldError>
+              )}
             </div>
           </Section>
 

@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/tooltip";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
+import { FieldError } from "@/components/ui/field";
+import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -108,6 +110,7 @@ export function TopicsManager() {
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const [formRef, fieldErrors] = useServerFieldErrors<HTMLElement>();
   const key = reusableBankKeys.topics(user.id);
   const topics = useQuery({
     queryKey: key,
@@ -122,12 +125,21 @@ export function TopicsManager() {
   const [text, setText] = useState("");
 
   const done = () => {
+    fieldErrors.clear();
     setAdding(null);
     setEditing(null);
     setText("");
     void invalidateQuestionBankCaches(cache, user.id, "metadata");
   };
   const onError = (e: unknown) => gooeyToast.error(errorMessage(e));
+  // A refused name is shown under the name box that sent it; anything else is a toast.
+  const onNameError = (e: unknown) => {
+    if (!fieldErrors.capture(e)) onError(e);
+  };
+  const onNameChange = (value: string) => {
+    setText(value);
+    fieldErrors.clear("name");
+  };
 
   const add = useMutation({
     mutationFn: (parentId: string) =>
@@ -136,7 +148,7 @@ export function TopicsManager() {
       setOpen((s) => new Set(s).add(created.parent_id ?? ""));
       done();
     },
-    onError,
+    onError: onNameError,
   });
   const rename = useMutation({
     mutationFn: (id: string) =>
@@ -144,7 +156,7 @@ export function TopicsManager() {
         name: text.trim(),
       }),
     onSuccess: done,
-    onError,
+    onError: onNameError,
   });
   const remove = useMutation({
     mutationFn: (id: string) =>
@@ -167,6 +179,9 @@ export function TopicsManager() {
       else next.add(id);
       return next;
     });
+
+  const addError = add.isError ? fieldErrors.errors.name : undefined;
+  const renameError = rename.isError ? fieldErrors.errors.name : undefined;
 
   const row = (n: Node, level: number, isLast = true) => {
     const isOpen = open.has(n.id);
@@ -222,10 +237,12 @@ export function TopicsManager() {
               <Input
                 autoFocus
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => onNameChange(e.target.value)}
                 className="h-7"
                 maxLength={80}
                 aria-label={t("name")}
+                aria-invalid={!!renameError}
+                aria-describedby={renameError ? "topic-name-error" : undefined}
               />
               <Button
                 size="sm"
@@ -304,6 +321,11 @@ export function TopicsManager() {
             </>
           )}
         </div>
+        {editing === n.id && renameError && (
+          <FieldError id="topic-name-error" className="py-1 pl-8 text-xs">
+            {renameError}
+          </FieldError>
+        )}
         <MotionCollapse open={adding === n.id}>
           <form
             className="flex gap-1.5 py-1"
@@ -316,11 +338,13 @@ export function TopicsManager() {
             <Input
               autoFocus
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => onNameChange(e.target.value)}
               placeholder={t("newPlaceholder", { parent: n.name })}
               className="h-7 max-w-xs"
               maxLength={80}
               aria-label={t("name")}
+              aria-invalid={!!addError}
+              aria-describedby={addError ? "topic-name-error" : undefined}
             />
             <Button
               size="sm"
@@ -340,6 +364,11 @@ export function TopicsManager() {
               {t("cancel")}
             </Button>
           </form>
+          {adding === n.id && addError && (
+            <FieldError id="topic-name-error" className="pb-1 pl-8 text-xs">
+              {addError}
+            </FieldError>
+          )}
         </MotionCollapse>
         <MotionCollapse open={isOpen && n.children.length > 0}>
           <ul className="ml-3 space-y-0.5">
@@ -354,6 +383,7 @@ export function TopicsManager() {
 
   return (
     <section
+      ref={formRef}
       className="space-y-3 rounded-xl border p-4"
       aria-labelledby="topics-title"
     >

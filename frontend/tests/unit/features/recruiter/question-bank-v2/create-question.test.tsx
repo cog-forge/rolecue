@@ -435,3 +435,68 @@ describe("duplicate conflict replace existing", () => {
     );
   });
 });
+
+function refused(code: string, message: string, details?: unknown) {
+  return new AxiosError(
+    "Bad Request",
+    "ERR_BAD_REQUEST",
+    undefined,
+    undefined,
+    {
+      status: 400,
+      statusText: "Bad Request",
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
+      data: { success: false, error: { code, message, details } },
+    },
+  );
+}
+
+describe("server field errors", () => {
+  it("shows the API's content-length error under the content field and moves focus to it", async () => {
+    await renderForm();
+    mocks.create.mockRejectedValueOnce(
+      refused(
+        "QUESTION_CONTENT_LENGTH",
+        "content must contain 1 to 1000 characters",
+      ),
+    );
+    write("What is a goroutine leak?");
+    screen.getByLabelText("Reference answer").focus();
+    fireEvent.click(submit());
+
+    const field = screen.getByLabelText("Question");
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
+    const message = screen.getByText(
+      "A question must be between 1 and 1,000 characters. Shorten it and try again.",
+    );
+    expect(message).toHaveAttribute("role", "alert");
+    expect(field).toHaveAttribute("aria-describedby", message.id);
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(mocks.error).not.toHaveBeenCalled();
+    // The draft is kept, and editing the field retires its message.
+    expect(field).toHaveValue("What is a goroutine leak?");
+    fireEvent.change(field, { target: { value: "What is a goroutine?" } });
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(message).not.toBeInTheDocument();
+  });
+
+  it("keeps the generic message for an error that names no field", async () => {
+    await renderForm();
+    mocks.create.mockRejectedValueOnce(
+      refused("VALIDATION_ERROR", "invalid request"),
+    );
+    write("What is a goroutine leak?");
+    fireEvent.click(submit());
+
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledWith(
+        "Some of the information isn't valid. Check it and try again.",
+      ),
+    );
+    expect(screen.getByLabelText("Question")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+});

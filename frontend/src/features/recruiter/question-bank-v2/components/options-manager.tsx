@@ -54,6 +54,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { FieldError } from "@/components/ui/field";
+import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -462,6 +464,7 @@ function OptionFormDialog({
 }) {
   const t = useTranslations("qbank.settings.options");
   const errorMessage = useApiErrorMessage();
+  const [formRef, fieldErrors] = useServerFieldErrors();
   const bank = useBankOptions();
   const editing = option !== null;
   const [name, setName] = useState(option ? bank.nameOf(option) : "");
@@ -480,6 +483,7 @@ function OptionFormDialog({
 
   const save = useMutation({
     mutationFn: async () => {
+      fieldErrors.clear();
       if (!option) {
         return createOption(kind, {
           name: trimmed,
@@ -502,7 +506,9 @@ function OptionFormDialog({
       );
       onSaved(saved, !editing);
     },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
+    onError: (e) => {
+      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+    },
   });
 
   return (
@@ -519,6 +525,7 @@ function OptionFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form
+          ref={formRef}
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
@@ -544,12 +551,23 @@ function OptionFormDialog({
               value={name}
               maxLength={NAME_MAX + 10}
               autoFocus
-              aria-invalid={clash || undefined}
+              aria-invalid={clash || !!fieldErrors.errors.name || undefined}
+              aria-describedby={
+                fieldErrors.errors.name ? "qb-option-name-error" : undefined
+              }
               placeholder={t("namePlaceholder")}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                fieldErrors.clear("name");
+              }}
             />
             {clash && (
               <p className="text-xs text-destructive">{t("nameTaken")}</p>
+            )}
+            {fieldErrors.errors.name && (
+              <FieldError id="qb-option-name-error" className="text-xs">
+                {fieldErrors.errors.name}
+              </FieldError>
             )}
           </div>
 

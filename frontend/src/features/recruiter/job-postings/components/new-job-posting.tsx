@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -23,7 +23,7 @@ import {
   emptyPostingValues,
   withoutInputWarnings,
 } from "../schemas/job-posting-schema";
-import { inputIssue, isAccessDenied } from "../utils/api-error";
+import { isAccessDenied } from "../utils/api-error";
 import { PageHeader } from "@/components/layout/page-header";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { PostingProgress } from "./posting-progress";
@@ -75,7 +75,6 @@ export function NewJobPosting() {
     dirty && !create.isPending && !create.isSuccess,
   );
 
-  const issue = useMemo(() => inputIssue(create.error), [create.error]);
   const submitError = create.isError
     ? isAccessDenied(create.error)
       ? t("noAccess")
@@ -98,7 +97,7 @@ export function NewJobPosting() {
         locks={{ textEditable: true, requirementsLocked: false }}
         submitting={create.isPending || create.isSuccess}
         submitError={submitError}
-        serverIssue={issue}
+        serverError={create.isError ? create.error : undefined}
         onDirtyChange={setDirty}
         onSubmit={(values) => {
           if (inFlight.current) return;

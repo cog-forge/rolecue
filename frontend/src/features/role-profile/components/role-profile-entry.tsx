@@ -43,6 +43,8 @@ import { DocumentUploadPanel } from "./document-upload-panel";
 import { RoleAnalysisStatus } from "./role-analysis-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { useRoleError } from "../lib/use-role-error";
+import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
+import { applyFieldMessages } from "@/lib/forms/server-field-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const nextSteps = [
@@ -172,6 +174,21 @@ export function RoleProfileEntry({
       });
     },
   });
+  const fieldMessages = useFieldMessages();
+  // A refused JD text goes under the text box; a refused PDF has no field here, so it keeps the banner.
+  const serverFields = useMemo(
+    () =>
+      mutation.error && !(mutation.variables instanceof File)
+        ? fieldMessages(mutation.error, {
+            name: ({ field }) => (field === "raw_text" ? "rawText" : null),
+          })
+        : [],
+    [mutation.error, mutation.variables, fieldMessages],
+  );
+  const { setError } = form;
+  useEffect(() => {
+    applyFieldMessages(setError, serverFields);
+  }, [serverFields, setError]);
   const busy = form.formState.isSubmitting || mutation.isPending;
   const currentPhase = phase ?? "analysis";
   return (
@@ -303,7 +320,7 @@ export function RoleProfileEntry({
             <RoleAnalysisStatus>
               {busy ? t(`entry.phase.${currentPhase}.status`) : null}
             </RoleAnalysisStatus>
-            {mutation.error && (
+            {mutation.error && serverFields.length === 0 && (
               <ErrorState
                 variant="compact"
                 description={roleError(mutation.error)}
