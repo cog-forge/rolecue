@@ -1,0 +1,143 @@
+# Disposable full-stack for the unmocked browser smoke test (frontend/tests/real). Real PostgreSQL, S3-compatible
+# storage, auth and API; speech-to-text is the built-in fake and email is only logged. The covered flow makes no AI
+# call, so the LLM key is a placeholder.
+#
+# Every value here is a throwaway for a stack that is destroyed after the run. Uses host networking (Linux only):
+# the API accepts plain-HTTP storage only on a loopback address. Start it with `sh .docker/e2e/up.sh`.
+name: rolecue-e2e
+
+x-bun: &bun
+  image: oven/bun:1.4.2@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895
+  network_mode: host
+  volumes:
+    - ..:/repo
+    - auth-node-modules:/repo/auth/node_modules
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    network_mode: host
+    command: ["postgres", "-p", "55432", "-c", "listen_addresses=127.0.0.1"]
+    environment:
+      POSTGRES_DB: rolecue_e2e
+      POSTGRES_USER: e2e
+      POSTGRES_PASSWORD: e2e-only
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "55432", "-U", "e2e", "-d", "rolecue_e2e"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: migrate/migrate:v4.19.0@sha256:d5c978181e3bfa55cc50e3bd8d7da3d87418a87693453250a8804b81ee6494db
+    network_mode: host
+    command:
+      - -path
+      - /migrations
+      - -database
+      - postgres://e2e:e2e-only@127.0.0.1:55432/rolecue_e2e?sslmode=disable
+      - up
+    volumes:
+      - ../api/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # MinIO stopped publishing images, so this is the community-maintained fork, pinned by digest.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    network_mode: host
+    command: ["server", "/data", "--address", "127.0.0.1:9000", "--console-address", "127.0.0.1:9001"]
+    environment:
+      MINIO_ROOT_USER: e2e-access
+      MINIO_ROOT_PASSWORD: e2e-storage-only
+    tmpfs:
+      - /data
+
+  auth:
+    <<: *bun
+    working_dir: /repo/auth
+    command: ["sh", "-c", "bun install --frozen-lockfile --ignore-scripts && exec bun src/server.ts"]
+    environment:
+      NODE_ENV: development
+      HOST: 127.0.0.1
+      PORT: 3001
+      APP_URL: http://localhost:3000
+      AUTH_BASE_URL: http://localhost:3000
+      BETTER_AUTH_DATABASE_URL: postgres://e2e:e2e-only@127.0.0.1:55432/rolecue_e2e?sslmode=disable
+      BETTER_AUTH_SECRET: ci-only-auth-secret-0123456789abcdef
+      BETTER_AUTH_COOKIE_DOMAIN: ""
+      ADMIN_AUTH_INTERNAL_SECRET: ci-only-admin-secret-0123456789abcd
+      RESEND_API_KEY: ci-only
+      RESEND_FROM_EMAIL: ci@example.test
+      RESEND_VERIFY_EMAIL_TEMPLATE_ID: ci-only
+      RESEND_RESET_PASSWORD_TEMPLATE_ID: ci-only
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r=await fetch('http://127.0.0.1:3001/readyz');process.exit(r.ok?0:1)"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    <<: *bun
+    working_dir: /repo
+    command: ["bun", "api/migrations/seed-demo.mjs", "seed"]
+    environment:
+      SEED_DATABASE_URL: postgres://e2e:e2e-only@127.0.0.1:55432/rolecue_e2e?sslmode=disable
+      ROLECUE_DEMO_PASSWORD: ${ROLECUE_DEMO_PASSWORD:-smoke-e2e-only-password}
+    depends_on:
+      auth:
+        condition: service_healthy
+
+  api:
+    image: golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001
+    network_mode: host
+    working_dir: /repo/api
+    command: ["go", "run", "./cmd/api"]
+    environment:
+      GOFLAGS: -buildvcs=false
+      DATABASE_URL: postgres://e2e:e2e-only@127.0.0.1:55432/rolecue_e2e?sslmode=disable
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      AUTH_UPSTREAM_URL: http://127.0.0.1:3001
+      AUTH_BASE_URL: http://localhost:3000
+      AUTH_SECURE_COOKIES: "false"
+      BETTER_AUTH_COOKIE_DOMAIN: ""
+      CORS_ALLOW_ORIGINS: http://localhost:3000
+      ADMIN_AUTH_INTERNAL_SECRET: ci-only-admin-secret-0123456789abcd
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: rolecue-e2e
+      S3_ACCESS_KEY_ID: e2e-access
+      S3_SECRET_ACCESS_KEY: e2e-storage-only
+      STORAGE_SSE: none
+      PAYOS_CLIENT_ID: ci-only
+      PAYOS_API_KEY: ci-only
+      PAYOS_CHECKSUM_KEY: ci-only
+      LLM_API_KEY: ci-only
+      INTERVIEW_STT_PROVIDER: fake
+      EMAIL_PROVIDER: log
+      # Background passes would only add timing noise to a short deterministic run.
+      JOBS_ENABLED: "false"
+    volumes:
+      - ..:/repo
+      - go-cache:/go/pkg
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  proxy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    network_mode: host
+    volumes:
+      - ../.caddy/Caddyfile.e2e:/etc/caddy/Caddyfile:ro
+
+volumes:
+  auth-node-modules:
+  go-cache:
