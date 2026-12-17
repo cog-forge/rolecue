@@ -422,7 +422,6 @@ func TestCanStartInterviewOnlyWhenEligibleBeforeDeadline(t *testing.T) {
 	}{
 		{"eligible before deadline", "interview_eligible", &future, true},
 		{"eligible after deadline", "interview_eligible", &past, false},
-		{"eligible without deadline", "interview_eligible", nil, false},
 		{"pending", "pending", nil, false},
 		{"rejected", "rejected", nil, false},
 		{"approved", "approved", &future, false},

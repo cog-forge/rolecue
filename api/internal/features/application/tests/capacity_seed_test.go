@@ -151,7 +151,10 @@ func (s *seed) postingState(postingID uuid.UUID) (string, *int32) {
 // setApplicationStatus moves an Application to a status, as the interview outcome will (KAN-115).
 func (s *seed) setApplicationStatus(applicationID uuid.UUID, status string) {
 	s.t.Helper()
-	s.exec(`UPDATE public.applications SET status = $2::public.application_status WHERE id = $1`, applicationID, status)
+	// An eligible Application always has a deadline (applications_eligible_deadline_check).
+	s.exec(`UPDATE public.applications SET status = $2::public.application_status,
+		interview_deadline = CASE WHEN $2::text = 'interview_eligible' THEN now() + interval '1 day' ELSE interview_deadline END
+		WHERE id = $1`, applicationID, status)
 }
 
 // interview adds the recruitment interview of an Application: the row KAN-117 creates at the first

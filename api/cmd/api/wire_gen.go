@@ -40,11 +40,13 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	repository := provider.ProvideAuthRepository(pool)
-	authService := provider.ProvideAuthService(config, repository)
+	memoryStore, cleanup3 := provider.ProvideCache()
+	authService := provider.ProvideAuthService(config, repository, memoryStore)
 	authHandler := provider.ProvideAuthHandler(authService)
 	healthHandler := provider.ProvideHealthHandler(pool)
 	extractionService, err := provider.ProvideRoleProfileExtraction(config)
 	if err != nil {
+		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
@@ -54,7 +56,6 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	cached := provider.ProvideBusinessSettingsSource(repositoryRepository, config)
 	repository2 := provider.ProvideQuestionBankRepository(pool, config, cached)
 	guard := provider.ProvideLLMBudget(config, pool)
-	memoryStore, cleanup3 := provider.ProvideCache()
 	service, err := provider.ProvideQuestionBankService(config, repository2, cached, guard, memoryStore)
 	if err != nil {
 		cleanup3()

@@ -14,6 +14,8 @@ func prodConfig() Config {
 	cfg.Auth.SecureCookies = true
 	cfg.Auth.CookieDomain = "rolecue.example"
 	cfg.RateLimit.Enabled = true
+	cfg.Interview.STTProvider = STTProviderAzure
+	cfg.Email.AllowLogProvider = true
 	cfg.Database = DatabaseConfig{Host: "db.internal", Port: 5432, User: "rolecue", Password: "s3cret-value", Name: "rolecue", SSLMode: "disable"}
 	return cfg
 }
