@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ai"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -36,8 +37,8 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	}
 	return app.WithRoadmap(roadmap), nil
 }
-func ProvideRoleProfileDocumentApplication(repo *repository.RoleProfileRepository, store storage.Store) *service.RoleProfileDocumentApplication {
-	return service.NewRoleProfileDocumentApplication(repo, store, service.PopplerParser{})
+func ProvideRoleProfileDocumentApplication(repo *repository.RoleProfileRepository, store storage.Store, uploads *uploadgrant.Flow) *service.RoleProfileDocumentApplication {
+	return service.NewRoleProfileDocumentApplication(repo, store, uploads, service.PopplerParser{})
 }
 func ProvideRoleProfileHandler(app *service.RoleProfileApplication, documents *service.RoleProfileDocumentApplication, roadmap *roadmapservice.Service) *handler.RoleProfileHandler {
 	return handler.NewRoleProfileHandler(app, documents).WithRoadmap(roadmap)

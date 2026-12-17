@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApplyDialog } from "@/features/candidate/applications/components/apply-dialog";
+import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
@@ -71,17 +72,22 @@ describe("ApplyDialog", () => {
   });
 
   it("shows what happens next after sending, with a link to the new application", async () => {
-    mocks.post.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          id: applicationId,
-          job_posting_id: posting.id,
-          status: "pending",
-          created_at: "2026-10-29T08:00:00Z",
-        },
-      },
-    });
+    mockStoragePut();
+    mocks.post.mockImplementation(async (path: string) =>
+      path.endsWith("/cv-uploads")
+        ? uploadTicket()
+        : {
+            data: {
+              success: true,
+              data: {
+                id: applicationId,
+                job_posting_id: posting.id,
+                status: "pending",
+                created_at: "2026-10-29T08:00:00Z",
+              },
+            },
+          },
+    );
     const onOpenChange = renderDialog();
     pick(new File([new Uint8Array(10)], "cv.pdf", { type: "application/pdf" }));
     fireEvent.click(screen.getByRole("button", { name: "Send application" }));

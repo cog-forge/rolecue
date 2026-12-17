@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { uploadToStorage } from "@/lib/api/storage-upload";
 import {
   candidateQuestionsEnvelopeSchema,
   documentEnvelopeSchema,
@@ -34,11 +35,18 @@ export async function listDocuments(signal?: AbortSignal) {
   return documentsEnvelopeSchema.parse(response.data).data;
 }
 
+// The file name decides the type the server accepts; the presigned PUT is bound to it.
 export async function uploadDocument(file: File, replaces?: string) {
-  const form = new FormData();
-  form.append("file", file);
-  if (replaces) form.append("replaces", replaces);
-  const response = await apiClient.post<unknown>("/knowledge-documents", form);
+  const id = await uploadToStorage(
+    "/knowledge-documents/uploads",
+    { file_name: file.name, size_bytes: file.size },
+    file,
+  );
+  const response = await apiClient.post<unknown>("/knowledge-documents", {
+    upload_id: id,
+    file_name: file.name,
+    ...(replaces ? { replaces } : {}),
+  });
   return documentEnvelopeSchema.parse(response.data).data;
 }
 

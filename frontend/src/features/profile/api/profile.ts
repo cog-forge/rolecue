@@ -1,9 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import { z } from "zod";
-import {
-  putStorageFile,
-  signedStorageRequestSchema,
-} from "@/lib/api/signed-storage-request";
+import { uploadToStorage } from "@/lib/api/storage-upload";
 import {
   profileEnvelopeSchema,
   type ProfilePatch,
@@ -12,11 +8,6 @@ import {
 export const profileKeys = {
   me: (userId: string) => ["profile", "me", userId] as const,
 };
-
-const photoUploadEnvelope = z.object({
-  success: z.literal(true),
-  data: z.object({ upload_id: z.uuid(), request: signedStorageRequestSchema }),
-});
 
 export type ProfilePhotoUpload = {
   file: File;
@@ -32,23 +23,14 @@ export async function updateMyProfile({ patch, photo }: ProfileUpdate) {
   let payload = patch;
   if (photo) {
     const { file, onProgress } = photo;
-    onProgress(0);
-    const response = await apiClient.post<unknown>(
+    // The PATCH below completes the upload: the server verifies the photo and attaches it.
+    const id = await uploadToStorage(
       "/profile/photo-uploads",
       { content_type: file.type, size_bytes: file.size },
-      { timeout: 15_000 },
+      file,
+      { onProgress },
     );
-    const { upload_id, request } = photoUploadEnvelope.parse(
-      response.data,
-    ).data;
-    try {
-      await putStorageFile(request, file, onProgress);
-    } catch (cause) {
-      // Keep the draft available for retry when object storage rejects the PUT.
-      throw new Error("The profile photo upload failed.", { cause });
-    }
-    onProgress(100);
-    payload = { ...patch, photo_upload_id: upload_id };
+    payload = { ...patch, photo_upload_id: id };
   }
   const response = photo
     ? await apiClient.patch<unknown>("/profile", payload, { timeout: 35_000 })

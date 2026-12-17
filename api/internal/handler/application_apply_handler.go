@@ -9,6 +9,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,8 @@ import (
 // reading the Candidate's own Applications. The application service implements it.
 type CandidateApplicationService interface {
 	Apply(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, data []byte) (domain.Submission, error)
+	CreateCVUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
+	ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID, uploadID uuid.UUID) (domain.Submission, error)
 	ListMine(ctx context.Context, candidateID uuid.UUID, role string, filter domain.CandidateListFilter) (domain.CandidatePage, error)
 	GetMine(ctx context.Context, candidateID uuid.UUID, role string, applicationID uuid.UUID) (domain.CandidateApplication, error)
 }
@@ -40,13 +43,14 @@ func (h *ApplicationHandler) candidateService(c *gin.Context) (CandidateApplicat
 
 // Apply godoc
 // @Summary Apply to an open Job Posting with your CV
-// @Description Candidate only. Send one PDF as the multipart part "file" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting).
+// @Description Candidate only. Send {"cv_upload_id": ...} as JSON after a presigned CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated, one PDF as the multipart part "file" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting).
 // @Tags job-board
-// @Accept multipart/form-data
+// @Accept json,multipart/form-data
 // @Produce json
 // @Security SessionCookie
 // @Param id path string true "Job Posting ID" format(uuid)
-// @Param file formData file true "CV as a PDF, at most 5 MB"
+// @Param body body ApplyRequest false "The presigned CV upload to apply with"
+// @Param file formData file false "Deprecated: CV as a PDF, at most 5 MB"
 // @Success 201 {object} response.Envelope{data=domain.Submission}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -74,16 +78,74 @@ func (h *ApplicationHandler) Apply(c *gin.Context) {
 	if !ok {
 		return
 	}
-	data, ok := applicationCVFile(c)
-	if !ok {
-		return
+	var submission domain.Submission
+	if c.ContentType() == "application/json" {
+		var body ApplyRequest
+		if !strictJSON(c, &body) {
+			return
+		}
+		submission, err = service.ApplyWithUpload(c.Request.Context(), user.ID, user.Role, postingID, body.CVUploadID)
+	} else {
+		data, ok := applicationCVFile(c)
+		if !ok {
+			return
+		}
+		submission, err = service.Apply(c.Request.Context(), user.ID, user.Role, postingID, data)
 	}
-	submission, err := service.Apply(c.Request.Context(), user.ID, user.Role, postingID, data)
 	if err != nil {
 		response.Error(c, err)
 		return
 	}
 	response.Created(c, submission)
+}
+
+// ApplyRequest applies with a presigned CV upload.
+type ApplyRequest struct {
+	CVUploadID uuid.UUID `json:"cv_upload_id"`
+}
+
+// CreateCVUpload godoc
+// @Summary Start a CV upload for an application
+// @Description Candidate only. Declare the CV (application/pdf, up to 5 MB) and get a presigned PUT bound to that type and size, valid for 5 minutes. PUT the file, then apply with POST /job-board/{id}/applications and {"cv_upload_id": upload_id}. Errors: VALIDATION_ERROR (not a PDF of at most 5 MB), FORBIDDEN, JOB_POSTING_NOT_FOUND, INTAKE_NOT_OPEN (nothing is uploaded).
+// @Tags job-board
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Param body body UploadTicketRequest true "The CV to upload"
+// @Success 201 {object} response.Envelope{data=UploadTicket}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-board/{id}/applications/cv-uploads [post]
+func (h *ApplicationHandler) CreateCVUpload(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	postingID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid job posting ID"))
+		return
+	}
+	service, ok := h.candidateService(c)
+	if !ok {
+		return
+	}
+	input, ok := uploadTicketRequest(c)
+	if !ok {
+		return
+	}
+	ticket, err := service.CreateCVUpload(c.Request.Context(), user.ID, user.Role, postingID, input)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, uploadTicketView(ticket))
 }
 
 // applicationCVFile reads the single "file" part of a multipart body, up to the CV body limit. Every

@@ -1,4 +1,4 @@
-import axios from "axios";
+import { putStorageFile } from "@/lib/api/signed-storage-request";
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
 
@@ -97,15 +97,17 @@ export async function putRecording(
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
 ) {
-  await axios.request({
-    url: grant.upload_url,
-    method: grant.method,
-    data: blob,
-    headers: grant.headers,
-    withCredentials: false,
-    signal,
-    onUploadProgress: (event) => {
-      if (event.total) onProgress(event.loaded / event.total);
+  // No retry here: the upload controller retries whole attempts and asks completion after each.
+  await putStorageFile(
+    {
+      URL: grant.upload_url,
+      Method: grant.method,
+      Headers: grant.headers,
+      ExpiresAt: grant.expires_at,
     },
-  });
+    blob,
+    (percent) => onProgress(percent / 100),
+    signal,
+    0,
+  );
 }

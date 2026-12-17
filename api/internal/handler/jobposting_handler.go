@@ -12,6 +12,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -29,6 +30,8 @@ type JobPostingService interface {
 	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Delete(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) error
 	UploadDocument(ctx context.Context, recruiterID uuid.UUID, role string, data []byte) (domain.Document, error)
+	CreateDocumentUpload(ctx context.Context, recruiterID uuid.UUID, role string, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
+	CompleteDocumentUpload(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.Document, error)
 	Document(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.DocumentLink, error)
 }
 type JobPostingExtractor interface {
@@ -587,8 +590,8 @@ func (h *JobPostingHandler) Delete(c *gin.Context) {
 }
 
 // UploadDocument godoc
-// @Summary Upload a JD PDF
-// @Description Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id and the text read from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.
+// @Summary Upload a JD PDF (deprecated: use the presigned document upload)
+// @Description Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id and the text read from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.
 // @Tags job-postings
 // @Accept multipart/form-data
 // @Produce json
@@ -602,6 +605,7 @@ func (h *JobPostingHandler) Delete(c *gin.Context) {
 // @Failure 413 {object} response.Envelope
 // @Failure 500 {object} response.Envelope
 // @Failure 503 {object} response.Envelope
+// @Deprecated
 // @Router /job-postings/documents [post]
 func (h *JobPostingHandler) UploadDocument(c *gin.Context) {
 	recruiterID, role, ok := jobPostingUser(c)
@@ -616,6 +620,77 @@ func (h *JobPostingHandler) UploadDocument(c *gin.Context) {
 		return
 	}
 	result, err := h.service.UploadDocument(c.Request.Context(), recruiterID, role, data)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, result)
+}
+
+// CreateDocumentUpload godoc
+// @Summary Start a JD PDF upload
+// @Description Recruiter only. Declare the PDF (application/pdf, up to 5 MB) and get a presigned PUT bound to that type and size, valid for 5 minutes. PUT the file, then call POST /job-postings/document-uploads/{uploadId}/complete. Errors: PDF_TOO_LARGE, INVALID_PDF (not a PDF, or empty). Trusted Origin required.
+// @Tags job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param body body UploadTicketRequest true "The PDF to upload"
+// @Success 201 {object} response.Envelope{data=UploadTicket}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/document-uploads [post]
+func (h *JobPostingHandler) CreateDocumentUpload(c *gin.Context) {
+	recruiterID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	input, ok := uploadTicketRequest(c)
+	if !ok {
+		return
+	}
+	ticket, err := h.service.CreateDocumentUpload(c.Request.Context(), recruiterID, role, input)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, uploadTicketView(ticket))
+}
+
+// CompleteDocumentUpload godoc
+// @Summary Finish a JD PDF upload
+// @Description Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id and raw_text as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.
+// @Tags job-postings
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param uploadId path string true "Upload ID" format(uuid)
+// @Success 201 {object} response.Envelope{data=domain.Document}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-postings/document-uploads/{uploadId}/complete [post]
+func (h *JobPostingHandler) CompleteDocumentUpload(c *gin.Context) {
+	recruiterID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	// The role is refused before the path is read, so a non-Recruiter learns nothing about upload ids.
+	if role != "recruiter" {
+		response.Error(c, apperror.New(apperror.CodeForbidden, "only recruiters can manage job postings"))
+		return
+	}
+	id, ok := uploadID(c)
+	if !ok {
+		return
+	}
+	if !roleWriteDeadline(c, 60*time.Second) {
+		return
+	}
+	result, err := h.service.CompleteDocumentUpload(c.Request.Context(), recruiterID, role, id)
 	if err != nil {
 		response.Error(c, err)
 		return

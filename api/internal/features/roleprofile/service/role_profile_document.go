@@ -1,10 +1,10 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"path/filepath"
 	"strings"
 	"time"
@@ -13,6 +13,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -25,13 +26,24 @@ type DocumentRepository interface {
 }
 
 type RoleProfileDocumentApplication struct {
-	repo   DocumentRepository
-	store  storage.Store
-	parser PDFParser
+	repo    DocumentRepository
+	store   storage.Store
+	uploads uploadgrant.Uploads
+	parser  PDFParser
 }
 
-func NewRoleProfileDocumentApplication(repo DocumentRepository, store storage.Store, parser PDFParser) *RoleProfileDocumentApplication {
-	return &RoleProfileDocumentApplication{repo: repo, store: store, parser: parser}
+func NewRoleProfileDocumentApplication(repo DocumentRepository, store storage.Store, uploads uploadgrant.Uploads, parser PDFParser) *RoleProfileDocumentApplication {
+	return &RoleProfileDocumentApplication{repo: repo, store: store, uploads: uploads, parser: parser}
+}
+
+// documentPolicy is the shared upload flow's view of a Role Profile PDF.
+var documentPolicy = uploadgrant.Policy{
+	Purpose:      uploadgrant.PurposeRoleProfilePDF,
+	MaxBytes:     MaxPDFBytes,
+	ContentTypes: []string{"application/pdf"},
+	TooLarge:     apperror.New(apperror.CodePDFTooLarge, "Choose a PDF up to 5 MB."),
+	Invalid:      apperror.New(apperror.CodeInvalidPDF, "Choose a valid PDF up to 5 MB."),
+	Unavailable:  uploadgrant.ErrUnavailable,
 }
 
 type UploadRequest struct {
@@ -68,19 +80,6 @@ func uploadRule(name string, input UploadRequest) string {
 	return ""
 }
 
-// storedObjectRule names the first rule a stored upload breaks, or "" when it is valid.
-func storedObjectRule(object storage.Object) string {
-	switch {
-	case object.Size <= 0:
-		return "stored size is empty"
-	case object.Size > MaxPDFBytes:
-		return "stored size exceeds limit"
-	case !strings.EqualFold(object.ContentType, "application/pdf"):
-		return "stored content type"
-	}
-	return ""
-}
-
 func (a *RoleProfileDocumentApplication) Create(ctx context.Context, user uuid.UUID, role string, input UploadRequest) (UploadTicket, error) {
 	if err := requireCandidate(role); err != nil {
 		return UploadTicket{}, err
@@ -94,19 +93,11 @@ func (a *RoleProfileDocumentApplication) Create(ctx context.Context, user uuid.U
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	grant, err := a.store.PresignPut(ctx, "application/pdf", input.SizeBytes, 5*time.Minute)
+	ticket, err := a.uploads.Create(ctx, user, documentPolicy, uploadgrant.TicketRequest{ContentType: input.ContentType, SizeBytes: input.SizeBytes})
 	if err != nil {
-		return UploadTicket{}, storageUnavailable(err)
-	}
-	id, err := uuid.Parse(grant.Key)
-	if err != nil {
-		return UploadTicket{}, storageUnavailable(err)
-	}
-	// Binds the key to this Candidate; Complete refuses a key issued to anyone else.
-	if err := a.repo.RecordUpload(ctx, user, id); err != nil {
 		return UploadTicket{}, err
 	}
-	return UploadTicket{UploadID: id, Request: grant.Request}, nil
+	return UploadTicket{UploadID: ticket.UploadID, Request: ticket.Request}, nil
 }
 
 func (a *RoleProfileDocumentApplication) Complete(ctx context.Context, user uuid.UUID, role string, id uuid.UUID) (domain.RoleProfile, error) {
@@ -115,34 +106,45 @@ func (a *RoleProfileDocumentApplication) Complete(ctx context.Context, user uuid
 	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	objectKey := id.String()
-	downloadDone := logger.Start(ctx, "roleprofile.document_download", logger.String("upload_id", objectKey))
-	object, err := a.store.Download(ctx, objectKey)
-	if err != nil {
-		downloadDone(err)
-		if errors.Is(err, storage.ErrNotFound) {
-			return domain.RoleProfile{}, apperror.New(apperror.CodeInvalidPDF, "The PDF has not finished uploading. Retry the upload.")
-		}
-		return domain.RoleProfile{}, storageUnavailable(err)
-	}
-	downloadDone(nil, zap.Int64("size_bytes", object.Size))
-	defer func() { _ = object.Body.Close() }()
-	if rule := storedObjectRule(object); rule != "" {
-		return domain.RoleProfile{}, apperror.Wrap(apperror.CodeInvalidPDF, "Choose a valid PDF up to 5 MB.", fmt.Errorf("upload rule failed: %s", rule))
-	}
-	data, err := io.ReadAll(io.LimitReader(object.Body, MaxPDFBytes+1))
-	if err != nil {
-		return domain.RoleProfile{}, storageUnavailable(err)
-	}
-	if int64(len(data)) != object.Size {
-		return domain.RoleProfile{}, apperror.Wrap(apperror.CodeInvalidPDF, "The uploaded PDF is incomplete. Retry the upload.",
-			fmt.Errorf("read %d bytes, stored size %d", len(data), object.Size))
-	}
-	raw, err := a.parser.Parse(ctx, data)
+	upload, err := a.uploads.Take(ctx, user, documentPolicy, id)
 	if err != nil {
 		return domain.RoleProfile{}, err
 	}
-	return a.repo.CreatePDFProfile(ctx, user, raw, objectKey)
+	raw, err := a.parser.Parse(ctx, upload.Data)
+	if err != nil {
+		return domain.RoleProfile{}, err
+	}
+	// The verified bytes are kept under a key of their own: the staging object could still be replaced.
+	storeDone := logger.Start(ctx, "roleprofile.document_store", zap.Int("size_bytes", len(upload.Data)))
+	key, err := a.store.Upload(ctx, bytes.NewReader(upload.Data), "application/pdf")
+	storeDone(err)
+	if err != nil {
+		return domain.RoleProfile{}, storageUnavailable(err)
+	}
+	stored, err := uuid.Parse(key)
+	if err != nil {
+		return domain.RoleProfile{}, storageUnavailable(err)
+	}
+	// CreatePDFProfile claims the grant of the stored key with the insert, so the key is attached once.
+	if err := a.repo.RecordUpload(ctx, user, stored); err != nil {
+		a.discard(ctx, key)
+		return domain.RoleProfile{}, err
+	}
+	profile, err := a.repo.CreatePDFProfile(ctx, user, raw, key)
+	if err != nil {
+		a.discard(ctx, key)
+		return domain.RoleProfile{}, err
+	}
+	return profile, nil
+}
+
+// discard deletes a stored PDF no profile references. A failure leaves it to the upload sweeper.
+func (a *RoleProfileDocumentApplication) discard(ctx context.Context, key string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := a.store.Delete(ctx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
+		logger.FromContext(ctx).Warn("unused Role Profile PDF not deleted", logger.Op("roleprofile.document_discard"), logger.Cause(err))
+	}
 }
 
 func (a *RoleProfileDocumentApplication) Document(ctx context.Context, user uuid.UUID, role string, id uuid.UUID) (storage.SignedRequest, error) {

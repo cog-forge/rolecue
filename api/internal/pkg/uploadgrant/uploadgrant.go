@@ -34,6 +34,9 @@ func Record(ctx context.Context, db Execer, owner, key uuid.UUID, purpose string
 	return err
 }
 
+// Consume claims the key in one statement. Staging keys of the Flow are never attached as documents:
+// their object is temporary and the sweeper deletes it.
+//
 // Consume claims the key in one statement. A key that is foreign, unknown, issued for another
 // purpose or already used all fail the same way, so the response does not reveal which.
 func Consume(ctx context.Context, db Execer, owner uuid.UUID, key, purpose string) error {
@@ -42,7 +45,7 @@ func Consume(ctx context.Context, db Execer, owner uuid.UUID, key, purpose strin
 		return ErrUnavailable
 	}
 	tag, err := db.Exec(ctx, `UPDATE public.upload_grants SET consumed_at = CURRENT_TIMESTAMP
- WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND consumed_at IS NULL`, id, owner, purpose)
+ WHERE key = $1 AND owner_id = $2 AND purpose = $3 AND NOT staged AND consumed_at IS NULL`, id, owner, purpose)
 	if err != nil {
 		return apperror.Wrap(apperror.CodeInternal, "Could not verify the upload.", err)
 	}

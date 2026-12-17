@@ -16,6 +16,7 @@ import (
 	applicationdomain "github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -40,11 +41,25 @@ type candidateSpy struct {
 	listFilter   applicationdomain.CandidateListFilter
 	getCalls     int
 	getID        uuid.UUID
+	ticket       uploadgrant.TicketRequest
+	uploadID     uuid.UUID
+	stagedCalls  int
 }
 
 func (s *candidateSpy) Apply(_ context.Context, userID uuid.UUID, role string, postingID uuid.UUID, data []byte) (applicationdomain.Submission, error) {
 	s.applyCalls++
 	s.applyUser, s.applyRole, s.applyPosting, s.applyData = userID, role, postingID, data
+	return s.submission, s.err
+}
+
+func (s *candidateSpy) CreateCVUpload(_ context.Context, userID uuid.UUID, role string, postingID uuid.UUID, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error) {
+	s.applyUser, s.applyRole, s.applyPosting, s.ticket = userID, role, postingID, input
+	return uploadgrant.Ticket{UploadID: uuid.New()}, s.err
+}
+
+func (s *candidateSpy) ApplyWithUpload(_ context.Context, userID uuid.UUID, role string, postingID, uploadID uuid.UUID) (applicationdomain.Submission, error) {
+	s.stagedCalls++
+	s.applyUser, s.applyRole, s.applyPosting, s.uploadID = userID, role, postingID, uploadID
 	return s.submission, s.err
 }
 
@@ -65,6 +80,7 @@ func candidateRouter(user authdomain.User, service ApplicationService) *gin.Engi
 	auth := middleware.RequireAuth(onboardingSession{user}, config.CORSConfig{AllowOrigins: []string{"http://localhost:3000"}})
 	h := NewApplicationHandler(service)
 	r.POST("/job-board/:id/applications", auth, h.Apply)
+	r.POST("/job-board/:id/applications/cv-uploads", auth, h.CreateCVUpload)
 	r.GET("/applications", auth, h.ListMine)
 	r.GET("/applications/:id", auth, h.DetailMine)
 	return r
@@ -259,5 +275,23 @@ func TestDetailMineReadsIDAndMapsNotFound(t *testing.T) {
 	w, _ = candidateRequest(candidateRouter(user, spy), http.MethodGet, "/applications/"+applicationID.String(), "", nil)
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("not found: status=%d", w.Code)
+	}
+}
+
+func TestApplyWithJSONUsesThePresignedCV(t *testing.T) {
+	user := authdomain.User{ID: uuid.New(), Role: "candidate"}
+	postingID, uploadID := uuid.New(), uuid.New()
+	spy := &candidateSpy{screeningSpy: &screeningSpy{}}
+	router := candidateRouter(user, spy)
+
+	w, _ := candidateRequest(router, http.MethodPost, "/job-board/"+postingID.String()+"/applications/cv-uploads", "application/json",
+		[]byte(`{"content_type":"application/pdf","size_bytes":2048}`))
+	if w.Code != http.StatusCreated || spy.ticket.ContentType != "application/pdf" || spy.ticket.SizeBytes != 2048 || spy.applyPosting != postingID {
+		t.Fatalf("ticket: status=%d request=%+v", w.Code, spy.ticket)
+	}
+	w, _ = candidateRequest(router, http.MethodPost, "/job-board/"+postingID.String()+"/applications", "application/json",
+		[]byte(`{"cv_upload_id":"`+uploadID.String()+`"}`))
+	if w.Code != http.StatusCreated || spy.stagedCalls != 1 || spy.uploadID != uploadID || spy.applyCalls != 0 {
+		t.Fatalf("apply: status=%d staged=%d multipart=%d body=%s", w.Code, spy.stagedCalls, spy.applyCalls, w.Body)
 	}
 }

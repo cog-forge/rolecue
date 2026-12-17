@@ -12,6 +12,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/google/uuid"
 )
 
@@ -67,6 +68,7 @@ type Service struct {
 	ingest   *ingestion
 	answer   *answering
 	reranker Reranker
+	uploads  uploadgrant.Uploads
 }
 
 func NewService(repo Repository, store Store) *Service {

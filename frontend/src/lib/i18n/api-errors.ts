@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import type { useTranslations } from "next-intl";
+import { StorageUploadError } from "@/lib/api/signed-storage-request";
 import errors from "./messages/en/errors.json";
 
 export type ErrorTranslator = ReturnType<typeof useTranslations<"errors">>;
@@ -15,6 +16,13 @@ type Envelope = { error?: { code?: unknown; message?: unknown } };
 // Reads the Go envelope { success:false, error:{ code, message } } without trusting its shape.
 // `message` is the backend's English text: keep it for logs, never show it when a code is mapped.
 export function readApiError(error: unknown) {
+  if (error instanceof StorageUploadError)
+    return {
+      status: 0,
+      code: error.code,
+      message: error.message,
+      network: error.network,
+    };
   if (!isAxiosError<Envelope>(error))
     return { status: 0, code: null, message: null, network: false };
   const body = error.response?.data?.error;

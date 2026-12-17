@@ -245,7 +245,7 @@ func TestCandidateAuthorization(t *testing.T) {
 }
 func TestDocumentCandidateAuthorization(t *testing.T) {
 	// Nil dependencies ensure authorization runs before storage, parsing or persistence.
-	app := NewRoleProfileDocumentApplication(nil, nil, nil)
+	app := NewRoleProfileDocumentApplication(nil, nil, nil, nil)
 	for _, role := range []string{"recruiter", "admin", ""} {
 		t.Run(role, func(t *testing.T) {
 			ctx := context.Background()

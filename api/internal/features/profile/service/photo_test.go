@@ -4,10 +4,8 @@ import (
 	"bytes"
 	"image"
 	"image/png"
-	"io"
 	"testing"
 
-	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -27,12 +25,9 @@ func TestVerifiedPhotoChecksStoredBytes(t *testing.T) {
 		{"valid photo", "image/png", pngBytes, len(pngBytes), true},
 		{"spoofed content type", "image/jpeg", pngBytes, len(pngBytes), false},
 		{"truncated photo", "image/png", pngBytes[:40], 40, false},
-		{"incomplete download", "image/png", pngBytes, len(pngBytes) + 1, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data, err := verifiedPhoto(storage.Object{
-				Body: io.NopCloser(bytes.NewReader(tc.data)), ContentType: tc.contentType, Size: int64(tc.size),
-			})
+			data, err := verifiedPhoto(tc.data[:tc.size], tc.contentType)
 			if tc.valid {
 				if err != nil || !bytes.Equal(data, tc.data) {
 					t.Fatalf("expected the verified photo bytes, got %d bytes, %v", len(data), err)

@@ -85,10 +85,11 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	roleProfileDocumentApplication := provider.ProvideRoleProfileDocumentApplication(roleProfileRepository, store)
+	flow := provider.ProvideUploadFlow(pool, store)
+	roleProfileDocumentApplication := provider.ProvideRoleProfileDocumentApplication(roleProfileRepository, store, flow)
 	roleProfileHandler := provider.ProvideRoleProfileHandler(roleProfileApplication, roleProfileDocumentApplication, serviceService)
 	repository4 := provider.ProvideProfileRepository(pool)
-	service2 := provider.ProvideProfileService(config, repository4, store)
+	service2 := provider.ProvideProfileService(config, repository4, store, flow)
 	profileHandler := provider.ProvideProfileHandler(service2)
 	repository5 := provider.ProvideWalletRepository(pool)
 	client := provider.ProvidePayOSClient(config)
@@ -153,7 +154,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	}
 	voiceCatalogHandler := provider.ProvideVoiceCatalogHandler(service8)
 	repository11 := provider.ProvideJobPostingRepository(pool, config, cached)
-	service9, err := provider.ProvideJobPostingService(repository11, store, dispatcher, config, logger, memoryStore)
+	service9, err := provider.ProvideJobPostingService(repository11, store, flow, dispatcher, config, logger, memoryStore)
 	if err != nil {
 		cleanup4()
 		cleanup3()
@@ -200,7 +201,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	repository14 := provider.ProvideApplicationRepository(pool, cached)
-	service12, err := provider.ProvideApplicationService(repository14, store, dispatcher, config, memoryStore)
+	service12, err := provider.ProvideApplicationService(repository14, store, flow, dispatcher, config, memoryStore)
 	if err != nil {
 		cleanup4()
 		cleanup3()
@@ -244,7 +245,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	repository18 := provider.ProvideInterviewSetupRepository(pool)
 	service15 := provider.ProvideInterviewSetupService(repository18)
 	repository19 := provider.ProvideKnowledgeRepository(pool)
-	service16 := provider.ProvideKnowledgeService(repository19, store, config, guard, logger)
+	service16 := provider.ProvideKnowledgeService(repository19, store, flow, config, guard, logger)
 	service17, err := provider.ProvideInterviewService(repository17, config, scoring, guard, serviceService, assessmentService, service15, cached, service12, memoryStore, service16)
 	if err != nil {
 		cleanup4()
@@ -406,7 +407,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, service3, qbank2Service, logger)
+	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, service3, qbank2Service, flow, logger)
 	if err != nil {
 		cleanup5()
 		cleanup4()

@@ -2,8 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AxiosError, AxiosHeaders } from "axios";
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosProgressEvent,
+} from "axios";
 import { CvApplyForm } from "@/features/candidate/applications/components/cv-apply-form";
+import {
+  mockStoragePut,
+  uploadId,
+  uploadTicket,
+} from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
@@ -119,34 +128,47 @@ describe("CvApplyForm", () => {
   });
 
   it("shows upload progress, then hands the new Application to the caller", async () => {
+    const stored = deferred<unknown>();
+    let progress: ((event: AxiosProgressEvent) => void) | undefined;
+    vi.spyOn(axios, "request").mockImplementation((config) => {
+      progress = config.onUploadProgress;
+      return stored.promise;
+    });
     const gate = deferred<unknown>();
-    mocks.post.mockReturnValue(gate.promise);
+    mocks.post.mockImplementation((path: string) =>
+      path.endsWith("/cv-uploads")
+        ? Promise.resolve(uploadTicket())
+        : gate.promise,
+    );
     renderForm();
     pick(pdf());
     fireEvent.click(applyButton());
 
-    // The mutation starts on the next tick, so wait for the request to leave.
-    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    // The ticket comes first, then the PUT to storage reports its progress.
+    await waitFor(() => expect(progress).toBeDefined());
     expect(mocks.post).toHaveBeenCalledWith(
-      `/job-board/${postingId}/applications`,
-      expect.any(FormData),
-      { onUploadProgress: expect.any(Function) },
+      `/job-board/${postingId}/applications/cv-uploads`,
+      { content_type: "application/pdf", size_bytes: 1024 },
+      expect.anything(),
     );
-    const body = mocks.post.mock.calls[0][1] as FormData;
-    expect((body.get("file") as File).name).toBe("cv.pdf");
-    const config = mocks.post.mock.calls[0][2] as {
-      onUploadProgress: (event: { loaded: number; total: number }) => void;
-    };
-
-    act(() => config.onUploadProgress({ loaded: 40, total: 100 }));
+    act(() =>
+      progress?.({ loaded: 40, total: 100, bytes: 40, lengthComputable: true }),
+    );
     expect(
       screen.getByRole("progressbar", { name: "CV upload progress" }),
     ).toHaveAttribute("aria-valuenow", "40");
     expect(screen.getByRole("status")).toHaveTextContent(
       "Uploading your CV… 40%",
     );
-
     expect(mocks.busy).toHaveBeenLastCalledWith(true);
+
+    await act(async () => stored.resolve({ status: 200 }));
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith(
+        `/job-board/${postingId}/applications`,
+        { cv_upload_id: uploadId },
+      ),
+    );
     await act(async () => gate.resolve({ data: created }));
     await waitFor(() =>
       expect(mocks.applied).toHaveBeenCalledWith(
@@ -158,9 +180,14 @@ describe("CvApplyForm", () => {
 
   it("shows the failure and retries with the same file", async () => {
     const file = pdf();
-    mocks.post
-      .mockRejectedValueOnce(apiFailure(500, "INTERNAL_ERROR"))
-      .mockResolvedValueOnce({ data: created });
+    const put = mockStoragePut();
+    let tickets = 0;
+    mocks.post.mockImplementation(async (path: string) => {
+      if (!path.endsWith("/cv-uploads")) return { data: created };
+      tickets += 1;
+      if (tickets === 1) throw apiFailure(500, "INTERNAL_ERROR");
+      return uploadTicket();
+    });
     renderForm();
     pick(file);
     fireEvent.click(applyButton());
@@ -176,8 +203,32 @@ describe("CvApplyForm", () => {
         expect.objectContaining({ id: applicationId }),
       ),
     );
-    expect(mocks.post).toHaveBeenCalledTimes(2);
-    expect((mocks.post.mock.calls[1][1] as FormData).get("file")).toBe(file);
+    expect(tickets).toBe(2);
+    expect(put).toHaveBeenCalledWith(expect.objectContaining({ data: file }));
+  });
+
+  it("explains a failed upload to storage and offers a retry", async () => {
+    vi.spyOn(axios, "request").mockRejectedValue(
+      new AxiosError("refused", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 403,
+        statusText: "Forbidden",
+        data: "",
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+      }),
+    );
+    mocks.post.mockResolvedValue(uploadTicket());
+    renderForm();
+    pick(pdf());
+    fireEvent.click(applyButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The file couldn't be uploaded. Check your connection and try again.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
   it("blocks a second application with a clear message and no retry", async () => {

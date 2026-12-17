@@ -167,7 +167,8 @@
     "REAUTHENTICATION_REQUIRED": "Enter your current password or an authenticator code, or sign in again.",
     "REAUTHENTICATION_FAILED": "The password or code is not correct.",
     "ACCOUNT_HAS_PENDING_PAYMENT": "A top-up is still being processed. Try again once it finishes.",
-    "WALLET_FORFEIT_NOT_CONFIRMED": "Confirm that the coins left in your wallet will be lost."
+    "WALLET_FORFEIT_NOT_CONFIRMED": "Confirm that the coins left in your wallet will be lost.",
+    "STORAGE_UPLOAD_FAILED": "The file couldn't be uploaded. Check your connection and try again."
   },
   "auth": {
     "accountLocked": "Your account has been locked by an administrator. Contact support to request a review. You can sign in again once the lock expires or an administrator unlocks your account.",

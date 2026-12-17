@@ -6,37 +6,11 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/profile/domain"
-	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-func (r *Repository) RecordPhotoUpload(ctx context.Context, owner, key uuid.UUID) error {
-	if err := uploadgrant.Record(ctx, r.db, owner, key, uploadgrant.PurposeProfilePhoto); err != nil {
-		return profileError(err)
-	}
-	return nil
-}
-
-func (r *Repository) HasPhotoUpload(ctx context.Context, owner, key uuid.UUID, issuedAfter time.Time) (bool, error) {
-	found, err := r.queries.HasPhotoUpload(ctx, HasPhotoUploadParams{
-		OwnerID: owner, Key: key, IssuedAfter: pgtype.Timestamptz{Time: issuedAfter, Valid: true},
-	})
-	if err != nil {
-		return false, profileError(err)
-	}
-	return found, nil
-}
-
-func (r *Repository) ListExpiredPhotoUploads(ctx context.Context, issuedBefore time.Time) ([]uuid.UUID, error) {
-	return r.queries.ListExpiredPhotoUploads(ctx, pgtype.Timestamptz{Time: issuedBefore, Valid: true})
-}
-
-func (r *Repository) RemovePhotoUpload(ctx context.Context, key uuid.UUID) error {
-	return r.queries.RemovePhotoUpload(ctx, key)
-}
 
 func (r *Repository) OwnsProfilePhoto(ctx context.Context, owner, key uuid.UUID) (bool, error) {
 	found, err := r.queries.OwnsProfilePhoto(ctx, OwnsProfilePhotoParams{OwnerID: owner, Key: key})

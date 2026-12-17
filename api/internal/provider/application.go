@@ -9,6 +9,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -21,12 +22,13 @@ func ProvideApplicationRepository(pool *pgxpool.Pool, settings bizsettings.Sourc
 // ProvideApplicationService signs the CV links of Application Detail with the same storage Store the
 // Job Posting service uses for its PDF links, and sends the Application lifecycle emails (KAN-219)
 // through the shared dispatcher. A template left blank disables that one notice.
-func ProvideApplicationService(repo *repository.Repository, store storage.Store, dispatcher *email.Dispatcher, cfg *config.Config, c cache.Store) (*service.Service, error) {
+func ProvideApplicationService(repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow, dispatcher *email.Dispatcher, cfg *config.Config, c cache.Store) (*service.Service, error) {
 	svc, err := service.New(repo, store)
 	if err != nil {
 		return nil, err
 	}
 	svc.SetCache(c)
+	svc.SetUploads(uploads)
 	e := cfg.Email
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, service.NoticeTemplates{
 		Submitted:         e.ApplicationSubmittedTemplateID,

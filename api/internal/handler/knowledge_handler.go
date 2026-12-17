@@ -10,6 +10,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/knowledge/domain"
 	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,8 @@ import (
 // KnowledgeService is the Recruiter's document library behind reverse questions (KAN-416).
 type KnowledgeService interface {
 	Upload(ctx context.Context, recruiterID uuid.UUID, role string, in knowledgeservice.Upload) (domain.Document, error)
+	CreateUpload(ctx context.Context, recruiterID uuid.UUID, role string, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
+	UploadStaged(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, in knowledgeservice.Upload) (domain.Document, error)
 	List(ctx context.Context, recruiterID uuid.UUID, role string) ([]domain.Document, error)
 	Passages(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) ([]domain.Passage, error)
 	Approve(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.Document, error)
@@ -75,13 +78,14 @@ var knowledgeMimeTypes = map[string]string{
 
 // Upload godoc
 // @Summary Upload a document to the Recruiter's interview library
-// @Description Recruiter only. Multipart with one file (PDF with selectable text, DOCX, Markdown or text, up to 5 MB), an optional title and an optional replaces (the id of a document this one is a new version of). The document starts in processing; the server extracts, splits and embeds it in the background, then it waits in review until the Recruiter approves it. At most 50 documents (KNOWLEDGE_LIMIT_REACHED); a new version does not count. Trusted Origin required.
+// @Description Recruiter only. Send JSON {upload_id, file_name, title, replaces} after a presigned upload (POST /knowledge-documents/uploads), or, deprecated, multipart with one file (PDF with selectable text, DOCX, Markdown or text, up to 5 MB), an optional title and an optional replaces (the id of a document this one is a new version of). The document starts in processing; the server extracts, splits and embeds it in the background, then it waits in review until the Recruiter approves it. At most 50 documents (KNOWLEDGE_LIMIT_REACHED); a new version does not count. Trusted Origin required.
 // @Tags knowledge
-// @Accept multipart/form-data
+// @Accept json,multipart/form-data
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
-// @Param file formData file true "Document"
+// @Param body body KnowledgeUploadRequest false "The presigned upload to add"
+// @Param file formData file false "Deprecated: the document"
 // @Param title formData string false "Title, default the file name"
 // @Param replaces formData string false "Document id this file replaces" format(uuid)
 // @Success 201 {object} response.Envelope{data=KnowledgeDocumentDoc}
@@ -96,6 +100,10 @@ func (h *KnowledgeHandler) Upload(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if c.ContentType() == "application/json" {
+		h.uploadStaged(c, userID, role)
+		return
+	}
 	in, ok := knowledgeUpload(c)
 	if !ok {
 		return
@@ -106,6 +114,82 @@ func (h *KnowledgeHandler) Upload(c *gin.Context) {
 		return
 	}
 	response.Created(c, doc)
+}
+
+// KnowledgeUploadRequest adds a presigned upload to the library. file_name decides the type, which must be
+// the type the file was uploaded as.
+type KnowledgeUploadRequest struct {
+	UploadID uuid.UUID  `json:"upload_id"`
+	FileName string     `json:"file_name"`
+	Title    string     `json:"title"`
+	Replaces *uuid.UUID `json:"replaces"`
+}
+
+// KnowledgeUploadTicketRequest declares a document to upload; the file name decides its type.
+type KnowledgeUploadTicketRequest struct {
+	FileName  string `json:"file_name" example:"handbook.pdf"`
+	SizeBytes int64  `json:"size_bytes" example:"204800"`
+}
+
+func knowledgeMime(fileName string) (string, bool) {
+	mime, ok := knowledgeMimeTypes[strings.ToLower(path.Ext(fileName))]
+	return mime, ok
+}
+
+func (h *KnowledgeHandler) uploadStaged(c *gin.Context, userID uuid.UUID, role string) {
+	var body KnowledgeUploadRequest
+	if !strictJSON(c, &body) {
+		return
+	}
+	mime, ok := knowledgeMime(body.FileName)
+	if !ok {
+		response.Error(c, domain.ErrUnsupportedType)
+		return
+	}
+	in := knowledgeservice.Upload{Title: body.Title, FileName: body.FileName, MimeType: mime, Replaces: body.Replaces}
+	doc, err := h.service.UploadStaged(c.Request.Context(), userID, role, body.UploadID, in)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, doc)
+}
+
+// CreateUpload godoc
+// @Summary Start a document upload
+// @Description Recruiter only. Declare the file (PDF, DOCX, Markdown or text by its extension, up to 5 MB) and get a presigned PUT bound to its type and size, valid for 5 minutes. PUT the file with the returned headers, then add it with POST /knowledge-documents and {"upload_id": ...}. Errors: KNOWLEDGE_FILE_TOO_LARGE, KNOWLEDGE_UNSUPPORTED_TYPE, VALIDATION_ERROR (empty). Trusted Origin required.
+// @Tags knowledge
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param body body KnowledgeUploadTicketRequest true "The document to upload"
+// @Success 201 {object} response.Envelope{data=UploadTicket}
+// @Failure 400 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 413 {object} response.Envelope
+// @Failure 415 {object} response.Envelope
+// @Router /knowledge-documents/uploads [post]
+func (h *KnowledgeHandler) CreateUpload(c *gin.Context) {
+	userID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	var body KnowledgeUploadTicketRequest
+	if !strictJSON(c, &body) {
+		return
+	}
+	mime, ok := knowledgeMime(body.FileName)
+	if !ok {
+		response.Error(c, domain.ErrUnsupportedType)
+		return
+	}
+	ticket, err := h.service.CreateUpload(c.Request.Context(), userID, role, uploadgrant.TicketRequest{ContentType: mime, SizeBytes: body.SizeBytes})
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.Created(c, uploadTicketView(ticket))
 }
 
 func knowledgeUpload(c *gin.Context) (knowledgeservice.Upload, bool) {
@@ -140,7 +224,7 @@ func knowledgeUpload(c *gin.Context) (knowledgeservice.Upload, bool) {
 			}
 			seenFile = true
 			in.FileName = part.FileName()
-			mime, ok := knowledgeMimeTypes[strings.ToLower(path.Ext(in.FileName))]
+			mime, ok := knowledgeMime(in.FileName)
 			if !ok {
 				return fail(domain.ErrUnsupportedType)
 			}

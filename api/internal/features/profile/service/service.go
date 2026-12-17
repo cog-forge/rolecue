@@ -14,10 +14,11 @@ type Repository interface {
 }
 
 type Service struct {
-	imageHosts []string
-	repository Repository
-	photos     photoRepository
-	photoStore photoStore
+	imageHosts   []string
+	repository   Repository
+	photos       photoRepository
+	photoStore   photoStore
+	photoUploads photoUploads
 }
 
 // Option configures the Service.
