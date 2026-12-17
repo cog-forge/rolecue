@@ -813,7 +813,8 @@
       "archived": "{count, plural, one {# question was} other {# questions were}} archived because capacity ended. Buy again and restore them before {date}, when deletion starts.",
       "plansLabel": "Bought capacity",
       "plan": "+{n} from {from} to {to}"
-    }
+    },
+    "again": "Buy again"
   },
   "import": {
     "truncatedNotice": "Showing {loaded} of {total} ready questions. Narrow your search or load more to see the rest.",

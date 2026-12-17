@@ -37,7 +37,14 @@ const GRACE_DAYS = 14;
 const PURGE_DAYS = 30;
 
 /** "Buy more" on the usage banner: pay interview coins for 30 days of extra active-question capacity. */
-export function BuyCapacityButton({ limit }: { limit: number }) {
+export function BuyCapacityButton({
+  limit,
+  label = "buy",
+}: {
+  limit: number;
+  /** "again" beside an expiry warning, so it reads apart from the banner's own button. */
+  label?: "buy" | "again";
+}) {
   const t = useTranslations("qbank.capacity");
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -129,7 +136,7 @@ export function BuyCapacityButton({ limit }: { limit: number }) {
           className="h-8 cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground"
         >
           <Coins className="size-3.5" aria-hidden />
-          {t("buy")}
+          {t(label)}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

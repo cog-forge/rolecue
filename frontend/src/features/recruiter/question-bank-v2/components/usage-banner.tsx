@@ -14,7 +14,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { getMyEntitlements, qbankKeys } from "../api/qbank2";
 import { BuyCapacityButton, QUESTIONS_PER_COIN } from "./buy-capacity";
-import { CapacityNotice } from "./capacity-notice";
+import { CapacityNotice, useCapacityStatus } from "./capacity-notice";
 
 export function useBankUsage() {
   const user = useSessionUser();
@@ -42,6 +42,7 @@ export function useBankUsage() {
 export function UsageBanner() {
   const t = useTranslations("qbank.usage");
   const { active, limit, used, pct, level } = useBankUsage();
+  const capacity = useCapacityStatus();
   if (!active) return null;
   const over = used > limit;
   return (
@@ -105,13 +106,16 @@ export function UsageBanner() {
           )}
           aria-label={t("title")}
         />
-        {over && (
+        {/* "Nothing was removed" would contradict a warning that questions are about to be archived. */}
+        {over && !capacity.data?.warning && (
           <p className="mt-2 text-xs text-muted-foreground">
             {t("grandfathered")}
           </p>
         )}
         <div className="mt-2 empty:hidden">
-          <CapacityNotice action={<BuyCapacityButton limit={limit} />} />
+          <CapacityNotice
+            action={<BuyCapacityButton limit={limit} label="again" />}
+          />
         </div>
       </section>
     </MotionFade>

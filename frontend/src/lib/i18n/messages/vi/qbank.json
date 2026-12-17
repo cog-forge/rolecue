@@ -813,7 +813,8 @@
       "archived": "{count} câu đã bị lưu trữ do hết hạn dung lượng. Mua tiếp và khôi phục trước ngày {date}, khi bắt đầu xoá.",
       "plansLabel": "Dung lượng đã mua",
       "plan": "+{n} từ {from} đến {to}"
-    }
+    },
+    "again": "Mua lại"
   },
   "import": {
     "truncatedNotice": "Đang hiển thị {loaded} / {total} câu hỏi sẵn sàng. Hãy thu hẹp tìm kiếm hoặc tải thêm để xem phần còn lại.",
