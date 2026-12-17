@@ -5,6 +5,7 @@ package tests
 import (
 	"testing"
 
+	"github.com/cog-forge/rolecue/api/internal/features/wallet/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/repository"
 	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
 	"github.com/google/uuid"
@@ -38,7 +39,7 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 	q := repository.New(tx)
 	order, topup := "910001", "Deposit: Trade Pack (50000 VND)"
 	_, err = q.InsertTransaction(ctx, repository.InsertTransactionParams{TxTo: buyer.String(), Amount: 100, Currency: "VND",
-		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order})
+		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order, ExpectedVnd: vnd(50000)})
 	require.NoError(t, err)
 
 	// The title deliberately contains "refund": a description must never decide what a trade is.
@@ -83,21 +84,34 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 		require.Equal(t, int64(1), summary.UniquePayers)
 		require.Equal(t, int64(100), summary.CoinsSold)
 		require.Equal(t, int64(0), summary.CoinsRefunded, "a trade whose title says refund is not a refund")
-		require.Equal(t, int64(30), summary.CoinsSpent)
+		require.Equal(t, int64(0), summary.CoinsSpent, "coins that moved between users were not spent on the platform")
+		require.Equal(t, int64(30), summary.CoinsTraded)
 		require.Equal(t, int64(2), summary.TotalTransactions)
+		features, err := q.GetAdminFeatureCoinBreakdown(ctx, repository.GetAdminFeatureCoinBreakdownParams{})
+		require.NoError(t, err)
+		require.Empty(t, features)
 
 		refunds := "refund"
 		page, err := q.ListAdminTransactions(ctx, repository.ListAdminTransactionsParams{TxType: &refunds, SortBy: "created_at", SortOrder: "desc", PageLimit: 20})
 		require.NoError(t, err)
 		require.Empty(t, page, "the trade must not be listed as a refund")
 
-		spends := "spend"
-		page, err = q.ListAdminTransactions(ctx, repository.ListAdminTransactionsParams{TxType: &spends, SortBy: "created_at", SortOrder: "desc", PageLimit: 20})
+		trades := "trade"
+		page, err = q.ListAdminTransactions(ctx, repository.ListAdminTransactionsParams{TxType: &trades, SortBy: "created_at", SortOrder: "desc", PageLimit: 20})
 		require.NoError(t, err)
 		require.Len(t, page, 1)
 		require.Equal(t, buyer.String(), page[0].TxFrom)
 		require.Equal(t, seller.String(), page[0].TxTo)
 		require.Equal(t, int64(0), page[0].PaidVnd, "a COIN trade carries no VND")
 		require.Equal(t, int64(-30), page[0].CoinAmount)
+	})
+
+	t.Run("an admin adjustment is part of the net coin total", func(t *testing.T) {
+		_, err := ledger.AdminAdjust(ctx, tx, buyer, 50, "Admin adjustment: goodwill", "adj1:"+buyer.String()+":trade-test")
+		require.NoError(t, err)
+		summary, err := repository.NewRepositoryWithDB(tx).GetBillingSummary(ctx, domain.AdminTransactionFilter{})
+		require.NoError(t, err)
+		require.Equal(t, int64(50), summary.CoinsAdjusted)
+		require.Equal(t, int64(150), summary.CoinsNet, "100 sold + 50 adjusted; the trade cancels itself out")
 	})
 }

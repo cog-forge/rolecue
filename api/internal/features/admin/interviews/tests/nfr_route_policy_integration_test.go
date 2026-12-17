@@ -14,6 +14,7 @@ var matrixPolicies = map[string]matrixPolicy{
 	"DELETE /job-postings/:id/questions/:questionId":                {access: "recruiter", ownerScoped: true, fixture: "posting question", ownerDenial: matrixConcealedOwner},
 	"DELETE /role-profiles/:id":                                     {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
 	"DELETE /rubrics/:id":                                           {access: "onboarded-session", ownerScoped: true, fixture: "private rubric", roles: recruiterRole | adminRole, ownerDenial: matrixConcealedOwner},
+	"GET /account/deletion-requirements":                            {access: "session"},
 	"GET /account/export":                                           {access: "session"},
 	"GET /admin/access-audit":                                       {access: "admin+mfa", middlewareOnly: true},
 	"GET /admin/ai-costs/summary":                                   {access: "admin+mfa", middlewareOnly: true},

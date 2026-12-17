@@ -36,8 +36,9 @@ func insertLedgerRow(ctx context.Context, t *testing.T, tx pgx.Tx, row ledgerRow
 	t.Helper()
 	var id uuid.UUID
 	err := tx.QueryRow(ctx, `
-		INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6::transaction_status, $7, $8)
+		INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, created_at, expected_vnd)
+		VALUES ($1, $2, $3, $4, $5::text, $6::transaction_status, $7, $8,
+		        substring($5::text from '\(([0-9]+) VND\)')::bigint)
 		RETURNING id`,
 		row.from, row.to, row.amount, row.currency, row.description, row.status, row.orderCode, row.createdAt,
 	).Scan(&id)

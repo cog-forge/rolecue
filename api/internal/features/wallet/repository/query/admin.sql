@@ -1,7 +1,8 @@
 -- Admin billing and revenue read-only queries (KAN-191, KAN-192, KAN-241).
--- A Marketplace COIN trade (idempotency key in the ledger's own mkt1 namespace) is never a top-up (no PayOS order)
--- and never a refund, whatever its description says: the description is a seller's listing title. It stays a
--- 'spend' row of the buyer, with no VND, and never reaches revenue.
+-- A Marketplace COIN trade (idempotency key in the ledger's own mkt1 namespace, paid to a user) is its own
+-- 'trade' type: it moves coins between two wallets, so it is neither platform spend nor a refund, whatever its
+-- description says (that is a seller's listing title), and it carries no VND.
+-- paid_vnd is the order's expected_vnd column; the description is display text only.
 -- Each query keeps its own copy of the enrichment CTE. Every filtered query applies the same optional
 -- [date_from, date_to) window on t.created_at inside the CTE, before the user and package lookups.
 
@@ -19,6 +20,7 @@ WITH enriched AS (
         COALESCE(t.payos_order_code, '') AS payos_order_code,
         CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+            WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
             WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
             ELSE 'spend'
@@ -43,11 +45,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(
-                    NULLIF(substring(COALESCE(t.description, '') from '\(([0-9]+)\s*VND\)'), '')::bigint,
-                    cp.price::bigint,
-                    t.amount::bigint
-                )
+                COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
         END)::bigint AS paid_vnd,
         (CASE
@@ -152,6 +150,7 @@ WITH enriched AS (
         COALESCE(t.payos_order_code, '') AS payos_order_code,
         CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+            WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
             WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
             ELSE 'spend'
@@ -176,11 +175,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(
-                    NULLIF(substring(COALESCE(t.description, '') from '\(([0-9]+)\s*VND\)'), '')::bigint,
-                    cp.price::bigint,
-                    t.amount::bigint
-                )
+                COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
         END)::bigint AS paid_vnd,
         (CASE
@@ -256,6 +251,7 @@ SELECT
     COALESCE(t.payos_order_code, '') AS payos_order_code,
     CASE
         WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+        WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
         WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
         ELSE 'spend'
@@ -280,11 +276,7 @@ SELECT
     END)::text AS package_or_feature,
     (CASE
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-            COALESCE(
-                NULLIF(substring(COALESCE(t.description, '') from '\(([0-9]+)\s*VND\)'), '')::bigint,
-                cp.price::bigint,
-                t.amount::bigint
-            )
+            COALESCE(t.expected_vnd, 0)
         ELSE 0::bigint
     END)::bigint AS paid_vnd,
     (CASE
@@ -342,6 +334,7 @@ WITH enriched AS (
         COALESCE(t.payos_order_code, '') AS payos_order_code,
         CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+            WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
             WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
             ELSE 'spend'
@@ -366,11 +359,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(
-                    NULLIF(substring(COALESCE(t.description, '') from '\(([0-9]+)\s*VND\)'), '')::bigint,
-                    cp.price::bigint,
-                    t.amount::bigint
-                )
+                COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
         END)::bigint AS paid_vnd,
         (CASE
@@ -447,7 +436,9 @@ SELECT
     COUNT(DISTINCT NULLIF(user_id, '')) FILTER (WHERE status = 'success' AND tx_type = 'topup')::bigint AS unique_payers,
     COALESCE(SUM(coin_amount) FILTER (WHERE status = 'success' AND tx_type = 'topup'), 0)::bigint AS coins_sold,
     COALESCE(SUM(abs(coin_amount)) FILTER (WHERE status = 'success' AND tx_type = 'spend'), 0)::bigint AS coins_spent,
-    COALESCE(SUM(abs(coin_amount)) FILTER (WHERE status = 'success' AND tx_type = 'refund'), 0)::bigint AS coins_refunded
+    COALESCE(SUM(abs(coin_amount)) FILTER (WHERE status = 'success' AND tx_type = 'refund'), 0)::bigint AS coins_refunded,
+    COALESCE(SUM(coin_amount) FILTER (WHERE status = 'success' AND tx_type = 'adjustment'), 0)::bigint AS coins_adjusted,
+    COALESCE(SUM(abs(coin_amount)) FILTER (WHERE status = 'success' AND tx_type = 'trade'), 0)::bigint AS coins_traded
 FROM filtered;
 
 -- name: GetAdminPackageRevenueBreakdown :many
@@ -460,6 +451,7 @@ WITH enriched AS (
         COALESCE(t.payos_order_code, '') AS payos_order_code,
         CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+            WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
             WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
             ELSE 'spend'
@@ -484,11 +476,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(
-                    NULLIF(substring(COALESCE(t.description, '') from '\(([0-9]+)\s*VND\)'), '')::bigint,
-                    cp.price::bigint,
-                    t.amount::bigint
-                )
+                COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
         END)::bigint AS paid_vnd,
         (CASE
@@ -568,6 +556,7 @@ WITH enriched AS (
         COALESCE(t.payos_order_code, '') AS payos_order_code,
         CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
+            WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
             WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
             ELSE 'spend'

@@ -12,6 +12,7 @@ import (
 	knowledgeservice "github.com/cog-forge/rolecue/api/internal/features/knowledge/service"
 	roadmapservice "github.com/cog-forge/rolecue/api/internal/features/roadmap/service"
 	videoanalysisservice "github.com/cog-forge/rolecue/api/internal/features/videoanalysis/service"
+	walletservice "github.com/cog-forge/rolecue/api/internal/features/wallet/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/jobs"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
@@ -40,6 +41,7 @@ const (
 	jobInterviewReminders  = "application.interview_reminders"
 	jobVideoAnalysis       = "videoanalysis.process"
 	jobKnowledgeIngest     = "knowledge.ingest"
+	jobWalletReconcile     = "wallet.reconcile_pending"
 )
 
 func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cfg *config.Config, settings bizsettings.Source) (*service.RecordingUpkeep, error) {
@@ -62,7 +64,7 @@ func ProvideRecordingUpkeep(repo *repository.Repository, store storage.Store, cf
 
 // ProvideSystemJobs builds the System Handler's job runner (KAN-174) with every enabled job. main starts
 // it with the API and stops it on shutdown. With jobs.enabled off the runner has no job.
-func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, log *logger.Logger) (*jobs.Runner, error) {
+func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *service.Service, upkeep *service.RecordingUpkeep, roadmapCatchUp *roadmapservice.CatchUp, applications *applicationservice.Service, videoAnalysis *videoanalysisservice.Service, knowledge *knowledgeservice.Service, wallet *walletservice.Service, log *logger.Logger) (*jobs.Runner, error) {
 	locker, err := jobs.NewPostgresLocker(pool)
 	if err != nil {
 		return nil, err
@@ -122,6 +124,11 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 		{settings.KnowledgeIngest.Enabled && cfg.AI.EmbeddingEnabled(), jobs.Job{
 			Name: jobKnowledgeIngest, Interval: settings.KnowledgeIngest.Interval,
 			Run: countRun(jobKnowledgeIngest, "processed", knowledge.Ingest),
+		}},
+		// Settles pending PayOS top-ups whose webhook was lost and whose payer never returned (N-6).
+		{settings.WalletReconcile.Enabled, jobs.Job{
+			Name: jobWalletReconcile, Interval: settings.WalletReconcile.Interval,
+			Run: countRun(jobWalletReconcile, "settled", wallet.ReconcilePending),
 		}},
 		// Personal-data retention (KAN-281), off unless RETENTION_ENABLED; paced like the recording retention.
 		{cfg.Retention.Enabled, jobs.Job{

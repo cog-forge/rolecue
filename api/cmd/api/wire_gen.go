@@ -288,7 +288,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	adminGuidelinesHandler := provider.ProvideAdminGuidelinesHandler(service18)
 	interviewHandlers := provider.ProvideInterviewHandlers(interviewHandler, interviewHistoryHandler, interviewReportHandler, interviewRecordingHandler, interviewLiveHandler, speechCheckHandler, adminGuidelinesHandler)
 	repository21 := provider.ProvideAccountRepository(pool)
-	service19 := provider.ProvideAccountService(repository21, store, service12)
+	service19 := provider.ProvideAccountService(repository21, store, service12, config, dispatcher)
 	handler := provider.ProvideAccountHandler(service19)
 	rubrics, err := provider.ProvideRubricService(repository7, memoryStore)
 	if err != nil {
@@ -398,7 +398,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, logger)
+	runner, err := provider.ProvideSystemJobs(config, pool, service17, recordingUpkeep, catchUp, service12, service23, service16, service3, logger)
 	if err != nil {
 		cleanup5()
 		cleanup4()

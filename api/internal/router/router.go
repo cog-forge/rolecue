@@ -249,7 +249,9 @@ func (r *Router) Setup() *gin.Engine {
 	if r.accountHandler != nil {
 		account := router.Group("/account", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins))
 		account.GET("/export", r.accountHandler.Export)
-		account.DELETE("", r.accountHandler.Erase)
+		account.GET("/deletion-requirements", r.accountHandler.Requirements)
+		// Rate limited: each attempt may check a password or an authenticator code.
+		account.DELETE("", with(limits.expensive, r.accountHandler.Erase)...)
 	}
 
 	router.POST("/onboarding/role", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), r.onboardingHandler.SelectRole)

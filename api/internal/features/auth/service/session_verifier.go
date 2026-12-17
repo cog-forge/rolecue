@@ -23,6 +23,8 @@ import (
 type VerifiedSession struct {
 	UserID     uuid.UUID
 	SetCookies []string
+	// CreatedAt is when the person signed in; a refreshed session keeps it.
+	CreatedAt time.Time
 }
 
 type SessionVerifier interface {
@@ -129,6 +131,7 @@ func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (resu
 			ID             string    `json:"id"`
 			UserID         string    `json:"userId"`
 			ExpiresAt      time.Time `json:"expiresAt"`
+			CreatedAt      time.Time `json:"createdAt"`
 			ImpersonatedBy *string   `json:"impersonatedBy"`
 		} `json:"session"`
 	}
@@ -153,6 +156,7 @@ func (v *HTTPVerifier) Verify(ctx context.Context, incoming *http.Request) (resu
 		return reject(domain.ErrInvalidSession, "impersonated_session")
 	}
 	result.UserID = userID
+	result.CreatedAt = payload.Session.CreatedAt
 	return result, nil
 }
 

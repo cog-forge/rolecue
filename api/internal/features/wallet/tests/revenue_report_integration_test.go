@@ -36,9 +36,9 @@ func TestRevenuePeriod_TopupsRolesAndNewPayers(t *testing.T) {
 	require.Equal(t, "recruiter", november.Topups[0].UserRole)
 	require.Equal(t, int64(1), november.NewPayers, "Bob's first paid top-up is at the start of November")
 
-	outstanding, revenue, coinsSold, err := repo.GetCoinTotals(ctx)
+	totals, err := repo.GetCoinTotals(ctx)
 	require.NoError(t, err)
-	require.Equal(t, int64(70), outstanding)
-	require.Equal(t, int64(250000), revenue)
-	require.Equal(t, int64(500), coinsSold)
+	require.Equal(t, int64(70), totals.Outstanding)
+	require.Equal(t, int64(250000), totals.RevenueVND)
+	require.Equal(t, int64(500), totals.CoinsSold)
 }

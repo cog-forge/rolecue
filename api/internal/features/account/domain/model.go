@@ -17,10 +17,30 @@ const ExportLinkTTL = 15 * time.Minute
 // Tombstone replaces the text of a conversation turn when its owner erases the account.
 const Tombstone = "[deleted]"
 
+// RecentSignInWindow is how fresh the sign-in of an account with neither a password nor an authenticator
+// must be to erase it.
+const RecentSignInWindow = 10 * time.Minute
+
 // ErasureRequest is the body of DELETE /account.
 type ErasureRequest struct {
 	// Confirm must be "DELETE" or the account's email address.
 	Confirm string `json:"confirm"`
+	// Password is the current password; TOTPCode a current authenticator code. An account that has either
+	// must send one of them.
+	Password string `json:"password,omitempty"`
+	TOTPCode string `json:"totp_code,omitempty"`
+	// ForfeitBalance agrees to lose the coins left in the wallet.
+	ForfeitBalance bool `json:"forfeit_balance,omitempty"`
+}
+
+// ErasureRequirements tells the signed-in user what erasing the account will ask for.
+type ErasureRequirements struct {
+	HasPassword bool `json:"has_password"`
+	HasTOTP     bool `json:"has_totp"`
+	// RecentSignIn is whether the sign-in is newer than RecentSignInWindow; it matters when there is neither.
+	RecentSignIn   bool  `json:"recent_sign_in"`
+	WalletBalance  int32 `json:"wallet_balance"`
+	PendingPayment bool  `json:"pending_payment"`
 }
 
 // Identity is the identity row the service decides on.

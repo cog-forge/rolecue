@@ -41,6 +41,9 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	if !jobs.KnowledgeIngest.Enabled || jobs.KnowledgeIngest.Interval != 15*time.Second {
 		t.Fatalf("knowledge ingestion defaults: %+v", jobs.KnowledgeIngest)
 	}
+	if !jobs.WalletReconcile.Enabled || jobs.WalletReconcile.Interval != 5*time.Minute {
+		t.Fatalf("wallet reconcile defaults: %+v", jobs.WalletReconcile)
+	}
 
 	t.Setenv("JOBS_INTERVIEW_REMINDERS_ENABLED", "false")
 	t.Setenv("JOBS_INTERVIEW_REMINDERS_INTERVAL", "2m")
@@ -52,6 +55,7 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	t.Setenv("JOBS_ROADMAP_CATCHUP_ENABLED", "false")
 	t.Setenv("JOBS_ENABLED", "false")
 	t.Setenv("JOBS_KNOWLEDGE_INGEST_INTERVAL", "30s")
+	t.Setenv("JOBS_WALLET_RECONCILE_INTERVAL", "1m")
 	cfg, err = Load(writeConfig(t, minimalYAML))
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +71,9 @@ func TestJobsConfigDefaultsAndEnvironment(t *testing.T) {
 	if jobs.KnowledgeIngest.Interval != 30*time.Second {
 		t.Fatalf("knowledge ingestion from the environment: %+v", jobs.KnowledgeIngest)
 	}
+	if jobs.WalletReconcile.Interval != time.Minute {
+		t.Fatalf("wallet reconcile from the environment: %+v", jobs.WalletReconcile)
+	}
 }
 
 func TestJobsConfigValidate(t *testing.T) {
@@ -79,6 +86,7 @@ func TestJobsConfigValidate(t *testing.T) {
 		InterviewReminders: InterviewRemindersJobConfig{JobConfig: JobConfig{Interval: 10 * time.Minute}, Lead: 6 * time.Hour},
 		VideoAnalysis:      JobConfig{Interval: 10 * time.Second},
 		KnowledgeIngest:    JobConfig{Interval: 15 * time.Second},
+		WalletReconcile:    JobConfig{Interval: 5 * time.Minute},
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("valid config refused: %v", err)
@@ -98,6 +106,7 @@ func TestJobsConfigValidate(t *testing.T) {
 		"reminder interval":         func(c *JobsConfig) { c.InterviewReminders.Interval = 0 },
 		"video analysis interval":   func(c *JobsConfig) { c.VideoAnalysis.Interval = 0 },
 		"knowledge ingest interval": func(c *JobsConfig) { c.KnowledgeIngest.Interval = 0 },
+		"wallet reconcile interval": func(c *JobsConfig) { c.WalletReconcile.Interval = 0 },
 		"reminder lead zero":        func(c *JobsConfig) { c.InterviewReminders.Lead = 0 },
 		"reminder lead huge":        func(c *JobsConfig) { c.InterviewReminders.Lead = MaxReminderLead + time.Hour },
 		"disabled bad values":       func(c *JobsConfig) { c.AbandonedSessions.Enabled, c.AbandonedSessions.Interval = false, 0 },

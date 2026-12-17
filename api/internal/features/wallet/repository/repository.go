@@ -102,7 +102,8 @@ func (r *Repository) UserExists(ctx context.Context, q *Queries, userID uuid.UUI
 	if q == nil {
 		q = r.queries
 	}
-	_, err := q.GetUserContact(ctx, userID)
+	// The key share lock waits for an erasure in flight, so the answer cannot go stale before the credit.
+	_, err := q.LockPaymentRecipient(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -133,6 +134,7 @@ func (r *Repository) InsertTransaction(ctx context.Context, q *Queries, tx domai
 		Description:    desc,
 		Status:         TransactionStatus(tx.Status),
 		PayosOrderCode: formatInt64Ptr(tx.PayOSOrderCode),
+		ExpectedVnd:    tx.ExpectedVND,
 	})
 	if err != nil {
 		return domain.Transaction{}, apperror.Wrap(apperror.CodeInternal, "failed to insert transaction", err)
@@ -175,7 +177,28 @@ func (r *Repository) GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context
 		}
 		return domain.Transaction{}, apperror.Wrap(apperror.CodeInternal, "failed to get transaction for update", err)
 	}
-	return toDomainTransaction(row.ID, row.From, row.To, row.Amount, row.Currency, row.Description, row.Status, row.PayosOrderCode, row.CreatedAt), nil
+	tx := toDomainTransaction(row.ID, row.From, row.To, row.Amount, row.Currency, row.Description, row.Status, row.PayosOrderCode, row.CreatedAt)
+	tx.ExpectedVND = row.ExpectedVnd
+	return tx, nil
+}
+
+// ListPendingDeposits returns up to limit PayOS order codes still pending and created before createdBefore,
+// the least recently checked first.
+func (r *Repository) ListPendingDeposits(ctx context.Context, createdBefore time.Time, limit int32) ([]int64, error) {
+	codes, err := r.queries.ListPendingDeposits(ctx, ListPendingDepositsParams{CreatedBefore: timeArg(&createdBefore), BatchSize: limit})
+	if err != nil {
+		return nil, apperror.Wrap(apperror.CodeInternal, "failed to list pending deposits", err)
+	}
+	return codes, nil
+}
+
+// MarkDepositChecked records that PayOS was asked about an order, which moves it to the back of the queue.
+func (r *Repository) MarkDepositChecked(ctx context.Context, orderCode int64, at time.Time) error {
+	code := strconv.FormatInt(orderCode, 10)
+	if err := r.queries.MarkDepositChecked(ctx, MarkDepositCheckedParams{CheckedAt: timeArg(&at), PayosOrderCode: &code}); err != nil {
+		return apperror.Wrap(apperror.CodeInternal, "failed to mark the deposit as checked", err)
+	}
+	return nil
 }
 
 func (r *Repository) UpdateTransactionStatus(ctx context.Context, q *Queries, id uuid.UUID, status domain.TransactionStatus) (domain.Transaction, error) {
@@ -472,8 +495,10 @@ func (r *Repository) GetBillingSummary(ctx context.Context, filter domain.AdminT
 		CoinsSold:          row.CoinsSold,
 		CoinsSpent:         row.CoinsSpent,
 		CoinsRefunded:      row.CoinsRefunded,
-		CoinsNet:           row.CoinsSold - row.CoinsSpent + row.CoinsRefunded,
-		SuccessRate:        domain.DepositSuccessRate(row.SuccessfulDeposits, row.TotalDeposits),
+		CoinsAdjusted:      row.CoinsAdjusted,
+		CoinsTraded:        row.CoinsTraded,
+		CoinsNet:           row.CoinsSold - row.CoinsSpent + row.CoinsRefunded + row.CoinsAdjusted,
+		SuccessRate:        domain.DepositSuccessRate(row.SuccessfulDeposits, row.TotalDeposits, row.PendingCount),
 		PackageBreakdown:   pkgBreakdown,
 		FeatureBreakdown:   featureBreakdown,
 	}, nil
@@ -674,18 +699,19 @@ func (r *Repository) userRoles(ctx context.Context, items []domain.AdminTransact
 	return roles, nil
 }
 
-// GetCoinTotals returns the coins users hold now and the all-time revenue and coins sold, which give
-// the average price paid per coin.
-func (r *Repository) GetCoinTotals(ctx context.Context) (outstanding, allTimeRevenueVND, allTimeCoinsSold int64, err error) {
-	outstanding, err = r.queries.SumWalletBalances(ctx)
+// GetCoinTotals returns the coins users hold now, and over all time the revenue and coins sold (which give
+// the average price paid per coin) and the net coins Admins adjusted.
+func (r *Repository) GetCoinTotals(ctx context.Context) (domain.CoinTotals, error) {
+	outstanding, err := r.queries.SumWalletBalances(ctx)
 	if err != nil {
-		return 0, 0, 0, apperror.Wrap(apperror.CodeInternal, "failed to sum wallet balances", err)
+		return domain.CoinTotals{}, apperror.Wrap(apperror.CodeInternal, "failed to sum wallet balances", err)
 	}
 	row, err := r.queries.GetAdminBillingSummary(ctx, GetAdminBillingSummaryParams{})
 	if err != nil {
-		return 0, 0, 0, apperror.Wrap(apperror.CodeInternal, "failed to read all-time revenue", err)
+		return domain.CoinTotals{}, apperror.Wrap(apperror.CodeInternal, "failed to read all-time revenue", err)
 	}
-	return outstanding, row.TotalRevenue, row.CoinsSold, nil
+	return domain.CoinTotals{Outstanding: outstanding, RevenueVND: row.TotalRevenue, CoinsSold: row.CoinsSold,
+		CoinsAdjusted: row.CoinsAdjusted}, nil
 }
 
 // UserContact reads the name, email address and role of a user, for the deposit email.

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/account/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/ledger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -17,8 +18,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ErrActiveWork is returned by Erase when the recheck inside the transaction finds new active work.
-var ErrActiveWork = errors.New("account has active work")
+// The errors Erase returns when its recheck inside the transaction refuses.
+var (
+	ErrActiveWork          = errors.New("account has active work")
+	ErrPendingPayment      = errors.New("account has a pending payment")
+	ErrBalanceNotForfeited = errors.New("account still holds coins")
+)
 
 // Repository takes the pool, not just DBTX, because the erasure runs many statements in one transaction.
 type Repository struct {
@@ -61,6 +66,33 @@ func (r *Repository) ActiveWork(ctx context.Context, id uuid.UUID) (domain.Erasu
 	return w, nil
 }
 
+// HasPassword reports whether the account can sign in with a password.
+func (r *Repository) HasPassword(ctx context.Context, id uuid.UUID) (bool, error) {
+	has, err := r.queries.HasPassword(ctx, id)
+	if err != nil {
+		return false, apperror.Wrap(apperror.CodeInternal, "could not read the sign-in methods", err)
+	}
+	return has, nil
+}
+
+// PendingPayment reports whether a top-up created in the last 24 hours is still waiting at PayOS.
+func (r *Repository) PendingPayment(ctx context.Context, id uuid.UUID) (bool, error) {
+	pending, err := r.queries.HasPendingDeposit(ctx, id)
+	if err != nil {
+		return false, apperror.Wrap(apperror.CodeInternal, "could not check the account's payments", err)
+	}
+	return pending, nil
+}
+
+// WalletBalance is the coins left in the account's wallet; 0 without a wallet.
+func (r *Repository) WalletBalance(ctx context.Context, id uuid.UUID) (int32, error) {
+	balance, err := r.queries.GetWalletBalance(ctx, id)
+	if err != nil {
+		return 0, apperror.Wrap(apperror.CodeInternal, "could not read the wallet", err)
+	}
+	return balance, nil
+}
+
 // StorageKeys lists every object key the account owns: CVs, recordings, avatar models, JD PDFs and the
 // keys of issued upload grants (which also covers uploads never attached to anything). Duplicates and
 // empty values are removed.
@@ -87,11 +119,12 @@ const eraseAttempts = 3
 // Erase deletes the account and everything it owns in one transaction and returns the current photo and orphaned
 // avatar model keys for post-commit removal. The caller checks model references before deleting those objects.
 // It locks the user row and checks again that no work is active, so a posting
-// that went live after the first check is refused (ErrActiveWork). An account that is already gone is not an
-// error, which makes a retry after a lost response safe.
-func (r *Repository) Erase(ctx context.Context, id uuid.UUID) ([]string, error) {
+// that went live after the first check is refused (ErrActiveWork), as are a new pending payment
+// (ErrPendingPayment) and coins the owner did not agree to lose (ErrBalanceNotForfeited). An account that is
+// already gone is not an error, which makes a retry after a lost response safe.
+func (r *Repository) Erase(ctx context.Context, id uuid.UUID, forfeitBalance bool) ([]string, error) {
 	for attempt := 1; ; attempt++ {
-		keys, err := r.eraseOnce(ctx, id)
+		keys, err := r.eraseOnce(ctx, id, forfeitBalance)
 		if err == nil || attempt >= eraseAttempts || !retryable(err) {
 			return keys, err
 		}
@@ -104,7 +137,7 @@ func retryable(err error) bool {
 	return errors.As(err, &pgErr) && (pgErr.Code == "40P01" || pgErr.Code == "40001")
 }
 
-func (r *Repository) eraseOnce(ctx context.Context, id uuid.UUID) (keys []string, err error) {
+func (r *Repository) eraseOnce(ctx context.Context, id uuid.UUID, forfeitBalance bool) (keys []string, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, apperror.Wrap(apperror.CodeInternal, "could not start the erasure", err)
@@ -129,7 +162,17 @@ func (r *Repository) eraseOnce(ctx context.Context, id uuid.UUID) (keys []string
 	if !work.None() {
 		return nil, ErrActiveWork
 	}
-	if keys, err = erase(ctx, q, id, account.Email); err != nil {
+	pending, err := q.HasPendingDeposit(ctx, id)
+	if err != nil {
+		return nil, apperror.Wrap(apperror.CodeInternal, "could not check the account's payments", err)
+	}
+	if pending {
+		return nil, ErrPendingPayment
+	}
+	if keys, err = erase(ctx, q, id, account.Email, forfeitBalance); err != nil {
+		if errors.Is(err, ErrBalanceNotForfeited) {
+			return nil, ErrBalanceNotForfeited
+		}
 		return nil, apperror.Wrap(apperror.CodeInternal, "could not erase the account", err)
 	}
 	if account.ProfilePhotoKey != nil {
@@ -165,7 +208,7 @@ func (r *Repository) ModelKeyInUse(ctx context.Context, key string) (bool, error
 
 // erase runs the statements in the order the foreign keys need; q is bound to the erasure transaction. It
 // returns the model keys of the asset rows it deleted.
-func erase(ctx context.Context, q *Queries, id uuid.UUID, email string) (modelKeys []string, err error) {
+func erase(ctx context.Context, q *Queries, id uuid.UUID, email string, forfeitBalance bool) (modelKeys []string, err error) {
 	interviews, err := q.ListOwnedInterviewIDs(ctx, id)
 	if err != nil {
 		return nil, err
@@ -221,6 +264,8 @@ func erase(ctx context.Context, q *Queries, id uuid.UUID, email string) (modelKe
 			return err
 		},
 		func() error { return q.DeleteOwnedInventories(ctx, id) },
+		// The wallet is locked after the listings, the order checkout takes them in.
+		func() error { return forfeitWallet(ctx, q, id, forfeitBalance) },
 		func() error { return q.DeleteOwnedWallets(ctx, id) },
 		func() error {
 			return q.DeleteOwnedVerifications(ctx, DeleteOwnedVerificationsParams{ID: &id, Email: email})
@@ -234,6 +279,27 @@ func erase(ctx context.Context, q *Queries, id uuid.UUID, email string) (modelKe
 		}
 	}
 	return modelKeys, nil
+}
+
+// forfeitWallet records the coins the account gives up as one ledger row before its wallet is deleted, so the
+// sum of wallets keeps matching the ledger. The adj1 key makes the finance reports count it as an adjustment,
+// not as platform spend.
+func forfeitWallet(ctx context.Context, q *Queries, id uuid.UUID, agreed bool) error {
+	balance, err := q.LockWalletBalance(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if balance <= 0 {
+		return nil
+	}
+	if !agreed {
+		return ErrBalanceNotForfeited
+	}
+	_, err = ledger.AdminAdjust(ctx, q.db, id, -balance, "Account erasure balance forfeiture", "adj1:erasure:"+id.String())
+	return err
 }
 
 func timePtr(value pgtype.Timestamptz) *time.Time {
