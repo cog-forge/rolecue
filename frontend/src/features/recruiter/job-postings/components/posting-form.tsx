@@ -29,7 +29,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SearchSelect } from "@/components/ui/search-select";
+import {
+  SearchSelect,
+  type SearchSelectOption,
+} from "@/components/ui/search-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -58,6 +61,8 @@ import { VoicePreviewButton } from "./voice-preview-button";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useVoiceAccent } from "@/lib/i18n/voice-accent";
 
 // The JD is a PDF; the API stores it and reads its text.
 const PDF_FILE_TYPES = "application/pdf,.pdf";
@@ -125,6 +130,8 @@ export function PostingForm({
   onDirtyChange?: (dirty: boolean) => void;
   onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
 }) {
+  const employmentType = useEmploymentType();
+  const voiceAccent = useVoiceAccent();
   const t = useTranslations("recruiter.postings.form");
   const tp = useTranslations("recruiter.postings");
   const th = useTranslations("recruiter.questionBank.hybrid");
@@ -775,7 +782,7 @@ export function PostingForm({
                 legacy &&
                 !options.some((option) => option.value === legacy)
               ) {
-                options.push({ value: legacy, label: legacy });
+                options.push({ value: legacy, label: employmentType(legacy) });
               }
               return (
                 <Select
@@ -900,6 +907,7 @@ export function PostingForm({
           options={(voices.data?.items ?? []).map((voice) => ({
             value: voice.id,
             label: voice.name,
+            detail: voiceAccent(voice.locale),
           }))}
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}
@@ -1128,7 +1136,7 @@ function PickerField({
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
-  options: { value: string; label: string }[];
+  options: SearchSelectOption[];
   current: { id: string; name: string | null } | null;
   emptyText: ReactNode;
   hint?: ReactNode;

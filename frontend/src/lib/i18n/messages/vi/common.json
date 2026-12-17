@@ -30,6 +30,13 @@
       "error": "Tải lên thất bại"
     }
   },
+  "employmentTypes": {
+    "fullTime": "Toàn thời gian",
+    "partTime": "Bán thời gian",
+    "contract": "Hợp đồng",
+    "internship": "Thực tập",
+    "freelance": "Làm việc tự do"
+  },
   "labels": {
     "all": "Tất cả",
     "notSet": "Chưa đặt",

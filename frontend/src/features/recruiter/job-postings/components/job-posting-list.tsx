@@ -50,6 +50,7 @@ import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
 import { PostingQuota, usePostingQuota } from "./posting-quota";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // Filter values ordered along the 7-status posting lifecycle; labels come directly from `status.*`
 // so the filter dropdown matches every status badge 1-to-1.
@@ -358,7 +359,11 @@ export function JobPostingList() {
 function PostingRow({ posting }: { posting: PostingSummary }) {
   const t = useTranslations("recruiter.postings.list.row");
   const fmt = useFormatters();
-  const details = [posting.location, posting.employment_type]
+  const employmentType = useEmploymentType();
+  const details = [
+    posting.location,
+    posting.employment_type && employmentType(posting.employment_type),
+  ]
     .filter(Boolean)
     .join(" · ");
   const preparing = posting.status === "pending" && !posting.review_submitted;

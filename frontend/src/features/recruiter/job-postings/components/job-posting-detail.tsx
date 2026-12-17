@@ -82,6 +82,7 @@ import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/
 import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // Codes after which the cached posting is stale: its status or question bank changed elsewhere.
 // Refetching shows the server's truth and the matching locks.
@@ -895,18 +896,8 @@ function BankLink({
   );
 }
 
-function formatEmploymentType(raw: string | null | undefined, notSet: string) {
-  if (!raw) return notSet;
-  const normalized = raw.trim().toLowerCase();
-  if (normalized === "full_time" || normalized === "full-time")
-    return "Full-time";
-  if (normalized === "part_time" || normalized === "part-time")
-    return "Part-time";
-  if (normalized === "freelance") return "Freelance";
-  return raw.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
-}
-
 function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
+  const employmentType = useEmploymentType();
   const t = useTranslations("recruiter.postings.detail.readOnly");
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
@@ -948,7 +939,9 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
               {t("employmentType")}
             </span>
             <p className="text-sm font-semibold text-foreground">
-              {formatEmploymentType(posting.employment_type, notSet)}
+              {posting.employment_type
+                ? employmentType(posting.employment_type)
+                : notSet}
             </p>
           </div>
 

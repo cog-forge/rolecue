@@ -18,7 +18,12 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export type SearchSelectOption = { value: string; label: string };
+export type SearchSelectOption = {
+  value: string;
+  label: string;
+  /** A short second fact shown after the label; it takes part in the search. */
+  detail?: string;
+};
 
 // A select for a long list: type to narrow it, then pick. Built on the popover and command primitives, so
 // it is a combobox for assistive technology and the arrow keys, Enter and Escape work as in a Select.
@@ -55,7 +60,9 @@ export function SearchSelect({
   const needle = query.trim().toLowerCase();
   // Filtered here, not by cmdk: option values are IDs, which must not take part in the match.
   const shown = needle
-    ? options.filter((option) => option.label.toLowerCase().includes(needle))
+    ? options.filter((option) =>
+        `${option.label} ${option.detail ?? ""}`.toLowerCase().includes(needle),
+      )
     : options;
   return (
     <Popover
@@ -84,7 +91,14 @@ export function SearchSelect({
             className,
           )}
         >
-          <span className="truncate">{selected?.label ?? placeholder}</span>
+          <span className="truncate">
+            {selected?.label ?? placeholder}
+            {selected?.detail && (
+              <span className="ml-1.5 text-muted-foreground">
+                · {selected.detail}
+              </span>
+            )}
+          </span>
           <ChevronsUpDown
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden
@@ -122,7 +136,14 @@ export function SearchSelect({
                       option.value === value ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {option.label}
+                  </span>
+                  {option.detail && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {option.detail}
+                    </span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>
