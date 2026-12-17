@@ -51,7 +51,12 @@ const nextSteps = [
   { key: "review", icon: ListChecks },
 ] as const;
 
-export function RoleProfileEntry() {
+export function RoleProfileEntry({
+  forPractice = false,
+}: {
+  /** Opened from the practice wizard, which the new Role Profile leads back into. */
+  forPractice?: boolean;
+}) {
   const t = useTranslations("candidate.roleProfiles");
   const roleError = useRoleError();
   const fmt = useFormatters();
@@ -155,7 +160,11 @@ export function RoleProfileEntry() {
       void cache.invalidateQueries({
         queryKey: roleProfileKeys.lists(user.id),
       });
-      router.push(routes.roleProfiles.detail(profile.id));
+      router.push(
+        forPractice
+          ? routes.roleProfiles.detailForPractice(profile.id)
+          : routes.roleProfiles.detail(profile.id),
+      );
     },
     onError: () => {
       void cache.invalidateQueries({

@@ -208,14 +208,13 @@
   "setupNavigation": {
     "stepsLabel": "Interview creation steps",
     "steps": {
-      "0": "Role Profile",
-      "1": "Requirements",
-      "2": "Setup",
-      "3": "Interviewer",
-      "4": "Preflight"
+      "0": "Role & topic",
+      "1": "Interviewer & room",
+      "2": "Check & start"
     },
     "unfinished": "Unfinished interview",
-    "progress": "Started <time>{when}</time> · <count>{answered} of {total}</count> questions answered"
+    "progress": "Started <time>{when}</time> · <count>{answered} of {total}</count> questions answered",
+    "needsProfile": "Choose a Role Profile first."
   },
   "jobBoard": {
     "board": {
@@ -1767,7 +1766,8 @@
       "hint": {
         "checking": "Checking for an unfinished interview…",
         "choose": "Choose a Role Profile to continue."
-      }
+      },
+      "reviewRequirements": "Check requirements"
     },
     "interviewer": {
       "title": "Choose your interviewer",

@@ -208,14 +208,13 @@
   "setupNavigation": {
     "stepsLabel": "Các bước tạo cuộc phỏng vấn",
     "steps": {
-      "0": "Hồ sơ vị trí",
-      "1": "Yêu cầu",
-      "2": "Thiết lập",
-      "3": "Người phỏng vấn",
-      "4": "Kiểm tra trước"
+      "0": "Vai trò và chủ đề",
+      "1": "Người phỏng vấn và phòng",
+      "2": "Kiểm tra và bắt đầu"
     },
     "unfinished": "Cuộc phỏng vấn chưa hoàn thành",
-    "progress": "Bắt đầu <time>{when}</time> · Đã trả lời <count>{answered}/{total}</count> câu hỏi"
+    "progress": "Bắt đầu <time>{when}</time> · Đã trả lời <count>{answered}/{total}</count> câu hỏi",
+    "needsProfile": "Hãy chọn một Hồ sơ vị trí trước."
   },
   "jobBoard": {
     "board": {
@@ -1767,7 +1766,8 @@
       "hint": {
         "checking": "Đang kiểm tra cuộc phỏng vấn chưa hoàn thành…",
         "choose": "Hãy chọn một hồ sơ vị trí để tiếp tục."
-      }
+      },
+      "reviewRequirements": "Xem lại yêu cầu"
     },
     "interviewer": {
       "title": "Chọn người phỏng vấn",

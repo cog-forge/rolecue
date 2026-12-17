@@ -3,9 +3,25 @@ import { vi } from "vitest";
 /** A camera or microphone track that can be unplugged. */
 export class FakeTrack extends EventTarget {
   enabled = true;
+  muted = false;
+  label = "";
   readyState: MediaStreamTrackState = "live";
-  constructor(readonly kind: "audio" | "video") {
+  readonly clones: FakeTrack[] = [];
+  constructor(
+    readonly kind: "audio" | "video",
+    readonly deviceId = "default",
+  ) {
     super();
+  }
+  getSettings() {
+    return { deviceId: this.deviceId };
+  }
+  /** Stops independently of its source, but goes away with the same device. */
+  clone() {
+    const copy = new FakeTrack(this.kind, this.deviceId);
+    copy.enabled = this.enabled;
+    this.clones.push(copy);
+    return copy;
   }
   stop = vi.fn(() => {
     this.readyState = "ended";
@@ -13,6 +29,7 @@ export class FakeTrack extends EventTarget {
   unplug() {
     this.readyState = "ended";
     this.dispatchEvent(new Event("ended"));
+    this.clones.forEach((copy) => copy.unplug());
   }
 }
 
@@ -97,6 +114,15 @@ export function installRecordingFakes() {
       return asStream(stream);
     });
   vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
+  // The recording combines the camera track with the room microphone's clone.
+  vi.stubGlobal(
+    "MediaStream",
+    class extends FakeAvStream {
+      constructor([video, audio]: FakeTrack[]) {
+        super(video, audio);
+      }
+    },
+  );
   vi.stubGlobal("isSecureContext", true);
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,

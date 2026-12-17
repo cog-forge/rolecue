@@ -412,7 +412,7 @@ test("interview setup only opens for a confirmed Role Profile", async ({
     page.getByRole("heading", { name: "Choose your Role Profile first." }),
   ).toBeVisible();
 
-  // Requirements is a step of the wizard; without a profile it sends the reader to start one.
+  // The requirements check needs a profile; without one it sends the reader to start one.
   await page.goto("/interviews/new/skills");
   await expect(page).toHaveURL(/\/role-profiles\/new$/);
   // The old /target-jds alias is gone for good.
@@ -420,7 +420,7 @@ test("interview setup only opens for a confirmed Role Profile", async ({
   expect(api.errors).toEqual([]);
 });
 
-test("the requirements step is a current step of the wizard and links to the profile", async ({
+test("the requirements check sits beside the wizard and links to the profile", async ({
   page,
 }) => {
   const api = await mockRoleProfileApi(
@@ -433,15 +433,9 @@ test("the requirements step is a current step of the wizard and links to the pro
     page.getByRole("heading", { level: 1, name: "Check the requirements" }),
   ).toBeVisible();
   await expect(page.getByText("Go", { exact: true })).toBeVisible();
-  const steps = page.getByRole("navigation", {
-    name: "Interview creation steps",
-  });
-  await expect(steps.locator('[aria-current="step"]')).toHaveText(
-    "2Requirements",
-  );
   await expect(
-    steps.getByRole("link", { name: "Role Profile" }),
-  ).not.toHaveAttribute("aria-current", "step");
+    page.getByRole("navigation", { name: "Interview creation steps" }),
+  ).toHaveCount(0);
 
   await page.getByRole("link", { name: "Continue to setup" }).click();
   await expect(page).toHaveURL(
@@ -450,7 +444,9 @@ test("the requirements step is a current step of the wizard and links to the pro
 
   await page.goBack();
   await page.getByRole("link", { name: "Edit requirements" }).click();
-  await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/role-profiles/${id}\\?from=practice$`),
+  );
   expect(api.errors).toEqual([]);
 });
 

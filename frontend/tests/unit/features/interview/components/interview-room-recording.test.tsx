@@ -123,6 +123,8 @@ beforeEach(() => {
   media = installRecordingFakes();
 });
 afterEach(() => {
+  Reflect.deleteProperty(navigator, "permissions");
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -154,13 +156,16 @@ it("starts a recruitment interview only once the camera recording runs, and disc
   expect(FakeSocket.instances).toHaveLength(0);
   camera.resolve(asStream(new FakeAvStream()));
   await connected();
-  expect(media.getUserMedia).toHaveBeenCalledWith(
-    expect.objectContaining({
-      video: expect.anything(),
-      audio: expect.anything(),
-    }),
+  // One camera capture and one microphone capture: the recording clones the room's track.
+  expect(media.getUserMedia.mock.calls.map(([constraints]) => constraints)).toEqual(
+    [{ video: expect.any(Object) }, { audio: true, video: false }],
   );
   expect(FakeMediaRecorder.instances).toHaveLength(1);
+  // The camera request above was the deferred one, so this is the microphone's stream.
+  const [microphone] = media.streams;
+  const recorded = FakeMediaRecorder.latest()
+    .stream as unknown as FakeAvStream;
+  expect(microphone?.audio?.clones).toContain(recorded.audio);
   expect(screen.getByText("Recording")).toBeVisible();
   expect(
     screen.queryByText("Turn on your camera to start"),
@@ -197,6 +202,36 @@ it("explains a missing camera and does not start the interview", async () => {
   ).toBeVisible();
   await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(FakeSocket.instances).toHaveLength(0);
+});
+
+it("records the microphone chosen at preflight", async () => {
+  window.sessionStorage.setItem("rolecue:mic-device", "usb-headset");
+  serveApi();
+  vi.mocked(navigator.mediaDevices.enumerateDevices).mockResolvedValue([
+    { deviceId: "usb-headset", kind: "audioinput", label: "Headset" },
+  ] as MediaDeviceInfo[]);
+  mount();
+  await connected();
+  const audio = media.getUserMedia.mock.calls
+    .map(([constraints]) => constraints?.audio)
+    .filter(Boolean);
+  expect(audio).toEqual([{ deviceId: { exact: "usb-headset" } }]);
+});
+
+it("switches the microphone on by itself when the browser already allows it", async () => {
+  Object.defineProperty(navigator, "permissions", {
+    configurable: true,
+    value: { query: vi.fn(async () => ({ state: "granted" })) },
+  });
+  serveApi({ type: "practice" });
+  mount();
+  await connected();
+  await waitFor(() =>
+    expect(media.getUserMedia).toHaveBeenCalledExactlyOnceWith({
+      audio: true,
+      video: false,
+    }),
+  );
 });
 
 it("never records a practice interview or calls the recording API", async () => {

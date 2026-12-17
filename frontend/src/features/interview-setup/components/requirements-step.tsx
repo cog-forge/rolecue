@@ -25,7 +25,7 @@ import {
 import { setupHref } from "../lib/setup-params";
 import { SetupHeader } from "./setup-header";
 
-// Step 2: the requirements of the selected Role Profile, read-only. They are edited on the profile
+// The requirements of the selected Role Profile, read-only. They are edited on the profile
 // itself, so this step only shows them and links there, keeping the wizard around the reader.
 export function RequirementsStep({
   roleProfileId,
@@ -77,7 +77,7 @@ export function RequirementsStep({
     );
   const { requirements, title } = profile.data;
   const confirmed = profile.data.status === "confirmed";
-  const edit = routes.roleProfiles.detail(roleProfileId);
+  const edit = routes.roleProfiles.detailForPractice(roleProfileId);
   return (
     <section className="space-y-8">
       {header}
