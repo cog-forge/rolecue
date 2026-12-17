@@ -1,4 +1,6 @@
 "use client";
+
+import { LocationInput } from "@/features/locations/location-input";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ErrorState } from "@/components/ui/error-state";
@@ -489,17 +491,11 @@ function PageLink({
 }
 
 const ALL_FILTER = "__all__";
-const LOCATION_PRESETS = [
-  "Ho Chi Minh City",
-  "Hanoi",
-  "Da Nang",
-  "Remote",
-] as const;
-
 function FilterForm({ filters }: { filters: BoardFilters }) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
   const [search, setSearch] = useState(filters.search);
+  const user = useSessionUser();
   const [location, setLocation] = useState(filters.location);
   const searchTooLong = isFilterTooLong(search);
   const locationTooLong = isFilterTooLong(location);
@@ -570,24 +566,20 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
-          <Input
+          <LocationInput
+            userId={user.id}
+            scope="job-board"
             id="board-location"
             type="search"
-            list="board-location-presets"
             placeholder={t("location.placeholder")}
             value={location}
-            onChange={(event) => setLocation(event.target.value)}
-            className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:ring-0"
+            onValueChange={setLocation}
+            className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none"
             aria-invalid={locationTooLong}
             aria-describedby={
               locationTooLong ? "board-location-error" : undefined
             }
           />
-          <datalist id="board-location-presets">
-            {LOCATION_PRESETS.map((city) => (
-              <option key={city} value={city} />
-            ))}
-          </datalist>
         </div>
 
         <Button

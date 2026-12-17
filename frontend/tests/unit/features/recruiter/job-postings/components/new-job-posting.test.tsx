@@ -189,7 +189,7 @@ describe("NewJobPosting", () => {
     expect(
       screen.getByRole("textbox", { name: "Title (required)" }),
     ).toHaveAttribute("placeholder", "e.g. Senior Backend Engineer");
-    expect(screen.getByRole("textbox", { name: "Location" })).toHaveAttribute(
+    expect(screen.getByRole("combobox", { name: "Location" })).toHaveAttribute(
       "placeholder",
       "e.g. Ho Chi Minh City or Remote",
     );

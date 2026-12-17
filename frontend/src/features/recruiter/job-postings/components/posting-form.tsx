@@ -1,5 +1,7 @@
 "use client";
 
+import { LocationInput } from "@/features/locations/location-input";
+
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -751,14 +753,37 @@ export function PostingForm({
         contentClassName="grid gap-4 sm:grid-cols-2"
         description={t("details.description")}
       >
-        <TextField
-          id="posting-location"
-          label={t("details.location")}
-          placeholder={t("details.locationPlaceholder")}
-          error={errors.location}
-          disabled={busy}
-          registration={register("location")}
-        />
+        <div className="space-y-2">
+          <label htmlFor="posting-location" className="text-sm font-medium">
+            {t("details.location")}
+          </label>
+          <Controller
+            control={control}
+            name="location"
+            render={({ field }) => (
+              <LocationInput
+                id="posting-location"
+                userId={user.id}
+                scope="job-postings"
+                className="h-11 scroll-mb-32"
+                disabled={busy}
+                placeholder={t("details.locationPlaceholder")}
+                aria-invalid={!!errors.location}
+                aria-describedby={describedBy(
+                  "posting-location",
+                  false,
+                  errors.location,
+                )}
+                name={field.name}
+                ref={field.ref}
+                value={field.value ?? ""}
+                onBlur={field.onBlur}
+                onValueChange={field.onChange}
+              />
+            )}
+          />
+          <FieldErrorText id="posting-location" error={errors.location} />
+        </div>
         <div className="min-w-0 space-y-2">
           <label
             htmlFor="posting-employment-type"

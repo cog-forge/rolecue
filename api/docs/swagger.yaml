@@ -10730,6 +10730,55 @@ paths:
       summary: Apply to an open Job Posting with your CV
       tags:
       - job-board
+  /job-board/locations:
+    get:
+      parameters:
+      - description: Location substring
+        in: query
+        name: q
+        type: string
+      - default: 8
+        description: Maximum suggestions
+        in: query
+        maximum: 20
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    type: string
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Suggest posting locations
+      tags:
+      - Job Board
   /job-postings:
     get:
       description: Recruiter only. Most recently updated first unless sort says otherwise.
@@ -13184,6 +13233,55 @@ paths:
       summary: Suggest requirements from JD text
       tags:
       - job-postings
+  /job-postings/locations:
+    get:
+      parameters:
+      - description: Location substring
+        in: query
+        name: q
+        type: string
+      - default: 8
+        description: Maximum suggestions
+        in: query
+        maximum: 20
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  items:
+                    type: string
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Suggest posting locations
+      tags:
+      - Job Board
   /job-postings/quota:
     get:
       description: Recruiter only. Postings that are not closed count as active; creating

@@ -1,4 +1,10 @@
 {
+  "locations": {
+    "label": "Địa điểm gợi ý",
+    "loading": "Đang tìm địa điểm…",
+    "empty": "Không có địa điểm phù hợp. Bạn có thể giữ nội dung đã nhập.",
+    "error": "Không tải được gợi ý. Bạn vẫn có thể nhập địa điểm."
+  },
   "skipToContent": "Chuyển đến nội dung chính",
   "close": "Đóng",
   "actions": {

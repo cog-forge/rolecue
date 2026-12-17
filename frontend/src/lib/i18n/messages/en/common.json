@@ -1,4 +1,10 @@
 {
+  "locations": {
+    "label": "Suggested locations",
+    "loading": "Finding locations…",
+    "empty": "No matching locations. You can keep what you typed.",
+    "error": "Suggestions unavailable. You can still enter a location."
+  },
   "skipToContent": "Skip to content",
   "close": "Close",
   "actions": {

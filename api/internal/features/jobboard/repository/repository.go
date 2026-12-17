@@ -143,3 +143,50 @@ func timeValue(value pgtype.Timestamptz) *time.Time {
 	}
 	return &value.Time
 }
+
+// Locations scopes rows before counting spellings. Keep the public branch in sync
+// with ListOpenPostings. NFD splits accents from letters except for stroked D.
+func (r *Repository) Locations(ctx context.Context, owner *uuid.UUID, q string, limit int) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+WITH needle AS (
+    SELECT translate(lower(regexp_replace(normalize($2::text, NFD), U&'[\0300-\036F]', '', 'g')), 'đĐ', 'dd') AS term
+), spellings AS (
+    SELECT btrim(jp.location) AS label, count(*) AS n
+    FROM public.job_postings jp
+    JOIN public.users u ON u.id = jp.recruiter_id
+    JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+    LEFT JOIN public.levels l ON l.id = jd.level_id
+    WHERE btrim(jp.location) <> ''
+      AND (jp.recruiter_id = $1::uuid OR (
+          jp.status = 'open' AND jp.interview_slot IS NOT NULL AND l.id IS NOT NULL
+          AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
+      ))
+    GROUP BY 1
+), folded AS (
+    SELECT label, n,
+           translate(lower(regexp_replace(normalize(label, NFD), U&'[\0300-\036F]', '', 'g')), 'đĐ', 'dd') AS key
+    FROM spellings
+)
+SELECT (array_agg(label ORDER BY n DESC, label))[1]
+FROM folded CROSS JOIN needle
+WHERE strpos(key, term) > 0
+GROUP BY key, term
+ORDER BY starts_with(key, term) DESC, sum(n) DESC, key
+LIMIT $3`, owner, q, limit)
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	defer rows.Close()
+	result := []string{}
+	for rows.Next() {
+		var location string
+		if err := rows.Scan(&location); err != nil {
+			return nil, persistenceError(err)
+		}
+		result = append(result, location)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, persistenceError(err)
+	}
+	return result, nil
+}

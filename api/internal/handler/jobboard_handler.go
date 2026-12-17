@@ -14,6 +14,7 @@ import (
 )
 
 type JobBoardService interface {
+	Locations(ctx context.Context, id uuid.UUID, role, q string, limit int) ([]string, error)
 	List(ctx context.Context, role string, filter domain.BoardFilter) ([]domain.BoardPosting, int64, error)
 	Get(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.BoardPostingDetail, error)
 }
@@ -170,4 +171,37 @@ func (h *JobBoardHandler) Get(c *gin.Context) {
 		return
 	}
 	response.OK(c, result)
+}
+
+// Locations suggests visible locations, including a recruiter's own postings.
+// @Summary Suggest posting locations
+// @Tags Job Board
+// @Security SessionCookie
+// @Produce json
+// @Param q query string false "Location substring"
+// @Param limit query int false "Maximum suggestions" minimum(1) maximum(20) default(8)
+// @Success 200 {object} response.Envelope{data=[]string}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /job-board/locations [get]
+// @Router /job-postings/locations [get]
+func (h *JobBoardHandler) Locations(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "8"))
+	if err != nil || len(c.QueryArray("limit")) > 1 || len(c.QueryArray("q")) > 1 {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid location parameters"))
+		return
+	}
+	items, err := h.service.Locations(c.Request.Context(), user.ID, user.Role, c.Query("q"), limit)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, items)
 }
