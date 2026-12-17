@@ -118,7 +118,7 @@ describe("JobBoard in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(card).toHaveTextContent("Acme Corp");
     expect(card).toHaveTextContent("Hanoi");
-    expect(card).toHaveTextContent("Full-time");
+    expect(card).toHaveTextContent("Toàn thời gian");
     // Labels and numbers follow the language.
     expect(card).toHaveTextContent("Senior");
     expect(card).toHaveTextContent("10.000.000 – 20.000.000");

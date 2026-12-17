@@ -100,7 +100,7 @@ describe("JobPostingDetail in Vietnamese", () => {
       screen.getByText("We build reliable APIs in Go."),
     ).toBeInTheDocument();
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
-    expect(screen.getByText("Full-time")).toBeInTheDocument();
+    expect(screen.getByText("Toàn thời gian")).toBeInTheDocument();
     expect(screen.getByText(/Acme/)).toBeInTheDocument();
     const required = screen.getByRole("list", { name: "Bắt buộc" });
     expect(within(required).getByText("Go")).toHaveAttribute(
