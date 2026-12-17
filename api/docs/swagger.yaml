@@ -3451,6 +3451,41 @@ definitions:
         format: uuid
         type: string
     type: object
+  domain.QuotaList:
+    properties:
+      limits:
+        additionalProperties:
+          format: int32
+          type: integer
+        type: object
+      requests:
+        items:
+          $ref: '#/definitions/domain.QuotaRequest'
+        type: array
+    type: object
+  domain.QuotaRequest:
+    properties:
+      approved:
+        type: integer
+      created:
+        type: string
+      current:
+        type: integer
+      email:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      note:
+        type: string
+      reason:
+        type: string
+      requested:
+        type: integer
+      status:
+        type: string
+    type: object
   domain.Reconciliation:
     properties:
       amount:
@@ -4767,16 +4802,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
-    - reverse
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
-    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -4928,6 +4963,26 @@ definitions:
         type: string
       percentage:
         type: number
+    type: object
+  github_com_cog-forge_rolecue_api_internal_features_admin_accounts_domain.Decision:
+    properties:
+      approve:
+        type: boolean
+      note:
+        type: string
+      value:
+        type: integer
+    required:
+    - approve
+    type: object
+  github_com_cog-forge_rolecue_api_internal_features_admin_accounts_domain.QuotaInput:
+    properties:
+      key:
+        type: string
+      reason:
+        type: string
+      value:
+        type: integer
     type: object
   github_com_cog-forge_rolecue_api_internal_features_admin_moderation_domain.Requirement:
     properties:
@@ -8301,6 +8356,98 @@ paths:
       summary: Get the Admin platform and finance overview
       tags:
       - admin-overview
+  /admin/quota-requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.QuotaList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List pending quota requests
+      tags:
+      - quota-requests
+  /admin/quota-requests/{id}/decision:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_admin_accounts_domain.Decision'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  type: string
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Decide a quota request
+      tags:
+      - quota-requests
   /admin/users:
     get:
       parameters:
@@ -14548,6 +14695,92 @@ paths:
       summary: Get the coin prices
       tags:
       - public
+  /quota-requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.QuotaList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List my quota requests
+      tags:
+      - quota-requests
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Input
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_cog-forge_rolecue_api_internal_features_admin_accounts_domain.QuotaInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  type: string
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Request a quota increase
+      tags:
+      - quota-requests
   /readyz:
     get:
       description: Verifies PostgreSQL connectivity and a clean, applied schema_migrations

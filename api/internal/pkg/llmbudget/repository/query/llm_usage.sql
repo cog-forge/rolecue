@@ -17,3 +17,7 @@ WHERE user_id = @user_id AND day = @day;
 
 -- name: GetLLMUsage :one
 SELECT calls FROM public.llm_usage WHERE user_id = @user_id AND day = @day;
+
+-- name: AccountDailyLimit :one
+SELECT coalesce((SELECT daily_ai_actions_limit FROM public.user_configs WHERE user_id = @user_id::uuid),
+ (SELECT daily_ai_actions_limit FROM public.business_settings ORDER BY version DESC LIMIT 1), @fallback::int)::int AS daily_limit;

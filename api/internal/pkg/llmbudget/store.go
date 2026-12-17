@@ -44,3 +44,17 @@ func (s *PostgresStore) Consume(ctx context.Context, userID uuid.UUID, day time.
 func (s *PostgresStore) Release(ctx context.Context, userID uuid.UUID, day time.Time) error {
 	return s.queries.ReleaseLLMCall(ctx, repository.ReleaseLLMCallParams{UserID: userID, Day: pgtype.Date{Time: day, Valid: true}})
 }
+
+// NewAccountBudget uses the same overrides and versioned defaults as Accounts.
+// Preserve the explicit unlimited deployment mode.
+func NewAccountBudget(db repository.DBTX, fallback int) *Budget {
+	store := NewPostgresStore(db)
+	b := New(store, fallback)
+	if fallback > 0 {
+		b.resolve = func(ctx context.Context, user uuid.UUID) (int, error) {
+			v, err := store.queries.AccountDailyLimit(ctx, repository.AccountDailyLimitParams{UserID: user, Fallback: int32(fallback)})
+			return int(v), err
+		}
+	}
+	return b
+}

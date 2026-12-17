@@ -171,3 +171,18 @@ LEFT JOIN public.users u ON u.id = l.actor_admin_id
 WHERE l.target_user_id = @target_user_id::uuid
 ORDER BY l.created_at DESC
 LIMIT 50;
+
+-- name: QuotaHistory :many
+SELECT id, quota_key, previous, requested, reason, created_at, status, approved, note
+FROM public.quota_requests WHERE user_id = @user_id
+ORDER BY (status='pending') DESC, created_at DESC LIMIT 30;
+
+-- name: PendingQuotas :many
+SELECT r.id, r.quota_key, r.requested, r.reason, r.created_at, u.email,
+ CASE WHEN r.quota_key='max_active_job_postings'
+ THEN coalesce(c.max_active_job_postings, s.max_active_job_postings,20)
+ ELSE coalesce(c.daily_ai_actions_limit,s.daily_ai_actions_limit,100) END::int AS current_value
+FROM public.quota_requests r JOIN public.users u ON u.id=r.user_id
+LEFT JOIN public.user_configs c ON c.user_id=r.user_id
+LEFT JOIN (SELECT * FROM public.business_settings ORDER BY version DESC LIMIT 1) s ON true
+WHERE r.status='pending' ORDER BY r.created_at LIMIT 100;

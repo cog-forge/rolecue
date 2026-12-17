@@ -127,7 +127,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	repository8 := provider.ProvideReusableBankRepository(pool)
 	service6 := provider.ProvideReusableBankService(repository8, config, memoryStore)
 	qbank2Service := provider.ProvideQBank2Service(pool, service6, memoryStore)
-	accountsHandler := provider.ProvideAccountsHandler(config, pool, memoryStore, qbank2Service)
+	accountsHandler := provider.ProvideAccountsHandler(config, pool, memoryStore, qbank2Service, dispatcher)
 	repository9 := provider.ProvideInventoryRepository(pool, cached)
 	service7 := provider.ProvideInventoryService(repository9, store)
 	inventoryHandler := provider.ProvideInventoryHandler(service7)

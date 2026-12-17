@@ -40,9 +40,10 @@ type Store interface {
 
 // Budget implements Guard on top of a Store.
 type Budget struct {
-	store Store
-	limit int
-	now   func() time.Time
+	store   Store
+	limit   int
+	resolve func(context.Context, uuid.UUID) (int, error)
+	now     func() time.Time
 }
 
 // New returns a Budget allowing dailyCalls LLM operations per user and UTC day. Zero or less is unlimited:
@@ -62,16 +63,24 @@ var _ Guard = (*Budget)(nil)
 // Consume implements Guard.
 func (b *Budget) Consume(ctx context.Context, userID uuid.UUID) error {
 	day := b.now().UTC().Truncate(24 * time.Hour)
-	calls, ok, err := b.store.Consume(ctx, userID, day, b.limit)
+	limit := b.limit
+	if b.resolve != nil {
+		v, e := b.resolve(ctx, userID)
+		if e != nil {
+			return apperror.Wrap(apperror.CodeInternal, "Could not check AI limit", e)
+		}
+		limit = v
+	}
+	calls, ok, err := b.store.Consume(ctx, userID, day, limit)
 	if err != nil {
 		return apperror.Wrap(apperror.CodeInternal, "Could not check your AI usage. Please try again.", err)
 	}
 	if !ok {
 		logger.FromContext(ctx).Warn("llm daily budget exhausted",
-			logger.Op("llmbudget.consume"), logger.String("user_id", userID.String()), logger.Int("limit", b.limit))
+			logger.Op("llmbudget.consume"), logger.String("user_id", userID.String()), logger.Int("limit", limit))
 		return ErrExceeded()
 	}
-	if b.limit > 0 && calls == b.limit {
+	if limit > 0 && calls == limit {
 		logger.FromContext(ctx).Info("llm daily budget reached",
 			logger.Op("llmbudget.consume"), logger.String("user_id", userID.String()), logger.Int("calls", calls))
 	}
