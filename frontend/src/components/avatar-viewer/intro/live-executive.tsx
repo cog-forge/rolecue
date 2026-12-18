@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { slowWindow } from "../rooms/quality";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type Camera, PerspectiveCamera } from "three";
 import type { VRM } from "@pixiv/three-vrm";
@@ -39,6 +40,8 @@ export default function LiveExecutive({
 }) {
   const { entering, finish } = entrance;
   const [director] = useState(() => new IntroDirector(reduced, finish, false));
+  const [slow] = useState(slowWindow);
+  const lowered = useRef(false);
   const clock = useRef(0);
   const motion = useQuery({
     queryKey: ["avatar", "entrance"],
@@ -50,8 +53,12 @@ export default function LiveExecutive({
   // frame so the first draw (including shader compilation) is behind us.
   const frames = useRef(0);
   const seated = useRef(false);
-  useFrame(() => {
+  useFrame(({ setDpr }, dt) => {
     if (!motion.data) return;
+    if (!lowered.current && slow(dt)) {
+      lowered.current = true;
+      setDpr(0.8);
+    }
     if (++frames.current === 2) {
       onStatus?.({ state: "ready" });
       if (entering && reduced) finish();
