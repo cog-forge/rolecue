@@ -261,6 +261,13 @@ func TestListenDropsAudioOutsideStartStop(t *testing.T) {
 func TestListenTakeover4001(t *testing.T) {
 	f := newListenFixture(t, domain.TypePractice, true)
 	older := f.open()
+	// open returns once the handshake is done; the server registers the socket a moment later.
+	// Without this wait the second socket can register first and the roles swap.
+	eventually(t, func() bool {
+		f.handler.listenMu.Lock()
+		defer f.handler.listenMu.Unlock()
+		return f.handler.listeners[f.id] != nil
+	})
 	f.open()
 	_ = older.SetReadDeadline(time.Now().Add(2 * time.Second))
 	_, _, err := older.ReadMessage()
