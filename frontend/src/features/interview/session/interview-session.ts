@@ -88,6 +88,8 @@ export interface InterviewSessionView {
   evaluationStatus: EvaluationStatus | null;
   /** How the session ended (§3.1), once the server said so; null while it runs. */
   endReason: EndReason | null;
+  /** Only a live server ending gets the farewell. */
+  completionSource?: "sync" | "leave";
   /** §3.2 recruitment time limit in seconds; null without one (always null in practice). */
   timeLimitSeconds: number | null;
   /** When the time runs out, in this browser's clock (ms since epoch), corrected by the server's
@@ -443,6 +445,7 @@ export function createInterviewSession({
         const serverNow = Date.parse(data.server_time);
         if (!Number.isNaN(serverNow)) clockOffset = serverNow - now();
         publish({
+          completionSource: data.state === "completed" ? "sync" : undefined,
           timeLimitSeconds: data.time_limit_seconds ?? null,
           deadlineAt: localDeadline(data.deadline) ?? view.deadlineAt,
           sessionType: data.session_type,
@@ -842,6 +845,7 @@ export function createInterviewSession({
         phase: "COMPLETED",
         end: { reason: "completed" },
         evaluationStatus: ended.evaluation_status,
+        completionSource: "leave",
         endReason: ended.end_reason,
       });
       transport.disconnect();

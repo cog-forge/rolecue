@@ -1,3 +1,4 @@
+import { farewellPose, frameFarewell } from "../motions/farewell";
 import { AvatarDirector, type AvatarPerformance } from "../avatar-director";
 import {
   applyGreeting,
@@ -33,6 +34,7 @@ export function EntranceScene({
   view = "follow",
   director,
   presence,
+  farewell,
   live,
   onDirectorReady,
 }: {
@@ -42,6 +44,7 @@ export function EntranceScene({
   view?: View;
   director?: IntroDirector;
   presence?: boolean;
+  farewell?: boolean;
   live?: AvatarPerformance;
   onDirectorReady?: (director: AvatarDirector | null) => void;
 }) {
@@ -84,10 +87,13 @@ export function EntranceScene({
       if (model && director) applyGreeting(model);
     };
   }, [director, gl, room, model]);
+  const goodbye = useRef(0);
   useFrame(({ camera, gl }, dt) => {
     const body = player.current;
     const motion = director?.advance(dt) ?? preview?.time.current ?? 0;
-    const t = body && preview ? body.update(motion) : 0;
+    goodbye.current = farewell ? goodbye.current + dt : 0;
+    const pose = farewell ? farewellPose(goodbye.current) : undefined;
+    const t = body && preview ? body.update(pose?.chair ?? motion, pose) : 0;
     room.door.rotation.set(0, doorAngle(t), 0);
     room.lever.rotation.set(0, 0, leverAngle(t));
     if (!director) {
@@ -167,6 +173,7 @@ export function EntranceScene({
         director.reduced,
         room.candidate,
       );
+    if (farewell) frameFarewell(model, camera, goodbye.current, dt);
     model.update(Math.min(dt, 0.05));
   });
   return (

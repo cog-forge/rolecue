@@ -25,6 +25,7 @@ import type { RoomPack } from "./rooms/packs";
 export type ExecutiveScene = {
   pack?: RoomPack;
   entering: boolean;
+  farewell?: boolean;
   onSeated?: () => void;
   finish: () => void;
 };

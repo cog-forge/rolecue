@@ -1568,3 +1568,38 @@ describe("live caption", () => {
     expect(screen.queryByText("Live caption")).not.toBeInTheDocument();
   });
 });
+
+it.each(["timed_out", "stopped_early"] as const)(
+  "keeps the farewell visible for a live %s ending",
+  async (reason) => {
+    mount();
+    const socket = await connected();
+    await listening(socket);
+    act(() => {
+      const viewer = mocks.viewer.mock.lastCall?.[0];
+      viewer.onReadyChange(true);
+      viewer.onEnvironmentStatusChange({ state: "ready" });
+    });
+    vi.useFakeTimers();
+    try {
+      serve(socket, "state", { state: "completed", position: null });
+      serve(socket, "session.completed", {
+        evaluation_status: "pending",
+        end_reason: reason,
+      });
+      expect(mocks.viewer.mock.lastCall?.[0].executive.farewell).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(1600);
+      });
+      expect(mocks.replace).not.toHaveBeenCalled();
+      expect(mocks.get).toHaveBeenCalledWith(
+        `/interviews/${id}/report`,
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+      expect(mocks.replace).toHaveBeenCalledWith(`/reports/${id}`);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
