@@ -50,12 +50,13 @@ type AvatarVRMService struct {
 	store    VRMStore
 	uploads  VRMUploads
 	policy   uploadgrant.Policy
+	now      func() time.Time
 	validate func(r io.Reader, size, maxBytes int64) (converter.VRMInfo, error)
 }
 
 func NewAvatarVRMService(repo VRMUploadRepository, store VRMStore, uploads VRMUploads, cfg config.AvatarConversionConfig) *AvatarVRMService {
 	return &AvatarVRMService{
-		repo: repo, store: store, uploads: uploads, validate: converter.ValidateVRMUpload,
+		repo: repo, store: store, uploads: uploads, now: time.Now, validate: converter.ValidateVRMUpload,
 		policy: uploadgrant.Policy{
 			Purpose: uploadgrant.PurposeAvatarVRM,
 			// The file is stored as it is, so the cap is the output cap, not the Avaturn input cap.
@@ -85,7 +86,7 @@ func (s *AvatarVRMService) CreateUpload(ctx context.Context, user authdomain.Use
 
 // CompleteUpload reads the uploaded file as a stream, validates it as a VRM 1.0, keeps a copy under a key of its
 // own and creates the avatar. The staging object is deleted whatever the outcome.
-func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.User, id uuid.UUID, metadata domain.CreateAvatarInput) (domain.Avatar, error) {
+func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.User, id uuid.UUID, metadata domain.VRMCompleteInput) (domain.Avatar, error) {
 	if err := s.permitted(ctx, user); err != nil {
 		return domain.Avatar{}, err
 	}
@@ -110,7 +111,7 @@ func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.U
 	if err != nil {
 		return domain.Avatar{}, apperror.Wrap(apperror.CodeAvatarPersistenceFailed, "unable to store the uploaded avatar", err)
 	}
-	avatar, err := s.repo.CreateUploaded(ctx, user.ID, metadata.Name, metadata.Personality, key, domain.VRMMeta(checked))
+	avatar, err := s.repo.CreateUploaded(ctx, user.ID, metadata.Name, metadata.Personality, key, vrmMetaOf(checked, s.now()))
 	if err != nil {
 		if delErr := s.store.Delete(context.WithoutCancel(ctx), key); delErr != nil {
 			logger.FromContext(ctx).Warn("uploaded avatar copy not deleted", logger.Op("inventory.avatar_vrm_create"), logger.Cause(delErr))
@@ -180,4 +181,22 @@ func (s *AvatarVRMService) check(staged uploadgrant.Staged) (*os.File, converter
 		return failed(err)
 	}
 	return file, info, nil
+}
+
+// vrmMetaOf is the stored meta: what the file says about itself plus the owner's rights confirmation. A model
+// whose licence reserves it for its author is confirmed with the authorship statement, any other with the
+// right-to-use statement; the form shows the same one because it reads the same field.
+func vrmMetaOf(info converter.VRMInfo, at time.Time) domain.VRMMeta {
+	wording := domain.RightsRightToUse
+	if info.AvatarPermission == "onlyAuthor" {
+		wording = domain.RightsAuthor
+	}
+	at = at.UTC()
+	return domain.VRMMeta{
+		SpecVersion: info.SpecVersion, Name: info.Name, Authors: info.Authors, CopyrightInformation: info.CopyrightInformation,
+		LicenseURL: info.LicenseURL, AvatarPermission: info.AvatarPermission, CommercialUsage: info.CommercialUsage,
+		CreditNotation: info.CreditNotation, Modification: info.Modification, AllowRedistribution: info.AllowRedistribution,
+		LipSync: info.LipSync, Triangles: info.Triangles, Textures: info.Textures,
+		RightsConfirmation: wording, RightsConfirmedAt: &at,
+	}
 }

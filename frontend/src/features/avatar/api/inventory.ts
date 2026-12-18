@@ -117,7 +117,7 @@ export async function createAvatar(
 // then creates the avatar. onUploaded fires when the bytes are stored and the API is checking them.
 export async function uploadVrmAvatar(
   file: File,
-  metadata: AvatarMetadata,
+  metadata: AvatarMetadata & { rights_confirmed: boolean },
   {
     onProgress,
     onUploaded,
@@ -128,7 +128,10 @@ export async function uploadVrmAvatar(
     signal?: AbortSignal;
   } = {},
 ) {
-  const details = avatarMetadataSchema.parse(metadata);
+  // The owner must confirm they may use the model; refuse before any bytes are sent.
+  const details = avatarMetadataSchema
+    .extend({ rights_confirmed: z.literal(true) })
+    .parse(metadata);
   const uploadId = await uploadToStorage(
     "/inventory/avatars/vrm-uploads",
     { content_type: vrmContentType, size_bytes: file.size },

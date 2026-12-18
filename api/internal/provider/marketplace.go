@@ -20,7 +20,8 @@ func ProvideMarketplaceRepository(pool *pgxpool.Pool) *repository.Repository {
 func ProvideMarketplaceService(repo *repository.Repository, store storage.Store, settings bizsettings.Source, dispatcher *email.Dispatcher, cfg *config.Config) (*service.Service, error) {
 	svc := service.New(repo, store)
 	svc.SetSettingsSource(settings)
-	svc.SetModelPreviewSource(store)
+	// The preview reads what an upload may store, so its cap is the upload's.
+	svc.SetModelPreviewSource(store, cfg.AvatarConversion.MaxOutputBytes)
 	svc.SetPreviewWriter(store)
 	e := cfg.Email
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, service.NoticeTemplates{

@@ -23,17 +23,25 @@ type previewEntry struct {
 
 type previewModels struct {
 	source ModelPreviewSource
-	slots  chan struct{}
-	mu     sync.Mutex
-	cache  map[string]previewEntry
+	// maxSource is the largest stored model a preview is built from.
+	maxSource int64
+	slots     chan struct{}
+	mu        sync.Mutex
+	cache     map[string]previewEntry
 }
 
 // SetModelPreviewSource configures preview generation before the service starts serving requests.
-func (s *Service) SetModelPreviewSource(source ModelPreviewSource) {
+// maxSourceBytes is the largest stored model it will read: pass the upload cap so every uploaded avatar can be
+// listed. Zero or less keeps modelpreview.DefaultMaxSourceBytes.
+func (s *Service) SetModelPreviewSource(source ModelPreviewSource, maxSourceBytes int64) {
+	if maxSourceBytes <= 0 {
+		maxSourceBytes = modelpreview.DefaultMaxSourceBytes
+	}
 	s.models = &previewModels{
-		source: source,
-		slots:  make(chan struct{}, 2),
-		cache:  make(map[string]previewEntry),
+		source:    source,
+		maxSource: maxSourceBytes,
+		slots:     make(chan struct{}, 2),
+		cache:     make(map[string]previewEntry),
 	}
 }
 
@@ -72,16 +80,16 @@ func (models *previewModels) load(ctx context.Context, key string) ([]byte, erro
 	if err != nil {
 		return nil, previewUnavailable()
 	}
-	if obj.Size > modelpreview.MaxSourceBytes {
+	if obj.Size > models.maxSource {
 		_ = obj.Body.Close()
 		return nil, previewUnavailable()
 	}
-	source, readErr := io.ReadAll(io.LimitReader(obj.Body, modelpreview.MaxSourceBytes+1))
+	source, readErr := io.ReadAll(io.LimitReader(obj.Body, models.maxSource+1))
 	closeErr := obj.Body.Close()
 	if readErr != nil || closeErr != nil || ctx.Err() != nil {
 		return nil, previewUnavailable()
 	}
-	vrm, err := modelpreview.Build(source)
+	vrm, err := modelpreview.Build(source, models.maxSource)
 	if err != nil {
 		return nil, previewUnavailable()
 	}

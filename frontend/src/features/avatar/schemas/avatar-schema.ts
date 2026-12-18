@@ -118,6 +118,9 @@ const vrmMetaSchema = z.object({
   lip_sync: z.boolean(),
   triangles: z.number().int(),
   textures: z.number().int(),
+  // Which statement the owner confirmed on upload ("right_to_use" or "author") and when.
+  rights_confirmation: z.string().nullish(),
+  rights_confirmed_at: z.string().nullish(),
 });
 export type VrmMeta = z.infer<typeof vrmMetaSchema>;
 
