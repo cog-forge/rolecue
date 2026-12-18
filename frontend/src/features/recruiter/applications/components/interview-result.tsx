@@ -2,10 +2,15 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { LoaderCircle, ShieldAlert } from "lucide-react";
+import {
+  LoaderCircle,
+  ShieldAlert,
+  Clock3,
+  ListChecks,
+  ClipboardCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -20,10 +25,6 @@ import {
 } from "@/features/report/components/report-scoring";
 import { formatScore } from "@/features/report/utils/scoring";
 
-// The Candidate's interview result. The score and status come with the detail. For completed
-// evaluations the report (a cached database read with no AI cost) is loaded so any prompt-injection
-// alert is visible without expanding the breakdown, while the detailed rubric stays collapsed until
-// the Recruiter asks for it.
 export function InterviewResult({
   interview,
   onRefresh,
@@ -36,7 +37,7 @@ export function InterviewResult({
   const t = useTranslations("recruiter.applications");
   const fmt = useFormatters();
   const user = useSessionUser();
-  const [open, setOpen] = useState(false);
+
   const reportQuery = useQuery({
     queryKey: applicationKeys.report(user.id, interview.id),
     queryFn: ({ signal }) => getInterviewReport(interview.id, signal),
@@ -47,24 +48,76 @@ export function InterviewResult({
   });
   const injectionFlagged = reportQuery.data?.injection_flagged === true;
 
+  const count = reportQuery.data?.question_count;
+  const minutes = interview.completed_at
+    ? Math.max(
+        0,
+        Math.round(
+          (Date.parse(interview.completed_at) -
+            Date.parse(interview.started_at)) /
+            60000,
+        ),
+      )
+    : null;
+  const facts = (
+    <div className="min-w-0 space-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-medium tabular-nums">
+        {count !== undefined && (
+          <span className="inline-flex items-center gap-1.5">
+            <ListChecks aria-hidden className="size-4 text-rolecue-brand" />
+            {t("interview.questionCount", { count })}
+          </span>
+        )}
+        {minutes !== null && (
+          <span className="inline-flex items-center gap-1.5">
+            <Clock3 aria-hidden className="size-4 text-rolecue-brand" />
+            {t("interview.duration", { minutes })}
+          </span>
+        )}
+      </div>
+      {interview.end_reason && (
+        <p
+          className={
+            interview.end_reason === "stopped_early"
+              ? "font-medium text-amber-800 dark:text-amber-300"
+              : ""
+          }
+        >
+          <span className="sr-only">{t("interview.ended")}</span>{" "}
+          {t(`interview.endReason.${interview.end_reason}`)}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+        <time dateTime={interview.started_at}>
+          <span className="sr-only">{t("interview.started")}</span>{" "}
+          {formatDeadline(interview.started_at, fmt)}
+        </time>
+        {interview.completed_at && (
+          <time dateTime={interview.completed_at}>
+            <span aria-hidden>– </span>
+            <span className="sr-only">{t("interview.completed")}</span>{" "}
+            {formatDeadline(interview.completed_at, fmt)}
+          </time>
+        )}
+      </div>
+    </div>
+  );
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <ClipboardCheck aria-hidden className="size-5 text-rolecue-brand" />
           <h2>{t("interview.heading")}</h2>
+          <span className="ml-auto rounded-full bg-rolecue-brand/10 px-2.5 py-1 text-xs font-medium text-rolecue-brand">
+            {t(`interview.status.${interview.status}`)}
+          </span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">{t("facts.status")}</dt>
-            <dd className="mt-1 font-medium">
-              {t(`interview.status.${interview.status}`)}
-            </dd>
-          </div>
-          <div className="row-span-2 rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-3 sm:col-start-2 sm:row-start-1">
-            <dt className="text-muted-foreground">{t("interview.score")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-rolecue-brand tabular-nums">
+      <CardContent className="space-y-5">
+        {(!reportQuery.data?.scoring || reportQuery.isError) && (
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-xl font-semibold text-rolecue-brand tabular-nums">
+              <span className="sr-only">{t("interview.score")}</span>
               {interview.score !== null
                 ? t("interview.scoreValue", {
                     score: formatScore(interview.score, fmt.number),
@@ -72,46 +125,10 @@ export function InterviewResult({
                 : interview.score_outcome === "withheld"
                   ? t("interview.scoreWithheld")
                   : t("interview.notScored")}
-            </dd>
+            </p>
+            {facts}
           </div>
-          <div>
-            <dt className="text-muted-foreground">{t("interview.started")}</dt>
-            <dd className="font-medium tabular-nums">
-              <time
-                dateTime={interview.started_at}
-                title={interview.started_at}
-              >
-                {formatDeadline(interview.started_at, fmt)}
-              </time>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {t("interview.completed")}
-            </dt>
-            <dd className="font-medium tabular-nums">
-              {interview.completed_at ? (
-                <time
-                  dateTime={interview.completed_at}
-                  title={interview.completed_at}
-                >
-                  {formatDeadline(interview.completed_at, fmt)}
-                </time>
-              ) : (
-                t("interview.notCompleted")
-              )}
-            </dd>
-          </div>
-          {interview.end_reason ? (
-            <div>
-              <dt className="text-muted-foreground">{t("interview.ended")}</dt>
-              <dd className="mt-1 font-medium">
-                {t(`interview.endReason.${interview.end_reason}`)}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-
+        )}
         {injectionFlagged && (
           <div
             role="alert"
@@ -134,19 +151,7 @@ export function InterviewResult({
         )}
 
         {interview.status === "completed" ? (
-          <div className="space-y-3 border-t pt-6">
-            <Button
-              variant="outline"
-              className="h-11 bg-background"
-              aria-expanded={open}
-              onClick={() => setOpen((value) => !value)}
-            >
-              {open
-                ? t("interview.hideEvaluation")
-                : t("interview.showEvaluation")}
-            </Button>
-            {open && <EvaluationBreakdown query={reportQuery} />}
-          </div>
+          <EvaluationBreakdown query={reportQuery} facts={facts} />
         ) : interview.status === "pending" ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
@@ -182,10 +187,11 @@ export function InterviewResult({
   );
 }
 
-// The detailed evaluation breakdown, revealed when the Recruiter expands the panel.
 function EvaluationBreakdown({
   query,
+  facts,
 }: {
+  facts: React.ReactNode;
   query: UseQueryResult<InterviewReport>;
 }) {
   const t = useTranslations("recruiter.applications.interview");
@@ -206,7 +212,10 @@ function EvaluationBreakdown({
 
   const report = query.data;
   return (
-    <div className="space-y-4 rounded-xl border p-4 text-sm">
+    <div className="space-y-6 text-sm">
+      {report.scoring && (
+        <ScoringSummary report={report} interviewFacts={facts} />
+      )}
       {report.summary && (
         <div className="space-y-1">
           <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
@@ -218,14 +227,12 @@ function EvaluationBreakdown({
         </div>
       )}
       {report.scoring ? (
-        <>
-          <ScoringSummary report={report} />
-          <GradedQuestionList
-            graded={report.graded_questions ?? []}
-            questions={report.questions}
-            unanswered={report.unanswered_question}
-          />
-        </>
+        <GradedQuestionList
+          answerLabel={t("answer")}
+          graded={report.graded_questions ?? []}
+          questions={report.questions}
+          unanswered={report.unanswered_question}
+        />
       ) : (
         <div className="space-y-2">
           <p className="text-muted-foreground">{t("noBreakdownYet")}</p>

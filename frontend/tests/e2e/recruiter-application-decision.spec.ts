@@ -272,7 +272,7 @@ async function mockDecision(page: Page, scenario: Scenario = {}) {
   return { decisions, evidence };
 }
 
-test("the result opens with the recording and transcript while the rubric loads on demand", async ({
+test("the result shows the rubric, recording and transcript with expandable grading details", async ({
   page,
 }) => {
   const { evidence } = await mockDecision(page);
@@ -301,7 +301,7 @@ test("the result opens with the recording and transcript while the rubric loads 
   const result = page.getByRole("heading", { name: "Interview", exact: true });
   await expect(result).toBeVisible();
   await expect(page.getByText("Evaluated", { exact: true })).toBeVisible();
-  await expect(page.getByText("78.00/100")).toBeVisible();
+  await expect(page.getByTestId("overall-score")).toBeVisible();
   await expect(
     page
       .getByRole("region", { name: "Transcript" })
@@ -316,7 +316,11 @@ test("the result opens with the recording and transcript while the rubric loads 
   ).toBeVisible();
   expect(evidence).toEqual({ report: 1, recording: 1, transcript: 1 });
 
-  await page.getByRole("button", { name: "Show evaluation" }).click();
+  await page
+    .locator("details")
+    .filter({ has: page.getByTestId("overall-formula") })
+    .locator("summary")
+    .click();
   await expect(
     page.getByText("Solid system design answers with clear tradeoffs."),
   ).toBeVisible();

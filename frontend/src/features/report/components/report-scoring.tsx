@@ -49,8 +49,10 @@ type Scored = Pick<
 export function ScoringSummary({
   report,
   presentation = "standard",
+  interviewFacts,
 }: {
   report: Scored & Partial<Pick<Report, "summary">>;
+  interviewFacts?: React.ReactNode;
   presentation?: "standard" | "candidate";
 }) {
   const t = useTranslations("candidate.report.scoring");
@@ -81,6 +83,7 @@ export function ScoringSummary({
     </p>
   );
   const candidate = presentation === "candidate";
+  const recruiter = Boolean(interviewFacts);
   const MetricsTitle = candidate ? "h2" : "h3";
   const context = legacy ? (
     <p className="text-sm leading-relaxed text-muted-foreground">
@@ -101,7 +104,9 @@ export function ScoringSummary({
         candidate ? "rounded-xl" : "rounded-lg",
       )}
     >
-      {!candidate && <p className="font-medium">{t("formulaTitle")}</p>}
+      {!candidate && !recruiter && (
+        <p className="font-medium">{t("formulaTitle")}</p>
+      )}
       <p className={cn("text-muted-foreground", !candidate && "mt-1")}>
         {t("formulaRule")}
       </p>
@@ -172,6 +177,7 @@ export function ScoringSummary({
         <p
           className={cn(
             "text-4xl font-semibold tabular-nums",
+            recruiter && "text-rolecue-brand",
             candidate && "wrap-anywhere text-(--rolecue-on-dark)",
           )}
           data-testid="overall-score"
@@ -198,7 +204,7 @@ export function ScoringSummary({
       )}
       {!candidate && context}
       {!candidate && zeroedNote}
-      {!candidate && calculation}
+      {!candidate && !recruiter && calculation}
     </div>
   );
   const score = candidate ? (
@@ -215,7 +221,12 @@ export function ScoringSummary({
       data-testid="scoring-summary"
       className="space-y-5"
     >
-      {candidate && report.summary ? (
+      {recruiter ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-xl bg-rolecue-brand/5 p-4">
+          <div className="min-w-0 flex-auto">{score}</div>
+          <div className="min-w-0 flex-1 basis-56">{interviewFacts}</div>
+        </div>
+      ) : candidate && report.summary ? (
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
           {score}
           <div className="min-w-0 space-y-2 md:py-4">
@@ -232,17 +243,19 @@ export function ScoringSummary({
       )}
       {candidate && context}
       {candidate && zeroedNote}
-      {(!candidate || breakdown.length > 0) && (
+      {((!candidate && !recruiter) || breakdown.length > 0) && (
         <div className="space-y-3">
           <div>
             <MetricsTitle
               className={
-                candidate ? "font-semibold tracking-tight" : "font-medium"
+                candidate || recruiter
+                  ? "text-base font-semibold tracking-tight"
+                  : "font-medium"
               }
             >
               {t("metrics")}
             </MetricsTitle>
-            {!legacy && !candidate ? (
+            {!legacy && !candidate && !recruiter ? (
               <p className="text-sm text-muted-foreground">
                 {t("metricsRule")}
               </p>
@@ -266,7 +279,7 @@ export function ScoringSummary({
         </div>
       )}
 
-      {candidate ? (
+      {candidate || recruiter ? (
         <details className="group rounded-xl border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             {t(formula ? "formulaTitle" : "aboutScores")}
@@ -415,9 +428,11 @@ export function DifficultyBadge({
  */
 export function QuestionGrading({
   question,
+  answer,
   unanswered,
 }: {
   question: GradedQuestion;
+  answer?: React.ReactNode;
   /** Set when this question is the one the session ended without an answer to. */
   unanswered?: UnansweredQuestion | null;
 }) {
@@ -477,6 +492,7 @@ export function QuestionGrading({
         ) : null}
       </summary>
       <div className="space-y-4 border-t px-3 py-3 text-sm">
+        {answer}
         {question.rubric_name ? (
           <p className="text-muted-foreground [overflow-wrap:anywhere]">
             {t("rubric", { name: question.rubric_name })}
@@ -550,10 +566,12 @@ function CriterionItem({ criterion }: { criterion: ReportCriterion }) {
 /** Every assigned core question with its text (from the answered turns) and its grading. */
 export function GradedQuestionList({
   graded,
+  answerLabel,
   questions,
   unanswered,
 }: {
   graded: readonly GradedQuestion[];
+  answerLabel?: string;
   questions: readonly ReportQuestion[] | null;
   unanswered?: UnansweredQuestion | null;
 }) {
@@ -564,7 +582,7 @@ export function GradedQuestionList({
   return (
     <section aria-labelledby="graded-questions-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="graded-questions-title" className="font-medium">
+        <h3 id="graded-questions-title" className="text-base font-semibold">
           {t("byQuestion")}
         </h3>
         {editHref && (
@@ -577,7 +595,7 @@ export function GradedQuestionList({
           </Link>
         )}
       </div>
-      <ol className="space-y-4">
+      <ol className="divide-y">
         {graded.map((item) => {
           const core = questions?.find(
             (turn) =>
@@ -585,9 +603,12 @@ export function GradedQuestionList({
               turn.question_number === item.question_number,
           );
           return (
-            <li key={item.question_number} className="space-y-2">
+            <li
+              key={item.question_number}
+              className="space-y-3 py-4 first:pt-1 last:pb-0"
+            >
               <p className="text-sm font-medium [overflow-wrap:anywhere]">
-                <span className="text-muted-foreground tabular-nums">
+                <span className="font-semibold text-rolecue-brand tabular-nums">
                   {t("questionLabel", {
                     number: fmt.number(item.question_number),
                   })}
@@ -599,7 +620,20 @@ export function GradedQuestionList({
                     : null}
                 <DifficultyBadge level={item.difficulty} className="ml-2" />
               </p>
-              <QuestionGrading question={item} unanswered={unanswered} />
+              <QuestionGrading
+                question={item}
+                unanswered={unanswered}
+                answer={
+                  answerLabel && core?.answer ? (
+                    <div className="space-y-1 rounded-lg bg-muted/50 p-3">
+                      <p className="font-medium">{answerLabel}</p>
+                      <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+                        {core.answer}
+                      </p>
+                    </div>
+                  ) : null
+                }
+              />
             </li>
           );
         })}
