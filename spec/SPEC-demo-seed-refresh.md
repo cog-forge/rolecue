@@ -2,7 +2,7 @@
 
 ## Intent
 
-The demo seed (`api/migrations/seed-demo.mjs`) predates most features shipped since November. It still runs on migration 98 but leaves 59 of 106 tables empty. The user tests end to end on seeded data and builds the live demo flow from scratch, so the seed has to be **rich** and reach **every terminal state** of every feature, plus the edge cases.
+The demo seed (`api/migrations/seed-demo.mjs`) predates most features shipped since November. It still runs on migration 98 but leaves 59 of 86 tables empty. The user tests end to end on seeded data and builds the live demo flow from scratch, so the seed has to be **rich** and reach **every terminal state** of every feature, plus the edge cases.
 
 ## Decisions (user, 18/12)
 

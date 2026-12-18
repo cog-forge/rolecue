@@ -74,6 +74,8 @@ const migrationTables = new Set([
   "metrics",
   "rubrics",
   "rubric_criteria",
+  // Auth throttling counters: written by any request to auth, even on a database nobody has signed up to.
+  "rate_limits",
   // Rows later migrations insert themselves (prices, free quotas, taxonomy, frameworks, plan limits).
   "ai_price_rates",
   "ai_free_quotas",
