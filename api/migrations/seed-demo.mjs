@@ -198,7 +198,7 @@ async function seed() {
         updated_at: row.created_at,
       });
     }
-    await buildFixtures(db, add, now);
+    await buildFixtures(db, add, now, records);
     for (const [table, rows] of Object.entries(records)) {
       await insertRows(db, table, rows);
     }

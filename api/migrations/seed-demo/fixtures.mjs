@@ -5,13 +5,16 @@ import { avatarFixtures } from "./avatars.mjs";
 import { billingFixtures } from "./billing.mjs";
 import { practiceFixtures } from "./practice.mjs";
 import { recruitmentFixtures } from "./recruitment.mjs";
+import { adminFixtures } from "./admin.mjs";
+import { aiCostFixtures } from "./aicost.mjs";
 
-export async function buildFixtures(db, add, now) {
+export async function buildFixtures(db, add, now, records) {
   const time = (offset) => new Date(now.getTime() + offset);
   // Every Candidate and Recruiter has a wallet; Admins have none.
   const balances = new Map(
     identities.filter((user) => user.role !== "admin").map((user) => [user.id, 0]),
   );
+  const ledger = [];
   const transaction = (key, from, to, amount, description, at, extra = {}) => {
     const {
       status = "success",
@@ -20,8 +23,10 @@ export async function buildFixtures(db, add, now) {
       idempotency = null,
       expectedVnd = null,
     } = extra;
+    const transactionId = id("transaction", key);
+    ledger.push({ from, to, amount, status, at });
     add("transactions", {
-      id: id("transaction", key),
+      id: transactionId,
       amount,
       from,
       to,
@@ -33,13 +38,21 @@ export async function buildFixtures(db, add, now) {
       expected_vnd: expectedVnd,
       created_at: at,
     });
-    if (status !== "success") return;
+    if (status !== "success") return transactionId;
     if (balances.has(from)) balances.set(from, balances.get(from) - amount);
     if (balances.has(to)) balances.set(to, balances.get(to) + amount);
+    return transactionId;
   };
+  // A wallet's balance just before a moment, from the ledger written so far.
+  const balanceAt = (userId, at) =>
+    ledger
+      .filter((row) => row.status === "success" && row.at < at)
+      .reduce((sum, row) => sum + (row.to === userId ? row.amount : 0) - (row.from === userId ? row.amount : 0), 0);
   billingFixtures(add, transaction, time);
   avatarFixtures(add, transaction, time);
   await interviewFixtures(db, add, transaction, time);
+  adminFixtures(add, transaction, time, balanceAt);
+  await aiCostFixtures(db, add, time, records);
   for (const [userId, balance] of balances) {
     if (balance < 0) throw new SeedError("A demo wallet is overdrawn.");
     add("wallets", { id: id("wallet", userId), user_id: userId, balance });
