@@ -1,0 +1,108 @@
+import { SeedError, id, day } from "./core.mjs";
+import { users, workspaces } from "./accounts.mjs";
+import { levelsForDemo } from "./catalog.mjs";
+import { avatarFixtures } from "./avatars.mjs";
+import { billingFixtures } from "./billing.mjs";
+import { practiceFixtures } from "./practice.mjs";
+import { recruitmentFixtures } from "./recruitment.mjs";
+
+export async function buildFixtures(db, add, now) {
+  const time = (offset) => new Date(now.getTime() + offset);
+  const balances = new Map(workspaces.map((user) => [user.id, 0]));
+  const transaction = (key, from, to, amount, description, at, extra = {}) => {
+    const {
+      status = "success",
+      currency = "COIN",
+      orderCode = null,
+      idempotency = null,
+    } = extra;
+    add("transactions", {
+      id: id("transaction", key),
+      amount,
+      from,
+      to,
+      description,
+      currency,
+      status,
+      payos_order_code: orderCode,
+      idempotency_key: idempotency,
+      created_at: at,
+    });
+    if (status !== "success") return;
+    if (balances.has(from)) balances.set(from, balances.get(from) - amount);
+    if (balances.has(to)) balances.set(to, balances.get(to) + amount);
+  };
+  billingFixtures(add, transaction, time);
+  avatarFixtures(add, transaction, time);
+  await interviewFixtures(db, add, transaction, time);
+  for (const [userId, balance] of balances) {
+    if (balance < 0) throw new SeedError("A demo wallet is overdrawn.");
+    add("wallets", { id: id("wallet", userId), user_id: userId, balance });
+  }
+}
+
+export async function interviewFixtures(db, add, transaction, time) {
+  const { rows: levels } = await db.query(
+    "SELECT id, lower(name) AS name FROM public.levels",
+  );
+  const { rows: allMetrics } = await db.query(
+    "SELECT id, name FROM public.metrics ORDER BY id",
+  );
+  const metricNames = [
+    "Technical Accuracy",
+    "Depth of Understanding",
+    "Problem-Solving & Approach",
+    "Answer Relevance",
+    "Communication Clarity",
+  ];
+  const metrics = metricNames.map((name) =>
+    allMetrics.find((metric) => metric.name === name),
+  );
+  const levelId = new Map(levels.map(({ id, name }) => [name, id]));
+  const { rows: rubrics } = await db.query(
+    "SELECT id FROM public.rubrics WHERE scope = 'system' AND is_active ORDER BY id",
+  );
+  const { rows: criteria } = await db.query(
+    "SELECT id, rubric_id, metric_id, max_points FROM public.rubric_criteria ORDER BY position",
+  );
+  const systemRubrics = rubrics.map((row) => ({
+    ...row,
+    criteria: criteria.filter((criterion) => criterion.rubric_id === row.id),
+  }));
+  if (
+    metrics.some((metric) => !metric) ||
+    levelsForDemo.some((level) => !levelId.has(level)) ||
+    systemRubrics.length < 4 ||
+    systemRubrics.some((rubric) => !rubric.criteria.length)
+  ) {
+    throw new SeedError(
+      "Required levels, metrics, or system rubrics are missing. Check the applied migrations.",
+    );
+  }
+  for (let version = 1; version <= 3; version++)
+    add("interview_behavior_guidelines", {
+      id: id("guideline", version),
+      version,
+      tone: version === 3 ? "friendly" : "neutral",
+      question_length: version === 1 ? "standard" : "concise",
+      follow_up_max: version === 1 ? null : 2,
+      follow_up_focus: version === 3 ? "vague_only" : "standard",
+      avoid_topics: ["personal_life", "politics_religion"],
+      updated_by: users.admin[version - 1].id,
+      created_at: time(-(21 - version) * day),
+    });
+
+  const practiceWeights = metrics.map((metric) => ({
+    id: metric.id,
+    weight: 1,
+  }));
+  const catalog = {
+    levelId,
+    metrics,
+    systemRubrics,
+    practiceWeights,
+    guideline: id("guideline", 3),
+  };
+  practiceFixtures(add, transaction, time, catalog);
+  recruitmentFixtures(add, transaction, time, catalog);
+}

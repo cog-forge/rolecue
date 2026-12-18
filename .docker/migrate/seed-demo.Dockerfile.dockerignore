@@ -7,3 +7,4 @@
 !api/certs/rds-global-bundle.pem
 !api/migrations/
 !api/migrations/seed-demo.mjs
+!api/migrations/seed-demo/
