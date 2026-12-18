@@ -30,7 +30,27 @@ import {
 } from "../schemas/role-review-schema";
 import { seniorityLabel } from "../lib/labels";
 import { useRoleError } from "../lib/use-role-error";
+import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
+import {
+  allFieldsShown,
+  applyFieldMessages,
+  defaultFieldName,
+  type ServerFieldIssue,
+} from "@/lib/forms/server-field-errors";
 import { RequirementRow } from "./requirement-row";
+
+// Fields of the review the form shows: the API names them like the form, a requirement row by its index.
+const reviewFields = new Set(["title", "seniorityLevel", "refinementNote"]);
+const rowFields = new Set(["name", "target", "category"]);
+
+function reviewFieldName(issue: ServerFieldIssue) {
+  const name = defaultFieldName(issue);
+  if (reviewFields.has(name)) return name;
+  const [list, index, property] = name.split(".");
+  return list === "requirements" && index && rowFields.has(property ?? "")
+    ? name
+    : null;
+}
 
 export function RoleReviewForm({
   profile,
@@ -48,6 +68,7 @@ export function RoleReviewForm({
   const t = useTranslations("candidate.roleProfiles");
   const labels = useTranslations("candidate.roleProfiles.labels");
   const roleError = useRoleError();
+  const fieldMessages = useFieldMessages();
   const reviewSchema = useMemo(
     () => createReviewSchema((key, values) => t(`validation.${key}`, values)),
     [t],
@@ -87,7 +108,11 @@ export function RoleReviewForm({
         refinementNote: saved.refinementNote,
       });
     } catch (error) {
-      form.setError("root", { message: roleError(error) });
+      // A refused field shows under its own input; anything this form cannot place keeps the banner.
+      const placed = fieldMessages(error, { name: reviewFieldName });
+      applyFieldMessages(form.setError, placed);
+      if (!allFieldsShown(error, placed))
+        form.setError("root", { message: roleError(error) });
     } finally {
       lock.current = false;
       setSaving(false);

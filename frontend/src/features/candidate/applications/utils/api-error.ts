@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import type { useTranslations } from "next-intl";
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { apiErrorMessage, type ErrorTranslator } from "@/lib/i18n/api-errors";
 
 // Reads the Go envelope { success:false, error:{ code, message } } without trusting its shape.
@@ -51,7 +52,11 @@ export function applyErrorMessage(
 ) {
   const { code } = apiError(error);
   if (code !== null && isApplyCode(code)) return applyT(code);
-  if (code === "VALIDATION_ERROR") return applyT("validation");
+  if (code === "VALIDATION_ERROR")
+    // The upload behind cv_upload_id expired or was used; anything else is the file itself.
+    return readFieldIssues(error).some((i) => i.reason === "unavailable")
+      ? applyT("uploadExpired")
+      : applyT("validation");
   return apiErrorMessage(t, error, applyT("upload"));
 }
 

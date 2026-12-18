@@ -45,6 +45,7 @@ import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { ScoringSection } from "./scoring-section";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
+import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,14 @@ type Props = {
 };
 
 // One work item: used by the full page and the side peek, so both edit through the same contract.
+// Fields this page shows with their own message, by their API name.
+const detailFields = new Set([
+  "content",
+  "expected_answer",
+  "clarification",
+  "private_notes",
+]);
+
 export function QuestionDetail({ questionRef, mode, onClose }: Props) {
   const t = useTranslations("qbank.detail");
   const user = useSessionUser();
@@ -160,7 +169,8 @@ function DetailBody({
         setConflict(e);
         return;
       }
-      if (fieldErrors.capture(e)) return;
+      // Fields shown as their own block take the message; anything else goes in the toast, which names it.
+      if (fieldErrors.capture(e, onlyFields(...detailFields))) return;
       gooeyToast.error(errorMessage(e));
     },
   });
@@ -342,6 +352,7 @@ function DetailBody({
               value={item.expected_answer ?? ""}
               rows={4}
               disabled={archived}
+              error={fieldErrors.errors.expected_answer}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
               }
@@ -355,6 +366,7 @@ function DetailBody({
               rows={3}
               max={600}
               disabled={archived}
+              error={fieldErrors.errors.clarification}
               onSave={(v) =>
                 save({ clarification: v.trim() === "" ? null : v })
               }
@@ -391,6 +403,7 @@ function DetailBody({
               rows={3}
               max={2000}
               disabled={archived}
+              error={fieldErrors.errors.private_notes}
               onSave={(v) =>
                 save({ private_notes: v.trim() === "" ? null : v })
               }

@@ -15,18 +15,27 @@ import (
 
 func invalid(message string) error { return apperror.New(apperror.CodeValidation, message) }
 
+// refuse is a VALIDATION_ERROR that names the request field, so the editor shows it under that field.
+func refuse(message, field, reason string) error {
+	return apperror.Invalid(message, apperror.Field(field, reason))
+}
+
 // normalizeContent validates a question written by a Recruiter.
 func normalizeContent(content string) (string, error) {
 	content = strings.TrimSpace(content)
 	if !utf8.ValidString(content) {
-		return "", invalid("content must be valid UTF-8")
+		return "", refuse("content must be valid UTF-8", "content", apperror.ReasonInvalid)
 	}
 	// PostgreSQL text cannot store NUL; reject it here instead of failing later with a 500.
 	if strings.ContainsRune(content, 0) {
-		return "", invalid("content must not contain null characters")
+		return "", refuse("content must not contain null characters", "content", apperror.ReasonInvalid)
 	}
 	if n := utf8.RuneCountInString(content); n < 1 || n > domain.MaxQuestionRunes {
-		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters")
+		issue := apperror.TooLong("content", domain.MaxQuestionRunes)
+		if n < 1 {
+			issue = apperror.Field("content", apperror.ReasonRequired)
+		}
+		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters").WithFields(issue)
 	}
 	return content, nil
 }
@@ -61,7 +70,7 @@ func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error
 	if p.Difficulty != nil {
 		step, ok := domain.ParseDifficulty(*p.Difficulty)
 		if !ok {
-			return p, invalid("difficulty must be easy, medium or hard")
+			return p, refuse("difficulty must be easy, medium or hard", "difficulty", apperror.ReasonInvalid)
 		}
 		p.Difficulty = &step
 	}
@@ -78,7 +87,7 @@ func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error
 			return p, err
 		}
 		if p.ExpectedAnswer == nil {
-			return p, invalid("expected answer contains unsafe instructions")
+			return p, refuse("expected answer contains unsafe instructions", "expected_answer", apperror.ReasonUnsafe)
 		}
 	}
 	if p.PreviousRevision != "" && len(p.PreviousRevision) != 64 {

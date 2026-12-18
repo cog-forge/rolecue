@@ -24,11 +24,11 @@ func inputIssue(t *testing.T, err error) domain.InputIssue {
 	if !errors.As(err, &appErr) || appErr.Code != apperror.CodeJobPostingInputInvalid {
 		t.Fatalf("error = %v, want %s", err, apperror.CodeJobPostingInputInvalid)
 	}
-	issue, ok := appErr.Details.(domain.InputIssue)
-	if !ok {
-		t.Fatalf("details = %#v, want a domain.InputIssue", appErr.Details)
+	details, ok := appErr.Details.(apperror.FieldDetails)
+	if !ok || len(details.Fields) != 1 || details.Fields[0].Field != details.Field {
+		t.Fatalf("details = %#v, want one field in apperror.FieldDetails", appErr.Details)
 	}
-	return issue
+	return domain.InputIssue{Field: details.Field, Index: details.Index, Reason: details.Reason}
 }
 
 func TestRequirementNameRules(t *testing.T) {

@@ -1,4 +1,6 @@
 "use client";
+import { onlyFields } from "@/lib/forms/server-field-errors";
+import { useFormServerErrors } from "@/lib/forms/use-server-field-errors";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
@@ -29,15 +31,24 @@ import {
 import { createOnboardingSchema } from "../schemas/onboarding-schema";
 import { WebsitePreview } from "./website-preview";
 
+// Fields an onboarding save can refuse that this form shows, under the same names.
+const onboardingServerFields = onlyFields(
+  "full_name",
+  "company_name",
+  "company_website",
+);
 export function OnboardingForm({
   profile,
   saving,
   error,
+  serverError,
   onSave,
 }: {
   profile: Profile;
   saving: boolean;
   error: string | null;
+  // The failed save, so the fields it names show their message under the field.
+  serverError?: unknown;
   onSave: (patch: ProfilePatch, photo?: ProfilePhotoUpload) => Promise<void>;
 }) {
   const t = useTranslations("auth.onboarding");
@@ -55,6 +66,7 @@ export function OnboardingForm({
     handleSubmit,
     control,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ProfileValues>({
     resolver: zodResolver(
@@ -70,6 +82,11 @@ export function OnboardingForm({
     defaultValues: values,
     mode: "onBlur",
   });
+  const serverFieldsShown = useFormServerErrors(
+    setError,
+    serverError,
+    onboardingServerFields,
+  );
   const [name, website] = useWatch({
     control,
     name: ["full_name", "company_website"],
@@ -233,7 +250,7 @@ export function OnboardingForm({
         })}
       </div>
       {recruiter && <WebsitePreview website={website} />}
-      {error && (
+      {error && !serverFieldsShown && (
         <p
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"

@@ -1535,6 +1535,7 @@
       "JOB_POSTING_NOT_FOUND": "Tin tuyển dụng này không còn tồn tại.",
       "FORBIDDEN": "Chỉ tài khoản ứng viên mới có thể ứng tuyển tin tuyển dụng.",
       "validation": "Hãy chọn tệp PDF tối đa 5 MB.",
+      "uploadExpired": "Lượt tải lên này đã hết hạn. Hãy chọn lại CV.",
       "upload": "Không thể tải CV của bạn lên. Hãy thử lại."
     },
     "interviewer": {

@@ -30,14 +30,23 @@ type Submission struct {
 	CreatedAt    time.Time         `json:"created_at"`
 }
 
+// The CV is the request's file (the multipart part "file", or the upload behind cv_upload_id).
+var (
+	ErrCVTooLarge = apperror.Invalid("Choose a PDF up to 5 MB.",
+		apperror.FieldIssue{Field: "file", Reason: apperror.ReasonTooLarge, Params: map[string]int{"max_mb": int(MaxCVBytes >> 20)}})
+	ErrCVInvalid     = apperror.Invalid("Choose a valid PDF up to 5 MB.", apperror.Field("file", apperror.ReasonInvalid))
+	ErrCVUnavailable = apperror.Invalid("This CV upload was not found or was already used. Upload the CV again.",
+		apperror.Field("file", apperror.ReasonUnavailable))
+)
+
 // ValidateCV checks the uploaded bytes: a non-empty PDF of at most MaxCVBytes. Every failure is a
 // validation error, and nothing is stored before this passes.
 func ValidateCV(data []byte) error {
 	if int64(len(data)) > MaxCVBytes {
-		return apperror.New(apperror.CodeValidation, "Choose a PDF up to 5 MB.")
+		return ErrCVTooLarge
 	}
 	if len(data) == 0 || !bytes.HasPrefix(data, cvSignature) {
-		return apperror.New(apperror.CodeValidation, "Choose a valid PDF up to 5 MB.")
+		return ErrCVInvalid
 	}
 	return nil
 }

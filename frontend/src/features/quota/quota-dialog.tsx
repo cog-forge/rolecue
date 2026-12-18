@@ -1,4 +1,9 @@
 "use client";
+import {
+  allFieldsShown,
+  applyFieldMessages,
+  type FieldMessageOptions,
+} from "@/lib/forms/server-field-errors";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -18,7 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
-import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import {
+  useApiErrorMessage,
+  useFieldMessages,
+} from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const ai = "daily_ai_actions_limit";
@@ -50,6 +58,15 @@ const colors = {
   rejected: "text-destructive",
 };
 
+// The request's reason and the decision's note are both the form's text box.
+const quotaFieldNames: FieldMessageOptions = {
+  name: ({ field }) =>
+    field === "value"
+      ? "value"
+      : field === "reason" || field === "note"
+        ? "text"
+        : null,
+};
 export function QuotaDialog({
   admin = false,
   initial = ai,
@@ -197,6 +214,7 @@ function QuotaForm({
   const t = useTranslations("common.quota");
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
+  const fieldMessages = useFieldMessages();
   const {
     register,
     handleSubmit,
@@ -224,6 +242,8 @@ function QuotaForm({
         });
       else await apiClient.post(path, { key: quota, value, reason: text });
     },
+    onError: (error) =>
+      applyFieldMessages(setError, fieldMessages(error, quotaFieldNames)),
     onSuccess: async () => {
       await cache.invalidateQueries({
         queryKey: [item ? "/admin" + path : path],
@@ -282,11 +302,15 @@ function QuotaForm({
           {errors.text.message}
         </p>
       )}
-      {save.isError && (
-        <p role="alert" className="text-destructive">
-          {errorMessage(save.error)}
-        </p>
-      )}
+      {save.isError &&
+        !allFieldsShown(
+          save.error,
+          fieldMessages(save.error, quotaFieldNames),
+        ) && (
+          <p role="alert" className="text-destructive">
+            {errorMessage(save.error)}
+          </p>
+        )}
       <div className="flex flex-wrap justify-end gap-2">
         {item && (
           <Button

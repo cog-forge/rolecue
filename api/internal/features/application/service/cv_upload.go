@@ -14,9 +14,9 @@ var cvPolicy = uploadgrant.Policy{
 	Purpose:      uploadgrant.PurposeApplicationCV,
 	MaxBytes:     domain.MaxCVBytes,
 	ContentTypes: []string{cvContentType},
-	TooLarge:     apperror.New(apperror.CodeValidation, "Choose a PDF up to 5 MB."),
-	Invalid:      apperror.New(apperror.CodeValidation, "Choose a valid PDF up to 5 MB."),
-	Unavailable:  apperror.New(apperror.CodeValidation, "This CV upload was not found or was already used. Upload the CV again."),
+	TooLarge:     domain.ErrCVTooLarge,
+	Invalid:      domain.ErrCVInvalid,
+	Unavailable:  domain.ErrCVUnavailable,
 }
 
 // SetUploads installs the shared upload flow behind the presigned CV upload.

@@ -180,7 +180,8 @@ export function RoleProfileEntry({
     () =>
       mutation.error && !(mutation.variables instanceof File)
         ? fieldMessages(mutation.error, {
-            name: ({ field }) => (field === "raw_text" ? "rawText" : null),
+            name: ({ field }) =>
+              field === "raw_text" || field === "rawText" ? "rawText" : null,
           })
         : [],
     [mutation.error, mutation.variables, fieldMessages],

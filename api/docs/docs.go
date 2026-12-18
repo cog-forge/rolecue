@@ -25299,7 +25299,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/apperror.Code"
                 },
                 "details": {
-                    "description": "Details is present only for errors that carry client-safe structured data, such as SETUP_NOT_READY."
+                    "description": "Details is present only for errors that carry client-safe structured data, such as SETUP_NOT_READY.\nAn error that refuses request fields (VALIDATION_ERROR and some feature codes) carries\n{\"fields\": [{\"field\", \"index\"?, \"reason\", \"params\"?}]}: every refused field, by its JSON name (\"list.property\"\nwith \"index\" for a list item), why (\"required\", \"too_long\", ...) and the numbers for the message.\nJOB_POSTING_INPUT_INVALID also keeps its top-level \"field\", \"index\" and \"reason\"."
                 },
                 "message": {
                     "type": "string"

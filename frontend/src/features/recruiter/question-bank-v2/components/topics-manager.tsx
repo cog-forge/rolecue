@@ -27,6 +27,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
+import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -134,7 +135,7 @@ export function TopicsManager() {
   const onError = (e: unknown) => gooeyToast.error(errorMessage(e));
   // A refused name is shown under the name box that sent it; anything else is a toast.
   const onNameError = (e: unknown) => {
-    if (!fieldErrors.capture(e)) onError(e);
+    if (!fieldErrors.capture(e, onlyFields("name"))) onError(e);
   };
   const onNameChange = (value: string) => {
     setText(value);

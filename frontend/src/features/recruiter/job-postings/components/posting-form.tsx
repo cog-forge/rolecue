@@ -68,6 +68,7 @@ import {
 } from "@/lib/i18n/use-api-error-message";
 import {
   applyFieldMessages,
+  allFieldsShown,
   scrollToFirstFieldError,
   type FieldMessageOptions,
 } from "@/lib/forms/server-field-errors";
@@ -81,11 +82,23 @@ const isPdf = (file: File) =>
 
 // API field names a save can refuse that this form also has under the same name.
 const postingServerFields = new Set([
+  "title",
+  "seniority_level",
   "refinement_note",
-  "interview_duration",
+  "location",
+  "employment_type",
+  "salary_min",
   "salary_max",
+  "interview_duration",
+  "target_question_count",
+  "required_avatar_id",
+  "required_voice_id",
   "raw_text",
 ]);
+
+// The JD PDF the API names as document_id is the form's raw_text field.
+const postingFieldName = (field: string) =>
+  field === "document_id" ? "raw_text" : field;
 
 const employmentTypes = [
   ["fullTime", "Full-time"],
@@ -160,10 +173,12 @@ export function PostingForm({
       name: ({ field, index }) => {
         if (field === "requirements")
           return index === null ? null : `requirements.${index}.name`;
-        return postingServerFields.has(field) ? field : null;
+        const name = postingFieldName(field);
+        return postingServerFields.has(name) ? name : null;
       },
       reason: ({ field, reason }) => {
-        if (field === "refinement_note") return v("refinementInjection");
+        if (field === "refinement_note")
+          return reason === "injection" ? v("refinementInjection") : undefined;
         if (field !== "requirements") return undefined;
         const names: Record<string, string> = {
           too_short: v("requirementNameTooShort"),
@@ -177,6 +192,8 @@ export function PostingForm({
     };
     return fieldMessages(serverError, options);
   }, [serverError, fieldMessages, v]);
+  // A refused field this form cannot show (or none at all) keeps the banner, which names it.
+  const allServerFieldsShown = allFieldsShown(serverError, serverFields);
   useEffect(() => {
     if (!applyFieldMessages(setError, serverFields)) return;
     scrollToFirstFieldError(formRef.current);
@@ -958,7 +975,7 @@ export function PostingForm({
 
       <p className="text-sm text-muted-foreground">{t("next")}</p>
 
-      {submitError && serverFields.length === 0 && (
+      {submitError && !allServerFieldsShown && (
         <Notice role="alert" tone="danger">
           <p className="text-destructive">{submitError}</p>
         </Notice>

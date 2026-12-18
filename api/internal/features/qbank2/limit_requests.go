@@ -56,10 +56,19 @@ func scanLimitRequest(row pgx.Row) (LimitRequest, error) {
 	return r, err
 }
 
-func cleanText(v string, min, max int, what string) (string, error) {
+// ReasonNotAboveLimit: a limit request must ask for more than the current limit (params: current).
+const ReasonNotAboveLimit = "not_above_current"
+
+func cleanText(v string, min, max int, field, what string) (string, error) {
 	v = strings.TrimSpace(textsafe.Clean(v))
-	if n := utf8.RuneCountInString(v); n < min || n > max {
-		return "", invalid(what)
+	n := utf8.RuneCountInString(v)
+	switch {
+	case n == 0 && min > 0:
+		return "", refuse(what, apperror.Field(field, apperror.ReasonRequired))
+	case n < min:
+		return "", refuse(what, apperror.TooShort(field, min))
+	case n > max:
+		return "", refuse(what, apperror.TooLong(field, max))
 	}
 	return v, nil
 }
@@ -70,9 +79,9 @@ func (s *Service) RequestLimit(ctx context.Context, owner uuid.UUID, role, key s
 		return LimitRequest{}, err
 	}
 	if !requestableKeys[key] {
-		return LimitRequest{}, invalid("this limit cannot be requested")
+		return LimitRequest{}, refuse("this limit cannot be requested", apperror.Field("key", apperror.ReasonInvalid))
 	}
-	reason, err := cleanText(reason, 3, 500, "say why you need more, in 3 to 500 characters")
+	reason, err := cleanText(reason, 3, 500, "reason", "say why you need more, in 3 to 500 characters")
 	if err != nil {
 		return LimitRequest{}, err
 	}
@@ -81,7 +90,8 @@ func (s *Service) RequestLimit(ctx context.Context, owner uuid.UUID, role, key s
 		return LimitRequest{}, err
 	}
 	if int64(value) <= current {
-		return LimitRequest{}, invalid("ask for more than your current limit")
+		return LimitRequest{}, refuse("ask for more than your current limit",
+			apperror.FieldIssue{Field: "value", Reason: ReasonNotAboveLimit, Params: map[string]int{"current": int(current)}})
 	}
 	defs, err := s.Ents.Definitions(ctx)
 	if err != nil {
@@ -89,7 +99,8 @@ func (s *Service) RequestLimit(ctx context.Context, owner uuid.UUID, role, key s
 	}
 	for _, d := range defs {
 		if d.Key == key && d.MaxValue != nil && int32(value) > *d.MaxValue {
-			return LimitRequest{}, invalid("that is above the highest value this limit allows")
+			return LimitRequest{}, refuse("that is above the highest value this limit allows",
+				apperror.FieldIssue{Field: "value", Reason: apperror.ReasonOutOfRange, Params: map[string]int{"min": int(current) + 1, "max": int(*d.MaxValue)}})
 		}
 	}
 	var id uuid.UUID
@@ -212,10 +223,10 @@ func (s *Service) DecideLimitRequest(ctx context.Context, adminID uuid.UUID, rol
 	}
 	note = strings.TrimSpace(textsafe.Clean(note))
 	if utf8.RuneCountInString(note) > 500 {
-		return LimitRequest{}, invalid("the note is limited to 500 characters")
+		return LimitRequest{}, refuse("the note is limited to 500 characters", apperror.TooLong("note", 500))
 	}
 	if !approve && note == "" {
-		return LimitRequest{}, invalid("say why the request is declined")
+		return LimitRequest{}, refuse("say why the request is declined", apperror.Field("note", apperror.ReasonRequired))
 	}
 	req, err := s.getLimitRequest(ctx, id)
 	if err != nil {
@@ -229,7 +240,7 @@ func (s *Service) DecideLimitRequest(ctx context.Context, adminID uuid.UUID, rol
 		value = *granted
 	}
 	if approve && value <= 0 {
-		return LimitRequest{}, invalid("the granted limit must be above zero")
+		return LimitRequest{}, refuse("the granted limit must be above zero", apperror.Field("granted_value", apperror.ReasonOutOfRange))
 	}
 	// Claim the request first so two Admins cannot both decide it.
 	var claimed bool

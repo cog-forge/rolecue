@@ -311,6 +311,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                 key={user.id + user.role}
                 profile={profile.data}
                 saving={save.isPending}
+                serverError={save.error}
                 error={
                   save.error
                     ? onboardingError(save.error, errorsT, t("saveError"))

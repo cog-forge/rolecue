@@ -53,6 +53,7 @@ import { TopicPicker } from "@/features/recruiter/reusable-bank/components/topic
 import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
+import type { ServerFieldIssue } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
@@ -93,6 +94,14 @@ const EMPTY: Draft = {
   type: "",
   labels: [],
 };
+
+// The editor's name for a field the API refused: the answer is `answer` here, labels are picked as tags.
+function createFieldName(issue: ServerFieldIssue) {
+  if (issue.field === "expected_answer") return "answer";
+  if (issue.field === "content" || issue.field.startsWith("custom_fields."))
+    return issue.field;
+  return null;
+}
 
 export function CreateQuestion() {
   const t = useTranslations("qbank.create");
@@ -230,7 +239,7 @@ export function CreateQuestion() {
     onError: (e) => {
       const parsed = extractDuplicateConflict(e);
       if (parsed) return setConflict(parsed);
-      if (fieldErrors.capture(e)) return;
+      if (fieldErrors.capture(e, { name: createFieldName })) return;
       gooeyToast.error(errorMessage(e));
     },
   });
@@ -383,7 +392,16 @@ export function CreateQuestion() {
                 maxLength={1000}
                 value={draft.answer}
                 onChange={(e) => set("answer", e.target.value)}
+                aria-invalid={!!fieldErrors.errors.answer}
+                aria-describedby={
+                  fieldErrors.errors.answer ? "qb-new-answer-error" : undefined
+                }
               />
+              {fieldErrors.errors.answer && (
+                <FieldError id="qb-new-answer-error">
+                  {fieldErrors.errors.answer}
+                </FieldError>
+              )}
             </div>
           </Section>
 
@@ -509,11 +527,20 @@ export function CreateQuestion() {
                 </Field>
               </div>
               {customDefs.map((def) => (
-                <Field key={def.id} label={def.name} required={def.required}>
+                <Field
+                  key={def.id}
+                  label={def.name}
+                  required={def.required}
+                  error={fieldErrors.errors[`custom_fields.${def.key}`]}
+                  errorId={`qb-new-custom-${def.key}-error`}
+                >
                   <CustomFieldEditor
                     def={def}
                     value={custom[def.key]}
-                    onSave={(v) => setCustom((c) => ({ ...c, [def.key]: v }))}
+                    onSave={(v) => {
+                      setCustom((c) => ({ ...c, [def.key]: v }));
+                      fieldErrors.clear(`custom_fields.${def.key}`);
+                    }}
                   />
                 </Field>
               ))}
@@ -686,10 +713,15 @@ function Section({
 function Field({
   label,
   required,
+  error,
+  errorId,
   children,
 }: {
   label: string;
   required?: boolean;
+  // A server message for this field, shown under it.
+  error?: string;
+  errorId?: string;
   children: React.ReactNode;
 }) {
   const t = useTranslations("qbank.create");
@@ -708,6 +740,7 @@ function Field({
         )}
       </Label>
       {children}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }

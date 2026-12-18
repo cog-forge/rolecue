@@ -12,61 +12,74 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
+// ValidateRoleReview checks the reviewed Role Profile. Each refusal names the request field (the JSON
+// names of RoleReview); a requirement problem names requirements.<property> and the item's index.
 func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleReview, error) {
-	invalid := func(message string) (domain.RoleReview, error) {
-		return domain.RoleReview{}, apperror.New(apperror.CodeValidation, message)
+	invalid := func(message string, issue apperror.FieldIssue) (domain.RoleReview, error) {
+		return domain.RoleReview{}, apperror.Invalid(message, issue)
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	in.RefinementNote = strings.TrimSpace(textsafe.Clean(in.RefinementNote))
-	if !boundedText(in.Title, 1, 200) {
-		return invalid("Role title must contain 1–200 characters.")
+	if issue, ok := textIssue("title", in.Title, 1, 200); !ok {
+		return invalid("Role title must contain 1–200 characters.", issue)
 	}
 	if !boundedText(in.RefinementNote, 0, 2000) {
-		return invalid("Refinement note must contain at most 2000 characters.")
+		return invalid("Refinement note must contain at most 2000 characters.", apperror.TooLong("refinementNote", 2000))
 	}
 	if confirming && in.SeniorityLevel == nil {
-		return invalid("Select a seniority level before confirming.")
+		return invalid("Select a seniority level before confirming.", apperror.Field("seniorityLevel", apperror.ReasonRequired))
 	}
 	if in.SeniorityLevel != nil {
 		switch *in.SeniorityLevel {
 		case domain.Intern, domain.Junior, domain.Mid, domain.Senior, domain.Lead:
 		default:
-			return invalid("Invalid seniority level.")
+			return invalid("Invalid seniority level.", apperror.Field("seniorityLevel", apperror.ReasonInvalid))
 		}
 	}
-	if len(in.Requirements) == 0 || len(in.Requirements) > 200 {
-		return invalid("Keep between 1 and 200 technical requirements.")
+	if len(in.Requirements) == 0 {
+		return invalid("Keep between 1 and 200 technical requirements.",
+			apperror.FieldIssue{Field: "requirements", Reason: apperror.ReasonTooFew, Params: map[string]int{"min": 1}})
+	}
+	if len(in.Requirements) > 200 {
+		return invalid("Keep between 1 and 200 technical requirements.",
+			apperror.FieldIssue{Field: "requirements", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 200}})
 	}
 	items := make([]domain.RoleRequirement, 0, len(in.Requirements))
 	seen := make(map[string]domain.RoleRequirement)
-	for _, item := range in.Requirements {
+	for index, item := range in.Requirements {
+		at := func(property, reason string) apperror.FieldIssue {
+			return apperror.Field("requirements."+property, reason).At(index)
+		}
 		item.Name = strings.TrimSpace(item.Name)
 		item.Target = strings.TrimSpace(item.Target)
-		if !boundedText(item.Name, 1, 200) || !boundedText(item.Target, 1, 2000) {
-			return invalid("Each requirement needs a name and preparation target.")
+		if issue, ok := textIssue("requirements.name", item.Name, 1, 200); !ok {
+			return invalid("Each requirement needs a name and preparation target.", issue.At(index))
+		}
+		if issue, ok := textIssue("requirements.target", item.Target, 1, 2000); !ok {
+			return invalid("Each requirement needs a name and preparation target.", issue.At(index))
 		}
 		if isSoftSkill(item.Name) {
-			return invalid("Keep technical requirements only; remove behavioral or soft skills.")
+			return invalid("Keep technical requirements only; remove behavioral or soft skills.", at("name", ReasonSoftSkill))
 		}
 		switch item.Kind {
 		case "skill":
 			if item.Category == nil || !validSkillCategory(*item.Category) {
-				return invalid("Select a valid technical skill category.")
+				return invalid("Select a valid technical skill category.", at("category", apperror.ReasonInvalid))
 			}
 		case "technology", "domain_knowledge":
 			if item.Category != nil {
-				return invalid("Only skills have a category.")
+				return invalid("Only skills have a category.", at("category", apperror.ReasonInvalid))
 			}
 		default:
-			return invalid("Invalid requirement kind.")
+			return invalid("Invalid requirement kind.", at("kind", apperror.ReasonInvalid))
 		}
 		if item.Type != nil && *item.Type != domain.Required && *item.Type != domain.Preferred {
-			return invalid("Invalid requirement type.")
+			return invalid("Invalid requirement type.", at("type", apperror.ReasonInvalid))
 		}
 		if item.EvidenceText != nil {
 			value := strings.TrimSpace(*item.EvidenceText)
 			if !boundedText(value, 0, 4000) {
-				return invalid("Requirement evidence is too long or invalid.")
+				return invalid("Requirement evidence is too long or invalid.", at("evidenceText", apperror.ReasonInvalid))
 			}
 			item.EvidenceText = &value
 		}
@@ -74,7 +87,7 @@ func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleRevie
 		if previous, ok := seen[key]; ok {
 			previous.Name = item.Name
 			if !reflect.DeepEqual(previous, item) {
-				return invalid("Duplicate requirements have conflicting details.")
+				return invalid("Duplicate requirements have conflicting details.", at("name", apperror.ReasonDuplicate))
 			}
 			continue
 		}
@@ -83,6 +96,25 @@ func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleRevie
 	}
 	in.Requirements = items
 	return in, nil
+}
+
+// ReasonSoftSkill: a behavioral or soft skill in a list of technical requirements.
+const ReasonSoftSkill = "soft_skill"
+
+// textIssue checks a trimmed text against [min, max] characters and says which way it failed.
+func textIssue(field, value string, min, max int) (apperror.FieldIssue, bool) {
+	length := utf8.RuneCountInString(value)
+	switch {
+	case !utf8.ValidString(value):
+		return apperror.Field(field, apperror.ReasonInvalid), false
+	case length == 0 && min > 0:
+		return apperror.Field(field, apperror.ReasonRequired), false
+	case length < min:
+		return apperror.TooShort(field, min), false
+	case length > max:
+		return apperror.TooLong(field, max), false
+	}
+	return apperror.FieldIssue{}, true
 }
 
 func boundedText(value string, min, max int) bool {

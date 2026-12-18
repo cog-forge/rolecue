@@ -93,13 +93,21 @@ type LabelInput struct {
 }
 
 func normalizeLabelName(name string) (string, string, error) {
+	// Length first, so an over-long or blank name says so instead of the general "not valid".
+	display := strings.TrimSpace(textsafe.Clean(name))
+	switch n := utf8.RuneCountInString(display); {
+	case n < 1:
+		return "", "", refuse("label name must be 1 to 32 characters", apperror.Field("name", apperror.ReasonRequired))
+	case n > 32:
+		return "", "", refuse("label name must be 1 to 32 characters", apperror.TooLong("name", 32))
+	}
 	tags, err := questiontext.NormalizeTags([]string{name})
 	if err != nil || len(tags) != 1 {
-		return "", "", invalid("label name must be 1 to 32 characters and contain no instructions")
-	}
-	display := strings.TrimSpace(textsafe.Clean(name))
-	if utf8.RuneCountInString(display) < 1 || utf8.RuneCountInString(display) > 32 {
-		return "", "", invalid("label name must be 1 to 32 characters")
+		reason := apperror.ReasonInvalid
+		if errors.Is(err, questiontext.ErrTagUnsafe) {
+			reason = apperror.ReasonUnsafe
+		}
+		return "", "", refuse("label name must be 1 to 32 characters and contain no instructions", apperror.Field("name", reason))
 	}
 	return display, tags[0], nil
 }
@@ -118,7 +126,7 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 	}
 	normalized, ok := normalizeColor(color)
 	if !ok {
-		return Label{}, invalid("colour must be a palette name or a hex colour such as #fff or #3366ff")
+		return Label{}, refuse("colour must be a palette name or a hex colour such as #fff or #3366ff", apperror.Field("color", apperror.ReasonInvalid))
 	}
 	color = normalized
 	var owner *uuid.UUID
@@ -129,7 +137,7 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 	if description != nil {
 		d := strings.TrimSpace(textsafe.Clean(*description))
 		if utf8.RuneCountInString(d) > 200 {
-			return Label{}, invalid("description is limited to 200 characters")
+			return Label{}, refuse("description is limited to 200 characters", apperror.TooLong("description", 200))
 		}
 		if d != "" {
 			desc = &d
@@ -140,7 +148,7 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 		RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at`, owner, display, slug, color, desc).
 		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
 	if isUniqueViolation(err) {
-		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
+		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
 	if err == nil {
 		s.bumpRoleScoped(role, userID)
@@ -168,7 +176,7 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 	if in.Color != nil {
 		normalized, ok := normalizeColor(*in.Color)
 		if !ok {
-			return Label{}, invalid("colour must be a palette name or a hex colour such as #fff or #3366ff")
+			return Label{}, refuse("colour must be a palette name or a hex colour such as #fff or #3366ff", apperror.Field("color", apperror.ReasonInvalid))
 		}
 		add("color", normalized)
 	}
@@ -177,7 +185,7 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 		if in.Description != nil {
 			t := strings.TrimSpace(textsafe.Clean(*in.Description))
 			if utf8.RuneCountInString(t) > 200 {
-				return Label{}, invalid("description is limited to 200 characters")
+				return Label{}, refuse("description is limited to 200 characters", apperror.TooLong("description", 200))
 			}
 			if t != "" {
 				d = &t
@@ -209,7 +217,7 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 		return Label{}, apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
 	}
 	if isUniqueViolation(err) {
-		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists")
+		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
 	if err == nil {
 		s.bumpRoleScoped(role, userID)
@@ -236,12 +244,12 @@ var reservedKeys = map[string]struct{}{"status": {}, "labels": {}, "difficulty":
 
 func cleanOptions(in []FieldOption) ([]FieldOption, error) {
 	if len(in) > 50 {
-		return nil, invalid("a select field has at most 50 options")
+		return nil, refuse("a select field has at most 50 options", apperror.FieldIssue{Field: "options", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 50}})
 	}
 	seen := map[string]struct{}{}
 	out := make([]FieldOption, 0, len(in))
-	for _, o := range in {
-		label, err := cleanShort(o.Label, 40)
+	for index, o := range in {
+		label, err := cleanShort(o.Label, 40, apperror.FieldIssue{Field: "options.label"}.At(index))
 		if err != nil {
 			return nil, err
 		}
@@ -298,19 +306,19 @@ func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 		return FieldDefinition{}, apperror.New(apperror.CodeForbidden, "access denied")
 	}
 	if !fieldKeyRe.MatchString(in.Key) {
-		return FieldDefinition{}, invalid("key must be lowercase letters, digits and underscores, starting with a letter")
+		return FieldDefinition{}, refuse("key must be lowercase letters, digits and underscores, starting with a letter", apperror.Field("key", apperror.ReasonInvalid))
 	}
 	if _, bad := reservedKeys[in.Key]; bad {
-		return FieldDefinition{}, invalid("this key is reserved")
+		return FieldDefinition{}, refuse("this key is reserved", apperror.Field("key", apperror.ReasonDuplicate))
 	}
-	name, err := cleanShort(in.Name, 40)
+	name, err := cleanShort(in.Name, 40, apperror.FieldIssue{Field: "name"})
 	if err != nil {
 		return FieldDefinition{}, err
 	}
 	switch in.Type {
 	case "text", "number", "select", "multi_select", "date", "boolean", "url":
 	default:
-		return FieldDefinition{}, invalid("unknown field type")
+		return FieldDefinition{}, refuse("unknown field type", apperror.Field("type", apperror.ReasonInvalid))
 	}
 	opts := []FieldOption{}
 	if in.Type == "select" || in.Type == "multi_select" {
@@ -330,7 +338,7 @@ func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 		owner, in.Key, name, in.Type, mustJSON(opts), in.Required).
 		Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
 	if isUniqueViolation(err) {
-		return FieldDefinition{}, apperror.New(apperror.CodeQuestionBankFieldInvalid, "a field with this key already exists")
+		return FieldDefinition{}, apperror.New(apperror.CodeQuestionBankFieldInvalid, "a field with this key already exists").WithFields(apperror.Field("key", apperror.ReasonDuplicate))
 	}
 	if err != nil {
 		return FieldDefinition{}, err
@@ -364,7 +372,7 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 		sets = append(sets, col+" = $"+strconv.Itoa(len(args)))
 	}
 	if in.Name != "" {
-		name, err := cleanShort(in.Name, 40)
+		name, err := cleanShort(in.Name, 40, apperror.FieldIssue{Field: "name"})
 		if err != nil {
 			return FieldDefinition{}, err
 		}
@@ -448,6 +456,12 @@ func (s *Service) dropRemovedOptions(ctx context.Context, userID uuid.UUID, role
 	return err
 }
 
+// customFieldError refuses one custom field value; the form names it custom_fields.<key>.
+func customFieldError(key, msg, reason string) error {
+	return apperror.New(apperror.CodeQuestionBankFieldInvalid, key+": "+msg).
+		WithFields(apperror.Field("custom_fields."+key, reason))
+}
+
 // validateCustom checks values against definitions. A nil value clears the field.
 func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, error) {
 	byKey := map[string]FieldDefinition{}
@@ -456,7 +470,11 @@ func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, 
 	}
 	out := make(map[string]any, len(in))
 	bad := func(k, msg string) error {
-		return apperror.New(apperror.CodeQuestionBankFieldInvalid, k+": "+msg)
+		reason := apperror.ReasonInvalid
+		if msg == "is required" {
+			reason = apperror.ReasonRequired
+		}
+		return customFieldError(k, msg, reason)
 	}
 	for k, v := range in {
 		d, ok := byKey[k]
@@ -599,7 +617,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	if err := requireRecruiter(role); err != nil {
 		return SavedFilter{}, err
 	}
-	name, err := cleanShort(in.Name, 60)
+	name, err := cleanShort(in.Name, 60, apperror.FieldIssue{Field: "name"})
 	if err != nil {
 		return SavedFilter{}, err
 	}
@@ -619,7 +637,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_saved_filters (owner_id, name, filter, sort, columns, is_starred) VALUES ($1,$2,$3,$4,$5,COALESCE($6,false)) RETURNING id`,
 		ownerID, name, []byte(in.Filter), []byte(in.Sort), []byte(in.Columns), in.IsStarred).Scan(&id)
 	if isUniqueViolation(err) {
-		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists")
+		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
 	if err != nil {
 		return SavedFilter{}, err
@@ -652,7 +670,7 @@ func (s *Service) UpdateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 		sets = append(sets, col+" = $"+strconv.Itoa(len(args)))
 	}
 	if in.Name != "" {
-		name, err := cleanShort(in.Name, 60)
+		name, err := cleanShort(in.Name, 60, apperror.FieldIssue{Field: "name"})
 		if err != nil {
 			return SavedFilter{}, err
 		}
@@ -675,7 +693,7 @@ func (s *Service) UpdateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 	}
 	tag, err := s.pool.Exec(ctx, "UPDATE public.bank_saved_filters SET "+strings.Join(sets, ", ")+" WHERE id=$1 AND owner_id=$2", args...)
 	if isUniqueViolation(err) {
-		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists")
+		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
 	if err != nil {
 		return SavedFilter{}, err
@@ -922,7 +940,7 @@ func (s *Service) PrepareCreateCustom(ctx context.Context, owner uuid.UUID, in m
 	}
 	for _, d := range defs {
 		if d.Required && d.ArchivedAt == nil && !hasValue(cleaned[d.Key]) {
-			return nil, apperror.New(apperror.CodeQuestionBankFieldInvalid, d.Key+": is required")
+			return nil, customFieldError(d.Key, "is required", apperror.ReasonRequired)
 		}
 	}
 	return cleaned, nil

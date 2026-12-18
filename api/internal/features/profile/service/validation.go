@@ -26,27 +26,48 @@ func validatePatch(p *domain.Patch, role string, imageHosts []string) error {
 			v.Value = &s
 		}
 	}
-	if p.FullName.Present && (p.FullName.Value == nil || utf8.RuneCountInString(*p.FullName.Value) < 1 || utf8.RuneCountInString(*p.FullName.Value) > 100) {
-		return invalid("full_name must contain 1 to 100 characters")
+	// Every refused field is reported at once, so the form marks all of them after one save.
+	var issues []apperror.FieldIssue
+	var messages []string
+	refuse := func(message string, issue apperror.FieldIssue) {
+		issues, messages = append(issues, issue), append(messages, message)
+	}
+	if p.FullName.Present {
+		n := 0
+		if p.FullName.Value != nil {
+			n = utf8.RuneCountInString(*p.FullName.Value)
+		}
+		if n < 1 {
+			refuse("full_name must contain 1 to 100 characters", apperror.Field("full_name", apperror.ReasonRequired))
+		} else if n > 100 {
+			refuse("full_name must contain 1 to 100 characters", apperror.TooLong("full_name", 100))
+		}
 	}
 	if p.CompanyName.Value != nil {
 		if *p.CompanyName.Value == "" {
 			p.CompanyName.Value = nil
 		} else if utf8.RuneCountInString(*p.CompanyName.Value) > 200 {
-			return invalid("company_name must contain at most 200 characters")
+			refuse("company_name must contain at most 200 characters", apperror.TooLong("company_name", 200))
 		}
 	}
 	if p.CompanyWebsite.Value != nil && *p.CompanyWebsite.Value == "" {
 		p.CompanyWebsite.Value = nil
 	}
 	if p.Image.Value != nil && (!validURL(*p.Image.Value) || !allowedImageHost(*p.Image.Value, imageHosts)) {
-		return invalid("image must be an HTTPS URL on an allowed image host, at most 2048 characters")
+		refuse("image must be an HTTPS URL on an allowed image host, at most 2048 characters", apperror.Field("image", apperror.ReasonInvalid))
 	}
 	if p.CompanyWebsite.Value != nil && !validURL(*p.CompanyWebsite.Value) {
-		return invalid("company_website must be an HTTPS URL without credentials, at most 2048 characters")
+		refuse("company_website must be an HTTPS URL without credentials, at most 2048 characters", apperror.Field("company_website", ReasonHTTPSURL))
+	}
+	if len(issues) > 0 {
+		return apperror.Invalid(strings.Join(messages, "; "), issues...)
 	}
 	return nil
 }
+
+// ReasonHTTPSURL: a link must be an https:// address.
+const ReasonHTTPSURL = "https_url"
+
 func validURL(s string) bool {
 	if utf8.RuneCountInString(s) > 2048 {
 		return false
@@ -62,16 +83,25 @@ func validateOnboarding(current domain.Profile, patch domain.Patch) error {
 	if !current.OnboardingRoleSelected {
 		return apperror.New(apperror.CodeForbidden, "choose your role before completing your profile")
 	}
+	var missing []apperror.FieldIssue
+	var messages []string
+	need := func(field string) {
+		missing = append(missing, apperror.Field(field, apperror.ReasonRequired))
+		messages = append(messages, field+" is required to complete onboarding")
+	}
 	if !patch.FullName.Present {
-		return invalid("full_name is required to complete onboarding")
+		need("full_name")
 	}
 	if current.Role == "recruiter" {
 		if !patch.CompanyName.Present || patch.CompanyName.Value == nil || strings.TrimSpace(*patch.CompanyName.Value) == "" {
-			return invalid("company_name is required to complete onboarding")
+			need("company_name")
 		}
 		if !patch.CompanyWebsite.Present || patch.CompanyWebsite.Value == nil {
-			return invalid("company_website is required to complete onboarding")
+			need("company_website")
 		}
+	}
+	if len(missing) > 0 {
+		return apperror.Invalid(strings.Join(messages, "; "), missing...)
 	}
 	return nil
 }

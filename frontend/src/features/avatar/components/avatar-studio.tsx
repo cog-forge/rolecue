@@ -1,5 +1,6 @@
 "use client";
 
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -74,6 +75,15 @@ const saveFailures = {
   AVATAR_PERSISTENCE_FAILED: { key: "persistenceFailed", retry: true },
 } as const;
 
+// Whether a refused save names only the details form's fields (name, personality).
+function detailsFieldsOnly(error: unknown) {
+  const issues = readFieldIssues(error);
+  return (
+    issues.length > 0 &&
+    issues.every((i) => i.field === "name" || i.field === "personality")
+  );
+}
+
 function knownSaveFailure(code: string) {
   return Object.hasOwn(saveFailures, code)
     ? saveFailures[code as keyof typeof saveFailures]
@@ -88,6 +98,8 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
   const [metadata, setMetadata] = useState<AvatarMetadata | null>(null);
   const [saved, setSaved] = useState<Avatar | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A save the API refused for the name or personality: the details form marks those fields.
+  const [detailsError, setDetailsError] = useState<unknown>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -151,6 +163,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       controller.current = abort;
       setConfirmClose(false);
       setError(null);
+      setDetailsError(null);
       setCanRetry(false);
       setStage("processing");
       try {
@@ -180,11 +193,15 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
         } else {
           if (!known?.retry) exportedFile.current = null;
           setCanRetry(!!known?.retry);
-          setError(
-            failure.denied
-              ? t("saveErrors.denied")
-              : t(`saveErrors.${known?.key ?? "generic"}`),
-          );
+          if (detailsFieldsOnly(cause)) {
+            setDetailsError(cause);
+            setError(null);
+          } else
+            setError(
+              failure.denied
+                ? t("saveErrors.denied")
+                : t(`saveErrors.${known?.key ?? "generic"}`),
+            );
           setStage("failed");
         }
       } finally {
@@ -576,9 +593,11 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           <div className="rounded-2xl border bg-card p-6 sm:p-8">
             <AvatarDetailsForm
               initialValues={metadata ?? undefined}
+              serverError={detailsError}
               disabled={!canCreate}
               onStart={async (values) => {
                 setError(null);
+                setDetailsError(null);
                 setCanRetry(false);
                 exportedFile.current = null;
                 const fresh = await capacity.refetch();

@@ -1,4 +1,5 @@
 "use client";
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { QuotaDialog } from "@/features/quota/quota-dialog";
 
 import { useState } from "react";
@@ -42,6 +43,10 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
   });
   const trimmed = question.trim();
   const result = ask.data;
+  // A refused question is announced under the box and linked to it.
+  const questionRefused =
+    ask.isError &&
+    readFieldIssues(ask.error).some((issue) => issue.field === "question");
 
   return (
     <Card className="rounded-xl">
@@ -68,6 +73,10 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
             rows={2}
             placeholder={t("placeholder")}
             aria-label={t("title")}
+            aria-invalid={questionRefused || undefined}
+            aria-describedby={
+              questionRefused ? "knowledge-preview-error" : undefined
+            }
             onChange={(event) => setQuestion(event.target.value)}
           />
           <div className="flex items-center justify-between gap-3">
@@ -93,7 +102,11 @@ export function AnswerPreview({ postingId }: { postingId: string }) {
         </form>
         <div aria-live="polite" className="min-h-24">
           {ask.isError && (
-            <p className="text-destructive text-sm">
+            <p
+              id="knowledge-preview-error"
+              role="alert"
+              className="text-destructive text-sm"
+            >
               {apiErrorMessage(errorsT, ask.error, t("error"))}
             </p>
           )}

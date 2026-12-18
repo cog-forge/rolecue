@@ -1,15 +1,18 @@
 import { isAxiosError } from "axios";
-import type { useTranslations } from "next-intl";
 import { StorageUploadError } from "@/lib/api/signed-storage-request";
-import errors from "./messages/en/errors.json";
+import { fieldSummary } from "@/lib/forms/server-field-errors";
+import {
+  isApiErrorCode,
+  isNonSpecificCode,
+  type ErrorTranslator,
+} from "./api-error-codes";
 
-export type ErrorTranslator = ReturnType<typeof useTranslations<"errors">>;
-
-export type ApiErrorCode = keyof typeof errors.api;
-
-export function isApiErrorCode(code: unknown): code is ApiErrorCode {
-  return typeof code === "string" && Object.hasOwn(errors.api, code);
-}
+export {
+  isApiErrorCode,
+  isNonSpecificCode,
+  type ApiErrorCode,
+  type ErrorTranslator,
+} from "./api-error-codes";
 
 type Envelope = { error?: { code?: unknown; message?: unknown } };
 
@@ -34,29 +37,23 @@ export function readApiError(error: unknown) {
   };
 }
 
-// Codes that say nothing about the action; a screen's own wording for the failure reads better.
-const nonSpecificCodes = new Set<string>([
-  "INTERNAL_ERROR",
-  "VALIDATION_ERROR",
-]);
-
-export function isNonSpecificCode(code: string) {
-  return nonSpecificCodes.has(code);
-}
-
-// Translated text for an API failure, chosen by the stable error code only:
-// 1. a code the catalog knows (errors.api.<CODE>), unless it is non-specific and the caller
-//    passed its own translated copy for this action,
-// 2. the caller's own copy, if it passed one,
-// 3. "can't reach RoleCue" when there was no response, 4. rate limiting, 5. a generic line.
+// Translated text for an API failure, chosen by the stable error code and the fields it names:
+// 1. a specific code the catalog knows (errors.api.<CODE>),
+// 2. the refused fields, when the API names them (so a validation failure never reads as the bare
+//    "Some of the information isn't valid" line; a form that shows them under its fields skips this),
+// 3. a non-specific code the catalog knows, unless the caller passed its own translated copy,
+// 4. the caller's own copy, if it passed one,
+// 5. "can't reach RoleCue" when there was no response, 6. rate limiting, 7. a generic line.
 export function apiErrorMessage(
   t: ErrorTranslator,
   error: unknown,
   fallback?: string,
 ) {
   const { code, status, network } = readApiError(error);
-  if (isApiErrorCode(code) && !(fallback && nonSpecificCodes.has(code)))
-    return t(`api.${code}`);
+  if (isApiErrorCode(code) && !isNonSpecificCode(code)) return t(`api.${code}`);
+  const fields = fieldSummary(t, error);
+  if (fields) return fields;
+  if (isApiErrorCode(code) && !fallback) return t(`api.${code}`);
   if (fallback) return fallback;
   if (network) return t("network");
   if (status === 429) return t("tooManyRequests");

@@ -56,6 +56,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
+import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -507,7 +508,8 @@ function OptionFormDialog({
       onSaved(saved, !editing);
     },
     onError: (e) => {
-      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+      if (!fieldErrors.capture(e, onlyFields("name")))
+        gooeyToast.error(errorMessage(e));
     },
   });
 

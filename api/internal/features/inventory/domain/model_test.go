@@ -2,6 +2,8 @@ package domain
 
 import (
 	"encoding/json"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -20,5 +22,18 @@ func TestAvatarDTOsNeverCarryTheStorageKey(t *testing.T) {
 		if strings.Contains(string(raw), key) || strings.Contains(string(raw), "model_path") || strings.Contains(string(raw), "asset_id") {
 			t.Fatalf("%s DTO leaks storage data: %s", name, raw)
 		}
+	}
+}
+
+// Both avatar fields are checked in one pass and named, so the form marks each one.
+func TestCreateAvatarInputNamesEveryRefusedField(t *testing.T) {
+	in := CreateAvatarInput{Name: "  ", Personality: strings.Repeat("p", 2001)}
+	err := in.Validate()
+	want := []apperror.FieldIssue{apperror.Field("name", apperror.ReasonRequired), apperror.TooLong("personality", 2000)}
+	if got := apperror.FieldsOf(err); !reflect.DeepEqual(got, want) {
+		t.Fatalf("fields = %+v, want %+v (error %v)", got, want, err)
+	}
+	if !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Fatalf("code changed: %v", err)
 	}
 }

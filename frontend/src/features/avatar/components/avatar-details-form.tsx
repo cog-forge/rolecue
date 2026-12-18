@@ -1,5 +1,7 @@
 "use client";
 
+import { onlyFields } from "@/lib/forms/server-field-errors";
+import { useFormServerErrors } from "@/lib/forms/use-server-field-errors";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
@@ -33,14 +35,18 @@ export const personalities = [
   },
 ] as const;
 
+const detailsServerFields = onlyFields("name", "personality");
 export function AvatarDetailsForm({
   disabled,
   onStart,
   initialValues,
+  serverError,
 }: {
   disabled: boolean;
   onStart: (metadata: AvatarMetadata) => Promise<void>;
   initialValues?: AvatarMetadata;
+  // A save the API refused for these fields; each message shows under its field.
+  serverError?: unknown;
 }) {
   const t = useTranslations("candidate.avatarStudio.details");
   const v = useTranslations("candidate.avatars.validation");
@@ -49,12 +55,14 @@ export function AvatarDetailsForm({
     register,
     control,
     setValue,
+    setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<AvatarMetadata>({
     resolver: zodResolver(schema),
     defaultValues: initialValues ?? { name: "", personality: "" },
   });
+  useFormServerErrors(setError, serverError, detailsServerFields);
   const personality = useWatch({ control, name: "personality" });
   return (
     <form
