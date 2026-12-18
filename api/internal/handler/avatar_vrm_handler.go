@@ -17,7 +17,7 @@ import (
 // AvatarVRMUploadService is the presigned upload of a ready-made VRM 1.0 (docs/uploads.md).
 type AvatarVRMUploadService interface {
 	CreateUpload(context.Context, authdomain.User, uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
-	CompleteUpload(context.Context, authdomain.User, uuid.UUID, domain.CreateAvatarInput) (domain.Avatar, error)
+	CompleteUpload(context.Context, authdomain.User, uuid.UUID, domain.VRMCompleteInput) (domain.Avatar, error)
 }
 
 // WithVRM adds the VRM upload endpoints. Without it they answer 500 like any unconfigured upload.
@@ -65,14 +65,14 @@ func (h *AvatarCreateHandler) CreateVRMUpload(c *gin.Context) {
 
 // CompleteVRMUpload godoc
 // @Summary Finish a VRM 1.0 avatar upload
-// @Description Candidate/Recruiter only. Reads the uploaded file back as a stream, checks it is a VRM 1.0 (VRM 0.x is refused; lip-sync is not required), stores a copy and creates a private avatar for practice interviews. The avatar has source "uploaded" and carries the model's licence as vrm. It does not count towards the daily conversion quota. Listing it on the Marketplace is a separate step and goes through review. Errors: AVATAR_VRM_INVALID (422, error.details.reason says why), AVATAR_SOURCE_TOO_LARGE, INVENTORY_FULL, VALIDATION_ERROR (not uploaded yet, not yours, used or expired). Trusted Origin required.
+// @Description Candidate/Recruiter only. Reads the uploaded file back as a stream, checks it is a VRM 1.0 (VRM 0.x is refused; lip-sync is not required), stores a copy and creates a private avatar for practice interviews. The avatar has source "uploaded" and carries the model's licence as vrm. It does not count towards the daily conversion quota. Listing it on the Marketplace is a separate step and goes through review. Errors: AVATAR_VRM_INVALID (422, error.details.reason says why), AVATAR_SOURCE_TOO_LARGE, INVENTORY_FULL, VALIDATION_ERROR (rights_confirmed is not true; not uploaded yet, not yours, used or expired). The owner confirms they may use the model; the API records which statement (right to use, or authorship when the model's avatarPermission is onlyAuthor) and when, in vrm.rights_confirmation and vrm.rights_confirmed_at. Trusted Origin required.
 // @Tags inventory
 // @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param uploadId path string true "Upload ID" format(uuid)
-// @Param body body domain.CreateAvatarInput true "Name and personality of the avatar"
+// @Param body body domain.VRMCompleteInput true "Name and personality of the avatar, and rights_confirmed: true"
 // @Success 201 {object} response.Envelope{data=domain.Avatar}
 // @Failure 400,401,403,409,413,422,429 {object} response.Envelope
 // @Failure 500 {object} response.Envelope
@@ -95,7 +95,7 @@ func (h *AvatarCreateHandler) CompleteVRMUpload(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var metadata domain.CreateAvatarInput
+	var metadata domain.VRMCompleteInput
 	if !strictJSON(c, &metadata) {
 		return
 	}

@@ -6517,7 +6517,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate/Recruiter only. Reads the uploaded file back as a stream, checks it is a VRM 1.0 (VRM 0.x is refused; lip-sync is not required), stores a copy and creates a private avatar for practice interviews. The avatar has source \"uploaded\" and carries the model's licence as vrm. It does not count towards the daily conversion quota. Listing it on the Marketplace is a separate step and goes through review. Errors: AVATAR_VRM_INVALID (422, error.details.reason says why), AVATAR_SOURCE_TOO_LARGE, INVENTORY_FULL, VALIDATION_ERROR (not uploaded yet, not yours, used or expired). Trusted Origin required.",
+                "description": "Candidate/Recruiter only. Reads the uploaded file back as a stream, checks it is a VRM 1.0 (VRM 0.x is refused; lip-sync is not required), stores a copy and creates a private avatar for practice interviews. The avatar has source \"uploaded\" and carries the model's licence as vrm. It does not count towards the daily conversion quota. Listing it on the Marketplace is a separate step and goes through review. Errors: AVATAR_VRM_INVALID (422, error.details.reason says why), AVATAR_SOURCE_TOO_LARGE, INVENTORY_FULL, VALIDATION_ERROR (rights_confirmed is not true; not uploaded yet, not yours, used or expired). The owner confirms they may use the model; the API records which statement (right to use, or authorship when the model's avatarPermission is onlyAuthor) and when, in vrm.rights_confirmation and vrm.rights_confirmed_at. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6545,12 +6545,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Name and personality of the avatar",
+                        "description": "Name and personality of the avatar, and rights_confirmed: true",
                         "name": "body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/domain.CreateAvatarInput"
+                            "$ref": "#/definitions/domain.VRMCompleteInput"
                         }
                     }
                 ],
@@ -18987,17 +18987,6 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.CreateAvatarInput": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "personality": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.CurrentFX": {
             "type": "object",
             "properties": {
@@ -23422,6 +23411,20 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.VRMCompleteInput": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "personality": {
+                    "type": "string"
+                },
+                "rights_confirmed": {
+                    "type": "boolean"
+                }
+            }
+        },
         "domain.VRMMeta": {
             "type": "object",
             "properties": {
@@ -23456,6 +23459,13 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "rights_confirmation": {
+                    "description": "RightsConfirmation is which statement the owner confirmed on upload (RightsRightToUse or RightsAuthor) and\nRightsConfirmedAt when. Set by the API from the model's own licence, never taken from the client.",
+                    "type": "string"
+                },
+                "rights_confirmed_at": {
                     "type": "string"
                 },
                 "spec_version": {

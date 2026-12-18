@@ -21,7 +21,7 @@ import (
 type fakeVRMUploads struct {
 	ticketInput uploadgrant.TicketRequest
 	completed   uuid.UUID
-	metadata    domain.CreateAvatarInput
+	metadata    domain.VRMCompleteInput
 	err         error
 }
 
@@ -30,7 +30,7 @@ func (f *fakeVRMUploads) CreateUpload(_ context.Context, _ authdomain.User, in u
 	return uploadgrant.Ticket{UploadID: uuid.New()}, f.err
 }
 
-func (f *fakeVRMUploads) CompleteUpload(_ context.Context, _ authdomain.User, id uuid.UUID, in domain.CreateAvatarInput) (domain.Avatar, error) {
+func (f *fakeVRMUploads) CompleteUpload(_ context.Context, _ authdomain.User, id uuid.UUID, in domain.VRMCompleteInput) (domain.Avatar, error) {
 	f.completed, f.metadata = id, in
 	return domain.Avatar{ID: uuid.New(), Name: in.Name, Source: domain.SourceUploaded}, f.err
 }
@@ -67,11 +67,11 @@ func TestVRMTicketPassesTheDeclaredFileOn(t *testing.T) {
 func TestVRMCompleteReadsTheIdAndMetadata(t *testing.T) {
 	uploads := &fakeVRMUploads{}
 	id := uuid.New()
-	rec := postJSON(vrmRouter("recruiter", uploads), "/inventory/avatars/vrm-uploads/"+id.String()+"/complete", `{"name":"Mia","personality":"Calm"}`)
+	rec := postJSON(vrmRouter("recruiter", uploads), "/inventory/avatars/vrm-uploads/"+id.String()+"/complete", `{"name":"Mia","personality":"Calm","rights_confirmed":true}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body)
 	}
-	if uploads.completed != id || uploads.metadata.Name != "Mia" || uploads.metadata.Personality != "Calm" {
+	if uploads.completed != id || uploads.metadata.Name != "Mia" || uploads.metadata.Personality != "Calm" || !uploads.metadata.RightsConfirmed {
 		t.Fatalf("completed %s with %+v", uploads.completed, uploads.metadata)
 	}
 }

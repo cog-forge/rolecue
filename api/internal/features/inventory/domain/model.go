@@ -50,7 +50,18 @@ type VRMMeta struct {
 	LipSync              bool     `json:"lip_sync"`
 	Triangles            int      `json:"triangles"`
 	Textures             int      `json:"textures"`
+	// RightsConfirmation is which statement the owner confirmed on upload (RightsRightToUse or RightsAuthor) and
+	// RightsConfirmedAt when. Set by the API from the model's own licence, never taken from the client.
+	RightsConfirmation string     `json:"rights_confirmation,omitempty"`
+	RightsConfirmedAt  *time.Time `json:"rights_confirmed_at,omitempty"`
 }
+
+const (
+	// RightsRightToUse: "I have the right to use this model."
+	RightsRightToUse = "right_to_use"
+	// RightsAuthor: "I am the author of this model." Asked when the model's licence says only its author may use it.
+	RightsAuthor = "author"
+)
 
 type Avatar struct {
 	ID          uuid.UUID `json:"id"`
@@ -69,6 +80,14 @@ type CreateAvatarInput struct {
 }
 
 func (m *CreateAvatarInput) Validate() error {
+	if issues := m.issues(); len(issues) > 0 {
+		return apperror.Invalid("invalid avatar metadata", issues...)
+	}
+	return nil
+}
+
+// issues trims the text fields and lists the ones that are refused.
+func (m *CreateAvatarInput) issues() []apperror.FieldIssue {
 	m.Name = strings.TrimSpace(m.Name)
 	m.Personality = strings.TrimSpace(m.Personality)
 	var issues []apperror.FieldIssue
@@ -80,10 +99,7 @@ func (m *CreateAvatarInput) Validate() error {
 			issues = append(issues, issue)
 		}
 	}
-	if len(issues) > 0 {
-		return apperror.Invalid("invalid avatar metadata", issues...)
-	}
-	return nil
+	return issues
 }
 
 // metadataIssue checks one trimmed avatar text field: required, at most max characters, valid UTF-8 without NUL.
@@ -97,6 +113,28 @@ func metadataIssue(field, value string, max int) (apperror.FieldIssue, bool) {
 		return apperror.TooLong(field, max), false
 	}
 	return apperror.FieldIssue{}, true
+}
+
+// VRMCompleteInput is the body that finishes a VRM upload: the avatar's details and the owner's confirmation that
+// they may use the model. Which statement they confirmed depends on the model's licence and is decided by the API.
+type VRMCompleteInput struct {
+	CreateAvatarInput
+	RightsConfirmed bool `json:"rights_confirmed"`
+}
+
+// Validate names every refused field at once, the confirmation included, so a form can show them together.
+func (m *VRMCompleteInput) Validate() error {
+	issues := m.issues()
+	if !m.RightsConfirmed {
+		issues = append(issues, apperror.Field("rights_confirmed", apperror.ReasonRequired))
+	}
+	if len(issues) == 0 {
+		return nil
+	}
+	if len(issues) == 1 && issues[0].Field == "rights_confirmed" {
+		return apperror.Invalid("rights_confirmed must be true: confirm you may use this model", issues...)
+	}
+	return apperror.Invalid("invalid avatar metadata", issues...)
 }
 
 // StoredAvatar keeps the private object key out of the public DTO.

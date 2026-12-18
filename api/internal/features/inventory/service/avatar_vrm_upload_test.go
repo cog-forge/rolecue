@@ -116,8 +116,8 @@ func uploaderOf(u authdomain.User) authdomain.User {
 	return authdomain.User{ID: u.ID, Role: "candidate", EmailVerified: true}
 }
 
-func vrmInput() domain.CreateAvatarInput {
-	return domain.CreateAvatarInput{Name: "Mia", Personality: "Friendly and direct"}
+func vrmInput() domain.VRMCompleteInput {
+	return domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: "Mia", Personality: "Friendly and direct"}, RightsConfirmed: true}
 }
 
 func wantAppError(t *testing.T, err error, code apperror.Code) {
@@ -165,12 +165,13 @@ func TestAvatarVRMServiceRefusals(t *testing.T) {
 	tests := []struct {
 		name  string
 		user  authdomain.User
-		input domain.CreateAvatarInput
+		input domain.VRMCompleteInput
 		setup func(*vrmEnv)
 		code  apperror.Code
 	}{
 		{"locked account", locked, vrmInput(), func(*vrmEnv) {}, apperror.CodeForbidden},
-		{"bad metadata", inventoryUser(), domain.CreateAvatarInput{Name: " ", Personality: "x"}, func(*vrmEnv) {}, apperror.CodeValidation},
+		{"bad metadata", inventoryUser(), domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: " ", Personality: "x"}, RightsConfirmed: true}, func(*vrmEnv) {}, apperror.CodeValidation},
+		{"rights not confirmed", inventoryUser(), domain.VRMCompleteInput{CreateAvatarInput: vrmInput().CreateAvatarInput}, func(*vrmEnv) {}, apperror.CodeValidation},
 		{"inventory full", inventoryUser(), vrmInput(), func(e *vrmEnv) { e.repo.capacity.IsFull = true }, apperror.CodeInventoryFull},
 		{"invalid vrm", inventoryUser(), vrmInput(), func(e *vrmEnv) {
 			e.check.err = &converter.VRMError{Reason: converter.ReasonMissingBone, Detail: "humanoid bone head is missing or points at no node"}
@@ -247,5 +248,56 @@ func TestAvatarVRMPolicy(t *testing.T) {
 	p := newVRMEnv().service.policy
 	if p.Purpose != uploadgrant.PurposeAvatarVRM || p.MaxBytes != 100<<20 || p.TTL < 15*time.Minute {
 		t.Fatalf("policy = %+v; want avatar_vrm, AVATAR_MAX_OUTPUT_BYTES and a 15 minute window for large files", p)
+	}
+}
+
+func TestAvatarVRMServiceRecordsTheRightsConfirmation(t *testing.T) {
+	at := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC)
+	tests := []struct {
+		name       string
+		permission string
+		want       string
+	}{
+		{"open licence asks for the right to use", "everyone", domain.RightsRightToUse},
+		{"authorized-only still asks for the right to use", "onlyAuthorized", domain.RightsRightToUse},
+		{"no permission field asks for the right to use", "", domain.RightsRightToUse},
+		{"author-only licence asks for authorship", "onlyAuthor", domain.RightsAuthor},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newVRMEnv()
+			env.service.now = func() time.Time { return at }
+			env.check.info = converter.VRMInfo{SpecVersion: "1.0", AvatarPermission: tt.permission}
+			user := inventoryUser()
+			id := env.uploaded(t, user, []byte("glTF....."))
+			avatar, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput())
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := env.repo.created[0].meta
+			if got.RightsConfirmation != tt.want || got.RightsConfirmedAt == nil || !got.RightsConfirmedAt.Equal(at) {
+				t.Fatalf("meta rights = %q at %v; want %q at %v", got.RightsConfirmation, got.RightsConfirmedAt, tt.want, at)
+			}
+			if got.AvatarPermission != tt.permission || avatar.VRM == nil || avatar.VRM.RightsConfirmation != tt.want {
+				t.Fatalf("meta = %+v, avatar vrm = %+v", got, avatar.VRM)
+			}
+		})
+	}
+}
+
+func TestAvatarVRMServiceNamesTheMissingConfirmationAndKeepsTheUpload(t *testing.T) {
+	env := newVRMEnv()
+	user := inventoryUser()
+	id := env.uploaded(t, user, []byte("glTF....."))
+	input := vrmInput()
+	input.RightsConfirmed = false
+	_, err := env.service.CompleteUpload(context.Background(), user, id, input)
+	wantAppError(t, err, apperror.CodeValidation)
+	if fields := apperror.FieldsOf(err); len(fields) != 1 || fields[0].Field != "rights_confirmed" || fields[0].Reason != apperror.ReasonRequired {
+		t.Fatalf("fields = %+v; want only rights_confirmed, required", fields)
+	}
+	// The refusal comes before the upload is taken, so ticking the box and sending again still works.
+	if _, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput()); err != nil {
+		t.Fatalf("retry after ticking the box: %v", err)
 	}
 }

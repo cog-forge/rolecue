@@ -42,7 +42,7 @@ func TestBuildKeepsRigAndReplacesSourceTextureAndMorphData(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	preview, err := Build(original.Bytes())
+	preview, err := Build(original.Bytes(), DefaultMaxSourceBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,5 +66,38 @@ func TestBuildKeepsRigAndReplacesSourceTextureAndMorphData(t *testing.T) {
 	config, err := png.DecodeConfig(bytes.NewReader(result.Buffers[0].Data[view.ByteOffset : view.ByteOffset+view.ByteLength]))
 	if err != nil || config.Width != 512 || config.Height != 256 {
 		t.Fatalf("unexpected preview texture: %+v, %v", config, err)
+	}
+}
+
+// paddedVRM builds a valid avatar whose unused view carries padding bytes, as the expression and morph data of
+// a large model do. The preview drops that view, so the source can be far bigger than the preview.
+func paddedVRM(t *testing.T, padding int) []byte {
+	t.Helper()
+	position := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	doc := gltf.NewDocument()
+	doc.Buffers = []*gltf.Buffer{{Data: append(append([]byte{}, position...), make([]byte, padding)...)}}
+	doc.Buffers[0].ByteLength = len(doc.Buffers[0].Data)
+	doc.BufferViews = []*gltf.BufferView{{ByteLength: len(position)}, {ByteOffset: len(position), ByteLength: padding}}
+	doc.Accessors = []*gltf.Accessor{{BufferView: gltf.Index(0), ComponentType: gltf.ComponentFloat, Count: 1, Type: gltf.AccessorVec3}}
+	doc.Meshes = []*gltf.Mesh{{Primitives: []*gltf.Primitive{{Attributes: gltf.PrimitiveAttributes{"POSITION": 0}}}}}
+	doc.Skins = []*gltf.Skin{{Joints: []int{0}}}
+	doc.Nodes = []*gltf.Node{{Mesh: gltf.Index(0), Skin: gltf.Index(0)}}
+	doc.Scenes[0].Nodes = []int{0}
+	doc.Extensions = gltf.Extensions{"VRMC_vrm": json.RawMessage(`{"humanoid":{"humanBones":{"hips":{"node":0}}}}`)}
+	var out bytes.Buffer
+	if err := gltf.NewEncoder(&out).Encode(doc); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func TestBuildFollowsTheConfiguredSourceCap(t *testing.T) {
+	// 70 MiB is over the old fixed 64 MiB cap and under the 100 MiB an upload may be.
+	source := paddedVRM(t, 70<<20)
+	if _, err := Build(source, 100<<20); err != nil {
+		t.Fatalf("a 70 MiB model under a 100 MiB cap was refused: %v", err)
+	}
+	if _, err := Build(source, 64<<20); err == nil {
+		t.Fatal("a 70 MiB model over a 64 MiB cap was accepted")
 	}
 }

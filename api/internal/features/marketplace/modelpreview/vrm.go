@@ -15,16 +15,19 @@ import (
 	"golang.org/x/image/draw"
 )
 
-const MaxSourceBytes = 64 << 20
+// DefaultMaxSourceBytes is the source cap when the caller has none of its own. Production passes the upload cap
+// (AVATAR_MAX_OUTPUT_BYTES) so that every model a user may upload can also be listed.
+const DefaultMaxSourceBytes = 64 << 20
 const MaxPreviewBytes = 12 << 20
 const maxTextureSize = 512
 
 var errUnsupported = errors.New("unsupported marketplace preview model")
 
 // Build preserves the avatar's rig and materials, replaces embedded textures with smaller
-// versions, and removes facial morph targets and any authored animations from the preview.
-func Build(source []byte) ([]byte, error) {
-	if !validContainer(source) {
+// versions, and removes facial morph targets and any authored animations from the preview. A source over
+// maxSourceBytes is refused.
+func Build(source []byte, maxSourceBytes int64) ([]byte, error) {
+	if !validContainer(source, maxSourceBytes) {
 		return nil, errUnsupported
 	}
 	var doc gltf.Document
@@ -61,8 +64,8 @@ func Build(source []byte) ([]byte, error) {
 	return result.Bytes(), nil
 }
 
-func validContainer(source []byte) bool {
-	if len(source) < 28 || len(source) > MaxSourceBytes || string(source[:4]) != "glTF" ||
+func validContainer(source []byte, maxSourceBytes int64) bool {
+	if len(source) < 28 || int64(len(source)) > maxSourceBytes || string(source[:4]) != "glTF" ||
 		binary.LittleEndian.Uint32(source[4:8]) != 2 || int(binary.LittleEndian.Uint32(source[8:12])) != len(source) {
 		return false
 	}

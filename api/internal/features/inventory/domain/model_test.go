@@ -37,3 +37,15 @@ func TestCreateAvatarInputNamesEveryRefusedField(t *testing.T) {
 		t.Fatalf("code changed: %v", err)
 	}
 }
+
+func TestVRMCompleteInputNamesTheConfirmationWithTheOtherFields(t *testing.T) {
+	in := VRMCompleteInput{CreateAvatarInput: CreateAvatarInput{Name: " ", Personality: "Calm"}}
+	fields := apperror.FieldsOf(in.Validate())
+	if len(fields) != 2 || fields[0].Field != "name" || fields[1].Field != "rights_confirmed" || fields[1].Reason != apperror.ReasonRequired {
+		t.Fatalf("fields = %+v; want name and rights_confirmed together", fields)
+	}
+	in = VRMCompleteInput{CreateAvatarInput: CreateAvatarInput{Name: "Mia", Personality: "Calm"}, RightsConfirmed: true}
+	if err := in.Validate(); err != nil {
+		t.Fatalf("a confirmed, valid input was refused: %v", err)
+	}
+}
