@@ -5,6 +5,7 @@ COPY auth/package.json auth/bun.lock ./
 RUN bun install --production --omit peer --frozen-lockfile --ignore-scripts
 COPY api/certs/rds-global-bundle.pem /etc/ssl/certs/rds-global-bundle.pem
 COPY api/migrations/seed-demo.mjs ./
+COPY api/migrations/seed-demo/ ./seed-demo/
 USER bun
 ENTRYPOINT ["bun", "/app/seed-demo.mjs"]
 CMD ["seed"]
