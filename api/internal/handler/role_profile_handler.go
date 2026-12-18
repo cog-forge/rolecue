@@ -189,7 +189,7 @@ func (h *RoleProfileHandler) Create(c *gin.Context) {
 		return
 	}
 	if req.RawText == nil {
-		response.Error(c, apperror.New(apperror.CodeValidation, "Raw text is required."))
+		response.Error(c, apperror.Invalid("Raw text is required.", apperror.Field("rawText", apperror.ReasonRequired)))
 		return
 	}
 	profile, err := h.service.Create(c.Request.Context(), user.ID, user.Role, *req.RawText)

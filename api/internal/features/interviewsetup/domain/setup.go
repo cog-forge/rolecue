@@ -157,8 +157,10 @@ var (
 	ErrApplicationNotFound    = apperror.New(apperror.CodeApplicationNotFound, "Application not found.")
 	ErrApplicationNotEligible = apperror.New(apperror.CodeApplicationNotEligible,
 		"The application is not eligible for a recruitment interview setup.")
-	ErrAvatarNotFound = apperror.New(apperror.CodeAvatarNotFound, "Avatar not found.")
-	ErrVoiceNotFound  = apperror.New(apperror.CodeVoiceNotFound, "Voice not found.")
+	ErrAvatarNotFound = apperror.New(apperror.CodeAvatarNotFound, "Avatar not found.").
+				WithFields(apperror.Field("avatar_id", apperror.ReasonNotFound))
+	ErrVoiceNotFound = apperror.New(apperror.CodeVoiceNotFound, "Voice not found.").
+				WithFields(apperror.Field("voice_id", apperror.ReasonNotFound))
 )
 
 // CheckPracticeSavable is the rule a practice setup is saved under: a confirmed Role Profile with a ready
@@ -238,7 +240,7 @@ type PracticeInput struct {
 // CheckEnvironment rejects a chosen environment that is not in the catalog. Nil (not chosen) is allowed.
 func CheckEnvironment(environment *string) error {
 	if environment != nil && !ValidEnvironment(*environment) {
-		return apperror.New(apperror.CodeValidation, "environment is not a supported interview room")
+		return apperror.Invalid("environment is not a supported interview room", apperror.Field("environment", apperror.ReasonInvalid))
 	}
 	return nil
 }

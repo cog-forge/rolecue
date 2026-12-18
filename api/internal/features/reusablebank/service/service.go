@@ -211,6 +211,19 @@ func invalid(msg string) error {
 	return apperror.New(apperror.CodeValidation, msg)
 }
 
+// topicNameIssue says why a topic name outside 1 to 80 characters was refused.
+func topicNameIssue(name string) apperror.FieldIssue {
+	if name == "" {
+		return apperror.Field("name", apperror.ReasonRequired)
+	}
+	return apperror.TooLong("name", 80)
+}
+
+// refuse is a VALIDATION_ERROR that names the request field, so the form shows it under that field.
+func refuse(msg, field, reason string) error {
+	return apperror.Invalid(msg, apperror.Field(field, reason))
+}
+
 func requireRecruiter(role string) error {
 	if role != "recruiter" {
 		return apperror.New(apperror.CodeForbidden, "recruiter access required")
@@ -297,15 +310,15 @@ func (s *Service) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, r
 		return domain.Topic{}, err
 	}
 	if parentID == uuid.Nil {
-		return domain.Topic{}, invalid("parent_id is required")
+		return domain.Topic{}, refuse("parent_id is required", "parent_id", apperror.ReasonRequired)
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "subtopic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "subtopic name must be 1 to 80 characters").WithFields(topicNameIssue(cleanName))
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
-		return domain.Topic{}, invalid("subtopic name must contain letters or digits")
+		return domain.Topic{}, refuse("subtopic name must contain letters or digits", "name", apperror.ReasonInvalid)
 	}
 	topic, err := s.repo.CreateCustomSubtopic(ctx, ownerID, parentID, cleanName, slug)
 	if err != nil {
@@ -349,11 +362,11 @@ func (s *Service) AdminCreateTopic(ctx context.Context, role string, parentID *u
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters").WithFields(topicNameIssue(cleanName))
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
-		return domain.Topic{}, invalid("topic name must contain letters or digits")
+		return domain.Topic{}, refuse("topic name must contain letters or digits", "name", apperror.ReasonInvalid)
 	}
 	topic, err := s.repo.CreateSystemTopic(ctx, parentID, cleanName, slug)
 	if err != nil {
@@ -371,11 +384,11 @@ func (s *Service) AdminUpdateTopic(ctx context.Context, role string, id uuid.UUI
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters").WithFields(topicNameIssue(cleanName))
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
-		return domain.Topic{}, invalid("topic name must contain letters or digits")
+		return domain.Topic{}, refuse("topic name must contain letters or digits", "name", apperror.ReasonInvalid)
 	}
 	topic, err := s.repo.UpdateSystemTopic(ctx, id, cleanName, slug)
 	if err != nil {
@@ -1201,18 +1214,22 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 
 func validateContent(raw string) (string, error) {
 	if !utf8.ValidString(raw) {
-		return "", invalid("content must be valid UTF-8")
+		return "", refuse("content must be valid UTF-8", "content", apperror.ReasonInvalid)
 	}
 	if strings.ContainsRune(raw, 0) {
-		return "", invalid("content must not contain null characters")
+		return "", refuse("content must not contain null characters", "content", apperror.ReasonInvalid)
 	}
 	cleaned := textsafe.SanitizeOutput(raw)
 	n := utf8.RuneCountInString(cleaned)
 	if n < 1 || n > domain.MaxQuestionRunes {
-		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters")
+		issue := apperror.TooLong("content", domain.MaxQuestionRunes)
+		if n < 1 {
+			issue = apperror.Field("content", apperror.ReasonRequired)
+		}
+		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters").WithFields(issue)
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
-		return "", invalid("content contains unsafe instructions")
+		return "", refuse("content contains unsafe instructions", "content", apperror.ReasonUnsafe)
 	}
 	return cleaned, nil
 }
@@ -1222,17 +1239,17 @@ func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 		return nil, nil
 	}
 	if !utf8.ValidString(*raw) {
-		return nil, invalid("expected answer must be valid UTF-8")
+		return nil, refuse("expected answer must be valid UTF-8", "expected_answer", apperror.ReasonInvalid)
 	}
 	if strings.ContainsRune(*raw, 0) {
-		return nil, invalid("expected answer must not contain null characters")
+		return nil, refuse("expected answer must not contain null characters", "expected_answer", apperror.ReasonInvalid)
 	}
 	cleaned := textsafe.SanitizeOutput(*raw)
 	if cleaned == "" {
 		return nil, nil
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
-		return nil, invalid("expected answer contains unsafe instructions")
+		return nil, refuse("expected answer contains unsafe instructions", "expected_answer", apperror.ReasonUnsafe)
 	}
 	return &cleaned, nil
 }
@@ -1242,11 +1259,12 @@ func validateTags(raw []string) ([]string, error) {
 	if err != nil {
 		switch {
 		case errors.Is(err, questiontext.ErrTooManyTags):
-			return nil, invalid("at most 10 tags are allowed")
+			return nil, apperror.Invalid("at most 10 tags are allowed",
+				apperror.FieldIssue{Field: "tags", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 10}})
 		case errors.Is(err, questiontext.ErrTagUnsafe):
-			return nil, invalid("tag contains unsafe instructions")
+			return nil, refuse("tag contains unsafe instructions", "tags", apperror.ReasonUnsafe)
 		default:
-			return nil, invalid("each tag must be 1 to 32 valid characters")
+			return nil, refuse("each tag must be 1 to 32 valid characters", "tags", apperror.ReasonInvalid)
 		}
 	}
 	return tags, nil
@@ -1262,7 +1280,7 @@ func validateOptionKey(raw *string, allowed func(string) bool, label string) (*s
 		return nil, nil
 	}
 	if !allowed(val) {
-		return nil, invalid(label + " is not one of your configured values")
+		return nil, refuse(label+" is not one of your configured values", label, apperror.ReasonInvalid)
 	}
 	return &val, nil
 }
@@ -1354,7 +1372,7 @@ func (s *Service) RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	}
 	clean := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if clean == "" || utf8.RuneCountInString(clean) > 80 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters")
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters").WithFields(topicNameIssue(clean))
 	}
 	ed, ok := s.repo.(topicEditor)
 	if !ok {

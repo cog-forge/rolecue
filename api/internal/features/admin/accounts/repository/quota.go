@@ -33,8 +33,11 @@ func checkIncrease(a domain.Account, key string, value int32) error {
 	if key == postings {
 		maxValue = bizsettings.MaxActiveJobPostingsBound.Max
 	}
-	if !ok || value <= current || value > maxValue {
-		return apperror.New(apperror.CodeValidation, "invalid quota increase")
+	if !ok {
+		return apperror.Invalid("invalid quota increase", apperror.Field("key", apperror.ReasonInvalid))
+	}
+	if value <= current || value > maxValue {
+		return apperror.Invalid("invalid quota increase", apperror.OutOfRange("value", int(current)+1, int(maxValue)))
 	}
 	return nil
 }
@@ -96,8 +99,11 @@ func lockedAccount(ctx context.Context, q *Queries, user uuid.UUID) (domain.Acco
 
 func (r *Repository) RequestQuota(ctx context.Context, user uuid.UUID, in domain.QuotaInput) (uuid.UUID, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Reason == "" || utf8.RuneCountInString(in.Reason) > 500 {
-		return uuid.Nil, apperror.New(apperror.CodeValidation, "provide a reason up to 500 characters")
+	if in.Reason == "" {
+		return uuid.Nil, apperror.Invalid("provide a reason up to 500 characters", apperror.Field("reason", apperror.ReasonRequired))
+	}
+	if utf8.RuneCountInString(in.Reason) > 500 {
+		return uuid.Nil, apperror.Invalid("provide a reason up to 500 characters", apperror.TooLong("reason", 500))
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {

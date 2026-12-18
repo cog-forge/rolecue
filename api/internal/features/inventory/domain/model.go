@@ -71,11 +71,32 @@ type CreateAvatarInput struct {
 func (m *CreateAvatarInput) Validate() error {
 	m.Name = strings.TrimSpace(m.Name)
 	m.Personality = strings.TrimSpace(m.Personality)
-	if !utf8.ValidString(m.Name) || m.Name == "" || utf8.RuneCountInString(m.Name) > 100 || strings.ContainsRune(m.Name, '\x00') ||
-		!utf8.ValidString(m.Personality) || m.Personality == "" || utf8.RuneCountInString(m.Personality) > 2000 || strings.ContainsRune(m.Personality, '\x00') {
-		return apperror.New(apperror.CodeValidation, "invalid avatar metadata")
+	var issues []apperror.FieldIssue
+	for _, f := range []struct {
+		name, value string
+		max         int
+	}{{"name", m.Name, 100}, {"personality", m.Personality, 2000}} {
+		if issue, ok := metadataIssue(f.name, f.value, f.max); !ok {
+			issues = append(issues, issue)
+		}
+	}
+	if len(issues) > 0 {
+		return apperror.Invalid("invalid avatar metadata", issues...)
 	}
 	return nil
+}
+
+// metadataIssue checks one trimmed avatar text field: required, at most max characters, valid UTF-8 without NUL.
+func metadataIssue(field, value string, max int) (apperror.FieldIssue, bool) {
+	switch {
+	case !utf8.ValidString(value) || strings.ContainsRune(value, '\x00'):
+		return apperror.Field(field, apperror.ReasonInvalid), false
+	case value == "":
+		return apperror.Field(field, apperror.ReasonRequired), false
+	case utf8.RuneCountInString(value) > max:
+		return apperror.TooLong(field, max), false
+	}
+	return apperror.FieldIssue{}, true
 }
 
 // StoredAvatar keeps the private object key out of the public DTO.

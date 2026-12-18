@@ -27,16 +27,29 @@ const (
 
 func invalid(msg string) error { return apperror.New(apperror.CodeValidation, msg) }
 
+// refuse is a VALIDATION_ERROR that names the request field, so the form can show it under that field.
+func refuse(msg string, issue apperror.FieldIssue) error { return apperror.Invalid(msg, issue) }
+
+// fieldName is how the English message names a field: "requirements[2]" for a list item.
+func fieldName(issue apperror.FieldIssue) string {
+	if issue.Index != nil {
+		return fmt.Sprintf("%s[%d]", issue.Field, *issue.Index)
+	}
+	return issue.Field
+}
+
+const seniorityMessage = "seniority_level must be a built-in level (intern, junior, mid, senior, lead) or a level added to your account"
+
 func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	var err error
-	if in.Title, err = requiredText(in.Title, "title", maxTitleLength); err != nil {
+	if in.Title, err = requiredText(in.Title, apperror.FieldIssue{Field: "title"}, maxTitleLength); err != nil {
 		return in, err
 	}
 	if err := checkDocumentID(in.DocumentID); err != nil {
 		return in, err
 	}
 	if !levelShapeOK(in.SeniorityLevel) {
-		return in, invalid("seniority_level must be a built-in level (intern, junior, mid, senior, lead) or a level added to your account")
+		return in, refuse(seniorityMessage, apperror.Field("seniority_level", apperror.ReasonInvalid))
 	}
 	if in.Requirements, err = checkRequirements(in.Requirements); err != nil {
 		return in, err
@@ -61,10 +74,10 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	}
 	// The interviewer and voice are selected while preparing the posting.
 	if in.RequiredAvatarID == uuid.Nil {
-		return in, invalid("required_avatar_id is required")
+		return in, refuse("required_avatar_id is required", apperror.Field("required_avatar_id", apperror.ReasonRequired))
 	}
 	if in.RequiredVoiceID == uuid.Nil {
-		return in, invalid("required_voice_id is required")
+		return in, refuse("required_voice_id is required", apperror.Field("required_voice_id", apperror.ReasonRequired))
 	}
 	return in, nil
 }
@@ -73,9 +86,9 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 	var err error
 	if p.Title.Present {
 		if p.Title.Value == nil {
-			return p, invalid("title cannot be null")
+			return p, refuse("title cannot be null", apperror.Field("title", apperror.ReasonRequired))
 		}
-		title, err := requiredText(*p.Title.Value, "title", maxTitleLength)
+		title, err := requiredText(*p.Title.Value, apperror.FieldIssue{Field: "title"}, maxTitleLength)
 		if err != nil {
 			return p, err
 		}
@@ -83,7 +96,7 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 	}
 	if p.DocumentID.Present {
 		if p.DocumentID.Value == nil {
-			return p, invalid("document_id cannot be null")
+			return p, refuse("document_id cannot be null", apperror.Field("document_id", apperror.ReasonRequired))
 		}
 		if err := checkDocumentID(*p.DocumentID.Value); err != nil {
 			return p, err
@@ -91,12 +104,12 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 	}
 	if p.SeniorityLevel.Present {
 		if p.SeniorityLevel.Value == nil || !levelShapeOK(domain.Level(*p.SeniorityLevel.Value)) {
-			return p, invalid("seniority_level must be a built-in level (intern, junior, mid, senior, lead) or a level added to your account")
+			return p, refuse(seniorityMessage, apperror.Field("seniority_level", apperror.ReasonInvalid))
 		}
 	}
 	if p.Requirements.Present {
 		if p.Requirements.Value == nil {
-			return p, invalid("requirements cannot be null")
+			return p, refuse("requirements cannot be null", apperror.Field("requirements", apperror.ReasonRequired))
 		}
 		rows, err := checkRequirements(*p.Requirements.Value)
 		if err != nil {
@@ -130,10 +143,10 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		}
 	}
 	if p.RequiredAvatarID.Present && (p.RequiredAvatarID.Value == nil || *p.RequiredAvatarID.Value == uuid.Nil) {
-		return p, invalid("required_avatar_id cannot be cleared")
+		return p, refuse("required_avatar_id cannot be cleared", apperror.Field("required_avatar_id", apperror.ReasonRequired))
 	}
 	if p.RequiredVoiceID.Present && (p.RequiredVoiceID.Value == nil || *p.RequiredVoiceID.Value == uuid.Nil) {
-		return p, invalid("required_voice_id cannot be cleared")
+		return p, refuse("required_voice_id cannot be cleared", apperror.Field("required_voice_id", apperror.ReasonRequired))
 	}
 	return p, nil
 }
@@ -162,7 +175,7 @@ func validateFilter(f domain.ListFilter) (domain.ListFilter, error) {
 // posting at an arbitrary storage path.
 func checkDocumentID(id string) error {
 	if _, err := uuid.Parse(id); err != nil || len(id) != 36 {
-		return invalid("document_id must be the ID of an uploaded JD PDF")
+		return refuse("document_id must be the ID of an uploaded JD PDF", apperror.Field("document_id", apperror.ReasonInvalid))
 	}
 	return nil
 }
@@ -187,10 +200,12 @@ func checkText(raw string) error {
 // question bank is generated from them.
 func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequirement, error) {
 	if len(rows) == 0 {
-		return nil, invalid("at least one requirement is required")
+		return nil, refuse("at least one requirement is required",
+			apperror.FieldIssue{Field: "requirements", Reason: apperror.ReasonTooFew, Params: map[string]int{"min": 1}})
 	}
 	if len(rows) > maxRequirements {
-		return nil, invalid(fmt.Sprintf("at most %d requirements are allowed", maxRequirements))
+		return nil, refuse(fmt.Sprintf("at most %d requirements are allowed", maxRequirements),
+			apperror.FieldIssue{Field: "requirements", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": maxRequirements}})
 	}
 	out := make([]domain.PostingRequirement, 0, len(rows))
 	seen := make(map[string]bool, len(rows))
@@ -199,7 +214,8 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 		if utf8.ValidString(row.Name) && strings.TrimSpace(row.Name) == "" {
 			return nil, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: domain.ReasonTooShort})
 		}
-		name, err := requiredText(row.Name, "requirement name", maxNameLength)
+		item := apperror.FieldIssue{Field: domain.FieldRequirements}.At(index)
+		name, err := requiredText(row.Name, item, maxNameLength)
 		if err != nil {
 			return nil, err
 		}
@@ -207,14 +223,17 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 			return nil, domain.InputInvalid(domain.InputIssue{Field: domain.FieldRequirements, Index: &index, Reason: reason})
 		}
 		if !domain.ValidTarget(row.Target) {
-			return nil, invalid("requirement target is invalid")
+			item.Reason = apperror.ReasonInvalid
+			return nil, refuse("requirement target is invalid", item)
 		}
 		if row.Type != domain.Required && row.Type != domain.Preferred {
-			return nil, invalid("requirement type must be required or preferred")
+			item.Reason = apperror.ReasonInvalid
+			return nil, refuse("requirement type must be required or preferred", item)
 		}
 		key := strings.ToLower(name) + "\x00" + row.Target
 		if seen[key] {
-			return nil, invalid("requirements must not repeat the same name and target")
+			item.Reason = apperror.ReasonDuplicate
+			return nil, refuse("requirements must not repeat the same name and target", item)
 		}
 		seen[key] = true
 		out = append(out, domain.PostingRequirement{Name: name, Target: row.Target, Type: row.Type})
@@ -223,8 +242,14 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 }
 
 func checkNumbers(salaryMin, salaryMax, duration *int32) error {
-	if (salaryMin != nil && *salaryMin < 0) || (salaryMax != nil && *salaryMax < 0) {
-		return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more")
+	for _, salary := range []struct {
+		field string
+		value *int32
+	}{{"salary_min", salaryMin}, {"salary_max", salaryMax}} {
+		if salary.value != nil && *salary.value < 0 {
+			return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more").
+				WithFields(apperror.Field(salary.field, apperror.ReasonOutOfRange))
+		}
 	}
 	if duration != nil && (*duration < 1 || *duration > domain.MaxInterviewDurationMinutes) {
 		return domain.ErrInterviewDuration
@@ -234,21 +259,26 @@ func checkNumbers(salaryMin, salaryMax, duration *int32) error {
 
 func checkTargetQuestionCount(target *int32) error {
 	if target != nil && (*target < domain.MinTargetQuestionCount || *target > domain.MaxTargetQuestionCount) {
-		return invalid(fmt.Sprintf("target_question_count must be between %d and %d", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount))
+		return refuse(fmt.Sprintf("target_question_count must be between %d and %d", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount),
+			apperror.OutOfRange("target_question_count", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount))
 	}
 	return nil
 }
 
-func requiredText(value, field string, max int) (string, error) {
+// requiredText trims a required text field; at names the field (and list item) an error refers to.
+func requiredText(value string, at apperror.FieldIssue, max int) (string, error) {
 	if !utf8.ValidString(value) {
-		return "", invalid(field + " must be valid UTF-8")
+		at.Reason = apperror.ReasonInvalid
+		return "", refuse(fieldName(at)+" must be valid UTF-8", at)
 	}
 	value = strings.TrimSpace(value)
 	if value == "" {
-		return "", invalid(field + " is required")
+		at.Reason = apperror.ReasonRequired
+		return "", refuse(fieldName(at)+" is required", at)
 	}
 	if utf8.RuneCountInString(value) > max {
-		return "", invalid(fmt.Sprintf("%s must be at most %d characters", field, max))
+		at.Reason, at.Params = apperror.ReasonTooLong, map[string]int{"max": max}
+		return "", refuse(fmt.Sprintf("%s must be at most %d characters", fieldName(at), max), at)
 	}
 	return value, nil
 }
@@ -259,14 +289,14 @@ func optionalText(value *string, field string) (*string, error) {
 		return nil, nil
 	}
 	if !utf8.ValidString(*value) {
-		return nil, invalid(field + " must be valid UTF-8")
+		return nil, refuse(field+" must be valid UTF-8", apperror.Field(field, apperror.ReasonInvalid))
 	}
 	trimmed := strings.TrimSpace(*value)
 	if trimmed == "" {
 		return nil, nil
 	}
 	if utf8.RuneCountInString(trimmed) > maxDetailLength {
-		return nil, invalid(fmt.Sprintf("%s must be at most %d characters", field, maxDetailLength))
+		return nil, refuse(fmt.Sprintf("%s must be at most %d characters", field, maxDetailLength), apperror.TooLong(field, maxDetailLength))
 	}
 	return &trimmed, nil
 }
@@ -274,11 +304,11 @@ func optionalText(value *string, field string) (*string, error) {
 // refinementNote trims the optional generation guidance; an empty note means none.
 func refinementNote(value string) (string, error) {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
-		return "", invalid("refinement_note must be valid UTF-8 without NUL characters")
+		return "", refuse("refinement_note must be valid UTF-8 without NUL characters", apperror.Field(domain.FieldRefinementNote, apperror.ReasonInvalid))
 	}
 	value = strings.TrimSpace(value)
 	if utf8.RuneCountInString(value) > maxRefinementNote {
-		return "", invalid(fmt.Sprintf("refinement_note must be at most %d characters", maxRefinementNote))
+		return "", refuse(fmt.Sprintf("refinement_note must be at most %d characters", maxRefinementNote), apperror.TooLong(domain.FieldRefinementNote, maxRefinementNote))
 	}
 	// Elsewhere text that looks like an injection is flagged and kept. Here the Recruiter typed it
 	// directly into a field that is placed in the generation prompt, so it is refused.

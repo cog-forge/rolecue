@@ -162,11 +162,15 @@ func cleanOptionName(raw string) (string, error) {
 	name = strings.Join(strings.Fields(name), " ")
 	n := utf8.RuneCountInString(name)
 	if n < 1 || n > maxOptionNameRunes {
-		return "", invalid("name must be 1 to 40 characters")
+		issue := apperror.TooLong("name", maxOptionNameRunes)
+		if n < 1 {
+			issue = apperror.Field("name", apperror.ReasonRequired)
+		}
+		return "", refuse("name must be 1 to 40 characters", issue)
 	}
 	for _, r := range name {
 		if unicode.IsControl(r) {
-			return "", invalid("name cannot contain control characters")
+			return "", refuse("name cannot contain control characters", apperror.Field("name", apperror.ReasonInvalid))
 		}
 	}
 	return name, nil
@@ -179,7 +183,7 @@ func cleanOptionDescription(raw *string) (*string, error) {
 	}
 	d := strings.TrimSpace(textsafe.Clean(*raw))
 	if utf8.RuneCountInString(d) > maxOptionDescRunes {
-		return nil, invalid("description is limited to 200 characters")
+		return nil, refuse("description is limited to 200 characters", apperror.TooLong("description", maxOptionDescRunes))
 	}
 	if d == "" {
 		return nil, nil
@@ -195,7 +199,7 @@ func normalizeOptionColor(raw string) (string, error) {
 	}
 	m := hexColor.FindStringSubmatch(raw)
 	if m == nil {
-		return "", invalid("colour must be a hex colour such as #3366ff")
+		return "", refuse("colour must be a hex colour such as #3366ff", apperror.Field("color", apperror.ReasonInvalid))
 	}
 	h := strings.ToLower(m[1])
 	if len(h) == 3 {
@@ -264,7 +268,8 @@ func nameTaken(list []Option, name, exceptKey string) bool {
 }
 
 func duplicateName() error {
-	return apperror.New(apperror.CodeQuestionBankLabelExists, "an item with this name already exists")
+	return apperror.New(apperror.CodeQuestionBankLabelExists, "an item with this name already exists").
+		WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 }
 
 // planReorder returns the full key order after the client sent its list. Unknown or repeated keys are

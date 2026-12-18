@@ -474,7 +474,7 @@ func (s *Service) WriteQuestion(ctx context.Context, recruiterID uuid.UUID, role
 		return domain.QuestionMutation{}, err
 	}
 	if questionID == nil && patch.Content == nil {
-		return domain.QuestionMutation{}, invalid("content is required")
+		return domain.QuestionMutation{}, refuse("content is required", "content", apperror.ReasonRequired)
 	}
 	question, err := s.repository.WriteQuestion(ctx, recruiterID, postingID, questionID, patch)
 	if err != nil {

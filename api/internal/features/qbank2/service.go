@@ -85,6 +85,9 @@ func requireAdmin(role string) error {
 
 func invalid(msg string) error { return apperror.New(apperror.CodeValidation, msg) }
 
+// refuse is a VALIDATION_ERROR that names the request field, so the form shows it under that field.
+func refuse(msg string, issue apperror.FieldIssue) error { return apperror.Invalid(msg, issue) }
+
 func notFound() error {
 	return apperror.New(apperror.CodeReusableQuestionNotFound, "question not found")
 }
@@ -334,24 +337,31 @@ func (s *Service) Links(ctx context.Context, ownerID uuid.UUID, role string, id 
 
 var probeSafe = regexp.MustCompile(`^[^\x00]+$`)
 
-func cleanShort(raw string, max int) (string, error) {
+// cleanShort checks one short text; at names the field (and list item) an error refers to.
+func cleanShort(raw string, max int, at apperror.FieldIssue) (string, error) {
 	v := strings.TrimSpace(textsafe.Clean(raw))
 	if v == "" || utf8.RuneCountInString(v) > max || !probeSafe.MatchString(v) {
-		return "", invalid("text must be 1 to " + strconv.Itoa(max) + " characters")
+		at.Reason, at.Params = apperror.ReasonTooLong, map[string]int{"max": max}
+		if v == "" {
+			at.Reason, at.Params = apperror.ReasonRequired, nil
+		}
+		return "", refuse("text must be 1 to "+strconv.Itoa(max)+" characters", at)
 	}
 	if textsafe.LooksLikeInjection(v) {
-		return "", invalid("text contains unsafe instructions")
+		at.Reason = apperror.ReasonUnsafe
+		return "", refuse("text contains unsafe instructions", at)
 	}
 	return v, nil
 }
 
-func cleanList(in []string, max, maxLen int) ([]string, error) {
+func cleanList(field string, in []string, max, maxLen int) ([]string, error) {
 	if len(in) > max {
-		return nil, invalid("at most " + strconv.Itoa(max) + " items")
+		return nil, refuse("at most "+strconv.Itoa(max)+" items",
+			apperror.FieldIssue{Field: field, Reason: apperror.ReasonTooMany, Params: map[string]int{"max": max}})
 	}
 	out := make([]string, 0, len(in))
-	for _, v := range in {
-		c, err := cleanShort(v, maxLen)
+	for index, v := range in {
+		c, err := cleanShort(v, maxLen, apperror.FieldIssue{Field: field}.At(index))
 		if err != nil {
 			return nil, err
 		}
@@ -450,26 +460,26 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 	p := &preparedExtras{in: in}
 	var err error
 	if in.SetProbes {
-		if p.probes, err = cleanList(in.Probes, 5, 200); err != nil {
+		if p.probes, err = cleanList("follow_up_probes", in.Probes, 5, 200); err != nil {
 			return nil, err
 		}
 	}
 	if in.SetRedFlags {
-		if p.flags, err = cleanList(in.RedFlags, 5, 200); err != nil {
+		if p.flags, err = cleanList("red_flags", in.RedFlags, 5, 200); err != nil {
 			return nil, err
 		}
 	}
 	if in.SetNotes && in.Notes != nil {
 		n := strings.TrimSpace(textsafe.Clean(*in.Notes))
 		if utf8.RuneCountInString(n) > 2000 {
-			return nil, invalid("private notes are limited to 2000 characters")
+			return nil, refuse("private notes are limited to 2000 characters", apperror.TooLong("private_notes", 2000))
 		}
 		p.notes = &n
 	}
 	if in.SetClarification && in.Clarification != nil {
 		c := strings.TrimSpace(textsafe.Clean(*in.Clarification))
 		if utf8.RuneCountInString(c) > maxClarificationRunes {
-			return nil, invalid("the clarification is limited to 600 characters")
+			return nil, refuse("the clarification is limited to 600 characters", apperror.TooLong("clarification", maxClarificationRunes))
 		}
 		if c != "" {
 			p.clarification = &c
@@ -481,7 +491,7 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 		}
 	}
 	if in.SetAnswerTime && in.AnswerTime != nil && (*in.AnswerTime < 30 || *in.AnswerTime > 600) {
-		return nil, invalid("answer time must be between 30 and 600 seconds")
+		return nil, refuse("answer time must be between 30 and 600 seconds", apperror.OutOfRange("answer_time_seconds", 30, 600))
 	}
 	if len(in.CustomFields) > 0 {
 		defs, err := s.store.listFieldDefs(ctx, ownerID, false)
@@ -513,12 +523,13 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 		for _, id := range in.LabelIDs {
 			l, ok := byID[id]
 			if !ok {
-				return nil, invalid("unknown label")
+				return nil, refuse("unknown label", apperror.Field("label_ids", apperror.ReasonNotFound))
 			}
 			p.slugs = append(p.slugs, l.Slug)
 		}
 		if len(p.slugs) > questiontext.MaxTags {
-			return nil, invalid("a question can carry at most 10 labels")
+			return nil, refuse("a question can carry at most 10 labels",
+				apperror.FieldIssue{Field: "label_ids", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 10}})
 		}
 	}
 	return p, nil
@@ -595,14 +606,14 @@ func (s *Service) archiveOne(ctx context.Context, ownerID, id uuid.UUID, expecte
 			return WorkItem{}, err
 		}
 		if !allowed(*reason) {
-			return WorkItem{}, invalid("unknown archive reason")
+			return WorkItem{}, refuse("unknown archive reason", apperror.Field("archive_reason", apperror.ReasonInvalid))
 		}
 	}
 	var cleanNote *string
 	if note != nil {
 		n := strings.TrimSpace(textsafe.Clean(*note))
 		if utf8.RuneCountInString(n) > 500 {
-			return WorkItem{}, invalid("archive note is limited to 500 characters")
+			return WorkItem{}, refuse("archive note is limited to 500 characters", apperror.TooLong("archive_note", 500))
 		}
 		cleanNote = &n
 	}
@@ -819,10 +830,14 @@ func (s *Service) RestoreAsVariant(ctx context.Context, ownerID uuid.UUID, role 
 	}
 	content = strings.TrimSpace(textsafe.Clean(content))
 	if content == "" || utf8.RuneCountInString(content) > rbdomain.MaxQuestionRunes {
-		return WorkItem{}, apperror.New(apperror.CodeQuestionContentLength, "content must be 1 to 1000 characters")
+		issue := apperror.TooLong("content", rbdomain.MaxQuestionRunes)
+		if content == "" {
+			issue = apperror.Field("content", apperror.ReasonRequired)
+		}
+		return WorkItem{}, apperror.New(apperror.CodeQuestionContentLength, "content must be 1 to 1000 characters").WithFields(issue)
 	}
 	if textsafe.LooksLikeInjection(content) {
-		return WorkItem{}, invalid("content contains unsafe instructions")
+		return WorkItem{}, refuse("content contains unsafe instructions", apperror.Field("content", apperror.ReasonUnsafe))
 	}
 	hash := questiontext.NormalizedHash(content)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -842,7 +857,7 @@ func (s *Service) RestoreAsVariant(ctx context.Context, ownerID uuid.UUID, role 
 			return apperror.New(apperror.CodeQuestionBankNotArchived, "question is not archived")
 		}
 		if hash == oldHash {
-			return invalid("change the text so it differs from the active question")
+			return refuse("change the text so it differs from the active question", apperror.Field("content", apperror.ReasonDuplicate))
 		}
 		var activeCount int64
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE owner_id=$1 AND is_active`, ownerID).Scan(&activeCount); err != nil {

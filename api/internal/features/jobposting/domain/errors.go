@@ -41,11 +41,15 @@ var (
 	ErrRequirementsLocked = apperror.New(apperror.CodeJobPostingRequirementsLocked,
 		"seniority, requirements and refinement note cannot change while the posting is pending and its question bank exists; delete its questions first")
 
-	ErrAvatarNotOwned    = apperror.New(apperror.CodeValidation, "required avatar must be one of your own avatars")
-	ErrVoiceNotActive    = apperror.New(apperror.CodeValidation, "required voice must be an active voice profile")
+	ErrAvatarNotOwned = apperror.Invalid("required avatar must be one of your own avatars",
+		apperror.Field("required_avatar_id", apperror.ReasonNotFound))
+	ErrVoiceNotActive = apperror.Invalid("required voice must be an active voice profile",
+		apperror.Field("required_voice_id", apperror.ReasonUnavailable))
 	ErrInterviewDuration = apperror.New(apperror.CodeJobPostingInterviewDuration,
-		fmt.Sprintf("enter the interview time limit as a whole number from 1 to %d minutes", MaxInterviewDurationMinutes))
-	ErrSalaryRange = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum")
+		fmt.Sprintf("enter the interview time limit as a whole number from 1 to %d minutes", MaxInterviewDurationMinutes)).
+		WithFields(apperror.OutOfRange("interview_duration", 1, MaxInterviewDurationMinutes))
+	ErrSalaryRange = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum").
+			WithFields(apperror.Field("salary_max", apperror.ReasonOutOfRange))
 )
 
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.
@@ -77,9 +81,11 @@ type InputIssue struct {
 	Reason string `json:"reason" enums:"too_short,no_letter,repeated,contact,injection"`
 }
 
-// InputInvalid builds the error for one refused field.
+// InputInvalid builds the error for one refused field. Its details keep the top-level field, index and reason
+// clients already read, plus the shared "fields" list (apperror.WithSingleField).
 func InputInvalid(issue InputIssue) error {
-	return apperror.New(apperror.CodeJobPostingInputInvalid, inputMessages[issue.Reason]).WithDetails(issue)
+	return apperror.New(apperror.CodeJobPostingInputInvalid, inputMessages[issue.Reason]).
+		WithSingleField(apperror.FieldIssue{Field: issue.Field, Index: issue.Index, Reason: issue.Reason})
 }
 
 var inputMessages = map[string]string{
