@@ -47,8 +47,22 @@ describe("inspectVrmFile", () => {
         authors: ["Ann"],
         licenseUrl: "https://vrm.dev/licenses/1.0/",
         lipSync: true,
+        authorOnly: false,
       },
     });
+  });
+
+  it("flags a model whose own licence reserves it for its author", async () => {
+    const only = await inspectVrmFile(
+      glb(vrm1({ meta: { name: "Mine", avatarPermission: "onlyAuthor" } })),
+    );
+    expect(only).toMatchObject({ ok: true, info: { authorOnly: true } });
+    for (const permission of ["everyone", "onlyAuthorized", undefined]) {
+      const other = await inspectVrmFile(
+        glb(vrm1({ meta: { name: "Open", avatarPermission: permission } })),
+      );
+      expect(other).toMatchObject({ ok: true, info: { authorOnly: false } });
+    }
   });
 
   it("accepts a model without lip-sync or a licence", async () => {
@@ -57,7 +71,13 @@ describe("inspectVrmFile", () => {
     );
     expect(result).toEqual({
       ok: true,
-      info: { name: "Bare", authors: [], licenseUrl: "", lipSync: false },
+      info: {
+        name: "Bare",
+        authors: [],
+        licenseUrl: "",
+        lipSync: false,
+        authorOnly: false,
+      },
     });
   });
 

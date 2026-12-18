@@ -165,6 +165,12 @@ describe("avatar inventory in Vietnamese", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("1 xu mỗi ô")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tải lên VRM" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Tải lên VRM" }),
+    ).toHaveAccessibleDescription(
+      "Hết ô trống — hãy mua thêm ô hoặc xóa một avatar",
+    );
     expect(screen.getByText("Thêm ô avatar")).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Mua ô avatar" }).length,

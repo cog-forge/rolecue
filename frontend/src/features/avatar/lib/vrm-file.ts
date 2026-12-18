@@ -47,6 +47,8 @@ export type VrmPreviewInfo = {
   authors: string[];
   licenseUrl: string;
   lipSync: boolean;
+  /** The model's own licence reserves it for its author (avatarPermission "onlyAuthor"). */
+  authorOnly: boolean;
 };
 
 export type VrmInspection =
@@ -66,6 +68,7 @@ const documentSchema = z.object({
               name: z.string().optional(),
               authors: z.array(z.string()).optional(),
               licenseUrl: z.string().optional(),
+              avatarPermission: z.string().optional(),
             })
             .optional(),
           expressions: z
@@ -126,6 +129,7 @@ export async function inspectVrmFile(file: File): Promise<VrmInspection> {
       authors: (vrm.meta?.authors ?? []).map((a) => a.trim()).filter(Boolean),
       licenseUrl: safeHttpUrl(vrm.meta?.licenseUrl),
       lipSync: lipSyncPresets.every((name) => name in presets),
+      authorOnly: vrm.meta?.avatarPermission === "onlyAuthor",
     },
   };
 }

@@ -859,6 +859,7 @@
       "buySlots": "Mua ô avatar",
       "createAvatar": "Tạo avatar",
       "uploadVrm": "Tải lên VRM",
+      "uploadVrmFull": "Hết ô trống — hãy mua thêm ô hoặc xóa một avatar",
       "checking": "Đang kiểm tra các ô avatar của bạn.",
       "checkFailed": "Không thể kiểm tra các ô avatar của bạn.",
       "loading": "Đang tải avatar của bạn…",
@@ -1594,6 +1595,12 @@
       "license": "Giấy phép",
       "viewLicense": "Xem giấy phép của mô hình",
       "noLicense": "Mô hình không nêu giấy phép"
+    },
+    "rights": {
+      "rightToUse": "Tôi có quyền sử dụng mô hình này.",
+      "author": "Tôi là tác giả của mô hình này.",
+      "authorOnly": "Giấy phép của mô hình này chỉ cho phép tác giả của nó sử dụng.",
+      "required": "Hãy xác nhận điều này trước khi lưu."
     },
     "lipSync": {
       "yes": "Mô hình này có biểu cảm khớp môi.",

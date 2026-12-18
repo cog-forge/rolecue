@@ -195,9 +195,28 @@ function PersonalInventory({
           </p>
         </div>
         {full ? (
-          <Button className="h-11" onClick={() => setBuying(true)}>
-            <Coins aria-hidden /> {t("buySlots")}
-          </Button>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Shown but off, with its reason in view: a hidden button leaves people hunting for the feature. */}
+              <CreateButton
+                disabled
+                aria-describedby="upload-reason"
+                label={t("uploadVrm")}
+                icon={Upload}
+                variant="outline"
+                className="disabled:cursor-not-allowed"
+              />
+              <Button className="h-11" onClick={() => setBuying(true)}>
+                <Coins aria-hidden /> {t("buySlots")}
+              </Button>
+            </div>
+            <p
+              id="upload-reason"
+              className="text-xs leading-relaxed text-muted-foreground"
+            >
+              {t("uploadVrmFull")}
+            </p>
+          </div>
         ) : canCreate ? (
           <div className="flex flex-wrap items-center gap-3">
             <CreateButton

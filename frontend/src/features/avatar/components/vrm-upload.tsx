@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
+import { z } from "zod";
 import {
   ArrowLeft,
   Check,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { AvatarViewer } from "@/components/avatar-viewer/avatar-viewer";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FileUpload } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -153,7 +155,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
     setStage("ready");
   };
 
-  const save = async (details: AvatarMetadata) => {
+  const save = async (details: VrmDetails) => {
     if (!file) return;
     const abort = new AbortController();
     controller.current = abort;
@@ -426,6 +428,9 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
   );
 }
 
+// The avatar's details plus the owner's confirmation that they may use the model.
+type VrmDetails = AvatarMetadata & { rights_confirmed: boolean };
+
 function ReadyStep({
   file,
   info,
@@ -441,23 +446,32 @@ function ReadyStep({
     readonly bytes: ArrayBuffer;
   } | null;
   disabled: boolean;
-  onSave: (details: AvatarMetadata) => Promise<void>;
+  onSave: (details: VrmDetails) => Promise<void>;
   onChooseAnother: () => void;
 }) {
   const t = useTranslations("candidate.avatarUpload");
   const details = useTranslations("candidate.avatarStudio.details");
   const v = useTranslations("candidate.avatars.validation");
   const fmt = useFormatters();
-  const schema = useMemo(() => createAvatarMetadataSchema(v), [v]);
+  const schema = useMemo(
+    () =>
+      createAvatarMetadataSchema(v).extend({
+        rights_confirmed: z.boolean().refine((ticked) => ticked, {
+          message: t("rights.required"),
+        }),
+      }),
+    [v, t],
+  );
   const {
     register,
     control,
     setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<AvatarMetadata>({
+  } = useForm<VrmDetails>({
     resolver: zodResolver(schema),
     defaultValues: {
+      rights_confirmed: false,
       name: Array.from(info.name || file.name.replace(/\.vrm$/i, ""))
         .slice(0, 100)
         .join(""),
@@ -602,6 +616,56 @@ function ReadyStep({
               className="text-sm text-destructive"
             >
               {errors.personality.message}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          {info.authorOnly && (
+            <p
+              id="vrm-rights-note"
+              className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+            >
+              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t("rights.authorOnly")}
+            </p>
+          )}
+          <Controller
+            control={control}
+            name="rights_confirmed"
+            render={({ field }) => (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm leading-relaxed has-[[aria-checked=true]]:border-rolecue-brand/40 has-[[aria-checked=true]]:bg-rolecue-brand/10">
+                <Checkbox
+                  id="vrm-rights"
+                  className="mt-0.5"
+                  checked={field.value}
+                  onCheckedChange={(next) => field.onChange(next === true)}
+                  onBlur={field.onBlur}
+                  disabled={disabled || isSubmitting}
+                  aria-invalid={!!errors.rights_confirmed}
+                  aria-describedby={
+                    [
+                      info.authorOnly ? "vrm-rights-note" : null,
+                      errors.rights_confirmed ? "vrm-rights-error" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
+                />
+                <span>
+                  {info.authorOnly
+                    ? t("rights.author")
+                    : t("rights.rightToUse")}
+                </span>
+              </label>
+            )}
+          />
+          {errors.rights_confirmed && (
+            <p
+              id="vrm-rights-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {errors.rights_confirmed.message}
             </p>
           )}
         </div>

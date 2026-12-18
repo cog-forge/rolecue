@@ -859,6 +859,7 @@
       "buySlots": "Buy slots",
       "createAvatar": "Create avatar",
       "uploadVrm": "Upload VRM",
+      "uploadVrmFull": "No free slot — buy slots or delete an avatar",
       "checking": "Checking your avatar slots.",
       "checkFailed": "Your avatar slots couldn't be checked.",
       "loading": "Loading your avatars…",
@@ -1594,6 +1595,12 @@
       "license": "Licence",
       "viewLicense": "View the model's licence",
       "noLicense": "The model does not name a licence"
+    },
+    "rights": {
+      "rightToUse": "I have the right to use this model.",
+      "author": "I am the author of this model.",
+      "authorOnly": "This model's licence lets only its author use it.",
+      "required": "Confirm this before saving."
     },
     "lipSync": {
       "yes": "This model has lip-sync expressions.",

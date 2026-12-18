@@ -165,7 +165,7 @@ describe("uploadVrmAvatar", () => {
     const onUploaded = vi.fn();
     const created = await uploadVrmAvatar(
       file,
-      { name: " Mia ", personality: "Calm" },
+      { name: " Mia ", personality: "Calm", rights_confirmed: true },
       { onUploaded },
     );
     expect(upload.uploadToStorage).toHaveBeenCalledWith(
@@ -176,7 +176,7 @@ describe("uploadVrmAvatar", () => {
     );
     expect(mocks.post).toHaveBeenCalledWith(
       "/inventory/avatars/vrm-uploads/upload-1/complete",
-      { name: "Mia", personality: "Calm" },
+      { name: "Mia", personality: "Calm", rights_confirmed: true },
       expect.objectContaining({ timeout: 0 }),
     );
     expect(onUploaded).toHaveBeenCalledOnce();
@@ -186,8 +186,24 @@ describe("uploadVrmAvatar", () => {
   it("does not complete an upload that failed", async () => {
     upload.uploadToStorage.mockRejectedValue(new Error("PUT failed"));
     await expect(
-      uploadVrmAvatar(file, { name: "Mia", personality: "Calm" }),
+      uploadVrmAvatar(file, {
+        name: "Mia",
+        personality: "Calm",
+        rights_confirmed: true,
+      }),
     ).rejects.toThrow("PUT failed");
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing at all until the owner has confirmed the rights", async () => {
+    await expect(
+      uploadVrmAvatar(file, {
+        name: "Mia",
+        personality: "Calm",
+        rights_confirmed: false,
+      }),
+    ).rejects.toThrow();
+    expect(upload.uploadToStorage).not.toHaveBeenCalled();
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });

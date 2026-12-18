@@ -226,6 +226,15 @@ describe("avatar inventory", () => {
       screen.queryByRole("link", { name: "Create avatar" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buy slots" })).toBeEnabled();
+    // The VRM upload stays visible but off, and says why.
+    const upload = screen.getByRole("button", { name: "Upload VRM" });
+    expect(upload).toBeDisabled();
+    expect(upload).toHaveAccessibleDescription(
+      "No free slot — buy slots or delete an avatar",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Upload VRM" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("1 coin per slot")).toBeInTheDocument();
     expect(slots()).toHaveLength(3); // two avatars and the "Add more slots" card
     expect(screen.queryByText(/generation/i)).not.toBeInTheDocument();
