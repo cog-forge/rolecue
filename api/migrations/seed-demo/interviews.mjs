@@ -199,15 +199,23 @@ export function appendInterview(add, data) {
       }
       for (const [metric, value] of byMetric)
         metricScores.get(metric)?.push((100 * value.earned) / value.max);
-      if (isPractice && asked.roadmap_item_id) {
-        add("roadmap_assessments", {
-          id: id("assessment", interviewId, position),
-          roadmap_item_id: asked.roadmap_item_id,
-          interview_id: interviewId,
-          question_position: position,
-          created_at: started,
-        });
-      }
+    }
+    // The Roadmap counts every answered, skipped or shown-but-unanswered question of an evaluated practice
+    // session, except one whose recording failed (roadmap catch-up applies the same rule).
+    if (
+      isPractice &&
+      asked.roadmap_item_id &&
+      evaluation === "completed" &&
+      !injection &&
+      (questionScored || ["skip", "unanswered"].includes(action.do))
+    ) {
+      add("roadmap_assessments", {
+        id: id("assessment", interviewId, position),
+        roadmap_item_id: asked.roadmap_item_id,
+        interview_id: interviewId,
+        question_position: position,
+        created_at: started,
+      });
     }
     if (delivered) assigned++;
     if (questionScored) scored++;

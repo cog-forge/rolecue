@@ -72,26 +72,72 @@ export const reusableBankTemplates = [
   ["How would you audit and minimize external API costs in an AI-assisted SaaS product?", ["architecture", "cost governance"], "lead", "medium", "Eliminate automatic background calls, reuse deterministic local logic where possible, cap request sizes, and meter per-user daily budgets."],
 ];
 
-export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time) {
+// The same keyword rules migration 000055 used to backfill question types.
+const typeRules = [
+  ["debugging", /(debug|troubleshoot|incident|outage|rollback|roll back|intermittent|latency|slow query|memory leak|deadlock|production issue|root cause|bottleneck|diagnos|crash|failing|fix a bug)/i],
+  ["system_design", /(design a |architect|scalab|high availability|distributed|microservice|system design|trade-off|tradeoff|load balanc|sharding|replication|event-driven|throughput)/i],
+  ["behavioral", /(tell me about a time|describe a situation|disagree|conflict|teammate|stakeholder|mentor|leadership|feedback|deadline|mistake you made|collaborat)/i],
+  ["problem_solving", /(algorithm|complexity|big-o|big o|data structure|optimize|rate limit|edge case|prove|logic|puzzle|time complexity|space complexity|reconsider your initial approach)/i],
+  ["practical", /(how would you implement|how do you configure|walk through|in practice|hands-on|write a |build a |deploy|migrate|ci\/cd|pipeline|testing strategy|unit test|integration test|middleware|endpoint)/i],
+];
+export function questionType(content) {
+  return typeRules.find(([, rule]) => rule.test(content))?.[0] ?? "conceptual";
+}
+// The taxonomy topic (migration 000053) a question's first matching tag points to.
+const tagTopics = {
+  go: "backend", backend: "backend", payments: "backend", runtime: "backend", "c++": "backend",
+  postgresql: "databases", sql: "databases", databases: "databases", indexing: "databases",
+  react: "frontend", nextjs: "frontend", frontend: "frontend", typescript: "frontend", accessibility: "frontend",
+  security: "security-auth", auth: "security-auth",
+  infrastructure: "containers-infra", devops: "cicd-deployment", observability: "observability",
+  testing: "testing-automation", ai: "llm-ai-systems",
+  "system design": "system-design", architecture: "system-design", caching: "system-design",
+  "distributed systems": "system-design", reliability: "system-design",
+};
+const clarifications = [
+  "Pick one real service you worked on and describe what you would change first.",
+  "Describe the steps you would take, in order, and what each step tells you.",
+];
+// Each recruiter's bank links a few questions: a harder variant, a follow-up, a duplicate and a replacement.
+const links = [
+  [19, 1, "variant_of"],
+  [21, 3, "follow_up_of"],
+  [15, 4, "duplicates"],
+  [13, 25, "replaces"],
+];
+// nam.recruiter added a custom status and uses it on a few questions.
+export const customStatus = { key: "needs_review", name: "Needs review", color: "#d97706" };
+
+export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time, topicId = new Map(), custom = false) {
   const created = [];
   for (const [idx, [content, tags, level, difficulty, answer]] of reusableBankTemplates.entries()) {
     const qId = id("reusable-question", recruiter.id, idx);
     const isArchived = idx >= 24;
     const missingAnswer = idx === 22;
     const missingRubric = idx === 23;
+    const topic = tags.map((tag) => tagTopics[tag]).find(Boolean);
     const row = {
       id: qId,
       owner_id: recruiter.id,
-      source_type: idx % 3 === 0 ? "job_posting" : "manual",
+      source_type: idx % 3 === 0 ? "job_posting" : idx % 11 === 5 ? "practice_interview" : "manual",
       content,
       normalized_hash: normalizedQuestionHash(content),
       search_tokens: questionSearchTokens(content),
       tags,
       level_id: levelId.get(level) ?? null,
       difficulty,
+      question_type: questionType(content),
+      topic_id: topic ? (topicId.get(topic) ?? null) : null,
       rubric_id: missingRubric ? null : rubric.id,
       expected_answer: missingAnswer ? null : answer,
+      clarification: idx % 5 === 1 ? clarifications[idx % 2] : null,
+      private_notes: idx % 7 === 2 ? "Good opener for mid-level candidates; strong answers mention a metric." : null,
+      status_key: custom && [7, 9, 11].includes(idx) ? customStatus.key : null,
       is_active: !isArchived,
+      archived_at: isArchived ? time(-(4 + idx - 24) * day) : null,
+      archived_by: isArchived ? recruiter.id : null,
+      archive_reason: isArchived ? (idx === 24 ? "outdated" : "duplicate") : null,
+      archive_note: isArchived ? (idx === 24 ? "Replaced by a question about current tooling." : null) : null,
       import_count: idx < 6 ? 1 : 0,
       last_imported_at: idx < 6 ? time(-2 * day) : null,
       created_at: time(-(20 - idx * 0.5) * day),
@@ -99,6 +145,31 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
     };
     add("reusable_questions", row);
     created.push(row);
+  }
+  for (const [from, to, type] of links) {
+    add("reusable_question_links", {
+      id: id("reusable-link", recruiter.id, from, to),
+      owner_id: recruiter.id,
+      from_id: created[from].id,
+      to_id: created[to].id,
+      type,
+      created_at: time(-5 * day),
+    });
+  }
+  if (custom) {
+    add("bank_options", {
+      id: id("bank-option", recruiter.id, customStatus.key),
+      owner_id: recruiter.id,
+      kind: "status",
+      key: customStatus.key,
+      is_custom: true,
+      name: customStatus.name,
+      color: customStatus.color,
+      description: "Waiting for a second reviewer before it goes into a posting.",
+      position: 2,
+      created_at: time(-8 * day),
+      updated_at: time(-8 * day),
+    });
   }
   return created;
 }

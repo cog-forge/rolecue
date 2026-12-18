@@ -1,5 +1,5 @@
 import { SeedError, id, day } from "./core.mjs";
-import { users, workspaces, identities } from "./accounts.mjs";
+import { users, identities } from "./accounts.mjs";
 import { levelsForDemo } from "./catalog.mjs";
 import { avatarFixtures } from "./avatars.mjs";
 import { billingFixtures } from "./billing.mjs";
@@ -114,8 +114,12 @@ export async function interviewFixtures(db, add, transaction, time) {
     id: metric.id,
     weight: 1,
   }));
+  const { rows: topics } = await db.query(
+    "SELECT id, slug FROM public.question_topics WHERE owner_id IS NULL AND depth = 2",
+  );
   const catalog = {
     levelId,
+    topicId: new Map(topics.map(({ id: topic, slug }) => [slug, topic])),
     metrics,
     systemRubrics,
     practiceWeights,

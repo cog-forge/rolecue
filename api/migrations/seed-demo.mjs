@@ -25,6 +25,8 @@ const seedTables = [
   "rubrics",
   "rubric_criteria",
   "reusable_questions",
+  "reusable_question_links",
+  "bank_options",
   "interview_behavior_guidelines",
   "job_descriptions",
   "requirements",

@@ -193,13 +193,14 @@ export const applicationReasons = {
 };
 const hasInterview = (scenario) => ["interviewed", "approved", "finalRejected"].includes(scenario);
 
+// A finished recruitment session always has a final recording state: `none` would be read by the stale
+// recording job as an upload that never came, and turned into `failed`.
 export function recruitmentRecordStatus(postingIndex, position, recruiterIndex) {
-  if (postingIndex === 9 && position === 0) return "ready";
   if (postingIndex === 9 && position === 1) return "deleted";
-  if (postingIndex === 7) return position === 0 ? "ready" : "failed";
-  if (postingIndex === 4 && recruiterIndex % 2 === 0) return "ready";
-  if (postingIndex === 13 && position === 0) return "ready";
-  return "none";
+  if (postingIndex === 7 && position > 0) return "failed";
+  if (postingIndex === 4 && recruiterIndex % 2 === 1) return "failed";
+  if (postingIndex === 13 && position === 2) return "failed";
+  return "ready";
 }
 
 // Every posting and application the seed writes, without touching the database, so the media manifest names
@@ -324,7 +325,9 @@ function finalDecisionExtras(add, time, plan, applicant, interviewId, session) {
   // The Recruiter asked for an analysis of the recording: a result, a provider failure, a timeout, and a
   // recording that could not be read.
   let analysis = null;
-  if (applicant.recordStatus === "ready" && [7, 9, 13].includes(postingIndex)) {
+  const analysed =
+    ([7, 9].includes(postingIndex) && applicant.position === 0) || (postingIndex === 13 && applicant.position < 2);
+  if (applicant.recordStatus === "ready" && analysed) {
     analysis = {
       status: "succeeded",
       summary:
@@ -460,7 +463,7 @@ export function applicationFixtures(add, time, plan, data) {
 const slotPrice = 5;
 
 export function recruitmentFixtures(add, transaction, time, catalog) {
-  const { levelId, metrics, guideline } = catalog;
+  const { levelId, topicId, metrics, guideline } = catalog;
   const metricWeights = [30, 20, 25, 15, 10];
   const weights = metrics.map((metric, metricIndex) => ({
     id: metric.id,
@@ -472,7 +475,10 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
   for (const [index, recruiter] of users.recruiter.slice(0, 4).entries()) {
     const rubric = recruiterRubric(add, recruiter, metrics, time);
     rubrics.set(recruiter, rubric);
-    reusableBanks.set(recruiter, reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time));
+    reusableBanks.set(
+      recruiter,
+      reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time, topicId, index === 1),
+    );
     const linked = plans
       .filter((plan) => plan.recruiter === recruiter && plan.specification.documents)
       .map((plan) => plan.posting);
