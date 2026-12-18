@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -58,6 +59,10 @@ type Scoring struct {
 	retry      llmerr.Policy
 	graded     *gradeCache
 	cache      cache.Store
+	// early is the process-wide slot pool of early grading calls (KAN-393); earlyRunning counts the early work
+	// still running.
+	early        chan struct{}
+	earlyRunning atomic.Int64
 }
 
 // SetCache installs the optional cache store; nil disables caching.
@@ -72,7 +77,7 @@ func NewScoring(repository InterviewRepository, grader Grader) (*Scoring, error)
 		return nil, fmt.Errorf("interview grader is required")
 	}
 	return &Scoring{repository: repository, grader: grader, policy: domain.DefaultScoringPolicy(),
-		retry: defaultGradeRetry(), graded: newGradeCache()}, nil
+		retry: defaultGradeRetry(), graded: newGradeCache(), early: make(chan struct{}, earlyGradingLimit)}, nil
 }
 
 // Evaluate grades a completed interview with its rubrics (KAN-334). It is the interview service's Evaluator
@@ -346,6 +351,9 @@ func skippedGrade(q domain.GradingQuestion) domain.QuestionGrade {
 	return grade
 }
 
+// errGradeUnfinished settles a cache entry whose grading call ended without a result (a panic).
+var errGradeUnfinished = errors.New("grading call did not finish")
+
 // gradeAll grades every question with at most gradingConcurrency calls in flight. Each call sees one question
 // only, so an injected answer can move the points of its own question and never those of another (KAN-279).
 //
@@ -379,11 +387,28 @@ func (s *Scoring) gradeAll(ctx context.Context, interviewID uuid.UUID, inputs []
 				errs[i] = err
 				return
 			}
-			if grade, ok := s.graded.get(interviewID, input); ok {
+			// A grade made while the session ran (KAN-393), or one still being made for the same input, is
+			// used instead of a new call; a failed or missing one is graded here.
+			if grade, ok := s.graded.wait(ctx, interviewID, input); ok {
 				grades[i] = grade
 				logger.FromContext(ctx).Debug("question grade reused", logger.Op("evaluation.grade"), logger.Int("question_position", int(input.QuestionPosition)))
 				return
 			}
+			finish, started := s.graded.begin(interviewID, input)
+			if !started {
+				// Another call began between the two looks; join it once, else grade without the cache.
+				if grade, ok := s.graded.wait(ctx, interviewID, input); ok {
+					grades[i] = grade
+					return
+				}
+				finish = func(domain.QuestionGrade, error) {}
+			}
+			settled := false
+			defer func() {
+				if !settled {
+					finish(domain.QuestionGrade{}, errGradeUnfinished)
+				}
+			}()
 			policy := s.retry
 			policy.OnRetry = func(retry int, cause error) {
 				logger.FromContext(ctx).Warn("grading call failed, retrying", logger.Op("evaluation.grade"),
@@ -392,10 +417,9 @@ func (s *Scoring) gradeAll(ctx context.Context, interviewID uuid.UUID, inputs []
 			grades[i], errs[i] = llmerr.Do(ctx, policy, func(ctx context.Context) (domain.QuestionGrade, error) {
 				return s.grader.GradeQuestion(ctx, input)
 			})
-			switch {
-			case errs[i] == nil:
-				s.graded.put(interviewID, input, grades[i])
-			case !llmerr.Transient(errs[i]):
+			settled = true
+			finish(grades[i], errs[i])
+			if errs[i] != nil && !llmerr.Transient(errs[i]) {
 				cancel()
 			}
 		}()

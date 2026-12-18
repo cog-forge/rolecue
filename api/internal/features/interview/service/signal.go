@@ -43,6 +43,11 @@ func (s *Service) earlyStopEnabled(ctx context.Context) bool {
 // through the one end path and returns ErrInterviewCompleted, like the time limit, so the caller reports the
 // session as ended.
 func (s *Service) settleCoreQuestion(ctx context.Context, candidateID, id uuid.UUID) error {
+	// The answer to this question is final now: its grade starts in the background (KAN-393), before the early
+	// stop can end the session.
+	if s.preparer != nil {
+		s.preparer.PrepareGrades(ctx, id)
+	}
 	if s.signaler != nil {
 		s.labelCoreQuestion(ctx, candidateID, id)
 	}

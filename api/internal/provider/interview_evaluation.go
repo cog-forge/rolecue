@@ -16,6 +16,7 @@ import (
 // The interview evaluation reuses ProvideEvaluationRepository for its repository.
 var (
 	_ interviewservice.Evaluator     = (*service.Scoring)(nil)
+	_ interviewservice.GradePreparer = (*service.Scoring)(nil)
 	_ handler.InterviewReportService = (*service.Scoring)(nil)
 )
 

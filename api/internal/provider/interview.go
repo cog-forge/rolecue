@@ -51,6 +51,8 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 	}
 	svc.SetCache(c)
 	svc.SetEvaluator(roadmapservice.NewEvaluateThenLink(scoring, assessment))
+	// Each core question is graded when it ends; the evaluation then reuses the grade (KAN-393).
+	svc.SetGradePreparer(scoring)
 	svc.SetLLMBudget(budget)
 	// Practice price, core question and follow-up limits and the abandon timeout follow the Admin settings.
 	svc.SetSettingsSource(settings)
