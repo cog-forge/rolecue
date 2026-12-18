@@ -199,6 +199,8 @@ export type ServerError = z.infer<typeof errorSchema>;
 export type AnswerMode = "replace" | "append";
 
 /** Client commands (§5). `id` is required except on ping; repeat it to retry the same command. */
+export type DeviceReason = "mic-off" | "mic-lost" | "camera-lost";
+
 export type ClientMessage =
   | { id: string; type: "turn.played"; data: { position: number } }
   | {
@@ -234,7 +236,14 @@ export type ClientMessage =
     }
   | { id: string; type: "ready"; data: Record<string, never> }
   | { id: string; type: "repeat"; data: { position: number } }
-  | { id: string; type: "nudge"; data: { position: number } }
+  | {
+      id: string;
+      type: "nudge";
+      data: {
+        position: number;
+        reason?: DeviceReason;
+      };
+    }
   | { id: string; type: "clarify"; data: { position: number; ask?: string } }
   | { id: string; type: "reverse.done"; data: { position: number } }
   | { id?: string; type: "ping"; data: Record<string, never> };

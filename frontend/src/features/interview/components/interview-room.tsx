@@ -675,6 +675,17 @@ function LiveRoom({
                 answer={
                   validId && (
                     <RoomAnswer
+                      cameraStream={
+                        recordingMode === "live"
+                          ? recording.recorder.stream
+                          : camera.snapshot.stream
+                      }
+                      cameraDisconnected={
+                        recordingMode === "live"
+                          ? recording.recorder.started &&
+                            recording.recorder.cameraLost
+                          : camera.snapshot.code === "device-lost"
+                      }
                       view={view}
                       session={session}
                       microphone={microphone}

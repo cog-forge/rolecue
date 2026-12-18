@@ -211,3 +211,23 @@ func TestRepeatsAskedWhileSpeechIsPendingShareOneSynthesis(t *testing.T) {
 		t.Fatalf("calls = %d, repeat = %s %q", calls, turn.AudioStatus, turn.Text)
 	}
 }
+
+func TestDeviceReminder(t *testing.T) {
+	c, _, _ := newHarness(t, newFakeSessions(domain.TypePractice, "Tell me about yourself.")).connect()
+	c.listen("played", 1)
+	c.send(TypeNudge, "unknown", Nudge{Position: 1, Reason: "unknown"})
+	c.expectError(CodeProtocolError)
+	for i, reason := range []string{"mic-off", "mic-lost", "camera-lost"} {
+		c.send(TypeNudge, reason, Nudge{Position: 1, Reason: reason})
+		var got InterviewerNudge
+		c.expect(TypeInterviewerNudge, &got)
+		if got.Attempt != i+1 || got.Audio == nil || got.Text != deviceLines[reason][i%2] {
+			t.Fatalf("unexpected reminder %+v", got)
+		}
+	}
+	if c.nudge("silence", 1).Text != firstNudge {
+		t.Fatal("silence allowance changed")
+	}
+	c.send(TypeNudge, "fourth", Nudge{Position: 1, Reason: "mic-off"})
+	c.expectError(CodeInvalidState)
+}
