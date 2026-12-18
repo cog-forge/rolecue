@@ -48,6 +48,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
+import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
@@ -267,7 +268,8 @@ export function LabelsManager({
     },
     // A refused name is shown under the name box; anything else is a toast.
     onError: (e) => {
-      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+      if (!fieldErrors.capture(e, onlyFields("name")))
+        gooeyToast.error(errorMessage(e));
     },
   });
   const update = useMutation({
@@ -283,7 +285,8 @@ export function LabelsManager({
       refresh();
     },
     onError: (e) => {
-      if (!fieldErrors.capture(e)) gooeyToast.error(errorMessage(e));
+      if (!fieldErrors.capture(e, onlyFields("name")))
+        gooeyToast.error(errorMessage(e));
     },
   });
 

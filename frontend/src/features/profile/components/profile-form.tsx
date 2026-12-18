@@ -1,5 +1,7 @@
 "use client";
 
+import { onlyFields } from "@/lib/forms/server-field-errors";
+import { useFormServerErrors } from "@/lib/forms/use-server-field-errors";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
@@ -86,11 +88,19 @@ function ProfileField({
     </div>
   );
 }
+
+// Fields a profile save can refuse that this form shows, under the same names.
+const profileServerFields = onlyFields(
+  "full_name",
+  "company_name",
+  "company_website",
+);
 export function ProfileForm({
   profile,
   onSave,
   saving,
   error,
+  serverError,
   saved,
   savedProfile,
 }: {
@@ -98,6 +108,8 @@ export function ProfileForm({
   onSave: (patch: ProfilePatch, photo?: ProfilePhotoUpload) => Promise<boolean>;
   saving: boolean;
   error: string | null;
+  // The failed save, so the fields it names show their message under the field.
+  serverError?: unknown;
   saved: boolean;
   savedProfile?: Profile;
 }) {
@@ -120,12 +132,18 @@ export function ProfileForm({
     handleSubmit,
     reset,
     setValue,
+    setError,
     formState: { errors, isDirty, isValid, isSubmitting },
   } = useForm<ProfileValues>({
     resolver: zodResolver(schema),
     defaultValues: profileValues(profile),
     mode: "onChange",
   });
+  const serverFieldsShown = useFormServerErrors(
+    setError,
+    serverError,
+    profileServerFields,
+  );
   const dirty = isDirty || photo !== undefined;
   const busy = saving || isSubmitting;
   const companyWebsiteRegistration = register("company_website");
@@ -259,7 +277,7 @@ export function ProfileForm({
           </CardContent>
         </Card>
       )}
-      {error && (
+      {error && !serverFieldsShown && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"

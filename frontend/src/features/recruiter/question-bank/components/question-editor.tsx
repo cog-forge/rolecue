@@ -14,7 +14,11 @@ import {
 } from "../schemas/question-bank-schema";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
-import { applyFieldMessages } from "@/lib/forms/server-field-errors";
+import {
+  applyFieldMessages,
+  onlyFields,
+  allFieldsShown,
+} from "@/lib/forms/server-field-errors";
 
 // One form for adding and editing a question. The draft stays when the request fails, because
 // the parent keeps the editor mounted and only closes it on success.
@@ -73,7 +77,8 @@ export function QuestionEditor({
   }, [isDirty, onDirtyChange]);
   const fieldMessages = useFieldMessages();
   const serverFields = useMemo(
-    () => (serverError ? fieldMessages(serverError) : []),
+    () =>
+      serverError ? fieldMessages(serverError, onlyFields("content")) : [],
     [serverError, fieldMessages],
   );
   useEffect(() => {
@@ -121,7 +126,7 @@ export function QuestionEditor({
           {fieldError}
         </p>
       )}
-      {error && serverFields.length === 0 && (
+      {error && !allFieldsShown(serverError, serverFields) && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

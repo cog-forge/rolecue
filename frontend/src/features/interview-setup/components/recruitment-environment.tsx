@@ -58,6 +58,7 @@ export function RecruitmentEnvironment({
         <EnvironmentPicker value={view.environment} onChange={choose} />
         <SaveStatus
           state={state}
+          error={save.error}
           onRetry={() =>
             save.variables
               ? save.mutate(save.variables)

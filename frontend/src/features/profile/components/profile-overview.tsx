@@ -166,6 +166,7 @@ export function ProfileOverview() {
               profile={query.data}
               saving={mutation.isPending}
               error={saveError}
+              serverError={mutation.error}
               saved={mutation.isSuccess}
               savedProfile={mutation.data}
               onSave={async (patch, photo) => {
