@@ -164,3 +164,88 @@ func TestGradeCacheIsBoundedAndExpires(t *testing.T) {
 		t.Fatalf("%d entries kept, want at most %d", len(cache.entries), gradeCacheMax)
 	}
 }
+
+func TestGradeCacheKeepsGradesForALongSession(t *testing.T) {
+	if gradeCacheTTL < 6*time.Hour || gradeCacheMax < 4096 {
+		t.Fatalf("cache TTL %v / max %d, want at least 6h / 4096 so an early grade outlives a long session (KAN-393)", gradeCacheTTL, gradeCacheMax)
+	}
+}
+
+func TestGradeCacheWaitJoinsInFlight(t *testing.T) {
+	cache := newGradeCache()
+	in := domain.QuestionGradeInput{QuestionPosition: 1, ExpectedAnswer: "x"}
+	finish, started := cache.begin(scoringInterviewID, in)
+	if !started {
+		t.Fatal("begin on an empty cache must start")
+	}
+	if _, again := cache.begin(scoringInterviewID, in); again {
+		t.Fatal("a second begin for the same input must join, not start")
+	}
+	got := make(chan bool, 1)
+	go func() {
+		grade, ok := cache.wait(context.Background(), scoringInterviewID, in)
+		got <- ok && grade.QuestionPosition == 1 && grade.Summary == "done"
+	}()
+	time.Sleep(20 * time.Millisecond)
+	finish(domain.QuestionGrade{QuestionPosition: 1, Summary: "done"}, nil)
+	select {
+	case ok := <-got:
+		if !ok {
+			t.Fatal("wait must return the grade the in-flight call finished with")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("wait did not return after the in-flight call finished")
+	}
+}
+
+func TestGradeCacheWaitFailedInFlight(t *testing.T) {
+	cache := newGradeCache()
+	in := domain.QuestionGradeInput{QuestionPosition: 1, ExpectedAnswer: "x"}
+	finish, _ := cache.begin(scoringInterviewID, in)
+	got := make(chan bool, 1)
+	go func() {
+		_, ok := cache.wait(context.Background(), scoringInterviewID, in)
+		got <- ok
+	}()
+	time.Sleep(20 * time.Millisecond)
+	finish(domain.QuestionGrade{}, errors.New("provider down"))
+	if <-got {
+		t.Fatal("wait must report a miss when the joined call failed")
+	}
+	if _, started := cache.begin(scoringInterviewID, in); !started {
+		t.Fatal("after a failure the question must be graded again")
+	}
+}
+
+func TestGradeCacheWaitHonoursContext(t *testing.T) {
+	cache := newGradeCache()
+	in := domain.QuestionGradeInput{QuestionPosition: 1, ExpectedAnswer: "x"}
+	cache.begin(scoringInterviewID, in)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if _, ok := cache.wait(ctx, scoringInterviewID, in); ok {
+		t.Fatal("wait must give up when its context ends")
+	}
+}
+
+func TestGradeCacheDigestMismatchIgnored(t *testing.T) {
+	cache := newGradeCache()
+	in := domain.QuestionGradeInput{QuestionPosition: 1, ExpectedAnswer: "x", Turns: []domain.GradeTurn{{Position: 1, Answer: "first"}}}
+	changed := in
+	changed.Turns = []domain.GradeTurn{{Position: 1, Answer: "second"}}
+	finish, _ := cache.begin(scoringInterviewID, in)
+	defer finish(domain.QuestionGrade{}, errors.New("unused"))
+	done := make(chan bool, 1)
+	go func() {
+		_, ok := cache.wait(context.Background(), scoringInterviewID, changed)
+		done <- ok
+	}()
+	select {
+	case ok := <-done:
+		if ok {
+			t.Fatal("a grade of a different answer must never be used")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("wait must not join a call for a different input")
+	}
+}

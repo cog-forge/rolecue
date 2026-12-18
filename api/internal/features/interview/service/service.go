@@ -72,6 +72,13 @@ type Evaluator interface {
 	Evaluate(ctx context.Context, interviewID uuid.UUID) error
 }
 
+// GradePreparer grades the core questions of a running session that ended, in the background, so the evaluation at
+// the end of the session only grades what is missing (KAN-393). It must return at once and never fails the
+// interview; the evaluation service provides it.
+type GradePreparer interface {
+	PrepareGrades(ctx context.Context, interviewID uuid.UUID)
+}
+
 // EndNotifier hears about every session that ended, whoever ended it, so a live socket of that session
 // can report the end and close instead of waiting for its next command. The live engine's hub provides
 // it. It must not block.
@@ -132,6 +139,7 @@ type Service struct {
 	repository          Repository
 	settings            Settings
 	evaluator           Evaluator
+	preparer            GradePreparer
 	decider             FollowUpDecider
 	signaler            Signaler
 	clarifier           Clarifier
@@ -213,6 +221,12 @@ func (s *Service) abandonTimeout(ctx context.Context) time.Duration {
 		}
 	}
 	return s.settings.AbandonTimeout
+}
+
+// SetGradePreparer sets the optional early grading hook (KAN-393). Nil grades every question at the end of the
+// session, as before. Set it before the service serves requests.
+func (s *Service) SetGradePreparer(preparer GradePreparer) {
+	s.preparer = preparer
 }
 
 // SetEvaluator sets the optional evaluation hook. Nil means no evaluation is started. Set it before the
