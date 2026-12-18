@@ -654,7 +654,6 @@
       "completed": "Hoàn tất",
       "notScored": "Chưa có điểm",
       "scoreValue": "{score}/100",
-      "notCompleted": "Chưa hoàn tất",
       "ended": "Cách kết thúc",
       "endReason": {
         "completed": "Đã trả lời tất cả câu hỏi",
@@ -663,8 +662,9 @@
         "timed_out": "Kết thúc do hết thời gian phỏng vấn",
         "stopped_early": "Dừng sớm: ba câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề"
       },
-      "showEvaluation": "Xem đánh giá",
-      "hideEvaluation": "Ẩn đánh giá",
+      "questionCount": "{count} câu hỏi",
+      "duration": "{minutes} phút",
+      "answer": "Câu trả lời của ứng viên",
       "notFinished": "Ứng viên chưa hoàn tất buổi phỏng vấn.",
       "evaluationLoading": "Đang tải đánh giá…",
       "evaluationFailed": "Không thể tải đánh giá. Hãy thử lại.",

@@ -107,7 +107,7 @@ export function InterviewResultDetail({
       <PageHeader
         back={back}
         title={candidate.name}
-        className="rounded-2xl border border-rolecue-brand/15 bg-linear-to-r from-rolecue-brand/8 via-card to-card px-4 py-3 sm:px-6"
+        className="border-b pb-5"
         meta={
           <>
             <Link
@@ -127,20 +127,6 @@ export function InterviewResultDetail({
         }
       />
 
-      {interview?.completed_at ? (
-        <InterviewEvidence
-          postingId={postingId}
-          applicationId={applicationId}
-          interview={interview}
-          onRefresh={() => void refresh()}
-          isRefreshing={query.isFetching}
-        />
-      ) : (
-        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-          {t("results.noResult")}
-        </p>
-      )}
-
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
         {interview?.completed_at && (
           <InterviewResult
@@ -149,7 +135,7 @@ export function InterviewResultDetail({
             isRefreshing={query.isFetching}
           />
         )}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {application.reject_reason && (
             <div
               data-testid="result-reject-reason"
@@ -202,6 +188,19 @@ export function InterviewResultDetail({
           </Button>
         </div>
       </div>
+      {interview?.completed_at ? (
+        <InterviewEvidence
+          postingId={postingId}
+          applicationId={applicationId}
+          interview={interview}
+          onRefresh={() => void refresh()}
+          isRefreshing={query.isFetching}
+        />
+      ) : (
+        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+          {t("results.noResult")}
+        </p>
+      )}
     </section>
   );
 }

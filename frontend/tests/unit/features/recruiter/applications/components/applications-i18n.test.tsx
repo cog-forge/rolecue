@@ -490,7 +490,9 @@ describe("ApplicationDetail in Vietnamese", () => {
     fireEvent.click(refresh);
     expect(await screen.findByText("Đã đánh giá")).toBeInTheDocument();
     expect(refresh).not.toBeInTheDocument();
-    expect(screen.getByText("82,00/100")).toBeInTheDocument();
+    expect(await screen.findByTestId("overall-score")).toHaveTextContent(
+      "82,00",
+    );
     expect(
       await screen.findByLabelText("Bản ghi hình", { selector: "video" }),
     ).toHaveAttribute("controls");
@@ -507,7 +509,6 @@ describe("ApplicationDetail in Vietnamese", () => {
       screen.getByRole("button", { name: "Duyệt đơn ứng tuyển" }),
     ).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Xem đánh giá" }));
     expect(
       await screen.findByText("Strong on concurrency."),
     ).toBeInTheDocument();

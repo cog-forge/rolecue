@@ -43,7 +43,7 @@ export function VideoQuestionTimelineCard({
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Film className="size-4 text-primary" aria-hidden />
           <h3 className="text-sm font-semibold">
             Question-Aligned Video Timeline
@@ -62,13 +62,13 @@ export function VideoQuestionTimelineCard({
       <div className="divide-y rounded-xl border text-xs">
         {data.chapters.map((ch) => (
           <div key={ch.question_number} className="space-y-2 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="contents">
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
-                  className="h-6 shrink-0 gap-1 px-2 font-mono text-[11px]"
+                  className="h-11 shrink-0 gap-1 px-2 font-mono text-[11px]"
                   onClick={() => onSeek?.(ch.start_ms)}
                 >
                   <Play className="size-2.5" aria-hidden />
@@ -81,11 +81,11 @@ export function VideoQuestionTimelineCard({
                 >
                   {ch.difficulty}
                 </Badge>
-                <p className="truncate text-muted-foreground">
+                <p className="order-last w-full text-sm wrap-anywhere sm:order-none sm:min-w-0 sm:flex-1">
                   {ch.question_text}
                 </p>
               </div>
-              <div className="flex items-center gap-2 tabular-nums">
+              <div className="ml-auto flex items-center gap-2 tabular-nums">
                 {ch.score !== null && (
                   <span className="font-semibold">
                     {Math.round(ch.score)}/100

@@ -50,6 +50,7 @@ const report = {
     type: "recruitment",
     status: "completed",
     overall_score: 62,
+    question_count: 2,
     started_at: "2026-10-20T08:00:00Z",
     completed_at: "2026-10-20T08:30:00Z",
     summary: "Solid Go answers, weaker on testing.",
@@ -283,14 +284,8 @@ describe("InterviewResult", () => {
     },
   );
 
-  it("keeps the evaluation breakdown collapsed until the Recruiter asks", async () => {
+  it("shows scores immediately and groups the answer with its grading", async () => {
     mount();
-    expect(
-      screen.queryByText("Solid Go answers, weaker on testing."),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
-
     expect(
       await screen.findByText("Solid Go answers, weaker on testing."),
     ).toBeInTheDocument();
@@ -323,9 +318,9 @@ describe("InterviewResult", () => {
     expect(
       screen.getByText("Not answered: not graded and not counted as zero."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Hide evaluation" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(grading).toHaveTextContent("I built a queue worker.");
+    expect(screen.getByText("2 questions")).toBeInTheDocument();
+    expect(screen.getByText("30 min")).toBeInTheDocument();
   });
 
   it("says which unanswered questions counted as zero", async () => {
@@ -347,7 +342,6 @@ describe("InterviewResult", () => {
         : routes(path),
     );
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
 
     expect(
       await screen.findByTestId("unanswered-counted-zero"),
@@ -362,7 +356,7 @@ describe("InterviewResult", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("surfaces the prompt-injection alert before the evaluation panel is opened", async () => {
+  it("surfaces the prompt-injection alert once alongside the evaluation", async () => {
     mocks.get.mockImplementation((path: string) =>
       path.endsWith("/report")
         ? Promise.resolve({
@@ -379,16 +373,9 @@ describe("InterviewResult", () => {
     );
     mount();
 
-    // Visible while the evaluation breakdown is still collapsed.
     expect(await screen.findByTestId("injection-flagged")).toHaveTextContent(
       "Flagged for review",
     );
-    expect(
-      screen.getByRole("button", { name: "Show evaluation" }),
-    ).toHaveAttribute("aria-expanded", "false");
-
-    // Opening the panel does not duplicate the alert.
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
     expect(await screen.findByText("AI-generated summary")).toBeInTheDocument();
     expect(screen.getAllByTestId("injection-flagged")).toHaveLength(1);
   });
@@ -409,7 +396,6 @@ describe("InterviewResult", () => {
         : routes(path),
     );
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
 
     expect(await screen.findByText("AI-generated summary")).toBeInTheDocument();
     expect(screen.getByTestId("injection-flagged")).toHaveTextContent(
@@ -452,7 +438,6 @@ describe("InterviewResult", () => {
     );
     mount({ ...completed, score: null, score_outcome: "withheld" });
     expect(screen.getByText("No overall score")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
     expect(await screen.findByTestId("overall-withheld")).toHaveTextContent(
       "No overall score",
     );
@@ -466,7 +451,6 @@ describe("InterviewResult", () => {
 
   it("shows no flag banner for an unflagged evaluation", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
     await screen.findByText("Solid Go answers, weaker on testing.");
     expect(screen.queryByTestId("injection-flagged")).not.toBeInTheDocument();
   });
@@ -474,7 +458,6 @@ describe("InterviewResult", () => {
   it("shows an evaluation error with a way to retry", async () => {
     mocks.get.mockRejectedValueOnce(failure(500));
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Show evaluation" }));
 
     expect(
       await screen.findByText("We couldn't load the evaluation. Try again."),
@@ -533,20 +516,21 @@ describe("InterviewResult", () => {
   it("shows the transcript when the result opens", async () => {
     mount(completed, true);
 
+    const region = within(screen.getByRole("region", { name: "Transcript" }));
     expect(
-      await screen.findByText("Tell us about a service you built."),
+      await region.findByText("Tell us about a service you built."),
     ).toBeInTheDocument();
-    expect(screen.getByText("I built a queue worker.")).toBeInTheDocument();
-    expect(screen.getByText("No answer was recorded.")).toBeInTheDocument();
+    expect(region.getByText("I built a queue worker.")).toBeInTheDocument();
+    expect(region.getByText("No answer was recorded.")).toBeInTheDocument();
     // The follow-up sits under its core question; numbering counts core questions.
-    const first = screen
+    const first = region
       .getByText("Tell us about a service you built.")
       .closest("li") as HTMLElement;
     expect(
       within(first).getByText("How does it retry a failed job?"),
     ).toBeInTheDocument();
     expect(within(first).getByText("Follow-up")).toBeInTheDocument();
-    const second = screen
+    const second = region
       .getByText("How do you test it?")
       .closest("li") as HTMLElement;
     expect(within(second).getByText("Question 2")).toBeInTheDocument();

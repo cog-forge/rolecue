@@ -42,7 +42,10 @@ export function InterviewEvidence({
   const video = useRef<HTMLVideoElement>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const analysis = useVideoAnalysisState(postingId, applicationId);
-  const analysisOn = analysis.state.data?.available === true;
+  const analysisOn =
+    analysis.state.data?.available === true &&
+    (interview.record_status === "ready" ||
+      Boolean(analysis.state.data.analysis));
   const recordingReady = interview.record_status === "ready";
   const recordingPending =
     interview.record_status === "uploading" ||
@@ -122,7 +125,7 @@ export function InterviewEvidence({
             ) : (
               <div
                 role={recordingPending ? "status" : undefined}
-                className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-xl bg-muted/70 p-5 text-center text-sm text-muted-foreground"
+                className="flex flex-wrap items-center gap-3 px-1 py-2 text-sm text-muted-foreground"
               >
                 <p className="inline-flex items-center gap-2">
                   {recordingPending && (
@@ -176,7 +179,7 @@ export function InterviewEvidence({
           transcript
         )}
       </div>
-      {analysisOn && (
+      {analysisOn && recordingReady && (
         <VideoQuestionTimelineCard
           postingId={postingId}
           applicationId={applicationId}
