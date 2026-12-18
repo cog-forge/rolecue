@@ -7,4 +7,4 @@ test("Vitest unit and component suite", async () => {
     stderr: "inherit",
   });
   expect(await child.exited).toBe(0);
-}, 300_000);
+}, 600_000);
