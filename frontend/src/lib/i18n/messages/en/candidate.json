@@ -1535,6 +1535,7 @@
       "JOB_POSTING_NOT_FOUND": "This job posting is no longer available.",
       "FORBIDDEN": "Only candidate accounts can apply to job postings.",
       "validation": "Choose a PDF file up to 5 MB.",
+      "uploadExpired": "This upload expired. Choose your CV again.",
       "upload": "We couldn't upload your CV. Try again."
     },
     "interviewer": {
