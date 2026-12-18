@@ -79,8 +79,12 @@ export default function LiveExecutive({
     };
   }, [director, entering, reduced, finish]);
   useLayoutEffect(() => {
+    if (entrance.farewell) {
+      // Reframe the seated pose if an upload or the closing audio outlasts the shot.
+      return () => director.seek(duration, true);
+    }
     frame(camera, close && !entering);
-  }, [camera, reset, close, entering]);
+  }, [camera, reset, close, entering, entrance.farewell, director]);
   if (motion.error) throw motion.error;
   if (!motion.data) return null;
   return (
@@ -91,6 +95,7 @@ export default function LiveExecutive({
         preview={{ clip: motion.data, time: clock }}
         director={director}
         presence={!reduced}
+        farewell={entrance.farewell}
         live={entering ? undefined : performance}
         onDirectorReady={onDirectorReady}
       />

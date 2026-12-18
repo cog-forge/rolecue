@@ -106,6 +106,8 @@ export async function mockRoomPreview(
       return ok({
         id: roomId,
         type: options.recruitment ? "recruitment" : "practice",
+        voice_id: null,
+        started_at: "2026-10-29T08:40:00Z",
         avatar_id: options.avatar ? avatarItem(1).id : null,
         role_profile_id:
           options.savedRoom !== undefined && !options.recruitment

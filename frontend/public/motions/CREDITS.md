@@ -28,6 +28,18 @@ Left Turn, Standing Greeting (1.05–4.35 s), Sitting-Talk-1 (0.7–4.4 s) and S
 (0–2.8 s). This sequence retains hip translation and leg rotations at 30 FPS.
 See `docs/avatar-playground.md` for contact and seated loop checks.
 
+## End-of-session farewell (KAN-433)
+
+The rise references the converted Sitting-Talk-1 poses in `entrance.vrma` from
+frame 433 back to 320 with a new weight-transfer curve. Standing Greeting runs
+forward from frame 236, blended before foot IK. The dossier, gaze and speech
+remain live. Both sources use the Mixamo terms below. No extra motion download
+or standalone FBX is distributed.
+
+Regenerate the timing table from the frontend directory with
+`blender --background --python scripts/motions/build-farewell.py` (Blender 5),
+then `bunx prettier --write src/components/avatar-viewer/motions/rise.json`.
+
 ## Mixamo
 
 - **Source:** Adobe Mixamo (<https://www.mixamo.com>), downloaded by the RoleCue team with

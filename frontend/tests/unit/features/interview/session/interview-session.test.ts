@@ -523,6 +523,7 @@ describe("reconnect", () => {
     });
     expect(t.view()).toMatchObject({
       phase: "COMPLETED",
+      completionSource: "sync",
       recovery: "unreceived",
       sending: false,
       endReason: "timed_out",
@@ -608,6 +609,7 @@ describe("leave", () => {
     expect(t.endSession).toHaveBeenCalledTimes(1);
     expect(t.view()).toMatchObject({
       phase: "COMPLETED",
+      completionSource: "leave",
       leaving: "idle",
       end: { reason: "completed" },
       evaluationStatus: "pending",

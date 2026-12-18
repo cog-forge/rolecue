@@ -276,13 +276,23 @@ export function entrancePlayer(vrm: VRM, clip: VRMAnimation, room?: Contacts) {
     room?.seat.clone() ?? position(hips).add(new Vector3(0, -0.102 * scale, 0));
   rig.setNormalizedPose(saved);
   const up = new Vector3(0, 1, 0);
-  function update(seconds: number) {
+  const waveRotation = new Quaternion();
+  function update(seconds: number, wave?: { wave: number; blend: number }) {
     const t =
       seconds < clip.duration
         ? Math.max(0, seconds)
         : seatedAt + ((seconds - seatedAt) % (clip.duration - seatedAt));
     const frame = t * fps;
     sample(t);
+    // Keep the standing root fixed and blend before solving planted feet.
+    if (wave && wave.blend > 0) {
+      for (const { node, curve } of rotations) {
+        node?.quaternion.slerp(
+          waveRotation.fromArray(curve.evaluate(wave.wave)).normalize(),
+          wave.blend,
+        );
+      }
+    }
     // Prevent over-extension by lowering the pelvis just enough for both legs.
     let drop = 0;
     const targets = legs.map(

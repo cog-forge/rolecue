@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { roomBackgrounds } from "@/features/interview/components/room-backgrounds";
+import { farewellPose } from "@/components/avatar-viewer/motions/farewell";
 import { poseDossier } from "@/components/avatar-viewer/intro/dossier";
 import { roomAnchors } from "@/components/avatar-viewer/rooms/anchors";
 import { readFile } from "node:fs/promises";
@@ -292,3 +293,31 @@ describe.each(roomBackgrounds)("$title contacts", ({ pack }) => {
     },
   );
 });
+
+it.each([0.91, 1.1])(
+  "stands before waving, with planted feet at scale %s",
+  (scale) => {
+    const model = rig(scale, 1);
+    const player = entrancePlayer(model, clip);
+    const bone = (
+      name: "hips" | "rightFoot" | "leftFoot" | "rightHand" | "head",
+    ) => position(model.humanoid.getNormalizedBoneNode(name)!);
+    player.update(seatedAt);
+    const seat = bone("hips"),
+      left = bone("leftFoot"),
+      right = bone("rightFoot");
+    let waved = false;
+    for (let frame = 0; frame <= 142; frame++) {
+      const pose = farewellPose(frame / 30);
+      player.update(pose.chair, pose);
+      expect(bone("leftFoot").distanceTo(left)).toBeLessThan(0.025);
+      expect(bone("rightFoot").distanceTo(right)).toBeLessThan(0.025);
+      if (frame >= 78) {
+        expect(bone("hips").y - seat.y).toBeGreaterThan(0.23 * scale);
+        if (bone("rightHand").y > bone("head").y) waved = true;
+      }
+    }
+    expect(waved).toBe(true);
+    player.dispose();
+  },
+);

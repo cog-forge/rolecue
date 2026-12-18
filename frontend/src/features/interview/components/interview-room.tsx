@@ -4,7 +4,10 @@ import { useLayoutEffect, useRef, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useReducedMotion } from "motion/react";
+import { useRoomFarewell } from "../session/room-farewell";
+import { getInterviewReport, reportKeys } from "@/features/report/api/report";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -193,11 +196,52 @@ function LiveRoom({
     details.data?.completed_at === null && !details.isError,
     sceneStatus.state === "ready",
   );
+  const { view, session } = useInterviewSession(
+    interviewId,
+    canStart && !entrance.pending,
+  );
+  const completed = view.phase === "COMPLETED";
+  const reduced = !!useReducedMotion();
+  const farewell = useRoomFarewell({
+    completed,
+    live:
+      !view.completionSource &&
+      view.leaving !== "submitting" &&
+      view.endReason !== "left" &&
+      view.endReason !== "abandoned",
+    ready: sceneStatus.state === "ready" && sceneReady,
+    reduced,
+  });
   const introducing = entrance.pending && canStart;
   const opening = introducing || (entrance.pending && details.isPending);
   const fullscreen = opening && !entrance.seated && !entrance.skipping;
   const loading = fullscreen && sceneStatus.state !== "ready";
   const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = stage.current;
+    if (!farewell.active || !element?.animate || !element.parentElement) return;
+    const rect = element.parentElement.getBoundingClientRect();
+    const expand = element.animate(
+      [
+        {
+          top: rect.top + "px",
+          left: rect.left + "px",
+          right: window.innerWidth - rect.right + "px",
+          bottom: window.innerHeight - rect.bottom + "px",
+          borderRadius: "16px",
+        },
+        {
+          top: "0px",
+          left: "0px",
+          right: "0px",
+          bottom: "0px",
+          borderRadius: "0px",
+        },
+      ],
+      { duration: 500, easing: "cubic-bezier(.22,1,.36,1)" },
+    );
+    return () => expand.cancel();
+  }, [farewell.active]);
   const wasFullscreen = useRef(false);
   useLayoutEffect(() => {
     const shrink = wasFullscreen.current && !fullscreen;
@@ -244,14 +288,11 @@ function LiveRoom({
     () => ({
       pack: room.pack,
       entering: introducing,
+      farewell: farewell.active,
       finish: entrance.finish,
       onSeated: entrance.onSeated,
     }),
-    [room, introducing, entrance.finish, entrance.onSeated],
-  );
-  const { view, session } = useInterviewSession(
-    interviewId,
-    canStart && !entrance.pending,
+    [room, introducing, farewell.active, entrance.finish, entrance.onSeated],
   );
   // Practice only, and only when an Admin turned it on (KAN-419).
   const voiceInterrupt = useVoiceInterrupt({
@@ -280,7 +321,7 @@ function LiveRoom({
     [state, candidateSpeaking, mouth, speech],
   );
   const performance = suppliedPerformance ?? livePerformance;
-  const completed = view.phase === "COMPLETED";
+
   // A session that ended while the socket was away (the time-limit job, a reconnect check) ends without
   // session.completed: read how it ended from the session itself.
   const endUnknown = completed && view.endReason === null;
@@ -332,14 +373,51 @@ function LiveRoom({
     completed &&
     view.closing !== "playing" &&
     (!recordingOn || recording.upload.status === "ready");
+  const client = useQueryClient();
+  const [fadeOut, setFadeOut] = useState(false);
+  const [redirectDue, setRedirectDue] = useState(false);
   useEffect(() => {
     if (!leaveForReport) return;
     const timer = window.setTimeout(
-      () => router.replace(completionHref),
+      () => setRedirectDue(true),
       REPORT_REDIRECT_MS,
     );
-    return () => window.clearTimeout(timer);
-  }, [leaveForReport, completionHref, router]);
+    const fade = reduced
+      ? window.setTimeout(() => setFadeOut(true), REPORT_REDIRECT_MS - 250)
+      : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(fade);
+    };
+  }, [leaveForReport, reduced]);
+  useEffect(() => {
+    if (!leaveForReport || !redirectDue) return;
+    if (!farewell.active) {
+      router.replace(completionHref);
+      return;
+    }
+    // Start reading the practice result at the original redirect deadline.
+    if (sessionType === "practice")
+      void client.prefetchQuery({
+        queryKey: reportKeys.detail(userId, interviewId),
+        queryFn: ({ signal }) => getInterviewReport(interviewId, signal),
+      });
+  }, [
+    leaveForReport,
+    redirectDue,
+    farewell.active,
+    router,
+    completionHref,
+    client,
+    sessionType,
+    userId,
+    interviewId,
+  ]);
+  const cinematic = fullscreen || farewell.active;
+  const fading =
+    farewell.fading ||
+    (leaveForReport &&
+      ((farewell.finished && redirectDue) || (reduced && fadeOut)));
   const available = validId && details.data !== undefined && !details.isError;
   // Wait for the session context and any required recording before mounting the intro.
   const waitingForStage =
@@ -369,8 +447,8 @@ function LiveRoom({
         >
           <h1 className="sr-only">{t("label")}</h1>
           <header
-            inert={fullscreen}
-            className={`flex shrink-0 items-center justify-between gap-3 motion-safe:transition-opacity motion-safe:duration-300 ${fullscreen ? "opacity-0" : "opacity-100"}`}
+            inert={cinematic}
+            className={`flex shrink-0 items-center justify-between gap-3 motion-safe:transition-opacity motion-safe:duration-300 ${cinematic ? "opacity-0" : "opacity-100"}`}
           >
             <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/85 px-4 py-1.5 text-xs lg:rounded-xl lg:bg-(--rolecue-surface-dark-raised)">
               <span className="font-medium">
@@ -432,7 +510,7 @@ function LiveRoom({
                 <div
                   ref={stage}
                   aria-label={t("stage")}
-                  className={`inset-0 overflow-hidden ${fullscreen ? "fixed z-50" : "absolute rounded-2xl"}`}
+                  className={`inset-0 overflow-hidden ${cinematic ? "fixed z-50" : "absolute rounded-2xl"}`}
                 >
                   {waitingForStage ? (
                     <div
@@ -459,13 +537,34 @@ function LiveRoom({
                     <StudioBackdrop immersive src={room.image} />
                   )}
                   {loading && <RoomLoading />}
-                  {fullscreen && introducing && (
+                  {farewell.active && (
+                    <p
+                      role="status"
+                      className="absolute bottom-8 inset-x-4 z-10 mx-auto w-fit rounded-2xl bg-(--rolecue-surface-dark)/80 px-5 py-3 text-center text-sm font-medium text-(--rolecue-on-dark)"
+                    >
+                      {t(
+                        endReason === "timed_out"
+                          ? "status.timedOutTitle"
+                          : endReason === "stopped_early"
+                            ? "status.stoppedEarlyTitle"
+                            : "status.completedTitle",
+                      )}
+                    </p>
+                  )}
+                  {(farewell.active || (fullscreen && introducing)) && (
                     <Button
                       type="button"
                       className="absolute right-4 top-4 z-60 min-h-11 cursor-pointer rounded-full bg-(--rolecue-surface-dark)/80 text-(--rolecue-on-dark) hover:bg-(--rolecue-surface-dark)"
-                      onClick={entrance.skip}
+                      onClick={
+                        farewell.active
+                          ? () => {
+                              session.skipClosing();
+                              farewell.skip();
+                            }
+                          : entrance.skip
+                      }
                     >
-                      {t("skipIntro")}
+                      {t(farewell.active ? "closing.skip" : "skipIntro")}
                     </Button>
                   )}
                   <div
@@ -512,7 +611,7 @@ function LiveRoom({
                 </div>
               )}
               <RoomDock
-                concealed={fullscreen}
+                concealed={cinematic}
                 notices={
                   <>
                     {recordingMode === "live" &&
@@ -531,7 +630,7 @@ function LiveRoom({
                           onResume={recording.retryCamera}
                         />
                       )}
-                    {view.closing === "playing" && (
+                    {!farewell.active && view.closing === "playing" && (
                       <RoomClosingSkip session={session} />
                     )}
                     {validId && !introducing && (
@@ -611,9 +710,9 @@ function LiveRoom({
               <div
                 id="room-transcript"
                 data-open={transcriptOpen}
-                inert={fullscreen || !transcriptOpen}
+                inert={cinematic || !transcriptOpen}
                 aria-hidden={!transcriptOpen}
-                className={`motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${fullscreen ? "translate-x-4 opacity-0" : opening && !entrance.skipping ? "delay-200" : ""} order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
+                className={`motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${cinematic ? "translate-x-4 opacity-0" : opening && !entrance.skipping ? "delay-200" : ""} order-1 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised) text-(--rolecue-on-dark) [--glass-foreground:var(--rolecue-on-dark)] data-[open=false]:invisible data-[open=false]:absolute data-[open=false]:inset-x-0 data-[open=false]:top-0 data-[open=false]:h-32 lg:order-none lg:flex-1 ${expanded ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-20 max-lg:z-35" : "max-lg:h-32"}`}
               >
                 <RoomTranscript
                   entries={view.transcript}
@@ -623,7 +722,7 @@ function LiveRoom({
                 />
               </div>
               <RoomSelfView
-                concealed={fullscreen}
+                concealed={cinematic}
                 delayed={opening && !entrance.skipping}
                 camera={
                   recordingOn
@@ -634,6 +733,10 @@ function LiveRoom({
               />
             </div>
           </div>
+          <div
+            aria-hidden
+            className={`pointer-events-none fixed inset-0 z-[70] bg-(--rolecue-surface-dark) transition-opacity duration-400 ${fading ? "opacity-100" : "opacity-0"}`}
+          />
         </section>
       </TooltipProvider>
     </VoiceInterruptContext.Provider>
