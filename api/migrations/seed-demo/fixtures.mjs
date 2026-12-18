@@ -1,5 +1,5 @@
 import { SeedError, id, day } from "./core.mjs";
-import { users, workspaces } from "./accounts.mjs";
+import { users, workspaces, identities } from "./accounts.mjs";
 import { levelsForDemo } from "./catalog.mjs";
 import { avatarFixtures } from "./avatars.mjs";
 import { billingFixtures } from "./billing.mjs";
@@ -8,13 +8,17 @@ import { recruitmentFixtures } from "./recruitment.mjs";
 
 export async function buildFixtures(db, add, now) {
   const time = (offset) => new Date(now.getTime() + offset);
-  const balances = new Map(workspaces.map((user) => [user.id, 0]));
+  // Every Candidate and Recruiter has a wallet; Admins have none.
+  const balances = new Map(
+    identities.filter((user) => user.role !== "admin").map((user) => [user.id, 0]),
+  );
   const transaction = (key, from, to, amount, description, at, extra = {}) => {
     const {
       status = "success",
       currency = "COIN",
       orderCode = null,
       idempotency = null,
+      expectedVnd = null,
     } = extra;
     add("transactions", {
       id: id("transaction", key),
@@ -26,6 +30,7 @@ export async function buildFixtures(db, add, now) {
       status,
       payos_order_code: orderCode,
       idempotency_key: idempotency,
+      expected_vnd: expectedVnd,
       created_at: at,
     });
     if (status !== "success") return;

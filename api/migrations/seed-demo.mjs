@@ -2,13 +2,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { SeedError, id, required, identifier, insertRows } from "./seed-demo/core.mjs";
-import { names, identities, companies } from "./seed-demo/accounts.mjs";
+import { identities, userRow } from "./seed-demo/accounts.mjs";
 import { buildFixtures } from "./seed-demo/fixtures.mjs";
 import { prepareMedia } from "./seed-demo/media.mjs";
 
+// Insert order: every table after the tables its foreign keys point to.
 const seedTables = [
   "users",
   "accounts",
+  "user_configs",
+  "account_entitlement_overrides",
   "wallets",
   "inventories",
   "voices",
@@ -17,6 +20,8 @@ const seedTables = [
   "avatar_listings",
   "coin_packages",
   "transactions",
+  "admin_audit_logs",
+  "business_settings",
   "rubrics",
   "rubric_criteria",
   "reusable_questions",
@@ -24,20 +29,42 @@ const seedTables = [
   "job_descriptions",
   "requirements",
   "role_profiles",
+  "candidate_goals",
   "roadmaps",
   "roadmap_items",
   "core_questions",
   "job_postings",
+  "recruiter_goals",
+  "recruiter_documents",
+  "recruiter_document_passages",
+  "job_posting_documents",
   "metrics_percentage",
   "applications",
+  "application_ai_advice",
   "interview_setups",
   "interviews",
   "interview_questions",
   "conversation_turns",
+  "turn_telemetry",
+  "interview_clarifications",
+  "interview_reverse_exchanges",
   "interview_criterion_scores",
   "score_details",
   "roadmap_assessments",
   "recruiter_access_audit",
+  "application_video_analyses",
+  "recruiter_grade_bands",
+  "quota_requests",
+  "bank_limit_requests",
+  "bank_capacity_purchases",
+  "ai_fx_rates",
+  "ai_cost_thresholds",
+  "ai_usage_calls",
+  "ai_usage_meters",
+  "ai_cost_alerts",
+  "ai_reconciliations",
+  "ai_reprice_runs",
+  "llm_usage",
 ];
 const migrationTables = new Set([
   "schema_migrations",
@@ -80,7 +107,8 @@ async function alreadySeeded(db, verifyPassword, password) {
     `SELECT u.id, u.email, u.role, a.password
        FROM public.users u LEFT JOIN public.accounts a
          ON a.user_id = u.id AND a.account_id = u.id::text AND a.provider_id = 'credential'
-      ORDER BY u.email LIMIT 16`,
+      ORDER BY u.email LIMIT $1`,
+    [identities.length + 1],
   );
   if (!rows.length) return false;
   const expected = new Map(identities.map((user) => [user.id, user]));
@@ -137,7 +165,7 @@ async function seed() {
     const {
       rows: [migration],
     } = await db.query("SELECT version, dirty FROM public.schema_migrations");
-    if (!migration || migration.dirty || Number(migration.version) < 46) {
+    if (!migration || migration.dirty || Number(migration.version) < 98) {
       throw new SeedError(
         "Apply the RoleCue database migrations before seeding.",
       );
@@ -153,28 +181,21 @@ async function seed() {
 
     const now = process.env.SEED_NOW ? new Date(process.env.SEED_NOW) : new Date();
     const records = Object.fromEntries(seedTables.map((table) => [table, []]));
-    const add = (table, row) => records[table].push(row);
+    const add = (table, row) => {
+      if (!records[table]) throw new SeedError(`${table} is not in the seed table order.`);
+      records[table].push(row);
+    };
     for (const [index, user] of identities.entries()) {
-      const created = new Date(now.getTime() - (95 - index) * 86_400_000);
-      add("users", {
-        ...user,
-        email_verified: true,
-        onboarding_status: "completed",
-        company_name:
-          user.role === "recruiter" ? companies[index % names.length] : null,
-        company_website:
-          user.role === "recruiter" ? "https://example.com" : null,
-        created_at: created,
-        updated_at: created,
-      });
+      const row = userRow(user, index, now);
+      add("users", row);
       add("accounts", {
         id: id("credential", user.id),
         user_id: user.id,
         account_id: user.id,
         provider_id: "credential",
         password: await hashPassword(password),
-        created_at: created,
-        updated_at: created,
+        created_at: row.created_at,
+        updated_at: row.created_at,
       });
     }
     await buildFixtures(db, add, now);

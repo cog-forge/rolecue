@@ -29,13 +29,16 @@ export function identifier(name) {
   return `"${name.replaceAll('"', '""')}"`;
 }
 
+// Rows of one table may name different columns: a column a row leaves out takes its DEFAULT, never NULL and
+// never another row's shape.
 export async function insertRows(db, table, rows) {
   if (!rows.length) return;
-  const columns = Object.keys(rows[0]);
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   for (let offset = 0; offset < rows.length; offset += 200) {
     const values = [];
     const tuples = rows.slice(offset, offset + 200).map((row) => {
       const placeholders = columns.map((column) => {
+        if (!(column in row)) return "DEFAULT";
         values.push(row[column]);
         return `$${values.length}`;
       });
@@ -47,11 +50,18 @@ export async function insertRows(db, table, rows) {
         values,
       );
     } catch (error) {
+      // The constraint or column name helps; the detail text can carry values, so it stays out.
+      const where = error.constraint ?? error.column ?? "";
       throw new SeedError(
-        `Could not insert demo rows into ${table} (${error.code ?? error.name}).`,
+        `Could not insert demo rows into ${table} (${error.code ?? error.name}${where ? ` ${where}` : ""}).`,
       );
     }
   }
+}
+
+// A jsonb value. node-postgres sends a JS array as a Postgres array, so jsonb goes as text.
+export function json(value) {
+  return JSON.stringify(value);
 }
 
 export const hour = 3_600_000;

@@ -1,9 +1,10 @@
 import { SeedError, id, required, recordKey, cvKey, jdKey } from "./core.mjs";
-import { users, workspaces } from "./accounts.mjs";
+import { users, workspaces, poolUsers } from "./accounts.mjs";
 import { avatarCounts, models, previewSamples, listingSpecs, tracks } from "./catalog.mjs";
-import { ownAvatar, demoModelKey } from "./avatars.mjs";
+import { ownAvatar, demoModelKey, uploaded } from "./avatars.mjs";
+import { knowledgeDocuments, knowledgeKey } from "./knowledge.mjs";
 import { sampleRecording, recordingETag } from "./interviews.mjs";
-import { postingCases, recruitmentRecordStatus } from "./recruitment.mjs";
+import { recruitmentPlan } from "./recruitment.mjs";
 
 // Generate safe, self-contained CV and JD PDFs without touching existing uploads.
 export function demoPdf(lines) {
@@ -72,42 +73,45 @@ export function mediaManifest() {
   for (const [index, candidate] of users.candidate.slice(0, 4).entries()) {
     jdPdf(id("profile", candidate.id, 0), tracks[index]);
   }
-  for (const [index, recruiter] of users.recruiter.slice(0, 4).entries()) {
-    for (const [postingIndex, specification] of postingCases.entries()) {
-      const posting = id("posting", recruiter.id, postingIndex);
-      const track = tracks[(index + postingIndex) % tracks.length];
-      if (postingIndex >= 2) jdPdf(posting, track);
-      for (const [position] of (specification.cases ?? []).entries()) {
-        const candidateIndex = (position + index) % 4;
-        const candidate = users.candidate[candidateIndex];
-        const application = id("application", posting, candidate.id);
-        generated(
-          cvKey(application),
-          "application/pdf",
-          demoPdf([
-            candidate.name,
-            "RoleCue course demo - synthetic CV",
-            `Target role: ${track.title}`,
-            `Focus: ${tracks[candidateIndex].tool} and technical communication`,
-            "Experience: built and tested a small team project and documented release checks.",
-            "Availability: open to an interview this week.",
-          ]),
-        );
-        if (
-          recruitmentRecordStatus(postingIndex, position, index) === "ready" &&
-          ["interviewed", "approved", "finalRejected"].includes(
-            specification.cases[position],
-          )
-        ) {
-          generated(
-            recordKey(id("recruitment", application)),
-            "video/webm",
-            sampleRecording,
-          );
-        }
+  for (const plan of recruitmentPlan()) {
+    const { posting, track } = plan;
+    if (plan.hasPdf) jdPdf(posting, track);
+    for (const { candidate, application, recordStatus } of plan.applicants) {
+      // A core Candidate's CV keeps the bytes it always had, so media prepared earlier still checks.
+      const core = users.candidate.indexOf(candidate);
+      const focus = tracks[core >= 0 ? core : poolUsers.candidate.indexOf(candidate) % tracks.length];
+      generated(
+        cvKey(application),
+        "application/pdf",
+        demoPdf([
+          candidate.name,
+          "RoleCue course demo - synthetic CV",
+          `Target role: ${track.title}`,
+          `Focus: ${focus.tool} and technical communication`,
+          "Experience: built and tested a small team project and documented release checks.",
+          "Availability: open to an interview this week.",
+        ]),
+      );
+      if (recordStatus === "ready") {
+        generated(recordKey(id("recruitment", application)), "video/webm", sampleRecording);
       }
     }
   }
+  for (const recruiter of users.recruiter.slice(0, 4)) {
+    const docs = knowledgeDocuments(recruiter);
+    for (const [documentId, title] of [
+      [docs.old, "Engineering handbook 2025"],
+      [docs.current, "Engineering handbook 2026"],
+      [docs.benefits, "Benefits and leave"],
+    ]) {
+      generated(
+        knowledgeKey(documentId),
+        "application/pdf",
+        demoPdf([title, "RoleCue course demo - sample company document", "Working hours, remote work, leave and growth."]),
+      );
+    }
+  }
+  copy(demoModelKey(uploaded.asset()), "model/gltf-binary", models[uploaded.model][1]);
   return objects;
 }
 

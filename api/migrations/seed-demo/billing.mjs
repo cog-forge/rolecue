@@ -1,5 +1,5 @@
-import { id, day } from "./core.mjs";
-import { users, workspaces } from "./accounts.mjs";
+import { id, day, hour } from "./core.mjs";
+import { users, workspaces, edge, poolUsers } from "./accounts.mjs";
 import { packages } from "./catalog.mjs";
 
 export function billingFixtures(add, transaction, time) {
@@ -14,32 +14,47 @@ export function billingFixtures(add, transaction, time) {
       is_active: active,
     });
   }
+  // PayOS top-ups over about three months, so the revenue charts have a trend. Only final outcomes: a pending
+  // order would be picked up by the reconcile job and asked about at PayOS.
   let orderCode = 8800490000;
-  for (const [i, owner] of workspaces.entries()) {
-    if (owner === users.candidate[4]) continue;
-    const outcomes = [
-      "success",
-      "success",
-      "success",
-      "success",
-      "failed",
-      "cancelled",
-      "pending",
-    ];
-    for (const [order, status] of outcomes.entries()) {
-      const [name, coins, vnd] =
-        packages[order < 4 ? ((i + order) % 3) + 1 : order % 3];
+  const plan = [
+    [88, "success"],
+    [76, "success"],
+    [63, "failed"],
+    [61, "success"],
+    [47, "success"],
+    [40, "cancelled"],
+    [33, "success"],
+    [19, "success"],
+    [9, "failed"],
+    [4, "success"],
+  ];
+  const owners = [
+    ...workspaces.filter((owner) => owner !== users.candidate[4]),
+    edge.hoa.candidate,
+    edge.hoa.recruiter,
+    edge.linh.candidate,
+    edge.linh.recruiter,
+    ...poolUsers.candidate,
+    ...poolUsers.recruiter,
+  ];
+  for (const [i, owner] of owners.entries()) {
+    // Core accounts get the full history; the others two or three orders, so the totals stay readable.
+    const orders = workspaces.includes(owner) ? plan : plan.filter((_, order) => (order + i) % 4 === 0);
+    for (const [order, [daysAgo, status]] of orders.entries()) {
+      const [name, coins, vnd] = packages[(i + order) % 4];
       transaction(
         `topup/${owner.id}/${order}`,
         "system",
         owner.id,
         coins,
         `Deposit: ${name} (${vnd} VND)`,
-        time(-(41 - order * 6 + (i % 3)) * day),
+        time(-(daysAgo + (i % 3)) * day - (i % 7) * hour),
         {
           currency: "VND",
           status,
           orderCode: String(++orderCode),
+          expectedVnd: vnd,
         },
       );
     }
