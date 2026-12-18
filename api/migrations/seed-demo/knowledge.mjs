@@ -3,7 +3,8 @@ import { id, day, mediaPrefix } from "./core.mjs";
 
 // A Recruiter's knowledge library (reverse questions, KAN-416). Never `active`: the seed has no real embeddings,
 // so the demo uploads and approves a fresh document instead. What the library shows:
-//   handbook-2025  was active, answered Candidates (older reverse replies cite it), then replaced and deleted
+//   handbook-2025  was active, answered Candidates (older reverse replies cite it), then deleted (which also
+//                  removed its posting links: only active documents can be linked)
 //   handbook-2026  its replacement, processed and waiting for the Recruiter's approval (review)
 //   benefits       another document in review
 //   one or two     failed documents, each with a different reason
@@ -57,7 +58,7 @@ export function citedPassages(recruiter) {
   return handbook.map((_, index) => id("passage", old, index + 1));
 }
 
-export function knowledgeFixtures(add, recruiter, index, time, links) {
+export function knowledgeFixtures(add, recruiter, index, time) {
   const docs = knowledgeDocuments(recruiter);
   const passages = (documentId, sections, title) => {
     for (const [ordinal, [section, content]] of sections.entries()) {
@@ -114,15 +115,6 @@ export function knowledgeFixtures(add, recruiter, index, time, links) {
       created_at: time(-(2 + n) * day),
       updated_at: time(-(2 + n) * day),
     });
-  }
-  for (const posting of links) {
-    for (const documentId of [docs.current, docs.benefits]) {
-      add("job_posting_documents", {
-        job_posting_id: posting,
-        document_id: documentId,
-        created_at: time(-3 * day),
-      });
-    }
   }
 }
 

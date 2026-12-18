@@ -107,7 +107,7 @@ export async function interviewFixtures(db, add, transaction, time) {
       follow_up_focus: version === 3 ? "vague_only" : "standard",
       avoid_topics: ["personal_life", "politics_religion"],
       updated_by: users.admin[version - 1].id,
-      created_at: time(-(21 - version) * day),
+      created_at: time(-(103 - version) * day),
     });
 
   const practiceWeights = metrics.map((metric) => ({

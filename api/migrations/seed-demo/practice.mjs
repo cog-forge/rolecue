@@ -94,7 +94,7 @@ export function practiceFixtures(add, transaction, time, catalog) {
         status !== "draft",
         profileIndex === 0,
       );
-      const created = time(-(25 - profileIndex) * day);
+      const created = time(-(96 - profileIndex) * day);
       add("role_profiles", {
         id: profileId,
         jd_id: jd,
@@ -152,7 +152,8 @@ export function practiceFixtures(add, transaction, time, catalog) {
       const practiceCases = practiceScripts(strong, index);
       for (const [sessionIndex, session] of practiceCases.entries()) {
         const interviewId = id("practice", profileId, sessionIndex);
-        const started = time(-(85 - sessionIndex * 7) * day - index * hour);
+        const spacing = 84 / (practiceCases.length - 1);
+        const started = time(-(88 - sessionIndex * spacing) * day - index * hour);
         appendInterview(add, {
           interviewId,
           type: "practice",
@@ -290,5 +291,8 @@ function practiceScripts(strong, index) {
       injection: index === 2,
       script: ["answer", "answer", "answer", "sttFailed"],
     },
+    // The latest sessions: full, strong and on the planned questions, so Roadmap topics reach "achieved" (every
+    // topic for nam.candidate, the first one for the others).
+    ...(strong ? [0, 1, 2, 3] : [0]).map((topic) => ({ topic, count: 5, grade: "strong", adaptive: false })),
   ];
 }

@@ -101,9 +101,9 @@ export const poolCompanies = [
 ];
 
 // The users row of an account: onboarding and lock states for the edge accounts, company details for
-// recruiters, and a sign-up date that puts the core accounts about three months back.
+// recruiters, and a sign-up date before any of the account's activity (which reaches back about 90 days).
 export function userRow(user, index, now) {
-  const created = new Date(now.getTime() - (95 - index) * 86_400_000);
+  const created = new Date(now.getTime() - (130 - index / 2) * 86_400_000);
   const row = {
     ...user,
     email_verified: true,

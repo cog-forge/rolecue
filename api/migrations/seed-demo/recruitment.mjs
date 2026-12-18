@@ -17,8 +17,8 @@ export function recruiterRubric(add, owner, metrics, time) {
     description: "Assess concrete examples, reasoning and clear explanations.",
     question_type: "structured_debrief",
     is_active: true,
-    created_at: time(-16 * day),
-    updated_at: time(-16 * day),
+    created_at: time(-100 * day),
+    updated_at: time(-100 * day),
   });
   const criteria = metrics.map((metric, index) => {
     const criterion = {
@@ -43,8 +43,8 @@ export function recruiterRubric(add, owner, metrics, time) {
     description: "Historical campus pilot template.",
     question_type: "campus_pilot",
     is_active: false,
-    created_at: time(-19 * day),
-    updated_at: time(-9 * day),
+    created_at: time(-110 * day),
+    updated_at: time(-60 * day),
   });
   add("rubric_criteria", {
     ...criteria[0],
@@ -69,9 +69,8 @@ export const postingCases = [
     submitted: true,
     cases: ["pending", "eligible", "interviewed", "screenRejected"],
     goal: true,
-    documents: true,
   },
-  { suffix: " · Newly published", status: "open", slots: 5, submitted: true, documents: true },
+  { suffix: " · Newly published", status: "open", slots: 5, submitted: true },
   {
     suffix: " · Capacity full",
     status: "intake_closed",
@@ -238,7 +237,7 @@ export function recruitmentPlan() {
         specification,
         track,
         applicants,
-        hasPdf: postingIndex >= 2,
+        hasPdf: true,
         title: `${track.title} at ${companies[index]}${specification.suffix}`,
         level: levelsForDemo[(index + postingIndex) % levelsForDemo.length],
         location: locations[(index + postingIndex) % locations.length],
@@ -340,7 +339,8 @@ function finalDecisionExtras(add, time, plan, applicant, interviewId, session) {
     analysis = index === 0
       ? { status: "failed", failure: "provider", attempts: 3 }
       : { status: "failed", failure: "timeout", attempts: 1 };
-  } else if (applicant.recordStatus === "failed" && postingIndex === 7) {
+  } else if (applicant.recordStatus === "ready" && postingIndex === 13 && applicant.position === 3) {
+    // The analyzer could not read this recording.
     analysis = { status: "failed", failure: "recording", attempts: 1 };
   }
   if (analysis) {
@@ -479,10 +479,7 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
       recruiter,
       reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time, topicId, index === 1),
     );
-    const linked = plans
-      .filter((plan) => plan.recruiter === recruiter && plan.specification.documents)
-      .map((plan) => plan.posting);
-    knowledgeFixtures(add, recruiter, index, time, linked);
+    knowledgeFixtures(add, recruiter, index, time);
     gradeBands(add, recruiter, index, time);
   }
   for (const recruiter of poolUsers.recruiter) rubrics.set(recruiter, recruiterRubric(add, recruiter, metrics, time));

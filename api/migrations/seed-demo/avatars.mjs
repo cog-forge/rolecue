@@ -37,7 +37,7 @@ export function avatarFixtures(add, transaction, time) {
     }
     for (let index = 0; index < avatarCounts[i]; index++) {
       const avatar = ownAvatar(owner, index);
-      const at = time(-(14 - index) * day);
+      const at = time(-(100 - index) * day);
       add("avatar_assets", {
         id: avatar.asset,
         created_by: owner.id,
@@ -75,15 +75,15 @@ export function avatarFixtures(add, transaction, time) {
       rights_note:
         "Classroom demonstration using an existing RoleCue VRM. Source attribution and embedded terms retained.",
       reviewed_by: reviewed ? users.admin[ownerIndex % names.length].id : null,
-      reviewed_at: reviewed ? time(-8 * day) : null,
+      reviewed_at: reviewed ? time(-38 * day) : null,
       review_note:
         status === "rejected"
           ? "Add a clearer usage description before resubmitting."
           : status === "suspended"
             ? "Temporarily hidden while the preview is reviewed."
             : null,
-      created_at: time(-10 * day),
-      updated_at: reviewed ? time(-8 * day) : time(-10 * day),
+      created_at: time(-40 * day),
+      updated_at: reviewed ? time(-38 * day) : time(-40 * day),
     });
     if (ownerIndex === 8) {
       const buyer = users.candidate[0];

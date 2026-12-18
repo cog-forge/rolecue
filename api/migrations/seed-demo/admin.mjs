@@ -5,47 +5,6 @@ const [baoAdmin, namAdmin, khangAdmin] = users.admin;
 const [baoRecruiter, namRecruiter, khangRecruiter, anhRecruiter] = users.recruiter;
 const [, namCandidate, , anhCandidate] = users.candidate;
 
-// Admin business settings are append-only versions; the latest equals the built-in defaults, so the demo
-// behaves like a fresh deployment while the history shows two earlier changes.
-const settingsDefaults = {
-  practice_price_coins: 5,
-  inventory_slot_price_coins: 1,
-  interview_slot_price_coins: 5,
-  marketplace_min_price_coins: 1,
-  marketplace_max_price_coins: 1_000_000,
-  core_questions: 8,
-  follow_ups_per_question: 1,
-  question_bank_size: 50,
-  min_questions_per_topic: 5,
-  abandoned_session_minutes: 15,
-  stale_recording_grace_minutes: 5,
-  reusable_question_bank_limit: 100,
-  max_active_job_postings: 20,
-  daily_ai_actions_limit: 100,
-  adaptive_interview: true,
-  clarifications_per_question: 2,
-  clarifications_per_session: 8,
-  voice_interrupt_enabled: false,
-};
-
-function settingsFixtures(add, time) {
-  const versions = [
-    [baoAdmin, 80, { practice_price_coins: 3, interview_slot_price_coins: 3, clarifications_per_session: 6 }],
-    [namAdmin, 30, { clarifications_per_question: 3, voice_interrupt_enabled: true }],
-    [khangAdmin, 6, {}],
-  ];
-  for (const [index, [admin, daysAgo, changes]] of versions.entries()) {
-    add("business_settings", {
-      id: id("business-settings", index + 1),
-      version: index + 1,
-      ...settingsDefaults,
-      ...changes,
-      updated_by: admin.id,
-      created_at: time(-daysAgo * day),
-    });
-  }
-}
-
 function audit(add, key, row) {
   add("admin_audit_logs", {
     id: id("admin-audit", key),
@@ -298,8 +257,9 @@ function lockAudits(add, time) {
   }
 }
 
+// Business settings are not seeded: any row replaces the environment's defaults (bank size, question count,
+// timeouts), so the deployment keeps its own until an Admin saves.
 export function adminFixtures(add, transaction, time, balanceAt) {
-  settingsFixtures(add, time);
   configFixtures(add, time);
   entitlementFixtures(add, time);
   capacityFixtures(add, transaction, time);

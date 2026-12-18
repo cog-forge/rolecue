@@ -43,11 +43,19 @@ The demo seed (`api/migrations/seed-demo.mjs`) predates most features shipped si
 
 - **Interview session**: end reasons completed, left, abandoned, timed_out (recruitment), stopped_early; skipped questions; unanswered after a failed transcription; practice clarifications; follow-ups; adaptive steps (harder, easier, hold, no_variant, no_label) with signals; reverse questions (grounded, general, fixed with each reason); both rooms; recording start time; injection flagged; per-turn telemetry (voice, text, skipped).
 - **Final decision**: AI advice hire / no_hire (model and scores source); video analysis succeeded with events and failed (recording, provider, timeout); `video_analysis_view` audit; deadline reminder sent.
-- **Postings**: resubmitted after rejection, withdrawn from review, admin comments on questions, difficulty spread, clarification text, slot price, hiring goals, linked knowledge documents, a long applicant list.
+- **Postings**: resubmitted after rejection, withdrawn from review, admin comments on questions, difficulty spread, clarification text, slot price, hiring goals, a long applicant list.
 - **Knowledge library**: review (with passages), failed (each reason), replaced, soft-deleted (former active, cited by older replies).
-- **Admin and SaaS**: settings history, plan tiers, account config overrides, entitlement overrides (expiring and permanent), every audit action, quota requests and bank limit requests in every status, bank capacity blocks (running and expired), admin wallet adjustments.
+- **Admin and SaaS**: plan tiers, account config overrides, entitlement overrides (expiring and permanent), every audit action, quota requests and bank limit requests in every status, bank capacity blocks (running and expired), admin wallet adjustments.
 - **AI cost**: about 90 days of calls with meters across tasks, providers and statuses, FX rates, threshold, open and withdrawn alerts, reconciliation, reprice run, daily usage counters.
 - **Other**: uploaded VRM avatar with VRM meta, candidate goals, recruiter grade bands, longer history (about 90 days) for charts.
+
+## Found while building
+
+- Business settings are not seeded: any row replaces the environment defaults (bank size, question count, timeouts).
+- A finished recruitment session never keeps `record_status = none`: the stale recording job turns it into `failed`.
+- Knowledge documents can only be linked to a posting while active, so the seed links none.
+- A failed transcription is never a zero; a session with no answers stores no per-question scores.
+- `/job-postings/:id/intelligence` and `/recruiter/question-bank/analytics` fail on main (`interviews.candidate_id` does not exist); not seed data.
 
 ## Verification
 

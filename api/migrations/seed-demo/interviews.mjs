@@ -67,6 +67,8 @@ export function appendInterview(add, data) {
   if (script.length !== bank.length)
     throw new SeedError("A demo interview script must cover every question.");
   const zeroUnanswered = ["left", "stopped_early"].includes(endReason);
+  // Nothing answered: the overall is withheld (no_answers) before any question is graded.
+  const noAnswers = !script.some((step) => step.do === "answer");
 
   const used = new Set(bank.map(({ id }) => id));
   const metricScores = new Map(weights.map(({ id }) => [id, []]));
@@ -120,7 +122,10 @@ export function appendInterview(add, data) {
     let questionScored = false;
     const hasTurn = ["answer", "skip"].includes(action.do);
     let coreTurn = null;
-    const zero = action.do === "skip" || (!hasTurn && zeroUnanswered);
+    // A failed transcription is the system's fault and never a zero; it is left out of the score.
+    const zero =
+      !noAnswers &&
+      (action.do === "skip" || (zeroUnanswered && ["unanswered", "notReached"].includes(action.do)));
     if (hasTurn) {
       turnPosition++;
       coreTurn = turnPosition;
@@ -176,7 +181,7 @@ export function appendInterview(add, data) {
       if (action.offFocus) signal = "off_focus";
       lastActivity = clock;
     }
-    if (evaluation === "completed" && ((hasTurn && action.do === "answer") || zero)) {
+    if (evaluation === "completed" && !noAnswers && (action.do === "answer" || zero)) {
       questionScored = true;
       const byMetric = new Map();
       for (const criterion of asked.criteria) {
@@ -266,7 +271,6 @@ export function appendInterview(add, data) {
         weightedSum += score * metric.weight;
         sumOfWeights += metric.weight;
       }
-      if (withheld === "no_answers") continue;
       add("score_details", {
         id: id("metric-score", interviewId, metric.id),
         interview_id: interviewId,
