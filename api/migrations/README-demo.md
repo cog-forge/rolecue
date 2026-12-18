@@ -4,22 +4,44 @@ The [seed](./seed-demo.mjs) is an explicit command for the coursework deployment
 
 ## Demo accounts
 
-Use the same agreed demo password for all 15 accounts. Supply it as `ROLECUE_DEMO_PASSWORD` (8–128 characters). The seed generates an individual Better Auth password hash for each account. Admins use the deployment's MFA configuration.
+Every account uses the same agreed demo password, `sep490demo` for the course demo. Supply it as `ROLECUE_DEMO_PASSWORD` (8–128 characters). The seed generates an individual Better Auth password hash for each account. Admins use the deployment's MFA configuration.
 
-| Sign-in                     | What to show                                                                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bao.admin@gmail.com`       | Posting and Marketplace review queues, account management, finance and revenue, access audit, voice catalog, and interview guidelines                                          |
-| `bao.recruiter@gmail.com`   | **Open applications**, **Capacity full**, **Final decision**, and **Waiting for interview** in Job Postings. The **Funding needed** posting can be funded from the demo wallet |
-| `bao.candidate@gmail.com`   | Role Profile and Roadmap, complete or partial reports, application stages, four avatars, wallet history, and a purchased Marketplace avatar                                    |
-| `nam.candidate@gmail.com`   | Completed Roadmap and a full avatar inventory                                                                                                                                  |
-| `trong.candidate@gmail.com` | Empty workspace, empty inventory, and zero wallet balance                                                                                                                      |
-| `trong.recruiter@gmail.com` | Empty postings and applications                                                                                                                                                |
+Every first name has all three addresses: `<name>.admin@gmail.com`, `<name>.recruiter@gmail.com` and `<name>.candidate@gmail.com`.
 
-Every first name in `bao`, `nam`, `khang`, `anh`, and `trong` has all three addresses `<name>.admin@gmail.com`, `<name>.recruiter@gmail.com`, and `<name>.candidate@gmail.com`. Open interview windows expire around 18 hours after a reset. Rehearse shortly after seeding if these cases are part of the demo. A pending payment in the ledger is a fixture. Demo payments have synthetic order codes.
+| Name | What to show |
+| --- | --- |
+| `bao` | **Admin**: review queues, accounts, finance, AI costs, settings. **Recruiter**: every posting state, including **High volume** (16 applicants) and **Interview edge cases**, plus a Question Bank capacity block (one running, one expired). **Candidate**: a full Role Profile with Roadmap, goals and 12 practice sessions, an uploaded VRM avatar and a Marketplace purchase. |
+| `nam` | **Recruiter**: a custom Question Bank status, a pending limit request and a pending quota request; close to today's AI action limit. **Candidate**: completed Roadmap (all strong answers), a lock that was lifted again. |
+| `khang`, `anh` | The same Recruiter and Candidate flows with other tracks, plus an approved limit request (khang), a rejected one and an expired entitlement override (anh). |
+| `trong` | Empty workspace: no postings, applications or avatars; the candidate wallet is 0. `trong.candidate` is the applicant in the full-stack smoke test. |
+| `linh` | `linh.candidate` is locked for 7 days and `linh.recruiter` is locked with no end date; both cannot sign in. `linh.admin` performed the locks (audit log). |
+| `minh` | Unfinished onboarding: `minh.candidate` has not chosen a role, `minh.recruiter` chose a role but has no company yet. |
+| `hoa` | Plan overrides: `hoa.recruiter` is on enterprise with custom limits and slot price, `hoa.candidate` is on the scholarship plan with free practice. |
+| `an`, `binh`, `chau`, `dung`, `giang`, `hai`, `hieu`, `huong`, `lan`, `long`, `mai`, `phuc`, `quan`, `son`, `thao`, `vy` | Applicant pool and small employers: each recruiter has one open posting and a Marketplace avatar; the candidates fill bao.recruiter's **High volume** posting and apply to each other's postings. |
+
+Open interview windows expire around 18 hours after a reset. Rehearse shortly after seeding if these cases are part of the demo. Demo payments have synthetic order codes. `SEED_NOW` (an ISO time) pins the seed clock, which makes two runs comparable.
+
+## Where each state lives
+
+| Area | States and where to find them |
+| --- | --- |
+| Job postings (per core Recruiter) | Draft bank, Ready to submit, Admin review, Funding needed, Open applications, Newly published, Capacity full, Final decision, Waiting for interview, Closed recruitment (about two months old), Needs revision (with Admin question comments), Resubmitted (second submission, earlier reason kept), Withdrawn from review, Interview edge cases. |
+| Applications | Pending, interview eligible (deadline ahead), interviewed, approved, rejected at final decision, rejected at CV screening, expired (reminder sent). |
+| Recruitment sessions | Completed, timed out (partial score), abandoned (score withheld), stopped early after weak answers, left after a failed transcription, completed with skipped questions. Recordings are ready, failed or deleted. |
+| Final decision | AI advice hire / no hire (model and score explanations); video analysis succeeded (with and without findings) and failed (provider, timeout, unreadable recording); access audit of recordings, transcripts and analyses. |
+| Reverse questions | Grounded replies citing a former handbook, general replies, and fixed replies for every reason (redirect, low relevance, not answerable, invalid output, provider error, budget). |
+| Practice sessions (core Candidates) | Complete, partial (abandoned), no answers, grading failed, stopped early, skipped questions with clarifications and a reconnect, left early, missing metric coverage, failed transcription, and one session flagged for prompt injection (khang). Adaptive difficulty steps up, down, holds, or finds no variant. Both interview rooms are used. |
+| Knowledge library (core Recruiters) | Two documents in review (with passages), failed documents (scanned, empty, provider error, too large), a replaced and deleted former handbook. None is active: upload and approve a fresh document to demo grounded answers. |
+| Question Bank | Ready, draft, archived (outdated, duplicate), questions without an answer or rubric, question types, topics, links (variant, follow-up, duplicate, replaces), clarifications, a custom status (nam). |
+| Admin | Business settings history (3 versions), plan tiers and account configs, entitlement overrides (permanent, expiring, expired), quota requests and bank limit requests in every status, wallet adjustments, account locks and unlocks, every audit action. |
+| AI costs | About 2,400 calls over four months across tasks and providers (succeeded, failed, missing usage, unknown), FX rates, thresholds, an open and a withdrawn alert, a reprice run and two reconciliations. |
+| Billing | Three months of top-ups (success, failed, cancelled), slot funding and refunds at the current slot price, avatar slots, Marketplace purchases. |
+
+The seed writes only final states. Transient rows stay empty on purpose: answer drafts, open follow-ups, running or queued evaluations and video analyses, documents in processing, pending PayOS orders, upload grants and Question Bank save previews. Background jobs would change them, and some would call the AI. Booting the API with every job on leaves the seeded data unchanged.
 
 ## Prepare media separately
 
-Before the first seeded deployment, run the media command from a checkout with Bun. The root `.env` supplies the Bizfly `S3_*` configuration. The relevant source VRMs and previews are recorded in the seed. The preparation step creates demo copies, synthetic CV and JD PDFs, and a two-second sample recording. Marketplace uses existing illustrative preview images. All five source VRMs keep their embedded metadata.
+Before the first seeded deployment, and after this seed changes, run the media command from a checkout with Bun. The root `.env` supplies the Bizfly `S3_*` configuration. The relevant source VRMs and previews are recorded in the seed. The preparation step creates demo copies, synthetic CV, JD and knowledge document PDFs, and a two-second sample recording. The manifest holds 274 objects; the 156 objects of the earlier seed keep their exact bytes, so an earlier preparation still checks and only the new objects are uploaded. Marketplace uses existing illustrative preview images. All five source VRMs keep their embedded metadata.
 
 Use the Bizfly target when Staging reads the same bucket as the root `.env`.
 
@@ -96,4 +118,4 @@ Set the agreed password once in SSM as a `SecureString` at `/rolecue/prod/ROLECU
 - **Media check:** Run `bun api/migrations/seed-demo.mjs check-media <bizfly|aws>` (and `prepare-media` if any demo object was removed by retention).
 - **Outbound email caution:** Seeded accounts use `@gmail.com` placeholder addresses. Keep outbound email in `log` mode (or pointed at a safe test sink) on demo/staging deployments so notifications are not sent to external mailboxes.
 - **Final decision gate:** Final Approve/Reject opens once `NOW() >= MAX(interview_deadline)` **or** earlier as soon as posting intake is closed and no `interview_eligible` applications remain (`api/internal/features/application/domain/lifecycle.go`).
-- **Migration numbering note:** `api/migrations/` currently contains 86 versions (`000001` through `000089`). Versions `000079`, `000082`, and `000083` are intentionally absent due to parallel PR renumbering; `golang-migrate` handles non-contiguous version numbers natively. The demo seed scripts live alongside the SQL migrations here only for convenience when building `.docker/migrate/seed-demo.Dockerfile`.
+- **Migration numbering note:** `api/migrations/` currently contains 95 versions (`000001` through `000098`), and the seed requires version 98. Versions `000079`, `000082`, and `000083` are intentionally absent due to parallel PR renumbering; `golang-migrate` handles non-contiguous version numbers natively. The demo seed (`seed-demo.mjs` and the `seed-demo/` modules) lives alongside the SQL migrations here only for convenience when building `.docker/migrate/seed-demo.Dockerfile`.
