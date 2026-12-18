@@ -555,16 +555,30 @@ func (c *conn) offRun(ctx context.Context, work func() func()) {
 func (c *conn) nudge(ctx context.Context, id string, asked Nudge) {
 	c.stream.turn.Lock()
 	defer c.stream.turn.Unlock()
-	if !c.nudgeDue(asked.Position) || c.stream.nudges[asked.Position] >= domain.MaxNudges {
+	phrases, device := deviceLines[asked.Reason]
+	if asked.Reason != "" && !device {
+		c.sendError(id, CodeProtocolError, "unknown reminder reason", false, false)
+		return
+	}
+	count := c.stream.nudges[asked.Position]
+	if device {
+		count = c.stream.deviceReminders
+	}
+	if !c.nudgeDue(asked.Position) || count >= domain.MaxNudges {
 		c.sendError(id, CodeInvalidState, "no nudge is due at that position", false, false)
 		return
 	}
 	c.stream.accept(id)
-	attempt := c.stream.nudges[asked.Position] + 1
-	c.stream.nudges[asked.Position] = attempt
+	attempt := count + 1
 	line := *c.current
-	line.Text = domain.NudgeLine(attempt, c.stream.nudgeTurns[attempt-1])
-	c.stream.nudgeTurns[attempt-1]++
+	if device {
+		c.stream.deviceReminders++
+		line.Text = phrases[count%len(phrases)]
+	} else {
+		c.stream.nudges[asked.Position] = attempt
+		line.Text = domain.NudgeLine(attempt, c.stream.nudgeTurns[attempt-1])
+		c.stream.nudgeTurns[attempt-1]++
+	}
 	turn := newTurn(domain.Delivery{Question: &line, QuestionCount: c.questionCount, Deadline: c.deadline}, line.Text)
 	voice, engine, log := c.voice, c.engine, c.log
 	c.offRun(ctx, func() func() {
@@ -1454,4 +1468,11 @@ func appMessage(err error) string {
 		return appErr.Message
 	}
 	return "request failed"
+}
+
+// Device reminders share the voice path but never consume a question's silence prompts.
+var deviceLines = map[string][2]string{
+	"mic-off":     {"Please turn on your microphone when you're ready to answer.", "When you're ready, switch on your microphone so I can hear you."},
+	"mic-lost":    {"I've lost your audio. Could you check your microphone?", "Your audio cut out. Please check your microphone."},
+	"camera-lost": {"I've lost your video. Could you check your camera?", "Your video cut out. Please check your camera."},
 }

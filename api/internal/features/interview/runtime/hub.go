@@ -55,7 +55,8 @@ type sessionStream struct {
 	// clarifies counts the clarifications asked on this stream, under turn: it picks the next lead-in line.
 	clarifies int
 	// nudges counts the nudges said per question position, under turn, so a reconnect does not start over.
-	nudges map[int32]int
+	nudges          map[int32]int
+	deviceReminders int
 	// nudgeTurns counts the nudges said per attempt, under turn: it picks the next line of that group.
 	nudgeTurns [domain.MaxNudges]int
 

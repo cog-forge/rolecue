@@ -1,3 +1,4 @@
+import type { DeviceReason } from "../transport/protocol";
 import {
   reconcile,
   transition,
@@ -82,6 +83,8 @@ export interface InterviewSessionView {
   /** The interviewer speech the room may listen over right now: an open core question or follow-up, its
    * repeat or its clarification, while it plays. Null otherwise. */
   voiceTurn: InterviewerTurn | null;
+  deviceReason?: DeviceReason;
+  deviceLine?: string;
   nudge: NudgeStatus;
   /** The last line said over silence, for its caption; it never replaces the question. */
   nudgeLine: { position: number; attempt: number; text: string } | null;
@@ -173,6 +176,8 @@ const INITIAL: InterviewSessionView = {
   voiceInterrupt: false,
   voiceTurn: null,
   nudge: "idle",
+  deviceLine: undefined,
+  deviceReason: undefined,
   nudgeLine: null,
   evaluationStatus: null,
   endReason: null,
@@ -265,6 +270,7 @@ export function createInterviewSession({
   let repeatId: string | null = null;
   // The same for the nudge, and the position the server said has no more of them.
   let nudgeId: string | null = null;
+  let deviceRequests = 0;
   let nudgesSpent: number | null = null;
   // Server clock minus this browser's clock, measured at the last session.sync (§3.2): a deadline is
   // shown in the browser's clock without trusting it.
@@ -345,6 +351,8 @@ export function createInterviewSession({
     publish({
       turn,
       draft: null,
+      deviceLine: undefined,
+      deviceReason: undefined,
       nudgeLine: null,
       closing: "playing",
       phase: transition(view.phase, "ASSETS_READY"),
@@ -484,6 +492,8 @@ export function createInterviewSession({
           turn,
           // The server sends the draft of this turn right after it, when there is one.
           draft: null,
+          deviceLine: undefined,
+          deviceReason: undefined,
           nudgeLine: null,
           clarifyLine: null,
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
@@ -528,7 +538,12 @@ export function createInterviewSession({
         const spoken = audio_status === "ready";
         publish({
           nudge: spoken ? "playing" : "idle",
-          nudgeLine: { position, attempt, text },
+          ...(view.deviceReason
+            ? { deviceLine: text }
+            : {
+                nudgeLine: { position, attempt, text },
+                deviceLine: undefined,
+              }),
         });
         if (spoken) speak(message.data, false, finishSpeaking);
         else nudgeId = null;
@@ -621,7 +636,7 @@ export function createInterviewSession({
         }
         // A refused nudge is nothing the Candidate did: say nothing and stop asking for this question.
         if (nudgeId !== null && message.reply_to === nudgeId) {
-          nudgesSpent = view.position;
+          if (!view.deviceReason) nudgesSpent = view.position;
           cancelNudge();
           return;
         }
@@ -922,7 +937,8 @@ export function createInterviewSession({
       return true;
     },
     /** Asks for a short line because the Candidate has not started answering. */
-    nudge() {
+    nudge(reason?: DeviceReason) {
+      if (reason && deviceRequests >= 3) return false;
       const turn = view.turn;
       if (
         !turn ||
@@ -936,9 +952,10 @@ export function createInterviewSession({
         view.leaving === "submitting" ||
         view.repeat !== "idle" ||
         view.nudge !== "idle" ||
-        nudgesSpent === turn.position ||
-        (view.nudgeLine?.position === turn.position &&
-          view.nudgeLine.attempt >= MAX_NUDGES)
+        (!reason &&
+          (nudgesSpent === turn.position ||
+            (view.nudgeLine?.position === turn.position &&
+              view.nudgeLine.attempt >= MAX_NUDGES)))
       )
         return false;
       const id = newId();
@@ -946,13 +963,21 @@ export function createInterviewSession({
         !transport.send({
           id,
           type: "nudge",
-          data: { position: turn.position },
+          data: { position: turn.position, ...(reason ? { reason } : {}) },
         })
       )
         return false;
+      if (reason) deviceRequests++;
       nudgeId = id;
-      publish({ nudge: "requested" });
+      publish({
+        nudge: "requested",
+        deviceReason: reason,
+        deviceLine: undefined,
+      });
       return true;
+    },
+    clearDeviceLine() {
+      if (view.deviceLine) publish({ deviceLine: undefined });
     },
     /** Drops a nudge that has not arrived: the Candidate started speaking. */
     cancelNudge() {

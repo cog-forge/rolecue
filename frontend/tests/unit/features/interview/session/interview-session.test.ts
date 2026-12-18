@@ -1178,6 +1178,32 @@ describe("silence nudge", () => {
   const answerNudge = (extra?: Record<string, unknown>) =>
     t.transport.emit("interviewer.nudge", nudgeTurn(extra), nudgeId());
 
+  it("discards recovered device replies and keeps silence attempts independent", () => {
+    t.toListening(1);
+    expect(t.session.nudge("mic-lost")).toBe(true);
+    t.session.cancelNudge();
+    answerNudge();
+    expect(t.view().deviceLine).toBeUndefined();
+    expect(t.session.nudge("camera-lost")).toBe(true);
+    answerNudge({ attempt: 3, text: "Please check your camera." });
+    expect(t.view().deviceLine).toBe("Please check your camera.");
+    expect(t.view().nudgeLine).toBeNull();
+    t.session.stopSpeaking();
+    expect(t.session.nudge()).toBe(true);
+  });
+
+  it("limits device requests across questions without exhausting silence prompts", () => {
+    t.toListening(1);
+    for (const reason of ["mic-off", "mic-lost", "camera-lost"] as const) {
+      expect(t.session.nudge(reason)).toBe(true);
+      answerNudge();
+      t.session.stopSpeaking();
+    }
+    t.toListening(2);
+    expect(t.session.nudge("mic-off")).toBe(false);
+    expect(t.session.nudge()).toBe(true);
+  });
+
   it("asks once while listening", () => {
     expect(t.session.nudge()).toBe(false);
     t.toListening(1);

@@ -1127,7 +1127,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
 
   /** Question 1 is open and its answer is recording. */
   async function recording(sync: Parameters<typeof syncData>[0] = {}) {
-    installMediaFakes();
+    const { tracks } = installMediaFakes();
     const voice = installVoice();
     const calls = installAnswerRecorder();
     mount();
@@ -1136,7 +1136,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
     await screen.findByRole("button", { name: "Mute microphone" });
     await listening(socket, sync);
     await waitFor(() => expect(calls).toEqual(["start"]));
-    return { socket, voice, calls };
+    return { socket, voice, calls, track: tracks[0] };
   }
   const timeLimit = (ms: number) => ({
     server_time: new Date().toISOString(),
@@ -1183,6 +1183,30 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
     await wait(1_000);
     expect(calls).toEqual(["start", "pause"]);
     expect(screen.getByRole("button", { name: "I'm ready" })).toBeVisible();
+  });
+
+  it("reminds once per microphone outage and removes the caption on recovery", async () => {
+    const { socket, track } = await recording();
+    act(() => track.interrupt(true));
+    await wait(2000);
+    act(() => track.interrupt(false));
+    await wait(2000);
+    expect(sent(socket, "nudge")).toHaveLength(0);
+    act(() => track.interrupt(true));
+    await wait(3100);
+    expect(sent(socket, "nudge")).toMatchObject([
+      { data: { reason: "mic-lost" } },
+    ]);
+    const caption = "Could you check your microphone?";
+    answerNudge(socket, 1, caption);
+    expect(await screen.findByText(caption)).toBeVisible();
+    await wait(5000);
+    expect(sent(socket, "nudge")).toHaveLength(1);
+    act(() => track.interrupt(false));
+    await waitFor(() => expect(screen.queryByText(caption)).toBeNull());
+    act(() => track.end());
+    await wait(3100);
+    expect(sent(socket, "nudge")).toHaveLength(2);
   });
 
   it("holds the recording while the microphone is off", async () => {

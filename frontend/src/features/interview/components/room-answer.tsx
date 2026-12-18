@@ -23,6 +23,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
 import { useLiveCaption } from "../answer/use-live-caption";
+import {
+  useCameraLost,
+  useDeviceReminder,
+} from "../answer/use-device-reminder";
+import type { DeviceReason } from "../transport/protocol";
 import { useSilenceNudge } from "../answer/use-silence-nudge";
 import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type { useMicrophone } from "../audio/use-microphone";
@@ -79,11 +84,26 @@ export function RoomAnswer({
   view,
   session,
   microphone,
+  cameraStream,
+  cameraDisconnected,
 }: {
+  cameraStream?: MediaStream | null;
+  cameraDisconnected?: boolean;
   view: InterviewSessionView;
   session: InterviewSession;
   microphone: ReturnType<typeof useMicrophone>;
 }) {
+  const [history] = useState(() => new Set<string>());
+  const unavailable = useCameraLost(cameraStream?.getVideoTracks()[0]);
+  const cameraLost = unavailable || !!cameraDisconnected;
+  const ready = microphone.snapshot.readiness === "ready";
+  useEffect(() => {
+    if (ready) {
+      history.delete("mic-off");
+      history.delete("mic-lost");
+    }
+    if (!cameraLost) history.delete("camera-lost");
+  }, [ready, cameraLost, history]);
   const [typing, setTyping] = useState(false);
   // The opening greeting takes no answer: the Candidate starts the first question themselves.
   if (
@@ -95,6 +115,8 @@ export function RoomAnswer({
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
+      cameraLost={cameraLost}
+      history={history}
       key={view.turn ? turnKey(view.turn) : "none"}
       view={view}
       session={session}
@@ -134,6 +156,8 @@ function GreetingReady({
 }
 
 function AnswerTurn({
+  cameraLost,
+  history,
   view,
   session,
   microphone,
@@ -143,6 +167,8 @@ function AnswerTurn({
   view: InterviewSessionView;
   session: InterviewSession;
   microphone: ReturnType<typeof useMicrophone>;
+  cameraLost: boolean;
+  history: Set<string>;
   typing: boolean;
   onTypingChange: (typing: boolean) => void;
 }) {
@@ -270,7 +296,11 @@ function AnswerTurn({
   const playbackStatus = useInterviewerPlaybackStatus();
   // The recording runs only while nothing holds it.
   const held =
-    paused || skipping || repeating || view.nudge === "playing" || !micReady;
+    paused ||
+    skipping ||
+    repeating ||
+    (view.nudge === "playing" && !view.deviceReason) ||
+    !micReady;
   const caption = useLiveCaption(recorded.status, held);
   useEffect(() => {
     if (held) recorder.pause();
@@ -311,6 +341,32 @@ function AnswerTurn({
     !timeUp &&
     !view.sending &&
     view.connection === "connected";
+  const available =
+    listening &&
+    answerable &&
+    !paused &&
+    !skipping &&
+    !repeating &&
+    !draft &&
+    !timeUp &&
+    !speaking &&
+    view.connection === "connected" &&
+    !view.clarifying;
+  const reason: DeviceReason | null =
+    !typing && !micReady && !mic.requestPending && !(recording && mic.muted)
+      ? mic.readiness === "interrupted" || mic.error?.code === "device-lost"
+        ? "mic-lost"
+        : "mic-off"
+      : cameraLost
+        ? "camera-lost"
+        : null;
+  useDeviceReminder(
+    reason,
+    available && view.nudge === "idle",
+    history,
+    session.nudge,
+  );
+  const deviceCurrent = available && !!reason && view.deviceReason === reason;
   const counting =
     silentTurn && mic.activity !== "unavailable" && view.nudge === "idle";
   // The raw signal, not `speaking`: its release tail would count silence as voice.
@@ -321,16 +377,30 @@ function AnswerTurn({
   });
   useEffect(() => {
     // A nudge still on its way is dropped once it is no longer wanted.
-    if (view.nudge === "requested" && (!silentTurn || speaking))
+    if (
+      view.nudge === "requested" &&
+      (view.deviceReason ? !deviceCurrent : !silentTurn || speaking)
+    )
       session.cancelNudge();
+    if (view.deviceLine && view.deviceReason !== reason)
+      session.clearDeviceLine();
     // Speech the browser will not play must not hold the recording: the text stays, and Repeat asks
     // again from a tap. Nor may a nudge outlive the interview time.
     const unheard =
       playbackStatus === "blocked" &&
       (view.nudge === "playing" || (view.repeat === "playing" && listening));
-    if (unheard || (view.nudge === "playing" && timeUp)) session.stopSpeaking();
+    if (
+      unheard ||
+      (view.nudge === "playing" &&
+        (timeUp || (view.deviceReason && !deviceCurrent)))
+    )
+      session.stopSpeaking();
   }, [
     view.nudge,
+    view.deviceReason,
+    view.deviceLine,
+    reason,
+    deviceCurrent,
     view.repeat,
     listening,
     silentTurn,
@@ -483,16 +553,26 @@ function AnswerTurn({
           <p>{clarifyLine.text}</p>
         </div>
       )}
-      {nudgeLine && (
-        <div
+      {deviceCurrent && view.deviceLine ? (
+        <p
           role="status"
-          className="max-w-full basis-full px-2 text-center text-sm text-white"
+          aria-atomic="true"
+          className="max-w-full basis-full px-2 text-center text-sm font-medium text-amber-200"
         >
-          <p>{nudgeLine.text}</p>
-          {nudgeLine.attempt >= MAX_NUDGES && (
-            <p className="text-xs text-white/75">{t("answer.micHint")}</p>
-          )}
-        </div>
+          {view.deviceLine}
+        </p>
+      ) : (
+        nudgeLine && (
+          <div
+            role="status"
+            className="max-w-full basis-full px-2 text-center text-sm text-white"
+          >
+            <p>{nudgeLine.text}</p>
+            {nudgeLine.attempt >= MAX_NUDGES && (
+              <p className="text-xs text-white/75">{t("answer.micHint")}</p>
+            )}
+          </div>
+        )
       )}
       {(micOff || paused) && (
         <p

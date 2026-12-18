@@ -88,7 +88,7 @@ const (
 	TypeReady = "ready"
 	// TypeRepeat asks for the open question to be said again.
 	TypeRepeat = "repeat"
-	// TypeNudge asks for a line because the Candidate has not started speaking.
+	// TypeNudge asks for a silence prompt or device reminder.
 	TypeNudge = "nudge"
 	// TypeClarify asks for the open question to be explained (KAN-414).
 	TypeClarify = "clarify"
@@ -318,13 +318,14 @@ type InterviewerClarify struct {
 	Mode string `json:"mode"`
 }
 
-// Nudge asks for a line over silence on the open question at the position.
+// Nudge asks for a silence prompt (empty reason) or a fixed device reminder.
 type Nudge struct {
-	Position int32 `json:"position"`
+	Reason   string `json:"reason,omitempty"`
+	Position int32  `json:"position"`
 }
 
 // InterviewerNudge is that line, spoken like a turn. Position, QuestionNumber and Kind are the open
-// question's, Text is the line alone. Attempt counts from 1 per question.
+// question's, Text is the line alone. Attempt counts from 1 per question for silence, per session for devices.
 type InterviewerNudge struct {
 	InterviewerTurn
 	Attempt int `json:"attempt"`

@@ -17,6 +17,7 @@ export type RecorderErrorCode =
   | "device-lost"
   | "failed";
 export interface SessionRecorderSnapshot {
+  cameraLost?: boolean;
   status: "idle" | "requesting" | "recording" | "stopped" | "error";
   /** The recorded camera and microphone, for the self-view. Owned by the recorder. */
   stream: MediaStream | null;
@@ -166,16 +167,17 @@ export function createSessionRecorder({
       else current.stop();
     }).then(() => writes);
   }
-  function interrupt(error: RecorderErrorCode) {
+  function interrupt(error: RecorderErrorCode, cameraLost = false) {
     if (!recorder) return;
     void stopRecorder();
     release();
-    publish({ status: "error", stream: null, error });
+    publish({ status: "error", stream: null, error, cameraLost });
   }
 
   function watch(watched: MediaStream) {
     const tracks = watched.getTracks();
-    const lost = () => interrupt("device-lost");
+    const lost = (event: Event) =>
+      interrupt("device-lost", event.target === watched.getVideoTracks()[0]);
     tracks.forEach((track) => track.addEventListener("ended", lost));
     detach = () =>
       tracks.forEach((track) => track.removeEventListener("ended", lost));
@@ -237,7 +239,7 @@ export function createSessionRecorder({
 
   async function begin() {
     const current = ++generation;
-    publish({ status: "requesting", error: null });
+    publish({ status: "requesting", error: null, cameraLost: false });
     if (!secure()) {
       publish({ status: "error", error: "insecure" });
       return;

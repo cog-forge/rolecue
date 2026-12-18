@@ -252,7 +252,10 @@ export async function mockLiveServer(
                 : turns[server.position - 1].questionNumber,
             kind: turns[server.position - 1].kind,
             question_count: questions.length,
-            text: nudgeLine,
+            text:
+              frame.data.reason === "mic-off"
+                ? "Please turn on your microphone when you're ready to answer."
+                : nudgeLine,
             audio: { mime_type: "audio/wav", data: silentWav() },
             audio_status: "ready",
             visemes: [],

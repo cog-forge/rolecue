@@ -404,3 +404,34 @@ test("the Candidate holds the timer to think and is reassured after a long silen
     server.frames[0].filter((frame) => frame.type === "nudge"),
   ).toHaveLength(1);
 });
+
+for (const width of [1280, 390]) {
+  test(`unopened microphone reminder at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mockRoomPreview(page, { live: false });
+    const server = await mockLiveServer(page, {
+      sessionId: roomId,
+      questions: [{ text: questions[1].text }],
+    });
+    await page.goto(room);
+    const enable = page.getByRole("button", { name: "Enable microphone" });
+    await expect(enable).toBeVisible();
+    const line = page.getByText(
+      "Please turn on your microphone when you're ready to answer.",
+    );
+    // Sample the room inside the three-second grace period.
+    await page.waitForTimeout(1000);
+    await expect(line).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("before.png") });
+    await expect(line).toBeVisible({ timeout: 12000 });
+    await page.screenshot({ path: info.outputPath("after.png") });
+    await enable.click();
+    await expect(line).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Mute microphone" }),
+    ).toBeVisible();
+    expect(
+      server.frames.flat().filter((frame) => frame.data?.reason === "mic-off"),
+    ).toHaveLength(1);
+  });
+}

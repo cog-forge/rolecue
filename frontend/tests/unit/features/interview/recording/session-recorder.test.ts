@@ -202,6 +202,7 @@ describe("recording", () => {
     expect(recorder.getSnapshot()).toMatchObject({
       status: "error",
       error: "device-lost",
+      cameraLost: true,
       started: true,
       stream: null,
     });
@@ -263,6 +264,7 @@ describe("recording", () => {
     expect(recorder.getSnapshot()).toMatchObject({
       status: "error",
       error: "device-lost",
+      cameraLost: false,
     });
   });
 });
