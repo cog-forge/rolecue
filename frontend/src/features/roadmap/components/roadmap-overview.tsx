@@ -118,17 +118,14 @@ export function RoadmapOverview() {
     !recommendation && roadmaps.some((query) => query.isPending);
   const total = profiles.data?.pagination.total ?? 0;
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-9 pb-8">
-      <header className="flex flex-wrap items-start justify-between gap-5">
-        <div className="max-w-2xl space-y-2">
-          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <ChartGantt
-              className="size-4 text-brand-primary-ink"
-              aria-hidden="true"
-            />
+    <section className="mx-auto w-full max-w-6xl space-y-6 pb-8">
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-brand-primary/20 bg-gradient-to-r from-brand-secondary/70 to-card px-5 py-4">
+        <div className="max-w-2xl space-y-1">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-brand-primary-ink uppercase">
+            <ChartGantt className="size-4" aria-hidden="true" />
             {t("eyebrow")}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {t("heading")}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -170,12 +167,12 @@ export function RoadmapOverview() {
       ) : (
         <>
           {ready.length > 0 && <RoadmapScoringNotice />}
-          <section aria-labelledby="roadmap-next-title" className="space-y-4">
+          <section aria-labelledby="roadmap-next-title" className="space-y-3">
             <h2
               id="roadmap-next-title"
-              className="flex items-center gap-2 text-lg font-semibold"
+              className="flex items-center gap-2 text-base font-semibold"
             >
-              <Play className="size-4" aria-hidden="true" />
+              <Play className="size-4 text-brand-primary-ink" aria-hidden="true" />
               {t("continueTitle")}
             </h2>
             {recommendation ? (
@@ -197,10 +194,10 @@ export function RoadmapOverview() {
           </section>
           <section
             aria-labelledby="roadmap-library-title"
-            className="space-y-4"
+            className="space-y-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="roadmap-library-title" className="text-lg font-semibold">
+              <h2 id="roadmap-library-title" className="text-base font-semibold">
                 {t("libraryTitle")}
               </h2>
               <p className="text-xs text-muted-foreground">{t("byProfile")}</p>
@@ -219,7 +216,10 @@ export function RoadmapOverview() {
                 </Button>
               </EmptyState>
             )}
-            <ul className="divide-y border-y" aria-label={t("libraryTitle")}>
+            <ul
+              className="divide-y overflow-hidden rounded-xl border bg-card"
+              aria-label={t("libraryTitle")}
+            >
               {profiles.data?.items.map((profile) => {
                 const index = confirmed.findIndex(
                   (entry) => entry.id === profile.id,
@@ -229,7 +229,10 @@ export function RoadmapOverview() {
                   query?.data?.generation_status === "generating" &&
                   expired.get(profile.id) === query.dataUpdatedAt;
                 return (
-                  <li key={profile.id} className="py-6">
+                  <li
+                    key={profile.id}
+                    className="px-4 py-3 transition-colors duration-150 hover:bg-muted/30"
+                  >
                     <RoadmapOverviewRow
                       open={previewId === profile.id}
                       onOpenChange={(open) =>
@@ -316,13 +319,13 @@ function PracticeSuggestion({
       })
     : generalHref;
   return (
-    <div className="space-y-5 rounded-xl border border-brand-primary/25 bg-card p-5 text-card-foreground sm:p-6">
+    <div className="space-y-3 rounded-xl border border-l-4 border-brand-primary/25 border-l-brand-primary bg-card p-4 text-card-foreground shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1.5">
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">
             {profile.title}
           </p>
-          <h3 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+          <h3 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
             {topic?.title ?? t("keepPracticing")}
           </h3>
         </div>
@@ -336,7 +339,7 @@ function PracticeSuggestion({
         )}
       </div>
       {topic ? (
-        <div className="space-y-2">
+        <div className="space-y-1">
           <TopicScore
             item={topic}
             windowSize={roadmap.window_size}

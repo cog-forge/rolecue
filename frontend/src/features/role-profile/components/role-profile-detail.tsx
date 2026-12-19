@@ -288,14 +288,17 @@ export function RoleProfileDetail({
           }
         />
       ) : analysis ? (
-        <div className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
-          {prepare.isPending || running ? (
-            <RoleAnalysisStatus>{t("analyzing")}</RoleAnalysisStatus>
-          ) : (
-            <p role="status" className="text-sm text-muted-foreground">
-              {prepare.isError ? t("analysisFailed") : t("ready")}
-            </p>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-l-4 border-l-brand-primary bg-card px-4 py-3">
+          <div className="min-w-0 flex-1 basis-64 space-y-0.5">
+            {prepare.isPending || running ? (
+              <RoleAnalysisStatus>{t("analyzing")}</RoleAnalysisStatus>
+            ) : (
+              <p role="status" className="text-sm font-medium text-foreground">
+                {prepare.isError ? t("analysisFailed") : t("ready")}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">{t("retryHint")}</p>
+          </div>
           <Button
             disabled={busy}
             className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
@@ -309,7 +312,6 @@ export function RoleProfileDetail({
               />
             )}
           </Button>
-          <p className="text-xs text-muted-foreground">{t("retryHint")}</p>
         </div>
       ) : (
         <>
