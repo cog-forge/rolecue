@@ -468,9 +468,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   {rows.map((r) => (
                     <li
                       key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
+                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
                     >
-                      <div className="min-w-0 flex-1 basis-64 space-y-2">
+                      <div className="min-w-0 flex-1 basis-64 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="link"
@@ -483,6 +483,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                           {r.locked && (
                             <Badge
                               variant="outline"
+                              title={t("lockedReason", {
+                                count: r.reference_count ?? 0,
+                              })}
                               className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
                             >
                               <LockKeyhole
@@ -508,7 +511,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             </Badge>
                           )}
                         </div>
-                        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        <p className="line-clamp-1 text-sm text-muted-foreground">
                           {r.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -527,13 +530,6 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             {fmt.date(r.updated_at, "calendarDay")}
                           </span>
                         </div>
-                        {r.locked && (
-                          <p className="text-xs text-muted-foreground">
-                            {t("lockedReason", {
-                              count: r.reference_count ?? 0,
-                            })}
-                          </p>
-                        )}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button
