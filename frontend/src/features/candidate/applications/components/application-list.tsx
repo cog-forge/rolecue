@@ -194,7 +194,7 @@ function ListSkeleton({ label }: { label: string }) {
       {Array.from({ length: 4 }, (_, i) => (
         <div
           key={i}
-          className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6"
+          className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,25rem)_auto] md:items-center md:gap-6"
         >
           <div className="space-y-2">
             <Skeleton className="h-5 w-3/4" />

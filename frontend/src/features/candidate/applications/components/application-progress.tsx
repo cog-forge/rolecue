@@ -75,7 +75,7 @@ export function ApplicationProgress({
   return (
     <ol
       aria-label={t("label")}
-      className={cn("grid grid-cols-4 gap-1.5", className)}
+      className={cn("grid grid-cols-4 gap-2.5", className)}
     >
       {labels.map((label, i) => {
         const state = states[i];
@@ -92,7 +92,7 @@ export function ApplicationProgress({
             />
             <span
               className={cn(
-                "flex items-center gap-1 text-xs break-words",
+                "flex items-center gap-1 text-[11px]",
                 state === "upcoming"
                   ? "text-muted-foreground"
                   : "font-medium text-foreground",
@@ -102,7 +102,7 @@ export function ApplicationProgress({
                 aria-hidden
                 className={cn("size-3 shrink-0", stepIconClass[state])}
               />
-              <span className="min-w-0">
+              <span className="min-w-0 [overflow-wrap:normal]">
                 {t(`steps.${label}`)}
                 <span className="sr-only">
                   {t("stateAnnounce", { state: t(`state.${state}`) })}
