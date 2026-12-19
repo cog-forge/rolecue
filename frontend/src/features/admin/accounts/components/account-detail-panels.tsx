@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Unlock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,35 @@ import { accountDate, accountName } from "./accounts-table";
 
 const COIN_PRESETS = [50, 100, 500, 1000] as const;
 const QUOTA_PRESETS = [50, 100, 250, 500, 1000] as const;
+
+const RECRUITER_PLANS = [
+  {
+    id: "starter",
+    qBank: "100",
+    postings: "10",
+    slotPrice: "1",
+    aiLimit: "100",
+  },
+  {
+    id: "growth",
+    qBank: "500",
+    postings: "50",
+    slotPrice: "1",
+    aiLimit: "500",
+  },
+  {
+    id: "enterprise",
+    qBank: "5000",
+    postings: "250",
+    slotPrice: "1",
+    aiLimit: "2500",
+  },
+] as const;
+
+const CANDIDATE_PLANS = [
+  { id: "scholarship", practicePrice: "0", aiLimit: "200" },
+  { id: "vip", practicePrice: "0", aiLimit: "1000" },
+] as const;
 
 const RECRUITER_FLAG_KEYS = [
   "ai_question_categorize",
@@ -488,7 +518,7 @@ export function AccountConfigPanel({
   const [aiLimitInput, setAiLimitInput] = useState(
     user.dailyAiActionsCustom !== null ? String(user.dailyAiActionsCustom) : "",
   );
-  const [planTier] = useState<string | null>(user.planTier);
+  const [planTier, setPlanTier] = useState<string | null>(user.planTier);
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>(
     () => ({ ...user.featureFlags }),
   );
@@ -744,6 +774,78 @@ export function AccountConfigPanel({
 
   const presetsAndFlags = (
     <div className="space-y-4">
+      <div className="space-y-3 rounded-xl border bg-card p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-sm font-semibold">
+            <Sparkles className="size-4 text-brand-primary-ink" aria-hidden />
+            {t("presetsTitle")}
+          </div>
+          {planTier && (
+            <Badge
+              variant="outline"
+              className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
+            >
+              {planTier}
+            </Badge>
+          )}
+        </div>
+        <div className="grid gap-2">
+          {isRecruiter
+            ? RECRUITER_PLANS.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  aria-pressed={planTier === plan.id}
+                  disabled={mut.isPending}
+                  onClick={() => {
+                    setPlanTier(plan.id);
+                    setQBankInput(plan.qBank);
+                    setSlotPriceInput(plan.slotPrice);
+                    setAiLimitInput(plan.aiLimit);
+                    setConfirmOverQuota(false);
+                  }}
+                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                    planTier === plan.id
+                      ? "border-primary bg-primary/5"
+                      : "border-border bg-background"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-foreground">
+                    {t(`plans.${plan.id}.label`)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t(`plans.${plan.id}.desc`)}
+                  </p>
+                </button>
+              ))
+            : CANDIDATE_PLANS.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  aria-pressed={planTier === plan.id}
+                  disabled={mut.isPending}
+                  onClick={() => {
+                    setPlanTier(plan.id);
+                    setPracticePriceInput(plan.practicePrice);
+                    setAiLimitInput(plan.aiLimit);
+                  }}
+                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                    planTier === plan.id
+                      ? "border-primary bg-primary/5"
+                      : "border-border bg-background"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-foreground">
+                    {t(`plans.${plan.id}.label`)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t(`plans.${plan.id}.desc`)}
+                  </p>
+                </button>
+              ))}
+        </div>
+      </div>
+
       <div className="space-y-3 rounded-xl border bg-card p-5">
         <div>
           <p className="text-sm font-semibold text-foreground">
