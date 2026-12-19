@@ -64,7 +64,6 @@ describe("workspace navigation", () => {
       "Scoring rubrics -> /admin/rubrics",
       "Question Taxonomy -> /admin/question-taxonomy",
       "Question Bank Setup -> /admin/question-bank",
-      "Plans & Limits -> /admin/entitlements",
       "Payment Transactions -> /admin/billing",
       "Revenue Reports -> /admin/revenue",
       "AI Costs -> /admin/ai-costs",
