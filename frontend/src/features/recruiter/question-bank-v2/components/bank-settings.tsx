@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { gooeyToast } from "goey-toast";
 import {
+  ChevronDown,
   FilePlus2,
   FolderTree,
   Gauge,
@@ -124,6 +125,8 @@ export function BankSettings() {
   const tab: SettingsTab =
     requested && ALL_TABS.includes(requested) ? requested : "topics";
   const reduceMotion = useReducedMotion() ?? false;
+  // Each group is a menu that folds away; the group holding the open page never folds.
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
   const setTab = (next: string) =>
     router.replace(`${pathname}?tab=${next}`, { scroll: false });
   return (
@@ -149,10 +152,28 @@ export function BankSettings() {
               key={g.id}
               className="flex shrink-0 flex-row gap-2 md:w-full md:flex-col"
             >
-              <span className="hidden px-3 pt-1 pb-0.5 text-xs font-bold tracking-wide text-foreground/80 uppercase md:block">
+              <button
+                type="button"
+                aria-expanded={!folded[g.id] || g.tabs.includes(tab as never)}
+                disabled={g.tabs.includes(tab as never)}
+                onClick={() =>
+                  setFolded((cur) => ({ ...cur, [g.id]: !cur[g.id] }))
+                }
+                className="hidden cursor-pointer items-center justify-between rounded-md px-3 pt-1 pb-0.5 text-xs font-bold tracking-wide text-foreground/80 uppercase transition-colors hover:text-foreground disabled:cursor-default md:flex"
+              >
                 {t(`groups.${g.id}`)}
-              </span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "size-3.5 transition-transform duration-200",
+                    folded[g.id] &&
+                      !g.tabs.includes(tab as never) &&
+                      "-rotate-90",
+                  )}
+                />
+              </button>
               {g.tabs.map((id) => {
+                if (folded[g.id] && !g.tabs.includes(tab as never)) return null;
                 const Icon = TAB_ICON[id];
                 return (
                   <TabsTrigger
