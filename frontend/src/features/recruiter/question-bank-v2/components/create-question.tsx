@@ -170,7 +170,11 @@ export function CreateQuestion() {
       levelId:
         cur.levelId ||
         known("seniority", d.level_id) ||
-        known("seniority", "junior"),
+        // Levels are keyed by id, so Junior is found by its name.
+        bank
+          .list("seniority")
+          .find((o) => o.name.trim().toLowerCase() === "junior")?.key ||
+        "",
       topicId: cur.topicId ?? d.topic_id,
     }));
     if (d.label_ids.length > 0) {
