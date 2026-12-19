@@ -1,3 +1,4 @@
+import { QuietPagesProvider } from "@/components/layout/page-description";
 import { RoleGate } from "@/features/auth/components/role-gate";
 
 export default function RecruiterLayout({
@@ -5,5 +6,9 @@ export default function RecruiterLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <RoleGate role="recruiter">{children}</RoleGate>;
+  return (
+    <RoleGate role="recruiter">
+      <QuietPagesProvider>{children}</QuietPagesProvider>
+    </RoleGate>
+  );
 }

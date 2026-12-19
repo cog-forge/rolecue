@@ -199,8 +199,8 @@ export function AccountCoinsPanel({
       onUpdated(res.user);
       setConfirmOpen(false);
       setSubmitError(null);
-      setAmountInput("");
       setReason("");
+      setAmountInput("");
       gooeyToast.success(
         t("toastSuccess", {
           direction: res.delta > 0 ? "credit" : "debit",
@@ -567,7 +567,6 @@ export function AccountConfigPanel({
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>(
     () => ({ ...user.featureFlags }),
   );
-  const [reason, setReason] = useState("");
   const [confirmOverQuota, setConfirmOverQuota] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
@@ -620,7 +619,6 @@ export function AccountConfigPanel({
     }) => updateAccountConfig(user.id, payload),
     onSuccess: (updated) => {
       onUpdated(updated);
-      setReason("");
       setConfirmOverQuota(false);
       setResetConfirmOpen(false);
       gooeyToast.success(
@@ -985,20 +983,6 @@ export function AccountConfigPanel({
           )}
         </div>
       </div>
-
-      <div className="space-y-1.5 rounded-xl border bg-card p-5">
-        <Label htmlFor="admin-config-reason" className="text-xs font-semibold">
-          {t("auditNoteLabel")}
-        </Label>
-        <Input
-          id="admin-config-reason"
-          maxLength={255}
-          placeholder={t("auditNotePlaceholder")}
-          value={reason}
-          disabled={mut.isPending}
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </div>
     </div>
   );
 
@@ -1024,7 +1008,7 @@ export function AccountConfigPanel({
             daily_ai_actions_limit: aiLimit.value,
             plan_tier: planTier,
             feature_flags: featureFlags,
-            reason: reason.trim() || "Admin per-user configuration override",
+            reason: "Admin per-user configuration override",
           });
         }}
       >

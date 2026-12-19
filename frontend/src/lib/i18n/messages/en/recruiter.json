@@ -193,12 +193,7 @@
       "fallbackName": "Selected interviewer",
       "hint": "Drag to rotate. Scroll or pinch to zoom. Every candidate will use this interviewer and the voice selected above."
     },
-    "quota": {
-      "usage": "{active} of {limit} active postings",
-      "hint": "Closed postings do not count.",
-      "nearly": "Nearly full. Close a posting you no longer need, or ask an admin for a higher limit.",
-      "full": "Limit reached. Close a posting you no longer need, or ask an admin for a higher limit."
-    },
+    "quota": {},
     "list": {
       "title": "Postings",
       "description": "Prepare your posting, questions and evaluation criteria. After approval, fund interview slots to publish it.",

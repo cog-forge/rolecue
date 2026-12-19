@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DocumentTitle } from "./document-title";
+import { PageDescriptionHint, PageDescriptionText } from "./page-description";
 
 // Workspace actions share the same hierarchy: near-black for the one
 // primary action, outlined for the rest.
@@ -49,22 +50,25 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-x-6 gap-y-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
-          <h1
-            ref={titleRef}
-            tabIndex={titleRef ? -1 : undefined}
-            className="text-2xl font-semibold tracking-tight text-balance outline-none [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight"
-          >
-            {title}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1
+              ref={titleRef}
+              tabIndex={titleRef ? -1 : undefined}
+              className="text-2xl font-semibold tracking-tight text-balance outline-none [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight"
+            >
+              {title}
+            </h1>
+            {description && (
+              <PageDescriptionHint>{description}</PageDescriptionHint>
+            )}
+          </div>
           {meta && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
               {meta}
             </div>
           )}
           {description && (
-            <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-              {description}
-            </p>
+            <PageDescriptionText>{description}</PageDescriptionText>
           )}
         </div>
         {actions && (
