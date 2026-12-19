@@ -80,8 +80,8 @@ function mount() {
   return client;
 }
 async function edit() {
-  await screen.findByRole("button", { name: "Edit" });
-  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await openRowMenu();
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
   await screen.findByLabelText("Rubric name");
 }
 beforeEach(() => {
@@ -148,7 +148,7 @@ describe("rubric editor draft safety", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue([{ id: metric, name: "Accuracy" }]);
     mount();
-    await screen.findByRole("button", { name: "Edit" });
+    await screen.findByRole("button", { name: /^More actions/ });
     fireEvent.click(screen.getByRole("button", { name: "Create rubric" }));
     await screen.findByRole("button", { name: "Try again" });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -160,13 +160,15 @@ describe("rubric editor draft safety", () => {
     mocks.copy.mockReturnValue(new Promise(() => {}));
     mount();
     await openRowMenu();
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Create rubric" }),
       ).toBeDisabled(),
     );
-    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /^More actions/ }),
+    ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Mechanism rubric" }),
     ).toBeDisabled();

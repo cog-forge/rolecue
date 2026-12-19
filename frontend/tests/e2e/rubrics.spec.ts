@@ -7,6 +7,15 @@ const headers = {
   "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
   "access-control-allow-headers": "Content-Type",
 };
+// A row's actions live in its "more" menu.
+async function rowMenu(page: Page, item: string) {
+  await page
+    .getByRole("button", { name: /^More actions/ })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
 async function mock(
   page: Page,
   role: "admin" | "recruiter",
@@ -70,7 +79,7 @@ async function mock(
       current = {
         ...current,
         id: "33333333-3333-4333-8333-333333333333",
-        name: "Copy of Mechanism rubric",
+        name: "Duplicate of Mechanism rubric",
         locked: false,
         reference_count: 0,
       };
@@ -136,7 +145,7 @@ for (const role of ["admin", "recruiter"] as const) {
     await expect(
       page.getByRole("button", { name: "New rubric", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await rowMenu(page, "Edit");
     await page.getByLabel("Rubric name", { exact: true }).fill("Edited rubric");
     await page
       .getByRole("button", { name: "Save rubric", exact: true })
@@ -146,14 +155,10 @@ for (const role of ["admin", "recruiter"] as const) {
     ).toBeVisible();
     expect(writes).toHaveLength(2);
     expect(writes[1]).toHaveProperty("updated_at");
-    await page
-      .getByRole("button", { name: "Archive: Edited rubric", exact: true })
-      .click();
+    await rowMenu(page, "Archive");
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
-    await page
-      .getByRole("button", { name: "Delete: Edited rubric", exact: true })
-      .click();
+    await rowMenu(page, "Delete");
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(
       page.getByText("Your next evaluation starts here"),
@@ -164,19 +169,24 @@ for (const role of ["admin", "recruiter"] as const) {
   }) => {
     await mock(page, role, undefined, true);
     await open(page, role);
+    await page
+      .getByRole("button", { name: /^More actions/ })
+      .first()
+      .click();
     await expect(
-      page.getByRole("button", { name: "Delete: Mechanism rubric" }),
-    ).toBeDisabled();
-    await page.getByRole("button", { name: "View", exact: true }).click();
+      page.getByRole("menuitem", { name: "Delete", exact: true }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await rowMenu(page, "View");
     await expect(
       page.getByLabel("Rubric name", { exact: true }),
     ).toBeDisabled();
     await expect(page.getByText(/Used by 2 questions/)).toBeVisible();
     await page
-      .getByRole("button", { name: "Copy and edit", exact: true })
+      .getByRole("button", { name: "Duplicate and edit", exact: true })
       .click();
     await expect(page.getByLabel("Rubric name", { exact: true })).toHaveValue(
-      "Copy of Mechanism rubric",
+      "Duplicate of Mechanism rubric",
     );
     await expect(page.getByLabel("Rubric name", { exact: true })).toBeEnabled();
   });
@@ -186,7 +196,7 @@ test("stale edits remain until the user explicitly reapplies", async ({
 }) => {
   const writes = await mock(page, "recruiter", "RUBRIC_STALE");
   await open(page, "recruiter");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await rowMenu(page, "Edit");
   await page
     .getByLabel("Rubric name", { exact: true })
     .fill("My retained draft");
@@ -209,7 +219,7 @@ test("permission errors retain draft and never display raw server messages", asy
 }) => {
   await mock(page, "recruiter", "FORBIDDEN");
   await open(page, "recruiter");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await rowMenu(page, "Edit");
   await page.getByLabel("Rubric name", { exact: true }).fill("Retained draft");
   await page.getByRole("button", { name: "Save rubric", exact: true }).click();
   await expect(
@@ -289,13 +299,13 @@ test("Recruiter system templates are read-only and expose copy", async ({
     }),
   );
   await open(page, "recruiter");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await rowMenu(page, "Edit");
   await expect(page.getByLabel("Rubric name", { exact: true })).toBeDisabled();
   await expect(
     page.getByRole("button", { name: "Save rubric", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Copy and edit" }),
+    page.getByRole("button", { name: "Duplicate and edit" }),
   ).toBeVisible();
 });
 test("dirty navigation asks before leaving and respects reduced motion", async ({
@@ -411,7 +421,7 @@ for (const role of ["admin", "recruiter"] as const) {
         path: testInfo.outputPath("rubric-list.png"),
         fullPage: true,
       });
-      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await rowMenu(page, "Edit");
       await expect(page.getByLabel("Rubric name", { exact: true })).toHaveValue(
         "Mechanism rubric",
       );

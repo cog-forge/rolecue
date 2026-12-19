@@ -430,7 +430,7 @@ func TestCopyCreatesAnIndependentRubricForTheCaller(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := repo.copies[0]
-	if c.Scope != domain.RubricScopeRecruiter || c.OwnerID == nil || *c.OwnerID != rbRecruiter || c.Name != "Copy of Explain a mechanism" {
+	if c.Scope != domain.RubricScopeRecruiter || c.OwnerID == nil || *c.OwnerID != rbRecruiter || c.Name != "Duplicate of Explain a mechanism" {
 		t.Fatalf("recruiter copy of a system rubric = %+v", c)
 	}
 	if !got.IsOwn || !got.CanManage {

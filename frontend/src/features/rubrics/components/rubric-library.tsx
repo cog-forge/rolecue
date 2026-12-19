@@ -540,19 +540,6 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="outline"
-                          className="h-11 w-24 cursor-pointer border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/20 hover:text-brand-primary-ink dark:bg-brand-primary/15 dark:hover:bg-brand-primary/25"
-                          onClick={() => open(r.id)}
-                          disabled={action.isPending}
-                        >
-                          {r.can_manage && !r.locked ? (
-                            <Pencil aria-hidden className="size-4" />
-                          ) : (
-                            <Eye aria-hidden className="size-4" />
-                          )}
-                          {r.can_manage && !r.locked ? t("edit") : t("view")}
-                        </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -566,6 +553,19 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onSelect={() => open(r.id)}
+                            >
+                              {r.can_manage && !r.locked ? (
+                                <Pencil aria-hidden className="size-4" />
+                              ) : (
+                                <Eye aria-hidden className="size-4" />
+                              )}
+                              {r.can_manage && !r.locked
+                                ? t("edit")
+                                : t("view")}
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               className="cursor-pointer"
                               onSelect={() =>

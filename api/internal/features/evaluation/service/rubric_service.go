@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const copyNamePrefix = "Copy of "
+const copyNamePrefix = "Duplicate of "
 
 var questionTypeSlug = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
