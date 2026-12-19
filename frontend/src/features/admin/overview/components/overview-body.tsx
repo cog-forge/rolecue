@@ -3,7 +3,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Banknote,
   ClipboardCheck,
   FileText,
   LockKeyhole,
@@ -125,7 +124,6 @@ export function OverviewBody({ overview }: { overview: Overview }) {
   const {
     accounts,
     applications,
-    finance,
     interviews,
     interview_activity,
     job_postings,
@@ -155,13 +153,6 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         interviews.recruitment_started_in_window,
       previous: previousStarts,
       icon: Activity,
-    },
-    {
-      label: t("metrics.payosTopups"),
-      value: finance.revenue_vnd,
-      previous: finance.previous_revenue_vnd,
-      icon: Banknote,
-      href: routes.admin.revenue,
     },
   ];
   const operations = [
@@ -215,28 +206,15 @@ export function OverviewBody({ overview }: { overview: Overview }) {
             <span>{t("metrics.timeZone")}</span>
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {metrics.map(({ label, value, previous, icon: Icon, href }) => (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          {metrics.map(({ label, value, previous, icon: Icon }) => (
             <li key={label} className="min-w-0">
               <Card
                 className={cn("relative h-full px-3 sm:px-4", accentBar(label))}
               >
                 <dl className="flex h-full flex-col gap-2">
                   <dt className="flex grow items-start justify-between gap-2 text-xs leading-5 font-medium text-muted-foreground sm:text-sm">
-                    {href ? (
-                      <Link
-                        href={href}
-                        className="inline-flex items-center gap-1 rounded-sm underline-offset-4 after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-                      >
-                        {label}
-                        <ArrowUpRight
-                          className="size-3.5 shrink-0"
-                          aria-hidden
-                        />
-                      </Link>
-                    ) : (
-                      label
-                    )}
+                    {label}
                     <Icon
                       className="size-4 shrink-0 text-rolecue-brand"
                       aria-hidden
@@ -244,7 +222,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
                   </dt>
                   <dd className="min-w-0 space-y-1">
                     <p className="text-lg leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-2xl">
-                      {href ? fmt.vnd(value) : fmt.number(value)}
+                      {fmt.number(value)}
                     </p>
                     <p className="min-h-5 text-xs text-muted-foreground">
                       <MetricChange value={value} previous={previous} />

@@ -91,6 +91,14 @@ beforeEach(() => {
   mocks.metrics.mockResolvedValue([{ id: metric, name: "Accuracy" }]);
   mocks.write.mockResolvedValue(rubric);
 });
+// The row's secondary actions live in a "more" menu, which Radix opens on a keyboard press.
+async function openRowMenu() {
+  const trigger = await screen.findByRole("button", {
+    name: /^More actions/,
+  });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+}
+
 describe("rubric editor draft safety", () => {
   it("keeps the loaded draft token when background data advances", async () => {
     const client = mount();
@@ -151,8 +159,8 @@ describe("rubric editor draft safety", () => {
   it("prevents competing editor navigation while a copy is pending", async () => {
     mocks.copy.mockReturnValue(new Promise(() => {}));
     mount();
-    await screen.findByRole("button", { name: "Copy" });
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await openRowMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy" }));
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Create rubric" }),
@@ -198,9 +206,8 @@ describe("rubric editor draft safety", () => {
     mount();
     const archived = await screen.findByText("Archived");
     expect(archived.querySelector("svg")).not.toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: `Delete: ${rubric.name}` }),
-    );
+    await openRowMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     const confirm = screen.getByRole("button", { name: "Confirm" });
     expect(confirm).toHaveAttribute("data-variant", "destructive");
     fireEvent.click(confirm);

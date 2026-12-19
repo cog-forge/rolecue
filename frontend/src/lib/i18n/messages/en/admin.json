@@ -586,6 +586,7 @@
         "applying": "Applying…"
       },
       "configPanel": {
+        "title": "Limits and flags for this account",
         "banner": "Leave any field blank to inherit the live System default from Business Settings. Custom values override system defaults for this account only.",
         "resetAll": "Reset all defaults",
         "save": "Save configuration",
@@ -1290,6 +1291,7 @@
     "edit": "Edit",
     "view": "View",
     "copy": "Copy",
+    "more": "More actions",
     "archive": "Archive",
     "restore": "Restore",
     "delete": "Delete",

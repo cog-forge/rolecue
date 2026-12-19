@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
@@ -26,6 +26,7 @@ import {
   GraduationCap as ScholarIcon,
   Crown,
   Power,
+  Info,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,12 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   accountsKeys,
@@ -682,9 +689,7 @@ export function AccountConfigPanel({
               <Input
                 id="admin-qbank-limit"
                 inputMode="numeric"
-                placeholder={t("systemDefaultBadge", {
-                  value: fmt.number(user.questionBankDefaultLimit),
-                })}
+                placeholder="—"
                 value={qBankInput}
                 disabled={mut.isPending}
                 aria-invalid={!qBank.valid}
@@ -947,15 +952,15 @@ export function AccountConfigPanel({
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                       <Power
                         aria-hidden
                         className={`size-3.5 ${enabled ? "text-emerald-600" : "text-rose-600"}`} // gate-ignore: semantic on/off state (UI-RULES §1b)
                       />
                       {t(`flags.${flagKey}.label`)}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                      {t(`flags.${flagKey}.desc`)}
+                      <HelpTip label={t(`flags.${flagKey}.label`)}>
+                        {t(`flags.${flagKey}.desc`)}
+                      </HelpTip>
                     </p>
                   </div>
                   <Checkbox
@@ -1024,8 +1029,9 @@ export function AccountConfigPanel({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("banner")}
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            {t("title")}
+            <HelpTip label={t("title")}>{t("banner")}</HelpTip>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {user.hasCustomConfig && (
@@ -1130,6 +1136,28 @@ export function AccountConfigPanel({
   );
 }
 
+// Explanations live behind this icon, so the page stays quiet and the text is one hover away.
+function HelpTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className="grid size-5 shrink-0 cursor-help place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Info className="size-4" aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+          {children}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 function OverrideBadge({
   isCustom,
   customLabel,
@@ -1196,10 +1224,12 @@ function OverrideFieldCard({
             <FieldIcon className="size-4" />
           </span>
           <div className="min-w-0">
-            <Label htmlFor={id} className="text-sm font-semibold">
-              {label}
-            </Label>
-            <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor={id} className="text-sm font-semibold">
+                {label}
+              </Label>
+              <HelpTip label={label}>{hint}</HelpTip>
+            </div>
           </div>
         </div>
         <OverrideBadge
@@ -1215,10 +1245,7 @@ function OverrideFieldCard({
         <Input
           id={id}
           inputMode="numeric"
-          placeholder={t("systemDefaultPlaceholder", {
-            value: fmt.number(defaultValue),
-            unit,
-          })}
+          placeholder="—"
           value={value}
           disabled={disabled}
           aria-invalid={!valid}

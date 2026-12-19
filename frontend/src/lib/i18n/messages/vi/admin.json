@@ -586,6 +586,7 @@
         "applying": "Đang áp dụng…"
       },
       "configPanel": {
+        "title": "Giới hạn và tính năng của tài khoản này",
         "banner": "Để trống bất kỳ trường nào để kế thừa Mặc định hệ thống từ Cấu hình nghiệp vụ. Giá trị tùy chỉnh chỉ ghi đè mặc định cho tài khoản này.",
         "resetAll": "Đặt lại tất cả mặc định",
         "save": "Lưu cấu hình",
@@ -1290,6 +1291,7 @@
     "edit": "Chỉnh sửa",
     "view": "Xem",
     "copy": "Sao chép",
+    "more": "Thêm thao tác",
     "archive": "Lưu trữ",
     "restore": "Khôi phục",
     "delete": "Xóa",
