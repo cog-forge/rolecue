@@ -111,10 +111,7 @@ export function RevenueKpis({
               className={cn(
                 "flex flex-col gap-1 border-t-4 border-border/70 p-5",
                 PANEL[index].bar,
-                index > 0 && "border-t sm:border-t-0",
-                index % 2 === 1 && "sm:border-l",
-                index >= 2 && "sm:border-t lg:border-t-0",
-                index === 2 && "lg:border-l",
+                index > 0 && "lg:border-l",
               )}
             >
               <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">

@@ -69,10 +69,7 @@ export function BillingSummaryStrip({
                       "border-t-violet-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
                       "border-t-amber-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
                     ][index % 4],
-                    index > 0 && "border-t sm:border-t-0",
-                    index % 2 === 1 && "sm:border-l",
-                    index >= 2 && "sm:border-t lg:border-t-0",
-                    index === 2 && "lg:border-l",
+                    index > 0 && "lg:border-l",
                   )}
                 >
                   {item ? (
