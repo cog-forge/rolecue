@@ -620,15 +620,15 @@
         "plans": {
           "starter": {
             "label": "Starter",
-            "desc": "100 Bank · 10 Postings · 100 AI/day"
+            "desc": "100 Bank · 100 AI/day"
           },
           "growth": {
             "label": "Growth",
-            "desc": "500 Bank · 50 Postings · 500 AI/day"
+            "desc": "500 Bank · 500 AI/day"
           },
           "enterprise": {
             "label": "Enterprise",
-            "desc": "5,000 Bank · 250 Postings · 2,500 AI/day"
+            "desc": "5,000 Bank · 2,500 AI/day"
           },
           "scholarship": {
             "label": "Scholarship (Free)",
