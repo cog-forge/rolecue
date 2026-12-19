@@ -618,7 +618,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               )}
             </CardContent>
             <CardFooter className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-xs text-muted-foreground">{t("pageSearch")}</p>
+              <p className="sr-only">{t("pageSearch")}</p>
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
@@ -649,9 +649,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               </div>
             </CardFooter>
           </Card>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("libraryHelp")}
-          </p>
+          <p className="sr-only">{t("libraryHelp")}</p>
         </>
       )}
       <Dialog

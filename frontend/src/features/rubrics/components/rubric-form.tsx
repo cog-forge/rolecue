@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import {
   Trash2,
-  LockKeyhole,
   CircleAlert,
   ArrowLeft,
   Save,
@@ -158,12 +157,9 @@ export function RubricForm({
         </div>
       </div>
       {rubric?.locked && (
-        <Alert className="border-amber-500/30 bg-amber-500/10 p-4 text-amber-800 dark:text-amber-200">
-          <LockKeyhole aria-hidden />
-          <AlertDescription className="text-inherit">
-            {t("lockedReason", { count: rubric.reference_count ?? 0 })}
-          </AlertDescription>
-        </Alert>
+        <p className="sr-only">
+          {t("lockedReason", { count: rubric.reference_count ?? 0 })}
+        </p>
       )}
       {error && (
         <Alert
