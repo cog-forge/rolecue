@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { accentBar } from "@/lib/accent";
+import { InfoTip } from "@/components/ui/info-tip";
 
 // The frame of every dashboard widget: a title, an optional action, then the body.
 export function OverviewCard({
@@ -20,15 +22,18 @@ export function OverviewCard({
 }) {
   return (
     <section aria-labelledby={id} className={cn("min-w-0", className)}>
-      <Card className="h-full gap-5 rounded-xl py-5 shadow-none [--card-spacing:--spacing(5)] sm:py-6 sm:[--card-spacing:--spacing(6)]">
+      <Card
+        className={cn(
+          "h-full gap-4 rounded-xl py-4 shadow-none [--card-spacing:--spacing(5)] sm:py-5 sm:[--card-spacing:--spacing(6)]",
+          accentBar(title),
+        )}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3 px-(--card-spacing)">
-          <div className="min-w-0 space-y-1">
+          <div className="flex min-w-0 items-center gap-1.5">
             <h2 id={id} className="text-base font-semibold">
               {title}
             </h2>
-            {description && (
-              <p className="text-sm text-muted-foreground">{description}</p>
-            )}
+            {description && <InfoTip label={title}>{description}</InfoTip>}
           </div>
           {action}
         </div>

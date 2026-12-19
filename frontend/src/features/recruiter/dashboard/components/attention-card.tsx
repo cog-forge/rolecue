@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/ui/info-tip";
 import Link from "next/link";
 import { type UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, CircleCheck } from "lucide-react";
@@ -127,9 +128,13 @@ function TodoRow({
           {todo.atLeast && "+"}
         </p>
         <div className="min-w-0 space-y-1">
-          <p className="font-medium">{title}</p>
-          <p className="text-sm text-muted-foreground">{description}</p>
-          {extra && <p className="text-sm text-muted-foreground">{extra}</p>}
+          <p className="flex items-center gap-1.5 font-medium">
+            {title}
+            <InfoTip label={title}>
+              {description}
+              {extra ? ` ${extra}` : ""}
+            </InfoTip>
+          </p>
         </div>
       </div>
       <Button asChild variant="outline" className="h-10 self-start rounded-2xl">

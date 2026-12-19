@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/info-tip";
 import { accentBar } from "@/lib/accent";
 import { cn } from "@/lib/utils";
 import { AiCostAlertBanner } from "@/features/admin/ai-costs/components/ai-cost-alert-banner";
@@ -75,9 +76,9 @@ function StatusBreakdown({
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3">
-        <div className="space-y-1 pt-1">
+        <div className="flex items-center gap-1.5 pt-1">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <InfoTip label={title}>{description}</InfoTip>
         </div>
         {href && (
           <Link
@@ -241,15 +242,17 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         className="min-w-0 gap-4 px-4 sm:px-6 xl:col-start-9 xl:col-end-13 xl:row-start-2"
       >
         <div className="space-y-1 pt-1">
-          <h2
-            id="admin-overview-attention"
-            className="text-base font-semibold tracking-tight"
-          >
-            {t("attention.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t("attention.snapshot")}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <h2
+              id="admin-overview-attention"
+              className="text-base font-semibold tracking-tight"
+            >
+              {t("attention.title")}
+            </h2>
+            <InfoTip label={t("attention.title")}>
+              {t("attention.snapshot")}
+            </InfoTip>
+          </div>
         </div>
         <ul className="divide-y divide-border">
           {operations.map(({ label, value, href, icon: Icon }) => {
