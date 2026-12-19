@@ -273,7 +273,7 @@ export function JobPostingList() {
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">
               <colgroup>
                 <col />
-                <col className="w-32" />
+                <col className="w-40" />
                 <col className="w-20" />
                 <col className="w-28" />
                 <col className="w-28" />
