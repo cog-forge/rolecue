@@ -12,7 +12,6 @@ import {
   Coins,
   History,
   LockKeyhole,
-  SlidersHorizontal,
   Sparkles,
   UnlockKeyhole,
 } from "lucide-react";
@@ -139,12 +138,6 @@ export function AccountDetailPage({
           <Link href={routes.admin.users}>
             <ArrowLeft className="size-4" aria-hidden />
             {t("details.backToUsers")}
-          </Link>
-        </Button>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link href={routes.admin.businessSettings}>
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            {t("systemDefaults")}
           </Link>
         </Button>
       </div>

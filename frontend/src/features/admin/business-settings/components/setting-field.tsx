@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CircleAlert, TriangleAlert } from "lucide-react";
+import { CircleAlert, Info } from "lucide-react";
+import {
+  Tooltip,
+  TooltipProvider,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -46,23 +52,44 @@ export function SettingField({
   return (
     <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0 space-y-1.5">
-        <Label htmlFor={inputId} className="text-sm leading-snug font-semibold">
-          {t(`fields.${name}.label`)}
-        </Label>
-        <p
-          id={helpId}
-          className="max-w-[62ch] text-sm leading-relaxed text-muted-foreground"
-        >
+        <div className="flex items-center gap-1.5">
+          <Label
+            htmlFor={inputId}
+            className="text-sm leading-snug font-semibold"
+          >
+            {t(`fields.${name}.label`)}
+          </Label>
+          {/* The explanation lives in a hover tooltip; the text below stays for screen readers. */}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t(`fields.${name}.label`)}
+                  className="grid size-5 shrink-0 cursor-help place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <Info className="size-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="top"
+                className="max-w-xs text-xs leading-relaxed"
+              >
+                <p>{t(`fields.${name}.help`)}</p>
+                {warningKey && (
+                  <p className="mt-1.5 text-amber-300">
+                    {t(`fields.${warningKey}.warning`)}
+                  </p>
+                )}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <p id={helpId} className="sr-only">
           {t(`fields.${name}.help`)}
         </p>
         {warningKey && (
-          <p className="flex max-w-[66ch] items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-            <TriangleAlert
-              className="mt-0.5 size-3.5 shrink-0 text-amber-700 dark:text-amber-400"
-              aria-hidden
-            />
-            {t(`fields.${warningKey}.warning`)}
-          </p>
+          <p className="sr-only">{t(`fields.${warningKey}.warning`)}</p>
         )}
       </div>
       <div className="min-w-0 space-y-1.5">
@@ -94,11 +121,11 @@ export function SettingField({
         </div>
         <p
           id={rangeId}
-          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums"
+          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
         >
           <span>{t("field.default", { value: defaultValue })}</span>
           {bound && (
-            <span className="inline-flex flex-wrap items-baseline gap-x-2">
+            <span className="inline-flex items-baseline gap-x-2">
               <span aria-hidden>·</span>
               {t("field.range", { min: bound.min, max: bound.max })}
             </span>

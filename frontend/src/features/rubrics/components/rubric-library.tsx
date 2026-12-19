@@ -286,7 +286,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           ) : (
             <>
               {current && (!current.can_manage || current.locked) && (
-                <Alert className="border-rolecue-brand/25 bg-rolecue-brand/5 p-4">
+                <Alert className="border-rolecue-brand/25 bg-rolecue-brand/5 px-3 py-2">
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted-foreground">
                       {current.can_manage
@@ -297,7 +297,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                     </p>
                     <Button
                       variant="outline"
-                      className="h-11"
+                      className="h-9"
                       disabled={action.isPending}
                       onClick={() =>
                         action.mutate({ kind: "copy", rubric: current })
@@ -670,7 +670,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           if (!open && !action.isPending) setConfirm(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {confirm?.kind === "delete"
