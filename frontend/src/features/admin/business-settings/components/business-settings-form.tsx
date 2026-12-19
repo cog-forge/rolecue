@@ -213,33 +213,55 @@ export function BusinessSettingsForm({
 
       {error && !confirming && <SaveError error={error} />}
 
-      <div className="grid min-w-0 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)] @min-[70rem]:grid-cols-[14rem_minmax(0,1fr)_16rem]">
-        <nav
-          aria-label={t("sectionNavigation")}
-          className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:sticky @min-[44rem]:top-20 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
-        >
-          {settingGroups.map((group) => {
-            const Icon = groupIcons[group.id];
-            const active = group.id === section;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                aria-current={active ? "page" : undefined}
-                onClick={() => choose(group.id)}
-                className={cn(
-                  "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-brand-primary text-brand-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-brand-primary/10 hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4 shrink-0" aria-hidden />
-                {t(`groups.${group.id}.title`)}
-              </button>
-            );
-          })}
-        </nav>
+      <div className="grid min-w-0 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-20">
+          <nav
+            aria-label={t("sectionNavigation")}
+            className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
+          >
+            {settingGroups.map((group) => {
+              const Icon = groupIcons[group.id];
+              const active = group.id === section;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => choose(group.id)}
+                  className={cn(
+                    "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "bg-brand-primary text-brand-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-brand-primary/10 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {t(`groups.${group.id}.title`)}
+                </button>
+              );
+            })}
+          </nav>
+          <aside
+            aria-labelledby="settings-impact"
+            className="hidden rounded-xl border bg-muted/40 p-4 @min-[44rem]:block"
+          >
+            <h2
+              id="settings-impact"
+              className="flex items-center gap-2 text-sm font-semibold"
+            >
+              <Info
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              {t("summary.title")}
+            </h2>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              <p>{t("summary.applies")}</p>
+              <p>{t("summary.override")}</p>
+              <p>{t("summary.history")}</p>
+            </div>
+          </aside>
+        </div>
         <div className="min-w-0 space-y-5">
           {settingGroups.map((group) => {
             const Icon = groupIcons[group.id];
@@ -307,26 +329,6 @@ export function BusinessSettingsForm({
             );
           })}
         </div>
-        <aside
-          aria-labelledby="settings-impact"
-          className="rounded-xl border bg-muted/40 p-4 @min-[70rem]:sticky @min-[70rem]:top-20"
-        >
-          <h2
-            id="settings-impact"
-            className="flex items-center gap-2 text-sm font-semibold"
-          >
-            <Info
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-            {t("summary.title")}
-          </h2>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <p>{t("summary.applies")}</p>
-            <p>{t("summary.override")}</p>
-            <p>{t("summary.history")}</p>
-          </div>
-        </aside>
       </div>
 
       <Dialog

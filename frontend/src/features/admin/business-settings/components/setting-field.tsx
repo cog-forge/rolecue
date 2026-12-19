@@ -121,14 +121,11 @@ export function SettingField({
         </div>
         <p
           id={rangeId}
-          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+          className="flex flex-col gap-0.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
         >
           <span>{t("field.default", { value: defaultValue })}</span>
           {bound && (
-            <span className="inline-flex items-baseline gap-x-2">
-              <span aria-hidden>·</span>
-              {t("field.range", { min: bound.min, max: bound.max })}
-            </span>
+            <span>{t("field.range", { min: bound.min, max: bound.max })}</span>
           )}
           {changed && (
             <span className="inline-flex items-center gap-1 font-medium text-foreground">
