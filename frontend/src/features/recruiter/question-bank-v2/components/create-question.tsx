@@ -166,7 +166,11 @@ export function CreateQuestion() {
       ...cur,
       difficulty: cur.difficulty || known("difficulty", d.difficulty),
       type: cur.type || known("question_type", d.question_type),
-      levelId: cur.levelId || known("seniority", d.level_id),
+      // Without a saved default a new question starts at Junior, the system default level.
+      levelId:
+        cur.levelId ||
+        known("seniority", d.level_id) ||
+        known("seniority", "junior"),
       topicId: cur.topicId ?? d.topic_id,
     }));
     if (d.label_ids.length > 0) {
