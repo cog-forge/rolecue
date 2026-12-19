@@ -37,7 +37,6 @@ const itemKeys = {
   "Business Settings": "businessSettings",
   "Question Taxonomy": "questionTaxonomy",
   "Question Bank Setup": "questionBankSetup",
-  "Plans & Limits": "plansLimits",
   "Payment Transactions": "paymentTransactions",
   "Revenue Reports": "revenueReports",
   "AI Costs": "aiCosts",

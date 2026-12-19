@@ -83,7 +83,6 @@ export const routes = {
     businessSettings: "/admin/business-settings",
     questionTaxonomy: "/admin/question-taxonomy",
     questionBankSetup: "/admin/question-bank",
-    entitlements: "/admin/entitlements",
     voices: "/admin/voices",
     billing: "/admin/billing",
     jobPostings: "/admin/job-postings",
