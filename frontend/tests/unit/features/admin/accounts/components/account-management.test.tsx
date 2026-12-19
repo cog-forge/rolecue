@@ -654,14 +654,11 @@ describe("administrator account list in Vietnamese", () => {
     expect(mocks.push).toHaveBeenCalledWith(`/admin/users/${candidate.id}`);
   });
 
-  it("localizes table headers, System defaults action, Configure button, and renders role icons", async () => {
+  it("localizes table headers, Configure button, and renders role icons", async () => {
     mount("vi");
     const table = await screen.findByRole("table", {
       name: "Tài khoản trên nền tảng",
     });
-    expect(
-      screen.getByRole("link", { name: "Mặc định hệ thống" }),
-    ).toHaveAttribute("href", "/admin/business-settings");
     expect(
       within(table).getByRole("columnheader", { name: "Xu" }),
     ).toBeInTheDocument();

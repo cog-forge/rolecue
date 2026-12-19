@@ -108,8 +108,58 @@ const links = [
 // nam.recruiter added a custom status and uses it on a few questions.
 export const customStatus = { key: "needs_review", name: "Needs review", color: "#d97706" };
 
+// Custom fields a recruiter adds to their bank, one of every type, plus an archived one. Select values are option ids.
+const fieldOptions = {
+  source: [
+    { id: "past_interview", label: "Past interview", color: "#2563eb" },
+    { id: "phone_screen", label: "Phone screen", color: "#16a34a" },
+    { id: "onsite", label: "Onsite loop", color: "#7c3aed" },
+  ],
+  skills: [
+    { id: "communication", label: "Communication", color: "#0891b2" },
+    { id: "ownership", label: "Ownership", color: "#d97706" },
+    { id: "depth", label: "Technical depth", color: "#dc2626" },
+  ],
+};
+const fieldDefinitions = [
+  { key: "source", name: "Source", type: "select", options: fieldOptions.source },
+  { key: "skills", name: "Skills tested", type: "multi_select", options: fieldOptions.skills },
+  { key: "weight", name: "Weight", type: "number", options: [] },
+  { key: "reviewed_on", name: "Reviewed on", type: "date", options: [] },
+  { key: "verified", name: "Verified", type: "boolean", options: [] },
+  { key: "reference", name: "Reference link", type: "url", options: [] },
+  { key: "interviewer_note", name: "Interviewer note", type: "text", options: [] },
+  { key: "legacy_tag", name: "Legacy tag", type: "text", options: [], archived: true },
+];
+function customFieldValues(idx) {
+  if (idx % 3 === 2) return {};
+  return {
+    source: fieldOptions.source[idx % 3].id,
+    skills: fieldOptions.skills.slice(0, 1 + (idx % 3)).map((option) => option.id),
+    weight: 1 + (idx % 5),
+    reviewed_on: `2026-12-${String(1 + (idx % 18)).padStart(2, "0")}`,
+    verified: idx % 2 === 0,
+    ...(idx % 4 === 0 ? { reference: "https://roadmap.sh/backend" } : {}),
+    ...(idx % 5 === 0 ? { interviewer_note: "Ask for a concrete example first." } : {}),
+  };
+}
+
 export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, time, topicId = new Map(), custom = false) {
   const created = [];
+  for (const [position, field] of fieldDefinitions.entries()) {
+    add("bank_field_definitions", {
+      id: id("bank-field", recruiter.id, field.key),
+      owner_id: recruiter.id,
+      key: field.key,
+      name: field.name,
+      type: field.type,
+      options: JSON.stringify(field.options),
+      required: false,
+      archived_at: field.archived ? time(-3 * day) : null,
+      position,
+      created_at: time(-12 * day),
+    });
+  }
   for (const [idx, [content, tags, level, difficulty, answer]] of reusableBankTemplates.entries()) {
     const qId = id("reusable-question", recruiter.id, idx);
     const isArchived = idx >= 24;
@@ -130,6 +180,7 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
       topic_id: topic ? (topicId.get(topic) ?? null) : null,
       rubric_id: missingRubric ? null : rubric.id,
       expected_answer: missingAnswer ? null : answer,
+      custom_fields: JSON.stringify(customFieldValues(idx)),
       clarification: idx % 5 === 1 ? clarifications[idx % 2] : null,
       private_notes: idx % 7 === 2 ? "Good opener for mid-level candidates; strong answers mention a metric." : null,
       status_key: custom && [7, 9, 11].includes(idx) ? customStatus.key : null,
@@ -157,6 +208,22 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
     });
   }
   if (custom) {
+    // Custom values in the other four lists, so every list a recruiter can extend has one.
+    for (const [position, option] of [
+      { kind: "difficulty", key: "expert", name: "Expert", color: "#be123c", description: "Staff-level depth." },
+      { kind: "question_type", key: "case_study", name: "Case study", color: "#0f766e", description: "A short written scenario." },
+      { kind: "archive_reason", key: "too_easy", name: "Too easy", color: "#6b7280", description: "Every candidate answers it." },
+    ].entries()) {
+      add("bank_options", {
+        id: id("bank-option", recruiter.id, option.kind, option.key),
+        owner_id: recruiter.id,
+        is_custom: true,
+        position: position + 5,
+        created_at: time(-7 * day),
+        updated_at: time(-7 * day),
+        ...option,
+      });
+    }
     add("bank_options", {
       id: id("bank-option", recruiter.id, customStatus.key),
       owner_id: recruiter.id,

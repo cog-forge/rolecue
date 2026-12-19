@@ -136,25 +136,21 @@ afterEach(() => {
 });
 
 describe("ReceivedApplications review inbox", () => {
-  it("opens the first CV awaiting review beside the list, with the CV embedded", async () => {
-    serve([
-      application(1, { status: "rejected" }),
-      application(2),
-      application(3),
-    ]);
+  it("opens the first candidate of the list beside it, with the CV embedded", async () => {
+    serve([application(1), application(2), application(3)]);
     mount();
-    const panel = await screen.findByRole("region", { name: "Candidate 2" });
-    expect(within(panel).getByTitle("CV of Candidate 2")).toHaveAttribute(
+    const panel = await screen.findByRole("region", { name: "Candidate 1" });
+    expect(within(panel).getByTitle("CV of Candidate 1")).toHaveAttribute(
       "src",
-      "https://cv.example.test/2.pdf",
+      "https://cv.example.test/1.pdf",
     );
-    expect(within(panel).getByText("2 of 3")).toBeInTheDocument();
+    expect(within(panel).getByText("1 of 3")).toBeInTheDocument();
     expect(within(panel).getByText("1 of 5 approved")).toBeInTheDocument();
     expect(
       within(panel).getByRole("button", { name: "Approve CV" }),
     ).toBeEnabled();
     expect(
-      screen.getByRole("link", { name: /Candidate 2(?!\d)/ }),
+      screen.getByRole("link", { name: /Candidate 1(?!\d)/ }),
     ).toHaveAttribute("aria-current", "true");
   });
 

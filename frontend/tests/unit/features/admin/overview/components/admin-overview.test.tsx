@@ -194,7 +194,6 @@ describe("AdminOverview", () => {
     expect(within(metrics).getByText("New activity")).toBeInTheDocument();
     expect(within(metrics).getByText("Down 20.0%")).toBeInTheDocument();
     expect(within(metrics).getByText("43")).toBeInTheDocument();
-    expect(within(metrics).getByText("100.000 ₫")).toBeInTheDocument();
 
     const attention = sectionOf("Needs attention");
     expect(attention).toHaveTextContent("Current status across all dates");
@@ -213,7 +212,6 @@ describe("AdminOverview", () => {
     renderPage();
 
     const metrics = await screen.findByRole("region", { name: "Key metrics" });
-    expect(within(metrics).getByText("0 ₫")).toBeInTheDocument();
     expect(
       within(sectionOf("Needs attention")).getByRole("link", {
         name: "Locked accounts 0",
@@ -376,8 +374,8 @@ describe("AdminOverview", () => {
       within(attention).getByRole("link", { name: "Locked accounts 7" }),
     ).toHaveAttribute("href", routes.admin.users);
     expect(
-      screen.getByRole("link", { name: "Successful PayOS top-ups" }),
-    ).toHaveAttribute("href", routes.admin.revenue);
+      screen.queryByRole("link", { name: "Successful PayOS top-ups" }),
+    ).not.toBeInTheDocument();
   });
 
   it("never mentions wallet or membership", async () => {
@@ -401,7 +399,6 @@ describe("AdminOverview", () => {
     const metrics = await screen.findByRole("region", {
       name: "Chỉ số trong kỳ",
     });
-    expect(within(metrics).getByText("100.000 ₫")).toBeInTheDocument();
     expect(within(metrics).getByText("Giảm 20,0%")).toBeInTheDocument();
     expect(sectionOf("Cần chú ý")).toHaveTextContent("Tài khoản đang khóa");
     expect(screen.getByText(/30 ngày gần nhất · Cập nhật/)).toBeInTheDocument();

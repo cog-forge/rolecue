@@ -56,8 +56,12 @@ const bounds: Record<string, SettingBound> = {
 describe("catalog of settings", () => {
   it("lists every setting exactly once across the three groups, in a unit", () => {
     const grouped = settingGroups.flatMap((group) => [...group.keys]);
-    expect([...grouped].sort()).toEqual([...settingKeys].sort());
-    expect(new Set(grouped).size).toBe(settingKeys.length);
+    // The posting limit no longer exists as a screen; its stored value is only carried through on save.
+    const shown = settingKeys.filter(
+      (key) => key !== "max_active_job_postings",
+    );
+    expect([...grouped].sort()).toEqual([...shown].sort());
+    expect(new Set(grouped).size).toBe(shown.length);
     for (const key of settingKeys) expect(settingUnits[key]).toBeDefined();
   });
 

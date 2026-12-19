@@ -105,6 +105,7 @@ export function CvPreview({
         referrerPolicy="no-referrer"
         className="h-[72dvh] min-h-[28rem] w-full rounded-lg border bg-muted/30"
       />
+      <p className="text-xs text-muted-foreground">{t("frameHelp")}</p>
     </div>
   );
 }

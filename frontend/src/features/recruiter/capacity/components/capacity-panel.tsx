@@ -6,7 +6,14 @@ import { routes } from "@/config/routes";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
-import { LoaderCircle } from "lucide-react";
+import {
+  BadgeCheck,
+  Coins,
+  LoaderCircle,
+  PlayCircle,
+  Ticket,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -219,7 +226,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6 text-sm">
+      <CardContent className="space-y-4 text-sm">
         <section className="space-y-3" aria-labelledby="capacity-slots-heading">
           <h3
             id="capacity-slots-heading"
@@ -228,24 +235,31 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             {t("slots.title")}
           </h3>
           {posting.funded && posting.interview_slot !== null ? (
-            <div className="space-y-3">
-              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="space-y-2.5">
+              <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 <CapacityFigure
                   label={t("slots.funded")}
                   value={posting.interview_slot}
+                  icon={Coins}
+                  tone="brand"
                 />
                 <CapacityFigure
                   label={t("slots.approved")}
                   value={posting.cv_approvals}
+                  icon={BadgeCheck}
+                  tone="violet"
                 />
                 <CapacityFigure
                   label={t("slots.openForApproval")}
                   value={posting.available_to_approve}
+                  icon={Ticket}
                   tone={posting.available_to_approve > 0 ? "emerald" : "amber"}
                 />
                 <CapacityFigure
                   label={t("slots.started")}
                   value={posting.consumed}
+                  icon={PlayCircle}
+                  tone="sky"
                 />
               </dl>
               <div
@@ -266,7 +280,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         </section>
 
         <section
-          className="space-y-1.5 rounded-lg border border-border/70 bg-background/60 px-3.5 py-2.5"
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border/60 pt-3"
           aria-labelledby="capacity-cvs-heading"
         >
           <div className="flex flex-wrap items-baseline gap-2">
@@ -287,7 +301,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               {t("cvs.applyAfterFunding")}
             </p>
           )}
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="min-w-0 flex-1 basis-64 text-xs leading-relaxed text-muted-foreground">
             {t("cvs.note")}
           </p>
         </section>
@@ -516,40 +530,46 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   );
 }
 
+// Each figure keeps its own hue so the four numbers are told apart at a glance.
+const FIGURE_TONE = {
+  brand: "bg-sky-500/15 text-sky-700 dark:text-sky-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  sky: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+} as const;
+
 function CapacityFigure({
   label,
   value,
-  tone = "default",
+  icon: Icon,
+  tone,
 }: {
   label: string;
   value: number;
-  tone?: "default" | "emerald" | "amber";
+  icon: LucideIcon;
+  tone: keyof typeof FIGURE_TONE;
 }) {
   const fmt = useFormatters();
   return (
-    <div
-      className={cn(
-        "rounded-lg border px-3.5 py-2.5",
-        tone === "emerald"
-          ? "border-emerald-500/30 bg-emerald-500/[0.06]"
-          : tone === "amber"
-            ? "border-amber-500/35 bg-amber-500/[0.06]"
-            : "border-border/80 bg-background/80",
-      )}
-    >
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd
+    <div className="flex items-center gap-3 rounded-lg border border-border/80 bg-card px-3 py-2.5">
+      <span
+        aria-hidden
         className={cn(
-          "mt-1 text-xl font-bold tabular-nums",
-          tone === "emerald"
-            ? "text-emerald-700 dark:text-emerald-300"
-            : tone === "amber"
-              ? "text-amber-700 dark:text-amber-300"
-              : "text-foreground",
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          FIGURE_TONE[tone],
         )}
       >
-        {fmt.number(value)}
-      </dd>
+        <Icon className="size-4.5" />
+      </span>
+      <div className="min-w-0">
+        <dt className="truncate text-xs font-medium text-muted-foreground">
+          {label}
+        </dt>
+        <dd className="text-xl leading-tight font-bold tabular-nums text-foreground">
+          {fmt.number(value)}
+        </dd>
+      </div>
     </div>
   );
 }

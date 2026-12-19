@@ -142,7 +142,13 @@ export function AdminAccessAudit() {
       header: t("table.action"),
       cell: (row) => (
         <StatusBadge
-          tone={row.action === "recording_view" ? "outline" : "neutral"}
+          tone={
+            row.action === "recording_view"
+              ? "info"
+              : row.action === "video_analysis_view"
+                ? "violet"
+                : "warning"
+          }
         >
           {row.action === "recording_view" ? (
             <Video aria-hidden />
@@ -226,15 +232,7 @@ export function AdminAccessAudit() {
               {t("refresh")}
             </Button>
           }
-          toolbar={
-            pills.length ? (
-              <FilterPills items={pills} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t("filters.hint")}
-              </p>
-            )
-          }
+          toolbar={pills.length ? <FilterPills items={pills} /> : undefined}
           footer={
             <PanelPagination
               page={query.page}

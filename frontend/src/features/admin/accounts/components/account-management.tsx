@@ -6,9 +6,8 @@ import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useRef } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { UsersRound, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { UsersRound, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
@@ -19,7 +18,6 @@ import { useAccountManagement } from "../hooks/use-account-management";
 import { AccountsTable } from "./accounts-table";
 import { AccountsToolbar } from "./accounts-toolbar";
 import { AccountLockDialog } from "./account-lock-dialog";
-import { routes } from "@/config/routes";
 
 export function AccountManagement() {
   const tCommon = useTranslations("common");
@@ -65,12 +63,6 @@ export function AccountManagement() {
         actions={
           <>
             <QuotaDialog admin />
-            <Button asChild variant="outline" className="h-10 gap-2">
-              <Link href={routes.admin.businessSettings}>
-                <SlidersHorizontal className="size-4" aria-hidden />
-                {t("systemDefaults")}
-              </Link>
-            </Button>
           </>
         }
       />

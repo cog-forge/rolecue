@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,16 @@ import {
   SlidersHorizontal,
   Sparkles,
   Unlock,
+  BookOpen as QBankIcon,
+  Coins as CoinIcon,
+  Bot as BotIcon,
+  Rocket,
+  Sprout,
+  Building2,
+  GraduationCap as ScholarIcon,
+  Crown,
+  Power,
+  Info,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +46,12 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   accountsKeys,
@@ -78,6 +94,35 @@ const CANDIDATE_PLANS = [
   { id: "scholarship", practicePrice: "0", aiLimit: "200" },
   { id: "vip", practicePrice: "0", aiLimit: "1000" },
 ] as const;
+
+// One hue and icon per plan, so a preset is recognised without reading it.
+const PLAN_STYLE = {
+  starter: {
+    icon: Sprout,
+    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+    selected: "border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40",
+  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
+  growth: {
+    icon: Rocket,
+    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    selected: "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40",
+  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
+  enterprise: {
+    icon: Building2,
+    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+    selected: "border-violet-500 bg-violet-500/10 ring-1 ring-violet-500/40",
+  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
+  scholarship: {
+    icon: ScholarIcon,
+    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    selected: "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40",
+  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
+  vip: {
+    icon: Crown,
+    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+    selected: "border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40",
+  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
+} as const;
 
 const RECRUITER_FLAG_KEYS = [
   "ai_question_categorize",
@@ -154,8 +199,8 @@ export function AccountCoinsPanel({
       onUpdated(res.user);
       setConfirmOpen(false);
       setSubmitError(null);
-      setAmountInput("");
       setReason("");
+      setAmountInput("");
       gooeyToast.success(
         t("toastSuccess", {
           direction: res.delta > 0 ? "credit" : "debit",
@@ -507,11 +552,6 @@ export function AccountConfigPanel({
       ? String(user.questionBankCustomLimit)
       : "",
   );
-  const [maxPostingsInput, setMaxPostingsInput] = useState(
-    user.maxActiveJobPostingsCustom !== null
-      ? String(user.maxActiveJobPostingsCustom)
-      : "",
-  );
   const [slotPriceInput, setSlotPriceInput] = useState(
     user.interviewSlotPriceCustom !== null
       ? String(user.interviewSlotPriceCustom)
@@ -527,12 +567,10 @@ export function AccountConfigPanel({
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>(
     () => ({ ...user.featureFlags }),
   );
-  const [reason, setReason] = useState("");
   const [confirmOverQuota, setConfirmOverQuota] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const qBank = parseOptionalInt(qBankInput, 1, 50000);
-  const maxPostings = parseOptionalInt(maxPostingsInput, 1, 1000);
   const slotPrice = parseOptionalInt(slotPriceInput, 1, 1000);
   const practicePrice = parseOptionalInt(practicePriceInput, 0, 1000);
   const aiLimit = parseOptionalInt(aiLimitInput, 1, 10000);
@@ -544,7 +582,7 @@ export function AccountConfigPanel({
     effectiveNextQBank < user.questionBankActiveCount;
 
   const allValid = isRecruiter
-    ? qBank.valid && maxPostings.valid && slotPrice.valid && aiLimit.valid
+    ? qBank.valid && slotPrice.valid && aiLimit.valid
     : practicePrice.valid && aiLimit.valid;
 
   const flagsChanged =
@@ -555,7 +593,6 @@ export function AccountConfigPanel({
     flagsChanged ||
     (isRecruiter
       ? qBank.value !== user.questionBankCustomLimit ||
-        maxPostings.value !== user.maxActiveJobPostingsCustom ||
         slotPrice.value !== user.interviewSlotPriceCustom ||
         aiLimit.value !== user.dailyAiActionsCustom
       : practicePrice.value !== user.practicePriceCustom ||
@@ -582,7 +619,6 @@ export function AccountConfigPanel({
     }) => updateAccountConfig(user.id, payload),
     onSuccess: (updated) => {
       onUpdated(updated);
-      setReason("");
       setConfirmOverQuota(false);
       setResetConfirmOpen(false);
       gooeyToast.success(
@@ -609,24 +645,32 @@ export function AccountConfigPanel({
   };
 
   const quotaFields = (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isRecruiter && (
         <>
           <div className="space-y-3 rounded-xl border bg-card p-5">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <Label
-                  htmlFor="admin-qbank-limit"
-                  className="text-sm font-semibold"
+              <div className="flex items-start gap-2.5">
+                <span
+                  aria-hidden
+                  className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic field hue (UI-RULES §1b)
                 >
-                  {t("qBankLabel")}
-                </Label>
-                <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                  {t("qBankUsage", {
-                    active: fmt.number(user.questionBankActiveCount),
-                    limit: fmt.number(user.questionBankLimit),
-                  })}
-                </p>
+                  <QBankIcon className="size-4" />
+                </span>
+                <div>
+                  <Label
+                    htmlFor="admin-qbank-limit"
+                    className="text-sm font-semibold"
+                  >
+                    {t("qBankLabel")}
+                  </Label>
+                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                    {t("qBankUsage", {
+                      active: fmt.number(user.questionBankActiveCount),
+                      limit: fmt.number(user.questionBankLimit),
+                    })}
+                  </p>
+                </div>
               </div>
               <OverrideBadge
                 isCustom={qBank.value !== null}
@@ -643,9 +687,7 @@ export function AccountConfigPanel({
               <Input
                 id="admin-qbank-limit"
                 inputMode="numeric"
-                placeholder={t("systemDefaultBadge", {
-                  value: fmt.number(user.questionBankDefaultLimit),
-                })}
+                placeholder="—"
                 value={qBankInput}
                 disabled={mut.isPending}
                 aria-invalid={!qBank.valid}
@@ -735,22 +777,9 @@ export function AccountConfigPanel({
           </div>
 
           <OverrideFieldCard
-            id="admin-max-postings"
-            label={t("maxPostingsLabel")}
-            hint={t("maxPostingsHint", {
-              count: fmt.number(user.activeJobPostingsCount),
-            })}
-            value={maxPostingsInput}
-            defaultValue={user.maxActiveJobPostingsDefault}
-            unit={t("maxPostingsUnit")}
-            valid={maxPostings.valid}
-            errorText={t("maxPostingsError")}
-            disabled={mut.isPending}
-            onChange={setMaxPostingsInput}
-          />
-
-          <OverrideFieldCard
             id="admin-slot-price"
+            icon={CoinIcon}
+            hue="bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic field hue (UI-RULES §1b)
             label={t("slotPriceLabel")}
             hint={t("slotPriceHint")}
             value={slotPriceInput}
@@ -767,6 +796,8 @@ export function AccountConfigPanel({
       {!isRecruiter && (
         <OverrideFieldCard
           id="admin-practice-price"
+          icon={CoinIcon}
+          hue="bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic field hue (UI-RULES §1b)
           label={t("practicePriceLabel")}
           hint={t("practicePriceHint")}
           value={practicePriceInput}
@@ -781,6 +812,8 @@ export function AccountConfigPanel({
 
       <OverrideFieldCard
         id="admin-daily-ai-limit"
+        icon={BotIcon}
+        hue="bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic field hue (UI-RULES §1b)
         label={t("dailyAiLabel")}
         hint={t("dailyAiHint")}
         value={aiLimitInput}
@@ -822,23 +855,35 @@ export function AccountConfigPanel({
                   onClick={() => {
                     setPlanTier(plan.id);
                     setQBankInput(plan.qBank);
-                    setMaxPostingsInput(plan.postings);
                     setSlotPriceInput(plan.slotPrice);
                     setAiLimitInput(plan.aiLimit);
                     setConfirmOverQuota(false);
                   }}
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
-                      ? "border-primary bg-primary/5"
+                      ? PLAN_STYLE[plan.id].selected
                       : "border-border bg-background"
                   }`}
                 >
-                  <p className="text-xs font-semibold text-foreground">
-                    {t(`plans.${plan.id}.label`)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t(`plans.${plan.id}.desc`)}
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden
+                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${PLAN_STYLE[plan.id].chip}`}
+                    >
+                      {(() => {
+                        const PlanIcon = PLAN_STYLE[plan.id].icon;
+                        return <PlanIcon className="size-4" />;
+                      })()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-foreground">
+                        {t(`plans.${plan.id}.label`)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {t(`plans.${plan.id}.desc`)}
+                      </p>
+                    </div>
+                  </div>
                 </button>
               ))
             : CANDIDATE_PLANS.map((plan) => (
@@ -854,16 +899,29 @@ export function AccountConfigPanel({
                   }}
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
-                      ? "border-primary bg-primary/5"
+                      ? PLAN_STYLE[plan.id].selected
                       : "border-border bg-background"
                   }`}
                 >
-                  <p className="text-xs font-semibold text-foreground">
-                    {t(`plans.${plan.id}.label`)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t(`plans.${plan.id}.desc`)}
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden
+                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${PLAN_STYLE[plan.id].chip}`}
+                    >
+                      {(() => {
+                        const PlanIcon = PLAN_STYLE[plan.id].icon;
+                        return <PlanIcon className="size-4" />;
+                      })()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-foreground">
+                        {t(`plans.${plan.id}.label`)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {t(`plans.${plan.id}.desc`)}
+                      </p>
+                    </div>
+                  </div>
                 </button>
               ))}
         </div>
@@ -871,11 +929,9 @@ export function AccountConfigPanel({
 
       <div className="space-y-3 rounded-xl border bg-card p-5">
         <div>
-          <p className="text-sm font-semibold text-foreground">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {t("flagsTitle")}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("flagsDescription")}
+            <HelpTip label={t("flagsTitle")}>{t("flagsDescription")}</HelpTip>
           </p>
         </div>
         <div className="space-y-2.5">
@@ -885,14 +941,22 @@ export function AccountConfigPanel({
               return (
                 <label
                   key={flagKey}
-                  className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3 transition-colors hover:bg-muted/40"
+                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-l-4 p-3 transition-colors hover:bg-muted/40 ${
+                    enabled
+                      ? "border-l-emerald-500 bg-emerald-500/5" // gate-ignore: semantic on state (UI-RULES §1b)
+                      : "border-l-rose-500 bg-rose-500/5" // gate-ignore: semantic off state (UI-RULES §1b)
+                  }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Power
+                        aria-hidden
+                        className={`size-3.5 ${enabled ? "text-emerald-600" : "text-rose-600"}`} // gate-ignore: semantic on/off state (UI-RULES §1b)
+                      />
                       {t(`flags.${flagKey}.label`)}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                      {t(`flags.${flagKey}.desc`)}
+                      <HelpTip label={t(`flags.${flagKey}.label`)}>
+                        {t(`flags.${flagKey}.desc`)}
+                      </HelpTip>
                     </p>
                   </div>
                   <Checkbox
@@ -917,20 +981,6 @@ export function AccountConfigPanel({
           )}
         </div>
       </div>
-
-      <div className="space-y-1.5 rounded-xl border bg-card p-5">
-        <Label htmlFor="admin-config-reason" className="text-xs font-semibold">
-          {t("auditNoteLabel")}
-        </Label>
-        <Input
-          id="admin-config-reason"
-          maxLength={255}
-          placeholder={t("auditNotePlaceholder")}
-          value={reason}
-          disabled={mut.isPending}
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </div>
     </div>
   );
 
@@ -950,19 +1000,20 @@ export function AccountConfigPanel({
           }
           mut.mutate({
             question_bank_limit: isRecruiter ? qBank.value : null,
-            max_active_job_postings: isRecruiter ? maxPostings.value : null,
+            max_active_job_postings: null,
             interview_slot_price_coins: isRecruiter ? slotPrice.value : null,
             practice_price_coins: !isRecruiter ? practicePrice.value : null,
             daily_ai_actions_limit: aiLimit.value,
             plan_tier: planTier,
             feature_flags: featureFlags,
-            reason: reason.trim() || "Admin per-user configuration override",
+            reason: "Admin per-user configuration override",
           });
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("banner")}
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            {t("title")}
+            <HelpTip label={t("title")}>{t("banner")}</HelpTip>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {user.hasCustomConfig && (
@@ -1067,6 +1118,28 @@ export function AccountConfigPanel({
   );
 }
 
+// Explanations live behind this icon, so the page stays quiet and the text is one hover away.
+function HelpTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className="grid size-5 shrink-0 cursor-help place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Info className="size-4" aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+          {children}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 function OverrideBadge({
   isCustom,
   customLabel,
@@ -1092,6 +1165,8 @@ function OverrideBadge({
 
 function OverrideFieldCard({
   id,
+  icon: FieldIcon,
+  hue,
   label,
   hint,
   value,
@@ -1103,6 +1178,8 @@ function OverrideFieldCard({
   onChange,
 }: {
   id: string;
+  icon: typeof QBankIcon;
+  hue: string;
   label: string;
   hint: string;
   value: string;
@@ -1117,13 +1194,25 @@ function OverrideFieldCard({
   const fmt = useFormatters();
   const isCustom = value.trim() !== "";
   return (
-    <div className="space-y-2.5 rounded-xl border bg-card p-5">
+    <div
+      className={`space-y-2 rounded-xl border border-l-4 bg-card p-4 ${isCustom ? "border-l-amber-500" : "border-l-transparent"}`} // gate-ignore: semantic override state (UI-RULES §1b)
+    >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <Label htmlFor={id} className="text-sm font-semibold">
-            {label}
-          </Label>
-          <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            aria-hidden
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${hue}`}
+          >
+            <FieldIcon className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor={id} className="text-sm font-semibold">
+                {label}
+              </Label>
+              <HelpTip label={label}>{hint}</HelpTip>
+            </div>
+          </div>
         </div>
         <OverrideBadge
           isCustom={isCustom}
@@ -1138,10 +1227,7 @@ function OverrideFieldCard({
         <Input
           id={id}
           inputMode="numeric"
-          placeholder={t("systemDefaultPlaceholder", {
-            value: fmt.number(defaultValue),
-            unit,
-          })}
+          placeholder="—"
           value={value}
           disabled={disabled}
           aria-invalid={!valid}

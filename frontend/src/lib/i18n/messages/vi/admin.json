@@ -230,7 +230,6 @@
       "retry": "Kiểm tra lại quyền truy cập"
     },
     "filters": {
-      "hint": "Chọn một nhà tuyển dụng hoặc ứng viên trong danh sách để chỉ xem các mục của họ.",
       "recruiter": "Nhà tuyển dụng: {name}",
       "candidate": "Ứng viên: {name}",
       "showRecruiter": "Chỉ xem các mục của {name}",
@@ -445,7 +444,6 @@
     "description": "Quản lý quyền truy cập RoleCue. Xem các tài khoản, khóa hoặc mở khóa quyền truy cập của ứng viên và nhà tuyển dụng.",
     "accessDenied": "Chúng tôi không xác nhận được quyền quản trị viên của bạn. Dữ liệu tài khoản sẽ bị ẩn cho đến khi quyền truy cập được xác minh.",
     "retryAccess": "Kiểm tra lại quyền truy cập",
-    "systemDefaults": "Mặc định hệ thống",
     "toolbar": {
       "label": "Tìm và lọc tài khoản",
       "searchLabel": "Tìm tài khoản",
@@ -586,6 +584,7 @@
         "applying": "Đang áp dụng…"
       },
       "configPanel": {
+        "title": "Giới hạn và tính năng của tài khoản này",
         "banner": "Để trống bất kỳ trường nào để kế thừa Mặc định hệ thống từ Cấu hình nghiệp vụ. Giá trị tùy chỉnh chỉ ghi đè mặc định cho tài khoản này.",
         "resetAll": "Đặt lại tất cả mặc định",
         "save": "Lưu cấu hình",
@@ -594,17 +593,12 @@
         "customOverride": "Ngoại lệ riêng",
         "systemDefaultBadge": "Mặc định hệ thống ({value})",
         "defaultUnitBadge": "Mặc định: {value} {unit}",
-        "systemDefaultPlaceholder": "Mặc định hệ thống ({value} {unit})",
         "qBankLabel": "Dung lượng Ngân hàng câu hỏi",
         "qBankUsage": "Đang dùng {active} / {limit} câu hỏi hoạt động",
         "qBankUsageAria": "Mức sử dụng Ngân hàng câu hỏi",
         "qBankError": "Nhập số nguyên từ 1 đến 50.000, hoặc để trống để dùng mặc định hệ thống.",
         "overQuotaWarning": "Giới hạn hiệu lực ({limit}) thấp hơn số câu hỏi đang hoạt động hiện tại ({active}) của nhà tuyển dụng này. Các câu hỏi hiện có sẽ KHÔNG bị xóa, nhưng việc thêm mới, lưu hàng loạt hoặc khôi phục sẽ bị chặn cho đến khi giải phóng ít nhất {excess} chỗ.",
         "overQuotaConfirm": "Tôi hiểu nhà tuyển dụng này sẽ vượt hạn mức",
-        "maxPostingsLabel": "Số tin tuyển dụng hoạt động tối đa",
-        "maxPostingsHint": "Hiện đang quản lý {count} tin chưa đóng. Cho phép: 1–1.000.",
-        "maxPostingsUnit": "tin",
-        "maxPostingsError": "Nhập số nguyên từ 1 đến 1.000, hoặc để trống.",
         "slotPriceLabel": "Giá mỗi lượt phỏng vấn tuyển dụng",
         "slotPriceHint": "Giá xu riêng cho mỗi lượt phỏng vấn mà nhà tuyển dụng này nạp. Cho phép: 1–1.000.",
         "coinsUnit": "xu",
@@ -663,8 +657,6 @@
             "desc": "Cho phép theo dõi lộ trình kỹ năng cá nhân hóa."
           }
         },
-        "auditNoteLabel": "Ghi chú kiểm toán (không bắt buộc)",
-        "auditNotePlaceholder": "Ví dụ: Nâng cấp gói doanh nghiệp, Ưu đãi đối tác thử nghiệm…",
         "toastSaved": "Đã lưu cấu hình ngoại lệ cho tài khoản.",
         "toastReset": "Đã đặt lại tất cả thiết lập về mặc định hệ thống.",
         "toastFailed": "Không thể cập nhật cấu hình tài khoản.",
@@ -1270,7 +1262,7 @@
     "retry": "Thử lại",
     "references": "Được {count} câu hỏi tham chiếu",
     "systemReadOnly": "Mẫu hệ thống · chỉ đọc. Sao chép để tạo barem riêng.",
-    "copyEdit": "Sao chép và sửa",
+    "copyEdit": "Nhân bản và sửa",
     "system": "Mẫu hệ thống",
     "own": "Barem của tôi",
     "count": "{count} barem",
@@ -1289,7 +1281,8 @@
     "pointCount": "{count} điểm",
     "edit": "Chỉnh sửa",
     "view": "Xem",
-    "copy": "Sao chép",
+    "copy": "Nhân bản",
+    "more": "Thêm thao tác",
     "archive": "Lưu trữ",
     "restore": "Khôi phục",
     "delete": "Xóa",

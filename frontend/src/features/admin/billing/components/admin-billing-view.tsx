@@ -210,77 +210,79 @@ export function AdminBillingView() {
       />
 
       {/* Filter & Export Toolbar */}
-      <TransactionToolbar
-        tab={tab}
-        onTabChange={(nextTab) => {
-          setTab(nextTab);
-          setPage(1);
-        }}
-        search={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setPage(1);
-        }}
-        status={status}
-        onStatusChange={(val) => {
-          setStatus(val);
-          setPage(1);
-        }}
-        packageFilter={packageFilter}
-        onPackageFilterChange={(val) => {
-          setPackageFilter(val);
-          setPage(1);
-        }}
-        packageOptions={packageOptions}
-        amountMin={amountMin}
-        onAmountMinChange={(val) => {
-          setAmountMin(val);
-          setPage(1);
-        }}
-        amountMax={amountMax}
-        onAmountMaxChange={(val) => {
-          setAmountMax(val);
-          setPage(1);
-        }}
-        timeWindow={timeWindow.draft}
-        onTimeWindowChange={(next) => {
-          timeWindow.change(next);
-          setPage(1);
-        }}
-        timeWindowError={timeWindow.error}
-        onReset={handleReset}
-      />
-
-      {/* Error State */}
-      {hasError ? (
-        <ErrorState
-          title={t("loadError.title")}
-          description={t("loadError.hint")}
-          onRetry={() => {
-            void summaryQuery.refetch();
-            void transactionsQuery.refetch();
-          }}
-          retryLabel={tCommon("actions.retry")}
-        />
-      ) : (
-        <TransactionTable
-          items={transactionsQuery.data?.items ?? []}
-          total={transactionsQuery.data?.total ?? 0}
-          page={page}
-          pageSize={pageSize}
-          isLoading={transactionsQuery.isLoading}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          hasActiveFilters={hasActiveFilters}
-          onResetFilters={handleReset}
-          onSortChange={handleSortChange}
-          onPageChange={setPage}
-          onPageSizeChange={(nextSize) => {
-            setPageSize(nextSize);
+      <section className="space-y-4 rounded-xl border bg-card p-4">
+        <TransactionToolbar
+          tab={tab}
+          onTabChange={(nextTab) => {
+            setTab(nextTab);
             setPage(1);
           }}
+          search={search}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          status={status}
+          onStatusChange={(val) => {
+            setStatus(val);
+            setPage(1);
+          }}
+          packageFilter={packageFilter}
+          onPackageFilterChange={(val) => {
+            setPackageFilter(val);
+            setPage(1);
+          }}
+          packageOptions={packageOptions}
+          amountMin={amountMin}
+          onAmountMinChange={(val) => {
+            setAmountMin(val);
+            setPage(1);
+          }}
+          amountMax={amountMax}
+          onAmountMaxChange={(val) => {
+            setAmountMax(val);
+            setPage(1);
+          }}
+          timeWindow={timeWindow.draft}
+          onTimeWindowChange={(next) => {
+            timeWindow.change(next);
+            setPage(1);
+          }}
+          timeWindowError={timeWindow.error}
+          onReset={handleReset}
         />
-      )}
+
+        {/* Error State */}
+        {hasError ? (
+          <ErrorState
+            title={t("loadError.title")}
+            description={t("loadError.hint")}
+            onRetry={() => {
+              void summaryQuery.refetch();
+              void transactionsQuery.refetch();
+            }}
+            retryLabel={tCommon("actions.retry")}
+          />
+        ) : (
+          <TransactionTable
+            items={transactionsQuery.data?.items ?? []}
+            total={transactionsQuery.data?.total ?? 0}
+            page={page}
+            pageSize={pageSize}
+            isLoading={transactionsQuery.isLoading}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleReset}
+            onSortChange={handleSortChange}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
+        )}
+      </section>
     </div>
   );
 }

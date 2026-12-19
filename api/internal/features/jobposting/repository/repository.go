@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
 
@@ -130,25 +129,12 @@ func (r *Repository) Delete(ctx context.Context, recruiterID, id uuid.UUID) (str
 	return contentPath, nil
 }
 
-// Create returns the stored posting built inside the transaction, so a successful insert is never
+// Create has no posting limit: a Recruiter may hold as many postings as they like. It returns the stored posting built inside the transaction, so a successful insert is never
 // reported as a failure by a read after commit (a client retry would then create a duplicate).
 func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input domain.NewPosting) (domain.Record, error) {
 	var record domain.Record
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
-		// Count and insert one Recruiter's postings one at a time, so parallel creates cannot pass the limit.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('job-posting-quota:' || $1::text, 0))`, recruiterID.String()); err != nil {
-			return err
-		}
-		// Enforce effective max_active_job_postings (per-user override → live business_settings → 20).
-		quota, err := postingQuota(ctx, tx, recruiterID)
-		if err != nil {
-			return err
-		}
-		if quota.Active >= int64(quota.Limit) {
-			return apperror.New(apperror.CodeJobPostingLimitReached, fmt.Sprintf("active job posting limit reached (%d / %d); close an existing posting or ask an admin for a higher limit", quota.Active, quota.Limit)).
-				WithDetails(quota)
-		}
 		avatar, voice, err := checkReferences(ctx, q, recruiterID, &input.RequiredAvatarID, &input.RequiredVoiceID)
 		if err != nil {
 			return err

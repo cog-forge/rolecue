@@ -167,9 +167,7 @@ test("admin sees period KPIs, interview activity and current operations", async 
   await expect(tile(metrics, "New accounts")).toContainText("New activity");
   await expect(tile(metrics, "New applications")).toContainText("Up 6.0%");
   await expect(tile(metrics, "Interviews started")).toContainText("403");
-  await expect(tile(metrics, "Successful PayOS top-ups")).toContainText(
-    /100\.000\s₫/,
-  );
+  await expect(metrics.getByText("Successful PayOS top-ups")).toHaveCount(0);
 
   const chart = page.getByRole("region", { name: "Interview activity" });
   await expect(
@@ -282,9 +280,7 @@ test("an unsupported window in the URL falls back to 30 days", async ({
   ).toHaveAttribute("aria-current", "page");
 });
 
-test("operational links and the finance KPI point to the admin routes", async ({
-  page,
-}) => {
+test("operational links point to the admin routes", async ({ page }) => {
   await mockOverview(page);
   await page.goto("/admin/dashboard");
 
@@ -300,7 +296,7 @@ test("operational links and the finance KPI point to the admin routes", async ({
   ).toHaveAttribute("href", "/admin/users");
   await expect(
     page.getByRole("link", { name: "Successful PayOS top-ups" }),
-  ).toHaveAttribute("href", "/admin/revenue");
+  ).toHaveCount(0);
 });
 
 test("a failed load shows the error state and Try again recovers", async ({

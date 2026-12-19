@@ -97,14 +97,23 @@ export async function interviewFixtures(db, add, transaction, time) {
       "Required levels, metrics, or system rubrics are missing. Check the applied migrations.",
     );
   }
-  for (let version = 1; version <= 3; version++)
+  // The Scholarship and VIP columns of the plan matrix (migrations only fill Starter, Growth and Enterprise).
+  for (const [tier, limits] of [
+    ["scholarship", { "qbank.max_active_questions": 200, "qbank.max_custom_labels": 80, "qbank.max_labels_per_question": 12, "qbank.max_saved_filters": 10, "qbank.max_bulk_items": 60 }],
+    ["vip", { "qbank.max_active_questions": 2000, "qbank.max_custom_labels": 500, "qbank.max_labels_per_question": 30, "qbank.max_saved_filters": 100, "qbank.max_bulk_items": 200, "qbank.semantic_dedup_enabled": true }],
+  ])
+    for (const [key, value] of Object.entries(limits))
+      add("plan_entitlements", { plan_tier: tier, key, value: JSON.stringify(value) });
+  // A daily free allowance next to the monthly ones.
+  add("ai_free_quotas", { provider: "azure_speech", meter: "audio_seconds", period: "day", limit_quantity: "900" });
+  for (let version = 1; version <= 4; version++)
     add("interview_behavior_guidelines", {
       id: id("guideline", version),
       version,
-      tone: version === 3 ? "friendly" : "neutral",
+      tone: ["neutral", "formal", "challenging", "friendly"][version - 1],
       question_length: version === 1 ? "standard" : "concise",
       follow_up_max: version === 1 ? null : 2,
-      follow_up_focus: version === 3 ? "vague_only" : "standard",
+      follow_up_focus: ["standard", "thorough", "standard", "vague_only"][version - 1],
       avoid_topics: ["personal_life", "politics_religion"],
       updated_by: users.admin[version - 1].id,
       created_at: time(-(103 - version) * day),
@@ -123,7 +132,7 @@ export async function interviewFixtures(db, add, transaction, time) {
     metrics,
     systemRubrics,
     practiceWeights,
-    guideline: id("guideline", 3),
+    guideline: id("guideline", 4),
   };
   practiceFixtures(add, transaction, time, catalog);
   recruitmentFixtures(add, transaction, time, catalog);

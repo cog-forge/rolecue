@@ -1,3 +1,4 @@
+import { QuietPagesProvider } from "@/components/layout/page-description";
 import { RoleGate } from "@/features/auth/components/role-gate";
 
 export default function AdminLayout({
@@ -5,5 +6,9 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <RoleGate role="admin">{children}</RoleGate>;
+  return (
+    <RoleGate role="admin">
+      <QuietPagesProvider>{children}</QuietPagesProvider>
+    </RoleGate>
+  );
 }

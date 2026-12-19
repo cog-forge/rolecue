@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Ellipsis,
   Eye,
   FileSearch,
   LoaderCircle,
@@ -47,6 +48,13 @@ import {
 } from "../utils/question-types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import {
@@ -286,7 +294,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           ) : (
             <>
               {current && (!current.can_manage || current.locked) && (
-                <Alert className="border-rolecue-brand/25 bg-rolecue-brand/5 p-4">
+                <Alert className="border-rolecue-brand/25 bg-rolecue-brand/5 px-3 py-2">
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted-foreground">
                       {current.can_manage
@@ -297,7 +305,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                     </p>
                     <Button
                       variant="outline"
-                      className="h-11"
+                      className="h-9"
                       disabled={action.isPending}
                       onClick={() =>
                         action.mutate({ kind: "copy", rubric: current })
@@ -468,9 +476,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   {rows.map((r) => (
                     <li
                       key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
+                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-muted/30 motion-reduce:transition-none sm:px-6"
                     >
-                      <div className="min-w-0 flex-1 basis-64 space-y-2">
+                      <div className="min-w-0 flex-1 basis-64 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="link"
@@ -483,6 +491,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                           {r.locked && (
                             <Badge
                               variant="outline"
+                              title={t("lockedReason", {
+                                count: r.reference_count ?? 0,
+                              })}
                               className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
                             >
                               <LockKeyhole
@@ -508,7 +519,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             </Badge>
                           )}
                         </div>
-                        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        <p className="line-clamp-1 text-sm text-muted-foreground">
                           {r.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -527,104 +538,79 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                             {fmt.date(r.updated_at, "calendarDay")}
                           </span>
                         </div>
-                        {r.locked && (
-                          <p className="text-xs text-muted-foreground">
-                            {t("lockedReason", {
-                              count: r.reference_count ?? 0,
-                            })}
-                          </p>
-                        )}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="outline"
-                          className="h-11 cursor-pointer border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/20 hover:text-brand-primary-ink dark:bg-brand-primary/15 dark:hover:bg-brand-primary/25"
-                          onClick={() => open(r.id)}
-                          disabled={action.isPending}
-                        >
-                          {r.can_manage && !r.locked ? (
-                            <Pencil aria-hidden className="size-4" />
-                          ) : (
-                            <Eye aria-hidden className="size-4" />
-                          )}
-                          {r.can_manage && !r.locked ? t("edit") : t("view")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="h-11 cursor-pointer text-brand-primary-ink hover:bg-brand-primary/10 hover:text-brand-primary-ink"
-                          disabled={action.isPending}
-                          onClick={() =>
-                            action.mutate({ kind: "copy", rubric: r })
-                          }
-                        >
-                          <Copy aria-hidden className="size-4" />
-                          {t("copy")}
-                        </Button>
-                        {r.can_manage && (
-                          <>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  className="size-11"
-                                  disabled={action.isPending}
-                                  aria-label={`${r.is_active ? t("archive") : t("restore")}: ${r.name}`}
-                                  onClick={() => {
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="size-11 cursor-pointer"
+                              disabled={action.isPending}
+                              aria-label={`${t("more")}: ${r.name}`}
+                              title={t("more")}
+                            >
+                              <Ellipsis aria-hidden className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onSelect={() => open(r.id)}
+                            >
+                              {r.can_manage && !r.locked ? (
+                                <Pencil aria-hidden className="size-4" />
+                              ) : (
+                                <Eye aria-hidden className="size-4" />
+                              )}
+                              {r.can_manage && !r.locked
+                                ? t("edit")
+                                : t("view")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onSelect={() =>
+                                action.mutate({ kind: "copy", rubric: r })
+                              }
+                            >
+                              <Copy aria-hidden className="size-4" />
+                              {t("copy")}
+                            </DropdownMenuItem>
+                            {r.can_manage && (
+                              <>
+                                <DropdownMenuItem
+                                  className="cursor-pointer"
+                                  onSelect={() => {
                                     action.reset();
                                     setConfirm({ kind: "archive", rubric: r });
                                   }}
                                 >
                                   <Archive aria-hidden className="size-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="motion-reduce:animate-none! motion-reduce:transition-none!">
-                                {r.is_active ? t("archive") : t("restore")}
-                              </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span
-                                  tabIndex={r.locked ? 0 : undefined}
-                                  className="inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
-                                  aria-label={
+                                  {r.is_active ? t("archive") : t("restore")}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  className="cursor-pointer"
+                                  disabled={r.locked}
+                                  title={
                                     r.locked
                                       ? t("lockedReason", {
                                           count: r.reference_count ?? 0,
                                         })
                                       : undefined
                                   }
+                                  onSelect={() => {
+                                    action.reset();
+                                    setConfirm({ kind: "delete", rubric: r });
+                                  }}
                                 >
-                                  <Button
-                                    variant="ghost"
-                                    className="size-11 text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive/30 dark:hover:bg-destructive/20 dark:hover:text-destructive"
-                                    disabled={r.locked || action.isPending}
-                                    aria-label={`${t("delete")}: ${r.name}`}
-                                    title={
-                                      r.locked
-                                        ? t("lockedReason", {
-                                            count: r.reference_count ?? 0,
-                                          })
-                                        : t("delete")
-                                    }
-                                    onClick={() => {
-                                      action.reset();
-                                      setConfirm({ kind: "delete", rubric: r });
-                                    }}
-                                  >
-                                    <Trash2 aria-hidden className="size-4" />
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="motion-reduce:animate-none! motion-reduce:transition-none!">
-                                {r.locked
-                                  ? t("lockedReason", {
-                                      count: r.reference_count ?? 0,
-                                    })
-                                  : t("delete")}
-                              </TooltipContent>
-                            </Tooltip>
-                          </>
-                        )}
+                                  <Trash2 aria-hidden className="size-4" />
+                                  {t("delete")}
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </li>
                   ))}
@@ -632,7 +618,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               )}
             </CardContent>
             <CardFooter className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-xs text-muted-foreground">{t("pageSearch")}</p>
+              <p className="sr-only">{t("pageSearch")}</p>
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
@@ -663,9 +649,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
               </div>
             </CardFooter>
           </Card>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("libraryHelp")}
-          </p>
+          <p className="sr-only">{t("libraryHelp")}</p>
         </>
       )}
       <Dialog
@@ -674,7 +658,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           if (!open && !action.isPending) setConfirm(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {confirm?.kind === "delete"

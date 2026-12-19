@@ -453,9 +453,11 @@ function CapacityPanel({
 }) {
   const t = useTranslations("candidate.avatars.inventory.capacity");
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-sm text-muted-foreground">{t("label")}</p>
+    <div className="flex flex-col gap-5 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {t("label")}
+        </p>
         {loading ? (
           <div role="status" className="space-y-3">
             <Skeleton className="h-8 w-40" />
@@ -469,7 +471,7 @@ function CapacityPanel({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+              <p className="text-xl font-semibold tracking-tight tabular-nums">
                 {t.rich("usedOf", {
                   used: () => <PopNumber value={capacity.used} />,
                   total: () => <PopNumber value={capacity.capacity} />,
@@ -483,7 +485,7 @@ function CapacityPanel({
               )}
             </div>
             <SlotMeter capacity={capacity} />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {capacity.is_full
                 ? t("fullHint")
                 : t("free", {
@@ -498,7 +500,7 @@ function CapacityPanel({
         <Button
           variant="ghost"
           size="icon"
-          className="size-11"
+          className="size-9"
           aria-label={t("refresh")}
           title={t("refresh")}
           disabled={fetching}
@@ -514,7 +516,7 @@ function CapacityPanel({
         </Button>
         {/* When full, the title row and the grid's last card carry the purchase instead. */}
         {!capacity?.is_full && (
-          <Button variant="outline" className="h-11" onClick={onBuy}>
+          <Button variant="outline" className="h-9" onClick={onBuy}>
             <Coins aria-hidden /> {t("buy")}
           </Button>
         )}

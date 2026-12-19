@@ -87,8 +87,8 @@ describe("AdminAccessAudit", () => {
     renderScreen();
     const table = await screen.findByRole("table");
     expect(
-      screen.getByText(/Select a recruiter or a candidate in the list/),
-    ).toBeVisible();
+      screen.queryByText(/Select a recruiter or a candidate in the list/),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(
       within(table).getAllByRole("button", {

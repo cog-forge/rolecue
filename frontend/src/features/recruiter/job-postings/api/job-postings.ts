@@ -45,20 +45,6 @@ export async function listPostings(filters: ListFilters, signal?: AbortSignal) {
   return postingPageEnvelopeSchema.parse(response.data).data;
 }
 
-export const postingQuotaSchema = z.object({
-  active: z.number().int().min(0),
-  limit: z.number().int().min(0),
-});
-export type PostingQuota = z.infer<typeof postingQuotaSchema>;
-
-// How many active postings the recruiter holds against the limit an admin or the platform set.
-export async function getPostingQuota(signal?: AbortSignal) {
-  const response = await apiClient.get<unknown>("/job-postings/quota", {
-    signal,
-  });
-  return z.object({ data: postingQuotaSchema }).parse(response.data).data;
-}
-
 export async function getPosting(id: string, signal?: AbortSignal) {
   const response = await apiClient.get<unknown>(postingPath(id), { signal });
   return postingEnvelopeSchema.parse(response.data).data;

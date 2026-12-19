@@ -47,9 +47,8 @@ export function ReceivedApplications() {
     : false;
   const hasOtherPages = hasPreviousPage || hasNextPage;
   const requested = parseSelectedApplication(params.get("application"));
-  let index = requested
-    ? items.findIndex((item) => item.id === requested)
-    : items.findIndex((item) => item.status === "pending");
+  // With nothing chosen the panel opens the first candidate of the list, not one lower down.
+  let index = requested ? items.findIndex((item) => item.id === requested) : -1;
   if (index === -1 && !requested && items.length > 0) index = 0;
   const current = index >= 0 ? items[index] : null;
   const selectedId = current?.id ?? requested;

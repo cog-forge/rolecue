@@ -30,7 +30,7 @@ function MixList({
         <p className="text-sm text-muted-foreground">{t("noTopups")}</p>
       ) : (
         <ul className="space-y-3">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const share = total > 0 ? (item.revenue_vnd / total) * 100 : 0;
             return (
               <li key={item.key} className="space-y-1.5">
@@ -45,7 +45,7 @@ function MixList({
                 <div className="flex items-center gap-3">
                   <div className="h-1 flex-1 rounded-full bg-muted">
                     <div
-                      className="h-1 rounded-full bg-[color:var(--rolecue-brand-blue)]"
+                      className={`h-1.5 rounded-full ${MIX_BARS[index % MIX_BARS.length]}`}
                       style={{ width: `${share}%` }}
                     />
                   </div>
@@ -65,6 +65,15 @@ function MixList({
     </div>
   );
 }
+
+// One hue per slice, so roles and packages are told apart without reading the labels.
+const MIX_BARS = [
+  "bg-sky-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-violet-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-emerald-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-amber-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-rose-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+] as const;
 
 export function RevenueMix({
   byRole,

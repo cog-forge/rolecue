@@ -1,4 +1,11 @@
 import { useTranslations } from "next-intl";
+import {
+  CreditCard,
+  Percent,
+  Receipt,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ComparisonKind } from "../lib/compare";
@@ -16,6 +23,29 @@ type Figure = {
   kind: ComparisonKind;
   note?: string;
 };
+// A hue and icon per panel, so the four figures are told apart at a glance (Grafana-style stat panels).
+const PANEL: { icon: LucideIcon; bar: string; chip: string }[] = [
+  {
+    icon: CreditCard,
+    bar: "border-t-emerald-500",
+    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+  {
+    icon: Users,
+    bar: "border-t-sky-500",
+    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+  {
+    icon: Receipt,
+    bar: "border-t-violet-500",
+    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+  {
+    icon: Percent,
+    bar: "border-t-amber-500",
+    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+];
 
 export function RevenueKpis({
   report,
@@ -79,14 +109,26 @@ export function RevenueKpis({
               role="group"
               aria-label={figure.label}
               className={cn(
-                "flex flex-col gap-1 border-border/70 p-5",
-                index > 0 && "border-t sm:border-t-0",
-                index % 2 === 1 && "sm:border-l",
-                index >= 2 && "sm:border-t lg:border-t-0",
-                index === 2 && "lg:border-l",
+                "flex flex-col gap-1 border-t-4 border-border/70 p-5",
+                PANEL[index].bar,
+                index > 0 && "lg:border-l",
               )}
             >
-              <dt className="text-sm text-muted-foreground">{figure.label}</dt>
+              <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-7 place-items-center rounded-md",
+                    PANEL[index].chip,
+                  )}
+                >
+                  {(() => {
+                    const Icon = PANEL[index].icon;
+                    return <Icon className="size-4" />;
+                  })()}
+                </span>
+                {figure.label}
+              </dt>
               <dd
                 className={cn(
                   "font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums",

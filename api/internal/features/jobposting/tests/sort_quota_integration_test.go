@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
-	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
 // A recruiter can order the list by date or title, so an old posting is found without paging to the end.
@@ -47,23 +46,14 @@ func TestListSortOrders(t *testing.T) {
 	}
 }
 
-// At the limit a new posting is refused with its own code, and the quota reports the same numbers.
-func TestPostingLimitHasItsOwnError(t *testing.T) {
+// There is no posting limit: even a stale per-account override of 1 never refuses a second posting.
+func TestPostingCreationIsNotLimited(t *testing.T) {
 	ctx, f := newFixture(t)
 	f.create(t, ctx, "One")
 	f.seed.exec(`INSERT INTO public.user_configs (user_id, max_active_job_postings) VALUES ($1, 1)
 		ON CONFLICT (user_id) DO UPDATE SET max_active_job_postings = 1`, f.recruiter)
 	f.seed.later(`DELETE FROM public.user_configs WHERE user_id = $1`, f.recruiter)
 
-	quota, err := f.repo.Quota(ctx, f.recruiter)
-	if err != nil || quota.Active != 1 || quota.Limit != 1 {
-		t.Fatalf("quota = %+v, %v", quota, err)
-	}
-	_, err = f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-		Title: "Two", RawText: "JD", SeniorityLevel: domain.Senior, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
-		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "programming_language", Type: domain.Required}},
-	}})
-	if !apperror.IsCode(err, apperror.CodeJobPostingLimitReached) {
-		t.Fatalf("want JOB_POSTING_LIMIT_REACHED, got %v", err)
-	}
+	// create fails the test if the posting is refused, and tracks it for cleanup.
+	f.create(t, ctx, "Two")
 }

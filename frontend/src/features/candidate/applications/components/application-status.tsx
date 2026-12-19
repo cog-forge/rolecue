@@ -10,16 +10,17 @@ import {
 import { cn } from "@/lib/utils";
 import type { CandidateApplicationStatus } from "../schemas/candidate-application-schema";
 
-// A calm tone per status; "Not selected" stays neutral rather than alarming.
+// One tone per status, so no two states read the same: "Not selected" is a soft rose, never alarming red.
 const toneClass: Record<CandidateApplicationStatus, string> = {
   pending:
     "bg-brand-secondary text-brand-secondary-foreground ring-brand-primary/20",
   interview_eligible:
     "bg-amber-500/15 text-amber-900 ring-amber-600/25 dark:text-amber-200", // gate-ignore: semantic warning/action-needed status chip (UI-RULES §1b, §8)
-  interviewed: "bg-muted text-foreground ring-border",
+  interviewed:
+    "bg-violet-500/15 text-violet-900 ring-violet-600/25 dark:text-violet-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
   approved:
     "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/25",
-  rejected: "bg-muted text-muted-foreground ring-border",
+  rejected: "bg-rose-500/15 text-rose-900 ring-rose-600/25 dark:text-rose-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
 };
 
 const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {

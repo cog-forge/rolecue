@@ -12,7 +12,6 @@ import {
   Coins,
   History,
   LockKeyhole,
-  SlidersHorizontal,
   Sparkles,
   UnlockKeyhole,
 } from "lucide-react";
@@ -141,12 +140,6 @@ export function AccountDetailPage({
             {t("details.backToUsers")}
           </Link>
         </Button>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link href={routes.admin.businessSettings}>
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            {t("systemDefaults")}
-          </Link>
-        </Button>
       </div>
 
       {detail.isPending && (
@@ -273,8 +266,7 @@ export function AccountDetailPage({
                           className="size-4 text-muted-foreground"
                           aria-hidden
                         />
-                        {user.activeJobPostingsCount} /{" "}
-                        {fmt.number(user.maxActiveJobPostingsLimit)}
+                        {fmt.number(user.activeJobPostingsCount)}
                       </p>
                     </div>
                     <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">

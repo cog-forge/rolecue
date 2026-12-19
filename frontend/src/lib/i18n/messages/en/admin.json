@@ -230,7 +230,6 @@
       "retry": "Retry access check"
     },
     "filters": {
-      "hint": "Select a recruiter or a candidate in the list to see only their entries.",
       "recruiter": "Recruiter: {name}",
       "candidate": "Candidate: {name}",
       "showRecruiter": "Show only entries by {name}",
@@ -445,7 +444,6 @@
     "description": "Manage access to RoleCue. Review accounts and lock or unlock Candidate and Recruiter access.",
     "accessDenied": "We couldn't confirm your administrator access. Account data is hidden until access is verified.",
     "retryAccess": "Retry access check",
-    "systemDefaults": "System defaults",
     "toolbar": {
       "label": "Find accounts",
       "searchLabel": "Search accounts",
@@ -586,6 +584,7 @@
         "applying": "Applying…"
       },
       "configPanel": {
+        "title": "Limits and flags for this account",
         "banner": "Leave any field blank to inherit the live System default from Business Settings. Custom values override system defaults for this account only.",
         "resetAll": "Reset all defaults",
         "save": "Save configuration",
@@ -594,17 +593,12 @@
         "customOverride": "Custom override",
         "systemDefaultBadge": "System default ({value})",
         "defaultUnitBadge": "Default: {value} {unit}",
-        "systemDefaultPlaceholder": "System default ({value} {unit})",
         "qBankLabel": "Question Bank capacity",
         "qBankUsage": "Using {active} / {limit} active questions",
         "qBankUsageAria": "Question Bank usage",
         "qBankError": "Enter a whole number from 1 to 50,000, or leave blank for system default.",
         "overQuotaWarning": "Effective limit ({limit}) is below this recruiter's current {active} active questions. Existing questions will NOT be deleted, but adding, bulk-saving, or restoring will be blocked until they free at least {excess} slots.",
         "overQuotaConfirm": "I understand this recruiter will be over quota",
-        "maxPostingsLabel": "Max active job postings",
-        "maxPostingsHint": "Currently managing {count} non-closed posting(s). Allowed: 1–1,000.",
-        "maxPostingsUnit": "postings",
-        "maxPostingsError": "Enter a whole number from 1 to 1,000, or leave blank.",
         "slotPriceLabel": "Recruitment interview slot price",
         "slotPriceHint": "Custom coin price per interview slot funded by this recruiter. Allowed: 1–1,000.",
         "coinsUnit": "coins",
@@ -620,15 +614,15 @@
         "plans": {
           "starter": {
             "label": "Starter",
-            "desc": "100 Bank · 10 Postings · 100 AI/day"
+            "desc": "100 Bank · 100 AI/day"
           },
           "growth": {
             "label": "Growth",
-            "desc": "500 Bank · 50 Postings · 500 AI/day"
+            "desc": "500 Bank · 500 AI/day"
           },
           "enterprise": {
             "label": "Enterprise",
-            "desc": "5,000 Bank · 250 Postings · 2,500 AI/day"
+            "desc": "5,000 Bank · 2,500 AI/day"
           },
           "scholarship": {
             "label": "Scholarship (Free)",
@@ -663,8 +657,6 @@
             "desc": "Allow personalized skill roadmap tracking."
           }
         },
-        "auditNoteLabel": "Audit note (optional)",
-        "auditNotePlaceholder": "e.g., Enterprise plan upgrade, Pilot partner discount…",
         "toastSaved": "Saved per-user configuration overrides.",
         "toastReset": "Reset all settings to inherit system defaults.",
         "toastFailed": "Could not update user configuration.",
@@ -1270,7 +1262,7 @@
     "retry": "Try again",
     "references": "Referenced by {count} questions",
     "systemReadOnly": "System template · read-only. Copy to make it your own.",
-    "copyEdit": "Copy and edit",
+    "copyEdit": "Duplicate and edit",
     "system": "System templates",
     "own": "My rubrics",
     "count": "{count} rubrics",
@@ -1289,7 +1281,8 @@
     "pointCount": "{count} points",
     "edit": "Edit",
     "view": "View",
-    "copy": "Copy",
+    "copy": "Duplicate",
+    "more": "More actions",
     "archive": "Archive",
     "restore": "Restore",
     "delete": "Delete",

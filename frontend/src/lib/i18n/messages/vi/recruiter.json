@@ -193,12 +193,7 @@
       "fallbackName": "Người phỏng vấn đã chọn",
       "hint": "Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Mọi ứng viên sẽ được phỏng vấn bởi người phỏng vấn này và giọng nói đã chọn ở trên."
     },
-    "quota": {
-      "usage": "{active}/{limit} tin đang hoạt động",
-      "hint": "Tin đã đóng không được tính.",
-      "nearly": "Sắp đầy. Hãy đóng một tin không còn cần, hoặc nhờ quản trị viên nâng giới hạn.",
-      "full": "Đã đạt giới hạn. Hãy đóng một tin không còn cần, hoặc nhờ quản trị viên nâng giới hạn."
-    },
+    "quota": {},
     "list": {
       "title": "Tin tuyển dụng",
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
@@ -570,7 +565,8 @@
     "cv": {
       "open": "Mở CV",
       "none": "Chưa có CV nào được lưu.",
-      "frameTitle": "CV của {name}"
+      "frameTitle": "CV của {name}",
+      "frameHelp": "CV không hiện? Hãy mở trong tab mới."
     },
     "screening": {
       "heading": "Xét duyệt CV",

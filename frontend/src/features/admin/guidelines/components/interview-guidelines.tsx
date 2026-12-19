@@ -102,7 +102,7 @@ export function InterviewGuidelines() {
         open={resetting}
         onOpenChange={(open) => !open && !save.isPending && setResetting(false)}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("reset.title")}</DialogTitle>
             <DialogDescription>{t("reset.description")}</DialogDescription>

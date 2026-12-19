@@ -40,6 +40,7 @@
   "skipToContent": "Skip to content",
   "close": "Close",
   "actions": {
+    "backToTop": "Back to top",
     "cancel": "Cancel",
     "retry": "Retry",
     "tryAgain": "Try again",
