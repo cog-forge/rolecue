@@ -570,7 +570,8 @@
     "cv": {
       "open": "Mở CV",
       "none": "Chưa có CV nào được lưu.",
-      "frameTitle": "CV của {name}"
+      "frameTitle": "CV của {name}",
+      "frameHelp": "CV không hiện? Hãy mở trong tab mới."
     },
     "screening": {
       "heading": "Xét duyệt CV",

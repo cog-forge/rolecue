@@ -48,7 +48,6 @@ import {
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
-import { PostingQuota, usePostingQuota } from "./posting-quota";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 
@@ -120,8 +119,6 @@ export function JobPostingList() {
   const user = useSessionUser();
   const cache = useQueryClient();
   const filters = useListFilters();
-  const quota = usePostingQuota().data;
-  const atLimit = !!quota && quota.active >= quota.limit;
   const query = useQuery({
     queryKey: jobPostingKeys.list(user.id, filters),
     queryFn: ({ signal }) => listPostings(filters, signal),
@@ -152,12 +149,9 @@ export function JobPostingList() {
           <CreateButton
             href={routes.recruiter.jobPostingNew}
             label={t("create")}
-            disabled={atLimit}
-            aria-describedby={atLimit ? "posting-quota-note" : undefined}
           />
         }
       />
-      <PostingQuota />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">

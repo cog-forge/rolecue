@@ -15,7 +15,6 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Unlock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,35 +48,6 @@ import { accountDate, accountName } from "./accounts-table";
 
 const COIN_PRESETS = [50, 100, 500, 1000] as const;
 const QUOTA_PRESETS = [50, 100, 250, 500, 1000] as const;
-
-const RECRUITER_PLANS = [
-  {
-    id: "starter",
-    qBank: "100",
-    postings: "10",
-    slotPrice: "1",
-    aiLimit: "100",
-  },
-  {
-    id: "growth",
-    qBank: "500",
-    postings: "50",
-    slotPrice: "1",
-    aiLimit: "500",
-  },
-  {
-    id: "enterprise",
-    qBank: "5000",
-    postings: "250",
-    slotPrice: "1",
-    aiLimit: "2500",
-  },
-] as const;
-
-const CANDIDATE_PLANS = [
-  { id: "scholarship", practicePrice: "0", aiLimit: "200" },
-  { id: "vip", practicePrice: "0", aiLimit: "1000" },
-] as const;
 
 const RECRUITER_FLAG_KEYS = [
   "ai_question_categorize",
@@ -507,11 +477,6 @@ export function AccountConfigPanel({
       ? String(user.questionBankCustomLimit)
       : "",
   );
-  const [maxPostingsInput, setMaxPostingsInput] = useState(
-    user.maxActiveJobPostingsCustom !== null
-      ? String(user.maxActiveJobPostingsCustom)
-      : "",
-  );
   const [slotPriceInput, setSlotPriceInput] = useState(
     user.interviewSlotPriceCustom !== null
       ? String(user.interviewSlotPriceCustom)
@@ -523,7 +488,7 @@ export function AccountConfigPanel({
   const [aiLimitInput, setAiLimitInput] = useState(
     user.dailyAiActionsCustom !== null ? String(user.dailyAiActionsCustom) : "",
   );
-  const [planTier, setPlanTier] = useState<string | null>(user.planTier);
+  const [planTier] = useState<string | null>(user.planTier);
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>(
     () => ({ ...user.featureFlags }),
   );
@@ -532,7 +497,6 @@ export function AccountConfigPanel({
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const qBank = parseOptionalInt(qBankInput, 1, 50000);
-  const maxPostings = parseOptionalInt(maxPostingsInput, 1, 1000);
   const slotPrice = parseOptionalInt(slotPriceInput, 1, 1000);
   const practicePrice = parseOptionalInt(practicePriceInput, 0, 1000);
   const aiLimit = parseOptionalInt(aiLimitInput, 1, 10000);
@@ -544,7 +508,7 @@ export function AccountConfigPanel({
     effectiveNextQBank < user.questionBankActiveCount;
 
   const allValid = isRecruiter
-    ? qBank.valid && maxPostings.valid && slotPrice.valid && aiLimit.valid
+    ? qBank.valid && slotPrice.valid && aiLimit.valid
     : practicePrice.valid && aiLimit.valid;
 
   const flagsChanged =
@@ -555,7 +519,6 @@ export function AccountConfigPanel({
     flagsChanged ||
     (isRecruiter
       ? qBank.value !== user.questionBankCustomLimit ||
-        maxPostings.value !== user.maxActiveJobPostingsCustom ||
         slotPrice.value !== user.interviewSlotPriceCustom ||
         aiLimit.value !== user.dailyAiActionsCustom
       : practicePrice.value !== user.practicePriceCustom ||
@@ -609,7 +572,7 @@ export function AccountConfigPanel({
   };
 
   const quotaFields = (
-    <div className="space-y-4">
+    <div className="grid content-start gap-3 sm:grid-cols-2">
       {isRecruiter && (
         <>
           <div className="space-y-3 rounded-xl border bg-card p-5">
@@ -735,21 +698,6 @@ export function AccountConfigPanel({
           </div>
 
           <OverrideFieldCard
-            id="admin-max-postings"
-            label={t("maxPostingsLabel")}
-            hint={t("maxPostingsHint", {
-              count: fmt.number(user.activeJobPostingsCount),
-            })}
-            value={maxPostingsInput}
-            defaultValue={user.maxActiveJobPostingsDefault}
-            unit={t("maxPostingsUnit")}
-            valid={maxPostings.valid}
-            errorText={t("maxPostingsError")}
-            disabled={mut.isPending}
-            onChange={setMaxPostingsInput}
-          />
-
-          <OverrideFieldCard
             id="admin-slot-price"
             label={t("slotPriceLabel")}
             hint={t("slotPriceHint")}
@@ -796,79 +744,6 @@ export function AccountConfigPanel({
 
   const presetsAndFlags = (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border bg-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <Sparkles className="size-4 text-brand-primary-ink" aria-hidden />
-            {t("presetsTitle")}
-          </div>
-          {planTier && (
-            <Badge
-              variant="outline"
-              className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
-            >
-              {planTier}
-            </Badge>
-          )}
-        </div>
-        <div className="grid gap-2">
-          {isRecruiter
-            ? RECRUITER_PLANS.map((plan) => (
-                <button
-                  key={plan.id}
-                  type="button"
-                  aria-pressed={planTier === plan.id}
-                  disabled={mut.isPending}
-                  onClick={() => {
-                    setPlanTier(plan.id);
-                    setQBankInput(plan.qBank);
-                    setMaxPostingsInput(plan.postings);
-                    setSlotPriceInput(plan.slotPrice);
-                    setAiLimitInput(plan.aiLimit);
-                    setConfirmOverQuota(false);
-                  }}
-                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-                    planTier === plan.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-background"
-                  }`}
-                >
-                  <p className="text-xs font-semibold text-foreground">
-                    {t(`plans.${plan.id}.label`)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t(`plans.${plan.id}.desc`)}
-                  </p>
-                </button>
-              ))
-            : CANDIDATE_PLANS.map((plan) => (
-                <button
-                  key={plan.id}
-                  type="button"
-                  aria-pressed={planTier === plan.id}
-                  disabled={mut.isPending}
-                  onClick={() => {
-                    setPlanTier(plan.id);
-                    setPracticePriceInput(plan.practicePrice);
-                    setAiLimitInput(plan.aiLimit);
-                  }}
-                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-                    planTier === plan.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-background"
-                  }`}
-                >
-                  <p className="text-xs font-semibold text-foreground">
-                    {t(`plans.${plan.id}.label`)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t(`plans.${plan.id}.desc`)}
-                  </p>
-                </button>
-              ))}
-        </div>
-      </div>
-
       <div className="space-y-3 rounded-xl border bg-card p-5">
         <div>
           <p className="text-sm font-semibold text-foreground">
@@ -950,7 +825,7 @@ export function AccountConfigPanel({
           }
           mut.mutate({
             question_bank_limit: isRecruiter ? qBank.value : null,
-            max_active_job_postings: isRecruiter ? maxPostings.value : null,
+            max_active_job_postings: null,
             interview_slot_price_coins: isRecruiter ? slotPrice.value : null,
             practice_price_coins: !isRecruiter ? practicePrice.value : null,
             daily_ai_actions_limit: aiLimit.value,
@@ -1117,7 +992,7 @@ function OverrideFieldCard({
   const fmt = useFormatters();
   const isCustom = value.trim() !== "";
   return (
-    <div className="space-y-2.5 rounded-xl border bg-card p-5">
+    <div className="space-y-2 rounded-xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Label htmlFor={id} className="text-sm font-semibold">

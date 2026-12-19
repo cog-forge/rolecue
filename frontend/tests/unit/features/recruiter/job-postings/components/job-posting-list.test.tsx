@@ -251,18 +251,6 @@ describe("JobPostingList", () => {
     expect(list).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the posting quota and blocks creating at the limit", async () => {
-    serveList({ active: 20, limit: 20 }).mockResolvedValue(page([summary(0)]));
-    mount();
-    expect(
-      await screen.findByText("20 of 20 active postings"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(/limit reached/i);
-    expect(
-      screen.getByRole("button", { name: "Create job posting" }),
-    ).toBeDisabled();
-  });
-
   it("treats 403 as an access problem and re-checks the session", async () => {
     mocks.get.mockRejectedValue(failure(403));
     const client = mount();

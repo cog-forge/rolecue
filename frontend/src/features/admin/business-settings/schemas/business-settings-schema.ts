@@ -53,7 +53,6 @@ export const settingGroups = [
     id: "quotas",
     keys: [
       "reusable_question_bank_limit",
-      "max_active_job_postings",
       "daily_ai_actions_limit",
     ],
   },
