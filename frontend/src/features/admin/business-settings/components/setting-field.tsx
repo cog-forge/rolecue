@@ -19,6 +19,14 @@ import {
   type WarnedSettingKey,
 } from "../schemas/business-settings-schema";
 
+// A hue per group, so a setting's group is recognised from its colour before its label is read.
+const GROUP_HUE: Record<string, string> = {
+  prices: "bg-amber-500/15 text-amber-700 dark:text-amber-300", // gate-ignore: semantic group hue (UI-RULES §1b)
+  interview: "bg-violet-500/15 text-violet-700 dark:text-violet-300", // gate-ignore: semantic group hue (UI-RULES §1b)
+  lifecycle: "bg-sky-500/15 text-sky-700 dark:text-sky-300", // gate-ignore: semantic group hue (UI-RULES §1b)
+  quotas: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", // gate-ignore: semantic group hue (UI-RULES §1b)
+};
+
 // One number: its label and what it does, the input with its unit, the default and the allowed range, and the
 // warning that goes with it when it has side effects.
 export function SettingField({
@@ -30,6 +38,7 @@ export function SettingField({
   error,
   disabled,
   warningKey,
+  groupId,
   onChange,
 }: {
   name: SettingKey;
@@ -40,6 +49,7 @@ export function SettingField({
   error: FieldError | undefined;
   disabled: boolean;
   warningKey: WarnedSettingKey | null;
+  groupId?: string;
   onChange: (value: string) => void;
 }) {
   const t = useTranslations("admin.businessSettings");
@@ -52,7 +62,11 @@ export function SettingField({
   return (
     <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0 space-y-1.5">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className={`size-2.5 shrink-0 rounded-full ${(GROUP_HUE[groupId ?? ""] ?? "").split(" ")[0].replace("/15", "")}`}
+          />
           <Label
             htmlFor={inputId}
             className="text-sm leading-snug font-semibold"
