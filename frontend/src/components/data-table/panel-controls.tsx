@@ -189,9 +189,24 @@ export function StatusBadge({
   tone,
   children,
 }: {
-  tone: "positive" | "neutral" | "outline";
+  tone: "positive" | "neutral" | "outline" | "info" | "violet" | "warning";
   children: ReactNode;
 }) {
+  // Each tone has its own hue so two states are never told apart by shape alone.
+  const hue: Record<string, string> = {
+    info: "border-transparent bg-sky-500/15 text-sky-800 dark:text-sky-200", // gate-ignore: semantic status hue (UI-RULES §1b)
+    violet:
+      "border-transparent bg-violet-500/15 text-violet-800 dark:text-violet-200", // gate-ignore: semantic status hue (UI-RULES §1b)
+    warning:
+      "border-transparent bg-amber-500/15 text-amber-900 dark:text-amber-200", // gate-ignore: semantic status hue (UI-RULES §1b)
+  };
+  if (tone in hue)
+    return (
+      <Badge variant="secondary" className={`h-6 gap-1.5 px-2.5 ${hue[tone]}`}>
+        <span aria-hidden className="size-1.5 rounded-full bg-current/70" />
+        {children}
+      </Badge>
+    );
   return (
     <Badge
       variant={

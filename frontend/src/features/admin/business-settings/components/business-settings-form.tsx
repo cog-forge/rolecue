@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import {
-  ArrowDown,
   Check,
   CircleAlert,
   Coins,
@@ -45,6 +44,7 @@ import {
   type SettingValues,
 } from "../schemas/business-settings-schema";
 import { SettingField } from "./setting-field";
+import { cn } from "@/lib/utils";
 
 const actionClass = "min-h-11 px-3 whitespace-normal";
 const toolbarActionClass =
@@ -78,6 +78,24 @@ export function BusinessSettingsForm({
   // Errors appear after the first save attempt, not while the Admin is still typing.
   const [showErrors, setShowErrors] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // One group at a time, chosen in the left menu and kept in the URL hash so it can be shared.
+  const [section, setSection] = useState<(typeof settingGroups)[number]["id"]>(
+    settingGroups[0].id,
+  );
+  useEffect(() => {
+    const fromHash = () => {
+      const id = window.location.hash.replace("#settings-", "");
+      const match = settingGroups.find((g) => g.id === id);
+      if (match) setSection(match.id);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+  const choose = (id: (typeof settingGroups)[number]["id"]) => {
+    setSection(id);
+    window.history.replaceState(null, "", `#settings-${id}`);
+  };
 
   const errors = validateForm(form, settings.bounds);
   const changed = changedKeys(form, settings.values);
@@ -100,7 +118,17 @@ export function BusinessSettingsForm({
     if (invalid) {
       setShowErrors(true);
       const first = settingKeys.find((key) => errors[key]);
-      if (first) document.getElementById(`setting-${first}`)?.focus();
+      if (first) {
+        // The field may sit in a group that is not open; open it, then focus.
+        const owner = settingGroups.find((g) =>
+          (g.keys as readonly string[]).includes(first),
+        );
+        if (owner) setSection(owner.id);
+        setTimeout(
+          () => document.getElementById(`setting-${first}`)?.focus(),
+          0,
+        );
+      }
       return;
     }
     setConfirming(true);
@@ -116,22 +144,6 @@ export function BusinessSettingsForm({
       }}
       className="space-y-5"
     >
-      <nav aria-label={t("sectionNavigation")} className="border-b">
-        <ul className="grid grid-cols-2 gap-x-1 @md:flex @md:flex-wrap @md:gap-x-3">
-          {settingGroups.map(({ id }) => (
-            <li key={id}>
-              <a
-                href={`#settings-${id}`}
-                className="flex min-h-11 items-center justify-between gap-1 rounded-t-lg px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none @md:inline-flex @md:gap-1.5 @md:px-2.5 @md:text-sm"
-              >
-                {t(`groups.${id}.title`)}
-                <ArrowDown className="size-3.5 shrink-0" aria-hidden />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
       <div className="sticky top-0 z-20 grid gap-2 rounded-xl border bg-background px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
         <div
           className="flex min-w-0 items-center gap-2 px-1 text-sm font-medium text-muted-foreground"
@@ -201,7 +213,33 @@ export function BusinessSettingsForm({
 
       {error && !confirming && <SaveError error={error} />}
 
-      <div className="grid min-w-0 items-start gap-5 @min-[52rem]:grid-cols-[minmax(0,1fr)_15rem] @min-[62rem]:gap-6 @min-[62rem]:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid min-w-0 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)] @min-[70rem]:grid-cols-[14rem_minmax(0,1fr)_16rem]">
+        <nav
+          aria-label={t("sectionNavigation")}
+          className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:sticky @min-[44rem]:top-20 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
+        >
+          {settingGroups.map((group) => {
+            const Icon = groupIcons[group.id];
+            const active = group.id === section;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => choose(group.id)}
+                className={cn(
+                  "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-brand-primary text-brand-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-brand-primary/10 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden />
+                {t(`groups.${group.id}.title`)}
+              </button>
+            );
+          })}
+        </nav>
         <div className="min-w-0 space-y-5">
           {settingGroups.map((group) => {
             const Icon = groupIcons[group.id];
@@ -211,7 +249,11 @@ export function BusinessSettingsForm({
                 id={`settings-${group.id}`}
                 aria-labelledby={`${group.id}-heading`}
                 tabIndex={-1}
-                className="@container/section scroll-mt-28 rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring"
+                className={cn(
+                  "@container/section scroll-mt-28 rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring",
+                  // Every group stays mounted so a value typed in one is kept while another is open.
+                  group.id !== section && "hidden",
+                )}
               >
                 <header className="flex items-start gap-3 rounded-t-xl border-b bg-muted/50 p-4 @lg/section:px-5">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-workspace-accent/12 text-rolecue-brand">
@@ -267,7 +309,7 @@ export function BusinessSettingsForm({
         </div>
         <aside
           aria-labelledby="settings-impact"
-          className="rounded-xl border bg-muted/40 p-4 @min-[52rem]:sticky @min-[52rem]:top-20 @min-[62rem]:p-5"
+          className="rounded-xl border bg-muted/40 p-4 @min-[70rem]:sticky @min-[70rem]:top-20"
         >
           <h2
             id="settings-impact"

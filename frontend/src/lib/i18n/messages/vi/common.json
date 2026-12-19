@@ -40,6 +40,7 @@
   "skipToContent": "Chuyển đến nội dung chính",
   "close": "Đóng",
   "actions": {
+    "backToTop": "Lên đầu trang",
     "cancel": "Hủy",
     "retry": "Thử lại",
     "tryAgain": "Thử lại",

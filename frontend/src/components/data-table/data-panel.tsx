@@ -48,9 +48,14 @@ export function DataPanel({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
+      <div className="flex items-center justify-between gap-4">
+        <div
+          className={cn(
+            "flex min-w-0 gap-3",
+            description ? "items-start" : "items-center",
+          )}
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="flex min-w-0 flex-col gap-1">

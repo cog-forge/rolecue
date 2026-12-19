@@ -27,6 +27,7 @@ import { useNavigationLabels } from "./navigation-labels";
 import { cn } from "@/lib/utils";
 import { MotionPresenceSwap, PageTransition } from "@/components/motion";
 import type { NavigationBadges } from "./workspace-sidebar-navigation";
+import { BackToTop } from "./back-to-top";
 
 export function ApplicationShell({
   children,
@@ -212,6 +213,7 @@ export function ApplicationShell({
           </main>
         </div>
       </div>
+      <BackToTop />
       <WorkspaceSearch
         role={user.role}
         open={searchOpen}
