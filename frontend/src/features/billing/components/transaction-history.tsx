@@ -367,7 +367,7 @@ export function TransactionHistory({
                           <div
                             className={
                               coinDelta > 0
-                                ? "text-(--rolecue-status-on-ink)"
+                                ? "text-emerald-700 dark:text-emerald-300" // gate-ignore: coins in read as a gain (UI-RULES §1b)
                                 : "text-rose-600 dark:text-rose-300" // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
                             }
                           >
