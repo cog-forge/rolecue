@@ -929,11 +929,9 @@ export function AccountConfigPanel({
 
       <div className="space-y-3 rounded-xl border bg-card p-5">
         <div>
-          <p className="text-sm font-semibold text-foreground">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {t("flagsTitle")}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("flagsDescription")}
+            <HelpTip label={t("flagsTitle")}>{t("flagsDescription")}</HelpTip>
           </p>
         </div>
         <div className="space-y-2.5">
