@@ -82,6 +82,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [socialPendingProvider, setSocialPendingProvider] =
     useState<SocialProvider | null>(null);
+  const [formError, setFormError] = useState("");
   const [verificationEmail, setVerificationEmail] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [isResending, setIsResending] = useState(false);
@@ -100,6 +101,7 @@ export function LoginForm({
     mode: "onTouched",
   });
   useShakeInvalidFields(formRef, submitCount);
+  const credentialsInvalid = formError !== "";
   const pending = isSubmitting || socialPendingProvider !== null;
   const securityDestination = securityReturnTo(returnTo);
   const returnDestination = workspaceReturnTo(returnTo);
@@ -111,6 +113,7 @@ export function LoginForm({
 
   const submit = async (values: LoginFormValues) => {
     setLocked(false);
+    setFormError("");
     setVerificationEmail("");
     try {
       const { data, error } = await authClient.signIn.email({
@@ -124,10 +127,12 @@ export function LoginForm({
       }
       router.replace(signedInDestination(data?.user?.role, returnTo));
     } catch (error) {
-      setLocked(isAccountLockedError(error));
-      toast.error(t("failed"), {
-        description: getAuthErrorMessage(error, t("fallback"), te),
-      });
+      const accountLocked = isAccountLockedError(error);
+      setLocked(accountLocked);
+      // The reason shows right under the fields the user just typed in, not in a corner toast.
+      if (!accountLocked) {
+        setFormError(getAuthErrorMessage(error, t("fallback"), te));
+      }
       if (isEmailVerificationError(error)) setVerificationEmail(values.email);
     }
   };
@@ -353,11 +358,11 @@ export function LoginForm({
             autoComplete="email"
             placeholder="name@example.com"
             disabled={pending}
-            aria-invalid={!!errors.email}
+            aria-invalid={!!errors.email || credentialsInvalid}
             aria-describedby={errors.email ? "login-email-error" : undefined}
             data-auth-input
-            className={`t-input h-11 rounded-xl bg-card px-3.5 text-sm shadow-2xs sm:h-12 ${errors.email ? "is-error" : ""}`}
-            {...register("email")}
+            className={`t-input h-11 rounded-xl bg-card px-3.5 text-sm shadow-2xs sm:h-12 ${errors.email || credentialsInvalid ? "is-error" : ""}`}
+            {...register("email", { onChange: () => setFormError("") })}
           />
           {errors.email && (
             <p
@@ -393,13 +398,17 @@ export function LoginForm({
               autoComplete="current-password"
               placeholder="••••••••"
               disabled={pending}
-              aria-invalid={!!errors.password}
+              aria-invalid={!!errors.password || credentialsInvalid}
               aria-describedby={
-                errors.password ? "login-password-error" : undefined
+                errors.password
+                  ? "login-password-error"
+                  : credentialsInvalid
+                    ? "login-form-error"
+                    : undefined
               }
               data-auth-input
-              className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.password ? "is-error" : ""}`}
-              {...register("password")}
+              className={`t-input h-11 rounded-xl bg-card px-3.5 pr-12 text-sm shadow-2xs sm:h-12 ${errors.password || credentialsInvalid ? "is-error" : ""}`}
+              {...register("password", { onChange: () => setFormError("") })}
             />
             <Button
               type="button"
@@ -425,6 +434,16 @@ export function LoginForm({
             </p>
           )}
         </div>
+        {credentialsInvalid && (
+          <p
+            id="login-form-error"
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm font-medium text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {formError}
+          </p>
+        )}
         <Button
           type="submit"
           disabled={pending}
