@@ -23,8 +23,8 @@ export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
         target: "technology",
         name: tool,
         type: index < 2 ? "required" : "preferred",
-        kind: "technology",
-        category: "technology",
+        kind: requirementKinds[index % requirementKinds.length],
+        category: requirementCategories[(index + [...jdId].reduce((sum, char) => sum + char.charCodeAt(0), 0)) % requirementCategories.length],
         evidence_text: `${topic} using ${tool}`,
       });
     }
@@ -33,6 +33,9 @@ export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
 }
 
 const difficulties = ["easy", "medium", "hard"];
+// A JD lists skills and domain knowledge besides technologies, in every category the editor offers.
+const requirementKinds = ["technology", "skill", "technology", "domain_knowledge", "technology"];
+const requirementCategories = ["programming_language", "framework", "database", "tool", "technology", "other"];
 
 // extend(question, n) may add columns to the nth question of the bank (clarification, admin comments).
 export function questionBank(add, jdId, track, rubrics, topics = null, extend = null) {
