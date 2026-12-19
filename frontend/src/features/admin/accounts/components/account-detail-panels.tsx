@@ -602,7 +602,7 @@ export function AccountConfigPanel({
   };
 
   const quotaFields = (
-    <div className="grid content-start gap-3 sm:grid-cols-2">
+    <div className="space-y-3">
       {isRecruiter && (
         <>
           <div className="space-y-3 rounded-xl border bg-card p-5">

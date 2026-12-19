@@ -266,8 +266,7 @@ export function AccountDetailPage({
                           className="size-4 text-muted-foreground"
                           aria-hidden
                         />
-                        {user.activeJobPostingsCount} /{" "}
-                        {fmt.number(user.maxActiveJobPostingsLimit)}
+                        {fmt.number(user.activeJobPostingsCount)}
                       </p>
                     </div>
                     <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
