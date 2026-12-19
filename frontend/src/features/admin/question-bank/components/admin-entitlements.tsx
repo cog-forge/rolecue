@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import {
   CircleAlert,
   LoaderCircle,
+  Layers,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -47,6 +48,15 @@ import {
 import type { EntitlementDefinition } from "@/features/recruiter/question-bank-v2/api/types";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { cn } from "@/lib/utils";
+
+// One hue per plan, so its column is recognised without reading the header.
+const TIER_HUE: Record<string, string> = {
+  starter: "bg-sky-500/15 text-sky-800 dark:text-sky-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  growth: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  enterprise: "bg-violet-500/15 text-violet-800 dark:text-violet-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  scholarship: "bg-amber-500/15 text-amber-900 dark:text-amber-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  vip: "bg-rose-500/15 text-rose-800 dark:text-rose-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+};
 
 const TIERS = [
   "starter",
@@ -229,14 +239,22 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
 
   return (
     <section
-      className="space-y-4 rounded-xl border border-border bg-card p-5"
+      className="space-y-4 rounded-xl border border-t-4 border-border border-t-sky-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
       aria-labelledby="ent-defaults-h"
     >
-      <div>
-        <h2 id="ent-defaults-h" className="text-base font-semibold">
-          {t("defaultsTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("defaultsHint")}</p>
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic panel hue (UI-RULES §1b)
+        >
+          <SlidersHorizontal className="size-4.5" />
+        </span>
+        <div>
+          <h2 id="ent-defaults-h" className="text-base font-semibold">
+            {t("defaultsTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("defaultsHint")}</p>
+        </div>
       </div>
       <ul className="divide-y divide-border rounded-lg border border-border">
         {defs.map((d) => {
@@ -401,14 +419,22 @@ function Matrix({
   });
   return (
     <section
-      className="space-y-4 rounded-xl border border-border bg-card p-5"
+      className="space-y-4 rounded-xl border border-t-4 border-border border-t-violet-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
       aria-labelledby="ent-plans-h"
     >
-      <div>
-        <h2 id="ent-plans-h" className="text-base font-semibold">
-          {t("matrixTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("matrixHint")}</p>
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic panel hue (UI-RULES §1b)
+        >
+          <Layers className="size-4.5" />
+        </span>
+        <div>
+          <h2 id="ent-plans-h" className="text-base font-semibold">
+            {t("matrixTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("matrixHint")}</p>
+        </div>
       </div>
       <div className="overflow-hidden rounded-lg border border-border">
         <Table aria-label={t("matrixTitle")} className="min-w-[44rem]">
@@ -424,9 +450,13 @@ function Matrix({
                 <TableHead
                   key={tier}
                   scope="col"
-                  className="px-2.5 text-xs font-medium text-muted-foreground"
+                  className="px-2.5 text-xs font-medium"
                 >
-                  {tTier(tier)}
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${TIER_HUE[tier] ?? ""}`}
+                  >
+                    {tTier(tier)}
+                  </span>
                 </TableHead>
               ))}
             </TableRow>
@@ -434,7 +464,7 @@ function Matrix({
           <TableBody>
             {defs.map((d) => (
               <TableRow key={d.key} className="border-border/70">
-                <TableCell className="px-3.5 py-3 whitespace-normal">
+                <TableCell className="px-3.5 py-2.5 whitespace-normal">
                   <div className="font-medium">{d.description}</div>
                   <code className="text-xs text-muted-foreground">{d.key}</code>
                 </TableCell>
@@ -442,7 +472,7 @@ function Matrix({
                   const cellId = `${tier}:${d.key}`;
                   const cellPending = savingCell === cellId;
                   return (
-                    <TableCell key={tier} className="px-2.5 py-3">
+                    <TableCell key={tier} className="px-2.5 py-2.5">
                       <Cell
                         def={d}
                         ariaLabel={t("planAriaLabel", {
