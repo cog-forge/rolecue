@@ -290,7 +290,7 @@ export function TransactionHistory({
                       key={tx.id}
                       className="border-border/75 hover:bg-muted/30"
                     >
-                      <TableCell className="px-3 py-3.5 whitespace-normal sm:px-5">
+                      <TableCell className="px-3 py-2.5 whitespace-normal sm:px-5">
                         <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
                           <p className="font-medium">
                             {kind === "trade"
@@ -368,7 +368,7 @@ export function TransactionHistory({
                             className={
                               coinDelta > 0
                                 ? "text-(--rolecue-status-on-ink)"
-                                : "text-brand-primary-ink"
+                                : "text-rose-600 dark:text-rose-300" // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
                             }
                           >
                             <div className="text-base font-semibold">
