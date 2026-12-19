@@ -89,11 +89,10 @@ describe("LoginForm", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Sign-in failed", {
-        description: "Email or password is incorrect.",
-      }),
-    );
+    expect(
+      await screen.findByText("Email or password is incorrect."),
+    ).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });

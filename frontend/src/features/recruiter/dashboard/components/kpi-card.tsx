@@ -7,6 +7,7 @@ import { Area, AreaChart } from "recharts";
 import { Card } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
+import { accentBar } from "@/lib/accent";
 import type { Change } from "../utils/compare";
 import { CountUp } from "./count-up";
 import { Delta } from "./delta";
@@ -43,7 +44,8 @@ export function KpiCard({
   const frame = (
     <Card
       className={cn(
-        "h-full gap-3 rounded-xl py-5 shadow-none [--card-spacing:--spacing(5)]",
+        "h-full gap-3 rounded-xl py-4 shadow-none [--card-spacing:--spacing(5)]",
+        accentBar(label),
         href && "transition-colors hover:bg-muted/40",
       )}
     >

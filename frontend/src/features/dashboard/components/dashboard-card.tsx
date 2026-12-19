@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { accentBar } from "@/lib/accent";
 
 // Shared shadcn frame and transitions.dev skeleton reveal for every dashboard widget.
 export function DashboardCard({
@@ -36,7 +37,8 @@ export function DashboardCard({
     >
       <Card
         className={cn(
-          "h-full gap-5 overflow-hidden rounded-xl py-5 shadow-none [--card-spacing:--spacing(5)] sm:py-6 sm:[--card-spacing:--spacing(6)]",
+          "h-full gap-4 overflow-hidden rounded-xl py-4 shadow-none [--card-spacing:--spacing(5)] sm:py-5 sm:[--card-spacing:--spacing(6)]",
+          accentBar(title),
           tone === "accent" && "border-brand-primary/20 bg-brand-primary/5",
         )}
       >

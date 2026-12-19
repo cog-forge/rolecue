@@ -12,6 +12,8 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
+import { accentBar } from "@/lib/accent";
+import { cn } from "@/lib/utils";
 import { AiCostAlertBanner } from "@/features/admin/ai-costs/components/ai-cost-alert-banner";
 import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -68,7 +70,10 @@ function StatusBreakdown({
     <Card
       role="region"
       aria-label={title}
-      className="min-w-0 gap-4 px-4 sm:px-6 xl:col-span-6"
+      className={cn(
+        "min-w-0 gap-4 px-4 sm:px-6 xl:col-span-6",
+        accentBar(title),
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3">
         <div className="space-y-1 pt-1">
@@ -213,7 +218,9 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {metrics.map(({ label, value, previous, icon: Icon, href }) => (
             <li key={label} className="min-w-0">
-              <Card className="relative h-full px-3 sm:px-4">
+              <Card
+                className={cn("relative h-full px-3 sm:px-4", accentBar(label))}
+              >
                 <dl className="flex h-full flex-col gap-2">
                   <dt className="flex grow items-start justify-between gap-2 text-xs leading-5 font-medium text-muted-foreground sm:text-sm">
                     {href ? (

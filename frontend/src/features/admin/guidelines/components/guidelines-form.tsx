@@ -18,6 +18,9 @@ import {
   Save,
   ShieldCheck,
   Smile,
+  Palette,
+  Gauge,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -101,14 +104,14 @@ export function GuidelinesForm({
         <div className="divide-y rounded-xl border border-border bg-card">
           <section
             aria-labelledby="style-heading"
-            className="space-y-6 p-5 sm:p-7"
+            className="space-y-6 p-4 sm:p-5"
           >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="pt-0.5 font-mono text-xs text-muted-foreground"
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic section hue (UI-RULES §1b)
               >
-                01
+                <Palette className="size-4.5" />
               </span>
               <div>
                 <h2
@@ -194,14 +197,14 @@ export function GuidelinesForm({
 
           <section
             aria-labelledby="limits-heading"
-            className="space-y-6 p-5 sm:p-7"
+            className="space-y-6 p-4 sm:p-5"
           >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="pt-0.5 font-mono text-xs text-muted-foreground"
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic section hue (UI-RULES §1b)
               >
-                02
+                <Gauge className="size-4.5" />
               </span>
               <div>
                 <h2
@@ -297,14 +300,14 @@ export function GuidelinesForm({
 
           <section
             aria-labelledby="topics-heading"
-            className="space-y-5 p-5 sm:p-7"
+            className="space-y-5 p-4 sm:p-5"
           >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="pt-0.5 font-mono text-xs text-muted-foreground"
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic section hue (UI-RULES §1b)
               >
-                03
+                <ShieldAlert className="size-4.5" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2
