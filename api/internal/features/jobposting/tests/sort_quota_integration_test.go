@@ -54,11 +54,6 @@ func TestPostingCreationIsNotLimited(t *testing.T) {
 		ON CONFLICT (user_id) DO UPDATE SET max_active_job_postings = 1`, f.recruiter)
 	f.seed.later(`DELETE FROM public.user_configs WHERE user_id = $1`, f.recruiter)
 
-	_, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-		Title: "Two", RawText: "JD", SeniorityLevel: domain.Senior, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
-		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "programming_language", Type: domain.Required}},
-	}})
-	if err != nil {
-		t.Fatalf("second posting refused: %v", err)
-	}
+	// create fails the test if the posting is refused, and tracks it for cleanup.
+	f.create(t, ctx, "Two")
 }

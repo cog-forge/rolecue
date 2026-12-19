@@ -51,10 +51,7 @@ export const settingGroups = [
   },
   {
     id: "quotas",
-    keys: [
-      "reusable_question_bank_limit",
-      "daily_ai_actions_limit",
-    ],
+    keys: ["reusable_question_bank_limit", "daily_ai_actions_limit"],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;

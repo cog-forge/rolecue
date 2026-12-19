@@ -20,8 +20,7 @@ const toneClass: Record<CandidateApplicationStatus, string> = {
     "bg-violet-500/15 text-violet-900 ring-violet-600/25 dark:text-violet-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
   approved:
     "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/25",
-  rejected:
-    "bg-rose-500/15 text-rose-900 ring-rose-600/25 dark:text-rose-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
+  rejected: "bg-rose-500/15 text-rose-900 ring-rose-600/25 dark:text-rose-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
 };
 
 const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {

@@ -162,7 +162,10 @@ test("admin opens an interview and sees operational fields only", async ({
   await expect(detail.getByText("Recorded")).toBeVisible();
   await expect(detail.getByText("Casey Candidate")).toBeVisible();
 
-  await expect(detail.getByRole("button")).toHaveCount(0);
+  // The only button is the page's own info icon; there is no action on a session.
+  await expect(
+    detail.getByRole("button", { name: /^(?!About this page$)/ }),
+  ).toHaveCount(0);
   await expect(detail.getByRole("link")).toHaveText(
     "Back to interview sessions",
   );

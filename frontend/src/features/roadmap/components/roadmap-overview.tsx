@@ -172,7 +172,10 @@ export function RoadmapOverview() {
               id="roadmap-next-title"
               className="flex items-center gap-2 text-base font-semibold"
             >
-              <Play className="size-4 text-brand-primary-ink" aria-hidden="true" />
+              <Play
+                className="size-4 text-brand-primary-ink"
+                aria-hidden="true"
+              />
               {t("continueTitle")}
             </h2>
             {recommendation ? (
@@ -197,7 +200,10 @@ export function RoadmapOverview() {
             className="space-y-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="roadmap-library-title" className="text-base font-semibold">
+              <h2
+                id="roadmap-library-title"
+                className="text-base font-semibold"
+              >
                 {t("libraryTitle")}
               </h2>
               <p className="text-xs text-muted-foreground">{t("byProfile")}</p>

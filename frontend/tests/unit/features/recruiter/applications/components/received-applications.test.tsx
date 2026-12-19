@@ -137,11 +137,7 @@ afterEach(() => {
 
 describe("ReceivedApplications review inbox", () => {
   it("opens the first candidate of the list beside it, with the CV embedded", async () => {
-    serve([
-      application(1),
-      application(2),
-      application(3),
-    ]);
+    serve([application(1), application(2), application(3)]);
     mount();
     const panel = await screen.findByRole("region", { name: "Candidate 1" });
     expect(within(panel).getByTitle("CV of Candidate 1")).toHaveAttribute(

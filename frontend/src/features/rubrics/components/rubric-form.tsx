@@ -4,12 +4,7 @@ import { useRef, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import {
-  Trash2,
-  CircleAlert,
-  ArrowLeft,
-  Save,
-} from "lucide-react";
+import { Trash2, CircleAlert, ArrowLeft, Save } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Field,
