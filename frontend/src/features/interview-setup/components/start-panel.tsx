@@ -28,7 +28,6 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { MorphButton } from "@/components/ui/morph-button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
@@ -359,11 +358,7 @@ export function StartPanel({
     plan.kind === "new" &&
     plan.request.type === "practice" &&
     Boolean(plan.request.focusItemId);
-  const baseLabel = resume
-    ? tSetup("resume.action")
-    : paid
-      ? t("label.startPaid", { cost: fmt.coins(practiceCoins) })
-      : t("label.start");
+  const baseLabel = resume ? tSetup("resume.action") : t("label.start");
   const startButton = (
     <MorphButton
       className={cn("w-full sm:w-auto", practice && "sm:min-w-60")}
@@ -390,7 +385,7 @@ export function StartPanel({
       id={`${ids}-hint`}
       role="status"
       aria-live="polite"
-      className="text-xs text-muted-foreground empty:sr-only"
+      className="text-xs text-muted-foreground empty:hidden"
     >
       {preparing ? null : busy ? label : hint}
     </p>
@@ -439,7 +434,7 @@ export function StartPanel({
       className={cn(
         "grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:px-5",
         practice
-          ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+          ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
           : "sticky bottom-0 z-10 lg:static",
       )}
     >
@@ -496,27 +491,12 @@ export function StartPanel({
       )}
       {bar(
         paid ? (
-          <dl className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <dl className="flex min-h-11 min-w-0 items-center">
+            <div className="flex flex-wrap items-center gap-x-2 text-sm">
               <dt className="text-muted-foreground">{t("price")}</dt>
               <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
                 <CoinIcon className="size-4 shrink-0" />
                 {fmt.coins(practiceCoins)}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-              <dt>{t("balance")}</dt>
-              <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
-                {wallet.isPending ? (
-                  <Skeleton className="h-5 w-16" />
-                ) : wallet.isError ? (
-                  "—"
-                ) : (
-                  t("balanceValue", {
-                    amount:
-                      balance === undefined ? "" : fmt.coinAmount(balance),
-                  })
-                )}
               </dd>
             </div>
           </dl>

@@ -313,7 +313,6 @@ function PracticeReadiness({
     <SetupSummaryLine
       title={t("readiness.summary.title")}
       profile={{
-        label: t("readiness.summary.roleProfile"),
         value: profile.data ? (
           profile.data.title
         ) : (

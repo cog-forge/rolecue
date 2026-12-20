@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-type SummaryItem = { label: string; value: ReactNode };
+type SummaryItem = { label?: string; value: ReactNode };
 
 export function SetupSummaryLine({
   title,
@@ -42,7 +42,9 @@ export function SetupSummaryLine({
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3">
         <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
-          <dt className="text-xs text-muted-foreground">{profile.label}</dt>
+          {profile.label && (
+            <dt className="text-xs text-muted-foreground">{profile.label}</dt>
+          )}
           <dd className="font-semibold [overflow-wrap:anywhere]">
             {profile.value}
           </dd>

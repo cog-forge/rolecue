@@ -2075,7 +2075,7 @@
       "button": {
         "checking": "Đang kiểm tra micro…",
         "retry": "Thử lại micro",
-        "test": "Kiểm tra micro",
+        "test": "Cho phép micro",
         "unmute": "Bật tiếng micro",
         "mute": "Tắt tiếng micro",
         "stop": "Dừng kiểm tra micro",

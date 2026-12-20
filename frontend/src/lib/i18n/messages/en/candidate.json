@@ -2075,7 +2075,7 @@
       "button": {
         "checking": "Checking microphone…",
         "retry": "Retry microphone",
-        "test": "Test microphone",
+        "test": "Allow microphone",
         "unmute": "Unmute microphone",
         "mute": "Mute microphone",
         "stop": "Stop microphone check",

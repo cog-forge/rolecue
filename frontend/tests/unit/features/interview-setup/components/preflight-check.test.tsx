@@ -24,7 +24,7 @@ it("does not access media on mount, including Strict Mode; checks real readiness
   expect(
     screen.queryByText(/Input level|Sound detected/),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
   // The fakes have no Web Audio, so the level cue says so instead of staying silent.
   expect(screen.getByText("Input level unavailable")).toBeVisible();
@@ -46,7 +46,7 @@ it("explains permission denial and retries explicitly", async () => {
     new DOMException("blocked", "NotAllowedError"),
   );
   renderWithIntl(<PreflightCheck />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /browser permission/,
   );
@@ -59,7 +59,7 @@ it("cancels a permission prompt, disables new requests until it settles, and rel
   const request = deferred<MediaStream>();
   browser.media.getUserMedia.mockReturnValueOnce(request.promise);
   renderWithIntl(<PreflightCheck />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Cancel microphone check" }),
   );
@@ -69,7 +69,7 @@ it("cancels a permission prompt, disables new requests until it settles, and rel
   await act(async () => request.resolve(browser.stream()));
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Test microphone" }),
+      screen.getByRole("button", { name: "Allow microphone" }),
     ).toBeEnabled(),
   );
   expect(browser.tracks[0].readyState).toBe("ended");
@@ -78,7 +78,7 @@ it("cancels a permission prompt, disables new requests until it settles, and rel
 
 it("shows device loss with recovery and no interview start action", async () => {
   renderWithIntl(<PreflightCheck />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
   act(() => browser.tracks[0].end());
   expect(screen.getByRole("alert")).toHaveTextContent(/disconnected/);
@@ -98,7 +98,7 @@ it("keeps Start available once the microphone is allowed, even after muting or s
   const onReadinessChange = vi.fn();
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
   expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready");
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
   fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
@@ -136,7 +136,7 @@ it("still blocks Start when the microphone request is denied", async () => {
   );
   const onReadinessChange = vi.fn();
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByRole("alert");
   // The readiness callback fires from an effect after the alert renders, so wait for it.
   await waitFor(() =>
@@ -157,7 +157,7 @@ it("blocks Start when the browser reports the microphone as denied, even after a
   });
   const onReadinessChange = vi.fn();
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
   fireEvent.click(
     screen.getByRole("button", { name: "Stop microphone check" }),
