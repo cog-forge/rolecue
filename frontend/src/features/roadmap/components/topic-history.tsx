@@ -41,11 +41,13 @@ export function TopicHistory({
       }}
     >
       <DialogContent className="flex h-[min(40rem,85dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 border-b px-6 py-5 pr-14">
-          <DialogTitle className="[overflow-wrap:anywhere]">
+        <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+          <DialogTitle className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
             {t("historyTitle", { title: item?.title ?? "" })}
           </DialogTitle>
-          <DialogDescription>{t("historyDescription")}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {t("historyDescription")}
+          </DialogDescription>
         </DialogHeader>
         {item && (
           <HistoryPage
@@ -122,7 +124,7 @@ function HistoryPage({
             {query.data.items.map((row) => (
               <li
                 key={`${row.interview_id}-${row.question_number}`}
-                className="space-y-3 py-4"
+                className="space-y-1.5 py-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <time
@@ -157,7 +159,7 @@ function HistoryPage({
                     {t(row.in_current_window ? "inWindow" : "outsideWindow")}
                   </span>
                   <Link
-                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-xs font-medium text-brand-primary-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 text-xs font-medium text-brand-primary-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     href={routes.reports.detail(row.interview_id)}
                   >
                     {t("openReport")}
@@ -183,9 +185,6 @@ function HistoryPage({
           >
             {t("previous")}
           </Button>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {t("historyCount", { count: query.data.pagination.total })}
-          </span>
           <Button
             type="button"
             variant="outline"
