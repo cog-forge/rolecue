@@ -146,7 +146,7 @@ export function SlidingTabs({
               pill
                 ? "h-auto"
                 : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
-              actions != null && !pill && "border-b-0 @6xl:w-auto @6xl:flex-1",
+              actions != null && !pill && "border-b-0 @7xl:w-auto @7xl:flex-1",
               listClassName,
             )}
           >
@@ -228,9 +228,9 @@ function TabRow({
   if (actions == null) return children;
   return (
     <div className="@container">
-      <div className="flex flex-col-reverse gap-3 border-b @6xl:flex-row @6xl:items-end @6xl:justify-between">
+      <div className="flex flex-col-reverse gap-3 border-b @7xl:flex-row @7xl:items-end @7xl:justify-between">
         {children}
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @6xl:pb-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @7xl:pb-2">
           {actions}
         </div>
       </div>

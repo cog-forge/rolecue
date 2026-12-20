@@ -187,7 +187,7 @@ export function TransactionHistory({
         aria-label={t("filterLabel")}
         tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
         listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
-        triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
+        triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3 sm:text-sm"
         panelClassName="rounded-xl focus-visible:ring-inset"
       >
         {isLoading ? (
@@ -245,19 +245,19 @@ export function TransactionHistory({
                 <TableRow className="hover:bg-transparent">
                   <TableHead
                     scope="col"
-                    className="px-3 text-xs text-muted-foreground sm:px-5"
+                    className="px-3 text-xs text-muted-foreground sm:px-5 sm:text-sm"
                   >
                     {t("columns.transaction")}
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="w-[29%] px-1 text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-3"
+                    className="w-[29%] px-1 text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-3 sm:text-sm"
                   >
                     {t("columns.status")}
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="w-[29%] px-3 text-right text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-5"
+                    className="w-[29%] px-3 text-right text-xs whitespace-normal text-muted-foreground sm:w-36 sm:px-5 sm:text-sm"
                   >
                     {t("columns.coins")}
                   </TableHead>
