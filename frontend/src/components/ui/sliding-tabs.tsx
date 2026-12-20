@@ -93,7 +93,7 @@ export function SlidingTabs({
   // The panel of whichever tab is active, for tabs that do not carry their own content.
   children?: React.ReactNode;
   // Controls that share the tab row (line variant), such as export or refresh. On a narrow row they
-  // move above the tabs; the row's bottom border runs under both.
+  // wrap above the tabs; the row's bottom border runs under both.
   actions?: React.ReactNode;
   "aria-label"?: string;
   "aria-describedby"?: string;
@@ -146,7 +146,7 @@ export function SlidingTabs({
               pill
                 ? "h-auto"
                 : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
-              actions != null && !pill && "border-b-0 @7xl:w-auto @7xl:flex-1",
+              actions != null && !pill && "flex-auto border-b-0",
               listClassName,
             )}
           >
@@ -227,12 +227,13 @@ function TabRow({
 }) {
   if (actions == null) return children;
   return (
-    <div className="@container">
-      <div className="flex flex-col-reverse gap-3 border-b @7xl:flex-row @7xl:items-end @7xl:justify-between">
-        {children}
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @7xl:pb-2">
-          {actions}
-        </div>
+    // Wraps only when the tabs and the actions do not fit side by side; wrap-reverse puts the
+    // actions on the line above the tabs. With wrap-reverse, items-start aligns to the bottom, so the
+    // tabs always sit on the shared bottom border.
+    <div className="flex flex-wrap-reverse items-start gap-x-4 gap-y-3 border-b">
+      {children}
+      <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 pb-1">
+        {actions}
       </div>
     </div>
   );

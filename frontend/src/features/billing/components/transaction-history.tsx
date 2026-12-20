@@ -186,7 +186,7 @@ export function TransactionHistory({
         }
         aria-label={t("filterLabel")}
         tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
-        listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
+        listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:w-auto sm:flex-wrap"
         triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3 sm:text-sm"
         panelClassName="rounded-xl focus-visible:ring-inset"
       >
