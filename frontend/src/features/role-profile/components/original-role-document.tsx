@@ -29,52 +29,51 @@ export function OriginalRoleDocument({ profile }: { profile: RoleProfile }) {
   });
   if (!profile.hasOriginalDocument) return null;
   return (
-    <div className="rounded-2xl border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
+    <div className="space-y-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-auto min-h-12 w-full cursor-pointer justify-between gap-2.5 rounded-2xl border bg-card px-5 py-3 text-sm font-medium whitespace-normal hover:bg-muted/50"
+        disabled={open.isPending}
+        onClick={() => {
+          const tab = window.open("about:blank", "_blank");
+          if (!tab) {
+            setPopupBlocked(true);
+            return;
+          }
+          setPopupBlocked(false);
+          tabRef.current = tab;
+          open.mutate();
+        }}
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
           <FileText
-            className="mt-1 size-4 shrink-0 text-rolecue-brand"
+            className="size-4 shrink-0 text-rolecue-brand"
             aria-hidden="true"
           />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{t("label")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("private")}</p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
-          disabled={open.isPending}
-          onClick={() => {
-            const tab = window.open("about:blank", "_blank");
-            if (!tab) {
-              setPopupBlocked(true);
-              return;
-            }
-            setPopupBlocked(false);
-            tabRef.current = tab;
-            open.mutate();
-          }}
-        >
-          {open.isPending ? (
-            <LoaderCircle
-              className="size-4 motion-safe:animate-spin"
-              aria-hidden="true"
-            />
-          ) : (
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          )}
-          {open.isPending ? t("opening") : t("open")}
-        </Button>
-      </div>
+          <span className="truncate">
+            {open.isPending ? t("opening") : t("open")}
+          </span>
+        </span>
+        {open.isPending ? (
+          <LoaderCircle
+            className="size-4 shrink-0 text-muted-foreground motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+        ) : (
+          <ArrowUpRight
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
+      </Button>
       {open.error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {roleError(open.error)}
         </p>
       )}
       {popupBlocked && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {t("popupBlocked")}
         </p>
       )}
