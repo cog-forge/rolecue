@@ -653,6 +653,11 @@ export function GradingBank({
         <DialogContent
           className="motion-reduce:animate-none! max-h-[90dvh] overflow-y-auto p-5 sm:max-w-2xl sm:p-6"
           overlayClassName="motion-reduce:animate-none"
+          // The rubric picker is the first control. Focusing it would open its list as soon as the popup opens.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const id = revealAfterClose.current;
