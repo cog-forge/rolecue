@@ -216,7 +216,8 @@ function ApplicationContent({
         </CardContent>
       </Card>
 
-      {application.blocker && (
+      {application.blocker &&
+        application.blocker !== "awaiting_final_decision" && (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"
