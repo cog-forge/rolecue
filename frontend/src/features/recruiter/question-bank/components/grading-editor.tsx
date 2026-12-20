@@ -10,6 +10,7 @@ import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { InfoTip } from "@/components/ui/info-tip";
 import {
   Select,
   SelectContent,
@@ -307,13 +308,9 @@ export function GradingEditor({
               )}
             </div>
             {(rubricChanged || baseline.expected_answer === null) && (
-              <div className="space-y-2 rounded-xl border border-amber-500/25 bg-amber-50 p-4 dark:bg-amber-950/50">
-                <p className="text-sm font-medium">{t("mustReview")}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("reviewHint")}
-                </p>
-                {mustReview && (
-                  <label className="flex min-h-11 items-center gap-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-50 px-4 py-2.5 dark:bg-amber-950/50">
+                {mustReview ? (
+                  <label className="flex min-h-9 flex-1 items-center gap-3 text-sm font-medium">
                     <Checkbox
                       checked={values.reviewed ?? false}
                       onCheckedChange={(checked) =>
@@ -326,7 +323,12 @@ export function GradingEditor({
                     />
                     {t("confirmed")}
                   </label>
+                ) : (
+                  <p className="flex-1 text-sm font-medium">
+                    {t("mustReview")}
+                  </p>
                 )}
+                <InfoTip label={t("mustReview")}>{t("reviewHint")}</InfoTip>
               </div>
             )}
             {conflicted && (

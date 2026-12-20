@@ -18,6 +18,13 @@ export function useVoiceAccent() {
   };
 }
 
+// Browsers name an accent either "British English" or "English (United Kingdom)". A voice reads best as the short
+// form: "Ryan (British)".
+const SHORT_REGION: Record<string, string> = {
+  "United States": "American",
+  "United Kingdom": "British",
+};
+
 /** A voice as "Jenny (American)": the name and the accent without repeating the language. */
 export function useVoiceLabel() {
   const locale = useLocale();
@@ -32,10 +39,13 @@ export function useVoiceLabel() {
         voiceLocale.split("-")[0],
       );
       if (!dialect) return name;
-      const accent =
-        language && dialect.endsWith(` ${language}`)
-          ? dialect.slice(0, -(language.length + 1))
-          : dialect;
+      let accent = dialect;
+      if (language && dialect.endsWith(` ${language}`))
+        accent = dialect.slice(0, -(language.length + 1));
+      else {
+        const region = /\((.+)\)$/.exec(dialect)?.[1];
+        if (region) accent = SHORT_REGION[region] ?? region;
+      }
       return `${name} (${accent})`;
     } catch {
       return `${name} (${voiceLocale})`;
