@@ -14,14 +14,14 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
   const roles = useTranslations("common.shell.roles");
   const fmt = useFormatters();
   return (
-    <Card className="h-fit gap-0 py-6">
-      <CardContent className="space-y-6 px-6">
-        <div className="space-y-4">
+    <Card className="h-fit gap-0 py-5">
+      <CardContent className="space-y-5 px-6">
+        <div className="space-y-3">
           <UserAvatar
             id={profile.id}
             name={profile.full_name}
             image={profile.image}
-            className="size-20 rounded-2xl"
+            className="size-16 rounded-2xl"
           />
           <div className="min-w-0 space-y-1">
             <h2 className="wrap-anywhere text-xl font-semibold tracking-tight">
@@ -32,7 +32,7 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
             </p>
           </div>
         </div>
-        <dl className="space-y-4 border-t pt-5 text-sm">
+        <dl className="space-y-3 border-t pt-4 text-sm">
           <div className="space-y-1">
             <dt className="text-muted-foreground">{t("email")}</dt>
             <dd className="wrap-anywhere font-medium">{profile.email}</dd>
@@ -63,7 +63,7 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
             </dd>
           </div>
         </dl>
-        <div className="border-t pt-5">
+        <div className="border-t pt-4">
           <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
             {t("securityHint")}
           </p>

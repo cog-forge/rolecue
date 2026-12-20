@@ -86,18 +86,21 @@ export function ProfileOverview() {
     saveError = apiErrorMessage(errorsT, mutation.error, t("saveFailed"));
   }
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
-          {t("header.eyebrow")}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-          {t("header.title")}
-        </h1>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-          {t("header.description")}
-        </p>
-        {user.role !== "admin" && <QuotaDialog />}
+    <section className="mx-auto w-full max-w-5xl space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+            {t("header.title")}
+          </h1>
+          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+            {t("header.description")}
+          </p>
+        </div>
+        {user.role !== "admin" && (
+          <div className="shrink-0">
+            <QuotaDialog />
+          </div>
+        )}
       </header>
       {accessDenied ? (
         <div className="space-y-4 rounded-xl border border-destructive/25 bg-destructive/5 p-6">

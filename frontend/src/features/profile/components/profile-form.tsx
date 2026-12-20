@@ -193,22 +193,22 @@ export function ProfileForm({
       aria-label={t("form.label")}
       noValidate
       onSubmit={submit}
-      className="min-w-0 space-y-6"
+      className="min-w-0 space-y-4"
     >
-      <Card className="gap-5 py-6">
+      <Card className="gap-4 py-5">
         <CardHeader className="px-6">
-          <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-            <UserRound className="size-4" aria-hidden />
-            <span className="text-xs font-semibold tracking-wider uppercase">
-              {t("form.personal")}
-            </span>
-          </div>
           <CardTitle>
-            <h2 className="text-lg font-semibold">{t("form.personalTitle")}</h2>
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <UserRound
+                className="size-4 shrink-0 text-brand-primary-ink"
+                aria-hidden
+              />
+              {t("form.personalTitle")}
+            </h2>
           </CardTitle>
           <CardDescription>{t("form.personalDescription")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5 px-6">
+        <CardContent className="space-y-4 px-6">
           <ProfileField
             id="profile-name"
             label={t("form.displayName")}
@@ -228,22 +228,20 @@ export function ProfileForm({
         </CardContent>
       </Card>
       {profile.role === "recruiter" && (
-        <Card className="gap-5 py-6">
+        <Card className="gap-4 py-5">
           <CardHeader className="px-6">
-            <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-              <Building2 className="size-4" aria-hidden />
-              <span className="text-xs font-semibold tracking-wider uppercase">
-                {t("form.company")}
-              </span>
-            </div>
             <CardTitle>
-              <h2 className="text-lg font-semibold">
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Building2
+                  className="size-4 shrink-0 text-brand-primary-ink"
+                  aria-hidden
+                />
                 {t("form.companyTitle")}
               </h2>
             </CardTitle>
             <CardDescription>{t("form.companyDescription")}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5 px-6">
+          <CardContent className="grid items-start gap-4 px-6 lg:grid-cols-2">
             <ProfileField
               id="profile-company"
               label={t("form.companyName")}
@@ -286,7 +284,7 @@ export function ProfileForm({
           <span>{error}</span>
         </div>
       )}
-      <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p
           role="status"
           aria-live="polite"
