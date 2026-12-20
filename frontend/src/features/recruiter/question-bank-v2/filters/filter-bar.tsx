@@ -275,19 +275,29 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
   const apply = (values: string[]) =>
     onChange(setClause(filter, { field: field.key, op, values }));
 
-  const toggle = (o: FacetOption) => {
-    const next = new Set(selected);
-    if (next.has(o.id)) next.delete(o.id);
-    else next.add(o.id);
-    apply([...next]);
-  };
-
   // Counts change after every click; the order must not, or the list jumps under the pointer.
   // A tree (topics) keeps the order the server gives, which is the order of its branches.
   const isTree = field.key === "topic";
   const list = isTree
     ? [...(options.data ?? [])]
     : [...(options.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
+  const toggle = (o: FacetOption) => {
+    const next = new Set(selected);
+    if (next.has(o.id)) next.delete(o.id);
+    else {
+      next.add(o.id);
+      // Picking a subtopic also picks its nearest parent: the closest earlier entry one level up.
+      if (isTree && (o.depth ?? 1) > 1) {
+        const at = list.indexOf(o);
+        const parent = list
+          .slice(0, at)
+          .reverse()
+          .find((p) => (p.depth ?? 1) === (o.depth ?? 1) - 1);
+        if (parent) next.add(parent.id);
+      }
+    }
+    apply([...next]);
+  };
   const total = list.length;
   const chosen = list.filter((o) => selected.has(o.id)).length;
 
