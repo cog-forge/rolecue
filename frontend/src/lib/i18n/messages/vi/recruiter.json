@@ -1245,8 +1245,8 @@
       "badge": "Độ khó: {level}"
     },
     "difficultyGaps": {
-      "title": "Một số mảng đánh giá chưa có đủ các mức độ khó",
-      "body": "Buổi phỏng vấn sẽ dễ hơn hoặc khó hơn theo câu trả lời của ứng viên, và chỉ chuyển được sang mức độ khó mà bộ câu hỏi có cho cùng mảng đánh giá. Điều này không chặn việc gửi duyệt.",
+      "title": "Thiếu mức độ khó",
+      "body": "Buổi phỏng vấn tăng hoặc giảm độ khó theo câu trả lời của ứng viên, nhưng chỉ chuyển được sang mức mà bộ câu hỏi có cho cùng mảng đánh giá. Thêm một câu ở mức còn thiếu là hết cảnh báo. Điều này không chặn việc gửi duyệt.",
       "item": "{metric}: chưa có câu mức {levels}"
     }
   },

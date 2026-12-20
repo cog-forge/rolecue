@@ -1245,8 +1245,8 @@
       "badge": "Difficulty: {level}"
     },
     "difficultyGaps": {
-      "title": "Some evaluation areas are not covered at every difficulty",
-      "body": "The interview gets easier or harder from how the candidate answers, and can only move to a difficulty the pool has for the same evaluation area. This does not block submission.",
+      "title": "Difficulty gaps",
+      "body": "The interview moves up or down a difficulty based on how the candidate answers, but only to a difficulty this bank has for the same evaluation area. Adding a question at the missing level fixes it. This does not block submission.",
       "item": "{metric}: no {levels} question"
     }
   },
