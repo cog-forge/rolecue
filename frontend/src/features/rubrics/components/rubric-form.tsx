@@ -4,7 +4,16 @@ import { useRef, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { Trash2, CircleAlert, ArrowLeft, Save } from "lucide-react";
+import {
+  Trash2,
+  CircleAlert,
+  ArrowLeft,
+  Save,
+  FileText,
+  ListChecks,
+  Gauge,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -41,6 +50,36 @@ import {
   type Rubric,
   type RubricValues,
 } from "../schemas/rubric-schema";
+
+// One hue per criterion, so a long list of criteria is easy to tell apart. Words and numbers carry the meaning;
+// colour only helps the eye.
+// gate-ignore: semantic panel hues (UI-RULES §1b)
+const HUES = [
+  {
+    bar: "border-t-sky-500",
+    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  },
+  {
+    bar: "border-t-violet-500",
+    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  },
+  {
+    bar: "border-t-emerald-500",
+    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  },
+  {
+    bar: "border-t-amber-500",
+    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  },
+  {
+    bar: "border-t-rose-500",
+    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  },
+  {
+    bar: "border-t-cyan-500",
+    chip: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
+  },
+] as const;
 
 export function RubricForm({
   rubric,
@@ -223,10 +262,15 @@ export function RubricForm({
         className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
       >
         <div className="space-y-6">
-          <Card className="gap-5 rounded-xl py-6 [--card-spacing:--spacing(6)]">
+          <Card className="gap-5 rounded-xl border-t-4 border-t-sky-500 py-6 [--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle>
-                <h2 className="text-lg font-semibold">{t("details")}</h2>
+                <h2 className="flex items-center gap-3 text-lg font-semibold">
+                  <span className="grid size-8 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                    <FileText className="size-4" aria-hidden />
+                  </span>
+                  {t("details")}
+                </h2>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -303,24 +347,36 @@ export function RubricForm({
               <h2
                 id="criteria-heading"
                 tabIndex={-1}
-                className="text-lg font-semibold"
+                className="flex items-center gap-3 text-lg font-semibold"
               >
+                <span className="grid size-8 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                  <ListChecks className="size-4" aria-hidden />
+                </span>
                 {t("criteria")}
               </h2>
-              <span className="text-sm text-muted-foreground tabular-nums">
+              <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-sm font-medium text-violet-700 tabular-nums dark:text-violet-300">
                 {fields.length}/10
               </span>
             </div>
             {fields.map((field, i) => {
               const error = errors.criteria?.[i];
+              const hue = HUES[i % HUES.length];
               return (
                 <Card
                   key={field.fieldKey}
-                  className="gap-0 rounded-xl py-0 [--card-spacing:--spacing(6)]"
+                  className={cn(
+                    "gap-0 rounded-xl border-t-4 py-0 [--card-spacing:--spacing(6)]",
+                    hue.bar,
+                  )}
                 >
                   <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/30 py-4">
                     <h3 className="flex items-center gap-3 font-medium">
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-sm text-foreground">
+                      <span
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-lg text-sm font-semibold",
+                          hue.chip,
+                        )}
+                      >
                         {i + 1}
                       </span>
                       {t("criterion")}
@@ -470,10 +526,15 @@ export function RubricForm({
           </section>
         </div>
         <aside className="h-fit lg:sticky lg:top-20" aria-label={t("summary")}>
-          <Card className="gap-3 rounded-xl py-5 [--card-spacing:--spacing(5)]">
+          <Card className="gap-3 rounded-xl border-t-4 border-t-emerald-500 py-5 [--card-spacing:--spacing(5)]">
             <CardHeader>
               <CardTitle>
-                <h2 className="font-semibold">{t("summary")}</h2>
+                <h2 className="flex items-center gap-3 font-semibold">
+                  <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    <Gauge className="size-4" aria-hidden />
+                  </span>
+                  {t("summary")}
+                </h2>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -494,7 +555,7 @@ export function RubricForm({
                   <dt className="text-sm text-muted-foreground">
                     {t("totalPoints")}
                   </dt>
-                  <dd className="text-2xl font-semibold text-foreground tabular-nums">
+                  <dd className="text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-300">
                     {criteria.reduce(
                       (n, c) =>
                         n + (Number.isFinite(c.max_points) ? c.max_points : 0),

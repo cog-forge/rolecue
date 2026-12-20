@@ -357,10 +357,10 @@
       "role": {
         "title": "Role and requirements",
         "description": "Candidates are interviewed on these requirements, and interview questions are built from them.",
-        "titleLabel": "Title (required)",
+        "titleLabel": "Title",
         "titlePlaceholder": "e.g. Senior Backend Engineer",
         "deleteWarning": "Replacing the job description PDF or changing the seniority, requirements or refinement note deletes the {count, plural, one {# question} other {# questions}} in this posting's interview questions. You can generate them again afterwards.",
-        "seniorityLabel": "Seniority (required)",
+        "seniorityLabel": "Seniority",
         "seniorityPlaceholder": "Choose seniority",
         "requirementsLegend": "Requirements (at least one)",
         "noRequirements": "No requirements yet. Use Suggest requirements above, or add them yourself.",
@@ -407,11 +407,11 @@
         "title": "Interviewer",
         "description": "Every applicant is interviewed by this model and voice. Both are required.",
         "requiredNotice": "Both an interviewer model and a voice must be selected before you can save a draft.",
-        "modelLabel": "Interviewer model (required)",
+        "modelLabel": "Interviewer model",
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
-        "voiceLabel": "Interviewer voice (required)",
+        "voiceLabel": "Interviewer voice",
         "previewShort": "Listen",
         "previewStopShort": "Stop",
         "previewPick": "Choose a voice to hear a sample",
@@ -1021,7 +1021,6 @@
     }
   },
   "questionBank": {
-    "backToTop": "Back to top",
     "title": "Interview Questions",
     "loading": "Loading interview questions…",
     "hiddenFromCandidates": "Candidates never see these questions.",
@@ -1082,9 +1081,6 @@
       "none": "This posting has no core questions.",
       "unavailable": "No questions yet. Automatic generation isn't available right now; add from your Question Bank or write your own."
     },
-    "editor": {
-      "hint": "Asked by the AI interviewer. Candidates never see the bank."
-    },
     "validation": {
       "required": "Write the question first.",
       "max": "Keep the question to {max, number} characters or fewer."
@@ -1124,9 +1120,19 @@
       "editCriteria": "Edit evaluation criteria",
       "submitting": "Submitting…",
       "resubmit": "Resubmit for approval",
-      "submit": "Submit for approval"
+      "submit": "Submit for approval",
+      "short": {
+        "title": "Fewer questions than your target",
+        "body": "Your target is {target} questions, but this posting has {count}. Candidates will be asked only the {count} questions you have. Do you want to continue?",
+        "back": "Add more questions",
+        "continue": "Continue"
+      }
     },
     "grading": {
+      "chooseForAll": "Choose a rubric for all {count}",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer",
+      "showMore": "Show {count} more",
       "needsConfiguration": "Needs configuration",
       "configured": "Grading configured",
       "review": "Review grading for question {number}",
@@ -1134,7 +1140,6 @@
       "answer": "Reference answer",
       "noAnswer": "No reference answer yet.",
       "noRubric": "No scoring guide · needs configuration",
-      "guidance": "Aim for {words} words: key points, valid alternatives and common misconceptions. There is no length limit.",
       "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
       "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",
@@ -1186,8 +1191,6 @@
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change rubric",
-      "groupHint": "These questions share scoring criteria. Each has its own expected answer.",
-      "unassignedHint": "Choose a rubric for these questions, then write and review their expected answers.",
       "selectGroupCount": "{count, plural, one {Select this question} other {Select all # questions}}",
       "newQuestionHint": "Write the question first, then configure its rubric and expected answer in this window. It stays open while you work.",
       "bulkPurpose": "Choose a different rubric for the selected questions. This changes which criteria are used, not the rubric’s definition.",
@@ -1195,11 +1198,8 @@
       "reviewUpdated": "Review the updated questions",
       "closeDraftHint": "Your latest changes in this window have not been saved. Discard those changes?",
       "discardDraft": "Discard draft changes",
-      "changeRubric": "Change rubric",
-      "rubricHint": "The criteria apply to every question using this rubric. You can change this question’s rubric without editing the shared criteria.",
       "viewInGroup": "View in scoring guide group",
-      "difficulty": "Difficulty",
-      "difficultyHint": "Judged for the seniority of this posting: easy checks a concept, medium applies it, hard designs or diagnoses under constraints."
+      "difficulty": "Difficulty"
     },
     "hybrid": {
       "poolProgress": "{current} / {target} interview questions ready",

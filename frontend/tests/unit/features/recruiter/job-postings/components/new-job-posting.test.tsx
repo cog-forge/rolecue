@@ -199,7 +199,7 @@ describe("NewJobPosting", () => {
     mount();
 
     expect(
-      screen.getByRole("textbox", { name: "Title (required)" }),
+      screen.getByRole("textbox", { name: "Title" }),
     ).toHaveAttribute("placeholder", "e.g. Senior Backend Engineer");
     expect(screen.getByRole("combobox", { name: "Location" })).toHaveAttribute(
       "placeholder",
@@ -215,7 +215,7 @@ describe("NewJobPosting", () => {
     ).not.toBeInTheDocument();
     expect(
       await screen.findByRole("combobox", {
-        name: "Interviewer model (required)",
+        name: "Interviewer model",
       }),
     ).toBeInTheDocument();
   });
@@ -263,11 +263,11 @@ describe("NewJobPosting", () => {
       expect(mocks.post).toHaveBeenCalledWith("/job-postings/extract", {
         raw_text: jdText,
       });
-      expect(screen.getByLabelText("Title (required)")).toHaveValue(
+      expect(screen.getByLabelText("Title")).toHaveValue(
         "Backend Engineer",
       );
       expect(
-        screen.getByRole("combobox", { name: "Seniority (required)" }),
+        screen.getByRole("combobox", { name: "Seniority" }),
       ).toHaveTextContent("Senior");
 
       const employmentType = screen.getByRole("combobox", {
@@ -275,8 +275,8 @@ describe("NewJobPosting", () => {
       });
       fireEvent.keyDown(employmentType, { key: "Enter" });
       fireEvent.click(await screen.findByRole("option", { name: "Part-time" }));
-      await choose("Interviewer model (required)", "Linh");
-      await choose("Interviewer voice (required)", "Ava");
+      await choose("Interviewer model", "Linh");
+      await choose("Interviewer voice", "Ava");
       const limit = screen.getByLabelText("Interview time limit (minutes)");
       // The field is a real limit now: the hint says the interview ends by itself and empty means none.
       expect(limit).toHaveAccessibleDescription(
@@ -454,7 +454,7 @@ describe("NewJobPosting", () => {
     expect(
       screen.getByText("Choose the interviewer voice."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Title (required)")).toHaveAttribute(
+    expect(screen.getByLabelText("Title")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -486,8 +486,8 @@ describe("NewJobPosting", () => {
     );
     mount();
     await fillAndExtract();
-    await choose("Interviewer model (required)", "Linh");
-    await choose("Interviewer voice (required)", "Ava");
+    await choose("Interviewer model", "Linh");
+    await choose("Interviewer voice", "Ava");
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
@@ -541,8 +541,8 @@ describe("NewJobPosting", () => {
       );
       mount();
       await fillAndExtract();
-      await choose("Interviewer model (required)", "Linh");
-      await choose("Interviewer voice (required)", "Ava");
+      await choose("Interviewer model", "Linh");
+      await choose("Interviewer voice", "Ava");
       const confirm = () =>
         screen.getByRole("checkbox", {
           name: /i reviewed these requirements/i,
@@ -558,7 +558,7 @@ describe("NewJobPosting", () => {
 
       // Changing the seniority clears it too.
       fireEvent.click(confirm());
-      await choose("Seniority (required)", "Junior");
+      await choose("Seniority", "Junior");
       await waitFor(() => expect(confirm()).not.toBeChecked());
 
       // So does a different JD PDF.
@@ -652,8 +652,8 @@ describe("NewJobPosting input checks", () => {
     );
     const client = mount();
     await fillAndExtract();
-    await choose("Interviewer model (required)", "Linh");
-    await choose("Interviewer voice (required)", "Ava");
+    await choose("Interviewer model", "Linh");
+    await choose("Interviewer voice", "Ava");
     fireEvent.click(
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
@@ -857,7 +857,7 @@ describe("NewJobPosting UX hints and unsaved-changes guard", () => {
 
   it("asks before leaving when the create form has unsaved edits", async () => {
     mount();
-    fireEvent.change(screen.getByLabelText("Title (required)"), {
+    fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Staff Engineer" },
     });
     fireEvent.click(screen.getByRole("link", { name: "Postings" }));

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   Archive,
+  ArchiveRestore,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -16,6 +17,7 @@ import {
   Eye,
   FileSearch,
   LoaderCircle,
+  Lock,
   LockKeyhole,
   Pencil,
   Search,
@@ -27,6 +29,7 @@ import {
   CardHeader,
   CardFooter,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
@@ -35,11 +38,6 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -88,7 +86,9 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const message = useApiErrorMessage();
-  const [scope, setScope] = useState<"system" | "own">("system");
+  const [scope, setScope] = useState<"system" | "own" | "all">(
+    role === "recruiter" ? "all" : "system",
+  );
   const [status, setStatus] = useState("active");
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
@@ -294,28 +294,31 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           ) : (
             <>
               {current && (!current.can_manage || current.locked) && (
-                <Alert className="border-rolecue-brand/25 bg-rolecue-brand/5 px-3 py-2">
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-muted-foreground">
-                      {current.can_manage
-                        ? t("references", {
-                            count: current.reference_count ?? 0,
-                          })
-                        : t("systemReadOnly")}
-                    </p>
-                    <Button
-                      variant="outline"
-                      className="h-9"
-                      disabled={action.isPending}
-                      onClick={() =>
-                        action.mutate({ kind: "copy", rubric: current })
-                      }
-                    >
-                      <Copy aria-hidden />
-                      {action.isPending ? t("saving") : t("copyEdit")}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-rolecue-brand/5 px-4 py-2.5"
+                >
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Lock
+                      className="size-4 shrink-0 text-rolecue-brand"
+                      aria-hidden
+                    />
+                    {current.can_manage
+                      ? t("references", { count: current.reference_count ?? 0 })
+                      : t("systemReadOnly")}
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="h-9"
+                    disabled={action.isPending}
+                    onClick={() =>
+                      action.mutate({ kind: "copy", rubric: current })
+                    }
+                  >
+                    <Copy aria-hidden />
+                    {action.isPending ? t("saving") : t("copyEdit")}
+                  </Button>
+                </div>
               )}
               {action.error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -361,12 +364,19 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                   variant="pill"
                   value={scope}
                   onValueChange={(value) => {
-                    setScope(value === "own" ? "own" : "system");
+                    setScope(
+                      value === "own"
+                        ? "own"
+                        : value === "all"
+                          ? "all"
+                          : "system",
+                    );
                     setOffset(0);
                     setSearch("");
                     setStatus("active");
                   }}
                   tabs={[
+                    { value: "all", label: t("allScopes") },
                     { value: "system", label: t("system") },
                     { value: "own", label: t("own") },
                   ]}
@@ -400,7 +410,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
                     className="h-11 pl-9"
                   />
                 </div>
-                {(role === "admin" || scope === "own") && (
+                {(role === "admin" || scope !== "system") && (
                   <Select
                     value={status}
                     onValueChange={(value) => {
@@ -658,29 +668,56 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
           if (!open && !action.isPending) setConfirm(null);
         }}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {confirm?.kind === "delete"
-                ? t("deleteTitle")
-                : confirm?.rubric.is_active
-                  ? t("archiveTitle")
-                  : t("restore")}
-            </DialogTitle>
-            <DialogDescription>
-              {confirm?.rubric.name} —{" "}
-              {confirm?.kind === "delete" ? t("deleteHelp") : t("archiveHelp")}
-            </DialogDescription>
+        <DialogContent
+          showCloseButton={false}
+          className="gap-6 rounded-2xl p-7 sm:max-w-sm"
+        >
+          <DialogHeader className="items-center gap-4 text-center">
+            <div
+              className={cn(
+                "flex size-14 items-center justify-center rounded-full ring-1",
+                confirm?.kind === "delete"
+                  ? "bg-destructive/12 text-destructive ring-destructive/25"
+                  : confirm?.rubric.is_active
+                    ? "bg-amber-500/12 text-amber-600 ring-amber-500/25 dark:text-amber-400"
+                    : "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-400",
+              )}
+            >
+              {confirm?.kind === "delete" ? (
+                <Trash2 className="size-6" aria-hidden />
+              ) : confirm?.rubric.is_active ? (
+                <Archive className="size-6" aria-hidden />
+              ) : (
+                <ArchiveRestore className="size-6" aria-hidden />
+              )}
+            </div>
+            <div className="space-y-2">
+              <DialogTitle className="text-lg leading-snug font-semibold">
+                {confirm?.kind === "delete"
+                  ? t("deleteTitle")
+                  : confirm?.rubric.is_active
+                    ? t("archiveTitle")
+                    : t("restore")}
+              </DialogTitle>
+              <p className="mx-auto max-w-full truncate rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                {confirm?.rubric.name}
+              </p>
+              <DialogDescription className="text-sm leading-relaxed">
+                {confirm?.kind === "delete"
+                  ? t("deleteHelp")
+                  : t("archiveHelp")}
+              </DialogDescription>
+            </div>
           </DialogHeader>
           {action.error && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-center text-sm text-destructive">
               {message(action.error)}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 grid grid-cols-2 gap-3 border-0 bg-transparent p-0">
             <Button
               variant="outline"
-              className="h-11"
+              className="h-11 w-full rounded-full"
               disabled={action.isPending}
               onClick={() => setConfirm(null)}
             >
@@ -688,7 +725,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
             </Button>
             <Button
               variant={confirm?.kind === "delete" ? "destructive" : "default"}
-              className="h-11"
+              className="h-11 w-full rounded-full"
               disabled={action.isPending}
               aria-busy={action.isPending}
               onClick={() => {

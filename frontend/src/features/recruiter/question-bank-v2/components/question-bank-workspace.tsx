@@ -896,16 +896,7 @@ export function QuestionBankWorkspace() {
                   </TableHead>
                 )}
                 {showColumn("updated") && (
-                  <TableHead className="w-44" aria-sort={ariaSort("updated")}>
-                    <button
-                      type="button"
-                      className="inline-flex cursor-pointer items-center gap-1 py-1 font-medium hover:underline"
-                      onClick={() => toggleSort("updated")}
-                    >
-                      {t("columns.updated")}
-                      {sortIcon("updated")}
-                    </button>
-                  </TableHead>
+                  <TableHead className="w-44">{t("columns.updated")}</TableHead>
                 )}
               </TableRow>
             </TableHeader>

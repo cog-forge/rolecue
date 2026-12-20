@@ -72,7 +72,6 @@ export function GradingEditor({
   const common = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const [open, setOpen] = useState(false);
-  const [choosingRubric, setChoosingRubric] = useState(!question.rubric_id);
   const [baseline, setBaseline] = useState(question);
   const [current, setCurrent] = useState<BankQuestion | null>(null);
   const [conflicted, setConflicted] = useState(false);
@@ -220,50 +219,26 @@ export function GradingEditor({
             }
           >
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold">{t("rubricStep")}</p>
-                {values.rubric_id && !choosingRubric && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11 rounded-full text-rolecue-brand"
-                    disabled={save.isPending || disabled}
-                    onClick={() => setChoosingRubric(true)}
-                  >
-                    {t("changeRubric")}
-                  </Button>
-                )}
-              </div>
-              {choosingRubric ? (
-                <RubricPicker
-                  id={`${id}-rubric`}
-                  rubrics={rubrics}
-                  value={values.rubric_id ?? ""}
-                  onChange={(value) => {
-                    form.setValue("rubric_id", value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                    form.setValue("reviewed", false);
-                    setChoosingRubric(false);
-                  }}
-                  disabled={save.isPending || disabled}
-                  allowClear
-                />
-              ) : (
-                <div className="rounded-xl border bg-muted/40 px-4 py-3 text-sm font-medium">
-                  {rubrics.find((r) => r.id === values.rubric_id)?.name ??
-                    t(values.rubric_id ? "unavailableRubric" : "noRubric")}
-                </div>
-              )}
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("rubricHint")}
-              </p>
+              <p className="text-sm font-semibold">{t("rubricStep")}</p>
+              <RubricPicker
+                id={`${id}-rubric`}
+                rubrics={rubrics}
+                value={values.rubric_id ?? ""}
+                onChange={(value) => {
+                  form.setValue("rubric_id", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  form.setValue("reviewed", false);
+                }}
+                disabled={save.isPending || disabled}
+                allowClear
+              />
               {values.rubric_id && (
                 <RubricCriteria rubricId={values.rubric_id} />
               )}
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
               <label
                 htmlFor={`${id}-difficulty`}
                 className="text-sm font-medium"
@@ -283,7 +258,6 @@ export function GradingEditor({
                 <SelectTrigger
                   id={`${id}-difficulty`}
                   className="min-h-11 w-full rounded-xl sm:w-56"
-                  aria-describedby={`${id}-difficulty-hint`}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -295,12 +269,6 @@ export function GradingEditor({
                   ))}
                 </SelectContent>
               </Select>
-              <p
-                id={`${id}-difficulty-hint`}
-                className="text-xs leading-relaxed text-muted-foreground"
-              >
-                {t("difficultyHint")}
-              </p>
             </div>
             <div className="space-y-2">
               <label
@@ -317,14 +285,8 @@ export function GradingEditor({
                 {...form.register("expected_answer")}
                 aria-required
                 aria-invalid={!!form.formState.errors.expected_answer}
-                aria-describedby={`${id}-guidance ${id}-counter${form.formState.errors.expected_answer ? ` ${id}-error` : ""}`}
+                aria-describedby={`${id}-counter${form.formState.errors.expected_answer ? ` ${id}-error` : ""}`}
               />
-              <p
-                id={`${id}-guidance`}
-                className="text-xs leading-relaxed text-muted-foreground"
-              >
-                {t("guidance", { words: bank.expected_answer_guidance_words })}
-              </p>
               <p
                 id={`${id}-counter`}
                 className="text-right text-xs text-muted-foreground tabular-nums"

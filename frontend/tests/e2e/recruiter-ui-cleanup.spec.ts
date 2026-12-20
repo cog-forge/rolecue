@@ -344,7 +344,7 @@ test("new posting gives input examples and the selected model has a usable 3D fa
   const api = await mockWorkspace(page);
   await page.goto("/recruiter/job-postings/new");
 
-  await expect(page.getByLabel("Title (required)")).toHaveAttribute(
+  await expect(page.getByLabel("Title")).toHaveAttribute(
     "placeholder",
     "e.g. Senior Backend Engineer",
   );
@@ -359,7 +359,7 @@ test("new posting gives input examples and the selected model has a usable 3D fa
     page.getByText(/funding interview capacity isn't available yet/i),
   ).toHaveCount(0);
   const selector = page.getByRole("combobox", {
-    name: "Interviewer model (required)",
+    name: "Interviewer model",
   });
   await selector.click();
   await page.getByRole("option", { name: avatar.name }).click();

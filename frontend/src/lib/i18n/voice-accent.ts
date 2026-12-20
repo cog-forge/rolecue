@@ -17,3 +17,28 @@ export function useVoiceAccent() {
     }
   };
 }
+
+/** A voice as "Jenny (American)": the name and the accent without repeating the language. */
+export function useVoiceLabel() {
+  const locale = useLocale();
+  return (name: string, voiceLocale: string | null | undefined) => {
+    if (!voiceLocale) return name;
+    try {
+      const dialect = new Intl.DisplayNames([locale], {
+        type: "language",
+        languageDisplay: "dialect",
+      }).of(voiceLocale);
+      const language = new Intl.DisplayNames([locale], { type: "language" }).of(
+        voiceLocale.split("-")[0],
+      );
+      if (!dialect) return name;
+      const accent =
+        language && dialect.endsWith(` ${language}`)
+          ? dialect.slice(0, -(language.length + 1))
+          : dialect;
+      return `${name} (${accent})`;
+    } catch {
+      return `${name} (${voiceLocale})`;
+    }
+  };
+}

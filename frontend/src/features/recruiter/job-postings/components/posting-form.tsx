@@ -73,7 +73,8 @@ import {
   type FieldMessageOptions,
 } from "@/lib/forms/server-field-errors";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
-import { useVoiceAccent } from "@/lib/i18n/voice-accent";
+import { useVoiceLabel } from "@/lib/i18n/voice-accent";
+import { requiredStar } from "@/components/ui/required-mark";
 
 // The JD is a PDF; the API stores it and reads its text.
 const PDF_FILE_TYPES = "application/pdf,.pdf";
@@ -134,7 +135,7 @@ export function PostingForm({
   onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
 }) {
   const employmentType = useEmploymentType();
-  const voiceAccent = useVoiceAccent();
+  const voiceLabel = useVoiceLabel();
   const t = useTranslations("recruiter.postings.form");
   const tp = useTranslations("recruiter.postings");
   const th = useTranslations("recruiter.questionBank.hybrid");
@@ -518,6 +519,7 @@ export function PostingForm({
         <TextField
           id="posting-title"
           label={t("role.titleLabel")}
+          required
           placeholder={t("role.titlePlaceholder")}
           error={errors.title}
           disabled={busy}
@@ -535,7 +537,7 @@ export function PostingForm({
             <div className="space-y-2">
               <label
                 htmlFor="posting-seniority"
-                className="text-sm font-medium"
+                className={cn("text-sm font-medium", requiredStar)}
               >
                 {t("role.seniorityLabel")}
               </label>
@@ -941,8 +943,7 @@ export function PostingForm({
           onRetry={() => void voices.refetch()}
           options={(voices.data?.items ?? []).map((voice) => ({
             value: voice.id,
-            label: voice.name,
-            detail: voiceAccent(voice.locale),
+            label: voiceLabel(voice.name, voice.locale),
           }))}
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}
@@ -1053,9 +1054,11 @@ function TextField({
   inputMode,
   multiline,
   placeholder,
+  required,
 }: {
   id: string;
   label: string;
+  required?: boolean;
   hint?: string;
   error?: FieldError;
   disabled: boolean;
@@ -1074,7 +1077,10 @@ function TextField({
   };
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label
+        htmlFor={id}
+        className={cn("text-sm font-medium", required && requiredStar)}
+      >
         {label}
       </label>
       {multiline ? (
@@ -1194,7 +1200,7 @@ function PickerField({
       : options;
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={cn("text-sm font-medium", requiredStar)}>
         {label}
       </label>
       {loading ? (

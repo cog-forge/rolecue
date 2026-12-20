@@ -3,6 +3,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { levelLabel } from "@/features/recruiter/job-postings/utils/levels";
 
 import Link from "next/link";
+import { useState } from "react";
+import { ClipboardCheck, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ export function ReviewSubmissionDialog({
   postingId,
   posting,
   questionCount,
+  targetCount = null,
   rejected,
   pending,
   error,
@@ -38,6 +41,8 @@ export function ReviewSubmissionDialog({
   postingId: string;
   posting: JobPosting | null;
   questionCount: number;
+  /** The posting's question target. Fewer questions than this asks for a second confirmation. */
+  targetCount?: number | null;
   rejected: boolean;
   pending: boolean;
   error: string | null;
@@ -55,6 +60,8 @@ export function ReviewSubmissionDialog({
     refetchOnMount: "always",
     retry: false,
   });
+  const [confirmShort, setConfirmShort] = useState(false);
+  const short = targetCount != null && questionCount < targetCount;
   const weightValue = (percentage: number) =>
     fmt.number(percentage, { maximumFractionDigits: 2 });
   return (
@@ -64,10 +71,17 @@ export function ReviewSubmissionDialog({
         if (!open && !pending) onCancel();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] gap-6 overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle className="flex items-center gap-3 text-xl font-semibold">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary">
+              <ClipboardCheck className="size-5" aria-hidden />
+            </span>
+            {t("title")}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {t("description")}
+          </DialogDescription>
         </DialogHeader>
         {posting ? (
           <dl className="grid grid-cols-1 gap-4 rounded-xl border p-4 text-sm sm:grid-cols-2">
@@ -190,12 +204,45 @@ export function ReviewSubmissionDialog({
               coverageBlocks(weights.data.coverage) ||
               questionCount === 0
             }
-            onClick={onConfirm}
+            onClick={() => (short ? setConfirmShort(true) : onConfirm())}
           >
             {pending ? t("submitting") : rejected ? t("resubmit") : t("submit")}
           </Button>
         </DialogFooter>
       </DialogContent>
+      {confirmShort && (
+        <Dialog open onOpenChange={(open) => !open && setConfirmShort(false)}>
+          <DialogContent className="gap-5 p-6 sm:max-w-md">
+            <DialogHeader className="items-center gap-3 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <TriangleAlert className="size-6" aria-hidden />
+              </span>
+              <DialogTitle className="text-lg font-semibold">
+                {t("short.title")}
+              </DialogTitle>
+              <DialogDescription>
+                {t("short.body", {
+                  count: questionCount,
+                  target: targetCount ?? 0,
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="sm:justify-center">
+              <Button variant="outline" onClick={() => setConfirmShort(false)}>
+                {t("short.back")}
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmShort(false);
+                  onConfirm();
+                }}
+              >
+                {t("short.continue")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

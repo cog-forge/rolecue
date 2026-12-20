@@ -11,14 +11,41 @@ export const rubricKeys = {
   detail: (userId: string, id: string) =>
     [...rubricKeys.all(userId), "detail", id] as const,
 };
+const PAGE = 20;
+
+// "all" is the system templates followed by the Recruiter's own rubrics. The API lists one scope at a time,
+// so both are read and paged here; the library is small enough for that.
 export async function listRubrics(
-  scope: "system" | "own",
+  scope: "system" | "own" | "all",
   status: string,
   offset: number,
   signal?: AbortSignal,
 ) {
+  if (scope === "all") {
+    const both = await Promise.all(
+      (["system", "own"] as const).map(async (one) => {
+        const items = [];
+        let at = 0;
+        for (;;) {
+          const page = await listRubrics(one, status, at, signal);
+          const rows = page.items ?? [];
+          items.push(...rows);
+          at += rows.length;
+          if (at >= page.pagination.total || rows.length === 0) break;
+        }
+        return items;
+      }),
+    );
+    const items = [
+      ...new Map(both.flat().map((rubric) => [rubric.id, rubric])).values(),
+    ];
+    return {
+      items: items.slice(offset, offset + PAGE),
+      pagination: { total: items.length },
+    };
+  }
   const res = await apiClient.get<unknown>("/rubrics", {
-    params: { scope, status, limit: 20, offset },
+    params: { scope, status, limit: PAGE, offset },
     signal,
   });
   return rubricPageEnvelopeSchema.parse(res.data).data;

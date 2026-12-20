@@ -865,7 +865,7 @@ describe("JobPostingDetail", () => {
     mount();
     expect(
       await screen.findByRole("combobox", {
-        name: "Interviewer voice (required)",
+        name: "Interviewer voice",
       }),
     ).toHaveTextContent("Ben (no longer available)");
   });
@@ -1003,7 +1003,7 @@ describe("JobPostingDetail", () => {
     serve(base);
     mount("vi");
 
-    const title = await screen.findByLabelText("Tiêu đề (bắt buộc)");
+    const title = await screen.findByLabelText("Tiêu đề");
     fireEvent.change(title, { target: { value: "x" } });
     fireEvent.change(title, { target: { value: "" } });
     fireEvent.blur(title);
@@ -1139,7 +1139,7 @@ describe("JobPostingDetail", () => {
 
     serve(base);
     mount();
-    fireEvent.change(await screen.findByLabelText("Title (required)"), {
+    fireEvent.change(await screen.findByLabelText("Title"), {
       target: { value: "Staff Backend Engineer" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));

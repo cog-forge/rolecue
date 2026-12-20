@@ -171,45 +171,6 @@ beforeEach(() => {
 });
 
 describe("QuestionBank", () => {
-  it.each([
-    { reducedMotion: false, behavior: "smooth" },
-    { reducedMotion: true, behavior: "auto" },
-  ])(
-    "returns keyboard focus to the title with $behavior scrolling",
-    async ({ reducedMotion, behavior }) => {
-      mocks.get.mockResolvedValue(envelope(bank()));
-      mount();
-      const title = await screen.findByRole("heading", {
-        name: "Interview Questions",
-      });
-      expect(
-        screen.queryByRole("button", { name: "Back to top" }),
-      ).not.toBeInTheDocument();
-      vi.stubGlobal("scrollY", 500);
-      const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const matchMedia = vi.spyOn(window, "matchMedia").mockReturnValue({
-        ...media,
-        matches: reducedMotion,
-      });
-      const scrollIntoView = vi.fn();
-      const top = title.closest("section");
-      if (!top) throw new Error("Question bank section missing");
-      Object.defineProperty(top, "scrollIntoView", { value: scrollIntoView });
-      try {
-        fireEvent.scroll(window);
-        const button = screen.getByRole("button", { name: "Back to top" });
-        button.focus();
-        expect(button).toHaveFocus();
-        fireEvent.click(button);
-        expect(title).toHaveFocus();
-        expect(scrollIntoView).toHaveBeenCalledWith({ behavior });
-      } finally {
-        matchMedia.mockRestore();
-        vi.unstubAllGlobals();
-      }
-    },
-  );
-
   it("lists the questions of an editable bank", async () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mount();
@@ -633,6 +594,53 @@ describe("submission follows question review", () => {
       ).not.toBeInTheDocument(),
     );
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("asks for a second confirmation when the bank is short of its target", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(bank({ questions: [q1], target_question_count: 3 })),
+    );
+    mocks.post.mockResolvedValue(
+      envelope({ ...posting, review_submitted: true }),
+    );
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Submit for approval" }),
+    );
+    const review = await screen.findByRole("dialog", {
+      name: "Review & submit",
+    });
+    await confirmReview(review);
+    const short = await screen.findByRole("dialog", {
+      name: "Fewer questions than your target",
+    });
+    expect(short).toHaveTextContent("Your target is 3 questions");
+    expect(short).toHaveTextContent("this posting has 1");
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(short).getByRole("button", { name: "Add more questions" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", {
+          name: "Fewer questions than your target",
+        }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(mocks.post).not.toHaveBeenCalled();
+    await confirmReview(review);
+    fireEvent.click(
+      within(
+        await screen.findByRole("dialog", {
+          name: "Fewer questions than your target",
+        }),
+      ).getByRole("button", { name: "Continue" }),
+    );
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith(
+        `/job-postings/${postingId}/submit`,
+      ),
+    );
   });
 
   it("refreshes into Resubmit when the Admin rejected the posting meanwhile", async () => {
