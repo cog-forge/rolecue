@@ -36,13 +36,14 @@ import { BackToTop } from "./back-to-top";
 export function ApplicationShell({
   children,
   user,
-  sidebarFooter,
+  headerActions,
   navigationBadges,
   ...actions
 }: {
   children: React.ReactNode;
   user: WorkspaceUser;
-  sidebarFooter?: (collapsed: boolean) => React.ReactNode;
+  // Account-level controls (the coin balance) shown on every page, right of the breadcrumb.
+  headerActions?: React.ReactNode;
   navigationBadges?: NavigationBadges;
 } & WorkspaceAccountActions) {
   const common = useTranslations("common");
@@ -151,7 +152,6 @@ export function ApplicationShell({
               user={user}
               navigationBadges={navigationBadges}
               collapsed={preferences.collapsed}
-              footer={sidebarFooter?.(preferences.collapsed)}
               onToggle={preferences.toggleCollapsed}
               onSearch={openSearch}
               onNavigate={closeNavigation}
@@ -187,7 +187,6 @@ export function ApplicationShell({
                     user={user}
                     navigationBadges={navigationBadges}
                     collapsed={false}
-                    footer={sidebarFooter?.(false)}
                     onSearch={openSearch}
                     onNavigate={closeNavigation}
                     {...actions}
@@ -236,7 +235,8 @@ export function ApplicationShell({
                 </ol>
               </MotionPresenceSwap>
             </nav>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              {headerActions}
               <LanguageSwitcher />
             </div>
           </header>

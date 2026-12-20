@@ -58,7 +58,6 @@ function renderComponent() {
         <WalletPurchase
           userId={mocks.user.id}
           role={mocks.user.role}
-          collapsed={false}
         />
         <BillingOverview />
       </TooltipProvider>

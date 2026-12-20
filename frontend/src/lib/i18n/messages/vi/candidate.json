@@ -1350,7 +1350,8 @@
       "tooltip": "Thêm xu",
       "tooltipUnavailable": "Không thể tải số dư · Thêm xu",
       "dialogTitle": "Thêm xu",
-      "dialogDescription": "Thanh toán một lần · PayOS"
+      "dialogDescription": "Thanh toán một lần · PayOS",
+      "viewTransactions": "Xem lịch sử giao dịch"
     },
     "paymentBanner": {
       "verifyingTitle": "Đang xác minh thanh toán",

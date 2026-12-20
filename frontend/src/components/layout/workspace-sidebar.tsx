@@ -63,10 +63,8 @@ export function WorkspaceSidebar({
   onSignOut,
   signingOut,
   signOutError,
-  footer,
   navigationBadges,
 }: {
-  footer?: React.ReactNode;
   navigationBadges?: NavigationBadges;
   user: WorkspaceUser;
   collapsed: boolean;
@@ -179,11 +177,6 @@ export function WorkspaceSidebar({
         onNavigate={onNavigate}
       />
 
-      {footer && (
-        <div className="mt-1 shrink-0 border-t border-foreground/15 pt-3.5">
-          {footer}
-        </div>
-      )}
       <div className="shrink-0 space-y-1 border-t border-sidebar-border pt-2">
         <DropdownMenu>
           <WorkspaceSidebarHint
