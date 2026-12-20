@@ -63,7 +63,13 @@ export function FilterPanel(props: Props) {
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
   const setFilterDraft = (next: FilterNode) => setDraft(next);
   const flush = (next: FilterNode = draft) => props.onChange(next);
-  const p = { ...props, filter: draft, onChange: setFilterDraft, paneClass };
+  const p = {
+    ...props,
+    fields: props.fields.filter((f) => f.key !== "status"),
+    filter: draft,
+    onChange: setFilterDraft,
+    paneClass,
+  };
   const count = countClauses(draft);
 
   const switchMode = (m: Mode) => {
