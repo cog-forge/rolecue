@@ -41,7 +41,7 @@ Open interview windows expire around 18 hours after a reset. Rehearse shortly af
 | AI costs | About 2,400 calls over four months across tasks and providers (succeeded, failed, missing usage, unknown), FX rates, thresholds, an open and a withdrawn alert, a reprice run and two reconciliations. |
 | Billing | Three months of top-ups (success, failed, cancelled), slot funding and refunds at the current slot price, avatar slots, Marketplace purchases. |
 
-The seed writes only final states. Transient rows stay empty on purpose: answer drafts, open follow-ups, running or queued evaluations and video analyses, documents in processing, pending PayOS orders, upload grants and Question Bank save previews. Background jobs would change them, and some would call the AI. Booting the API with every job on leaves the seeded data unchanged.
+The seed writes final states plus a few in-progress rows that background jobs leave alone, so the "working" screens can be demoed: one role profile being analysed (bao.candidate), one Roadmap being generated (anh.candidate), one recruiter document in processing (bao.recruiter), four running and four queued video analyses (the Capacity full postings), and one fresh pending PayOS top-up (bao.candidate, 2 minutes old; the reconcile job only asks PayOS once an order is older than 3 minutes, so it can turn cancelled or expired after that). Still empty on purpose: answer drafts, open follow-ups, pending or running evaluations, recordings that are uploading or processing (stale-recording upkeep fails them), upload grants and Question Bank save previews, because jobs would change them or call the AI.
 
 ## Prepare media separately
 

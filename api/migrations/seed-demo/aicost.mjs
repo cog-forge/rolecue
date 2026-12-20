@@ -148,7 +148,8 @@ export async function aiCostFixtures(db, add, time, records) {
         operation: id("evaluation", interview.id),
       });
   }
-  for (const analysis of records.application_video_analyses) {
+  // A queued analysis has not reached the provider yet, so it has no call.
+  for (const analysis of records.application_video_analyses.filter((row) => row.started_at)) {
     const application = applications.get(analysis.application_id);
     const recruiter = postings.get(application.job_posting_id).recruiter_id;
     call(

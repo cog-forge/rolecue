@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { id, day, mediaPrefix } from "./core.mjs";
+import { id, day, hour, mediaPrefix } from "./core.mjs";
 
 // A Recruiter's knowledge library (reverse questions, KAN-416). Never `active`: the seed has no real embeddings,
 // so the demo uploads and approves a fresh document instead. What the library shows:
@@ -48,6 +48,7 @@ export function knowledgeDocuments(recruiter) {
     old: doc("handbook-2025"),
     current: doc("handbook-2026"),
     benefits: doc("benefits"),
+    processing: doc("processing"),
     failed: failures.map(([title]) => doc(title)),
   };
 }
@@ -108,6 +109,13 @@ export function knowledgeFixtures(add, recruiter, index, time) {
     updated_at: time(-3 * day),
   });
   passages(docs.benefits, benefits, "Benefits and leave");
+  if (index === 0) {
+    row(docs.processing, "Interview process overview", "interview-process-overview.pdf", "application/pdf", "processing", {
+      processing_started_at: time(-1 * hour),
+      created_at: time(-1 * hour),
+      updated_at: time(-1 * hour),
+    });
+  }
   for (const [n, [title, fileName, mimeType, reason]] of failures.entries()) {
     if ((n + index) % 2) continue;
     row(docs.failed[n], title, fileName, mimeType, "failed", {

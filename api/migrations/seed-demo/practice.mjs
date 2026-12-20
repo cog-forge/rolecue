@@ -77,11 +77,12 @@ export function practiceFixtures(add, transaction, time, catalog) {
       ["confirmed", "ready", track.title],
       [
         "confirmed",
-        index % 2 === 0 ? "failed" : "pending",
+        index % 2 === 0 ? "failed" : index === 3 ? "generating" : "pending",
         `${track.title} · alternate target`,
       ],
       ["review", "pending", `${track.title} · JD extraction review`],
       ["draft", "pending", `${track.title} · private draft`],
+      ...(index === 0 ? [["analyzing", "pending", `${track.title} · analysing JD`]] : []),
     ];
     for (const [
       profileIndex,
