@@ -269,7 +269,7 @@ async function mockApi(page: Page, options: Options = {}) {
 
 async function testMicrophone(page: Page) {
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
@@ -371,7 +371,7 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
     environment: "executive-3d",
   });
   await expect(page.getByText("9 coins")).toBeVisible();
-  const start = page.getByRole("button", { name: "Start interview · 5 coins" });
+  const start = page.getByRole("button", { name: "Start interview" });
   await expect(start).toBeDisabled();
   await expect(
     page.getByText("Turn on your microphone to start."),
@@ -448,7 +448,7 @@ test("practice: the speech test records a few seconds, sends them to the speech 
   expect(checks[0].type).toMatch(/^audio\//);
   expect(checks[0].size).toBeGreaterThan(0);
   await expect(
-    page.getByRole("button", { name: "Start interview · 5 coins" }),
+    page.getByRole("button", { name: "Start interview" }),
   ).toBeEnabled();
 });
 
@@ -469,7 +469,7 @@ test("practice: a speech service that is down is explained and does not block St
     page.getByRole("button", { name: "Test speech again" }),
   ).toBeEnabled();
   await expect(
-    page.getByRole("button", { name: "Start interview · 5 coins" }),
+    page.getByRole("button", { name: "Start interview" }),
   ).toBeEnabled();
 });
 
@@ -527,7 +527,7 @@ test("practice: a refused balance offers Add coins, and an unknown outcome retri
   });
   await page.goto(`/interviews/new/preflight?roleProfileId=${profileId}`);
   await testMicrophone(page);
-  const start = page.getByRole("button", { name: "Start interview · 5 coins" });
+  const start = page.getByRole("button", { name: "Start interview" });
   await start.click();
   const alert = page.getByRole("alert").filter({ hasText: /\w/ });
   await expect(alert).toContainText("You won't be charged twice.");
@@ -718,7 +718,7 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
   );
   await testMicrophone(page);
   await expect(
-    page.getByRole("button", { name: "Start interview · 5 coins" }),
+    page.getByRole("button", { name: "Start interview" }),
   ).toBeDisabled();
   await expect(page.getByText("Finish your setup to start.")).toBeVisible();
   await blockers.getByRole("link", { name: "Fix in setup" }).click();
@@ -760,7 +760,7 @@ test("practice: a start the saved setup refuses explains why and lists what to f
   });
   await page.goto(`/interviews/new/preflight?roleProfileId=${profileId}`);
   await testMicrophone(page);
-  const start = page.getByRole("button", { name: "Start interview · 5 coins" });
+  const start = page.getByRole("button", { name: "Start interview" });
   await expect(start).toBeEnabled();
   await start.click();
   await expect(

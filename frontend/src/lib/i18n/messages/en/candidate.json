@@ -241,8 +241,6 @@
       "previous": "Previous",
       "next": "Next",
       "selected": "Selected job posting",
-      "skills": "Key skills",
-      "moreSkills": "more",
       "details": "Details"
     },
     "filters": {
@@ -361,8 +359,7 @@
     "backToHistory": "Back to interview history",
     "eyebrow": "Interview report",
     "type": {
-      "practice": "Practice interview",
-      "recruitment": "Recruitment interview"
+      "practice": "Practice interview"
     },
     "status": {
       "in_progress": "In progress",
@@ -423,17 +420,6 @@
     "retry": "Try again",
     "autoRefresh": "We'll update this page automatically.",
     "autoRefreshStopped": "Still evaluating. Check again in a moment.",
-    "end": {
-      "leftTitle": "You left the interview early",
-      "leftText": "The interview ended when you left. Questions you did not answer count as 0.",
-      "abandonedTitle": "This interview ended because it was inactive",
-      "abandonedText": "Nothing was asked or answered for too long, so the interview was ended. Only the questions you answered are evaluated.",
-      "timedOutTitle": "This interview ended because time ran out",
-      "timedOutText": "The interview time limit was reached and your answers were saved. Only the questions you answered are evaluated.",
-      "stoppedEarlyTitle": "This interview ended early",
-      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0.",
-      "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
-    },
     "exportPdf": "Export PDF",
     "exporting": "Preparing PDF…",
     "exportHint": "Choose “Save as PDF” in the print dialog. Turn off headers and footers for a clean report.",
@@ -1137,7 +1123,6 @@
       "retry": "Try again",
       "backToLibrary": "Back to Role Profiles",
       "back": "Role Profiles",
-      "refresh": "Refresh status",
       "title": {
         "review": "Confirm the role before you practice.",
         "analysis": "Let’s find the role’s focus.",
@@ -1159,8 +1144,6 @@
       "originalMissing": "Original text is not available for this legacy Role Profile."
     },
     "original": {
-      "label": "Original PDF",
-      "private": "Private document",
       "open": "Open original PDF",
       "opening": "Opening PDF…",
       "popupBlocked": "Allow pop-ups for this site to open the private PDF in a new tab."
@@ -1943,7 +1926,6 @@
       },
       "summary": {
         "title": "Your interview",
-        "roleProfile": "Role Profile",
         "changeProfile": "Edit Role Profile",
         "edit": "Edit",
         "keptLabel": "Interviewer and voice",
@@ -1987,8 +1969,6 @@
       "recruitmentNote": "Free for you. The company covers this interview.",
       "freePracticeNote": "This practice session is free.",
       "price": "Price",
-      "balance": "Your balance",
-      "balanceValue": "{amount} coins",
       "balanceFailed": "We couldn't load your balance.",
       "needMore": "You need <amount>{count, plural, one {# more coin} other {# more coins}}</amount> to start.",
       "addCoins": "Add coins",
@@ -2180,9 +2160,7 @@
     "progress": "{count} of {total} topics achieved",
     "progressLabel": "Share of topics achieved",
     "progressMeaning": "Progress measures topics achieved. Scores measure the quality of your answers.",
-    "mapEyebrow": "TOPIC READINESS",
     "mapTitle": "Your practice, topic by topic",
-    "mapDescription": "Bars show average scores. Build a full question window to reach the target.",
     "target": "Target · {threshold}/100",
     "selectTopic": "View topic: {title}",
     "notEvaluated": "Not evaluated yet",
@@ -2191,8 +2169,6 @@
     "evidence": "{count}/{total} different questions",
     "provisional": "Provisional score · more questions needed",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",
-    "unlocked": "Choose any topic. The order is a guide; every topic is available.",
-    "selectedTopic": "SELECTED TOPIC",
     "topicDetails": "Selected topic details",
     "topic": "Topic",
     "lastEvaluated": "Last evaluated: {when}",
@@ -2207,7 +2183,6 @@
     "openReport": "View practice report",
     "previous": "Previous",
     "next": "Next",
-    "historyCount": "{count} answers",
     "historyPagination": "Topic history pagination",
     "rulesTitle": "How your progress works",
     "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. Scores with fewer questions are provisional. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",

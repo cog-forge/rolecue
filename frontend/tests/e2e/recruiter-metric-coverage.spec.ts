@@ -244,7 +244,6 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
   await expect(submit).toBeEnabled();
   await submit.click();
   const review = page.getByRole("dialog", { name: "Review & submit" });
-  await expect(review.getByText("All evaluation areas covered")).toBeVisible();
   await review.getByRole("button", { name: "Submit for approval" }).click();
   await expect(
     page

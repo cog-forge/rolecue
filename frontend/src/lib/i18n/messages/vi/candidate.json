@@ -241,8 +241,6 @@
       "previous": "Trước",
       "next": "Sau",
       "selected": "Tin tuyển dụng đang chọn",
-      "skills": "Kỹ năng chính",
-      "moreSkills": "kỹ năng nữa",
       "details": "Chi tiết"
     },
     "filters": {
@@ -361,8 +359,7 @@
     "backToHistory": "Quay lại lịch sử phỏng vấn",
     "eyebrow": "Báo cáo phỏng vấn",
     "type": {
-      "practice": "Phỏng vấn luyện tập",
-      "recruitment": "Phỏng vấn tuyển dụng"
+      "practice": "Phỏng vấn luyện tập"
     },
     "status": {
       "in_progress": "Đang diễn ra",
@@ -423,17 +420,6 @@
     "retry": "Thử lại",
     "autoRefresh": "Trang này sẽ tự cập nhật.",
     "autoRefreshStopped": "Vẫn đang đánh giá. Hãy kiểm tra lại sau ít phút.",
-    "end": {
-      "leftTitle": "Bạn đã rời buổi phỏng vấn sớm",
-      "leftText": "Buổi phỏng vấn kết thúc khi bạn rời phòng. Những câu bạn chưa trả lời tính 0 điểm.",
-      "abandonedTitle": "Buổi phỏng vấn đã kết thúc vì không có hoạt động",
-      "abandonedText": "Quá lâu không có câu hỏi hay câu trả lời nào nên buổi phỏng vấn đã được kết thúc. Chỉ những câu bạn đã trả lời được chấm điểm.",
-      "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
-      "timedOutText": "Buổi phỏng vấn đã hết thời gian giới hạn và câu trả lời của bạn đã được lưu. Chỉ những câu bạn đã trả lời được chấm điểm.",
-      "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
-      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm.",
-      "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
-    },
     "exportPdf": "Xuất PDF",
     "exporting": "Đang chuẩn bị PDF…",
     "exportHint": "Chọn “Lưu dưới dạng PDF” trong hộp thoại in. Tắt đầu trang và chân trang để báo cáo gọn gàng.",
@@ -1137,7 +1123,6 @@
       "retry": "Thử lại",
       "backToLibrary": "Quay lại danh sách hồ sơ vị trí",
       "back": "Hồ sơ vị trí",
-      "refresh": "Làm mới trạng thái",
       "title": {
         "review": "Xác nhận vị trí trước khi luyện tập.",
         "analysis": "Cùng tìm trọng tâm của vị trí.",
@@ -1159,8 +1144,6 @@
       "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này."
     },
     "original": {
-      "label": "PDF gốc",
-      "private": "Tài liệu riêng tư",
       "open": "Mở PDF gốc",
       "opening": "Đang mở PDF…",
       "popupBlocked": "Hãy cho phép cửa sổ bật lên của trang này để mở PDF riêng tư trong tab mới."
@@ -1943,7 +1926,6 @@
       },
       "summary": {
         "title": "Cuộc phỏng vấn của bạn",
-        "roleProfile": "Hồ sơ vị trí",
         "changeProfile": "Sửa hồ sơ vị trí",
         "edit": "Sửa",
         "keptLabel": "Người phỏng vấn và giọng nói",
@@ -1987,8 +1969,6 @@
       "recruitmentNote": "Miễn phí cho bạn. Công ty chi trả cuộc phỏng vấn này.",
       "freePracticeNote": "Buổi luyện tập này miễn phí.",
       "price": "Giá",
-      "balance": "Số dư của bạn",
-      "balanceValue": "{amount} xu",
       "balanceFailed": "Chúng tôi không thể tải số dư của bạn.",
       "needMore": "Bạn cần thêm <amount>{count, plural, other {# xu}}</amount> để bắt đầu.",
       "addCoins": "Nạp thêm xu",
@@ -2180,9 +2160,7 @@
     "progress": "{count}/{total} chủ đề đạt yêu cầu",
     "progressLabel": "Tỷ lệ chủ đề đạt yêu cầu",
     "progressMeaning": "Tiến độ là tỷ lệ chủ đề đạt yêu cầu. Điểm số phản ánh chất lượng câu trả lời.",
-    "mapEyebrow": "MỨC ĐỘ SẴN SÀNG",
     "mapTitle": "Tiến độ theo từng chủ đề",
-    "mapDescription": "Thanh ngang thể hiện điểm trung bình. Tích lũy đủ câu hỏi để được xét đạt yêu cầu.",
     "target": "Ngưỡng đạt · {threshold}/100",
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
@@ -2191,8 +2169,6 @@
     "evidence": "{count}/{total} câu hỏi khác nhau",
     "provisional": "Điểm tạm · cần thêm câu hỏi",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",
-    "unlocked": "Bạn có thể luyện bất kỳ chủ đề nào. Thứ tự chỉ để tham khảo, không khóa chủ đề.",
-    "selectedTopic": "CHỦ ĐỀ ĐANG CHỌN",
     "topicDetails": "Chi tiết chủ đề đang chọn",
     "topic": "Chủ đề",
     "lastEvaluated": "Đánh giá gần nhất: {when}",
@@ -2207,7 +2183,6 @@
     "openReport": "Xem báo cáo luyện tập",
     "previous": "Trước",
     "next": "Tiếp",
-    "historyCount": "{count} câu trả lời",
     "historyPagination": "Phân trang lịch sử chủ đề",
     "rulesTitle": "Cách tính tiến độ",
     "rules": "Mỗi chủ đề cần {count} câu hỏi khác nhau và điểm trung bình từ {threshold}. Mỗi câu chỉ lấy kết quả trả lời mới nhất. Chưa đủ câu thì điểm chỉ là tạm thời. Kết quả mới có thể làm giảm điểm và đưa chủ đề đã đạt về trạng thái đang luyện. Câu đã hỏi nhưng chưa trả lời tính 0; câu chưa hỏi hoặc không chấm được không tính.",

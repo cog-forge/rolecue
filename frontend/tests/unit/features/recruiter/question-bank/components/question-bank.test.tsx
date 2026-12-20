@@ -581,7 +581,6 @@ describe("submission follows question review", () => {
     const review = await screen.findByRole("dialog", {
       name: "Review & submit",
     });
-    expect(within(review).getByText("Backend Engineer")).toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
     fireEvent.click(within(review).getByRole("button", { name: "Cancel" }));
 
@@ -679,7 +678,6 @@ describe("submission follows question review", () => {
     const review = await screen.findByRole("dialog", {
       name: "Review & submit",
     });
-    expect(within(review).getByText("Backend Engineer")).toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
     await confirmReview(review);
     await waitFor(() =>

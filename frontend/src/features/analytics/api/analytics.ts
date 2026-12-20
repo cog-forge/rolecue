@@ -370,8 +370,7 @@ export async function deleteRecruiterGoal(jobPostingId: string): Promise<void> {
 }
 
 export type AccountUsageQuery =
-  | number
-  | { windowDays?: number; from?: string; to?: string };
+  number | { windowDays?: number; from?: string; to?: string };
 
 export async function getAccountUsage(
   query: AccountUsageQuery = 30,

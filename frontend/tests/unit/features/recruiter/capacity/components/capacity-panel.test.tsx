@@ -144,9 +144,9 @@ describe("CapacityPanel funding", () => {
 
     const input = await screen.findByLabelText("Interview slots to fund");
     fireEvent.change(input, { target: { value: "5" } });
-    expect(
-      screen.getByText("Total: 5 coins from your wallet."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Total:/)).toHaveTextContent(
+      "Total: 5 coins from your wallet.",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     const dialog = await screen.findByRole("dialog", {
@@ -508,7 +508,9 @@ describe("CapacityPanel in Vietnamese", () => {
     ).toBeVisible();
     expect(screen.getByText("Nhập số lượt để xem tổng chi phí.")).toBeVisible();
     fireEvent.change(input, { target: { value: "500" } });
-    expect(screen.getByText("Tổng: 1.000 xu từ ví của bạn.")).toBeVisible();
+    expect(screen.getByText(/Tổng:/)).toHaveTextContent(
+      "Tổng: 1.000 xu từ ví của bạn.",
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Nạp lượt & đăng tuyển" }),
     );

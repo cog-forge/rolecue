@@ -26,7 +26,7 @@ it("checks the microphone in Vietnamese from idle to ready and muted", async () 
   ).toBeVisible();
   expect(screen.getByText("Chưa kiểm tra micro")).toBeVisible();
   expect(screen.getByRole("combobox", { name: "Đầu vào micro" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Kiểm tra micro" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cho phép micro" }));
   await screen.findByText("Micro đã sẵn sàng");
   fireEvent.click(screen.getByRole("button", { name: "Tắt tiếng micro" }));
   expect(screen.getByText("Micro đang tắt tiếng")).toBeVisible();
@@ -41,7 +41,7 @@ it("translates a permission failure shown before the room", async () => {
     new DOMException("blocked", "NotAllowedError"),
   );
   renderWithIntl(<PreflightCheck />, { locale: "vi" });
-  fireEvent.click(screen.getByRole("button", { name: "Kiểm tra micro" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cho phép micro" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Chưa được cho phép truy cập micro.",
   );

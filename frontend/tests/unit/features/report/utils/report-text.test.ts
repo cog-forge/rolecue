@@ -19,7 +19,6 @@ describe("report text", () => {
     expect(t("status.completed")).toBe("Completed");
     expect(t("status.failed")).toBe("Evaluation failed");
     expect(t("type.practice")).toBe("Practice interview");
-    expect(t("type.recruitment")).toBe("Recruitment interview");
   });
 
   it("shows the score out of 100, or says none exists yet", () => {

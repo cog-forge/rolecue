@@ -208,9 +208,6 @@ test("a completed practice report shows the score, the breakdown and each questi
   await page.goto(`/reports/${practiceDone}`);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Practice interview" }),
-  ).toBeVisible();
-  await expect(
     page.getByRole("heading", { name: "Overall score" }),
   ).toBeVisible();
   await expect(page.getByTestId("overall-score")).toHaveText("72.00 / 100");

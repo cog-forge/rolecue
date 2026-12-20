@@ -48,7 +48,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function readyMicrophone() {
   renderWithIntl(<PreflightCheck />);
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
 }
 
@@ -57,7 +57,7 @@ it("offers the speech test only once the microphone is live, and starts it on cl
   expect(
     screen.queryByRole("button", { name: "Test speech" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Allow microphone" }));
   await screen.findByText("Microphone ready");
   fireEvent.click(screen.getByRole("button", { name: "Test speech" }));
   expect(mocks.speech.start).toHaveBeenCalledTimes(1);

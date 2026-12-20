@@ -16,7 +16,6 @@ import { Clock, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   candidateApplicationKeys,

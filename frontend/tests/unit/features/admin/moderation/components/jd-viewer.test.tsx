@@ -32,13 +32,14 @@ describe("JdViewer", () => {
     );
     expect(screen.getByTitle("Job description PDF")).toHaveAttribute(
       "src",
-      url,
+      `${url}#navpanes=0`,
     );
     expect(
       screen.getByRole("link", { name: /open in new tab/i }),
     ).toHaveAttribute("href", url);
-    expect(screen.getByText("Text read from the PDF")).toBeInTheDocument();
-    expect(screen.getByText("Text read from the PDF.")).not.toBeVisible();
+    expect(
+      screen.queryByText("Text read from the PDF"),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -81,7 +82,7 @@ describe("JdViewer", () => {
     );
     expect(screen.getByTitle("Job description PDF")).toHaveAttribute(
       "src",
-      "https://files.example.com/jd/go.pdf",
+      "https://files.example.com/jd/go.pdf#navpanes=0",
     );
     const link = screen.getByRole("link", { name: /open in new tab/i });
     expect(link).toHaveAttribute("target", "_blank");

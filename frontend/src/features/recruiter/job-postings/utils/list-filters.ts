@@ -19,11 +19,7 @@ export const postingSorts = [
 export type PostingSort = (typeof postingSorts)[number];
 export const DEFAULT_SORT: PostingSort = "updated_desc";
 export type ListStatus =
-  | PostingStatus
-  | "all"
-  | "approved"
-  | "draft"
-  | "withdrawn";
+  PostingStatus | "all" | "approved" | "draft" | "withdrawn";
 export type ListFilters = Readonly<{
   status: ListStatus;
   search: string;

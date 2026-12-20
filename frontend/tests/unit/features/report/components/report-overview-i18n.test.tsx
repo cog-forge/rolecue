@@ -103,17 +103,15 @@ beforeEach(() => {
 });
 
 describe("ReportOverview in Vietnamese", () => {
-  it("says in Vietnamese that the Candidate left early", async () => {
+  it("omits the redundant left-early end notice in Vietnamese", async () => {
     mocks.get.mockResolvedValue(
       envelope(report({ end_reason: "left", question_count: 5 })),
     );
     renderReport();
     expect(
-      await screen.findByText("Bạn đã rời buổi phỏng vấn sớm"),
+      await screen.findByRole("heading", { name: "Điểm tổng thể" }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("report-end-notice")).toHaveTextContent(
-      /\/5 câu; .* câu chưa trả lời\./,
-    );
+    expect(screen.queryByTestId("report-end-notice")).not.toBeInTheDocument();
   });
 
   it("translates the chrome and keeps AI feedback, summary and questions as stored", async () => {
@@ -124,10 +122,7 @@ describe("ReportOverview in Vietnamese", () => {
     );
 
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Phỏng vấn luyện tập",
-      }),
+      await screen.findByRole("heading", { name: "Điểm tổng thể" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Báo cáo phỏng vấn")).toBeInTheDocument();
     expect(screen.getByText("Hoàn tất")).toBeInTheDocument();
@@ -217,10 +212,7 @@ describe("ReportOverview in Vietnamese", () => {
     );
     const first = renderReport();
     expect(
-      await screen.findByRole("heading", { name: "Phỏng vấn tuyển dụng" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
+      await screen.findByText(
         "Phản hồi chi tiết của phỏng vấn tuyển dụng không được hiển thị tại đây.",
       ),
     ).toBeInTheDocument();

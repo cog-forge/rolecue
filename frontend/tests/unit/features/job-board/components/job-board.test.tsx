@@ -173,7 +173,7 @@ describe("JobBoard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("previews up to four required skills on each card", async () => {
+  it("omits skill pills from left list cards to keep cards scannable", async () => {
     mocks.get.mockResolvedValue(
       page([
         posting(0, {
@@ -184,16 +184,10 @@ describe("JobBoard", () => {
       ]),
     );
     mount();
-    const skills = await screen.findAllByRole("list", { name: "Key skills" });
-    expect(skills).toHaveLength(1);
-    const items = within(skills[0]).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "AWS",
-      "Docker",
-      "Go",
-      "Kafka",
-      "+3 more",
-    ]);
+    await screen.findByRole("link", { name: "Posting 1" });
+    expect(
+      screen.queryByRole("list", { name: "Key skills" }),
+    ).not.toBeInTheDocument();
   });
 
   describe("on a wide screen", () => {
@@ -533,7 +527,7 @@ describe("JobBoard", () => {
     },
   );
 
-  it("adds visible focus rings on posting links and search capsule, and uses token classes on skill tags", async () => {
+  it("adds visible focus rings on posting links and search capsule", async () => {
     mocks.get.mockResolvedValue(
       page([posting(0, { top_skills: ["Go"], required_skill_count: 1 })]),
     );
@@ -544,10 +538,6 @@ describe("JobBoard", () => {
 
     const searchInput = screen.getByLabelText("Job title, company, or skill");
     expect(searchInput.closest("div.focus-within\\:ring-3")).not.toBeNull();
-
-    const skillChip = screen.getByText("Go");
-    expect(skillChip).toHaveClass("bg-brand-secondary/70");
-    expect(skillChip.className).not.toMatch(/sky-/);
   });
 
   it("highlights active filter pills and offers a practice link on an unfiltered empty board", async () => {

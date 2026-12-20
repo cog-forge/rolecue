@@ -413,15 +413,12 @@ for (const language of ["en", "vi"] as const) {
       .click();
     await page
       .getByRole("button", {
-        name: language === "en" ? "Test microphone" : "Kiểm tra micro",
+        name: language === "en" ? "Allow microphone" : "Cho phép micro",
         exact: true,
       })
       .click();
     const start = page.getByRole("button", {
-      name:
-        language === "en"
-          ? "Start interview · 5 coins"
-          : "Bắt đầu phỏng vấn · 5 xu",
+      name: language === "en" ? "Start interview" : "Bắt đầu phỏng vấn",
       exact: true,
     });
     await expect(start).toBeEnabled();

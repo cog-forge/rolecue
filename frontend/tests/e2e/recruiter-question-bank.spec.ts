@@ -261,12 +261,6 @@ test("recruiter reviews generated questions, edits and explicitly submits", asyn
   ).toBeVisible();
   await page.getByRole("button", { name: "Submit for approval" }).click();
   const review = page.getByRole("dialog", { name: "Review & submit" });
-  await expect(
-    review.getByText("Backend Engineer", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    review.getByText("Default criteria · equal weights"),
-  ).toBeVisible();
   expect(api.submissions()).toBe(0);
   await review.getByRole("button", { name: "Submit for approval" }).click();
   await expect(

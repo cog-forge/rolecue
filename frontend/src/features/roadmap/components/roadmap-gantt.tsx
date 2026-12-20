@@ -1,12 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  History,
-  Target,
-} from "lucide-react";
+import { ArrowRight, Check, History, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";

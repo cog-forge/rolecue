@@ -509,7 +509,9 @@ it("asks to continue a server-returned general session when a focused start race
       focusItemId: applicationId,
     },
   });
-  const control = await screen.findByRole("button", { name: "Start interview" });
+  const control = await screen.findByRole("button", {
+    name: "Start interview",
+  });
   await waitFor(() => expect(control).toBeEnabled());
   fireEvent.click(control);
   await screen.findByRole("dialog");

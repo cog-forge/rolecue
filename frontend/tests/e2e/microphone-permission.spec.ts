@@ -27,7 +27,7 @@ test("native browser denial, simulated permission recovery and mobile keyboard c
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(preflight);
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .focus();
   await page.keyboard.press("Enter");
   await expect(

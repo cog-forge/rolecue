@@ -48,7 +48,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
     testInfo.annotations.push({ type: "baseline issue", description: error });
   }
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
@@ -95,7 +95,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
     ),
   ).toBe("ended");
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
@@ -132,7 +132,7 @@ test("device selection, hotplug and retry with native streams and Web Audio", as
     window.microphoneProbe.synthetic = true;
   });
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
@@ -200,7 +200,7 @@ test("pending permission is cancelled safely on navigation", async ({
     window.microphoneProbe.deferred = true;
   });
   await page
-    .getByRole("button", { name: "Test microphone", exact: true })
+    .getByRole("button", { name: "Allow microphone", exact: true })
     .click();
   await expect(
     page.getByText("Waiting for microphone permission", { exact: true }),

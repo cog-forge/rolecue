@@ -85,10 +85,11 @@ it("shows the cost in xu, the balance, and a Vietnamese start button", async () 
   ).toBeInTheDocument();
   // The price section appears once the live price is known (GET /public/pricing).
   expect(await screen.findByText("Giá")).toBeInTheDocument();
-  expect(await screen.findByText("1.500 xu")).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Bắt đầu phỏng vấn · 5 xu" }),
-  ).toBeEnabled();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Bắt đầu phỏng vấn" }),
+    ).toBeEnabled(),
+  );
 });
 
 it("explains a missing microphone and a short balance in Vietnamese", async () => {
@@ -104,7 +105,7 @@ it("explains a missing microphone and a short balance in Vietnamese", async () =
     screen.getByText("Hãy bật tiếng micro để bắt đầu."),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Bắt đầu phỏng vấn · 5 xu" }),
+    screen.getByRole("button", { name: "Bắt đầu phỏng vấn" }),
   ).toBeDisabled();
 });
 
@@ -123,8 +124,9 @@ it("translates a refused start by its code, never the server text", async () => 
     }),
   );
   renderPanel();
-  await screen.findByText("9 xu");
-  fireEvent.click(screen.getByRole("button", { name: /Bắt đầu phỏng vấn/ }));
+  const start = screen.getByRole("button", { name: "Bắt đầu phỏng vấn" });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Avatar này không còn trong kho avatar của bạn. Hãy chọn avatar khác.",

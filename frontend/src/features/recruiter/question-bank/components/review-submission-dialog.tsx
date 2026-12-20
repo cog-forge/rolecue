@@ -78,7 +78,10 @@ export function ReviewSubmissionDialog({
           </DialogDescription>
         </DialogHeader>
         {weights.isPending && (
-          <p role="status" className="text-center text-sm text-muted-foreground">
+          <p
+            role="status"
+            className="text-center text-sm text-muted-foreground"
+          >
             {t("loadingCriteria")}
           </p>
         )}
