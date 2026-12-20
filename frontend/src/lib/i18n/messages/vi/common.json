@@ -171,11 +171,6 @@
     "pageProfile": "Hồ sơ của bạn",
     "pageSecurity": "Bảo mật tài khoản",
     "pageDefault": "Không gian làm việc",
-    "tagline": {
-      "candidate": "Một nơi vững vàng để bạn chuẩn bị.",
-      "recruiter": "Không gian tuyển dụng của bạn.",
-      "admin": "Quản trị nền tảng."
-    },
     "account": {
       "fallbackName": "Tài khoản của bạn",
       "open": "Mở menu tài khoản",
@@ -285,7 +280,8 @@
       "signedInWelcome": "Chào mừng bạn trở lại RoleCue.",
       "verifiedTitle": "Đã xác minh email",
       "verifiedDescription": "Tài khoản của bạn đã sẵn sàng. Chào mừng đến với RoleCue."
-    }
+    },
+    "breadcrumb": "Đường dẫn"
   },
   "dataTable": {
     "results": "{start}–{end} trên {total} · Trang {page}/{pages}",
