@@ -363,9 +363,6 @@ export function RoleReviewForm({
                   ? t("review.status.unsaved")
                   : t("review.status.saved")}
             </p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t("review.confirmNote")}
-            </p>
           </div>
           <div className="flex flex-wrap gap-2 xl:flex-col">
             <Button
