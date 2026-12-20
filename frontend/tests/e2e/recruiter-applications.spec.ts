@@ -196,7 +196,8 @@ test("an approved posting summarises its applications and links to the review in
     "href",
     `/recruiter/interview-results?posting=${postingId}`,
   );
-  await expect(page.getByText("Interview slots:")).toContainText("5");
+  // A funded posting shows its slots in the capacity card, not in the header.
+  await expect(page.getByText("Interview slots:")).toHaveCount(0);
 
   await summary
     .getByRole("link", { name: /^Review \d+ awaiting CVs?$/ })

@@ -134,7 +134,7 @@ test("admin reviews a pending posting and rejects it with a reason", async ({
   await expect(page).toHaveURL(new RegExp(`/admin/job-postings/${postingId}`));
   await expect(page.getByTitle("Job description PDF")).toHaveAttribute(
     "src",
-    "https://files.example.com/jd/go-backend.pdf",
+    "https://files.example.com/jd/go-backend.pdf#navpanes=0",
   );
   await expect(
     page.getByRole("region", { name: "Decision" }).getByText("50"),
@@ -166,15 +166,13 @@ test("admin reviews a pending posting and rejects it with a reason", async ({
 test("queue filters live in the URL", async ({ page }) => {
   await mockModeration(page);
   await page.goto("/admin/job-postings");
-  await page.getByRole("tab", { name: "All" }).click();
+  const status = page.getByRole("combobox", { name: "Filter by status" });
+  await status.click();
+  await page.getByRole("option", { name: "All" }).click();
   await expect(page).toHaveURL(/status=all/);
-  await expect(page.getByRole("tab", { name: "All" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(status).toHaveText("All");
   await page.reload();
-  await expect(page.getByRole("tab", { name: "All" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(
+    page.getByRole("combobox", { name: "Filter by status" }),
+  ).toHaveText("All");
 });

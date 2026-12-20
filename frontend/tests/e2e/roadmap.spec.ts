@@ -418,10 +418,7 @@ for (const language of ["en", "vi"] as const) {
       })
       .click();
     const start = page.getByRole("button", {
-      name:
-        language === "en"
-          ? "Start interview · 5 coins"
-          : "Bắt đầu phỏng vấn · 5 xu",
+      name: language === "en" ? "Start interview" : "Bắt đầu phỏng vấn",
       exact: true,
     });
     await expect(start).toBeEnabled();
