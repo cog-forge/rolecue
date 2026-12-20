@@ -240,13 +240,14 @@ it("saves the full replace body on every choice", async () => {
       environment: "executive-3d",
     }),
   );
-  expect(await screen.findByText("Saved")).toBeInTheDocument();
 });
 
 it("saves, then carries the choices to the preflight", async () => {
   api();
   renderPicker({ roleProfileId: profileId });
   fireEvent.click(await screen.findByRole("radio", { name: /đức/i }));
+  openTab(/Voice/);
+  fireEvent.click(await screen.findByRole("radio", { name: /ava - english/i }));
   openTab(/Room/);
   fireEvent.click(
     await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
@@ -256,12 +257,12 @@ it("saves, then carries the choices to the preflight", async () => {
   );
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith(
-      `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${duc}`,
+      `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${duc}&voiceId=${ava}`,
     ),
   );
   expect(mocks.put).toHaveBeenLastCalledWith(putPath, {
     avatar_id: duc,
-    voice_id: null,
+    voice_id: ava,
     environment: "executive-3d",
   });
 });
@@ -275,12 +276,23 @@ it("shows a failed save with a retry and stays on the step", async () => {
     await screen.findByText("We couldn't save your choices."),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText("Saved")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByText("We couldn't save your choices."),
+    ).not.toBeInTheDocument(),
+  );
   expect(mocks.put).toHaveBeenCalledTimes(2);
 });
 
 it("does not continue while the save fails", async () => {
-  api();
+  api({
+    saved: practiceView({
+      saved: true,
+      avatar: { id: mia, name: "Mia" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: "executive-3d",
+    }),
+  });
   renderPicker({ roleProfileId: profileId });
   await screen.findByRole("radio", { name: /mia/i });
   mocks.put.mockRejectedValue(new Error("offline"));
@@ -313,14 +325,18 @@ it("drops an avatar or voice that is gone instead of saving it", async () => {
   expect(
     await screen.findByText(/the voice you chose is no longer available/i),
   ).toBeInTheDocument();
-  fireEvent.click(
+  expect(
     screen.getByRole("button", { name: /continue to preflight/i }),
+  ).toBeDisabled();
+  openTab(/Room/);
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Silicon Valley (3D room)" }),
   );
   await waitFor(() =>
     expect(mocks.put).toHaveBeenCalledWith(putPath, {
       avatar_id: null,
       voice_id: null,
-      environment: "executive-3d",
+      environment: "silicon-valley-3d",
     }),
   );
 });
@@ -581,7 +597,14 @@ it("adds a matching tooltip to the voice preview button and retries voice load e
 });
 
 it("disables Continue while saving to prevent double-submit", async () => {
-  api();
+  api({
+    saved: practiceView({
+      saved: true,
+      avatar: { id: mia, name: "Mia" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: "executive-3d",
+    }),
+  });
   let settlePut: ((value: unknown) => void) | undefined;
   mocks.put.mockImplementation(
     () =>

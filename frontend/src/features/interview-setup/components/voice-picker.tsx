@@ -176,70 +176,72 @@ export function VoicePicker({
 
   return (
     <div className="space-y-4">
-      <div className="relative max-w-md">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("search")}
-          className="h-11 pl-9"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-56 flex-1 sm:max-w-md">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("search")}
+            className="h-11 pl-9"
+          />
+        </div>
+        {genders.length > 1 && (
+          <div
+            role="group"
+            aria-label={t("filter.gender")}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <FilterChip
+              active={gender === null}
+              onClick={() => setGender(null)}
+            >
+              {t("filter.all")}
+            </FilterChip>
+            {genders.map((key) => (
+              <FilterChip
+                key={key}
+                active={gender === key}
+                onClick={() => setGender(key)}
+              >
+                {genderLabel(key)}
+              </FilterChip>
+            ))}
+          </div>
+        )}
       </div>
 
-      {(languages.codes.length > 0 || genders.length > 0) && (
-        <div className="space-y-2">
-          {languages.codes.length + (languages.hasOther ? 1 : 0) > 1 && (
-            <FilterRow label={t("filter.language")}>
-              <FilterChip
-                active={language === null}
-                onClick={() => setLanguage(null)}
-              >
-                {t("filter.all")}
-              </FilterChip>
-              {languages.codes.map((code) => (
-                <FilterChip
-                  key={code}
-                  active={language === code}
-                  onClick={() => setLanguage(code)}
-                >
-                  {languageName(code)}
-                </FilterChip>
-              ))}
-              {languages.hasOther && (
-                <FilterChip
-                  active={language === "other"}
-                  onClick={() => setLanguage("other")}
-                >
-                  {t("filter.other")}
-                </FilterChip>
-              )}
-            </FilterRow>
+      {languages.codes.length + (languages.hasOther ? 1 : 0) > 1 && (
+        <FilterRow label={t("filter.language")}>
+          <FilterChip
+            active={language === null}
+            onClick={() => setLanguage(null)}
+          >
+            {t("filter.all")}
+          </FilterChip>
+          {languages.codes.map((code) => (
+            <FilterChip
+              key={code}
+              active={language === code}
+              onClick={() => setLanguage(code)}
+            >
+              {languageName(code)}
+            </FilterChip>
+          ))}
+          {languages.hasOther && (
+            <FilterChip
+              active={language === "other"}
+              onClick={() => setLanguage("other")}
+            >
+              {t("filter.other")}
+            </FilterChip>
           )}
-          {genders.length > 1 && (
-            <FilterRow label={t("filter.gender")}>
-              <FilterChip
-                active={gender === null}
-                onClick={() => setGender(null)}
-              >
-                {t("filter.all")}
-              </FilterChip>
-              {genders.map((key) => (
-                <FilterChip
-                  key={key}
-                  active={gender === key}
-                  onClick={() => setGender(key)}
-                >
-                  {genderLabel(key)}
-                </FilterChip>
-              ))}
-            </FilterRow>
-          )}
-        </div>
+        </FilterRow>
       )}
 
       <p role="status" className="text-xs text-muted-foreground tabular-nums">

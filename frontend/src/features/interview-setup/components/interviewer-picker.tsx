@@ -364,6 +364,10 @@ function InterviewerChoices({
   const chosenRoom = roomBackgrounds.find(
     (item) => item.id === environmentValue,
   );
+  const readyToContinue =
+    Boolean(avatarValue && !avatarGone(avatarValue)) &&
+    Boolean(voiceValue && !voiceGone(voiceValue)) &&
+    Boolean(chosenRoom);
 
   // Every tab keeps showing what is chosen in it, so the whole setup can be read without opening each
   // one, and a tab that still needs a choice says so.
@@ -534,7 +538,7 @@ function InterviewerChoices({
           tabIndex={-1}
           className="scroll-mt-24 space-y-4 outline-none"
         >
-          <h2 id={`${ids}-voice-label`} className="font-semibold">
+          <h2 id={`${ids}-voice-label`} className="sr-only">
             {t("interviewer.voice.label")}
           </h2>
           {voices.isPending && (
@@ -659,7 +663,7 @@ function InterviewerChoices({
         </Button>
         <Button
           type="submit"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || !readyToContinue}
           className="h-auto min-h-11 whitespace-normal py-2"
         >
           {form.formState.isSubmitting && (

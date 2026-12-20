@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldSummary } from "@/lib/forms/server-field-errors";
 
@@ -19,6 +19,7 @@ export function SaveStatus({
   const t = useTranslations("candidate.setup.saveStatus");
   const errorsT = useTranslations("errors");
   const refused = state === "error" ? fieldSummary(errorsT, error) : "";
+  if (state === "idle" || state === "saved") return null;
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <span role="status" className="inline-flex items-center gap-1.5">
@@ -29,15 +30,6 @@ export function SaveStatus({
               className="size-4 animate-spin motion-reduce:animate-none"
             />
             {t("saving")}
-          </>
-        )}
-        {state === "saved" && (
-          <>
-            <Check
-              aria-hidden="true"
-              className="size-4 text-(--rolecue-cue-green)"
-            />
-            {t("saved")}
           </>
         )}
       </span>

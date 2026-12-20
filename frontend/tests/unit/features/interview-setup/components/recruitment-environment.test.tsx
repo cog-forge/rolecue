@@ -81,7 +81,6 @@ it("sends the environment only, never the locked avatar or voice", async () => {
   expect(body).toEqual({ environment: expect.any(String) });
   expect(body).not.toHaveProperty("avatar_id");
   expect(body).not.toHaveProperty("voice_id");
-  expect(await screen.findByText("Saved")).toBeInTheDocument();
 });
 
 it("shows a failed save with a retry", async () => {
