@@ -1250,7 +1250,6 @@
       "refreshAria": "Làm mới lịch sử giao dịch",
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
-      "filterScope": "Bộ lọc chỉ áp dụng cho các giao dịch trên trang này.",
       "filterLabel": "Lọc giao dịch trên trang này",
       "currentPageOnly": "Chỉ trang hiện tại",
       "pageSummary": "Trang {page}/{pages} (tổng {total})",

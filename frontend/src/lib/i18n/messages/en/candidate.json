@@ -1250,7 +1250,6 @@
       "refreshAria": "Refresh transaction history",
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
-      "filterScope": "Filters apply to the transactions on this page.",
       "filterLabel": "Filter transactions on this page",
       "currentPageOnly": "Current page only",
       "pageSummary": "Page {page} of {pages} ({total} total)",

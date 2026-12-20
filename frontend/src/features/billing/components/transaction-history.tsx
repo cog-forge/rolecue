@@ -133,12 +133,29 @@ export function TransactionHistory({
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id={`${id}-heading`}
-          className="text-xl font-semibold tracking-tight"
-        >
+        {/* The page heading already says "Transaction history"; this one only names the region. */}
+        <h2 id={`${id}-heading`} className="sr-only">
           {t("title")}
         </h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
+          {hasMultiplePages && (
+            <span className="tabular-nums">
+              {t("pageSummary", {
+                page,
+                pages: totalPages,
+                total: fmt.number(total),
+              })}
+            </span>
+          )}
+          {hasMultiplePages && activeTab !== "all" && (
+            <Badge
+              variant="secondary"
+              className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
+            >
+              {t("currentPageOnly")}
+            </Badge>
+          )}
+        </div>
         <div className="flex flex-wrap items-start gap-2">
           {exportAction}
           <Button
@@ -163,33 +180,11 @@ export function TransactionHistory({
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
-        <p id={`${id}-filter-scope`}>{t("filterScope")}</p>
-        {hasMultiplePages && (
-          <span className="tabular-nums">
-            ·{" "}
-            {t("pageSummary", {
-              page,
-              pages: totalPages,
-              total: fmt.number(total),
-            })}
-          </span>
-        )}
-        {hasMultiplePages && activeTab !== "all" && (
-          <Badge
-            variant="secondary"
-            className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
-          >
-            {t("currentPageOnly")}
-          </Badge>
-        )}
-      </div>
       <SlidingTabs
         variant="line"
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as FilterTab)}
         aria-label={t("filterLabel")}
-        aria-describedby={`${id}-filter-scope`}
         tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
         listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
         triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
