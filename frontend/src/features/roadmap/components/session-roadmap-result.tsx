@@ -152,7 +152,6 @@ function TopicResults({
                     </li>
                   ))}
                 </ul>
-                
               </>
             )}
           </>

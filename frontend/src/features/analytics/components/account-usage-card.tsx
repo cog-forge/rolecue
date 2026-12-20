@@ -22,7 +22,12 @@ export function AccountUsageCard() {
   // The API counts back from now, so the range always ends today; the start day sets the length.
   const windowDays = Math.min(
     MAX_DAYS,
-    Math.max(1, Math.round((startOfToday() - new Date(`${from}T00:00:00`).getTime()) / DAY_MS) + 1),
+    Math.max(
+      1,
+      Math.round(
+        (startOfToday() - new Date(`${from}T00:00:00`).getTime()) / DAY_MS,
+      ) + 1,
+    ),
   );
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", "account-usage", windowDays],

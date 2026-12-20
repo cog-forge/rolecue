@@ -123,7 +123,9 @@ describe("JobBoard in Vietnamese", () => {
     expect(card).toHaveTextContent("Senior");
     expect(card).toHaveTextContent("10.000.000 – 20.000.000");
     expect(card).toHaveTextContent("Tạo ngày 12 thg 10, 2026");
-    expect(within(card).queryByRole("list", { name: "Kỹ năng chính" })).toBeNull();
+    expect(
+      within(card).queryByRole("list", { name: "Kỹ năng chính" }),
+    ).toBeNull();
     expect(screen.getByText("Hiển thị 1–1 trên 1")).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: "Phân trang" }),

@@ -82,10 +82,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">

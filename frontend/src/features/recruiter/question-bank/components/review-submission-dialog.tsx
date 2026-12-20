@@ -164,7 +164,6 @@ export function ReviewSubmissionDialog({
           )}
         </div>
       }
-    >
-    </ConfirmDialog>
+    ></ConfirmDialog>
   );
 }

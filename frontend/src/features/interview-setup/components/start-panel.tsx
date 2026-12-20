@@ -356,9 +356,7 @@ export function StartPanel({
     plan.kind === "new" &&
     plan.request.type === "practice" &&
     Boolean(plan.request.focusItemId);
-  const baseLabel = resume
-    ? tSetup("resume.action")
-    : t("label.start");
+  const baseLabel = resume ? tSetup("resume.action") : t("label.start");
   const startButton = (
     <MorphButton
       className={cn("w-full sm:w-auto", practice && "sm:min-w-60")}

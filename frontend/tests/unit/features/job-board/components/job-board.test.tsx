@@ -537,7 +537,6 @@ describe("JobBoard", () => {
 
     const searchInput = screen.getByLabelText("Job title, company, or skill");
     expect(searchInput.closest("div.focus-within\\:ring-3")).not.toBeNull();
-
   });
 
   it("highlights active filter pills and offers a practice link on an unfiltered empty board", async () => {

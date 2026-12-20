@@ -217,18 +217,19 @@ function ApplicationContent({
         </CardContent>
       </Card>
 
-      {application.blocker && application.blocker !== "awaiting_final_decision" && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"
-        >
-          <Info
-            aria-hidden
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-          />
-          <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
-        </div>
-      )}
+      {application.blocker &&
+        application.blocker !== "awaiting_final_decision" && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"
+          >
+            <Info
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+            <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
+          </div>
+        )}
       {application.can_start_interview && !passed && !resuming && (
         <ShortWindowNotice
           deadline={deadline}

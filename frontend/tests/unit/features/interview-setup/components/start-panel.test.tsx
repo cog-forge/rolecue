@@ -204,9 +204,7 @@ describe("a new practice interview", () => {
     });
     const view = renderPanel(practice, "not-ready");
     // The price (GET /public/pricing) and the balance (GET /wallet) both load before the panel shows them.
-    expect(
-      await priceLoaded({ timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await priceLoaded({ timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText("5 coins")).toBeInTheDocument();
     expect(startButton()).toHaveAccessibleName("Start interview");
     expect(startButton()).toBeDisabled();
@@ -519,7 +517,9 @@ it("asks to continue a server-returned general session when a focused start race
       focusItemId: applicationId,
     },
   });
-  const control = await screen.findByRole("button", { name: /^Start interview/ });
+  const control = await screen.findByRole("button", {
+    name: /^Start interview/,
+  });
   await waitFor(() => expect(control).toBeEnabled());
   fireEvent.click(control);
   await screen.findByRole("dialog");
