@@ -303,13 +303,9 @@ export function RecruiterDashboard() {
           <AttentionCard
             todos={todos}
             allClear={allClear}
-            className={
-              data || !overview.isError
-                ? "md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-2"
-                : "md:col-span-6 xl:col-span-4 xl:col-start-9"
-            }
+            className="md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-start-2"
           />
-          {/* Slot 4: where applications stand and which postings draw them. */}
+          {/* Slot 4: where applications stand, top postings, and account usage quotas. */}
           {data ? (
             <>
               <PipelineCard
@@ -322,6 +318,10 @@ export function RecruiterDashboard() {
               />
             </>
           ) : null}
+          <AccountUsageCard
+            hideSummary
+            className="rounded-xl md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-start-3"
+          />
           {!data && !overview.isError && (
             <div role="status" className="sr-only">
               {t("loading")}
@@ -329,7 +329,6 @@ export function RecruiterDashboard() {
           )}
         </BentoGrid>
       )}
-      {!denied && <AccountUsageCard />}
     </section>
   );
 }

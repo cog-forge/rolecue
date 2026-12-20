@@ -245,6 +245,7 @@ describe("RecruiterDashboard", () => {
       params: {
         status: "pending",
         review_submitted: "false",
+        withdrawn: "false",
         limit: 1,
         offset: 0,
       },

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Activity, Coins, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { getAccountUsage } from "../api/analytics";
 
 function formatDateInput(date: Date): string {
@@ -20,7 +21,16 @@ function presetDates(days: number): { from: string; to: string } {
   return { from: formatDateInput(from), to: formatDateInput(to) };
 }
 
-export function AccountUsageCard() {
+export interface AccountUsageCardProps {
+  className?: string;
+  /** Hide the role-specific 4-tile activity summary (and time-range controls when only quotas remain). */
+  hideSummary?: boolean;
+}
+
+export function AccountUsageCard({
+  className,
+  hideSummary = false,
+}: AccountUsageCardProps = {}) {
   const [presetDays, setPresetDays] = useState<number | null>(30);
   const [range, setRange] = useState(() => presetDates(30));
   const today = formatDateInput(new Date());
@@ -38,7 +48,7 @@ export function AccountUsageCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border bg-card p-5">
+      <div className={cn("rounded-2xl border bg-card p-5", className)}>
         <div className="h-4 w-40 animate-pulse rounded bg-muted" />
         <div className="mt-3 h-16 animate-pulse rounded-xl bg-muted/60" />
       </div>
@@ -59,72 +69,81 @@ export function AccountUsageCard() {
       : `${Math.floor(speakingSeconds / 60)} min ${speakingSeconds % 60} sec`;
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
+    <section
+      className={cn(
+        "space-y-4 rounded-2xl border bg-card p-5",
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold tracking-tight">
-            {data.from && data.to
-              ? `Account Usage (${data.from} – ${data.to})`
-              : `Account Usage (Last ${data.window_days} Days)`}
+            {hideSummary
+              ? "Account Usage"
+              : data.from && data.to
+                ? `Account Usage (${data.from} – ${data.to})`
+                : `Account Usage (Last ${data.window_days} Days)`}
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs">
-            <input
-              type="date"
-              aria-label="From date"
-              value={range.from}
-              max={range.to || today}
-              onChange={(e) => {
-                const nextFrom = e.target.value;
-                if (!nextFrom) return;
-                setPresetDays(null);
-                setRange((prev) => ({
-                  from: nextFrom,
-                  to: prev.to && prev.to < nextFrom ? nextFrom : prev.to,
-                }));
-              }}
-              className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <span className="text-muted-foreground" aria-hidden>
-              →
-            </span>
-            <input
-              type="date"
-              aria-label="To date"
-              value={range.to}
-              min={range.from}
-              max={today}
-              onChange={(e) => {
-                const nextTo = e.target.value;
-                if (!nextTo) return;
-                setPresetDays(null);
-                setRange((prev) => ({
-                  from: prev.from && prev.from > nextTo ? nextTo : prev.from,
-                  to: nextTo,
-                }));
-              }}
-              className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            {[7, 30, 90].map((d) => (
-              <Button
-                key={d}
-                size="sm"
-                variant={presetDays === d ? "default" : "outline"}
-                className="h-7 px-2.5 text-xs"
-                onClick={() => {
-                  setPresetDays(d);
-                  setRange(presetDates(d));
+        {!hideSummary && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 text-xs">
+              <input
+                type="date"
+                aria-label="From date"
+                value={range.from}
+                max={range.to || today}
+                onChange={(e) => {
+                  const nextFrom = e.target.value;
+                  if (!nextFrom) return;
+                  setPresetDays(null);
+                  setRange((prev) => ({
+                    from: nextFrom,
+                    to: prev.to && prev.to < nextFrom ? nextFrom : prev.to,
+                  }));
                 }}
-              >
-                {d}d
-              </Button>
-            ))}
+                className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <span className="text-muted-foreground" aria-hidden>
+                →
+              </span>
+              <input
+                type="date"
+                aria-label="To date"
+                value={range.to}
+                min={range.from}
+                max={today}
+                onChange={(e) => {
+                  const nextTo = e.target.value;
+                  if (!nextTo) return;
+                  setPresetDays(null);
+                  setRange((prev) => ({
+                    from: prev.from && prev.from > nextTo ? nextTo : prev.from,
+                    to: nextTo,
+                  }));
+                }}
+                className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              {[7, 30, 90].map((d) => (
+                <Button
+                  key={d}
+                  size="sm"
+                  variant={presetDays === d ? "default" : "outline"}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => {
+                    setPresetDays(d);
+                    setRange(presetDates(d));
+                  }}
+                >
+                  {d}d
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Quota Utilization Bars */}
@@ -165,7 +184,7 @@ export function AccountUsageCard() {
       )}
 
       {/* Role-specific Activity Summary */}
-      {data.candidate && (
+      {!hideSummary && data.candidate && (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
           <div className="rounded-xl border bg-muted/20 p-3">
             <p className="text-muted-foreground">Practice Sessions</p>
@@ -195,7 +214,7 @@ export function AccountUsageCard() {
         </div>
       )}
 
-      {data.recruiter && (
+      {!hideSummary && data.recruiter && (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
           <div className="rounded-xl border bg-muted/20 p-3">
             <p className="text-muted-foreground">Applications</p>
