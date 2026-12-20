@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -75,6 +75,7 @@ export function WorkspaceSidebar({
   onNavigate: () => void;
 } & WorkspaceAccountActions) {
   const t = useTranslations("common.shell");
+  const isMac = useIsMac();
   const pathname = usePathname();
   const preferences = useWorkspacePreferences();
   const accountTrigger = useRef<HTMLButtonElement>(null);
@@ -144,9 +145,8 @@ export function WorkspaceSidebar({
         <Button
           variant="secondary"
           onClick={onSearch}
-          aria-label={
-            collapsed ? t("searchPages") : `${t("searchPages")} ⌘ / Ctrl K`
-          }
+          aria-label={t("searchPages")}
+          aria-keyshortcuts="Meta+K Control+K"
           className={cn(
             "relative h-11 w-full min-w-0 shrink-0 justify-start gap-2 overflow-hidden rounded-xl px-3 text-muted-foreground",
             collapsed && "justify-center px-0",
@@ -162,11 +162,9 @@ export function WorkspaceSidebar({
             {t("searchPages")}
           </span>
           {!collapsed && (
-            <kbd
-              aria-hidden="true"
-              className="ml-auto shrink-0 whitespace-nowrap rounded border bg-background/70 px-1 text-[10px]"
-            >
-              ⌘ / Ctrl K
+            <kbd aria-hidden className={keyCapClass}>
+              {isMac ? "⌘" : "Ctrl"}
+              <span>K</span>
             </kbd>
           )}
         </Button>
@@ -341,5 +339,17 @@ export function WorkspaceSidebar({
         </DropdownMenu>
       </div>
     </div>
+  );
+}
+
+// One shortcut, the one this device uses, in a single fixed-height key cap so no glyph touches the edge.
+const keyCapClass =
+  "ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 font-sans text-[11px] leading-none font-medium text-muted-foreground shadow-xs";
+const noSubscribe = () => () => {};
+function useIsMac() {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent),
+    () => false,
   );
 }
