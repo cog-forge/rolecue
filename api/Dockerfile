@@ -26,7 +26,7 @@ RUN /opt/blender/5.2/python/bin/python3.13 -m pip install --no-cache-dir --no-de
     --require-hashes -r /tmp/blender-requirements.txt \
     && rm /tmp/blender-requirements.txt
 
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5 AS runtime
 RUN apk add --no-cache --upgrade \
     ca-certificates poppler-utils libglvnd libx11 libxxf86vm libxfixes libxi \
     libxrender libxkbcommon libsm libice libgomp dbus-libs wayland libgcc libstdc++ expat \
