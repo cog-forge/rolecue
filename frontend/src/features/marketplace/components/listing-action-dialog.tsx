@@ -147,7 +147,10 @@ export function ListingActionDialog({
                   <ShieldCheck aria-hidden className="size-4" />
                 </span>
                 <div className="space-y-1">
-                  <h3 id="sharing-consent-title" className="text-sm font-semibold">
+                  <h3
+                    id="sharing-consent-title"
+                    className="text-sm font-semibold"
+                  >
                     {t("sharingConsentTitle")}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">

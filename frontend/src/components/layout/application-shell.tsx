@@ -15,10 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  getActiveNavigation,
-  getActiveSectionTab,
-} from "@/config/navigation";
+import { getActiveNavigation, getActiveSectionTab } from "@/config/navigation";
 import { useWorkspacePreferences } from "@/providers/workspace-provider";
 import {
   WorkspaceSidebar,
