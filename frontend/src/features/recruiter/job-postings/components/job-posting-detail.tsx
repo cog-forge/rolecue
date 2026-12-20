@@ -449,12 +449,14 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
                 ),
               })}
             </span>
-            <span>
-              {t("slots")}{" "}
-              <span className="font-semibold text-foreground tabular-nums">
-                {posting.interview_slot ?? t("notFunded")}
+            {!posting.interview_slot && (
+              <span>
+                {t("slots")}{" "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {t("notFunded")}
+                </span>
               </span>
-            </span>
+            )}
             {line && (
               <span className="font-medium text-foreground">{line}</span>
             )}

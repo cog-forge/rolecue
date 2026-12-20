@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Coins, LoaderCircle } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -124,7 +125,22 @@ export function FundCapacityForm({
       >
         {total === null
           ? t("totalEmpty")
-          : t("total", { amount: fmt.coins(total) })}
+          : (() => {
+              const amount = fmt.coins(total);
+              const [before, after = ""] = t("total", {
+                amount: "__AMT__",
+              }).split("__AMT__");
+              return (
+                <>
+                  {before}
+                  <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                    <CoinIcon className="size-4 shrink-0" />
+                    {amount}
+                  </span>
+                  {after}
+                </>
+              );
+            })()}
       </p>
       {insufficient && count !== null && walletBalance !== undefined && (
         <div
