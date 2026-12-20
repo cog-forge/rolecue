@@ -473,11 +473,11 @@ test("a posting's header offers one next action, its sections as tabs and where 
     "Screening (current step)",
   );
 
-  // Approved but not funded: funding is the next action.
+  // Approved but not funded: funding is the next action inside the capacity card.
   await page.goto(`/recruiter/job-postings/${id(1)}`);
   await expect(
-    page.getByRole("link", { name: "Fund & publish" }),
-  ).toHaveAttribute("href", "#interview-capacity");
+    page.getByRole("button", { name: "Fund & publish" }),
+  ).toBeVisible();
   await expect(
     page.getByText("Approved: fund interview slots to publish"),
   ).toBeVisible();

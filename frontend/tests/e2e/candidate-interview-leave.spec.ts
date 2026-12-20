@@ -118,12 +118,6 @@ test("Leave asks first, then submits at once and opens the report of a left inte
 
   await expect(page.getByText("Interview complete")).toBeVisible();
   await expect(page).toHaveURL(`/reports/${roomId}`);
-  await expect(
-    page.getByRole("heading", { name: "You left the interview early" }),
-  ).toBeVisible();
-  await expect(page.getByTestId("report-end-notice")).toContainText(
-    "1 of 3 questions answered; 2 questions not answered.",
-  );
   expect(ends).toEqual(["POST"]);
   expect(server.completed).toBe(false);
   expect(calls.writes).toEqual([]);

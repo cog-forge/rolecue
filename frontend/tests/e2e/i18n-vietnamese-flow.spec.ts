@@ -160,7 +160,7 @@ test("a recruiter signs in, sees the dashboard and opens a Job Posting, all in V
   await expect(
     page.getByRole("heading", { name: "Backend Engineer" }).first(),
   ).toBeVisible();
-  await expect(page.getByText("Lượt phỏng vấn:")).toBeVisible();
+  await expect(page.getByText("Lượt phỏng vấn:")).toHaveCount(0);
   await expect(page.getByText("Đang tuyển").first()).toBeVisible();
   await expect(page.getByText("Interview slots")).toHaveCount(0);
 });

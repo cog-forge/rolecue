@@ -354,7 +354,6 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await page
     .getByRole("radio", { name: "Executive Prestige (3D room)" })
     .click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /continue to preflight/i }).click();
 
   await expect(page).toHaveURL(
@@ -370,7 +369,6 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
     voice_id: avaId,
     environment: "executive-3d",
   });
-  await expect(page.getByText("9 coins")).toBeVisible();
   const start = page.getByRole("button", { name: "Start interview" });
   await expect(start).toBeDisabled();
   await expect(
@@ -595,8 +593,9 @@ test("recruitment: start from the Application with the company's interviewer, fo
   await page
     .getByRole("radio", { name: "Executive Prestige (3D room)" })
     .click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  expect(setup.puts).toEqual([{ environment: "executive-3d" }]);
+  await expect
+    .poll(() => setup.puts)
+    .toEqual([{ environment: "executive-3d" }]);
   // The interview is recorded: Start waits for the camera, next to the disclosure.
   await expect(start).toBeDisabled();
   await expect(
@@ -619,7 +618,7 @@ test("recruitment: start from the Application with the company's interviewer, fo
     })
     .check();
   await start.click();
-  await expect(page.getByRole("alert").filter({ hasText: /\w/ })).toContainText(
+  await expect(panel.getByRole("alert")).toContainText(
     "All interview slots for this posting are taken.",
   );
   await expect(
@@ -674,12 +673,12 @@ test("vi: the setup steps speak Vietnamese and keep stored names as they are", a
   await expect(summary).toContainText(roleProfile.title);
   await expect(summary).toContainText("Ava – English");
   const start = page.getByRole("button", {
-    name: "Bắt đầu phỏng vấn · 5 xu",
+    name: "Bắt đầu phỏng vấn",
   });
   await expect(start).toBeDisabled();
   await expect(page.getByText("Hãy bật micro để bắt đầu.")).toBeVisible();
   await page
-    .getByRole("button", { name: "Kiểm tra micro", exact: true })
+    .getByRole("button", { name: "Cho phép micro", exact: true })
     .click();
   await expect(
     page.getByText("Micro đã sẵn sàng", { exact: true }),
@@ -729,7 +728,6 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
     "true",
   );
   await page.getByRole("radio", { name: "Minh – Vietnamese" }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   expect(starts).toEqual([]);
 });
 

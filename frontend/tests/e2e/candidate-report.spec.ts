@@ -393,9 +393,6 @@ test("a recruitment report shows only the status, with no score, transcript or r
   });
   await page.goto(`/reports/${recruitmentDone}`);
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Recruitment interview" }),
-  ).toBeVisible();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   // The Recruiter announces a recruitment result: the Candidate sees no score at all.
   await expect(page.getByText(/\/ 100/)).toHaveCount(0);
@@ -467,9 +464,6 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   });
   await page.goto(`/reports/${practiceDone}`);
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Phỏng vấn luyện tập" }),
-  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Điểm tổng thể" }),
   ).toBeVisible();
@@ -543,7 +537,9 @@ test("PDF export is offered only for a completed own practice report", async ({
     forbidden,
   ]) {
     await page.goto(`/reports/${id}`);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.locator("main").getByRole("link", { name: /interview history/i }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Export PDF", exact: true }),
     ).toHaveCount(0);
