@@ -32,7 +32,7 @@ export function SectionHeading({
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5",
+        "flex flex-wrap items-center gap-x-2.5 gap-y-2",
         large ? "min-h-10" : "min-h-9",
         className,
       )}
@@ -51,7 +51,7 @@ export function SectionHeading({
       <Tag
         id={id}
         className={cn(
-          "min-w-0 truncate leading-tight font-semibold tracking-tight",
+          "min-w-0 leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]",
           large ? "text-xl" : "text-lg",
         )}
       >
@@ -68,7 +68,7 @@ export function SectionHeading({
         </InfoTip>
       )}
       {actions && (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex max-w-full items-center gap-2">
           {actions}
         </div>
       )}

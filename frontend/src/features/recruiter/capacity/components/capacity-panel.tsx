@@ -226,10 +226,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {open && (
-          <section
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4"
-            aria-labelledby="capacity-close-heading"
-          >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4">
             <div className="min-w-0 flex-1 space-y-1">
               <h3
                 id="capacity-close-heading"
@@ -254,7 +251,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             >
               {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
             </Button>
-          </section>
+          </div>
         )}
         {posting.funded && posting.interview_slot !== null && (
           <section

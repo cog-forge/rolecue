@@ -94,7 +94,7 @@ export function AiCosts() {
             onValueChange={changeTab}
             className="min-w-0 flex-1 gap-0"
             listClassName="border-b-0"
-            triggerClassName="min-h-10 px-3 py-2 sm:px-4"
+            triggerClassName="min-h-10 px-2 py-2 sm:px-4"
           />
           {tab !== "settings" && (
             <div
