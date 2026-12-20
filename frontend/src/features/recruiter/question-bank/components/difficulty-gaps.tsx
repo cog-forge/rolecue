@@ -22,7 +22,7 @@ export function DifficultyGaps({ gaps }: { gaps: DifficultyGap[] }) {
         className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
         aria-hidden
       />
-      <span className="font-medium">{t("title")}</span>
+      <h2 className="font-medium">{t("title")}</h2>
       <InfoTip label={t("title")}>{t("body")}</InfoTip>
       {gaps.map((gap) => (
         <span

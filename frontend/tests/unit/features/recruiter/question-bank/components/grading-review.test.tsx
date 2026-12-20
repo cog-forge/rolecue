@@ -92,7 +92,7 @@ describe("grading review", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Review grading for question 1" }),
+      screen.getByRole("button", { name: "Scoring setup for question 1" }),
     );
     fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "Draft key points." },
@@ -126,7 +126,7 @@ describe("grading review", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Review grading for question 1" }),
+      screen.getByRole("button", { name: "Scoring setup for question 1" }),
     );
     fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "Key points" },
@@ -178,7 +178,7 @@ describe("grading review", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Review grading for question 1" }),
+      screen.getByRole("button", { name: "Scoring setup for question 1" }),
     );
     fireEvent.change(screen.getByLabelText("Reference answer"), {
       target: { value: "My draft" },

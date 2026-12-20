@@ -1,19 +1,15 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { useReducedMotion } from "motion/react";
-import { Area, AreaChart } from "recharts";
 import { Card } from "@/components/ui/card";
-import { ChartContainer } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import { accentBar } from "@/lib/accent";
 import type { Change } from "../utils/compare";
 import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 
-// One headline figure: a label, the number counting up, how it moved against the previous period and,
-// where there is a series behind it, a small animated sparkline.
+// One headline figure: a label, the number counting up and how it moved against the previous period.
 export function KpiCard({
   label,
   value,
@@ -21,7 +17,6 @@ export function KpiCard({
   change,
   changeUnit,
   comparison,
-  spark,
   href,
   className,
   footer,
@@ -33,14 +28,10 @@ export function KpiCard({
   changeUnit?: "percent" | "points";
   // What the figure is compared with, for example "Previous 30 days: 13".
   comparison?: string;
-  spark?: number[];
   href?: string;
   className?: string;
   footer?: ReactNode;
 }) {
-  const reduce = useReducedMotion();
-  const gradient = `kpi-${useId().replace(/:/g, "")}`;
-  const data = spark?.map((point, index) => ({ index, point }));
   const frame = (
     <Card
       className={cn(
@@ -65,47 +56,7 @@ export function KpiCard({
           )}
         </div>
       </div>
-      {data && data.some((item) => item.point > 0) ? (
-        <ChartContainer
-          config={{ point: { label, color: "var(--rolecue-brand-blue)" } }}
-          className="aspect-auto h-12 w-full px-0"
-          aria-hidden
-        >
-          <AreaChart
-            accessibilityLayer={false}
-            data={data}
-            margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
-          >
-            <defs>
-              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor="var(--color-point)"
-                  stopOpacity={0.25}
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--color-point)"
-                  stopOpacity={0.02}
-                />
-              </linearGradient>
-            </defs>
-            <Area
-              dataKey="point"
-              type="monotone"
-              stroke="var(--color-point)"
-              strokeWidth={2}
-              fill={`url(#${gradient})`}
-              dot={false}
-              isAnimationActive={!reduce}
-              animationDuration={900}
-              animationEasing="ease-out"
-            />
-          </AreaChart>
-        </ChartContainer>
-      ) : (
-        footer && <div className="px-(--card-spacing)">{footer}</div>
-      )}
+      {footer && <div className="px-(--card-spacing)">{footer}</div>}
     </Card>
   );
   return href ? (

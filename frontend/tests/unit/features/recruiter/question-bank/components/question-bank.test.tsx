@@ -329,7 +329,7 @@ describe("QuestionBank", () => {
     );
     expect(
       await screen.findByRole("dialog", {
-        name: "Review grading for question 3",
+        name: "Scoring setup for question 3",
       }),
     ).toBeInTheDocument();
     fireEvent.click(

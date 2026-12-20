@@ -87,7 +87,7 @@ describe("question difficulty", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Review grading for question 1" }),
+      screen.getByRole("button", { name: "Scoring setup for question 1" }),
     );
     expect(
       screen.getByRole("combobox", { name: "Difficulty" }),
@@ -127,7 +127,7 @@ describe("question difficulty", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "View grading for question 1" }),
+      screen.getByRole("button", { name: "View scoring setup for question 1" }),
     );
     expect(screen.getByText("Easy")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();

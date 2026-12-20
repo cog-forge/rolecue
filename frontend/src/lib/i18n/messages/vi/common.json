@@ -379,11 +379,6 @@
     "unavailable": "Hướng dẫn chấm điểm không còn khả dụng",
     "none": "Không có hướng dẫn chấm điểm",
     "noMatches": "Không có hướng dẫn chấm điểm phù hợp.",
-    "viewCriteria": "Xem tiêu chí hướng dẫn chấm điểm",
-    "loading": "Đang tải tiêu chí…",
-    "failed": "Không tải được tiêu chí hướng dẫn chấm điểm.",
-    "retry": "Thử lại",
-    "metricUnavailable": "Mảng đánh giá không còn khả dụng",
     "points": "{count} điểm"
   },
   "coverage": {

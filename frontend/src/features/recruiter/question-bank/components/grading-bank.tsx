@@ -517,9 +517,11 @@ export function GradingBank({
                   {t("selectGroupCount", { count: questions.length })}
                 </label>
               )}
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">
-                {t("groupCount", { count: questions.length })}
-              </span>
+              {!bank.editable && (
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+                  {t("groupCount", { count: questions.length })}
+                </span>
+              )}
             </div>
             <ol className="divide-y">
               {(expandedGroups.has(id)
@@ -600,15 +602,16 @@ export function GradingBank({
                         size="sm"
                         className="h-8 rounded-full px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
                         disabled={hasPending || bulk.isPending || disabled}
+                        aria-label={t(bank.editable ? "review" : "viewFull", {
+                          number: index + 1,
+                        })}
                         onClick={(event) => {
                           lastTrigger.current = event.currentTarget;
                           setApplied(null);
                           setWorkspace({ kind: "grading", question });
                         }}
                       >
-                        {t(bank.editable ? "review" : "view", {
-                          number: index + 1,
-                        })}
+                        {t(bank.editable ? "reviewShort" : "viewShort")}
                         <ChevronRight className="size-4" aria-hidden />
                       </Button>
                     </div>
@@ -682,12 +685,19 @@ export function GradingBank({
           }}
         >
           <DialogHeader>
-            <DialogTitle className="pr-8 text-xl tracking-tight">
+            <DialogTitle
+              className="pr-8 text-xl tracking-tight"
+              aria-label={
+                workspace?.kind === "grading"
+                  ? t(bank.editable ? "review" : "viewFull", { number })
+                  : undefined
+              }
+            >
               {workspace?.kind === "new"
                 ? bankT("add.label")
                 : workspace?.kind === "bulk"
                   ? t("bulkTitle")
-                  : t(bank.editable ? "review" : "view", { number })}
+                  : t(bank.editable ? "reviewShort" : "viewShort")}
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
               {workspace?.kind === "new"

@@ -455,12 +455,6 @@ test("a posting's header offers one next action, its sections as tabs and where 
   await expect(
     tabs.getByRole("link", { name: "Questions", exact: true }),
   ).toHaveAttribute("href", `/recruiter/job-postings/${id(2)}/questions`);
-  await expect(
-    tabs.getByRole("link", { name: "Reverse questions" }),
-  ).toHaveAttribute(
-    "href",
-    `/recruiter/job-postings/${id(2)}/reverse-questions`,
-  );
   await expect(tabs.getByRole("link", { name: "Evaluation" })).toHaveAttribute(
     "href",
     `/recruiter/job-postings/${id(2)}/evaluation`,

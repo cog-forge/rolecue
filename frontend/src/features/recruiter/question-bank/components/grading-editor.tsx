@@ -18,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RubricCriteria } from "@/features/rubrics/components/rubric-criteria";
 import { cn } from "@/lib/utils";
 import { RubricPicker } from "@/features/rubrics/components/rubric-picker";
 import type { Rubric } from "@/features/rubrics/schemas/rubric-schema";
@@ -159,11 +158,12 @@ export function GradingEditor({
           <Button
             variant="ghost"
             className="min-h-11 text-xs"
+            aria-label={t(bank.editable ? "review" : "viewFull", { number })}
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen(!open)}
           >
-            {t(bank.editable ? "review" : "view", { number })}
+            {t(bank.editable ? "reviewShort" : "viewShort")}
             <ChevronDown className="size-3.5" aria-hidden />
           </Button>
         </div>
@@ -235,9 +235,6 @@ export function GradingEditor({
                 disabled={save.isPending || disabled}
                 allowClear
               />
-              {values.rubric_id && (
-                <RubricCriteria rubricId={values.rubric_id} />
-              )}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <label
@@ -271,7 +268,7 @@ export function GradingEditor({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               <label
                 htmlFor={`${id}-answer`}
                 className={cn("text-sm font-medium", requiredStar)}

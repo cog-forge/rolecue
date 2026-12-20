@@ -782,14 +782,14 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
+                    <h2 className="text-lg font-bold tracking-tight text-foreground tabular-nums">
                       {displayTarget != null
                         ? th("poolProgress", { current, target: displayTarget })
                         : th("poolProgressNoTarget", {
                             current,
                             max: maxSize,
                           })}
-                    </p>
+                    </h2>
                     <p className="text-xs text-muted-foreground">
                       {th("targetHelper", {
                         coreQuestions: bank.coverage?.question_limit ?? 8,

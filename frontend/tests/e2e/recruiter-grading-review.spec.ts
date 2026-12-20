@@ -298,16 +298,6 @@ for (const locale of ["en", "vi"] as const)
       })
       .click();
     await page
-      .getByRole("button", {
-        name: vi
-          ? "Xem tiêu chí hướng dẫn chấm điểm"
-          : "View scoring guide criteria",
-      })
-      .click();
-    await expect(
-      page.getByRole("dialog").getByText("Technical Accuracy", { exact: true }),
-    ).toBeVisible();
-    await page
       .getByLabel(vi ? "Đáp án tham khảo" : "Reference answer", { exact: true })
       .last()
       .fill("Explain cancellation propagation and safe resource cleanup.");
@@ -394,7 +384,7 @@ test("stale draft requires reload and explicit reapply, with unsaved dialog prot
   const api = await mock(page, "QUESTION_STALE");
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
   await page
-    .getByRole("button", { name: "Review grading for question 2" })
+    .getByRole("button", { name: "Scoring setup for question 2" })
     .click();
   await page.locator(`#grading-${qid}-answer`).fill("Draft key points.");
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -428,36 +418,6 @@ test("stale draft requires reload and explicit reapply, with unsaved dialog prot
   await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
   expect(api.writes.at(-1)?.previous_revision).toBe("c".repeat(64));
 });
-test("criteria remain keyboard accessible with reduced motion on a small phone", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await mock(page);
-  await page.goto(`/recruiter/job-postings/${postingId}/questions`);
-  await page.getByRole("button", { name: /grading for question 1$/ }).click();
-  const trigger = page.getByRole("button", {
-    name: "View scoring guide criteria",
-  });
-  await trigger.focus();
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByText("Technical Accuracy", { exact: true }),
-  ).toBeVisible();
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  expect(
-    await page
-      .locator(".t-acc-panel")
-      .first()
-      .evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe("0s");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-});
-
 for (const width of [1440, 390])
   test(`new question stays in one workspace through rubric assignment and save at ${width}px`, async ({
     page,
@@ -476,7 +436,7 @@ for (const width of [1440, 390])
       .getByRole("button", { name: "Add question", exact: true })
       .click();
     const editor = page.getByRole("dialog", {
-      name: "Review grading for question 3",
+      name: "Scoring setup for question 3",
     });
     await expect(editor).toBeVisible();
     const newId = "44444444-4444-4444-8444-444444444443";

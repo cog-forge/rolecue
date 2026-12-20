@@ -1135,8 +1135,7 @@
       "showMore": "Xem thêm {count} câu",
       "needsConfiguration": "Cần bổ sung cấu hình",
       "configured": "Đã đủ cấu hình chấm",
-      "review": "Xem lại cấu hình chấm câu {number}",
-      "view": "Xem cấu hình chấm câu {number}",
+      "review": "Cấu hình chấm điểm câu {number}",
       "answer": "Đáp án tham khảo",
       "noAnswer": "Chưa có đáp án tham khảo.",
       "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
@@ -1199,7 +1198,10 @@
       "closeDraftHint": "Bạn sẽ mất các chỉnh sửa chưa lưu trong cửa sổ này. Bạn muốn bỏ các chỉnh sửa đó?",
       "discardDraft": "Bỏ chỉnh sửa chưa lưu",
       "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm",
-      "difficulty": "Độ khó"
+      "difficulty": "Độ khó",
+      "reviewShort": "Cấu hình chấm điểm",
+      "viewShort": "Xem cấu hình chấm điểm",
+      "viewFull": "Xem cấu hình chấm điểm câu {number}"
     },
     "hybrid": {
       "poolProgress": "{current} / {target} câu hỏi phỏng vấn sẵn sàng",
@@ -1356,14 +1358,11 @@
     "library": {
       "title": "Tài liệu phỏng vấn",
       "description": "Tài liệu công ty mà người phỏng vấn được dùng để trả lời câu hỏi của ứng viên. Bạn duyệt từng tài liệu; ngoài ra không có gì được nói như sự thật.",
-      "count": "{count}/{max} tài liệu",
       "upload": {
         "title": "Tải tài liệu lên",
         "description": "PDF có chữ chọn được, DOCX, Markdown hoặc văn bản · tối đa 5 MB",
         "browse": "Chọn tệp",
-        "uploading": "Đang tải lên…",
-        "tooLarge": "Tài liệu tối đa 5 MB.",
-        "full": "Bạn đã có 50 tài liệu. Hãy xóa bớt trước khi tải thêm."
+        "tooLarge": "Tài liệu tối đa 5 MB."
       },
       "empty": {
         "title": "Chưa có tài liệu",
@@ -1376,73 +1375,29 @@
         "failed": "Thất bại"
       },
       "failure": {
-        "scanned": "Chưa hỗ trợ tệp scan. Hãy xuất PDF có chữ chọn được.",
-        "empty": "Không tìm thấy chữ trong tệp này.",
-        "too_large": "Tệp có quá nhiều chữ. Hãy tách thành các tài liệu nhỏ hơn.",
-        "unsupported": "Không đọc được loại tệp này.",
-        "provider_error": "Xử lý thất bại. Hãy thử lại."
-      },
-      "passages": "{count, plural, other {# đoạn}}",
-      "postings": "{count, plural, =0 {Chưa dùng cho tin tuyển dụng nào} other {Dùng cho # tin tuyển dụng}}",
-      "actions": {
-        "review": "Duyệt",
-        "retry": "Thử lại",
-        "delete": "Xóa"
+        "empty": "Không tìm thấy chữ trong tệp này."
       },
       "deleteDialog": {
         "title": "Xóa tài liệu này?",
-        "description": "\"{title}\" và các đoạn của nó sẽ bị xóa, không tin tuyển dụng nào dùng nó nữa. Câu trả lời đã nói trong các buổi phỏng vấn trước vẫn giữ nguyên.",
-        "confirm": "Xóa tài liệu",
-        "cancel": "Hủy"
-      },
-      "toast": {
-        "uploaded": "Đã tải lên. Bắt đầu xử lý.",
-        "approved": "Đã dùng cho phỏng vấn.",
-        "deleted": "Đã xóa tài liệu.",
-        "retried": "Đang xử lý lại."
-      },
-      "loadError": "Không tải được tài liệu của bạn."
+        "description": "\"{title}\" và các đoạn của nó sẽ bị xóa, không tin tuyển dụng nào dùng nó nữa. Câu trả lời đã nói trong các buổi phỏng vấn trước vẫn giữ nguyên."
+      }
     },
     "review": {
       "description": "Đây là những gì người phỏng vấn được dùng để trả lời. Duyệt khi đã đúng.",
-      "approve": "Dùng cho phỏng vấn",
-      "approving": "Đang duyệt…",
-      "close": "Đóng",
       "empty": "Không có đoạn nào."
     },
     "posting": {
       "title": "Câu hỏi ngược",
-      "description": "Chọn tài liệu mà tin tuyển dụng này dùng để trả lời câu hỏi của ứng viên, rồi thử xem người phỏng vấn sẽ nói gì.",
-      "documents": "Tài liệu cho tin tuyển dụng này",
-      "none": "Chưa có tài liệu nào được duyệt.",
-      "openLibrary": "Mở tài liệu phỏng vấn",
-      "save": "Lưu tài liệu",
-      "saving": "Đang lưu…",
-      "saved": "Đã lưu tài liệu.",
-      "noneSelected": "Chưa chọn tài liệu: ứng viên của tin này sẽ không có lượt hỏi ngược.",
-      "loadError": "Không tải được tài liệu của tin tuyển dụng này."
+      "description": "Chọn tài liệu mà tin tuyển dụng này dùng để trả lời câu hỏi của ứng viên, rồi thử xem người phỏng vấn sẽ nói gì."
     },
     "preview": {
       "title": "Thử hỏi",
-      "description": "Hỏi điều ứng viên có thể hỏi. Không có gì được lưu.",
-      "placeholder": "Công ty có cho làm việc từ xa không?",
-      "ask": "Thử",
-      "asking": "Đang thử…",
-      "citations": "Đoạn được trích",
-      "error": "Không thử được câu hỏi."
+      "description": "Hỏi điều ứng viên có thể hỏi. Không có gì được lưu."
     },
     "source": {
       "grounded": "Từ tài liệu của bạn",
       "general": "Câu trả lời chung",
       "fixed": "Câu cố định"
-    },
-    "reason": {
-      "redirect": "Kết quả, lương và lịch luôn được chuyển cho recruiter",
-      "low_relevance": "Không có đoạn liên quan",
-      "not_answerable": "Tài liệu không trả lời câu này",
-      "invalid_output": "Câu trả lời không dùng được",
-      "provider_error": "Dịch vụ AI lỗi",
-      "budget": "Đã hết hạn mức AI trong ngày"
     },
     "results": {
       "title": "Câu hỏi của ứng viên",

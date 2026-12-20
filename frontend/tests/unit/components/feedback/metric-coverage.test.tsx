@@ -123,7 +123,7 @@ describe("MetricCoverage", () => {
     expect(status).toHaveTextContent("5/5");
     expect(status).toHaveAttribute("data-coverage", "ok");
     expect(screen.getByRole("meter")).toHaveAttribute("data-tone", "ok");
-    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading")).toHaveTextContent(/covered/i);
   });
 
   it("shows nothing without coverage or when there was nothing to assess", () => {
