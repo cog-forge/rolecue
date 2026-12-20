@@ -60,6 +60,11 @@ const valid: PostingValues = {
   requirements: [
     { name: " Go ", target: "programming_language", type: "required" },
   ],
+  location: "Ho Chi Minh City",
+  employment_type: "Full-time",
+  salary_min: "1000",
+  salary_max: "2000",
+  target_question_count: "8",
   confirmed: true,
   required_avatar_id: avatarId,
   required_voice_id: voiceId,
@@ -172,16 +177,27 @@ describe("createPostingFormSchema", () => {
     expect(issues({ ...valid, raw_text: "   " })).toEqual(["raw_text"]);
   });
 
-  it("requires a title, seniority, a requirement, an interviewer and a voice", () => {
-    expect(issues({ ...emptyPostingValues, raw_text: valid.raw_text })).toEqual(
+  it("requires a title, seniority, a requirement, posting details (except interview length), an interviewer and a voice", () => {
+    const empty = {
+      ...emptyPostingValues,
+      raw_text: valid.raw_text,
+      target_question_count: "",
+    };
+    expect(issues(empty)).toEqual(
       expect.arrayContaining([
         "title",
         "seniority_level",
         "requirements",
+        "location",
+        "employment_type",
+        "salary_min",
+        "salary_max",
+        "target_question_count",
         "required_avatar_id",
         "required_voice_id",
       ]),
     );
+    expect(issues(empty)).not.toContain("interview_duration");
   });
 
   it("rejects a repeated requirement with the same kind", () => {
@@ -229,7 +245,13 @@ describe("createPostingFormSchema", () => {
         },
       ],
     );
-    const legacy = { ...posting, interview_duration: 1000 };
+    const legacy = {
+      ...posting,
+      employment_type: "Full-time",
+      salary_max: 2000,
+      target_question_count: 8,
+      interview_duration: 1000,
+    };
     const values = { ...postingValues(legacy), title: "Updated title" };
     const schema = createPostingFormSchema(
       validationFor(),
@@ -260,7 +282,14 @@ describe("createPostingFormSchema", () => {
 describe("request bodies", () => {
   it("creates exactly the fields the Go DTO accepts, with blanks as null", () => {
     expect(
-      createBody({ ...valid, salary_min: " 1000 ", location: "  " }),
+      createBody({
+        ...valid,
+        salary_min: " 1000 ",
+        salary_max: "",
+        location: "  ",
+        employment_type: "",
+        target_question_count: "20",
+      }),
     ).toEqual({
       title: "Backend Engineer",
       document_id: documentId,

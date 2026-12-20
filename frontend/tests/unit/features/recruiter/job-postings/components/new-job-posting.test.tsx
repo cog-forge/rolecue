@@ -153,6 +153,24 @@ async function fillAndExtract() {
   fireEvent.click(screen.getByRole("button", { name: "Suggest requirements" }));
   expect(await screen.findByLabelText("Requirement 1")).toHaveValue("Go");
 }
+async function fillRequiredDetails({
+  employmentType = "Full-time",
+}: { employmentType?: string } = {}) {
+  fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
+    target: { value: "Ho Chi Minh City" },
+  });
+  const employment = screen.getByRole("combobox", {
+    name: "Employment type",
+  });
+  fireEvent.keyDown(employment, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: employmentType }));
+  fireEvent.change(screen.getByLabelText("Minimum salary"), {
+    target: { value: "1000" },
+  });
+  fireEvent.change(screen.getByLabelText("Maximum salary"), {
+    target: { value: "2000" },
+  });
+}
 
 beforeEach(() => {
   // Radix Select scrolls the chosen option into view; jsdom has no layout.
@@ -269,11 +287,7 @@ describe("NewJobPosting", () => {
         screen.getByRole("combobox", { name: "Seniority" }),
       ).toHaveTextContent("Senior");
 
-      const employmentType = screen.getByRole("combobox", {
-        name: "Employment type",
-      });
-      fireEvent.keyDown(employmentType, { key: "Enter" });
-      fireEvent.click(await screen.findByRole("option", { name: "Part-time" }));
+      await fillRequiredDetails({ employmentType: "Part-time" });
       await choose("Interviewer model", "Linh");
       await choose("Interviewer voice", "Ava");
       const limit = screen.getByLabelText("Interview time limit (minutes)");
@@ -318,10 +332,10 @@ describe("NewJobPosting", () => {
           requirements: [
             { name: "Go", target: "programming_language", type: "required" },
           ],
-          location: null,
+          location: "Ho Chi Minh City",
           employment_type: "Part-time",
-          salary_min: null,
-          salary_max: null,
+          salary_min: 1000,
+          salary_max: 2000,
           interview_duration: 45,
           target_question_count: 20,
           required_avatar_id: avatarId,
@@ -485,6 +499,7 @@ describe("NewJobPosting", () => {
     );
     mount();
     await fillAndExtract();
+    await fillRequiredDetails();
     await choose("Interviewer model", "Linh");
     await choose("Interviewer voice", "Ava");
     fireEvent.click(
@@ -540,6 +555,7 @@ describe("NewJobPosting", () => {
       );
       mount();
       await fillAndExtract();
+      await fillRequiredDetails();
       await choose("Interviewer model", "Linh");
       await choose("Interviewer voice", "Ava");
       const confirm = () =>
@@ -651,6 +667,7 @@ describe("NewJobPosting input checks", () => {
     );
     const client = mount();
     await fillAndExtract();
+    await fillRequiredDetails();
     await choose("Interviewer model", "Linh");
     await choose("Interviewer voice", "Ava");
     fireEvent.click(

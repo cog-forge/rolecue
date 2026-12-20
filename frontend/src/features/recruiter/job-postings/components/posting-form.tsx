@@ -766,7 +766,10 @@ export function PostingForm({
         description={t("details.description")}
       >
         <div className="space-y-2">
-          <label htmlFor="posting-location" className="text-sm font-medium">
+          <label
+            htmlFor="posting-location"
+            className={cn("text-sm font-medium", requiredStar)}
+          >
             {t("details.location")}
           </label>
           <Controller
@@ -778,7 +781,7 @@ export function PostingForm({
                 userId={user.id}
                 scope="job-postings"
                 className="h-11 scroll-mb-32"
-                disabled={busy}
+                disabled={submitting}
                 placeholder={t("details.locationPlaceholder")}
                 aria-invalid={!!errors.location}
                 aria-describedby={describedBy(
@@ -799,7 +802,7 @@ export function PostingForm({
         <div className="min-w-0 space-y-2">
           <label
             htmlFor="posting-employment-type"
-            className="text-sm font-medium"
+            className={cn("text-sm font-medium", requiredStar)}
           >
             {t("details.employmentType")}
           </label>
@@ -829,7 +832,7 @@ export function PostingForm({
                   onValueChange={(index) =>
                     field.onChange(options[Number(index)].value)
                   }
-                  disabled={busy}
+                  disabled={submitting}
                 >
                   <SelectTrigger
                     id="posting-employment-type"
@@ -864,19 +867,21 @@ export function PostingForm({
         <TextField
           id="posting-salary-min"
           label={t("details.salaryMin")}
+          required
           placeholder={t("details.salaryMinPlaceholder")}
           inputMode="numeric"
           error={errors.salary_min}
-          disabled={busy}
+          disabled={submitting}
           registration={register("salary_min")}
         />
         <TextField
           id="posting-salary-max"
           label={t("details.salaryMax")}
+          required
           placeholder={t("details.salaryMaxPlaceholder")}
           inputMode="numeric"
           error={errors.salary_max}
-          disabled={busy}
+          disabled={submitting}
           registration={register("salary_max")}
         />
         <TextField
@@ -890,17 +895,18 @@ export function PostingForm({
           })}
           inputMode="numeric"
           error={errors.interview_duration}
-          disabled={busy}
+          disabled={submitting}
           registration={register("interview_duration")}
         />
         <TextField
           id="posting-target-questions"
           label={th("targetLabel")}
+          required
           hint={th("targetHelper", { coreQuestions: 8 })}
           placeholder="1–100"
           inputMode="numeric"
           error={errors.target_question_count}
-          disabled={busy}
+          disabled={submitting}
           registration={register("target_question_count")}
         />
       </FormSection>
@@ -918,7 +924,7 @@ export function PostingForm({
           control={control}
           name="required_avatar_id"
           error={errors.required_avatar_id}
-          disabled={busy}
+          disabled={submitting}
           loading={avatars.isPending}
           failed={avatars.isError}
           onRetry={() => void avatars.refetch()}
@@ -937,7 +943,7 @@ export function PostingForm({
           control={control}
           name="required_voice_id"
           error={errors.required_voice_id}
-          disabled={busy}
+          disabled={submitting}
           loading={voices.isPending}
           failed={voices.isError}
           onRetry={() => void voices.refetch()}
