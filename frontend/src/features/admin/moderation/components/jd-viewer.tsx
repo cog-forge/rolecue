@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { ExternalLink, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 // Linked JD files are often PDFs. Only http(s) links are used, so a stored value can never become
 // a javascript: URL.
@@ -37,22 +38,24 @@ export function JdViewer({
       ? jdFile(contentPath)
       : null;
   return (
-    <section aria-labelledby="jd-heading" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="jd-heading" className="flex items-center gap-2 font-semibold">
-          <FileText className="size-4 text-muted-foreground" aria-hidden />
-          {t("heading")}
-        </h2>
-        {file && (
-          <Button asChild variant="outline" size="sm" className="h-9">
-            <a href={file.url.href} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden />
-              {t("openInNewTab")}
-              <span className="sr-only"> {t("openInNewTabSr")}</span>
-            </a>
-          </Button>
-        )}
-      </div>
+    <section aria-labelledby="jd-heading" className="space-y-4">
+      <SectionHeading
+        size="lg"
+        id="jd-heading"
+        icon={FileText}
+        title={t("heading")}
+        actions={
+          file && (
+            <Button asChild variant="outline" size="sm" className="h-8">
+              <a href={file.url.href} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden />
+                {t("openInNewTab")}
+                <span className="sr-only"> {t("openInNewTabSr")}</span>
+              </a>
+            </Button>
+          )
+        }
+      />
       {file?.isPdf ? (
         <>
           <iframe

@@ -1139,6 +1139,7 @@
       "answer": "Reference answer",
       "noAnswer": "No reference answer yet.",
       "noRubric": "No scoring guide · needs configuration",
+      "questionLabel": "Question {number}",
       "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
       "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",

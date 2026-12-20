@@ -10,16 +10,22 @@ import {
   ArrowLeft,
   CheckCircle2,
   CircleAlert,
+  Gavel,
   History,
+  Info,
+  ListChecks,
   LoaderCircle,
   MessageSquare,
+  MessagesSquare,
+  Scale,
   Sparkles,
   XCircle,
 } from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Textarea } from "@/components/ui/textarea";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -255,15 +261,13 @@ export function PostingReview({
               <PostingDossier posting={query.data} />
               <MetricCoverage coverage={query.data.coverage} audience="admin" />
               <ReviewQuestionsCard posting={query.data} />
-              <Card>
-                <CardContent className="pt-6">
-                  <JdViewer
-                    contentPath={query.data.content_path}
-                    documentUrl={query.data.document_url}
-                    rawText={query.data.raw_text}
-                  />
-                </CardContent>
-              </Card>
+              <section className="rounded-xl border bg-card p-5">
+                <JdViewer
+                  contentPath={query.data.content_path}
+                  documentUrl={query.data.document_url}
+                  rawText={query.data.raw_text}
+                />
+              </section>
             </div>
             <div className="space-y-6">
               <DecisionPanel
@@ -315,9 +319,12 @@ function DecisionPanel({
       aria-labelledby="decision-heading"
       className="space-y-4 rounded-xl border p-5"
     >
-      <h2 id="decision-heading" className="text-base font-semibold">
-        {t("heading")}
-      </h2>
+      <SectionHeading
+        size="lg"
+        id="decision-heading"
+        icon={Gavel}
+        title={t("heading")}
+      />
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">{t("questionBank")}</p>
         <p className="text-sm">
@@ -431,9 +438,7 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h2>{t("title")}</h2>
-        </CardTitle>
+        <SectionHeading size="lg" icon={Info} title={t("title")} />
       </CardHeader>
       <CardContent>
         <dl className="divide-y text-sm">
@@ -470,15 +475,13 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
         aria-labelledby="confirmed-requirements-heading"
         className="space-y-4 rounded-xl border p-5"
       >
-        <h2
+        <SectionHeading
+          size="lg"
           id="confirmed-requirements-heading"
-          className="text-base font-semibold"
-        >
-          {t("requirementsTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("requirementsDescription")}
-        </p>
+          icon={ListChecks}
+          title={t("requirementsTitle")}
+          hint={t("requirementsDescription")}
+        />
         {posting.requirements && posting.requirements.length > 0 ? (
           <ul className="divide-y text-sm">
             {posting.requirements.map((requirement, index) => (
@@ -515,16 +518,21 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
         aria-labelledby="review-evaluation-heading"
         className="space-y-4 rounded-xl border p-5"
       >
-        <h2 id="review-evaluation-heading" className="text-base font-semibold">
-          {t("evaluationTitle")}
-        </h2>
+        <SectionHeading
+          size="lg"
+          id="review-evaluation-heading"
+          icon={Scale}
+          title={t("evaluationTitle")}
+          hint={
+            evaluation
+              ? evaluation.using_defaults
+                ? t("evaluationDefaults")
+                : t("evaluationCustom")
+              : undefined
+          }
+        />
         {evaluation ? (
           <>
-            <p className="text-sm text-muted-foreground">
-              {evaluation.using_defaults
-                ? t("evaluationDefaults")
-                : t("evaluationCustom")}
-            </p>
             <dl className="divide-y text-sm">
               {evaluation.weights.map((weight) => (
                 <div
@@ -591,16 +599,14 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
       className="space-y-4 rounded-xl border border-rolecue-brand/30 bg-rolecue-brand/[0.04] p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <h2
-            id="ai-review-heading"
-            className="flex items-center gap-2 text-base font-semibold text-foreground"
-          >
-            <Sparkles className="size-4 text-rolecue-brand" aria-hidden />
-            {t("title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
-        </div>
+        <SectionHeading
+          size="lg"
+          id="ai-review-heading"
+          icon={Sparkles}
+          title={t("title")}
+          hint={t("description")}
+          className="min-w-0 flex-1"
+        />
         <Button
           type="button"
           size="sm"
@@ -791,12 +797,13 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
       className="space-y-4 rounded-xl border bg-card p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="space-y-1">
-          <h2 id="review-questions-heading" className="text-base font-semibold">
-            {t("title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
-        </div>
+        <SectionHeading
+          size="lg"
+          id="review-questions-heading"
+          icon={MessagesSquare}
+          title={t("title")}
+          hint={t("description")}
+        />
         <div className="flex items-center gap-2">
           {commentedCount > 0 && (
             <Badge

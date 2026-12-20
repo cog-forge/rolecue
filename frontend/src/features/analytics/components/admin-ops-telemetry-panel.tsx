@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { getAdminAnomalies, getAdminVoiceHealth } from "../api/analytics";
 
 const ANOMALY_LABELS: Record<string, string> = {
@@ -56,10 +57,10 @@ export function AdminOpsTelemetryPanel() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
-                <AlertTriangle className="size-4" aria-hidden />
-                Operational Anomalies ({anomalies.length})
-              </div>
+              <SectionHeading
+                icon={AlertTriangle}
+                title={`Operational anomalies (${anomalies.length})`}
+              />
               <div className="space-y-2">
                 {anomalies.slice(0, 5).map((a, idx) => (
                   <div
@@ -103,61 +104,60 @@ export function AdminOpsTelemetryPanel() {
       {/* Platform Voice, STT & Live Room Health Card */}
       {voice && (
         <section className="space-y-3 rounded-2xl border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Radio className="size-4 text-primary" aria-hidden />
-              <h3 className="text-sm font-semibold">
-                Platform Voice, STT &amp; Room Health ({voice.window_days}d)
-              </h3>
-            </div>
-            {Array.isArray(voice.by_voice) && voice.by_voice.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 gap-1.5 text-xs"
-                onClick={() => setShowVoices((v) => !v)}
-              >
-                <Mic className="size-3.5" aria-hidden />
-                {showVoices
-                  ? "Hide Voice Breakdown"
-                  : `By Voice (${voice.by_voice.length})`}
-              </Button>
-            )}
-          </div>
+          <SectionHeading
+            icon={Radio}
+            title={`Voice and room health (${voice.window_days}d)`}
+            hint="Speech-to-text and live interview room reliability across the platform."
+            actions={
+              Array.isArray(voice.by_voice) && voice.by_voice.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => setShowVoices((v) => !v)}
+                >
+                  <Mic className="size-3.5" aria-hidden />
+                  {showVoices
+                    ? "Hide breakdown"
+                    : `By voice (${voice.by_voice.length})`}
+                </Button>
+              ) : undefined
+            }
+          />
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6 text-xs">
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">STT Failure</p>
+              <p className="text-muted-foreground">STT failure</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {(voice.overall.stt_failure_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">Low Confidence</p>
+              <p className="text-muted-foreground">Low confidence</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {(voice.overall.low_confidence_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">Avg Retakes</p>
+              <p className="text-muted-foreground">Avg retakes</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {voice.overall.avg_retake_count.toFixed(2)}
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">Text Fallback</p>
+              <p className="text-muted-foreground">Text fallback</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {(voice.overall.text_fallback_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">Reconnect Rate</p>
+              <p className="text-muted-foreground">Reconnect rate</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {(voice.overall.reconnect_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-muted-foreground">Nudge Rate</p>
+              <p className="text-muted-foreground">Nudge rate</p>
               <p className="mt-1 text-base font-bold tabular-nums">
                 {(voice.overall.nudge_rate * 100).toFixed(1)}%
               </p>

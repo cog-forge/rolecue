@@ -109,7 +109,7 @@ export function RevenueKpis({
               role="group"
               aria-label={figure.label}
               className={cn(
-                "flex flex-col gap-1 border-t-4 border-border/70 p-5",
+                "flex flex-col gap-1.5 border-t-4 border-border/70 p-5",
                 PANEL[index].bar,
                 index > 0 && "lg:border-l",
               )}
@@ -146,9 +146,11 @@ export function RevenueKpis({
                   kind={figure.kind}
                 />
               </dd>
-              <dd className="text-xs text-muted-foreground">
-                {t("versus", { range: comparisonRange })}
-              </dd>
+              {index === 0 && (
+                <dd className="text-xs text-muted-foreground">
+                  {t("versus", { range: comparisonRange })}
+                </dd>
+              )}
               {figure.note && (
                 <dd className="mt-1 text-xs text-muted-foreground">
                   {figure.note}

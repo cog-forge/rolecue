@@ -1,25 +1,21 @@
 import Link from "next/link";
-import { BellRing, RotateCcw } from "lucide-react";
+import { Bell, BellRing, RotateCcw } from "lucide-react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/info-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { routes } from "@/config/routes";
 import { aiCosts, saveThreshold } from "../api/ai-costs";
 import { dayMs, utcDay, utcTime } from "../lib/dates";
 import { formatVnd, scaleDecimal } from "../lib/money";
 import { thresholdForm } from "../schemas/forms";
 import type { Fx } from "../schemas/ai-costs-schema";
-import { CostTable, FxNote, Money } from "./cost-ui";
+import { CostTable, fxText, Money } from "./cost-ui";
 import {
   MutationNotice,
   SettingField,
@@ -72,13 +68,15 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
           inputMode="decimal"
           {...form.register("usd")}
           error={errors.usd?.message}
-          hint="Leave blank to turn off alerts."
+          hint="Leave blank to turn alerts off."
         />
       </div>
       {equivalent && (
-        <p className="text-sm font-medium tabular-nums">{equivalent}</p>
+        <p className="flex items-center gap-1 text-sm font-medium tabular-nums">
+          {equivalent}
+          <InfoTip label="Exchange rate used">{fxText(fx)}</InfoTip>
+        </p>
       )}
-      <FxNote fx={fx} />
       <Button
         type="submit"
         className="min-h-11"
@@ -100,13 +98,11 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
   return (
     <Card id="threshold" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          Monthly alerts
-        </CardTitle>
-        <CardDescription>
-          Alert when this environment’s recorded spend reaches the threshold for
-          the UTC month.
-        </CardDescription>
+        <SectionHeading
+          icon={Bell}
+          title="Monthly alerts"
+          hint="Alert when this environment’s recorded spend reaches the threshold for the UTC month."
+        />
       </CardHeader>
       <CardContent className="space-y-6">
         <SettingsData query={threshold} label="the monthly threshold">

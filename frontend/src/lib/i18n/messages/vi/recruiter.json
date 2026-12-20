@@ -1139,6 +1139,7 @@
       "answer": "Đáp án tham khảo",
       "noAnswer": "Chưa có đáp án tham khảo.",
       "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
+      "questionLabel": "Câu hỏi {number}",
       "counter": "{words} từ · {characters} ký tự",
       "mustReview": "Cần xem lại đáp án kỳ vọng",
       "reviewHint": "Đối chiếu đáp án với barem này. Để trống sẽ lưu nháp chưa đủ cấu hình.",

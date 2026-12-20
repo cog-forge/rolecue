@@ -186,7 +186,10 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         className="min-w-0 space-y-3 xl:col-span-12"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="admin-overview-key-metrics" className="text-sm font-semibold">
+          <h2
+            id="admin-overview-key-metrics"
+            className="text-base font-semibold"
+          >
             {t("metrics.title")}
           </h2>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

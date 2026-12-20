@@ -93,7 +93,7 @@ export function CvPreview({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {heading ? (
-          <h3 className="text-sm font-semibold">{heading}</h3>
+          <h3 className="text-base font-semibold">{heading}</h3>
         ) : (
           <span />
         )}

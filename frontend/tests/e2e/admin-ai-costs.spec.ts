@@ -383,7 +383,7 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   expect(api.thresholds).toHaveLength(0);
 
   await amount.fill("50.5");
-  await expect(page.getByText("≈ ₫1,267,550")).toBeVisible();
+  await expect(page.getByText("≈ 1,267,550 ₫")).toBeVisible();
   await page.getByRole("button", { name: "Save threshold" }).click();
   await expect(page.getByText("Threshold saved.")).toBeVisible();
   expect(api.thresholds).toEqual([{ usd: "50.5" }]);

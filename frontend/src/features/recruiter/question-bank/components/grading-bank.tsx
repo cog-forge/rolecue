@@ -16,6 +16,7 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
+  CircleHelp,
   LoaderCircle,
   Plus,
   Trash2,
@@ -730,9 +731,18 @@ export function GradingBank({
           )}
           {selectedQuestion && (
             <>
-              <div className="rounded-2xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4 text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
-                {selectedQuestion.content}
-              </div>
+              <section
+                aria-label={t("questionLabel", { number })}
+                className="rounded-xl border border-l-4 border-rolecue-brand/20 border-l-rolecue-brand bg-rolecue-brand/10 px-4 py-3"
+              >
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-rolecue-brand uppercase">
+                  <CircleHelp className="size-3.5" aria-hidden />
+                  {t("questionLabel", { number })}
+                </p>
+                <p className="text-base leading-relaxed font-semibold whitespace-pre-line wrap-anywhere">
+                  {selectedQuestion.content}
+                </p>
+              </section>
               <GradingEditor
                 key={selectedQuestion.id}
                 expanded

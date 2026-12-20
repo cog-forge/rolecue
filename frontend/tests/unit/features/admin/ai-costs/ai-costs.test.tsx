@@ -74,8 +74,8 @@ describe("AI cost reports", () => {
     expect(formatUsd("0")).toBe("$0.00");
     expect(formatUsd("9007199254740993.995")).toBe("$9,007,199,254,740,994.00");
     expect(formatVnd(null)).toBe("VND not available");
-    expect(formatVnd("0.4")).toBe("< ₫1");
-    expect(formatVnd("1234567.8")).toBe("≈ ₫1,234,568");
+    expect(formatVnd("0.4")).toBe("< 1 ₫");
+    expect(formatVnd("1234567.8")).toBe("≈ 1,234,568 ₫");
     expect(scaleDecimal("50.5", "25400")).toBe("1282700");
     expect(formatUsd(scaleDecimal("150", "1000000", 1000000n))).toBe("$150.00");
   });

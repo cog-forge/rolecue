@@ -286,7 +286,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
             aria-label={t("rules.label")}
             className="space-y-4 rounded-2xl border bg-card p-6"
           >
-            <h2 className="text-sm font-semibold">{t("rules.title")}</h2>
+            <h2 className="text-base font-semibold">{t("rules.title")}</h2>
             <ul className="space-y-3 text-sm leading-relaxed text-muted-foreground">
               <li className="flex gap-2">
                 <Check

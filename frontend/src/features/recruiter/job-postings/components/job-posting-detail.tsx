@@ -1090,7 +1090,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         <PostingApplications posting={posting} />
 
         <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h2 className="text-sm font-semibold text-foreground">
             AI Interview Setup
           </h2>
 

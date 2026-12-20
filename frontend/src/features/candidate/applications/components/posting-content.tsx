@@ -27,7 +27,7 @@ export function PostingContent({
           )}
         </div>
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">{tBoard("skillsHeading")}</h3>
+          <h3 className="text-base font-semibold">{tBoard("skillsHeading")}</h3>
           {posting.requirements.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {tBoard("noSkills")}
@@ -37,7 +37,7 @@ export function PostingContent({
           )}
         </section>
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">{tBoard("description")}</h3>
+          <h3 className="text-base font-semibold">{tBoard("description")}</h3>
           <JobDescription text={posting.raw_text} />
         </section>
       </CardContent>

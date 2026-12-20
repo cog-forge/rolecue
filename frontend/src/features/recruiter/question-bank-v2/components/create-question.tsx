@@ -564,7 +564,7 @@ export function CreateQuestion() {
                   <ClipboardCheck className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold">{t("readiness")}</h2>
+                  <h2 className="text-base font-semibold">{t("readiness")}</h2>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {t("progress", { done: doneCount, total: checks.length })}
                   </p>

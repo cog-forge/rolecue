@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/i18n/formatters";
 export type Currency = "usd" | "vnd";
 
 const usdLimit = "< $0.01";
-const vndLimit = "< ₫1";
+const vndLimit = "< 1 ₫";
 
 function parts(value: string) {
   const negative = value.startsWith("-");
@@ -11,7 +11,13 @@ function parts(value: string) {
   return { negative, whole, fraction, digits: BigInt(whole + fraction) };
 }
 
-function format(value: string, unit: string, precision: number, limit: string) {
+function format(
+  value: string,
+  unit: string,
+  precision: number,
+  limit: string,
+  suffix = "",
+) {
   const { negative, whole, fraction, digits } = parts(value);
   const sign = negative && digits !== 0n ? "−" : "";
   const scaled = BigInt(
@@ -23,12 +29,12 @@ function format(value: string, unit: string, precision: number, limit: string) {
   const decimals = precision
     ? "." + String(rounded % scale).padStart(precision, "0")
     : "";
-  return sign + unit + formatNumber(rounded / scale, "en") + decimals;
+  return sign + unit + formatNumber(rounded / scale, "en") + decimals + suffix;
 }
 
 export const formatUsd = (value: string) => format(value, "$", 2, usdLimit);
 export const formatVnd = (value: string | null) =>
-  value === null ? "VND not available" : format(value, "≈ ₫", 0, vndLimit);
+  value === null ? "VND not available" : format(value, "≈ ", 0, vndLimit, " ₫");
 
 // Keep the threshold preview and unit-price preview in decimal arithmetic.
 export function scaleDecimal(value: string, multiplier: string, divisor = 1n) {

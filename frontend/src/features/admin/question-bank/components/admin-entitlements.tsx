@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SectionHeading } from "@/components/ui/section-heading";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -242,20 +243,12 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
       className="space-y-4 rounded-xl border border-t-4 border-border border-t-sky-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
       aria-labelledby="ent-defaults-h"
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic panel hue (UI-RULES §1b)
-        >
-          <SlidersHorizontal className="size-4.5" />
-        </span>
-        <div>
-          <h2 id="ent-defaults-h" className="text-base font-semibold">
-            {t("defaultsTitle")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("defaultsHint")}</p>
-        </div>
-      </div>
+      <SectionHeading
+        id="ent-defaults-h"
+        icon={SlidersHorizontal}
+        title={t("defaultsTitle")}
+        hint={t("defaultsHint")}
+      />
       <ul className="divide-y divide-border rounded-lg border border-border">
         {defs.map((d) => {
           const managedElsewhere = d.key === "qbank.max_active_questions";
@@ -422,20 +415,12 @@ function Matrix({
       className="space-y-4 rounded-xl border border-t-4 border-border border-t-violet-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
       aria-labelledby="ent-plans-h"
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic panel hue (UI-RULES §1b)
-        >
-          <Layers className="size-4.5" />
-        </span>
-        <div>
-          <h2 id="ent-plans-h" className="text-base font-semibold">
-            {t("matrixTitle")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("matrixHint")}</p>
-        </div>
-      </div>
+      <SectionHeading
+        id="ent-plans-h"
+        icon={Layers}
+        title={t("matrixTitle")}
+        hint={t("matrixHint")}
+      />
       <div className="overflow-hidden rounded-lg border border-border">
         <Table aria-label={t("matrixTitle")} className="min-w-[44rem]">
           <TableHeader className="bg-muted/40">

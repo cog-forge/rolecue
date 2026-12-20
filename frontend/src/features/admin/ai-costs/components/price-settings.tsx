@@ -5,13 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { History, Tag } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import {
   Dialog,
   DialogContent,
@@ -266,15 +262,14 @@ function RecalculateDialog() {
 
 export function PriceSettings() {
   const prices = useQuery(aiCosts.prices());
-  const runs = useQuery(aiCosts.recalculations());
   return (
     <Card id="prices" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">Meter prices</CardTitle>
-        <CardDescription>
-          Prices are stored in USD. Each call uses the version effective when it
-          was sent.
-        </CardDescription>
+        <SectionHeading
+          icon={Tag}
+          title="Meter prices"
+          hint="Prices are stored in USD. Each call uses the version effective when it was sent."
+        />
       </CardHeader>
       <CardContent className="space-y-6">
         <PriceForm />
@@ -311,11 +306,24 @@ export function PriceSettings() {
             )}
           </SettingsData>
         </section>
-        <section
-          id="recalculations"
-          className="scroll-mt-20 space-y-3 border-t pt-4"
-        >
-          <h3 className="font-semibold">Recalculation history</h3>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function RecalculationSettings() {
+  const runs = useQuery(aiCosts.recalculations());
+  return (
+    <Card id="recalculations" className="min-w-0 scroll-mt-20">
+      <CardHeader>
+        <SectionHeading
+          icon={History}
+          title="Recalculation history"
+          hint="Re-price recorded calls after a meter price changes."
+        />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <section className="space-y-3">
           <RecalculateDialog />
           <SettingsData query={runs} label="recalculation history">
             {(records) => (
