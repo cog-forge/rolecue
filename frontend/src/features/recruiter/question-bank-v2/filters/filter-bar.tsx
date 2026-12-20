@@ -271,11 +271,9 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
     clause?.op && clause.op !== "empty" && clause.op !== "not_empty"
       ? clause.op
       : "in";
-  const canAll = field.operators.includes("all");
-  const canNot = field.operators.includes("not_in");
 
-  const apply = (values: string[], nextOp = op) =>
-    onChange(setClause(filter, { field: field.key, op: nextOp, values }));
+  const apply = (values: string[]) =>
+    onChange(setClause(filter, { field: field.key, op, values }));
 
   const toggle = (o: FacetOption) => {
     const next = new Set(selected);
@@ -302,31 +300,6 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
         aria-label={t("search")}
         className="h-8"
       />
-      {(canAll || canNot) && (
-        <div className="flex gap-1" role="radiogroup" aria-label={t("match")}>
-          {[
-            ["in", t("matchAny")],
-            ...(canAll ? [["all", t("matchAll")]] : []),
-            ...(canNot ? [["not_in", t("matchNone")]] : []),
-          ].map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={op === value ? "default" : "ghost"}
-              className={cn(
-                "h-7 flex-1 text-xs",
-                op === value &&
-                  "bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90",
-              )}
-              aria-pressed={op === value}
-              onClick={() => apply([...selected], value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-      )}
       <ul
         className="max-h-[min(24rem,55dvh)] min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain pr-1"
         aria-busy={options.isFetching}
