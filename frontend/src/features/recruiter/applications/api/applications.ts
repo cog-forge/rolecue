@@ -34,6 +34,8 @@ export const applicationKeys = {
     [...applicationKeys.all(userId), "own", filters] as const,
   postingOptions: (userId: string) =>
     [...applicationKeys.all(userId), "posting-options"] as const,
+  postingOptionSearch: (userId: string, search: string) =>
+    [...applicationKeys.postingOptions(userId), search] as const,
   detail: (userId: string, postingId: string, applicationId: string) =>
     [
       ...applicationKeys.all(userId),
@@ -112,14 +114,32 @@ export async function listOwnApplications(
   return applicationPageEnvelopeSchema.parse(response.data).data;
 }
 
-// The Recruiter's newest postings for the inbox's posting filter. One page of the API maximum is
-// enough for a choice list; a posting beyond it can still be reached from its own page.
-export async function listPostingOptions(signal?: AbortSignal) {
+// Postings the inbox can be narrowed to: the ones that can hold Applications. The API matches
+// the title (case-insensitive) and the status, so a search reaches every posting, not only the
+// first page; one page of the API maximum is shown at a time.
+export const POSTING_OPTION_STATUSES = [
+  "open",
+  "intake_closed",
+  "closed",
+] as const;
+export const POSTING_OPTIONS_LIMIT = 100;
+export const POSTING_SEARCH_MAX = 200;
+
+export async function listPostingOptions(search: string, signal?: AbortSignal) {
+  // URLSearchParams repeats `status`; axios would otherwise send `status[]=`.
+  const params = new URLSearchParams({
+    limit: String(POSTING_OPTIONS_LIMIT),
+    offset: "0",
+  });
+  for (const status of POSTING_OPTION_STATUSES) params.append("status", status);
+  const needle = search.trim();
+  if (needle) params.set("search", needle);
   const response = await apiClient.get<unknown>("/job-postings", {
-    params: { limit: 100, offset: 0 },
+    params,
     signal,
   });
-  return postingPageEnvelopeSchema.parse(response.data).data.items;
+  const page = postingPageEnvelopeSchema.parse(response.data).data;
+  return { items: page.items, total: page.pagination.total };
 }
 
 export async function getApplicationDetail(

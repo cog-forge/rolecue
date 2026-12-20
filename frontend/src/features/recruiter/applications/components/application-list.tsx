@@ -3,6 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import {
+  Fragment,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -19,16 +20,39 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Briefcase, Inbox, Search, X } from "lucide-react";
+import {
+  Briefcase,
+  Check,
+  ChevronsUpDown,
+  Inbox,
+  Layers,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  getPosting,
+  jobPostingKeys,
+} from "@/features/recruiter/job-postings/api/job-postings";
+import {
+  postingStageDot,
+  postingStageOf,
+} from "@/features/recruiter/job-postings/components/posting-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -43,6 +67,8 @@ import {
   listOwnApplications,
   listPostingApplications,
   listPostingOptions,
+  POSTING_OPTION_STATUSES,
+  POSTING_SEARCH_MAX,
 } from "../api/applications";
 import {
   applicationStatuses,
@@ -290,7 +316,10 @@ export function ApplicationToolbar({
   );
 }
 
-// Narrows the inbox to one of the Recruiter's postings that can take Applications.
+// Narrows the inbox to one of the Recruiter's postings that can take Applications. A searchable
+// combobox (popover + cmdk): type to narrow by title or location, postings grouped by status.
+const postingGroups = POSTING_OPTION_STATUSES;
+
 function PostingFilter({
   filters,
   href,
@@ -299,60 +328,262 @@ function PostingFilter({
   href: (filters: ApplicationFilters) => string;
 }) {
   const t = useTranslations("recruiter.applications");
+  const tStatus = useTranslations("recruiter.postings.status");
   const user = useSessionUser();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  // The server does the matching; wait for a pause in typing before asking it.
+  const [needle, setNeedle] = useState("");
+  useEffect(() => {
+    const next = search.trim();
+    const timer = setTimeout(() => setNeedle(next), next ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [search]);
   const options = useQuery({
-    queryKey: applicationKeys.postingOptions(user.id),
-    queryFn: ({ signal }) => listPostingOptions(signal),
+    queryKey: applicationKeys.postingOptionSearch(user.id, needle),
+    queryFn: ({ signal }) => listPostingOptions(needle, signal),
+    placeholderData: keepPreviousData,
     retry: false,
   });
-  const postings = (options.data ?? []).filter(
-    (posting) => posting.status !== "pending" && posting.status !== "rejected",
+  const shown = options.data?.items ?? [];
+  const total = options.data?.total ?? 0;
+  const selectedId = filters.posting;
+  // The selected posting may be outside the current results (another search, or past the first
+  // page); its title then comes from the posting itself.
+  const listed = shown.find((posting) => posting.id === selectedId);
+  const selectedPosting = useQuery({
+    queryKey: jobPostingKeys.detail(user.id, selectedId ?? ""),
+    queryFn: ({ signal }) => getPosting(selectedId ?? "", signal),
+    enabled: !!selectedId && !listed && !options.isPending,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const label = selectedId
+    ? (listed?.title ??
+      selectedPosting.data?.title ??
+      t("toolbar.selectedPosting"))
+    : t("toolbar.allPostings");
+  const typing = search.trim() !== needle || options.isPlaceholderData;
+  const firstGroup = postingGroups.find((group) =>
+    shown.some((posting) => posting.status === group),
   );
-  // A posting from a shared link that is not in the first page of options still shows by name.
-  const value = filters.posting ?? ALL_POSTINGS;
-  const known =
-    value === ALL_POSTINGS || postings.some((posting) => posting.id === value);
+
+  const choose = (posting: string | null) => {
+    setOpen(false);
+    setSearch("");
+    pushUrl(href({ ...filters, posting, page: 1 }));
+  };
+
   return (
-    <div className="flex items-center gap-2">
-      <Select
-        value={value}
-        onValueChange={(posting) =>
-          pushUrl(
-            href({
-              ...filters,
-              posting: posting === ALL_POSTINGS ? null : posting,
-              page: 1,
-            }),
-          )
-        }
+    <div className="relative w-full sm:w-72">
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSearch("");
+        }}
       >
-        <SelectTrigger
-          id="application-posting"
-          aria-label={t("facts.jobPosting")}
-          className="w-60 rounded-lg bg-background text-xs shadow-none data-[size=default]:h-9"
+        <PopoverTrigger asChild>
+          <Button
+            id="application-posting"
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            aria-label={`${t("facts.jobPosting")}: ${label}`}
+            title={label}
+            className={cn(
+              "h-9 w-full cursor-pointer justify-start gap-1.5 rounded-lg bg-background px-3 text-xs font-normal shadow-none transition-colors",
+              selectedId &&
+                "border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/15",
+              selectedId ? "pr-14" : "pr-8",
+            )}
+          >
+            <Briefcase
+              aria-hidden
+              className={cn(
+                "size-3.5 shrink-0",
+                selectedId ? "text-brand-primary-ink" : "text-muted-foreground",
+              )}
+            />
+            <span className="truncate">{label}</span>
+          </Button>
+        </PopoverTrigger>
+        <ChevronsUpDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+        />
+        <PopoverContent align="end" className="w-[min(26rem,92vw)] p-0">
+          <Command shouldFilter={false}>
+            <CommandInput
+              maxLength={POSTING_SEARCH_MAX}
+              aria-busy={typing || undefined}
+              placeholder={t("toolbar.postingSearchPlaceholder")}
+              value={search}
+              onValueChange={setSearch}
+            />
+            <CommandList
+              className={cn(
+                "max-h-80 transition-opacity",
+                typing && "opacity-60",
+              )}
+            >
+              {options.isPending ? (
+                <div role="status" className="space-y-1.5 p-2">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <Skeleton key={i} className="h-8 rounded-md" />
+                  ))}
+                  <span className="sr-only">
+                    {t("toolbar.postingsLoading")}
+                  </span>
+                </div>
+              ) : options.isError ? (
+                <div
+                  role="alert"
+                  className="flex flex-col items-center gap-2 px-3 py-6 text-center text-xs"
+                >
+                  <span className="text-destructive">
+                    {t("toolbar.postingsError")}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="cursor-pointer"
+                    onClick={() => void options.refetch()}
+                  >
+                    {t("toolbar.postingsRetry")}
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <CommandEmpty>{t("toolbar.postingsEmpty")}</CommandEmpty>
+                  {/* Hidden while typing, so Enter picks the first matching posting. */}
+                  {!search.trim() && (
+                    <CommandGroup>
+                      <CommandItem
+                        value={ALL_POSTINGS}
+                        onSelect={() => choose(null)}
+                        className="cursor-pointer gap-2 py-2"
+                      >
+                        <Layers
+                          aria-hidden
+                          className="size-4 shrink-0 text-brand-primary-ink"
+                        />
+                        <span className="flex-1 truncate font-medium">
+                          {t("toolbar.allPostings")}
+                        </span>
+                        <Check
+                          aria-hidden
+                          className={cn(
+                            "size-4 shrink-0 text-brand-primary-ink",
+                            selectedId ? "opacity-0" : "opacity-100",
+                          )}
+                        />
+                      </CommandItem>
+                    </CommandGroup>
+                  )}
+                  {postingGroups.map((group) => {
+                    const items = shown.filter(
+                      (posting) => posting.status === group,
+                    );
+                    if (items.length === 0) return null;
+                    return (
+                      <Fragment key={group}>
+                        {(!search.trim() || group !== firstGroup) && (
+                          <CommandSeparator />
+                        )}
+                        <CommandGroup
+                          heading={
+                            <span className="flex items-center justify-between">
+                              <span>{tStatus(group)}</span>
+                              <span className="tabular-nums">
+                                {items.length}
+                              </span>
+                            </span>
+                          }
+                        >
+                          {items.map((posting) => {
+                            const stage = postingStageOf(
+                              posting.status,
+                              posting.review_submitted,
+                              posting.interview_slot,
+                              posting.review_withdrawn_at,
+                            );
+                            const active = posting.id === selectedId;
+                            return (
+                              <CommandItem
+                                key={posting.id}
+                                value={posting.id}
+                                onSelect={() => choose(posting.id)}
+                                title={posting.title}
+                                className={cn(
+                                  "cursor-pointer gap-2 py-2",
+                                  active &&
+                                    "bg-brand-primary/10 text-brand-primary-ink",
+                                )}
+                              >
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    "size-2 shrink-0 rounded-full",
+                                    postingStageDot[stage],
+                                  )}
+                                />
+                                <span className="min-w-0 flex-1">
+                                  <span
+                                    className={cn(
+                                      "block truncate",
+                                      active && "font-medium",
+                                    )}
+                                  >
+                                    {posting.title}
+                                  </span>
+                                  {posting.location && (
+                                    <span className="block truncate text-[11px] text-muted-foreground">
+                                      {posting.location}
+                                    </span>
+                                  )}
+                                </span>
+                                <Check
+                                  aria-hidden
+                                  className={cn(
+                                    "size-4 shrink-0 text-brand-primary-ink",
+                                    active ? "opacity-100" : "opacity-0",
+                                  )}
+                                />
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </Fragment>
+                    );
+                  })}
+                  {total > shown.length && (
+                    <p className="border-t px-3 py-2 text-center text-[11px] text-muted-foreground">
+                      {t("toolbar.postingsMore", {
+                        shown: shown.length,
+                        total,
+                      })}
+                    </p>
+                  )}
+                </>
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {selectedId && (
+        <button
+          type="button"
+          onClick={() => choose(null)}
+          aria-label={t("toolbar.clearPosting")}
+          title={t("toolbar.clearPosting")}
+          className="absolute top-1/2 right-7 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-brand-primary-ink transition-colors hover:bg-brand-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <Briefcase
-            className="mr-1.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper" align="end">
-          <SelectItem value={ALL_POSTINGS}>
-            {t("toolbar.allPostings")}
-          </SelectItem>
-          {!known && (
-            <SelectItem value={value}>
-              {t("toolbar.selectedPosting")}
-            </SelectItem>
-          )}
-          {postings.map((posting) => (
-            <SelectItem key={posting.id} value={posting.id}>
-              {posting.title}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+          <X aria-hidden className="size-3.5" />
+        </button>
+      )}
     </div>
   );
 }

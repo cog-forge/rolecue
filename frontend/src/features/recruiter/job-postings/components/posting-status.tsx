@@ -10,7 +10,7 @@ import type { PostingStatus as Status } from "../schemas/job-posting-schema";
 // 5. open (Live)                         -> emerald
 // 6. intake_closed (Applications closed) -> violet
 // 7. closed (Closed)                     -> muted
-type Stage =
+export type PostingStage =
   | "draft"
   | "withdrawn"
   | "rejected"
@@ -21,7 +21,7 @@ type Stage =
   | "intake_closed"
   | "closed";
 
-const toneClass: Record<Stage, string> = {
+const toneClass: Record<PostingStage, string> = {
   draft:
     "bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-200",
   withdrawn:
@@ -39,7 +39,7 @@ const toneClass: Record<Stage, string> = {
     "bg-violet-50 text-violet-900 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-200",
   closed: "bg-muted text-muted-foreground ring-border",
 };
-const dotClass: Record<Stage, string> = {
+export const postingStageDot: Record<PostingStage, string> = {
   draft: "bg-slate-500 dark:bg-slate-400",
   withdrawn: "bg-orange-500 dark:bg-orange-400",
   rejected: "bg-rose-600 dark:bg-rose-400",
@@ -51,12 +51,12 @@ const dotClass: Record<Stage, string> = {
   closed: "bg-muted-foreground/60",
 };
 
-function stageOf(
+export function postingStageOf(
   status: Status,
   submitted: boolean,
   interviewSlot?: number | null,
   reviewWithdrawnAt?: string | null,
-): Stage {
+): PostingStage {
   if (status === "open" && interviewSlot === undefined)
     return "approved_unknown";
   if (status === "open" && interviewSlot === null) return "approved";
@@ -81,7 +81,7 @@ export function PostingStatus({
   interviewSlot?: number | null;
 }) {
   const t = useTranslations("recruiter.postings.status");
-  const stage = stageOf(
+  const stage = postingStageOf(
     status,
     reviewSubmitted,
     interviewSlot,
@@ -97,7 +97,7 @@ export function PostingStatus({
     >
       <span
         aria-hidden
-        className={cn("size-1.5 shrink-0 rounded-full", dotClass[stage])}
+        className={cn("size-1.5 shrink-0 rounded-full", postingStageDot[stage])}
       />
       {t(stage)}
     </span>
