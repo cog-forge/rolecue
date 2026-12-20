@@ -1173,7 +1173,15 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       <>
                         <Badge
                           variant="outline"
-                          className="text-xs font-medium"
+                          className={cn(
+                            "text-xs font-medium",
+                            question.difficulty === "easy" &&
+                              "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+                            question.difficulty === "medium" &&
+                              "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300",
+                            question.difficulty === "hard" &&
+                              "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300",
+                          )}
                         >
                           {tDifficulty("badge", {
                             level: tDifficulty(question.difficulty),
