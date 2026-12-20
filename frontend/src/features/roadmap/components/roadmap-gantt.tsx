@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
-  Circle,
   History,
   Target,
 } from "lucide-react";
@@ -33,23 +32,15 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
   if (!selected) return null;
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Target
-              className="size-4 text-brand-primary-ink"
-              aria-hidden="true"
-            />
-            {t("mapEyebrow")}
-          </div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            {t("mapTitle")}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            {t("mapDescription")}
-          </p>
-        </div>
-        <span className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Target
+            className="size-4 shrink-0 text-brand-primary-ink"
+            aria-hidden="true"
+          />
+          {t("mapTitle")}
+        </h2>
+        <span className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium tabular-nums">
           <span
             className="h-4 border-l-2 border-dashed border-brand-primary"
             aria-hidden="true"
@@ -164,13 +155,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
           aria-label={t("topicDetails")}
           className="min-w-0 space-y-5 border-t bg-muted/20 p-5 sm:p-6 lg:border-t-0 lg:border-l"
         >
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Circle
-              className="size-3 text-brand-primary-ink"
-              aria-hidden="true"
-            />
-            {t("selectedTopic")}
-          </div>
           <div
             className="t-panel-slide space-y-3"
             data-open="true"
