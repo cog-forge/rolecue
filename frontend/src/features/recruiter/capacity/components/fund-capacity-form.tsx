@@ -54,7 +54,8 @@ export function FundCapacityForm({
   } = useForm<FundCapacityInput, unknown, FundCapacityValues>({
     resolver: zodResolver(schema),
     defaultValues: { slots: "" },
-    mode: "onTouched",
+    mode: "onSubmit",
+    reValidateMode: "onChange",
   });
   const typed = useWatch({ control, name: "slots" }) ?? "";
   const count = /^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null;
@@ -82,7 +83,7 @@ export function FundCapacityForm({
       }}
     >
       <div className="space-y-3">
-        <label htmlFor={inputId} className="block text-sm font-medium">
+        <label htmlFor={inputId} className="sr-only">
           {t("slots")}
         </label>
         <Input

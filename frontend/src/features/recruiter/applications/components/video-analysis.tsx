@@ -192,14 +192,14 @@ function AnalysisResult({
     <div className="space-y-4">
       {analysis.summary && (
         <section aria-labelledby="analysis-summary" className="space-y-1">
-          <h3 id="analysis-summary" className="text-base font-semibold">
+          <h3 id="analysis-summary" className="text-lg font-semibold">
             {t("summary")}
           </h3>
           <p className="text-sm text-muted-foreground">{analysis.summary}</p>
         </section>
       )}
       <section aria-labelledby="analysis-events" className="space-y-2">
-        <h3 id="analysis-events" className="text-base font-semibold">
+        <h3 id="analysis-events" className="text-lg font-semibold">
           {t("events", { count: analysis.events.length })}
         </h3>
         {analysis.events.length === 0 ? (

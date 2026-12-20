@@ -636,13 +636,12 @@ describe("JobPostingDetail", () => {
   it("does not repeat the funding prompt once the posting is funded", async () => {
     serve({ ...base, status: "open", interview_slot: 5 });
     mount();
+    await screen.findByRole("heading", { level: 1, name: "Backend Engineer" });
     expect(
-      await screen.findByText(
-        /Approved, so the posting can no longer be edited/i,
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText(/Approved, so the posting can no longer be edited/i),
+    ).not.toBeInTheDocument();
     expect(
-      screen.queryByText(/Fund interview slots to open intake/i),
+      screen.queryByRole("link", { name: "Review applications" }),
     ).not.toBeInTheDocument();
   });
 
@@ -771,18 +770,6 @@ describe("JobPostingDetail", () => {
       { ...base, status: "rejected", reject_reason: "Vague." },
       "Edit and resubmit",
       `/recruiter/job-postings/${postingId}/questions`,
-    ],
-    [
-      "an approved posting that is not funded",
-      { ...base, status: "open", interview_slot: null },
-      "Fund & publish",
-      "#interview-capacity",
-    ],
-    [
-      "a live posting",
-      { ...base, status: "open", interview_slot: 5 },
-      "Review applications",
-      `/recruiter/applications?posting=${postingId}`,
     ],
   ])("offers one next action for %s", async (_name, posting, label, href) => {
     serve(posting as Posting);

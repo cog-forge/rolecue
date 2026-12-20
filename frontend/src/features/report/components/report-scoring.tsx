@@ -582,7 +582,7 @@ export function GradedQuestionList({
   return (
     <section aria-labelledby="graded-questions-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="graded-questions-title" className="text-base font-semibold">
+        <h3 id="graded-questions-title" className="text-lg font-semibold">
           {t("byQuestion")}
         </h3>
         {editHref && (

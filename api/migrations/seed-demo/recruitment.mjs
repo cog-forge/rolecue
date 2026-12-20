@@ -238,7 +238,7 @@ export function recruitmentPlan() {
         track,
         applicants,
         hasPdf: true,
-        title: `${track.title} at ${companies[index]}${specification.suffix}`,
+        title: `${track.title} at ${companies[index]}`,
         level: levelsForDemo[(index + postingIndex) % levelsForDemo.length],
         location: locations[(index + postingIndex) % locations.length],
       });

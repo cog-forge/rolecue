@@ -90,9 +90,7 @@
         "finishGrading": "Hoàn thiện chấm điểm",
         "fixCoverage": "Bổ sung tiêu chí còn thiếu",
         "reviewAndSubmit": "Xem lại & gửi duyệt",
-        "editAndResubmit": "Chỉnh sửa và gửi lại",
-        "fundAndPublish": "Nạp lượt & đăng tuyển",
-        "reviewApplications": "Xem đơn ứng tuyển"
+        "editAndResubmit": "Chỉnh sửa và gửi lại"
       },
       "line": {
         "waitingForReview": "Đang chờ quản trị viên duyệt",
@@ -857,27 +855,10 @@
       "funded": "Lượt đã nạp",
       "approved": "CV đã duyệt",
       "openForApproval": "Lượt còn trống",
-      "started": "Phỏng vấn đã bắt đầu",
-      "approvedUnfunded": "Quản trị viên đã duyệt tin này. Hãy nạp lượt phỏng vấn để mở nhận đơn: ứng viên sẽ không thấy hoặc ứng tuyển tin này cho đến khi bạn nạp.",
-      "notFunded": "Chưa nạp lượt phỏng vấn. Chưa thể duyệt CV nào cho đến khi bạn nạp."
-    },
-    "cvs": {
-      "title": "CV đã nộp",
-      "applyAfterFunding": "Ứng viên có thể ứng tuyển sau khi bạn nạp lượt phỏng vấn.",
-      "note": "CV đã nộp không dùng lượt phỏng vấn. Duyệt một CV chỉ giữ quyền phỏng vấn cho ứng viên; một lượt chỉ bị trừ khi ứng viên bắt đầu phỏng vấn lần đầu."
-    },
-    "submitted": {
-      "notOpen": "Ứng viên có thể ứng tuyển khi tin bắt đầu nhận đơn.",
-      "loading": "Đang tải số CV đã nộp…",
-      "failed": "Không thể tải số CV đã nộp."
+      "started": "Phỏng vấn đã bắt đầu"
     },
     "fund": {
       "title": "Nạp lượt phỏng vấn",
-      "note": "Chỉ nạp một lần cho mỗi tin tuyển dụng; không thể thêm lượt sau này. Nạp xong, tin sẽ được đăng lên bảng tin tuyển dụng.",
-      "walletBalance": "Số dư ví: {amount}",
-      "walletLoading": "Đang tải số dư ví…",
-      "walletUnavailable": "Không thể hiển thị số dư ví.",
-      "viewWallet": "Xem ví và mua xu",
       "buyCoins": "Mua xu",
       "toast": "Đã nạp {slots} lượt phỏng vấn",
       "toastDescription": "Tin tuyển dụng hiện đã được đăng lên bảng tin tuyển dụng.",
@@ -898,20 +879,24 @@
       "confirmCost": "Tổng chi phí",
       "confirmBalanceAfter": "Số dư sau khi nạp",
       "confirmAction": "Xác nhận & nạp",
-      "submit": "Nạp lượt phỏng vấn",
+      "submit": "Nạp lượt & đăng tuyển",
       "funding": "Đang nạp…"
     },
     "validation": {
+      "required": "Nhập số lượt phỏng vấn bạn muốn nạp.",
       "wholeNumber": "Hãy nhập một số nguyên cho số lượt.",
       "min": "Cần nạp ít nhất {min, plural, other {# lượt}}.",
       "max": "Chỉ nạp tối đa {max, plural, other {# lượt}}."
     },
     "intake": {
-      "title": "Nhận đơn",
+      "title": "Ngừng nhận hồ sơ mới",
       "description": "Đóng nhận đơn để ngừng nhận đơn ứng tuyển mới. Các đơn đang chờ sẽ bị từ chối; ứng viên đã được duyệt vẫn được phỏng vấn.",
       "close": "Đóng nhận đơn",
       "closedToast": "Đã đóng nhận đơn",
-      "closedToastDescription": "Tin tuyển dụng này sẽ không nhận thêm đơn ứng tuyển mới."
+      "closedToastDescription": "Tin tuyển dụng này sẽ không nhận thêm đơn ứng tuyển mới.",
+      "unfundedTitle": "Chưa muốn nạp lượt?",
+      "unfundedDescription": "Đóng tin tuyển dụng này mà không nạp. Tin sẽ không bao giờ lên Job Board và không thể hoàn tác.",
+      "closeUnfunded": "Đóng mà không nạp"
     },
     "closeDialog": {
       "title": "Đóng nhận đơn cho tin tuyển dụng này?",
@@ -927,7 +912,10 @@
       "refundableHint": "Tối đa {amount} ({slots} lượt chưa sử dụng) sẽ được hoàn vào ví sau khi các buổi phỏng vấn còn lại kết thúc.",
       "refundableNone": "Tất cả lượt đã nạp đều đã được bắt đầu nên sẽ không có khoản hoàn xu nào.",
       "confirm": "Đóng nhận đơn",
-      "pending": "Đang đóng nhận đơn…"
+      "pending": "Đang đóng nhận đơn…",
+      "titleUnfunded": "Đóng tin tuyển dụng này mà không nạp?",
+      "confirmUnfunded": "Đóng mà không nạp",
+      "pendingUnfunded": "Đang đóng tin…"
     },
     "closeFailed": "Không thể đóng nhận đơn. Hãy thử lại.",
     "closedUnfunded": {
@@ -1205,8 +1193,6 @@
       "viewFull": "Xem cấu hình chấm điểm câu {number}"
     },
     "hybrid": {
-      "poolProgress": "{current} / {target} câu hỏi phỏng vấn sẵn sàng",
-      "poolProgressNoTarget": "{current} câu hỏi phỏng vấn sẵn sàng (tối đa {max})",
       "targetLabel": "Tổng số câu hỏi phỏng vấn",
       "targetHelper": "Mỗi ứng viên sẽ được hỏi toàn bộ các Câu hỏi chính đã cấu hình trong buổi phỏng vấn.",
       "targetSaved": "Đã cập nhật tổng số câu hỏi phỏng vấn.",

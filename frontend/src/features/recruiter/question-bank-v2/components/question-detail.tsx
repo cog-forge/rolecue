@@ -10,6 +10,7 @@ import {
   ArchiveRestore,
   CircleHelp,
   Copy,
+  Ellipsis,
   ExternalLink,
   Flag,
   ListChecks,
@@ -23,6 +24,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -180,9 +187,6 @@ function DetailBody({
   const rubricName =
     rubrics.data?.find((r) => r.id === item.rubric_id)?.name ??
     item.rubric_name;
-  const statusLabel = bank.label("status", item.status);
-  const customStatuses = bank.pickable("status").filter((o) => !o.system);
-  const autoStatus = item.ready_for_import ? "ready" : "draft";
 
   const peek = mode === "peek";
   return (
@@ -190,27 +194,22 @@ function DetailBody({
       ref={formRef}
       className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-6")}
     >
-      <header
-        className={cn(
-          "flex flex-wrap items-center gap-2",
-          peek
-            ? "shrink-0 border-b bg-muted/30 py-3 pr-14 pl-6"
-            : "rounded-2xl border bg-card p-4 shadow-sm",
-        )}
-      >
-        <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
-          {item.key}
-        </span>
-        <OptionChip
-          name={statusLabel}
-          color={bank.color("status", item.status)}
-          className="px-2.5 py-1 text-xs font-semibold"
-        />
-        {item.needs_attention && (
-          <Badge variant="destructive">{t("needsAttention")}</Badge>
-        )}
-        <div className="ml-auto flex items-center gap-1">
-          {mode === "peek" && (
+      {peek ? (
+        <header className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/30 py-3 pr-14 pl-6">
+          <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
+            {item.key}
+          </span>
+          {archived && (
+            <OptionChip
+              name={bank.label("status", "archived")}
+              color={bank.color("status", "archived")}
+              className="px-2.5 py-1 text-xs font-semibold"
+            />
+          )}
+          {item.needs_attention && (
+            <Badge variant="destructive">{t("needsAttention")}</Badge>
+          )}
+          <div className="ml-auto flex items-center gap-1">
             <Button
               asChild
               variant="outline"
@@ -226,53 +225,105 @@ function DetailBody({
                 {t("openFull")}
               </Link>
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("copyLink")}
-            onClick={() => {
-              void navigator.clipboard?.writeText(
-                `${window.location.origin}/recruiter/question-bank/${item.key}`,
-              );
-              gooeyToast.success(t("linkCopied"));
-            }}
-          >
-            <Copy className="size-4" />
-          </Button>
-          {archived ? (
             <Button
-              size="sm"
-              className="cursor-pointer gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
-              onClick={() => restore.run()}
-              disabled={restore.pending}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("copyLink")}
+              onClick={() => {
+                void navigator.clipboard?.writeText(
+                  `${window.location.origin}/recruiter/question-bank/${item.key}`,
+                );
+                gooeyToast.success(t("linkCopied"));
+              }}
             >
-              <ArchiveRestore className="size-4" aria-hidden />
-              {t("restore")}
+              <Copy className="size-4" />
             </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="cursor-pointer gap-1.5 border-amber-500/50 bg-amber-500/10 font-semibold text-amber-800 hover:bg-amber-500 hover:text-white dark:text-amber-200"
-              onClick={() => setArchiveOpen(true)}
-            >
-              <Archive className="size-4" aria-hidden />
-              {t("archive")}
-            </Button>
-          )}
-        </div>
-        <div className="mt-1 flex basis-full flex-col gap-2">
-          <h1
-            className={cn(
-              "line-clamp-2 font-semibold text-balance",
-              peek ? "text-lg" : "text-xl",
+            {archived ? (
+              <Button
+                size="sm"
+                className="cursor-pointer gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
+                onClick={() => restore.run()}
+                disabled={restore.pending}
+              >
+                <ArchiveRestore className="size-4" aria-hidden />
+                {t("restore")}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer gap-1.5 border-amber-500/50 bg-amber-500/10 font-semibold text-amber-800 hover:bg-amber-500 hover:text-white dark:text-amber-200"
+                onClick={() => setArchiveOpen(true)}
+              >
+                <Archive className="size-4" aria-hidden />
+                {t("archive")}
+              </Button>
             )}
-          >
+          </div>
+          <h1 className="mt-1 line-clamp-2 basis-full text-lg font-semibold text-balance">
             {item.content}
           </h1>
+        </header>
+      ) : (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {archived && (
+            <OptionChip
+              name={bank.label("status", "archived")}
+              color={bank.color("status", "archived")}
+              className="px-2.5 py-1 text-xs font-semibold"
+            />
+          )}
+          {item.needs_attention && (
+            <Badge variant="destructive">{t("needsAttention")}</Badge>
+          )}
+          <div className="ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  className="cursor-pointer"
+                  aria-label={t("actions")}
+                >
+                  <Ellipsis className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {peek && (
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link
+                      href={`/recruiter/question-bank/${item.key}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="size-4" aria-hidden />
+                      {t("openFull")}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {archived ? (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    disabled={restore.pending}
+                    onSelect={() => restore.run()}
+                  >
+                    <ArchiveRestore className="size-4" aria-hidden />
+                    {t("restore")}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => setArchiveOpen(true)}
+                  >
+                    <Archive className="size-4" aria-hidden />
+                    {t("archive")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-      </header>
+      )}
 
       <div
         className={cn(
@@ -416,7 +467,7 @@ function DetailBody({
             className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-0"
             aria-label={t("details")}
           >
-            <h2 className="text-base font-semibold">{t("details")}</h2>
+            <h2 className="text-lg font-semibold">{t("details")}</h2>
 
             <Row label={t("labels")}>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -472,35 +523,6 @@ function DetailBody({
               />
             </Row>
 
-            <Row label={t("status")}>
-              {customStatuses.length > 0 || item.status_key ? (
-                <SimpleSelect
-                  label={t("status")}
-                  value={item.status_key}
-                  disabled={archived}
-                  options={bank
-                    .pickable("status", item.status_key)
-                    .filter((o) => !o.system)
-                    .map((o) => ({
-                      id: o.key,
-                      label: bank.nameOf(o),
-                      color: o.color,
-                    }))}
-                  none={t("statusAuto", {
-                    status: bank.label("status", autoStatus),
-                  })}
-                  onChange={(v) => save({ status_key: v })}
-                />
-              ) : (
-                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <OptionChip
-                    name={statusLabel}
-                    color={bank.color("status", item.status)}
-                    className="px-2 py-0.5"
-                  />
-                </p>
-              )}
-            </Row>
             <Row label={t("level")}>
               <SimpleSelect
                 label={t("level")}
@@ -668,7 +690,7 @@ function Panel({
         >
           <Icon className="size-4" aria-hidden />
         </span>
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <div className="ml-auto text-xs text-muted-foreground tabular-nums">
           {right}
         </div>

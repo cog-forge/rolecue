@@ -198,7 +198,7 @@ export function RoadmapOverviewRow({
         >
           <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center">
             <div className="min-w-0 space-y-2">
-              <h3 className="text-base font-medium [overflow-wrap:anywhere]">
+              <h3 className="text-lg font-medium [overflow-wrap:anywhere]">
                 {profile.title}
               </h3>
               <p className="min-w-0">

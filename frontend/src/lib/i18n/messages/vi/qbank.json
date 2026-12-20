@@ -80,8 +80,6 @@
       "archive": "Lưu trữ",
       "restore": "Khôi phục",
       "clear": "Bỏ chọn",
-      "setStatus": "Đặt trạng thái",
-      "autoStatus": "Quay về tự động",
       "setType": "Đặt loại",
       "clearType": "Xoá loại"
     },
@@ -185,6 +183,7 @@
     "openFull": "Mở trang đầy đủ",
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
+    "actions": "Thao tác với câu hỏi",
     "archive": "Lưu trữ",
     "restore": "Khôi phục",
     "needsAttention": "Cần xử lý",
@@ -227,8 +226,7 @@
     "remove": "Gỡ",
     "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
     "archivedAs": "Đã lưu trữ vì {reason}",
-    "status": "Trạng thái",
-    "statusAuto": "Tự động ({status})"
+    "status": "Trạng thái"
   },
   "history": {
     "activity": "Hoạt động",
@@ -561,7 +559,8 @@
       "archive_reason": "Lý do lưu trữ",
       "new": "Câu hỏi mới",
       "view": "Danh sách",
-      "filters": "Trường bộ lọc"
+      "filters": "Trường bộ lọc",
+      "grades": "Chấm điểm"
     },
     "prefs": {
       "saved": "Đã lưu tuỳ chọn",

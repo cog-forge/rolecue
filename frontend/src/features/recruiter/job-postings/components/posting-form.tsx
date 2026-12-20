@@ -1364,7 +1364,7 @@ function FormSection({
               {step}
             </span>
           )}
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
             {title}
           </h2>
         </div>

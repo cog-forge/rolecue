@@ -128,7 +128,7 @@ export function ReportBody({
               <ScoringSummary report={report} presentation="candidate" />
             ) : report.summary ? (
               <div className="space-y-2">
-                <h2 className="text-base font-semibold tracking-tight">
+                <h2 className="text-lg font-semibold tracking-tight">
                   {t("summary")}
                 </h2>
                 <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
@@ -143,7 +143,7 @@ export function ReportBody({
       {finished && (report.questions?.length || report.unanswered_question) ? (
         <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-lg font-semibold tracking-tight">
               {t("questions")}
             </h2>
           </CardHeader>
@@ -155,7 +155,7 @@ export function ReportBody({
                     key={core.position}
                     className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
                   >
-                    <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
+                    <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
                         {fmt.number(core.question_number)}
                       </span>
@@ -306,7 +306,7 @@ function UnansweredItem({
       className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
       data-testid="report-unanswered"
     >
-      <h3 className="flex items-start gap-2.5 text-base leading-snug font-semibold wrap-anywhere">
+      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
           {fmt.number(question.question_number)}
         </span>

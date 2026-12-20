@@ -38,7 +38,7 @@ export function PreFlightReadinessCard({
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" aria-hidden />
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-lg font-semibold tracking-tight">
               Pre-Flight Moderation Readiness
             </h2>
             <Badge

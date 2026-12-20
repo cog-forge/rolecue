@@ -362,7 +362,7 @@ export function AccountDetailPage({
 
             <TabsContent value="overview" className="space-y-4">
               <div className="rounded-xl border bg-card p-5">
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="text-lg font-semibold text-foreground">
                   {t("details.metadataTitle")}
                 </h2>
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">

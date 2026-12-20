@@ -142,7 +142,7 @@ export function AccountDetailsSheet({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-base font-bold text-foreground">
+                      <h2 className="truncate text-lg font-bold text-foreground">
                         {accountName(user)}
                       </h2>
                       <AccountRoleBadge role={user.role} />

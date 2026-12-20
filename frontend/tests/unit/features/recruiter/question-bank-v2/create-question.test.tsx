@@ -429,9 +429,7 @@ describe("duplicate conflict replace existing", () => {
       expect(mocks.success).toHaveBeenCalledWith("Existing question updated"),
     );
     await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith(
-        `/recruiter/question-bank?peek=${existingId}`,
-      ),
+      expect(mocks.replace).toHaveBeenCalledWith("/recruiter/question-bank"),
     );
   });
 });

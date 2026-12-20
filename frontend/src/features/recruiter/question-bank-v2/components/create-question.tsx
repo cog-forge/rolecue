@@ -236,13 +236,11 @@ export function CreateQuestion() {
       fieldErrors.clear();
       return createReusableQuestion(body(allowSimilar));
     },
-    onSuccess: (q) => {
+    onSuccess: () => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("created"));
-      guard.replaceAfterSave(
-        `${routes.recruiter.questionBank}?peek=${encodeURIComponent(q.id)}`,
-      );
+      guard.replaceAfterSave(routes.recruiter.questionBank);
     },
     onError: (e) => {
       const parsed = extractDuplicateConflict(e);
@@ -276,15 +274,11 @@ export function CreateQuestion() {
           : {}),
       });
     },
-    onSuccess: (updated) => {
+    onSuccess: () => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("replaced"));
-      guard.replaceAfterSave(
-        updated?.id
-          ? `${routes.recruiter.questionBank}?peek=${encodeURIComponent(updated.id)}`
-          : routes.recruiter.questionBank,
-      );
+      guard.replaceAfterSave(routes.recruiter.questionBank);
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
@@ -564,7 +558,7 @@ export function CreateQuestion() {
                   <ClipboardCheck className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold">{t("readiness")}</h2>
+                  <h2 className="text-lg font-semibold">{t("readiness")}</h2>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {t("progress", { done: doneCount, total: checks.length })}
                   </p>
@@ -708,7 +702,7 @@ function Section({
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base leading-8 font-semibold">{title}</h2>
+            <h2 className="text-lg leading-8 font-semibold">{title}</h2>
             {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
           </div>
         </div>

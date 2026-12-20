@@ -19,6 +19,7 @@ export function PageHeader({
   description,
   actions,
   className,
+  titleClassName,
 }: {
   back?: { href: string; label: string };
   title: ReactNode;
@@ -27,6 +28,7 @@ export function PageHeader({
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
+  titleClassName?: string;
 }) {
   return (
     <header
@@ -54,7 +56,10 @@ export function PageHeader({
             <h1
               ref={titleRef}
               tabIndex={titleRef ? -1 : undefined}
-              className="text-2xl font-semibold tracking-tight text-balance outline-none [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight"
+              className={cn(
+                "text-3xl font-semibold tracking-tight text-balance outline-none [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight",
+                titleClassName,
+              )}
             >
               {title}
             </h1>

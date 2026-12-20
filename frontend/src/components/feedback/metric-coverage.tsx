@@ -83,7 +83,7 @@ export function MetricCoverage({
         data-coverage="ok"
         className={cn("space-y-1.5", className)}
       >
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
           <CircleCheck
             className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
             aria-hidden

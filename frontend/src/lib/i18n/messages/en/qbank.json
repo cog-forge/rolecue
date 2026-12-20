@@ -80,8 +80,6 @@
       "archive": "Archive",
       "restore": "Restore",
       "clear": "Clear selection",
-      "setStatus": "Set status",
-      "autoStatus": "Back to automatic",
       "setType": "Set type",
       "clearType": "Clear type"
     },
@@ -185,6 +183,7 @@
     "openFull": "Open full page",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
+    "actions": "Question actions",
     "archive": "Archive",
     "restore": "Restore",
     "needsAttention": "Needs attention",
@@ -227,8 +226,7 @@
     "remove": "Remove",
     "shortcuts": "Shortcuts: e edit · [ previous · ] next",
     "archivedAs": "Archived as {reason}",
-    "status": "Status",
-    "statusAuto": "Automatic ({status})"
+    "status": "Status"
   },
   "history": {
     "activity": "Activity",
@@ -561,7 +559,8 @@
       "archive_reason": "Archive reasons",
       "new": "New question",
       "view": "List view",
-      "filters": "Filter fields"
+      "filters": "Filter fields",
+      "grades": "Grading"
     },
     "prefs": {
       "saved": "Preferences saved",

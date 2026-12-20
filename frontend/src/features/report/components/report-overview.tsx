@@ -57,7 +57,9 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   });
   const gradeColours = {
     bands: chosen.data?.bands ?? DEFAULT_GRADE_BANDS,
-    editHref: isRecruiter ? `${routes.settings}#grade-colours` : null,
+    editHref: isRecruiter
+      ? `${routes.recruiter.questionBankSettings}?tab=grades`
+      : null,
   };
   const queryKey = reportKeys.detail(user.id, reportId);
   const query = useQuery({

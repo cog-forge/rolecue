@@ -348,9 +348,7 @@ export function GuidelinesForm({
           <Card className="gap-0 rounded-xl border border-border py-0 shadow-none ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">
-                  {t("summary.title")}
-                </h2>
+                <h2 className="text-lg font-semibold">{t("summary.title")}</h2>
                 <MessageCircle
                   className="size-4 text-workspace-accent"
                   aria-hidden

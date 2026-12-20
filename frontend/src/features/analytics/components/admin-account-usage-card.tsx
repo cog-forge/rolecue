@@ -52,7 +52,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
-          <h3 className="text-base font-semibold">
+          <h3 className="text-lg font-semibold">
             Per-Account Usage &amp; AI Cost Attribution
           </h3>
           <Badge variant="outline" className="capitalize">
@@ -128,9 +128,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       {/* Quotas */}
       {data.quotas.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold text-foreground">
-            Live Quotas
-          </h4>
+          <h4 className="text-sm font-semibold text-foreground">Live Quotas</h4>
           <div className="grid gap-3 sm:grid-cols-3">
             {data.quotas.map((q) => {
               const pct =

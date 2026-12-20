@@ -33,7 +33,7 @@ export function SectionHeading({
     <div
       className={cn(
         "flex items-center gap-2.5",
-        large ? "min-h-9" : "min-h-8",
+        large ? "min-h-10" : "min-h-9",
         className,
       )}
     >
@@ -42,17 +42,17 @@ export function SectionHeading({
           aria-hidden
           className={cn(
             "grid shrink-0 place-items-center rounded-lg bg-rolecue-brand/10 text-rolecue-brand",
-            large ? "size-9" : "size-8",
+            large ? "size-10" : "size-9",
           )}
         >
-          <Icon className={large ? "size-5" : "size-4"} aria-hidden />
+          <Icon className={large ? "size-6" : "size-5"} aria-hidden />
         </span>
       )}
       <Tag
         id={id}
         className={cn(
           "min-w-0 truncate leading-tight font-semibold tracking-tight",
-          large ? "text-lg" : "text-base",
+          large ? "text-xl" : "text-lg",
         )}
       >
         {title}
