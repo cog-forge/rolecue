@@ -11,13 +11,14 @@ import {
 } from "@/config/navigation";
 
 // A local navigation layer for a destination that groups two related lists (Candidates: CV inbox
-// and interview results; Library: questions and scoring guides), never a sidebar entry. Plain links, so every tab is deep-linkable and keyboard reachable; the
+// and interview results; Library: questions and scoring guides). It sits under the page title,
+// never in the sidebar. Plain links, so every tab is deep-linkable and keyboard reachable; the
 // active tab is marked by weight, an indicator and aria-current rather than colour alone.
 export function SectionTabs({ section }: { section: WorkspaceSection }) {
   const t = useTranslations("common.shell.sections");
   const pathname = usePathname() ?? "";
   return (
-    <nav aria-label={t(`${section}.label`)} className="mb-4 -mt-2">
+    <nav aria-label={t(`${section}.label`)}>
       <ul className="flex flex-wrap gap-1 border-b border-border">
         {workspaceSections[section].map((tab) => {
           const active = isSectionTabActive(tab, pathname);

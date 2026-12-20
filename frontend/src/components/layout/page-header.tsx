@@ -10,7 +10,8 @@ import { PageDescriptionHint, PageDescriptionText } from "./page-description";
 export const pillClass = "h-10 rounded-full px-5";
 
 // The title row of a posting screen: a way back, the noun or object name as the h1, its state
-// and dates underneath, and the screen's actions on the right.
+// and dates underneath, and the screen's actions on the right. Section tabs, when a destination has
+// them, sit under the title so the h1 always comes first.
 export function PageHeader({
   back,
   title,
@@ -18,6 +19,7 @@ export function PageHeader({
   meta,
   description,
   actions,
+  tabs,
   className,
 }: {
   back?: { href: string; label: string };
@@ -26,6 +28,7 @@ export function PageHeader({
   meta?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  tabs?: ReactNode;
   className?: string;
 }) {
   return (
@@ -75,6 +78,7 @@ export function PageHeader({
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         )}
       </div>
+      {tabs && <div className="pt-1">{tabs}</div>}
     </header>
   );
 }
