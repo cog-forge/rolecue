@@ -61,8 +61,31 @@ func TestStopsEarly(t *testing.T) {
 		{"nothing ended yet", nil, 4, false},
 	}
 	for _, c := range cases {
-		if got := StopsEarly(c.signals, c.count); got != c.want {
+		if got := StopsEarly(c.signals, c.count, DefaultEarlyStopRun); got != c.want {
 			t.Errorf("%s: StopsEarly(%v, %d) = %v, want %v", c.name, c.signals, c.count, got, c.want)
+		}
+	}
+}
+
+// The run length comes from the configuration; a run below 1 uses the default of 3.
+func TestStopsEarlyConfiguredRun(t *testing.T) {
+	W, S := SignalWeak, SignalStrong
+	cases := []struct {
+		name    string
+		signals []Signal
+		run     int
+		want    bool
+	}{
+		{"a run of 2 stops after two weak", []Signal{W, W}, 2, true},
+		{"a run of 5 needs five weak", []Signal{W, W, W, W}, 5, false},
+		{"a run of 5 stops after five weak", []Signal{W, W, W, W, W}, 5, true},
+		{"a run of 1 stops on one weak", []Signal{S, W}, 1, true},
+		{"zero uses the default", []Signal{W, W}, 0, false},
+		{"zero uses the default of three", []Signal{W, W, W}, 0, true},
+	}
+	for _, c := range cases {
+		if got := StopsEarly(c.signals, 8, c.run); got != c.want {
+			t.Errorf("%s: StopsEarly(%v, 8, %d) = %v, want %v", c.name, c.signals, c.run, got, c.want)
 		}
 	}
 }
