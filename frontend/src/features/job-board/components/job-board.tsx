@@ -350,11 +350,6 @@ function PostingCard({
     levelText(posting.seniority_level, t),
     salary,
   ].filter(Boolean);
-  const skills = posting.top_skills?.slice(0, CARD_SKILLS) ?? [];
-  const more = Math.max(
-    0,
-    (posting.required_skill_count ?? skills.length) - skills.length,
-  );
   return (
     <li
       aria-current={selected || undefined}
@@ -414,27 +409,6 @@ function PostingCard({
           aria-hidden
         />
       </div>
-      {skills.length > 0 && (
-        <ul
-          aria-label={t("board.skills")}
-          className="mt-3 flex flex-wrap gap-1.5"
-        >
-          {skills.map((skill) => (
-            <li
-              key={skill}
-              className="rounded-md border border-brand-primary/20 bg-brand-secondary/70 px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground [overflow-wrap:anywhere]"
-            >
-              {skill}
-            </li>
-          ))}
-          {more > 0 && (
-            <li className="px-1 py-0.5 text-xs text-muted-foreground">
-              +{fmt.number(more)}
-              <span className="sr-only"> {t("board.moreSkills")}</span>
-            </li>
-          )}
-        </ul>
-      )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <ul
           aria-label={t("board.details")}
@@ -615,8 +589,8 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         </div>
       )}
 
-      {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+      {/* Row 2: LinkedIn-style compact filter pills */}
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={filters.level || ALL_FILTER}
           onValueChange={(value) =>
@@ -733,7 +707,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("sort.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9 sm:ms-auto",
               filters.sort &&
                 filters.sort !== "newest" &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
