@@ -107,7 +107,9 @@ test("recruiter replaces the default weights with their own", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Evaluation criteria" }),
   ).toBeVisible();
-  await expect(page.getByText("Using the default weights")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Using the default weights" }),
+  ).toBeVisible();
   const save = page.getByRole("button", { name: "Save criteria" });
   await expect(save).toBeDisabled();
 
@@ -123,7 +125,9 @@ test("recruiter replaces the default weights with their own", async ({
   await page.getByLabel("Clarity").fill("20");
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(page.getByText("Using the default weights")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Using the default weights" }),
+  ).toHaveCount(0);
   expect(api.bodies).toEqual([
     {
       weights: [
@@ -195,7 +199,9 @@ test("recruiter resets saved weights to the equal-split defaults", async ({
   });
   await page.goto(`/recruiter/job-postings/${postingId}/evaluation`);
   await expect(page.getByLabel("Technical accuracy")).toHaveValue("70");
-  await expect(page.getByText("Using the default weights")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Using the default weights" }),
+  ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Reset to default weights" }).click();
   const dialog = page.getByRole("dialog", {
@@ -204,7 +210,9 @@ test("recruiter resets saved weights to the equal-split defaults", async ({
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Reset weights" }).click();
 
-  await expect(page.getByText("Using the default weights")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Using the default weights" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Reset to default weights" }),
   ).toHaveCount(0);
