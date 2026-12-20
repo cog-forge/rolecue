@@ -949,9 +949,8 @@ func (r *Repository) QuotaState(ctx context.Context, userID uuid.UUID) (QuotaSta
 	return q, nil
 }
 
-func (r *Repository) CandidateUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.CandidateUsage, error) {
+func (r *Repository) CandidateUsageStats(ctx context.Context, userID uuid.UUID, since time.Time, until *time.Time) (domain.CandidateUsage, error) {
 	var u domain.CandidateUsage
-	since := time.Now().UTC().AddDate(0, 0, -windowDays)
 	err := r.pool.QueryRow(ctx, `
 		WITH owned_practice AS (
 			SELECT i.id, i.started_at, i.completed_at
@@ -960,20 +959,20 @@ func (r *Repository) CandidateUsageStats(ctx context.Context, userID uuid.UUID, 
 			WHERE rp.candidate_id = $1 AND i.type = 'practice'
 		)
 		SELECT
-			(SELECT COUNT(*)::bigint FROM owned_practice WHERE started_at >= $2),
-			(SELECT COUNT(*)::bigint FROM owned_practice WHERE completed_at IS NOT NULL AND started_at >= $2),
+			(SELECT COUNT(*)::bigint FROM owned_practice WHERE started_at >= $2 AND ($3::timestamptz IS NULL OR started_at < $3)),
+			(SELECT COUNT(*)::bigint FROM owned_practice WHERE completed_at IS NOT NULL AND started_at >= $2 AND ($3::timestamptz IS NULL OR started_at < $3)),
 			(SELECT COUNT(*)::bigint FROM public.conversation_turns ct
 			   JOIN owned_practice op ON op.id = ct.interview_id
-			   WHERE op.started_at >= $2 AND NOT ct.skipped),
+			   WHERE op.started_at >= $2 AND ($3::timestamptz IS NULL OR op.started_at < $3) AND NOT ct.skipped),
 			COALESCE((SELECT SUM(tt.speaking_duration_ms)::bigint FROM public.turn_telemetry tt
 			   JOIN owned_practice op ON op.id = tt.interview_id
-			   WHERE op.started_at >= $2), 0),
-			(SELECT COUNT(DISTINCT DATE(started_at AT TIME ZONE 'UTC'))::bigint FROM owned_practice WHERE started_at >= $2),
+			   WHERE op.started_at >= $2 AND ($3::timestamptz IS NULL OR op.started_at < $3)), 0),
+			(SELECT COUNT(DISTINCT DATE(started_at AT TIME ZONE 'UTC'))::bigint FROM owned_practice WHERE started_at >= $2 AND ($3::timestamptz IS NULL OR started_at < $3)),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2), 0),
+			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2 AND ($3::timestamptz IS NULL OR created_at < $3)), 0),
 			(SELECT COUNT(*)::bigint FROM public.role_profiles WHERE candidate_id = $1),
 			(SELECT COUNT(*)::bigint FROM public.applications WHERE candidate_id = $1)
-	`, userID, since).Scan(
+	`, userID, since, until).Scan(
 		&u.PracticeSessionsTotal, &u.PracticeSessionsCompleted,
 		&u.QuestionsAnswered, &u.TotalSpeakingMs,
 		&u.ActiveDaysInWindow, &u.CoinsSpentInWindow,
@@ -985,9 +984,8 @@ func (r *Repository) CandidateUsageStats(ctx context.Context, userID uuid.UUID, 
 	return u, nil
 }
 
-func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.RecruiterUsage, error) {
+func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, since time.Time, until *time.Time) (domain.RecruiterUsage, error) {
 	var u domain.RecruiterUsage
-	since := time.Now().UTC().AddDate(0, 0, -windowDays)
 	err := r.pool.QueryRow(ctx, `
 		SELECT
 			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND (status IN ('open', 'intake_closed') OR (status = 'pending' AND review_submitted = true))),
@@ -995,11 +993,11 @@ func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, 
 			(SELECT COUNT(*)::bigint FROM public.reusable_questions WHERE owner_id = $1 AND is_active),
 			(SELECT COUNT(*)::bigint FROM public.applications a
 			   JOIN public.job_postings jp ON jp.id = a.job_posting_id
-			   WHERE jp.recruiter_id = $1 AND a.created_at >= $2),
+			   WHERE jp.recruiter_id = $1 AND a.created_at >= $2 AND ($3::timestamptz IS NULL OR a.created_at < $3)),
 			(SELECT COUNT(*)::bigint FROM public.interviews i
 			   JOIN public.applications a ON a.id = i.application_id
 			   JOIN public.job_postings jp ON jp.id = a.job_posting_id
-			   WHERE jp.recruiter_id = $1 AND i.started_at >= $2),
+			   WHERE jp.recruiter_id = $1 AND i.started_at >= $2 AND ($3::timestamptz IS NULL OR i.started_at < $3)),
 			(SELECT COUNT(*)::bigint FROM public.interviews i
 			   JOIN public.applications a ON a.id = i.application_id
 			   JOIN public.job_postings jp ON jp.id = a.job_posting_id
@@ -1008,10 +1006,10 @@ func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, 
 			     AND i.completed_at IS NOT NULL
 			     AND NOT i.injection_flagged
 			     AND i.score >= COALESCE(rg.min_score_threshold, 75)
-			     AND i.completed_at >= $2),
+			     AND i.completed_at >= $2 AND ($3::timestamptz IS NULL OR i.completed_at < $3)),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2), 0)
-	`, userID, since).Scan(
+			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2 AND ($3::timestamptz IS NULL OR created_at < $3)), 0)
+	`, userID, since, until).Scan(
 		&u.ActivePostingsCount, &u.TotalPostingsCount, &u.ReusableQuestionsCount,
 		&u.ApplicationsInWindow, &u.InterviewsConsumedWindow, &u.QualifiedInWindow,
 		&u.CoinsSpentInWindow,

@@ -1,16 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Activity, Coins, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAccountUsage } from "../api/analytics";
 
+function formatDateInput(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function presetDates(days: number): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date(to);
+  from.setDate(to.getDate() - (days - 1));
+  return { from: formatDateInput(from), to: formatDateInput(to) };
+}
+
 export function AccountUsageCard() {
-  const [windowDays, setWindowDays] = useState(30);
+  const [presetDays, setPresetDays] = useState<number | null>(30);
+  const [range, setRange] = useState(() => presetDates(30));
+  const today = formatDateInput(new Date());
+
+  const queryParams =
+    presetDays !== null
+      ? { windowDays: presetDays }
+      : { from: range.from, to: range.to };
+
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["analytics", "account-usage", windowDays],
-    queryFn: () => getAccountUsage(windowDays),
+    queryKey: ["analytics", "account-usage", queryParams],
+    queryFn: () => getAccountUsage(queryParams),
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading) {
@@ -41,21 +64,66 @@ export function AccountUsageCard() {
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold tracking-tight">
-            Account Usage (Last {data.window_days} Days)
+            {data.from && data.to
+              ? `Account Usage (${data.from} – ${data.to})`
+              : `Account Usage (Last ${data.window_days} Days)`}
           </h2>
         </div>
-        <div className="flex items-center gap-1">
-          {[7, 30, 90].map((d) => (
-            <Button
-              key={d}
-              size="sm"
-              variant={windowDays === d ? "default" : "outline"}
-              className="h-7 px-2.5 text-xs"
-              onClick={() => setWindowDays(d)}
-            >
-              {d}d
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs">
+            <input
+              type="date"
+              aria-label="From date"
+              value={range.from}
+              max={range.to || today}
+              onChange={(e) => {
+                const nextFrom = e.target.value;
+                if (!nextFrom) return;
+                setPresetDays(null);
+                setRange((prev) => ({
+                  from: nextFrom,
+                  to: prev.to && prev.to < nextFrom ? nextFrom : prev.to,
+                }));
+              }}
+              className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            <span className="text-muted-foreground" aria-hidden>
+              →
+            </span>
+            <input
+              type="date"
+              aria-label="To date"
+              value={range.to}
+              min={range.from}
+              max={today}
+              onChange={(e) => {
+                const nextTo = e.target.value;
+                if (!nextTo) return;
+                setPresetDays(null);
+                setRange((prev) => ({
+                  from: prev.from && prev.from > nextTo ? nextTo : prev.from,
+                  to: nextTo,
+                }));
+              }}
+              className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            {[7, 30, 90].map((d) => (
+              <Button
+                key={d}
+                size="sm"
+                variant={presetDays === d ? "default" : "outline"}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => {
+                  setPresetDays(d);
+                  setRange(presetDates(d));
+                }}
+              >
+                {d}d
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
 

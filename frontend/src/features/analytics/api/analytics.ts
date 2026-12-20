@@ -279,6 +279,8 @@ export interface RecruiterUsage {
 
 export interface AccountUsage {
   window_days: number;
+  from?: string;
+  to?: string;
   role: string;
   quotas: QuotaItem[];
   candidate?: CandidateUsage | null;
@@ -367,9 +369,21 @@ export async function deleteRecruiterGoal(jobPostingId: string): Promise<void> {
   await apiClient.delete(`/job-postings/${jobPostingId}/goal`);
 }
 
-export async function getAccountUsage(windowDays = 30): Promise<AccountUsage> {
+export type AccountUsageQuery =
+  | number
+  | { windowDays?: number; from?: string; to?: string };
+
+export async function getAccountUsage(
+  query: AccountUsageQuery = 30,
+): Promise<AccountUsage> {
+  const params =
+    typeof query === "number"
+      ? { window: `${query}d` }
+      : query.from && query.to
+        ? { from: query.from, to: query.to }
+        : { window: `${query.windowDays ?? 30}d` };
   const res = await apiClient.get<ApiEnvelope<AccountUsage>>("/account/usage", {
-    params: { window: `${windowDays}d` },
+    params,
   });
   return res.data.data;
 }

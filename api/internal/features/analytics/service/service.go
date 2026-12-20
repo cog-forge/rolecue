@@ -34,8 +34,8 @@ type Store interface {
 
 	AccountMeta(ctx context.Context, userID uuid.UUID) (repository.AccountMeta, error)
 	QuotaState(ctx context.Context, userID uuid.UUID) (repository.QuotaState, error)
-	CandidateUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.CandidateUsage, error)
-	RecruiterUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.RecruiterUsage, error)
+	CandidateUsageStats(ctx context.Context, userID uuid.UUID, since time.Time, until *time.Time) (domain.CandidateUsage, error)
+	RecruiterUsageStats(ctx context.Context, userID uuid.UUID, since time.Time, until *time.Time) (domain.RecruiterUsage, error)
 	AdminAICostStats(ctx context.Context, userID uuid.UUID, windowDays int) (repository.AdminAICostSnapshot, error)
 
 	ReusableBankCalibrationRaw(ctx context.Context, recruiterID uuid.UUID) ([]repository.ReusableQuestionRaw, error)
@@ -749,27 +749,76 @@ func buildRecruiterSuggestions(
 
 // --- Per-Account Usage ---
 
-func (s *Service) AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int) (domain.AccountUsage, error) {
-	windowDays = clampWindowDays(windowDays)
+type usageWindow struct {
+	windowDays int
+	from       string
+	to         string
+	since      time.Time
+	until      *time.Time
+}
+
+func resolveUsageWindow(now time.Time, windowDays int, fromStr, toStr string) (usageWindow, error) {
+	if fromStr == "" && toStr == "" {
+		days := clampWindowDays(windowDays)
+		return usageWindow{
+			windowDays: days,
+			since:      now.AddDate(0, 0, -days),
+		}, nil
+	}
+	if fromStr == "" || toStr == "" {
+		return usageWindow{}, apperror.New(apperror.CodeValidation, "both from and to dates are required")
+	}
+	fromDate, err := time.Parse("2006-01-02", fromStr)
+	if err != nil {
+		return usageWindow{}, apperror.New(apperror.CodeValidation, "from must be a valid YYYY-MM-DD date")
+	}
+	toDate, err := time.Parse("2006-01-02", toStr)
+	if err != nil {
+		return usageWindow{}, apperror.New(apperror.CodeValidation, "to must be a valid YYYY-MM-DD date")
+	}
+	if fromDate.After(toDate) {
+		return usageWindow{}, apperror.New(apperror.CodeValidation, "from date must be on or before to date")
+	}
+	days := int(toDate.Sub(fromDate).Hours()/24) + 1
+	if days > 366 {
+		return usageWindow{}, apperror.New(apperror.CodeValidation, "date range cannot exceed 366 days")
+	}
+	until := toDate.AddDate(0, 0, 1)
+	return usageWindow{
+		windowDays: days,
+		from:       fromStr,
+		to:         toStr,
+		since:      fromDate,
+		until:      &until,
+	}, nil
+}
+
+func (s *Service) AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int, from, to string) (domain.AccountUsage, error) {
+	win, err := resolveUsageWindow(s.now(), windowDays, from, to)
+	if err != nil {
+		return domain.AccountUsage{}, err
+	}
 	quotas, err := s.store.QuotaState(ctx, userID)
 	if err != nil {
 		return domain.AccountUsage{}, err
 	}
 
 	out := domain.AccountUsage{
-		WindowDays: windowDays,
+		WindowDays: win.windowDays,
+		From:       win.from,
+		To:         win.to,
 		Role:       role,
 		Quotas:     buildQuotaItems(role, quotas),
 	}
 	switch role {
 	case "recruiter":
-		rec, err := s.store.RecruiterUsageStats(ctx, userID, windowDays)
+		rec, err := s.store.RecruiterUsageStats(ctx, userID, win.since, win.until)
 		if err != nil {
 			return domain.AccountUsage{}, err
 		}
 		out.Recruiter = &rec
 	default:
-		cand, err := s.store.CandidateUsageStats(ctx, userID, windowDays)
+		cand, err := s.store.CandidateUsageStats(ctx, userID, win.since, win.until)
 		if err != nil {
 			return domain.AccountUsage{}, err
 		}
@@ -809,15 +858,16 @@ func (s *Service) AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID,
 		ByTask:               nonNilSlice(aiStats.ByTask),
 		Quotas:               buildQuotaItems(meta.Role, quotas),
 	}
+	since := s.now().AddDate(0, 0, -windowDays)
 	switch meta.Role {
 	case "recruiter":
-		rec, err := s.store.RecruiterUsageStats(ctx, targetUserID, windowDays)
+		rec, err := s.store.RecruiterUsageStats(ctx, targetUserID, since, nil)
 		if err != nil {
 			return domain.AdminAccountUsage{}, err
 		}
 		out.Recruiter = &rec
 	case "candidate":
-		cand, err := s.store.CandidateUsageStats(ctx, targetUserID, windowDays)
+		cand, err := s.store.CandidateUsageStats(ctx, targetUserID, since, nil)
 		if err != nil {
 			return domain.AdminAccountUsage{}, err
 		}

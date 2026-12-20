@@ -101,10 +101,10 @@ func (f *fakeStore) AccountMeta(_ context.Context, _ uuid.UUID) (repository.Acco
 func (f *fakeStore) QuotaState(_ context.Context, _ uuid.UUID) (repository.QuotaState, error) {
 	return f.quotaState, nil
 }
-func (f *fakeStore) CandidateUsageStats(_ context.Context, _ uuid.UUID, _ int) (domain.CandidateUsage, error) {
+func (f *fakeStore) CandidateUsageStats(_ context.Context, _ uuid.UUID, _ time.Time, _ *time.Time) (domain.CandidateUsage, error) {
 	return f.candUsage, nil
 }
-func (f *fakeStore) RecruiterUsageStats(_ context.Context, _ uuid.UUID, _ int) (domain.RecruiterUsage, error) {
+func (f *fakeStore) RecruiterUsageStats(_ context.Context, _ uuid.UUID, _ time.Time, _ *time.Time) (domain.RecruiterUsage, error) {
 	return f.recUsage, nil
 }
 func (f *fakeStore) AdminAICostStats(_ context.Context, _ uuid.UUID, _ int) (repository.AdminAICostSnapshot, error) {
@@ -403,5 +403,39 @@ func TestSlotForecastNullableAndZeroPassFloor(t *testing.T) {
 	// With n=10 completed and 0 qualified, must use 5% floor (not 35% default).
 	if fNil.UsingDefaultRate || fNil.UsedQualificationRate != 0.05 || fNil.EstimatedSlotsNeeded != 100 {
 		t.Fatalf("expected 5%% floor (100 slots needed) when 0/10 qualified, got %+v", fNil)
+	}
+}
+
+func TestAccountUsageDateRange(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	svc := NewService(&fakeStore{})
+	svc.now = func() time.Time { return now }
+
+	// Valid custom range: inclusive days + from/to echoed back.
+	usage, err := svc.AccountUsage(context.Background(), uuid.New(), "candidate", 30, "2026-12-01", "2026-12-10")
+	if err != nil {
+		t.Fatalf("custom range err = %v", err)
+	}
+	if usage.WindowDays != 10 || usage.From != "2026-12-01" || usage.To != "2026-12-10" {
+		t.Fatalf("unexpected usage range: %+v", usage)
+	}
+
+	// Reversed range rejected.
+	if _, err := svc.AccountUsage(context.Background(), uuid.New(), "candidate", 30, "2026-12-15", "2026-12-10"); err == nil {
+		t.Fatal("expected error when from > to")
+	}
+
+	// Partial range rejected.
+	if _, err := svc.AccountUsage(context.Background(), uuid.New(), "candidate", 30, "2026-12-01", ""); err == nil {
+		t.Fatal("expected error when only from is set")
+	}
+
+	// Preset window still works when from/to are omitted.
+	preset, err := svc.AccountUsage(context.Background(), uuid.New(), "recruiter", 7, "", "")
+	if err != nil {
+		t.Fatalf("preset err = %v", err)
+	}
+	if preset.WindowDays != 7 || preset.From != "" || preset.To != "" {
+		t.Fatalf("unexpected preset usage: %+v", preset)
 	}
 }

@@ -319,6 +319,8 @@ type RecruiterUsage struct {
 // AccountUsage is returned by GET /account/usage for the signed-in Candidate or Recruiter.
 type AccountUsage struct {
 	WindowDays int             `json:"window_days"`
+	From       string          `json:"from,omitempty"`
+	To         string          `json:"to,omitempty"`
 	Role       string          `json:"role"`
 	Quotas     []QuotaItem     `json:"quotas"`
 	Candidate  *CandidateUsage `json:"candidate,omitempty"`

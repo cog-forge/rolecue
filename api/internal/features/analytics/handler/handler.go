@@ -30,7 +30,7 @@ type Service interface {
 	DeleteRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID) error
 	JobPostingIntelligence(ctx context.Context, postingID, recruiterID uuid.UUID) (domain.JobPostingIntelligence, error)
 
-	AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int) (domain.AccountUsage, error)
+	AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int, from, to string) (domain.AccountUsage, error)
 	AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID, windowDays int) (domain.AdminAccountUsage, error)
 
 	ReusableBankAnalytics(ctx context.Context, recruiterID uuid.UUID) (domain.ReusableBankAnalytics, error)
@@ -256,7 +256,7 @@ func (h *Handler) AccountUsage(c *gin.Context) {
 		return
 	}
 	windowDays := parseWindowDays(c.Query("window"))
-	data, err := h.service.AccountUsage(c.Request.Context(), user.ID, user.Role, windowDays)
+	data, err := h.service.AccountUsage(c.Request.Context(), user.ID, user.Role, windowDays, c.Query("from"), c.Query("to"))
 	if err != nil {
 		response.Error(c, err)
 		return
