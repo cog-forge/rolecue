@@ -225,6 +225,7 @@
       "empty": {
         "all": "Bạn chưa tạo tin tuyển dụng nào.",
         "draft": "Không có bản nháp nào.",
+        "withdrawn": "Không có tin nào đã rút lại.",
         "preparing": "Không có bản nháp nào.",
         "approved": "Không có tin nào đang chờ nạp lượt.",
         "pending": "Không có tin nào đang chờ duyệt.",

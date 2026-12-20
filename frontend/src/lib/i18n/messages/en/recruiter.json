@@ -225,6 +225,7 @@
       "empty": {
         "all": "You haven't created a job posting yet.",
         "draft": "No draft postings.",
+        "withdrawn": "No withdrawn postings.",
         "preparing": "No draft postings.",
         "approved": "No postings are waiting for funding.",
         "pending": "No postings are in review.",
