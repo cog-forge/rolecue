@@ -24,7 +24,6 @@ import { gooeyToast } from "goey-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -744,8 +743,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             const effectiveLimit =
               target != null ? Math.min(target, maxSize) : maxSize;
             const effectiveRemaining = Math.max(0, effectiveLimit - current);
-            const displayTarget =
-              target != null ? Math.max(target, current) : null;
             const targetReached = target != null && current >= target;
             const poolFull = effectiveRemaining === 0;
             const neededForTarget =
@@ -770,33 +767,14 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                   : target != null
                     ? th("generateRemaining", { count: aiCount })
                     : th("generateMore", { count: aiCount });
-            const pct =
-              displayTarget && displayTarget > 0
-                ? Math.min(100, Math.round((current / displayTarget) * 100))
-                : Math.min(100, Math.round((current / maxSize) * 100));
             const unsavedReadyIds = bank.questions
               .filter((q) => !q.grading_incomplete && !q.saved_in_bank)
               .map((q) => q.id);
 
+            if (!bank.editable) return null;
             return (
               <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-bold tracking-tight text-foreground tabular-nums">
-                      {displayTarget != null
-                        ? th("poolProgress", { current, target: displayTarget })
-                        : th("poolProgressNoTarget", {
-                            current,
-                            max: maxSize,
-                          })}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      {th("targetHelper", {
-                        coreQuestions: bank.coverage?.question_limit ?? 8,
-                      })}
-                    </p>
-                  </div>
-
+                <div className="flex flex-wrap items-center justify-end gap-4">
                   {bank.editable && (
                     <form
                       className="flex flex-col items-end gap-1"
@@ -869,8 +847,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                     </form>
                   )}
                 </div>
-
-                <Progress value={pct} aria-label={th("targetLabel")} />
 
                 {bank.editable &&
                   current === 0 &&
@@ -992,59 +968,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         )}
                       </>
                     )}
-
-                    {unsavedReadyIds.length > 0 &&
-                      (current > unsavedReadyIds.length ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="default"
-                              size="sm"
-                              className="ml-auto gap-0 font-semibold"
-                              onClick={() => setSaveToBankIds(unsavedReadyIds)}
-                            >
-                              <BookmarkPlus
-                                className="mr-1.5 size-4"
-                                aria-hidden
-                              />
-                              {th("saveUnsavedToBank", {
-                                count: unsavedReadyIds.length,
-                              })}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {th("saveUnsavedToBankTitle", {
-                              already: current - unsavedReadyIds.length,
-                              total: current,
-                            })}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="sm"
-                          className="ml-auto gap-0 font-semibold"
-                          onClick={() => setSaveToBankIds(unsavedReadyIds)}
-                        >
-                          <BookmarkPlus className="mr-1.5 size-4" aria-hidden />
-                          {th("saveUnsavedToBank", {
-                            count: unsavedReadyIds.length,
-                          })}
-                        </Button>
-                      ))}
-                    {current > 0 &&
-                      unsavedReadyIds.length === 0 &&
-                      bank.questions.every((q) => q.saved_in_bank) && (
-                        <Badge
-                          variant="outline"
-                          className="ml-auto gap-1.5 border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
-                        >
-                          <BookmarkCheck className="size-3.5" aria-hidden />
-                          All {current} questions saved in Question Bank
-                        </Badge>
-                      )}
                   </div>
                 </TooltipProvider>
 
@@ -1091,235 +1014,323 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
           <InputWarningsNotice postingId={postingId} />
 
-          <section aria-labelledby="questions-heading" className="space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="questions-heading" className="text-base font-semibold">
-                {t("list.title")}
-              </h2>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {t("list.count", { count: query.data.questions.length })}
-              </span>
-            </div>
-            {query.data.questions.length === 0 ? (
-              <div className="space-y-4">
-                {showWriteFirst && query.data.editable ? (
-                  <div className="rounded-xl border bg-card p-5">
-                    <QuestionEditor
-                      onDirtyChange={setAddDirty}
-                      id="add-first-question"
-                      label={th("writeQuestion")}
-                      initial=""
-                      maxLength={query.data.max_question_length}
-                      pending={add.isPending}
-                      error={formError(add, t("add.failed"))}
-                      serverError={add.isError ? add.error : undefined}
-                      submitLabel={t("edit.save")}
-                      pendingLabel={tCommon("actions.saving")}
-                      onCancel={() => {
-                        setShowWriteFirst(false);
-                        setAddDirty(false);
-                      }}
-                      onSubmit={(content) =>
-                        submit(() => add.mutateAsync(content))
-                      }
-                    />
-                  </div>
-                ) : (
-                  <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                    {t("empty.none")}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <GradingBank
-                bank={query.data}
-                adding={add.isPending}
-                addDisabled={
-                  query.data.target_question_count != null
-                    ? query.data.questions.length >=
-                      Math.min(
-                        query.data.target_question_count,
-                        query.data.max_bank_size ?? 100,
-                      )
-                    : query.data.questions.length >=
-                      (query.data.max_bank_size ?? 100)
-                }
-                addError={
-                  add.isError ? errorMessage(add.error, t("add.failed")) : null
-                }
-                addServerError={add.isError ? add.error : undefined}
-                newQuestionDirty={addDirty}
-                onNewQuestionDirtyChange={setAddDirty}
-                onAddQuestion={async (content) => {
-                  try {
-                    return await add.mutateAsync(content);
-                  } catch {
-                    return null;
-                  }
-                }}
-                postingId={postingId}
-                onSaved={savedGrading}
-                onDirtyChange={setGradingDirty}
-                onPendingChange={setGradingPending}
-                onBulkDelete={handleBulkDelete}
-                bulkDeleting={bulkDeleting}
-                disabled={
-                  add.isPending ||
-                  update.isPending ||
-                  remove.isPending ||
-                  bulkDeleting ||
-                  editDirty ||
-                  addDirty
-                }
-                renderFooterMeta={(question) => (
-                  <>
-                    <Badge variant="outline" className="text-xs font-medium">
-                      {tDifficulty("badge", {
-                        level: tDifficulty(question.difficulty),
-                      })}
-                    </Badge>
-                    {question.saved_in_bank &&
-                      (question.source_bank_question_id ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPeekBankId(question.source_bank_question_id)
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
-                        >
-                          <BookmarkCheck className="size-3" aria-hidden />
-                          {th("savedInBankBadge")}
-                        </button>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
-                        >
-                          <BookmarkCheck className="size-3" aria-hidden />
-                          {th("savedInBankBadge")}
-                        </Badge>
-                      ))}
-                    {!question.grading_incomplete &&
-                      !question.saved_in_bank && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-7 rounded-full border-brand-primary/60 bg-brand-primary/15 px-3 text-xs font-semibold text-brand-primary-ink shadow-sm hover:bg-brand-primary hover:text-brand-primary-foreground "
-                          onClick={() => setSaveToBankIds([question.id])}
-                        >
-                          <BookmarkPlus className="mr-1 size-3.5" aria-hidden />
-                          {th("saveToBank")}
-                        </Button>
-                      )}
-                  </>
-                )}
-                renderQuestion={(question, index) => (
-                  <div
-                    className={cn(
-                      "min-w-0",
-                      editingId === question.id && "bg-muted/40",
-                    )}
-                  >
-                    {editingId === question.id ? (
-                      <QuestionEditor
-                        onDirtyChange={setEditDirty}
-                        id={`edit-${question.id}`}
-                        label={t("list.editLabel", { number: index + 1 })}
-                        initial={question.content}
-                        maxLength={query.data.max_question_length}
-                        pending={update.isPending}
-                        error={formError(update, t("edit.failed"))}
-                        serverError={update.isError ? update.error : undefined}
-                        submitLabel={t("edit.save")}
-                        pendingLabel={tCommon("actions.saving")}
-                        onCancel={() => {
-                          update.reset();
-                          setEditingId(null);
-                          setEditDirty(false);
-                        }}
-                        onSubmit={(content) =>
-                          submit(() =>
-                            update.mutateAsync({ id: question.id, content }),
-                          )
-                        }
-                      />
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5">
-                          <span className="pt-0.5 text-right text-sm font-medium text-muted-foreground tabular-nums">
-                            {index + 1}.
-                          </span>
-                          <p className="text-[15px] leading-snug font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
-                            {question.content}
-                          </p>
-                          {query.data.editable && (
-                            <div className="-my-1 flex shrink-0 items-center gap-0.5">
+          {(() => {
+            const unsavedReadyIds = query.data.questions
+              .filter((q) => !q.grading_incomplete && !q.saved_in_bank)
+              .map((q) => q.id);
+            return (
+              <section
+                aria-labelledby="questions-heading"
+                className="space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id="questions-heading" className="text-lg font-semibold">
+                    {t("list.title")}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {t("list.count", { count: query.data.questions.length })}
+                    </span>
+                    <TooltipProvider delayDuration={150}>
+                      {unsavedReadyIds.length > 0 &&
+                        (query.data.questions.length >
+                        unsavedReadyIds.length ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
                               <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
-                                aria-label={t("list.editLabel", {
-                                  number: index + 1,
-                                })}
-                                disabled={
-                                  editingId !== null ||
-                                  gradingDirty ||
-                                  gradingPending
+                                type="button"
+                                variant="default"
+                                size="sm"
+                                className="gap-0 font-semibold"
+                                onClick={() =>
+                                  setSaveToBankIds(unsavedReadyIds)
                                 }
-                                onClick={() => {
-                                  update.reset();
-                                  setEditingId(question.id);
-                                }}
                               >
-                                <Pencil className="size-3.5" aria-hidden />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 rounded-full text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
-                                disabled={
-                                  gradingDirty ||
-                                  gradingPending ||
-                                  editingId !== null ||
-                                  addDirty
-                                }
-                                aria-label={t("list.deleteLabel", {
-                                  number: index + 1,
+                                <BookmarkPlus
+                                  className="mr-1.5 size-4"
+                                  aria-hidden
+                                />
+                                {th("saveUnsavedToBank", {
+                                  count: unsavedReadyIds.length,
                                 })}
-                                onClick={() => {
-                                  remove.reset();
-                                  setDeleting(question);
-                                }}
-                              >
-                                <Trash2 className="size-3.5" aria-hidden />
                               </Button>
-                            </div>
-                          )}
-                        </div>
-                        {question.admin_comment?.trim() && (
-                          <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
-                            <MessageSquareWarning
-                              className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {th("saveUnsavedToBankTitle", {
+                                already:
+                                  query.data.questions.length -
+                                  unsavedReadyIds.length,
+                                total: query.data.questions.length,
+                              })}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            className="gap-0 font-semibold"
+                            onClick={() => setSaveToBankIds(unsavedReadyIds)}
+                          >
+                            <BookmarkPlus
+                              className="mr-1.5 size-4"
                               aria-hidden
                             />
-                            <div className="min-w-0">
-                              <span className="font-semibold">
-                                {th("adminCommentLabel")}:{" "}
-                              </span>
-                              <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                {question.admin_comment}
-                              </span>
-                            </div>
-                          </div>
+                            {th("saveUnsavedToBank", {
+                              count: unsavedReadyIds.length,
+                            })}
+                          </Button>
+                        ))}
+                      {query.data.questions.length > 0 &&
+                        unsavedReadyIds.length === 0 &&
+                        query.data.questions.every((q) => q.saved_in_bank) && (
+                          <Badge
+                            variant="outline"
+                            className="gap-1.5 border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                          >
+                            <BookmarkCheck className="size-3.5" aria-hidden />
+                            All {query.data.questions.length} questions saved in
+                            Question Bank
+                          </Badge>
                         )}
-                      </>
+                    </TooltipProvider>
+                  </div>
+                </div>
+                {query.data.questions.length === 0 ? (
+                  <div className="space-y-4">
+                    {showWriteFirst && query.data.editable ? (
+                      <div className="rounded-xl border bg-card p-5">
+                        <QuestionEditor
+                          onDirtyChange={setAddDirty}
+                          id="add-first-question"
+                          label={th("writeQuestion")}
+                          initial=""
+                          maxLength={query.data.max_question_length}
+                          pending={add.isPending}
+                          error={formError(add, t("add.failed"))}
+                          serverError={add.isError ? add.error : undefined}
+                          submitLabel={t("edit.save")}
+                          pendingLabel={tCommon("actions.saving")}
+                          onCancel={() => {
+                            setShowWriteFirst(false);
+                            setAddDirty(false);
+                          }}
+                          onSubmit={(content) =>
+                            submit(() => add.mutateAsync(content))
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                        {t("empty.none")}
+                      </p>
                     )}
                   </div>
+                ) : (
+                  <GradingBank
+                    bank={query.data}
+                    adding={add.isPending}
+                    addDisabled={
+                      query.data.target_question_count != null
+                        ? query.data.questions.length >=
+                          Math.min(
+                            query.data.target_question_count,
+                            query.data.max_bank_size ?? 100,
+                          )
+                        : query.data.questions.length >=
+                          (query.data.max_bank_size ?? 100)
+                    }
+                    addError={
+                      add.isError
+                        ? errorMessage(add.error, t("add.failed"))
+                        : null
+                    }
+                    addServerError={add.isError ? add.error : undefined}
+                    newQuestionDirty={addDirty}
+                    onNewQuestionDirtyChange={setAddDirty}
+                    onAddQuestion={async (content) => {
+                      try {
+                        return await add.mutateAsync(content);
+                      } catch {
+                        return null;
+                      }
+                    }}
+                    postingId={postingId}
+                    onSaved={savedGrading}
+                    onDirtyChange={setGradingDirty}
+                    onPendingChange={setGradingPending}
+                    onBulkDelete={handleBulkDelete}
+                    bulkDeleting={bulkDeleting}
+                    disabled={
+                      add.isPending ||
+                      update.isPending ||
+                      remove.isPending ||
+                      bulkDeleting ||
+                      editDirty ||
+                      addDirty
+                    }
+                    renderFooterMeta={(question) => (
+                      <>
+                        <Badge
+                          variant="outline"
+                          className="text-xs font-medium"
+                        >
+                          {tDifficulty("badge", {
+                            level: tDifficulty(question.difficulty),
+                          })}
+                        </Badge>
+                        {question.saved_in_bank &&
+                          (question.source_bank_question_id ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPeekBankId(question.source_bank_question_id)
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
+                            >
+                              <BookmarkCheck className="size-3" aria-hidden />
+                              {th("savedInBankBadge")}
+                            </button>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                            >
+                              <BookmarkCheck className="size-3" aria-hidden />
+                              {th("savedInBankBadge")}
+                            </Badge>
+                          ))}
+                        {!question.grading_incomplete &&
+                          !question.saved_in_bank && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 rounded-full border-brand-primary/60 bg-brand-primary/15 px-3 text-xs font-semibold text-brand-primary-ink shadow-sm hover:bg-brand-primary hover:text-brand-primary-foreground "
+                              onClick={() => setSaveToBankIds([question.id])}
+                            >
+                              <BookmarkPlus
+                                className="mr-1 size-3.5"
+                                aria-hidden
+                              />
+                              {th("saveToBank")}
+                            </Button>
+                          )}
+                      </>
+                    )}
+                    renderQuestion={(question, index) => (
+                      <div
+                        className={cn(
+                          "min-w-0",
+                          editingId === question.id && "bg-muted/40",
+                        )}
+                      >
+                        {editingId === question.id ? (
+                          <QuestionEditor
+                            onDirtyChange={setEditDirty}
+                            id={`edit-${question.id}`}
+                            label={t("list.editLabel", { number: index + 1 })}
+                            initial={question.content}
+                            maxLength={query.data.max_question_length}
+                            pending={update.isPending}
+                            error={formError(update, t("edit.failed"))}
+                            serverError={
+                              update.isError ? update.error : undefined
+                            }
+                            submitLabel={t("edit.save")}
+                            pendingLabel={tCommon("actions.saving")}
+                            onCancel={() => {
+                              update.reset();
+                              setEditingId(null);
+                              setEditDirty(false);
+                            }}
+                            onSubmit={(content) =>
+                              submit(() =>
+                                update.mutateAsync({
+                                  id: question.id,
+                                  content,
+                                }),
+                              )
+                            }
+                          />
+                        ) : (
+                          <>
+                            <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5">
+                              <span className="pt-0.5 text-right text-sm font-medium text-muted-foreground tabular-nums">
+                                {index + 1}.
+                              </span>
+                              <p className="text-[15px] leading-snug font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
+                                {question.content}
+                              </p>
+                              {query.data.editable && (
+                                <div className="-my-1 flex shrink-0 items-center gap-0.5">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 rounded-full text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
+                                    aria-label={t("list.editLabel", {
+                                      number: index + 1,
+                                    })}
+                                    disabled={
+                                      editingId !== null ||
+                                      gradingDirty ||
+                                      gradingPending
+                                    }
+                                    onClick={() => {
+                                      update.reset();
+                                      setEditingId(question.id);
+                                    }}
+                                  >
+                                    <Pencil className="size-3.5" aria-hidden />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 rounded-full text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
+                                    disabled={
+                                      gradingDirty ||
+                                      gradingPending ||
+                                      editingId !== null ||
+                                      addDirty
+                                    }
+                                    aria-label={t("list.deleteLabel", {
+                                      number: index + 1,
+                                    })}
+                                    onClick={() => {
+                                      remove.reset();
+                                      setDeleting(question);
+                                    }}
+                                  >
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                            {question.admin_comment?.trim() && (
+                              <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                                <MessageSquareWarning
+                                  className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                                  aria-hidden
+                                />
+                                <div className="min-w-0">
+                                  <span className="font-semibold">
+                                    {th("adminCommentLabel")}:{" "}
+                                  </span>
+                                  <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    {question.admin_comment}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  />
                 )}
-              />
-            )}
-          </section>
+              </section>
+            );
+          })()}
 
           <DeleteQuestionDialog
             question={deleting}

@@ -52,7 +52,9 @@ export function CloseIntakeDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogTitle>
+            {capacity && !isFunded ? t("titleUnfunded") : t("title")}
+          </DialogTitle>
           <DialogDescription>
             {capacity && !isFunded
               ? t("descriptionUnfunded")
@@ -155,7 +157,13 @@ export function CloseIntakeDialog({
                 aria-hidden
               />
             )}
-            {pending ? t("pending") : t("confirm")}
+            {capacity && !isFunded
+              ? pending
+                ? t("pendingUnfunded")
+                : t("confirmUnfunded")
+              : pending
+                ? t("pending")
+                : t("confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

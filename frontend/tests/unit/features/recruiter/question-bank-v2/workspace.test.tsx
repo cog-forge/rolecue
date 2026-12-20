@@ -204,54 +204,42 @@ beforeEach(() => {
 });
 
 describe("question list", () => {
-  it("shows one tab per status, custom ones included, with their counts", async () => {
+  it("shows the active and archived tabs with their counts, and no other status tabs", async () => {
     load();
     renderWithProviders(<QuestionBankWorkspace />);
     expect(
       await screen.findByRole("tab", { name: "All active (2)" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Draft (1)" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Ready (0)" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "In review (1)" }),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("tab", { name: "Archived (0)" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Draft/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Ready/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /In review/ })).toBeNull();
   });
 
-  it("filters by a custom status when its tab is chosen", async () => {
+  it("filters to archived questions when the Archived tab is chosen", async () => {
     load();
     renderWithProviders(<QuestionBankWorkspace />);
-    const tab = await screen.findByRole("tab", { name: "In review (1)" });
+    const tab = await screen.findByRole("tab", { name: "Archived (0)" });
     fireEvent.mouseDown(tab);
     fireEvent.click(tab);
     await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
     const url = String(mocks.replace.mock.calls.at(-1)?.[0]);
     const f = new URL(url, "http://x").searchParams.get("f");
     expect(decodeAst(f)).toMatchObject({
-      and: [{ field: "status", op: "in", values: ["in_review"] }],
+      and: [{ field: "status", op: "in", values: ["archived"] }],
     });
   });
 
-  it("selects the tab named by the URL filter", async () => {
-    mocks.params = new URLSearchParams({
-      f: "eyJhbmQiOlt7ImZpZWxkIjoic3RhdHVzIiwib3AiOiJpbiIsInZhbHVlcyI6WyJpbl9yZXZpZXciXX1dfQ",
-    });
-    load();
-    renderWithProviders(<QuestionBankWorkspace />);
-    const tab = await screen.findByRole("tab", { name: "In review (1)" });
-    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"));
-  });
-
-  it("names and colours status, difficulty, seniority and type from the account's lists", async () => {
+  it("names and colours difficulty, seniority and type from the account's lists", async () => {
     load({
       prefs: prefs({
         view: {
           page_size: 25,
           sort_field: "updated",
           sort_dir: "desc",
-          columns: ["status", "difficulty", "level", "type"],
+          columns: ["difficulty", "level", "type"],
         },
       }),
     });
@@ -259,20 +247,13 @@ describe("question list", () => {
     const row = (await screen.findByText("Question number 1")).closest(
       "tr",
     ) as HTMLElement;
-    // the chip carries the colour the account picked
-    expect(
-      within(row).getByText("In review").parentElement?.getAttribute("style"),
-    ).toContain("#7c3aed");
+    expect(within(row).queryByText("In review")).toBeNull();
     expect(
       within(row).getByText("Staff").parentElement?.getAttribute("style"),
     ).toContain("#0ea5e9");
     expect(within(row).getByText("Expert")).toBeInTheDocument();
     expect(within(row).getByText("Staff")).toBeInTheDocument();
     expect(within(row).getByText("Practical")).toBeInTheDocument();
-    const second = screen
-      .getByText("Question number 2")
-      .closest("tr") as HTMLElement;
-    expect(within(second).getByText("Draft")).toBeInTheDocument();
   });
 
   it("shows only the columns the account chose", async () => {
@@ -396,47 +377,17 @@ describe("bulk actions", () => {
     return screen.findByRole("toolbar");
   }
 
-  it("offers status, difficulty and type for the selected questions", async () => {
+  it("offers difficulty and type, and no status, for the selected questions", async () => {
     const bar = await selectFirst();
     expect(
-      within(bar).getByRole("combobox", { name: "Set status" }),
-    ).toBeInTheDocument();
+      within(bar).queryByRole("combobox", { name: "Set status" }),
+    ).toBeNull();
     expect(
       within(bar).getByRole("combobox", { name: "Set difficulty" }),
     ).toBeInTheDocument();
     expect(
       within(bar).getByRole("combobox", { name: "Set type" }),
     ).toBeInTheDocument();
-  });
-
-  it("sets a custom status for every selected question", async () => {
-    const bar = await selectFirst();
-    fireEvent.keyDown(
-      within(bar).getByRole("combobox", { name: "Set status" }),
-      { key: "ArrowDown" },
-    );
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: "In review" }),
-      { key: "Enter" },
-    );
-    await waitFor(() => expect(mocks.bulkEdit).toHaveBeenCalledTimes(1));
-    const body = mocks.bulkEdit.mock.calls[0][0];
-    expect(body.status_key).toBe("in_review");
-    expect(body.items).toHaveLength(1);
-  });
-
-  it("sends a null status to go back to automatic", async () => {
-    const bar = await selectFirst();
-    fireEvent.keyDown(
-      within(bar).getByRole("combobox", { name: "Set status" }),
-      { key: "ArrowDown" },
-    );
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: "Back to automatic" }),
-      { key: "Enter" },
-    );
-    await waitFor(() => expect(mocks.bulkEdit).toHaveBeenCalled());
-    expect(mocks.bulkEdit.mock.calls[0][0].status_key).toBeNull();
   });
 
   it("sets a custom difficulty and a type", async () => {
@@ -471,22 +422,6 @@ describe("bulk actions", () => {
   });
 });
 
-describe("without custom statuses", () => {
-  it("hides the bulk status picker", async () => {
-    load();
-    mocks.getOptionSets.mockResolvedValue(optionSets());
-    renderWithProviders(<QuestionBankWorkspace />);
-    await screen.findByText("Question number 1");
-    fireEvent.click(
-      within(screen.getAllByRole("row")[1]).getByRole("checkbox"),
-    );
-    const bar = await screen.findByRole("toolbar");
-    expect(
-      within(bar).queryByRole("combobox", { name: "Set status" }),
-    ).not.toBeInTheDocument();
-  });
-});
-
 describe("saved filters toolbar menu", () => {
   it("lists, saves, applies, and confirms deletion of saved filters", async () => {
     load();
@@ -498,7 +433,7 @@ describe("saved filters toolbar menu", () => {
           and: [{ field: "difficulty", op: "in", values: ["expert"] }],
         },
         sort: [{ field: "used", dir: "desc" }],
-        columns: ["key", "status"],
+        columns: ["key", "difficulty"],
         is_starred: true,
         created_at: "2026-12-01T00:00:00Z",
         updated_at: "2026-12-01T00:00:00Z",

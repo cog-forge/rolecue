@@ -102,7 +102,7 @@ async function renderDetail(it: WorkItem) {
     async (_id: string, body: Record<string, unknown>) => ({ ...it, ...body }),
   );
   renderWithProviders(<QuestionDetail questionRef="QB-1" mode="page" />);
-  await screen.findByRole("heading", { level: 1, name: it.content });
+  await screen.findByRole("button", { name: "Question actions" });
   return screen.findByRole("textbox", { name: "Clarify for candidates" });
 }
 

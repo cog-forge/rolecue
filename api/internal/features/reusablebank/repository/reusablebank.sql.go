@@ -197,24 +197,6 @@ func (q *Queries) CountSignQueue(ctx context.Context, ownerID uuid.UUID) (int64,
 	return column_1, err
 }
 
-const deleteArchivedReusableQuestion = `-- name: DeleteArchivedReusableQuestion :execrows
-DELETE FROM public.reusable_questions
-WHERE id = $1::uuid AND owner_id = $2::uuid AND is_active = false
-`
-
-type DeleteArchivedReusableQuestionParams struct {
-	ID      uuid.UUID
-	OwnerID uuid.UUID
-}
-
-func (q *Queries) DeleteArchivedReusableQuestion(ctx context.Context, arg DeleteArchivedReusableQuestionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteArchivedReusableQuestion, arg.ID, arg.OwnerID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteCustomTopic = `-- name: DeleteCustomTopic :execrows
 DELETE FROM public.question_topics WHERE id = $1::uuid AND owner_id = $2::uuid
 `
@@ -240,6 +222,24 @@ WHERE framework_id = $1::uuid
 func (q *Queries) DeleteFrameworkChunks(ctx context.Context, frameworkID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteFrameworkChunks, frameworkID)
 	return err
+}
+
+const deleteReusableQuestion = `-- name: DeleteReusableQuestion :execrows
+DELETE FROM public.reusable_questions
+WHERE id = $1::uuid AND owner_id = $2::uuid
+`
+
+type DeleteReusableQuestionParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+func (q *Queries) DeleteReusableQuestion(ctx context.Context, arg DeleteReusableQuestionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteReusableQuestion, arg.ID, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteSystemFramework = `-- name: DeleteSystemFramework :execrows

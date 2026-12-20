@@ -133,7 +133,7 @@ export function CandidateGoalInsightsPanel({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="size-4 text-primary" aria-hidden />
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-lg font-semibold tracking-tight">
               Practice Goal &amp; Personal Improvement
             </h2>
             <Badge
@@ -307,7 +307,7 @@ export function CandidateGoalInsightsPanel({
       {/* Actionable Recommendations */}
       {data.recommendations.length > 0 && (
         <div className="space-y-2.5">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
             <Sparkles className="size-3.5" aria-hidden />
             Next Best Actions
           </h3>
@@ -376,7 +376,7 @@ export function CandidateGoalInsightsPanel({
       {/* Difficulty Breakdown (Tier 1+) */}
       {data.tier >= 1 && data.difficulty_breakdown.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="text-lg font-semibold text-foreground">
             Performance by Difficulty
           </h3>
           <div className="grid gap-2.5 sm:grid-cols-3">
@@ -408,7 +408,7 @@ export function CandidateGoalInsightsPanel({
       {/* Question Types Breakdown (Tier 1+) */}
       {data.tier >= 1 && data.question_types.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="text-lg font-semibold text-foreground">
             Performance by Question Type
           </h3>
           <div className="grid gap-2.5 sm:grid-cols-3">
@@ -513,7 +513,7 @@ export function CandidateGoalInsightsPanel({
       {/* Tier 2 Reflex & Fluency Profile */}
       {data.tier >= 2 && data.reflex && (
         <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
             <Clock className="size-3.5" aria-hidden />
             Reflex &amp; Spoken Delivery (Median P50)
           </h3>
@@ -598,7 +598,7 @@ function CandidateTier2Charts({
     <div className="grid gap-4 lg:grid-cols-2">
       {trendData.length >= 2 && (
         <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="text-lg font-semibold text-foreground">
             Metric Progress Trend
           </h3>
           <div className="h-52 w-full">
@@ -626,7 +626,7 @@ function CandidateTier2Charts({
 
       {scatterData.length >= 3 && (
         <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h3 className="text-lg font-semibold text-foreground">
             Score vs Thinking Time (Quadrants: 15s × 70 pts)
           </h3>
           <div className="h-52 w-full">

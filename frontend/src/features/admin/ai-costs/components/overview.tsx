@@ -5,16 +5,14 @@ import {
   Activity,
   ArrowUpRight,
   Bell,
+  BellRing,
   ChartNoAxesCombined,
+  Gauge,
   Wallet,
 } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/routes";
@@ -76,15 +74,13 @@ function ForecastCard({
       {" "}
       {/* gate-ignore: semantic panel hue */}
       <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3 text-sm font-medium">
-          Month-end forecast{" "}
-          <Activity className="size-4 text-rolecue-brand" aria-hidden />
-        </CardTitle>
-        <CardDescription>
-          Based on today’s recorded pace across this environment
-        </CardDescription>
+        <SectionHeading
+          icon={Activity}
+          title="Month-end forecast"
+          hint="Based on today’s recorded pace across this environment."
+        />
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-1 flex-col gap-3">
         {query.isPending && (
           <CostLoading label="Loading forecast" className="h-20" />
         )}
@@ -139,7 +135,7 @@ function ForecastCard({
                 Add a price
               </Link>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="mt-auto text-xs text-muted-foreground">
               As of {utcTime(forecast.as_of)}
             </p>
           </>
@@ -161,13 +157,13 @@ function ThresholdCard({ currency }: { currency: Currency }) {
       {" "}
       {/* gate-ignore: semantic panel hue */}
       <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3 text-sm font-medium">
-          Monthly alert threshold{" "}
-          <Bell className="size-4 text-rolecue-brand" aria-hidden />
-        </CardTitle>
-        <CardDescription>Calendar month in UTC</CardDescription>
+        <SectionHeading
+          icon={Bell}
+          title="Monthly alert threshold"
+          hint="Compared with the recorded spend of the current calendar month (UTC)."
+        />
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-1 flex-col gap-3">
         {query.isPending && (
           <CostLoading label="Loading threshold" className="h-20" />
         )}
@@ -198,14 +194,30 @@ function ThresholdCard({ currency }: { currency: Currency }) {
             <Progress
               aria-label="Recorded spend as a share of the monthly threshold"
               value={Math.min(100, percent)}
+              className="h-1.5"
+              indicatorClassName={
+                data.reached
+                  ? "bg-destructive"
+                  : forecast.data?.seconds_to_threshold != null
+                    ? "bg-amber-500"
+                    : undefined
+              }
             />
-            <p className="text-sm font-medium">
-              {data.reached
-                ? "Threshold reached"
-                : forecast.data?.seconds_to_threshold != null
+            {data.reached ? (
+              <Badge
+                variant="outline"
+                className="w-fit gap-1 border-transparent bg-destructive/15 font-medium text-destructive"
+              >
+                <BellRing className="size-3" aria-hidden />
+                Threshold reached
+              </Badge>
+            ) : (
+              <p className="text-sm font-medium">
+                {forecast.data?.seconds_to_threshold != null
                   ? "Forecast to reach the threshold this month"
                   : "Below threshold"}
-            </p>
+              </p>
+            )}
           </>
         )}
         {data && !data.usd && (
@@ -213,7 +225,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
         )}
         <Link
           href={settingsHref + "#threshold"}
-          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-auto inline-flex min-h-9 w-fit items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           Edit threshold <ArrowUpRight className="size-4" aria-hidden />
         </Link>
@@ -235,12 +247,11 @@ function QuotaBars() {
   return (
     <Card className="min-w-0 gap-4">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          Free usage allowances
-        </CardTitle>
-        <CardDescription>
-          This environment only; the provider quota is shared.
-        </CardDescription>
+        <SectionHeading
+          icon={Gauge}
+          title="Free usage allowances"
+          hint="Counts this environment only; the provider quota itself is shared."
+        />
       </CardHeader>
       <CardContent>
         {query.isPending && <CostLoading label="Loading quota usage" />}
@@ -318,15 +329,13 @@ export function Overview({
           {" "}
           {/* gate-ignore: semantic panel hue */}
           <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-3 text-sm font-medium">
-              Recorded spend{" "}
-              <Wallet className="size-4 text-rolecue-brand" aria-hidden />
-            </CardTitle>
-            <CardDescription>
-              This month · estimated at list prices
-            </CardDescription>
+            <SectionHeading
+              icon={Wallet}
+              title="Recorded spend"
+              hint="This month, estimated at list prices."
+            />
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex flex-1 flex-col gap-3">
             {summary ? (
               <>
                 <div className="text-lg font-semibold tracking-tight sm:text-2xl">

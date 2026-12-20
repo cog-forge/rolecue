@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 // No page.route here: every request reaches the real API and auth service, seeded by
 // api/migrations/seed-demo.mjs.
 const password = process.env.ROLECUE_DEMO_PASSWORD ?? "smoke-e2e-only-password";
-const postingTitle = "QA Automation Engineer at Lotus Systems · Funding needed";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
@@ -27,17 +26,20 @@ test("Recruiter funds slots, Candidate applies, Recruiter approves the CV", asyn
 
   await signIn(recruiter, "bao.recruiter@gmail.com");
   await recruiter.goto("/recruiter/job-postings");
-  await recruiter.getByLabel("Search by title").fill("Funding needed");
-  await recruiter.getByLabel("Search by title").press("Enter");
+  // Titles carry no status, so the posting is the first one still waiting for funding.
   await recruiter
-    .getByRole("link", { name: postingTitle, exact: true })
+    .getByRole("row")
+    .filter({ hasText: "Needs funding" })
+    .first()
+    .getByRole("link")
+    .first()
     .click();
   await expect(recruiter).toHaveURL(/\/recruiter\/job-postings\/[0-9a-f-]{36}/);
   const postingId = lastPathSegment(recruiter);
 
   const capacity = recruiter.locator("#interview-capacity");
   await capacity.getByLabel("Interview slots to fund").fill("2");
-  await capacity.getByRole("button", { name: "Fund interview slots" }).click();
+  await capacity.getByRole("button", { name: "Fund & publish" }).click();
   await recruiter
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm & fund" })

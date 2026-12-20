@@ -182,7 +182,7 @@ func TestUpdatePassesStateErrorsThrough(t *testing.T) {
 
 func TestListFilter(t *testing.T) {
 	bad := domain.Status("archived")
-	_, _, err := newService(t, &fakeRepository{}, newStore()).List(context.Background(), uuid.New(), "recruiter", domain.ListFilter{Status: &bad, Limit: 20})
+	_, _, err := newService(t, &fakeRepository{}, newStore()).List(context.Background(), uuid.New(), "recruiter", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen, bad}, Limit: 20})
 	assertCode(t, err, apperror.CodeValidation)
 
 	repo := &fakeRepository{}

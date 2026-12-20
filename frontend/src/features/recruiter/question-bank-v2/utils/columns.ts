@@ -2,7 +2,6 @@
 export type ColumnKey =
   | "key"
   | "summary"
-  | "status"
   | "labels"
   | "difficulty"
   | "level"
@@ -12,7 +11,6 @@ export type ColumnKey =
 
 export const OPTIONAL_COLUMNS: ColumnKey[] = [
   "key",
-  "status",
   "labels",
   "difficulty",
   "level",
@@ -20,7 +18,7 @@ export const OPTIONAL_COLUMNS: ColumnKey[] = [
   "used",
   "updated",
 ];
-export const DEFAULT_COLUMNS: ColumnKey[] = ["status", "difficulty", "updated"];
+export const DEFAULT_COLUMNS: ColumnKey[] = ["difficulty", "updated"];
 
 export const sameColumns = (a: string[], b: string[]) =>
   a.length === b.length && a.every((c) => b.includes(c));

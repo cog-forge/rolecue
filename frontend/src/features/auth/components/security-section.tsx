@@ -19,7 +19,7 @@ export function SecuritySection({
       className="grid scroll-mt-24 gap-4 border-t py-8 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-10"
     >
       <header className="space-y-1.5 md:pt-3">
-        <h2 id={id} className="text-base font-semibold tracking-tight">
+        <h2 id={id} className="text-lg font-semibold tracking-tight">
           {title}
         </h2>
         <p className="text-sm leading-6 text-muted-foreground">{description}</p>

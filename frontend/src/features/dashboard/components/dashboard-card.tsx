@@ -44,7 +44,7 @@ export function DashboardCard({
       >
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>
-            <h2 id={titleId} className="text-base font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
           </CardTitle>

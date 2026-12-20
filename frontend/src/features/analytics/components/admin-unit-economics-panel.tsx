@@ -3,9 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Coins, DollarSign, Layers } from "lucide-react";
+import {
+  ArrowRight,
+  Coins,
+  DollarSign,
+  Layers,
+  TrendingDown,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { getAdminUnitEconomics } from "../api/analytics";
 
 export function AdminUnitEconomicsPanel() {
@@ -45,38 +53,35 @@ export function AdminUnitEconomicsPanel() {
 
   return (
     <section className="space-y-5 rounded-xl border bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <DollarSign className="size-4 text-primary" aria-hidden />
-          <h3 className="text-sm font-semibold">
-            Unit Economics &amp; Margin Watch
-          </h3>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {[7, 30, 90].map((d) => (
-            <Button
-              key={d}
-              size="sm"
-              variant={windowDays === d ? "default" : "outline"}
-              className="h-7 px-2.5 text-xs"
-              onClick={() => setWindowDays(d)}
-            >
-              {d}d
-            </Button>
-          ))}
-        </div>
-      </div>
+      <SectionHeading
+        icon={DollarSign}
+        title="Unit economics"
+        hint="AI cost per session and per coin spent, to watch margin."
+        actions={
+          <div className="flex items-center gap-1.5">
+            {[7, 30, 90].map((d) => (
+              <Button
+                key={d}
+                size="sm"
+                variant={windowDays === d ? "default" : "outline"}
+                className="h-8 px-2.5 text-xs"
+                onClick={() => setWindowDays(d)}
+              >
+                {d}d
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
       {/* 3 Core Unit Cost KPIs */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border bg-muted/20 p-3.5">
-          <p className="text-[11px] text-muted-foreground">
-            Practice Avg AI Cost
-          </p>
+          <p className="text-xs text-muted-foreground">Practice, avg AI cost</p>
           <p className="mt-1 text-lg font-bold tabular-nums">
             ${practice ? Number(practice.avg_ai_cost_usd).toFixed(4) : "0.0000"}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {practice?.sessions ?? 0} sessions · Total $
             {practice
               ? Number(practice.total_ai_cost_usd).toFixed(4)
@@ -90,8 +95,8 @@ export function AdminUnitEconomicsPanel() {
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3.5">
-          <p className="text-[11px] text-muted-foreground">
-            Recruitment Avg AI Cost
+          <p className="text-xs text-muted-foreground">
+            Recruitment, avg AI cost
           </p>
           <p className="mt-1 text-lg font-bold tabular-nums">
             $
@@ -99,7 +104,7 @@ export function AdminUnitEconomicsPanel() {
               ? Number(recruitment.avg_ai_cost_usd).toFixed(4)
               : "0.0000"}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {recruitment?.sessions ?? 0} sessions · Total $
             {recruitment
               ? Number(recruitment.total_ai_cost_usd).toFixed(4)
@@ -113,13 +118,16 @@ export function AdminUnitEconomicsPanel() {
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3.5">
-          <p className="text-[11px] text-muted-foreground">
-            Non-Interview AI Cost (JD/Bank/Advice)
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            Non-interview AI cost
+            <InfoTip label="What counts as non-interview">
+              JD analysis, question bank and advice calls.
+            </InfoTip>
           </p>
           <p className="mt-1 text-lg font-bold tabular-nums">
             ${Number(data.non_interview_ai_cost_usd || 0).toFixed(4)}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Overhead not directly tied to an interview
             {(data.non_interview_unpriced_calls ?? 0) > 0 && (
               <span className="text-amber-600 dark:text-amber-400">
@@ -134,10 +142,11 @@ export function AdminUnitEconomicsPanel() {
       {/* By Plan Tier */}
       {data.by_plan_tier.length > 0 && (
         <div className="space-y-2">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            <Layers className="size-3.5" aria-hidden />
-            AI Cost vs Coins Spent by Plan Tier ({windowDays}d)
-          </h4>
+          <SectionHeading
+            level={3}
+            icon={Layers}
+            title={`Cost vs coins by plan tier (${windowDays}d)`}
+          />
           <div className="divide-y rounded-lg border text-xs">
             {data.by_plan_tier.map((row) => (
               <div
@@ -177,9 +186,12 @@ export function AdminUnitEconomicsPanel() {
       {Array.isArray(data.top_inefficient_accounts) &&
         data.top_inefficient_accounts.length > 0 && (
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Top High-Cost / Low-Efficiency Accounts (≥ $0.05)
-            </h4>
+            <SectionHeading
+              level={3}
+              icon={TrendingDown}
+              title="High-cost accounts"
+              hint="Accounts whose AI cost is at least $0.05 for the coins they spent."
+            />
             <div className="divide-y rounded-lg border text-xs">
               {data.top_inefficient_accounts.map((acc) => (
                 <div

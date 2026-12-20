@@ -45,7 +45,7 @@ export function VideoQuestionTimelineCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Film className="size-4 text-primary" aria-hidden />
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-lg font-semibold">
             Question-Aligned Video Timeline
           </h3>
           {!data.clock_exact && (

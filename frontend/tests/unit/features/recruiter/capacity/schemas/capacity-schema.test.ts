@@ -58,7 +58,7 @@ describe("fundCapacitySchema", () => {
   });
 
   it.each([
-    ["", "Enter a whole number of slots."],
+    ["", "Enter how many interview slots you want to fund."],
     ["0", "Fund at least 1 slot."],
     ["10001", "Fund at most 10,000 slots."],
     ["1.5", "Enter a whole number of slots."],
@@ -74,7 +74,7 @@ describe("fundCapacitySchema in Vietnamese", () => {
   const schema = createFundCapacitySchema(validationFor("vi"));
 
   it.each([
-    ["", "Hãy nhập một số nguyên cho số lượt."],
+    ["", "Nhập số lượt phỏng vấn bạn muốn nạp."],
     ["0", "Cần nạp ít nhất 1 lượt."],
     ["10001", "Chỉ nạp tối đa 10.000 lượt."],
   ])("rejects %j", (input, message) => {

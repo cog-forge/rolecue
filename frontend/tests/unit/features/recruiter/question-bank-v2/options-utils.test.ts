@@ -209,9 +209,9 @@ describe("toggleIn", () => {
 
 describe("columns", () => {
   it("lists the saved columns in list order and ignores unknown ones", () => {
-    expect(listColumns(["updated", "status", "bogus", "key"])).toEqual([
+    expect(listColumns(["updated", "difficulty", "bogus", "key"])).toEqual([
       "key",
-      "status",
+      "difficulty",
       "updated",
     ]);
     expect(listColumns([])).toEqual([]);

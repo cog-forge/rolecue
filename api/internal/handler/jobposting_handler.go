@@ -190,12 +190,13 @@ func jobPostingFilter(c *gin.Context) (domain.ListFilter, bool) {
 		}
 		*param.value = int32(value)
 	}
-	if raw, exists, once := single("status"); exists {
+	// status may repeat (?status=open&status=closed) to match any of them.
+	for _, raw := range c.QueryArray("status") {
 		status := domain.Status(raw)
-		if !once || !status.Valid() {
+		if !status.Valid() {
 			return fail("invalid status filter")
 		}
-		filter.Status = &status
+		filter.Statuses = append(filter.Statuses, status)
 	}
 	if raw, exists, once := single("sort"); exists {
 		if !once || !domain.ValidSort(raw) {
@@ -324,7 +325,7 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 // @Security SessionCookie
 // @Param limit query int false "Page size (1-100)" default(20)
 // @Param offset query int false "Items to skip" default(0)
-// @Param status query string false "Status filter" Enums(pending, open, intake_closed, closed, rejected)
+// @Param status query []string false "Status filter; repeat to match any of several" collectionFormat(multi) Enums(pending, open, intake_closed, closed, rejected)
 // @Param search query string false "Case-insensitive title search"
 // @Param funded query boolean false "Filter by funded interview capacity"
 // @Param review_submitted query boolean false "Filter by explicit review submission"

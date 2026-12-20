@@ -269,12 +269,23 @@ export function GradingEditor({
               </Select>
             </div>
             <div className="space-y-3">
-              <label
-                htmlFor={`${id}-answer`}
-                className={cn("text-sm font-medium", requiredStar)}
-              >
-                {t("answer")}
-              </label>
+              <div className="flex items-baseline justify-between gap-3 pb-1">
+                <label
+                  htmlFor={`${id}-answer`}
+                  className={cn("text-sm font-medium", requiredStar)}
+                >
+                  {t("answer")}
+                </label>
+                <p
+                  id={`${id}-counter`}
+                  className="text-xs text-muted-foreground tabular-nums"
+                >
+                  {t("counter", {
+                    words: answerWordCount(text),
+                    characters: Array.from(text.trim()).length,
+                  })}
+                </p>
+              </div>
               <Textarea
                 id={`${id}-answer`}
                 rows={5}
@@ -285,15 +296,6 @@ export function GradingEditor({
                 aria-invalid={!!form.formState.errors.expected_answer}
                 aria-describedby={`${id}-counter${form.formState.errors.expected_answer ? ` ${id}-error` : ""}`}
               />
-              <p
-                id={`${id}-counter`}
-                className="text-right text-xs text-muted-foreground tabular-nums"
-              >
-                {t("counter", {
-                  words: answerWordCount(text),
-                  characters: Array.from(text.trim()).length,
-                })}
-              </p>
               {form.formState.errors.expected_answer && (
                 <p
                   id={`${id}-error`}

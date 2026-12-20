@@ -1,6 +1,7 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import type { ReactNode } from "react";
-import { TriangleAlert } from "lucide-react";
+import { ShieldCheck, TriangleAlert } from "lucide-react";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
 import {
@@ -42,7 +43,7 @@ export function Money({
       </span>
       {(both || (currency === "vnd" && vnd === null)) && (
         <span
-          className="text-xs font-normal text-muted-foreground"
+          className="text-sm font-normal text-muted-foreground"
           title={
             showVnd ? `${usd} USD` : vnd === null ? undefined : `${vnd} VND`
           }
@@ -54,12 +55,16 @@ export function Money({
   );
 }
 
+export function fxText(fx: Fx | null) {
+  return fx
+    ? `Current rate: ${formatNumber(Number(fx.vnd_per_usd), "en", { maximumFractionDigits: 4 })} VND per USD · ${fx.source} · effective ${utcTime(fx.effective_at)}.`
+    : "VND not available where no exchange rate was recorded.";
+}
+
 export function FxNote({ fx, mixed }: { fx: Fx | null; mixed?: boolean }) {
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      {fx
-        ? `Current rate: ${formatNumber(Number(fx.vnd_per_usd), "en", { maximumFractionDigits: 4 })} VND per USD · ${fx.source} · effective ${utcTime(fx.effective_at)}.`
-        : "VND not available where no exchange rate was recorded."}
+      {fxText(fx)}
       {mixed && " This range uses multiple historical exchange rates."}
     </p>
   );
@@ -165,14 +170,14 @@ export function DataStatus({ summary }: { summary: Summary }) {
   return (
     <section
       aria-label="Data completeness"
-      className="space-y-2 rounded-xl border bg-card px-4 py-3 sm:px-5"
+      className="space-y-3 rounded-xl border bg-card px-4 py-4 sm:px-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="font-semibold">Data completeness</h2>
-        <p className="text-xs text-muted-foreground">
-          Updated {utcTime(summary.generated_at)}
-        </p>
-      </div>
+      <SectionHeading
+        icon={ShieldCheck}
+        title="Data completeness"
+        hint={`Updated ${utcTime(summary.generated_at)}`}
+        hintLabel="When this was updated"
+      />
       {incomplete && (
         <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-200">
           <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />

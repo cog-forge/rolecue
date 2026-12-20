@@ -85,7 +85,7 @@ type Repository interface {
 	FindLexicalCandidates(ctx context.Context, ownerID uuid.UUID, tokenSets [][]string) ([][]domain.NearDupCandidate, error)
 	Create(ctx context.Context, ownerID uuid.UUID, in domain.CreateInput) (domain.Question, error)
 	Update(ctx context.Context, ownerID, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error)
-	DeleteArchived(ctx context.Context, ownerID, id uuid.UUID) error
+	Delete(ctx context.Context, ownerID, id uuid.UUID) error
 	ReadPostingSourceQuestions(ctx context.Context, ownerID, postingID uuid.UUID, coreIDs []uuid.UUID) (map[uuid.UUID]domain.PostingSourceQuestion, error)
 	BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in domain.BulkSaveConfirmInput) (domain.BulkSaveConfirmResult, error)
 }
@@ -557,7 +557,7 @@ func (s *Service) Delete(ctx context.Context, ownerID uuid.UUID, role string, id
 	if err := requireRecruiter(role); err != nil {
 		return err
 	}
-	if err := s.repo.DeleteArchived(ctx, ownerID, id); err != nil {
+	if err := s.repo.Delete(ctx, ownerID, id); err != nil {
 		return err
 	}
 	if s.cache != nil {

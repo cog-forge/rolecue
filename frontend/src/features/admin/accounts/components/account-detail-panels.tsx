@@ -255,7 +255,7 @@ export function AccountCoinsPanel({
     >
       {!compact && (
         <div>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-lg font-semibold text-foreground">
             {t("title")}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -402,7 +402,7 @@ export function AccountCoinsPanel({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           {formContent}
           <aside className="space-y-4 rounded-xl border bg-muted/30 p-5">
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-lg font-semibold text-foreground">
               {t("previewTitle")}
             </h3>
             <div className="space-y-3 text-sm tabular-nums">

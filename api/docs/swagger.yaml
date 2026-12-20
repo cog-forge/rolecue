@@ -11283,16 +11283,19 @@ paths:
         in: query
         name: offset
         type: integer
-      - description: Status filter
-        enum:
-        - pending
-        - open
-        - intake_closed
-        - closed
-        - rejected
+      - collectionFormat: multi
+        description: Status filter; repeat to match any of several
         in: query
+        items:
+          enum:
+          - pending
+          - open
+          - intake_closed
+          - closed
+          - rejected
+          type: string
         name: status
-        type: string
+        type: array
       - description: Case-insensitive title search
         in: query
         name: search

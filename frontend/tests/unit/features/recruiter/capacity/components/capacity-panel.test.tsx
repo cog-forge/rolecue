@@ -142,23 +142,13 @@ describe("CapacityPanel funding", () => {
     });
     mount();
 
-    expect(
-      await screen.findByText(
-        "Approved by an administrator. Fund interview slots to open intake: candidates can't see or apply to this posting until you do.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Candidates can apply once you fund interview slots."),
-    ).toBeInTheDocument();
-    const input = screen.getByLabelText("Interview slots to fund");
+    const input = await screen.findByLabelText("Interview slots to fund");
     fireEvent.change(input, { target: { value: "5" } });
     expect(
       screen.getByText("Total: 5 coins from your wallet."),
     ).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Confirm interview slot funding?",
     });
@@ -186,18 +176,17 @@ describe("CapacityPanel funding", () => {
     serve({ ...unfunded, price_per_slot: 2 }, 0, 5);
     mount();
 
-    expect(await screen.findByText("Wallet balance: 5 coins")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Interview slots to fund"), {
+    fireEvent.change(await screen.findByLabelText("Interview slots to fund"), {
       target: { value: "4" },
     });
     expect(
-      screen.getByText(/You need 3 coins more to fund 4 slots/i),
+      await screen.findByText(/You need 3 coins more to fund 4 slots/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Buy coins" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Fund interview slots" }),
+      screen.getByRole("button", { name: "Fund & publish" }),
     ).toBeDisabled();
     expect(mocks.post).not.toHaveBeenCalled();
   });
@@ -214,9 +203,7 @@ describe("CapacityPanel funding", () => {
     fireEvent.change(await screen.findByLabelText("Interview slots to fund"), {
       target: { value: "5" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Confirm & fund" }),
     );
@@ -238,9 +225,7 @@ describe("CapacityPanel funding", () => {
     fireEvent.change(await screen.findByLabelText("Interview slots to fund"), {
       target: { value: "500" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Confirm & fund" }),
     );
@@ -252,7 +237,7 @@ describe("CapacityPanel funding", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Interview slots to fund")).toHaveValue(500);
     expect(
-      screen.getByRole("button", { name: "Fund interview slots" }),
+      screen.getByRole("button", { name: "Fund & publish" }),
     ).toBeEnabled();
   });
 
@@ -262,25 +247,19 @@ describe("CapacityPanel funding", () => {
     const input = await screen.findByLabelText("Interview slots to fund");
 
     fireEvent.change(input, { target: { value: "0" } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Fund at least 1 slot.",
     );
 
     fireEvent.change(input, { target: { value: "10001" } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Fund at most 10,000 slots.",
     );
 
     fireEvent.change(input, { target: { value: "1.5" } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Enter a whole number of slots.",
     );
@@ -297,9 +276,7 @@ describe("CapacityPanel funding", () => {
     fireEvent.change(await screen.findByLabelText("Interview slots to fund"), {
       target: { value: "3" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fund interview slots" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Fund & publish" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Confirm & fund" }),
     );
@@ -335,7 +312,7 @@ describe("CapacityPanel funding", () => {
     expect(fundingForm()).not.toBeInTheDocument();
   });
 
-  it("shows slot capacity separately from the submitted-CV count", async () => {
+  it("shows the slot capacity figures once the posting is funded", async () => {
     serve(funded, 7);
     mount();
 
@@ -349,25 +326,7 @@ describe("CapacityPanel funding", () => {
       within(slots).getByText("Interviews started").nextElementSibling,
     ).toHaveTextContent("1");
 
-    const submitted = screen.getByRole("region", { name: "CVs submitted" });
-    expect(await within(submitted).findByText("7")).toBeInTheDocument();
-    expect(
-      within(submitted).getByText(/do not use interview slots/i),
-    ).toBeInTheDocument();
     expect(fundingForm()).not.toBeInTheDocument();
-  });
-
-  it("does not count submissions for a pending posting", async () => {
-    serve({ ...unfunded, posting_status: "pending" });
-    mount();
-
-    expect(
-      await screen.findByText("Candidates can apply once intake opens."),
-    ).toBeInTheDocument();
-    expect(mocks.get).not.toHaveBeenCalledWith(
-      applicationsPath,
-      expect.anything(),
-    );
   });
 });
 
@@ -386,7 +345,6 @@ describe("CapacityPanel close intake", () => {
     });
     mount();
 
-    await screen.findByText("4");
     fireEvent.click(
       await screen.findByRole("button", { name: "Close intake" }),
     );
@@ -430,9 +388,11 @@ describe("CapacityPanel close intake", () => {
     mount();
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Close intake" }),
+      await screen.findByRole("button", { name: "Close without funding" }),
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Close this posting without funding?",
+    });
     expect(
       within(dialog).getByText(
         /no funded interview slots\. Closing intake stops new applications with no coin refund/i,
@@ -532,7 +492,6 @@ describe("CapacityPanel in Vietnamese", () => {
     expect(screen.getByText("Lượt đã nạp")).toBeVisible();
     expect(screen.getByText("1.500")).toBeVisible();
     expect(screen.getByText("1.200")).toBeVisible();
-    expect(await screen.findByText("1.234")).toBeVisible();
     expect(screen.getByRole("button", { name: "Đóng nhận đơn" })).toBeVisible();
   });
 
@@ -550,7 +509,9 @@ describe("CapacityPanel in Vietnamese", () => {
     expect(screen.getByText("Nhập số lượt để xem tổng chi phí.")).toBeVisible();
     fireEvent.change(input, { target: { value: "500" } });
     expect(screen.getByText("Tổng: 1.000 xu từ ví của bạn.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Nạp lượt phỏng vấn" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Nạp lượt & đăng tuyển" }),
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Xác nhận & nạp" }),
     );
@@ -567,14 +528,16 @@ describe("CapacityPanel in Vietnamese", () => {
     mount("vi");
     const input = await screen.findByLabelText("Số lượt phỏng vấn cần nạp");
     fireEvent.change(input, { target: { value: "10001" } });
-    fireEvent.click(screen.getByRole("button", { name: "Nạp lượt phỏng vấn" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Nạp lượt & đăng tuyển" }),
+    );
     expect(
       await screen.findByText("Chỉ nạp tối đa 10.000 lượt."),
     ).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Đóng nhận đơn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Đóng mà không nạp" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Đóng nhận đơn cho tin tuyển dụng này?",
+      name: "Đóng tin tuyển dụng này mà không nạp?",
     });
     expect(within(dialog).getByRole("button", { name: "Hủy" })).toBeVisible();
   });

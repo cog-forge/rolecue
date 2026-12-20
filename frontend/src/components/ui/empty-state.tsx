@@ -157,7 +157,7 @@ export function EmptyState({
 
       {/* Typography */}
       <div className="max-w-md space-y-2">
-        <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+        <h3 className="text-lg font-semibold tracking-tight text-foreground sm:text-lg">
           {effectiveTitle}
         </h3>
         {effectiveDescription && (

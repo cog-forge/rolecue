@@ -264,7 +264,10 @@ func TestListFiltersAndSearch(t *testing.T) {
 		want   int64
 	}{
 		{"all", domain.ListFilter{Limit: 20}, 2},
-		{"open only", domain.ListFilter{Status: ptr(domain.StatusOpen), Limit: 20}, 1},
+		{"open only", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen}, Limit: 20}, 1},
+		{"any of several statuses", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen, domain.StatusPending}, Limit: 20}, 2},
+		{"none of the statuses held", domain.ListFilter{Statuses: []domain.Status{domain.StatusClosed, domain.StatusRejected}, Limit: 20}, 0},
+		{"search within statuses", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen, domain.StatusPending}, Search: ptr("engineer"), Limit: 20}, 2},
 		{"case-insensitive search", domain.ListFilter{Search: ptr("data"), Limit: 20}, 1},
 		// The service escapes wildcards; here the escaped form must match the literal percent sign.
 		{"escaped percent", domain.ListFilter{Search: ptr(`100\%`), Limit: 20}, 1},

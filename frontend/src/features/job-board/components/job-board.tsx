@@ -366,7 +366,7 @@ function PostingCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-base font-semibold [overflow-wrap:anywhere]">
+          <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
             {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
                 plain click opens the posting beside the list; below that it opens the posting page. */}
             <Link

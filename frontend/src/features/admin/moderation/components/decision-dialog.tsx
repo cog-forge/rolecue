@@ -4,7 +4,8 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { CircleCheck, LoaderCircle, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,16 +75,33 @@ export function DecisionDialog({
       }}
     >
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {reject ? t("rejectTitle") : t("approveTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {t.rich(reject ? "rejectDescription" : "approveDescription", {
-              title,
-              emphasis: emphasize,
-            })}
-          </DialogDescription>
+        <DialogHeader className="flex-row items-start gap-3 pr-8">
+          <span
+            aria-hidden
+            className={cn(
+              "grid size-10 shrink-0 place-items-center rounded-full",
+              reject
+                ? "bg-destructive/15 text-destructive"
+                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+            )}
+          >
+            {reject ? (
+              <XCircle className="size-5" />
+            ) : (
+              <CircleCheck className="size-5" />
+            )}
+          </span>
+          <div className="min-w-0 space-y-1">
+            <DialogTitle className="text-base font-semibold">
+              {reject ? t("rejectTitle") : t("approveTitle")}
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              {t.rich(reject ? "rejectDescription" : "approveDescription", {
+                title,
+                emphasis: emphasize,
+              })}
+            </DialogDescription>
+          </div>
         </DialogHeader>
         <form
           noValidate
@@ -148,7 +166,7 @@ export function DecisionDialog({
             <Button
               type="button"
               variant="outline"
-              className="h-11"
+              className="h-9 px-4"
               disabled={pending}
               onClick={onCancel}
             >
@@ -157,7 +175,7 @@ export function DecisionDialog({
             <Button
               type="submit"
               variant={reject ? "destructive" : "default"}
-              className="h-11"
+              className="h-9 px-4"
               disabled={pending}
               aria-busy={pending}
             >

@@ -206,9 +206,10 @@ type Suggestion struct {
 	Requirements   []PostingRequirement `json:"requirements"`
 }
 
-// ListFilter narrows the Recruiter's list. A nil field means "no filter".
+// ListFilter narrows the Recruiter's list. A nil field means "no filter"; Statuses matches any of
+// the listed statuses, and an empty list means every status.
 type ListFilter struct {
-	Status          *Status
+	Statuses        []Status
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool

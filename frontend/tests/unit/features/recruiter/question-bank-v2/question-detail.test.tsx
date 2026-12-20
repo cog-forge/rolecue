@@ -166,73 +166,17 @@ beforeEach(() => vi.clearAllMocks());
 async function renderDetail(it: WorkItem, sets = withCustom()) {
   load(it, sets);
   renderWithProviders(<QuestionDetail questionRef="QB-1" mode="page" />);
-  await screen.findByRole("heading", { level: 1, name: it.content });
+  await screen.findByRole("button", { name: "Question actions" });
   // the account's lists arrive separately from the question
   await waitFor(() => expect(mocks.getOptionSets).toHaveBeenCalled());
 }
 
-describe("question detail: status", () => {
-  it("lets the recruiter pick a custom status and saves status_key", async () => {
-    await renderDetail(item());
-    const combo = await screen.findByRole("combobox", { name: "Status" });
-    expect(combo).toHaveTextContent("Automatic (Draft)");
-    fireEvent.keyDown(combo, { key: "ArrowDown" });
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: "In review" }),
-      { key: "Enter" },
-    );
-    await waitFor(() => expect(mocks.patchQuestion).toHaveBeenCalledTimes(1));
-    expect(mocks.patchQuestion.mock.calls[0][1]).toMatchObject({
-      status_key: "in_review",
-      expected_updated_at: "2026-12-02T10:00:00Z",
-    });
-  });
-
-  it("goes back to automatic by choosing the first entry", async () => {
+describe("question detail: no status", () => {
+  it("has no status control, whatever status the question holds", async () => {
     await renderDetail(item({ status: "in_review", status_key: "in_review" }));
-    const combo = await screen.findByRole("combobox", { name: "Status" });
-    expect(combo).toHaveTextContent("In review");
-    fireEvent.keyDown(combo, { key: "ArrowDown" });
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: /Automatic/ }),
-      { key: "Enter" },
-    );
-    await waitFor(() => expect(mocks.patchQuestion).toHaveBeenCalled());
-    expect(mocks.patchQuestion.mock.calls[0][1]).toMatchObject({
-      status_key: null,
-    });
-  });
-
-  it("says what automatic means for a question that is ready", async () => {
-    await renderDetail(item({ ready_for_import: true, status: "ready" }));
-    expect(
-      await screen.findByRole("combobox", { name: "Status" }),
-    ).toHaveTextContent("Automatic (Ready)");
-  });
-
-  it("does not offer to add statuses when there are no custom ones", async () => {
-    await renderDetail(item(), optionSets());
-    await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("link", { name: /Add statuses/ })).toBeNull();
-    expect(
-      screen.queryByRole("combobox", { name: /Automatic/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows the configured status name in the header", async () => {
-    await renderDetail(item({ status: "in_review", status_key: "in_review" }));
-    const header =
-      screen.getByRole("banner", { hidden: true }).closest("header") ??
-      document.body;
-    expect(
-      within(header as HTMLElement).getAllByText("In review").length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("keeps a status that was removed from the list selectable as the current value", async () => {
-    // a question can hold a custom status the picker no longer lists; it must not crash
-    await renderDetail(item({ status: "retired", status_key: "retired" }));
-    expect(await screen.findAllByText("Retired")).not.toHaveLength(0);
+    await screen.findByRole("button", { name: "Question actions" });
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
+    expect(screen.queryByText("In review")).toBeNull();
   });
 });
 

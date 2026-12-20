@@ -75,6 +75,7 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <PageHeader
+        titleClassName="text-4xl sm:text-5xl sm:leading-tight"
         back={{ href: routes.recruiter.questionBank, label: t("back") }}
         title={
           questionRef.toUpperCase().startsWith("QB-")

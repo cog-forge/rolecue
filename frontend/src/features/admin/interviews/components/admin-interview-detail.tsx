@@ -205,7 +205,7 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
         <section aria-labelledby="interview-setup" className="min-w-0">
           <h2
             id="interview-setup"
-            className="mb-2 text-sm font-semibold text-foreground"
+            className="mb-2 text-base font-semibold text-foreground"
           >
             {t("sections.setup")}
           </h2>
@@ -224,7 +224,7 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
         <section aria-labelledby="interview-status" className="min-w-0">
           <h2
             id="interview-status"
-            className="mb-2 text-sm font-semibold text-foreground"
+            className="mb-2 text-base font-semibold text-foreground"
           >
             {t("sections.status")}
           </h2>

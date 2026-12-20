@@ -115,7 +115,7 @@ export const DEFAULT_PREFS: BankPrefs = {
     page_size: 25,
     sort_field: "updated",
     sort_dir: "desc",
-    columns: ["status", "difficulty", "updated"],
+    columns: ["difficulty", "updated"],
   },
   filter_fields: { hidden: [], order: [] },
 };

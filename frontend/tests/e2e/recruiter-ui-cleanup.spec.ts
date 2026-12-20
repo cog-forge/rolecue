@@ -440,9 +440,10 @@ test("a posting's header offers one next action, its sections as tabs and where 
     page.getByRole("heading", { level: 1, name: "Live backend role" }),
   ).toBeVisible();
   const inbox = `/recruiter/applications?posting=${id(2)}`;
+  // Funding and screening have their own cards, so a live posting has no header action.
   await expect(
     page.getByRole("link", { name: "Review applications" }),
-  ).toHaveAttribute("href", inbox);
+  ).toHaveCount(0);
   await expect(page.getByText("1 of 2 interview slots approved")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Posting sections" });
   await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(

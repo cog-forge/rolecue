@@ -247,7 +247,7 @@ export function BusinessSettingsForm({
           >
             <h2
               id="settings-impact"
-              className="flex items-center gap-2 text-sm font-semibold"
+              className="flex items-center gap-2 text-base font-semibold"
             >
               <Info
                 className="size-4 shrink-0 text-muted-foreground"

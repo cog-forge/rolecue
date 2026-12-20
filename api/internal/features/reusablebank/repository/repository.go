@@ -909,24 +909,21 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 	return updated, nil
 }
 
-// DeleteArchived permanently deletes an archived question. Active items are refused with 409 QUESTION_BANK_NOT_ARCHIVED.
-func (r *Repository) DeleteArchived(ctx context.Context, ownerID, id uuid.UUID) error {
+// Delete permanently deletes one of the owner's questions, active or archived. Labels, history, links and
+// previews go with it (ON DELETE CASCADE); posting questions imported from it keep their own copy.
+func (r *Repository) Delete(ctx context.Context, ownerID, id uuid.UUID) error {
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
 		if err := q.LockOwnerBank(ctx, ownerLockKey(ownerID)); err != nil {
 			return err
 		}
-		locked, err := q.LockReusableQuestionForUpdate(ctx, LockReusableQuestionForUpdateParams{
+		if _, err := q.LockReusableQuestionForUpdate(ctx, LockReusableQuestionForUpdateParams{
 			ID:      id,
 			OwnerID: ownerID,
-		})
-		if err != nil {
+		}); err != nil {
 			return err
 		}
-		if locked.IsActive {
-			return apperror.New(apperror.CodeQuestionBankNotArchived, "archive this question before permanently deleting it")
-		}
-		deleted, err := q.DeleteArchivedReusableQuestion(ctx, DeleteArchivedReusableQuestionParams{
+		deleted, err := q.DeleteReusableQuestion(ctx, DeleteReusableQuestionParams{
 			ID:      id,
 			OwnerID: ownerID,
 		})

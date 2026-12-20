@@ -7408,15 +7408,19 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "enum": [
-                            "pending",
-                            "open",
-                            "intake_closed",
-                            "closed",
-                            "rejected"
-                        ],
-                        "type": "string",
-                        "description": "Status filter",
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "pending",
+                                "open",
+                                "intake_closed",
+                                "closed",
+                                "rejected"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Status filter; repeat to match any of several",
                         "name": "status",
                         "in": "query"
                     },

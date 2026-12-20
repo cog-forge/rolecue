@@ -120,7 +120,7 @@ function Panel({
           </span>
         )}
         <div className="min-w-0 space-y-0.5">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <h3 className="text-lg font-semibold">{title}</h3>
           {description && (
             <p className="max-w-prose text-sm text-muted-foreground">
               {description}

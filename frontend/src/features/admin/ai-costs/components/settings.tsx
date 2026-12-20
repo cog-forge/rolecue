@@ -1,15 +1,12 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { ArrowLeftRight, Gauge, ReceiptText } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,7 +28,7 @@ import type { z } from "zod";
 import type { Fx } from "../schemas/ai-costs-schema";
 import { CostTable } from "./cost-ui";
 import { quotaLabel } from "./overview";
-import { PriceSettings } from "./price-settings";
+import { PriceSettings, RecalculationSettings } from "./price-settings";
 import {
   MutationNotice,
   SettingField,
@@ -58,12 +55,11 @@ function FxSettings() {
   return (
     <Card id="fx" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          Exchange rates
-        </CardTitle>
-        <CardDescription>
-          Record the VND per USD rate and when it takes effect.
-        </CardDescription>
+        <SectionHeading
+          icon={ArrowLeftRight}
+          title="Exchange rates"
+          hint="Record the VND per USD rate and when it takes effect."
+        />
       </CardHeader>
       <CardContent className="space-y-5">
         <form
@@ -153,13 +149,11 @@ function QuotaSettings() {
   return (
     <Card id="quotas" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          Free usage allowances
-        </CardTitle>
-        <CardDescription>
-          Set a daily or monthly allowance for one provider and meter. Usage is
-          tracked for this environment.
-        </CardDescription>
+        <SectionHeading
+          icon={Gauge}
+          title="Free usage allowances"
+          hint="A daily or monthly allowance for one provider and meter. Usage is tracked for this environment."
+        />
       </CardHeader>
       <CardContent className="space-y-5">
         <form
@@ -303,13 +297,11 @@ function ReconciliationSettings() {
   return (
     <Card id="reconciliation" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <CardTitle className="text-base font-semibold">
-          Provider reconciliation
-        </CardTitle>
-        <CardDescription>
-          Record the amount and currency from a provider bill, with its resource
-          and billing period.
-        </CardDescription>
+        <SectionHeading
+          icon={ReceiptText}
+          title="Provider reconciliation"
+          hint="Record the amount and currency from a provider bill, with its resource and billing period."
+        />
       </CardHeader>
       <CardContent className="space-y-5">
         <form
@@ -459,35 +451,54 @@ function ReconciliationSettings() {
   );
 }
 
-export function Settings({ fx }: { fx: Fx | null }) {
+const sections = [
+  { value: "threshold", label: "Monthly alerts" },
+  { value: "prices", label: "Meter prices" },
+  { value: "recalculations", label: "Recalculation history" },
+  { value: "fx", label: "Exchange rates" },
+  { value: "quotas", label: "Free allowances" },
+  { value: "reconciliation", label: "Reconciliation" },
+] as const;
+
+type SectionId = (typeof sections)[number]["value"];
+
+function sectionFromHash(hash: string): SectionId {
   return (
-    <div className="grid min-w-0 gap-4 sm:gap-5">
-      <nav
-        aria-label="AI cost settings sections"
-        className="flex flex-wrap gap-x-4 text-sm"
-      >
-        {[
-          ["threshold", "Monthly alerts"],
-          ["prices", "Meter prices"],
-          ["recalculations", "Recalculation history"],
-          ["fx", "Exchange rates"],
-          ["quotas", "Free allowances"],
-          ["reconciliation", "Reconciliation"],
-        ].map(([id, label]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            className="inline-flex min-h-11 items-center rounded-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
-      <ThresholdSettings fx={fx} />
-      <PriceSettings />
-      <FxSettings />
-      <QuotaSettings />
-      <ReconciliationSettings />
-    </div>
+    sections.find((section) => "#" + section.value === hash)?.value ??
+    "threshold"
+  );
+}
+
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+// Each setting is its own tab, so a long form never pushes the others below the fold.
+export function Settings({ fx }: { fx: Fx | null }) {
+  const hash = useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash,
+    () => "",
+  );
+  const section = sectionFromHash(hash);
+  return (
+    <SlidingTabs
+      aria-label="AI cost settings sections"
+      value={section}
+      onValueChange={(next) => {
+        window.location.hash = next;
+      }}
+      tabs={sections.map(({ value, label }) => ({ value, label }))}
+      listClassName="overflow-x-auto"
+      triggerClassName="min-h-10 px-3 py-2 sm:px-4"
+    >
+      {section === "threshold" && <ThresholdSettings fx={fx} />}
+      {section === "prices" && <PriceSettings />}
+      {section === "recalculations" && <RecalculationSettings />}
+      {section === "fx" && <FxSettings />}
+      {section === "quotas" && <QuotaSettings />}
+      {section === "reconciliation" && <ReconciliationSettings />}
+    </SlidingTabs>
   );
 }

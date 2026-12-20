@@ -1,15 +1,17 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Download } from "lucide-react";
+import {
+  ArrowRight,
+  ChartPie,
+  Download,
+  Filter,
+  Phone,
+  Wallet,
+} from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -229,12 +231,11 @@ export function Analysis({
     <div className="grid min-w-0 gap-4 sm:gap-5">
       <Card className="min-w-0 gap-4">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            Report filters
-          </CardTitle>
-          <CardDescription>
-            Choose which provider calls to include. Dates use UTC.
-          </CardDescription>
+          <SectionHeading
+            icon={Filter}
+            title="Report filters"
+            hint="Choose which provider calls to include. Dates use UTC."
+          />
         </CardHeader>
         <CardContent className="space-y-3">
           <form
@@ -371,9 +372,10 @@ export function Analysis({
         <>
           <Card className="min-w-0 gap-3">
             <CardHeader>
-              <CardTitle className="text-sm font-medium">
-                Recorded spend in this range
-              </CardTitle>
+              <SectionHeading
+                icon={Wallet}
+                title="Recorded spend in this range"
+              />
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="text-xl font-semibold tracking-tight">
@@ -424,12 +426,11 @@ export function Analysis({
       )}
       <Card className="min-w-0">
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle className="text-base font-semibold">
-              Cost breakdown
-            </CardTitle>
-            <CardDescription>Ranked by recorded USD spend</CardDescription>
-          </div>
+          <SectionHeading
+            icon={ChartPie}
+            title="Cost breakdown"
+            hint="Ranked by recorded USD spend."
+          />
           <Select
             value={group}
             onValueChange={(value) => {
@@ -533,13 +534,11 @@ export function Analysis({
       </Card>
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            Provider calls
-          </CardTitle>
-          <CardDescription>
-            Retries and fallbacks share an operation ID. Each row is one
-            attempt.
-          </CardDescription>
+          <SectionHeading
+            icon={Phone}
+            title="Provider calls"
+            hint="Retries and fallbacks share an operation ID. Each row is one attempt."
+          />
         </CardHeader>
         <CardContent className="space-y-3">
           {calls.isPending && <CostLoading label="Loading provider calls" />}

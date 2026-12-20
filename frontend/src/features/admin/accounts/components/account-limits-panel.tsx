@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
@@ -92,12 +93,11 @@ export function AccountLimitsPanel({ userId }: { userId: string }) {
       className="space-y-4 rounded-xl border bg-card p-5"
       aria-labelledby="acct-limits-h"
     >
-      <div>
-        <h2 id="acct-limits-h" className="text-base font-semibold">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
-      </div>
+      <SectionHeading
+        id="acct-limits-h"
+        title={t("title")}
+        hint={t("description")}
+      />
       {effective.length === 0 ? (
         <EmptyState
           variant="plain"

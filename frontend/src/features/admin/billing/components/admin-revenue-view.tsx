@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import {
   Select,
   SelectContent,
@@ -196,11 +197,14 @@ export function AdminRevenueView() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t("title")}
-          </h1>
+      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              {t("title")}
+            </h1>
+            <InfoTip label={t("title")}>{t("subtitle")}</InfoTip>
+          </div>
           {report ? (
             <p className="text-sm text-muted-foreground">
               {finding(report, range, comparisonRange, locale, t, compareT)}
@@ -208,10 +212,9 @@ export function AdminRevenueView() {
           ) : reportQuery.isError ? null : (
             <Skeleton className="h-5 w-80 max-w-full" />
           )}
-          <p className="text-xs text-muted-foreground">{t("subtitle")}</p>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-2 sm:flex sm:flex-wrap">
+        <div className="grid grid-cols-1 items-center gap-2 sm:flex sm:flex-wrap">
           <TimeWindowFilter
             value={timeWindow.draft}
             onChange={timeWindow.change}

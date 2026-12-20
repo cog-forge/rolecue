@@ -113,7 +113,7 @@ func (f *fakeRepo) Update(_ context.Context, _, id uuid.UUID, patch domain.Updat
 	}
 	return domain.Question{ID: id, IsActive: true}, nil
 }
-func (f *fakeRepo) DeleteArchived(context.Context, uuid.UUID, uuid.UUID) error {
+func (f *fakeRepo) Delete(context.Context, uuid.UUID, uuid.UUID) error {
 	return f.deleteErr
 }
 func (f *fakeRepo) ReadPostingSourceQuestions(_ context.Context, _, _ uuid.UUID, _ []uuid.UUID) (map[uuid.UUID]domain.PostingSourceQuestion, error) {

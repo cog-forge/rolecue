@@ -500,7 +500,7 @@
     },
     "skipped": "Skipped.",
     "gradeColours": {
-      "title": "Grade colours",
+      "title": "Grading",
       "description": "Colour the points on interview results. Add as many ranges as you like; each one ends at a percentage of the points.",
       "loading": "Loading your grade colours…",
       "loadFailed": "We couldn't load your grade colours.",
@@ -1589,7 +1589,9 @@
     },
     "previewHint": "This is a preview from your computer. Nothing has been uploaded yet.",
     "viewerLabel": "3D preview of {name}",
-    "form": { "label": "Avatar details" },
+    "form": {
+      "label": "Avatar details"
+    },
     "model": {
       "file": "File",
       "authors": "Author",
