@@ -272,9 +272,7 @@
         "label": "Mức lương",
         "all": "Mọi mức lương",
         "disclosed": "Có công khai lương",
-        "from1000": "Từ $1,000",
-        "from2000": "Từ $2,000",
-        "from3000": "Từ $3,000"
+        "from": "Từ {amount}"
       },
       "posted": {
         "label": "Thời gian đăng",
@@ -2198,7 +2196,7 @@
     "lastEvaluated": "Đánh giá gần nhất: {when}",
     "noEvaluation": "Luyện chủ đề này để nhận đánh giá đầu tiên.",
     "viewHistory": "Xem lịch sử chủ đề",
-    "historyTitle": "Lịch sử luyện tập · {title}",
+    "historyTitle": "Lịch sử luyện tập",
     "historyDescription": "Điểm hiện tại lấy kết quả mới nhất của 5 câu hỏi khác nhau gần nhất. Các câu trả lời cũ vẫn được lưu ở đây.",
     "historyEmpty": "Chủ đề này chưa có câu trả lời được đánh giá.",
     "inWindow": "Đang được tính vào điểm",

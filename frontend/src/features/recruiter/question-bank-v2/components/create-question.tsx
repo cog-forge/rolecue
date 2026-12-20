@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -22,14 +23,6 @@ import {
   MotionStaggerItem,
 } from "@/components/motion";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { routes } from "@/config/routes";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { Label } from "@/components/ui/label";
@@ -695,37 +688,15 @@ export function CreateQuestion() {
         </aside>
       </form>
 
-      <Dialog
+      <LeaveConfirmDialog
         open={guard.leaving}
-        onOpenChange={(open) => {
-          if (!open) guard.stay();
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{tLeave("title")}</DialogTitle>
-            <DialogDescription>{tLeave("description")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 cursor-pointer"
-              onClick={guard.stay}
-            >
-              {tLeave("stay")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 cursor-pointer"
-              onClick={guard.leave}
-            >
-              {tLeave("leave")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={tLeave("title")}
+        description={tLeave("description")}
+        cancelLabel={tLeave("stay")}
+        confirmLabel={tLeave("leave")}
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+      />
       <DuplicateConflictDialog
         conflict={conflict}
         draftContent={draft.content}

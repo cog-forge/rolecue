@@ -79,6 +79,11 @@
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
+      "locationRequired": "Hãy nhập địa điểm.",
+      "employmentTypeRequired": "Hãy chọn loại hình công việc.",
+      "salaryMinRequired": "Hãy nhập mức lương tối thiểu.",
+      "salaryMaxRequired": "Hãy nhập mức lương tối đa.",
+      "targetQuestionCountRequired": "Hãy nhập số câu hỏi phỏng vấn.",
       "requirementDuplicate": "Yêu cầu này đã có trong danh sách.",
       "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
@@ -220,6 +225,7 @@
       "empty": {
         "all": "Bạn chưa tạo tin tuyển dụng nào.",
         "draft": "Không có bản nháp nào.",
+        "withdrawn": "Không có tin tuyển dụng nào đã rút lại.",
         "preparing": "Không có bản nháp nào.",
         "approved": "Không có tin nào đang chờ nạp lượt.",
         "pending": "Không có tin nào đang chờ duyệt.",
@@ -381,7 +387,7 @@
       },
       "details": {
         "title": "Chi tiết tin tuyển dụng",
-        "description": "Không bắt buộc. Ứng viên thấy các thông tin này trên tin tuyển dụng.",
+        "description": "Ứng viên thấy các thông tin này trên tin tuyển dụng. Chỉ giới hạn thời gian phỏng vấn là không bắt buộc.",
         "location": "Địa điểm",
         "locationPlaceholder": "VD: TP. Hồ Chí Minh hoặc Làm việc từ xa",
         "employmentType": "Hình thức làm việc",
@@ -801,7 +807,8 @@
     },
     "window": {
       "label": "Kỳ báo cáo",
-      "option": "{days} ngày"
+      "from": "Từ ngày",
+      "to": "Đến ngày"
     },
     "compare": {
       "up": "Tăng {percent}",
@@ -878,7 +885,7 @@
       "slots": "Số lượt phỏng vấn cần nạp",
       "hint": "Từ {min} đến {max} lượt. Mỗi lượt có giá {price}.",
       "totalEmpty": "Nhập số lượt để xem tổng chi phí.",
-      "total": "Tổng: {amount} từ ví của bạn.",
+      "total": "Tổng: <amount></amount> từ ví của bạn.",
       "shortfall": "Bạn cần thêm {shortfall} để nạp {slots} lượt (số dư: {balance}).",
       "confirmTitle": "Xác nhận nạp lượt phỏng vấn?",
       "confirmDescription": "Bạn sắp nạp {slots} lượt phỏng vấn với chi phí {amount}. Mỗi tin tuyển dụng chỉ được nạp một lần và không thể thêm lượt sau này.",

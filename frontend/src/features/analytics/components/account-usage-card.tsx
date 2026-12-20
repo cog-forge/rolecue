@@ -3,11 +3,27 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Coins, Gauge } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { getAccountUsage } from "../api/analytics";
 
+const DAY_MS = 86_400_000;
+const MAX_DAYS = 365;
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+const daysAgo = (n: number) => new Date(startOfToday() - n * DAY_MS);
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export function AccountUsageCard() {
-  const [windowDays, setWindowDays] = useState(30);
+  const [from, setFrom] = useState(() => dayKey(daysAgo(29)));
+  // The API counts back from now, so the range always ends today; the start day sets the length.
+  const windowDays = Math.min(
+    MAX_DAYS,
+    Math.max(1, Math.round((startOfToday() - new Date(`${from}T00:00:00`).getTime()) / DAY_MS) + 1),
+  );
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", "account-usage", windowDays],
     queryFn: () => getAccountUsage(windowDays),
@@ -41,21 +57,24 @@ export function AccountUsageCard() {
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
           <h2 className="text-lg font-semibold tracking-tight">
-            Account Usage (Last {data.window_days} Days)
+            Account Usage
           </h2>
         </div>
-        <div className="flex items-center gap-1">
-          {[7, 30, 90].map((d) => (
-            <Button
-              key={d}
-              size="sm"
-              variant={windowDays === d ? "default" : "outline"}
-              className="h-7 px-2.5 text-xs"
-              onClick={() => setWindowDays(d)}
-            >
-              {d}d
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <label className="flex items-center gap-1.5">
+            From
+            <Input
+              type="date"
+              value={from}
+              min={dayKey(daysAgo(MAX_DAYS - 1))}
+              max={dayKey(daysAgo(0))}
+              onChange={(e) => e.target.value && setFrom(e.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+          </label>
+          <span className="flex items-center gap-1.5">
+            to <span className="font-medium text-foreground">Today</span>
+          </span>
         </div>
       </div>
 

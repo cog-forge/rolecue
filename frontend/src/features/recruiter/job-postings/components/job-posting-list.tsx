@@ -56,6 +56,7 @@ import { useEmploymentType } from "@/lib/i18n/employment-type";
 const statusOptions: ListStatus[] = [
   "all",
   "draft",
+  "withdrawn",
   "rejected",
   "pending",
   "approved",

@@ -148,10 +148,28 @@ async function uploadPdf() {
     await screen.findByLabelText("Text read from the PDF"),
   ).toHaveTextContent(jdText.trim());
 }
+// Location, type and both salaries are required; the interview time limit is the only optional detail.
+async function fillDetails() {
+  fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
+    target: { value: "Hanoi" },
+  });
+  const type = screen.getByRole("combobox", { name: "Employment type" });
+  if (/Not specified/.test(type.textContent ?? "")) {
+    fireEvent.keyDown(type, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "Full-time" }));
+  }
+  fireEvent.change(screen.getByLabelText(/Minimum salary/), {
+    target: { value: "1000" },
+  });
+  fireEvent.change(screen.getByLabelText(/Maximum salary/), {
+    target: { value: "5000" },
+  });
+}
 async function fillAndExtract() {
   await uploadPdf();
   fireEvent.click(screen.getByRole("button", { name: "Suggest requirements" }));
   expect(await screen.findByLabelText("Requirement 1")).toHaveValue("Go");
+  await fillDetails();
 }
 
 beforeEach(() => {
@@ -289,6 +307,15 @@ describe("NewJobPosting", () => {
       fireEvent.change(limit, {
         target: { value: "45" },
       });
+      fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
+        target: { value: "Hanoi" },
+      });
+      fireEvent.change(screen.getByLabelText(/Minimum salary/), {
+        target: { value: "1000" },
+      });
+      fireEvent.change(screen.getByLabelText(/Maximum salary/), {
+        target: { value: "5000" },
+      });
 
       fireEvent.click(
         screen.getByRole("button", { name: "Save & Set Up Questions" }),
@@ -318,10 +345,10 @@ describe("NewJobPosting", () => {
           requirements: [
             { name: "Go", target: "programming_language", type: "required" },
           ],
-          location: null,
+          location: "Hanoi",
           employment_type: "Part-time",
-          salary_min: null,
-          salary_max: null,
+          salary_min: 1000,
+          salary_max: 5000,
           interview_duration: 45,
           target_question_count: 20,
           required_avatar_id: avatarId,

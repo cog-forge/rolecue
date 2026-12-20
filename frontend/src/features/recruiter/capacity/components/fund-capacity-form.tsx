@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Coins, LoaderCircle } from "lucide-react";
@@ -124,7 +125,14 @@ export function FundCapacityForm({
       >
         {total === null
           ? t("totalEmpty")
-          : t("total", { amount: fmt.coins(total) })}
+          : t.rich("total", {
+              amount: () => (
+                <span className="inline-flex items-center gap-1 align-bottom font-semibold text-foreground">
+                  <CoinIcon className="size-4 shrink-0" />
+                  {fmt.coins(total)}
+                </span>
+              ),
+            })}
       </p>
       {insufficient && count !== null && walletBalance !== undefined && (
         <div

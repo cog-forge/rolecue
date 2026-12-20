@@ -272,9 +272,7 @@
         "label": "Salary",
         "all": "Any salary",
         "disclosed": "Salary disclosed",
-        "from1000": "From $1,000",
-        "from2000": "From $2,000",
-        "from3000": "From $3,000"
+        "from": "From {amount}"
       },
       "posted": {
         "label": "Posted date",
@@ -2198,7 +2196,7 @@
     "lastEvaluated": "Last evaluated: {when}",
     "noEvaluation": "Practice this topic to get your first evaluation.",
     "viewHistory": "View topic history",
-    "historyTitle": "Practice history · {title}",
+    "historyTitle": "Practice history",
     "historyDescription": "The current window uses the latest result for each of the five most recent different questions. Older answers remain here.",
     "historyEmpty": "No evaluated answers for this topic yet.",
     "inWindow": "In the current score window",

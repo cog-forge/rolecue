@@ -1,18 +1,10 @@
 "use client";
+import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { routes } from "@/config/routes";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -109,37 +101,15 @@ export function NewJobPosting() {
           });
         }}
       />
-      <Dialog
+      <LeaveConfirmDialog
         open={guard.leaving}
-        onOpenChange={(open) => {
-          if (!open) guard.stay();
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{tLeave("title")}</DialogTitle>
-            <DialogDescription>{tLeave("description")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 cursor-pointer"
-              onClick={guard.stay}
-            >
-              {tLeave("stay")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 cursor-pointer"
-              onClick={guard.leave}
-            >
-              {tLeave("leave")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={tLeave("title")}
+        description={tLeave("description")}
+        cancelLabel={tLeave("stay")}
+        confirmLabel={tLeave("leave")}
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+      />
     </section>
   );
 }

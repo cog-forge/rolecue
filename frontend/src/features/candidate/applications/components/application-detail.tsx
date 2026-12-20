@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Info } from "lucide-react";
+import { ArrowLeft, Clock, Info } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -200,7 +200,8 @@ function ApplicationContent({
             )}
             {application.can_start_interview && deadline && (
               <Fact label={t("facts.timeLeft")}>
-                <span className="tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+                  <Clock className="size-3.5" aria-hidden />
                   {timeLeftText(deadline, now, fmt)}
                 </span>
               </Fact>
@@ -216,7 +217,7 @@ function ApplicationContent({
         </CardContent>
       </Card>
 
-      {application.blocker && (
+      {application.blocker && application.blocker !== "awaiting_final_decision" && (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"

@@ -12,7 +12,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Inbox } from "lucide-react";
+import { Clock, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -236,7 +236,7 @@ function ApplicationItem({
     deadline !== null &&
     isDeadlinePassed(deadline, now);
   return (
-    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] md:items-center md:gap-6">
+    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)_10.5rem] md:items-center md:gap-6">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
@@ -288,7 +288,8 @@ function ApplicationItem({
               label={resuming ? t("actions.resume") : t("actions.start")}
             />
             {deadline && (
-              <p className="text-xs text-muted-foreground tabular-nums">
+              <p className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+                <Clock className="size-3" aria-hidden />
                 {timeLeftText(deadline, now, fmt)}
               </p>
             )}
