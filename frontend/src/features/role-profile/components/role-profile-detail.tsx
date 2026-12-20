@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, FileText, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -201,26 +201,6 @@ export function RoleProfileDetail({
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <RoleProfileStatus status={profile.status} />
-            <Button
-              variant="ghost"
-              className="h-auto min-h-11 min-w-11 rounded-xl px-3 py-2 whitespace-normal text-muted-foreground"
-              aria-label={t("refresh")}
-              title={t("refresh")}
-              disabled={query.isFetching || busy}
-              onClick={() => {
-                review.reset();
-                prepare.reset();
-                void query.refetch();
-              }}
-            >
-              <RefreshCw
-                className={
-                  query.isFetching ? "motion-safe:animate-spin" : undefined
-                }
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">{t("refresh")}</span>
-            </Button>
           </div>
         </div>
         <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
