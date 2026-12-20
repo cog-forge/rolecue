@@ -52,7 +52,6 @@ export function QuestionEditor({
   onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const t = useTranslations("recruiter.questionBank.editor");
   const v = useTranslations("recruiter.questionBank.validation");
   const tCommon = useTranslations("common");
   const fmt = useFormatters();
@@ -116,8 +115,7 @@ export function QuestionEditor({
         id={hintId}
         className="flex justify-between gap-3 text-xs text-muted-foreground"
       >
-        <span>{t("hint")}</span>
-        <span className="tabular-nums">
+        <span className="tabular-nums ml-auto">
           {fmt.number(questionLength(content ?? ""))}/{fmt.number(maxLength)}
         </span>
       </p>

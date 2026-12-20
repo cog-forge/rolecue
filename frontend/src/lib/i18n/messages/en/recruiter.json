@@ -357,10 +357,10 @@
       "role": {
         "title": "Role and requirements",
         "description": "Candidates are interviewed on these requirements, and interview questions are built from them.",
-        "titleLabel": "Title (required)",
+        "titleLabel": "Title",
         "titlePlaceholder": "e.g. Senior Backend Engineer",
         "deleteWarning": "Replacing the job description PDF or changing the seniority, requirements or refinement note deletes the {count, plural, one {# question} other {# questions}} in this posting's interview questions. You can generate them again afterwards.",
-        "seniorityLabel": "Seniority (required)",
+        "seniorityLabel": "Seniority",
         "seniorityPlaceholder": "Choose seniority",
         "requirementsLegend": "Requirements (at least one)",
         "noRequirements": "No requirements yet. Use Suggest requirements above, or add them yourself.",
@@ -407,11 +407,11 @@
         "title": "Interviewer",
         "description": "Every applicant is interviewed by this model and voice. Both are required.",
         "requiredNotice": "Both an interviewer model and a voice must be selected before you can save a draft.",
-        "modelLabel": "Interviewer model (required)",
+        "modelLabel": "Interviewer model",
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
-        "voiceLabel": "Interviewer voice (required)",
+        "voiceLabel": "Interviewer voice",
         "previewShort": "Listen",
         "previewStopShort": "Stop",
         "previewPick": "Choose a voice to hear a sample",
@@ -1021,7 +1021,6 @@
     }
   },
   "questionBank": {
-    "backToTop": "Back to top",
     "title": "Interview Questions",
     "loading": "Loading interview questions…",
     "hiddenFromCandidates": "Candidates never see these questions.",
@@ -1082,9 +1081,6 @@
       "none": "This posting has no core questions.",
       "unavailable": "No questions yet. Automatic generation isn't available right now; add from your Question Bank or write your own."
     },
-    "editor": {
-      "hint": "Asked by the AI interviewer. Candidates never see the bank."
-    },
     "validation": {
       "required": "Write the question first.",
       "max": "Keep the question to {max, number} characters or fewer."
@@ -1124,17 +1120,25 @@
       "editCriteria": "Edit evaluation criteria",
       "submitting": "Submitting…",
       "resubmit": "Resubmit for approval",
-      "submit": "Submit for approval"
+      "submit": "Submit for approval",
+      "short": {
+        "title": "Fewer questions than your target",
+        "body": "Your target is {target} questions, but this posting has {count}. Candidates will be asked only the {count} questions you have. Do you want to continue?",
+        "back": "Add more questions",
+        "continue": "Continue"
+      }
     },
     "grading": {
+      "chooseForAll": "Choose a rubric for all {count}",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer",
+      "showMore": "Show {count} more",
       "needsConfiguration": "Needs configuration",
       "configured": "Grading configured",
-      "review": "Review grading for question {number}",
-      "view": "View grading for question {number}",
+      "review": "Scoring setup for question {number}",
       "answer": "Reference answer",
       "noAnswer": "No reference answer yet.",
       "noRubric": "No scoring guide · needs configuration",
-      "guidance": "Aim for {words} words: key points, valid alternatives and common misconceptions. There is no length limit.",
       "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
       "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",
@@ -1186,8 +1190,6 @@
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change rubric",
-      "groupHint": "These questions share scoring criteria. Each has its own expected answer.",
-      "unassignedHint": "Choose a rubric for these questions, then write and review their expected answers.",
       "selectGroupCount": "{count, plural, one {Select this question} other {Select all # questions}}",
       "newQuestionHint": "Write the question first, then configure its rubric and expected answer in this window. It stays open while you work.",
       "bulkPurpose": "Choose a different rubric for the selected questions. This changes which criteria are used, not the rubric’s definition.",
@@ -1195,11 +1197,11 @@
       "reviewUpdated": "Review the updated questions",
       "closeDraftHint": "Your latest changes in this window have not been saved. Discard those changes?",
       "discardDraft": "Discard draft changes",
-      "changeRubric": "Change rubric",
-      "rubricHint": "The criteria apply to every question using this rubric. You can change this question’s rubric without editing the shared criteria.",
       "viewInGroup": "View in scoring guide group",
       "difficulty": "Difficulty",
-      "difficultyHint": "Judged for the seniority of this posting: easy checks a concept, medium applies it, hard designs or diagnoses under constraints."
+      "reviewShort": "Scoring setup",
+      "viewShort": "View scoring setup",
+      "viewFull": "View scoring setup for question {number}"
     },
     "hybrid": {
       "poolProgress": "{current} / {target} interview questions ready",
@@ -1245,8 +1247,8 @@
       "badge": "Difficulty: {level}"
     },
     "difficultyGaps": {
-      "title": "Some evaluation areas are not covered at every difficulty",
-      "body": "The interview gets easier or harder from how the candidate answers, and can only move to a difficulty the pool has for the same evaluation area. This does not block submission.",
+      "title": "Difficulty gaps",
+      "body": "The interview moves up or down a difficulty based on how the candidate answers, but only to a difficulty this bank has for the same evaluation area. Adding a question at the missing level fixes it. This does not block submission.",
       "item": "{metric}: no {levels} question"
     }
   },
@@ -1356,14 +1358,11 @@
     "library": {
       "title": "Interview documents",
       "description": "Company documents the interviewer may answer candidates' questions from. You approve each one; nothing else is said as fact.",
-      "count": "{count} of {max} documents",
       "upload": {
         "title": "Upload a document",
         "description": "PDF with selectable text, DOCX, Markdown or text · up to 5 MB",
         "browse": "Choose file",
-        "uploading": "Uploading…",
-        "tooLarge": "Documents can be up to 5 MB.",
-        "full": "You already have 50 documents. Delete one before uploading another."
+        "tooLarge": "Documents can be up to 5 MB."
       },
       "empty": {
         "title": "No documents yet",
@@ -1376,73 +1375,29 @@
         "failed": "Failed"
       },
       "failure": {
-        "scanned": "Scanned files are not supported yet. Export a PDF with selectable text.",
-        "empty": "No text was found in this file.",
-        "too_large": "The file has too much text. Split it into smaller documents.",
-        "unsupported": "This file type cannot be read.",
-        "provider_error": "Processing failed. Try again."
-      },
-      "passages": "{count, plural, one {# passage} other {# passages}}",
-      "postings": "{count, plural, =0 {Not used by a posting} one {Used by # posting} other {Used by # postings}}",
-      "actions": {
-        "review": "Review",
-        "retry": "Try again",
-        "delete": "Delete"
+        "empty": "No text was found in this file."
       },
       "deleteDialog": {
         "title": "Delete this document?",
-        "description": "\"{title}\" and its passages are removed and no posting uses it any more. Answers already given in past interviews stay.",
-        "confirm": "Delete document",
-        "cancel": "Cancel"
-      },
-      "toast": {
-        "uploaded": "Uploaded. Processing starts now.",
-        "approved": "Now used for interviews.",
-        "deleted": "Document deleted.",
-        "retried": "Processing again."
-      },
-      "loadError": "Could not load your documents."
+        "description": "\"{title}\" and its passages are removed and no posting uses it any more. Answers already given in past interviews stay."
+      }
     },
     "review": {
       "description": "This is what the interviewer may answer from. Approve when it is right.",
-      "approve": "Use for interviews",
-      "approving": "Approving…",
-      "close": "Close",
       "empty": "No passages."
     },
     "posting": {
       "title": "Reverse questions",
-      "description": "Choose the documents this posting answers candidates' questions from, then test what the interviewer would say.",
-      "documents": "Documents for this posting",
-      "none": "No approved documents yet.",
-      "openLibrary": "Open interview documents",
-      "save": "Save documents",
-      "saving": "Saving…",
-      "saved": "Documents saved.",
-      "noneSelected": "No document selected: candidates of this posting get no reverse-question phase.",
-      "loadError": "Could not load the documents of this posting."
+      "description": "Choose the documents this posting answers candidates' questions from, then test what the interviewer would say."
     },
     "preview": {
       "title": "Test it",
-      "description": "Ask what a candidate might ask. Nothing is stored.",
-      "placeholder": "Do you allow remote work?",
-      "ask": "Test",
-      "asking": "Testing…",
-      "citations": "Cited passages",
-      "error": "Could not test the question."
+      "description": "Ask what a candidate might ask. Nothing is stored."
     },
     "source": {
       "grounded": "From your documents",
       "general": "General answer",
       "fixed": "Fixed line"
-    },
-    "reason": {
-      "redirect": "Results, pay and dates are always redirected",
-      "low_relevance": "No relevant passage",
-      "not_answerable": "The documents do not answer it",
-      "invalid_output": "The answer could not be used",
-      "provider_error": "The AI service failed",
-      "budget": "Daily AI limit reached"
     },
     "results": {
       "title": "Candidate questions",

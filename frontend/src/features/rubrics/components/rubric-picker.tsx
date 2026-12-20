@@ -23,7 +23,7 @@ export function RubricPicker({
   const t = useTranslations("common.rubricReview");
   return (
     <div className="min-w-0 space-y-2">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="sr-only">
         {t("rubric")}
       </label>
       <ActionSearchBar

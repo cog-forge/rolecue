@@ -32,6 +32,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ConfirmDialog } from "@/features/recruiter/evaluation/components/confirm-dialog";
 import {
   getRubric,
@@ -120,6 +126,9 @@ export function GradingBank({
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const revealAfterClose = useRef<string | null>(null);
+  const lastTrigger = useRef<HTMLElement | null>(null);
+  const [showAllIssues, setShowAllIssues] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const hasDirty = Object.values(dirty).some(Boolean);
   const hasPending = Object.values(pending).some(Boolean);
   const markDirty = useCallback(
@@ -162,10 +171,11 @@ export function GradingBank({
     () => onPendingChange(hasPending || bulk.isPending),
     [hasPending, bulk.isPending, onPendingChange],
   );
-  const closeWorkspace = () => {
+  // Closing the popup leaves the page where it is. Only "view in rubric group" scrolls to the question.
+  const closeWorkspace = (reveal = false) => {
     const id =
       workspace?.kind === "grading" ? workspace.question.id : applied?.[0]?.id;
-    revealAfterClose.current = id ?? null;
+    revealAfterClose.current = reveal ? (id ?? null) : null;
     setWorkspace(null);
     setDiscardOpen(false);
     onNewQuestionDirtyChange(false);
@@ -176,6 +186,14 @@ export function GradingBank({
     else closeWorkspace();
   };
   const incomplete = bank.questions.filter((q) => q.grading_incomplete);
+  const ISSUE_PREVIEW = 4;
+  const GROUP_PREVIEW = 20;
+  const shownIssues = showAllIssues
+    ? incomplete
+    : incomplete.slice(0, ISSUE_PREVIEW);
+  const unassigned = incomplete
+    .filter((q) => !q.rubric_id)
+    .slice(0, bank.max_bulk_questions);
   const groups = new Map<string, BankQuestion[]>();
   if (bank.questions.some((q) => !q.rubric_id)) groups.set("", []);
   for (const question of bank.questions) {
@@ -215,11 +233,41 @@ export function GradingBank({
             >
               {t("incomplete", { count: incomplete.length })}
             </h3>
+            {bank.editable && unassigned.length > 1 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-auto h-8 rounded-full border-amber-500/40 text-xs"
+                disabled={disabled || hasPending || hasDirty || bulk.isPending}
+                onClick={() => {
+                  setSelected(unassigned.map((q) => q.id));
+                  setApplied(null);
+                  bulk.reset();
+                  setWorkspace({ kind: "bulk" });
+                }}
+              >
+                {t("chooseForAll", { count: unassigned.length })}
+              </Button>
+            )}
           </div>
           <ul className="grid gap-1 border-t border-amber-500/20 px-4 py-2.5 sm:grid-cols-2">
-            {incomplete.map((q) => (
+            {shownIssues.map((q) => (
               <li key={q.id}>
                 <a
+                  onClick={(event) => {
+                    const group = q.rubric_id ?? "";
+                    if (!expandedGroups.has(group)) {
+                      event.preventDefault();
+                      setExpandedGroups((previous) =>
+                        new Set(previous).add(group),
+                      );
+                      requestAnimationFrame(() =>
+                        document
+                          .getElementById(`question-${q.id}`)
+                          ?.scrollIntoView?.({ block: "center" }),
+                      );
+                    }
+                  }}
                   className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs text-amber-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-300"
                   href={`#question-${q.id}`}
                 >
@@ -237,6 +285,21 @@ export function GradingBank({
               </li>
             ))}
           </ul>
+          {incomplete.length > ISSUE_PREVIEW && (
+            <div className="border-t border-amber-500/20 px-4 py-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs text-amber-900 dark:text-amber-200"
+                aria-expanded={showAllIssues}
+                onClick={() => setShowAllIssues(!showAllIssues)}
+              >
+                {showAllIssues
+                  ? t("showFewer")
+                  : t("showAll", { count: incomplete.length })}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -395,83 +458,76 @@ export function GradingBank({
             className="overflow-hidden rounded-2xl border bg-card"
             aria-labelledby={`rubric-group-${id || "none"}`}
           >
-            <div className="space-y-2 border-b px-5 py-4 sm:px-6">
-              <div className="flex items-start gap-3">
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
-                    id
-                      ? "bg-rolecue-brand/10 text-rolecue-brand"
-                      : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
-                  )}
-                >
-                  <BookOpen className="size-4.5" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h3
-                      id={`rubric-group-${id || "none"}`}
-                      className="text-base font-semibold tracking-tight wrap-anywhere"
-                    >
-                      {id ? (
-                        <RubricGroupName
-                          id={id}
-                          name={rubric?.name}
-                          load={catalog.isSuccess && !rubric}
-                          fallback={t(
-                            catalog.isPending
-                              ? "loadingRubrics"
-                              : "unavailableRubric",
-                          )}
-                        />
-                      ) : (
-                        t("noRubric")
-                      )}
-                    </h3>
-                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">
-                      {t("groupCount", { count: questions.length })}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {id ? t("groupHint") : t("unassignedHint")}
-                  </p>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 sm:px-5">
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                  id
+                    ? "bg-rolecue-brand/10 text-rolecue-brand"
+                    : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+                )}
+              >
+                <BookOpen className="size-4" aria-hidden />
+              </span>
+              <h3
+                id={`rubric-group-${id || "none"}`}
+                className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere"
+              >
+                {id ? (
+                  <RubricGroupName
+                    id={id}
+                    name={rubric?.name}
+                    load={catalog.isSuccess && !rubric}
+                    fallback={t(
+                      catalog.isPending
+                        ? "loadingRubrics"
+                        : "unavailableRubric",
+                    )}
+                  />
+                ) : (
+                  t("noRubric")
+                )}
+              </h3>
               {bank.editable && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:pl-12">
-                  <label className="flex min-h-11 items-center gap-2.5 text-xs font-medium text-muted-foreground">
-                    <Checkbox
-                      checked={
-                        questions.every((q) => selected.includes(q.id))
-                          ? true
-                          : questions.some((q) => selected.includes(q.id))
-                            ? "indeterminate"
-                            : false
-                      }
-                      disabled={disabled || hasPending || bulk.isPending}
-                      onCheckedChange={(checked) =>
-                        setSelected((previous) =>
-                          checked === true
-                            ? [
-                                ...new Set([
-                                  ...previous,
-                                  ...questions.map((q) => q.id),
-                                ]),
-                              ]
-                            : previous.filter(
-                                (value) =>
-                                  !questions.some((q) => q.id === value),
-                              ),
-                        )
-                      }
-                    />
-                    {t("selectGroupCount", { count: questions.length })}
-                  </label>
-                </div>
+                <label className="flex min-h-9 items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <Checkbox
+                    checked={
+                      questions.every((q) => selected.includes(q.id))
+                        ? true
+                        : questions.some((q) => selected.includes(q.id))
+                          ? "indeterminate"
+                          : false
+                    }
+                    disabled={disabled || hasPending || bulk.isPending}
+                    onCheckedChange={(checked) =>
+                      setSelected((previous) =>
+                        checked === true
+                          ? [
+                              ...new Set([
+                                ...previous,
+                                ...questions.map((q) => q.id),
+                              ]),
+                            ]
+                          : previous.filter(
+                              (value) => !questions.some((q) => q.id === value),
+                            ),
+                      )
+                    }
+                  />
+                  {t("selectGroupCount", { count: questions.length })}
+                </label>
+              )}
+              {!bank.editable && (
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+                  {t("groupCount", { count: questions.length })}
+                </span>
               )}
             </div>
             <ol className="divide-y">
-              {questions.map((question) => {
+              {(expandedGroups.has(id)
+                ? questions
+                : questions.slice(0, GROUP_PREVIEW)
+              ).map((question) => {
                 const index = bank.questions.indexOf(question);
                 return (
                   <li
@@ -509,7 +565,14 @@ export function GradingBank({
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
+                        <GradingBadge
+                          issues={
+                            question.grading_incomplete
+                              ? question.grading_issues.map((issue) =>
+                                  t(`issues.${issue}`),
+                                )
+                              : []
+                          }
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
                             question.grading_incomplete
@@ -531,15 +594,7 @@ export function GradingBank({
                               ? "needsConfiguration"
                               : "configured",
                           )}
-                        </span>
-                        {question.grading_incomplete &&
-                          question.grading_issues.length > 0 && (
-                            <span className="text-xs text-amber-800 dark:text-amber-300">
-                              {question.grading_issues
-                                .map((issue) => t(`issues.${issue}`))
-                                .join(" · ")}
-                            </span>
-                          )}
+                        </GradingBadge>
                         {renderFooterMeta?.(question)}
                       </div>
                       <Button
@@ -547,14 +602,16 @@ export function GradingBank({
                         size="sm"
                         className="h-8 rounded-full px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/10 hover:text-rolecue-brand"
                         disabled={hasPending || bulk.isPending || disabled}
-                        onClick={() => {
+                        aria-label={t(bank.editable ? "review" : "viewFull", {
+                          number: index + 1,
+                        })}
+                        onClick={(event) => {
+                          lastTrigger.current = event.currentTarget;
                           setApplied(null);
                           setWorkspace({ kind: "grading", question });
                         }}
                       >
-                        {t(bank.editable ? "review" : "view", {
-                          number: index + 1,
-                        })}
+                        {t(bank.editable ? "reviewShort" : "viewShort")}
                         <ChevronRight className="size-4" aria-hidden />
                       </Button>
                     </div>
@@ -562,6 +619,30 @@ export function GradingBank({
                 );
               })}
             </ol>
+            {questions.length > GROUP_PREVIEW && (
+              <div className="border-t px-4 py-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-xs"
+                  aria-expanded={expandedGroups.has(id)}
+                  onClick={() =>
+                    setExpandedGroups((previous) => {
+                      const next = new Set(previous);
+                      if (next.has(id)) next.delete(id);
+                      else next.add(id);
+                      return next;
+                    })
+                  }
+                >
+                  {expandedGroups.has(id)
+                    ? t("showFewer")
+                    : t("showMore", {
+                        count: questions.length - GROUP_PREVIEW,
+                      })}
+                </Button>
+              </div>
+            )}
           </section>
         );
       })}
@@ -575,10 +656,20 @@ export function GradingBank({
         <DialogContent
           className="motion-reduce:animate-none! max-h-[90dvh] overflow-y-auto p-5 sm:max-w-2xl sm:p-6"
           overlayClassName="motion-reduce:animate-none"
-          onCloseAutoFocus={(event) => {
-            const id = revealAfterClose.current;
-            if (!id) return;
+          // The rubric picker is the first control. Focusing it would open its list as soon as the popup opens.
+          onOpenAutoFocus={(event) => {
             event.preventDefault();
+            (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const id = revealAfterClose.current;
+            if (!id) {
+              // Put focus back without scrolling: the question may have moved to another group.
+              if (lastTrigger.current?.isConnected)
+                lastTrigger.current.focus({ preventScroll: true });
+              return;
+            }
             revealAfterClose.current = null;
             requestAnimationFrame(() => {
               const element = document.getElementById(`question-${id}`);
@@ -594,12 +685,19 @@ export function GradingBank({
           }}
         >
           <DialogHeader>
-            <DialogTitle className="pr-8 text-xl tracking-tight">
+            <DialogTitle
+              className="pr-8 text-xl tracking-tight"
+              aria-label={
+                workspace?.kind === "grading"
+                  ? t(bank.editable ? "review" : "viewFull", { number })
+                  : undefined
+              }
+            >
               {workspace?.kind === "new"
                 ? bankT("add.label")
                 : workspace?.kind === "bulk"
                   ? t("bulkTitle")
-                  : t(bank.editable ? "review" : "view", { number })}
+                  : t(bank.editable ? "reviewShort" : "viewShort")}
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
               {workspace?.kind === "new"
@@ -649,7 +747,7 @@ export function GradingBank({
                 }}
                 onDirtyChange={markDirty}
                 onPendingChange={markPending}
-                onDone={closeWorkspace}
+                onDone={() => closeWorkspace(true)}
               />
               {catalog.isPending && (
                 <p role="status" className="text-sm text-muted-foreground">
@@ -768,7 +866,7 @@ export function GradingBank({
         cancelLabel={t("stay")}
         confirmLabel={t("discardDraft")}
         onCancel={() => setDiscardOpen(false)}
-        onConfirm={closeWorkspace}
+        onConfirm={() => closeWorkspace()}
       />
     </div>
   );
@@ -793,4 +891,32 @@ function RubricGroupName({
     retry: false,
   });
   return name ?? rubric.data?.name ?? fallback;
+}
+
+// The status pill. When something is missing the reason sits in a tooltip (and stays readable to screen readers).
+function GradingBadge({
+  issues,
+  className,
+  children,
+}: {
+  issues: string[];
+  className: string;
+  children: ReactNode;
+}) {
+  if (issues.length === 0) return <span className={className}>{children}</span>;
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className={cn(className, "cursor-help")} tabIndex={0}>
+            {children}
+            <span className="sr-only">: {issues.join(", ")}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="text-xs">
+          {issues.join(" · ")}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }

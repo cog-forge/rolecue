@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Filter, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -50,21 +50,9 @@ export function FilterPanel(props: Props) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("basic");
 
-  // The panel edits a draft and applies it shortly after the last click, so ten clicks do not mean ten searches
-  // and the list behind the panel does not flicker. "Apply" applies at once.
+  // The panel edits a draft; nothing reaches the list until "Apply", and closing the panel drops the draft.
+  // "Clear all" empties the draft only, like every other edit.
   const [draft, setDraft] = useState<FilterNode>(props.filter);
-  const [pending, setPending] = useState<FilterNode | null>(null);
-  const applyChange = useEffectEvent((next: FilterNode) =>
-    props.onChange(next),
-  );
-  useEffect(() => {
-    if (!pending) return;
-    const id = setTimeout(() => {
-      applyChange(pending);
-      setPending(null);
-    }, 350);
-    return () => clearTimeout(id);
-  }, [pending]);
   const external = JSON.stringify(props.filter);
   const [prevExternal, setPrevExternal] = useState(external);
   if (prevExternal !== external) {
@@ -73,14 +61,8 @@ export function FilterPanel(props: Props) {
   }
   const isDialog = props.variant === "dialog";
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
-  const setFilterDraft = (next: FilterNode) => {
-    setDraft(next);
-    if (!isDialog) setPending(next);
-  };
-  const flush = (next: FilterNode = draft) => {
-    setPending(null);
-    props.onChange(next);
-  };
+  const setFilterDraft = (next: FilterNode) => setDraft(next);
+  const flush = (next: FilterNode = draft) => props.onChange(next);
   const p = { ...props, filter: draft, onChange: setFilterDraft, paneClass };
   const count = countClauses(draft);
 
@@ -133,10 +115,7 @@ export function FilterPanel(props: Props) {
             variant="ghost"
             size="sm"
             className="border border-rose-500/40 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white disabled:border-transparent disabled:bg-transparent dark:text-rose-300"
-            onClick={() => {
-              setFilterDraft({});
-              flush({});
-            }}
+            onClick={() => setFilterDraft({})}
             disabled={count === 0}
           >
             <Trash2 className="size-4" aria-hidden />
@@ -204,7 +183,13 @@ export function FilterPanel(props: Props) {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setDraft(props.filter);
+        setOpen(o);
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -226,6 +211,7 @@ export function FilterPanel(props: Props) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        collisionPadding={32}
         className="flex w-[min(46rem,92vw)] flex-col overflow-hidden p-0"
       >
         {body}

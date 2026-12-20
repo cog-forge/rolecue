@@ -155,12 +155,8 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
             label: "Library",
             href: routes.recruiter.questionBank,
             icon: Library,
-            // Questions, scoring guides and interview documents are the lists of one library.
-            match: [
-              routes.recruiter.questionBank,
-              routes.recruiter.rubrics,
-              routes.recruiter.knowledge,
-            ],
+            // Questions and scoring guides are the lists of one library.
+            match: [routes.recruiter.questionBank, routes.recruiter.rubrics],
           },
         ],
       },

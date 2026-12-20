@@ -10,6 +10,7 @@ import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { Todo } from "../schemas/dashboard-schema";
 import { OverviewCard } from "./overview-card";
@@ -75,6 +76,7 @@ export function AttentionCard({
 }
 
 function TodoRow({
+  id,
   query,
   title,
   description,
@@ -113,31 +115,31 @@ function TodoRow({
   // Nothing to do in a row means nothing to show, unless the count is only a lower bound.
   if (todo.count === 0 && !todo.atLeast) return null;
   const extra = explain?.(todo);
+  const hue = HUES[hash(id) % HUES.length];
   return (
-    <li className="flex flex-col gap-3 px-2 py-3">
-      <div className="flex min-w-0 items-start gap-4">
-        <p
-          className="min-w-12 text-2xl leading-8 font-semibold text-rolecue-brand tabular-nums dark:text-sky-300"
-          aria-label={
-            todo.atLeast
-              ? t("atLeast", { count: fmt.number(todo.count) })
-              : fmt.number(todo.count)
-          }
-        >
-          {fmt.number(todo.count)}
-          {todo.atLeast && "+"}
-        </p>
-        <div className="min-w-0 space-y-1">
-          <p className="flex items-center gap-1.5 font-medium">
-            {title}
-            <InfoTip label={title}>
-              {description}
-              {extra ? ` ${extra}` : ""}
-            </InfoTip>
-          </p>
-        </div>
-      </div>
-      <Button asChild variant="outline" className="h-10 self-start rounded-2xl">
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2.5">
+      <p
+        className={cn(
+          "grid h-10 place-items-center rounded-xl text-xl font-semibold tabular-nums",
+          hue,
+        )}
+        aria-label={
+          todo.atLeast
+            ? t("atLeast", { count: fmt.number(todo.count) })
+            : fmt.number(todo.count)
+        }
+      >
+        {fmt.number(todo.count)}
+        {todo.atLeast && "+"}
+      </p>
+      <p className="flex min-w-0 items-center gap-1.5 text-sm leading-snug font-medium">
+        <span className="min-w-0">{title}</span>
+        <InfoTip label={title}>
+          {description}
+          {extra ? ` ${extra}` : ""}
+        </InfoTip>
+      </p>
+      <Button asChild variant="outline" size="sm" className="h-9 rounded-xl">
         <Link href={href}>
           {action}
           <ChevronRight aria-hidden />
@@ -145,4 +147,19 @@ function TodoRow({
       </Button>
     </li>
   );
+}
+
+// One hue per kind of work, so the rows are told apart without reading them.
+// gate-ignore: semantic row hues (UI-RULES §1b)
+const HUES = [
+  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+] as const;
+function hash(key: string) {
+  let value = 0;
+  for (const char of key) value = (value * 31 + char.charCodeAt(0)) >>> 0;
+  return value;
 }

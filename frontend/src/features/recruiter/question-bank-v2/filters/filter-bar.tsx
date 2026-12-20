@@ -271,18 +271,9 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
     clause?.op && clause.op !== "empty" && clause.op !== "not_empty"
       ? clause.op
       : "in";
-  const canAll = field.operators.includes("all");
-  const canNot = field.operators.includes("not_in");
 
-  const apply = (values: string[], nextOp = op) =>
-    onChange(setClause(filter, { field: field.key, op: nextOp, values }));
-
-  const toggle = (o: FacetOption) => {
-    const next = new Set(selected);
-    if (next.has(o.id)) next.delete(o.id);
-    else next.add(o.id);
-    apply([...next]);
-  };
+  const apply = (values: string[]) =>
+    onChange(setClause(filter, { field: field.key, op, values }));
 
   // Counts change after every click; the order must not, or the list jumps under the pointer.
   // A tree (topics) keeps the order the server gives, which is the order of its branches.
@@ -290,6 +281,23 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
   const list = isTree
     ? [...(options.data ?? [])]
     : [...(options.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
+  const toggle = (o: FacetOption) => {
+    const next = new Set(selected);
+    if (next.has(o.id)) next.delete(o.id);
+    else {
+      next.add(o.id);
+      // Picking a subtopic also picks its nearest parent: the closest earlier entry one level up.
+      if (isTree && (o.depth ?? 1) > 1) {
+        const at = list.indexOf(o);
+        const parent = list
+          .slice(0, at)
+          .reverse()
+          .find((p) => (p.depth ?? 1) === (o.depth ?? 1) - 1);
+        if (parent) next.add(parent.id);
+      }
+    }
+    apply([...next]);
+  };
   const total = list.length;
   const chosen = list.filter((o) => selected.has(o.id)).length;
 
@@ -302,31 +310,6 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
         aria-label={t("search")}
         className="h-8"
       />
-      {(canAll || canNot) && (
-        <div className="flex gap-1" role="radiogroup" aria-label={t("match")}>
-          {[
-            ["in", t("matchAny")],
-            ...(canAll ? [["all", t("matchAll")]] : []),
-            ...(canNot ? [["not_in", t("matchNone")]] : []),
-          ].map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={op === value ? "default" : "ghost"}
-              className={cn(
-                "h-7 flex-1 text-xs",
-                op === value &&
-                  "bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90",
-              )}
-              aria-pressed={op === value}
-              onClick={() => apply([...selected], value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-      )}
       <ul
         className="max-h-[min(24rem,55dvh)] min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain pr-1"
         aria-busy={options.isFetching}

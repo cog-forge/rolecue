@@ -18,8 +18,7 @@ export type PostingTab =
   | "applications"
   | "interview-results"
   | "questions"
-  | "evaluation"
-  | "reverse-questions";
+  | "evaluation";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-[var(--duration-quick)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -69,11 +68,6 @@ export function PostingTabs({
       id: "evaluation",
       label: t("evaluation"),
       href: routes.recruiter.jobPostingEvaluation(postingId),
-    },
-    {
-      id: "reverse-questions",
-      label: t("reverseQuestions"),
-      href: routes.recruiter.jobPostingReverseQuestions(postingId),
     },
   ];
   const selectedHref =
@@ -194,7 +188,7 @@ export function PostingTabs({
       </nav>
       {/* title is not shown on touch or keyboard focus, so the reason is also written under the bar. */}
       {!takesApplications(status) && (
-        <p className="py-2 text-xs text-muted-foreground">{t("unavailable")}</p>
+        <p className="sr-only">{t("unavailable")}</p>
       )}
     </div>
   );

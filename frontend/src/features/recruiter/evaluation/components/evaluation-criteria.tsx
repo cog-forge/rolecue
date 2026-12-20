@@ -17,6 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { InfoTip } from "@/components/ui/info-tip";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { routes } from "@/config/routes";
 import { questionBankKeys } from "@/features/recruiter/question-bank/api/question-bank";
@@ -381,17 +382,20 @@ function WeightsForm({
       })}
     >
       <MetricCoverage coverage={saved.coverage} audience="recruiter" />
-      {saved.using_defaults && (
-        <Notice tone="info" title={t("defaults.title")}>
-          <p>{t("defaults.body", { mode: splitMode, total: splitTotal })}</p>
-        </Notice>
-      )}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
-          <CardTitle className="flex items-center gap-2">
-            <Scale className="size-4 text-rolecue-brand" aria-hidden />
-            <h2 className="text-base font-semibold">{t("weights.title")}</h2>
-          </CardTitle>
+          <div className="flex items-center gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <Scale className="size-4 text-rolecue-brand" aria-hidden />
+              {t("weights.title")}
+            </h2>
+            {saved.using_defaults && (
+              <InfoTip label={t("defaults.title")}>
+                <strong className="block">{t("defaults.title")}</strong>
+                {t("defaults.body", { mode: splitMode, total: splitTotal })}
+              </InfoTip>
+            )}
+          </div>
           {metrics.length > 0 && (
             <Button
               type="button"

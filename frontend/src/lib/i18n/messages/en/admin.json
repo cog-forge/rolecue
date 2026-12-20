@@ -1263,6 +1263,7 @@
     "references": "Referenced by {count} questions",
     "systemReadOnly": "System template · read-only. Copy to make it your own.",
     "copyEdit": "Duplicate and edit",
+    "allScopes": "All",
     "system": "System templates",
     "own": "My rubrics",
     "count": "{count} rubrics",

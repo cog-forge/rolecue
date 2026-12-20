@@ -1263,6 +1263,7 @@
     "references": "Được {count} câu hỏi tham chiếu",
     "systemReadOnly": "Mẫu hệ thống · chỉ đọc. Sao chép để tạo barem riêng.",
     "copyEdit": "Nhân bản và sửa",
+    "allScopes": "Tất cả",
     "system": "Mẫu hệ thống",
     "own": "Barem của tôi",
     "count": "{count} barem",

@@ -222,7 +222,6 @@ export function RecruiterDashboard() {
                 comparison={previousLabel(
                   fmt.number(data.applications.received_in_previous_window),
                 )}
-                spark={data.activity.buckets.map((b) => b.applications)}
                 href={routes.recruiter.applications}
               />
               <KpiCard
@@ -237,7 +236,6 @@ export function RecruiterDashboard() {
                 comparison={previousLabel(
                   fmt.number(data.interviews.completed_in_previous_window),
                 )}
-                spark={data.activity.buckets.map((b) => b.interviews)}
               />
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"

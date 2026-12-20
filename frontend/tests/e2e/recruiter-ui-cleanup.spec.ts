@@ -344,7 +344,7 @@ test("new posting gives input examples and the selected model has a usable 3D fa
   const api = await mockWorkspace(page);
   await page.goto("/recruiter/job-postings/new");
 
-  await expect(page.getByLabel("Title (required)")).toHaveAttribute(
+  await expect(page.getByLabel("Title")).toHaveAttribute(
     "placeholder",
     "e.g. Senior Backend Engineer",
   );
@@ -359,7 +359,7 @@ test("new posting gives input examples and the selected model has a usable 3D fa
     page.getByText(/funding interview capacity isn't available yet/i),
   ).toHaveCount(0);
   const selector = page.getByRole("combobox", {
-    name: "Interviewer model (required)",
+    name: "Interviewer model",
   });
   await selector.click();
   await page.getByRole("option", { name: avatar.name }).click();
@@ -455,12 +455,6 @@ test("a posting's header offers one next action, its sections as tabs and where 
   await expect(
     tabs.getByRole("link", { name: "Questions", exact: true }),
   ).toHaveAttribute("href", `/recruiter/job-postings/${id(2)}/questions`);
-  await expect(
-    tabs.getByRole("link", { name: "Reverse questions" }),
-  ).toHaveAttribute(
-    "href",
-    `/recruiter/job-postings/${id(2)}/reverse-questions`,
-  );
   await expect(tabs.getByRole("link", { name: "Evaluation" })).toHaveAttribute(
     "href",
     `/recruiter/job-postings/${id(2)}/evaluation`,

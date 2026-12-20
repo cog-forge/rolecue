@@ -23,11 +23,6 @@ const sections: Record<
       href: routes.recruiter.rubrics,
       match: [routes.recruiter.rubrics],
     },
-    {
-      key: "documents",
-      href: routes.recruiter.knowledge,
-      match: [routes.recruiter.knowledge],
-    },
   ],
   candidates: [
     {

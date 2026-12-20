@@ -8,7 +8,7 @@ ARG MIGRATE_VERSION=4.19.1
 RUN CGO_ENABLED=0 go install -trimpath -ldflags="-s -w -X main.Version=${MIGRATE_VERSION}" -tags postgres \
     "github.com/golang-migrate/migrate/v4/cmd/migrate@v${MIGRATE_VERSION}"
 
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5
 RUN apk add --no-cache --upgrade ca-certificates
 COPY --from=build /go/bin/migrate /usr/local/bin/migrate
 COPY api/migrations /migrations

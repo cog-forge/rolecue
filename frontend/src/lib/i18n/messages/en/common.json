@@ -379,11 +379,6 @@
     "unavailable": "Scoring guide unavailable",
     "none": "No scoring guide",
     "noMatches": "No matching scoring guides.",
-    "viewCriteria": "View scoring guide criteria",
-    "loading": "Loading criteria…",
-    "failed": "Could not load scoring guide criteria.",
-    "retry": "Retry",
-    "metricUnavailable": "Evaluation area unavailable",
     "points": "{count, plural, one {# point} other {# points}}"
   },
   "coverage": {

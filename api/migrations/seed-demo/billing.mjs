@@ -15,7 +15,7 @@ export function billingFixtures(add, transaction, time) {
     });
   }
   // PayOS top-ups over about three months, so the revenue charts have a trend. Only final outcomes: a pending
-  // order would be picked up by the reconcile job and asked about at PayOS.
+  // order would be picked up by the reconcile job and asked about at PayOS (one fresh pending order is added below).
   let orderCode = 8800490000;
   const plan = [
     [88, "success"],
@@ -59,4 +59,16 @@ export function billingFixtures(add, transaction, time) {
       );
     }
   }
+  // One checkout still waiting for payment, so the wallet shows a pending top-up and its resume prompt. It is
+  // fresh and left to its webhook; the reconcile job only asks PayOS about orders older than a few minutes.
+  const [pendingName, pendingCoins, pendingVnd] = packages[1];
+  transaction(
+    `topup/${users.candidate[0].id}/pending`,
+    "system",
+    users.candidate[0].id,
+    pendingCoins,
+    `Deposit: ${pendingName} (${pendingVnd} VND)`,
+    time(-2 * 60_000),
+    { currency: "VND", status: "pending", orderCode: String(++orderCode), expectedVnd: pendingVnd },
+  );
 }

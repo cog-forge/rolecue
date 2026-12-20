@@ -10,7 +10,6 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowUp,
   BookOpen,
   BookmarkCheck,
   BookmarkPlus,
@@ -124,14 +123,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
   const pageTitle = useRef<HTMLHeadingElement>(null);
   const bankTop = useRef<HTMLElement>(null);
-  const [showBackToTop, setShowBackToTop] = useState(false);
-
-  useEffect(() => {
-    const update = () => setShowBackToTop(window.scrollY > 400);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
 
   const guard = useUnsavedChangesGuard(addDirty || editDirty || gradingDirty);
 
@@ -791,14 +782,14 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
+                    <h2 className="text-lg font-bold tracking-tight text-foreground tabular-nums">
                       {displayTarget != null
                         ? th("poolProgress", { current, target: displayTarget })
                         : th("poolProgressNoTarget", {
                             current,
                             max: maxSize,
                           })}
-                    </p>
+                    </h2>
                     <p className="text-xs text-muted-foreground">
                       {th("targetHelper", {
                         coreQuestions: bank.coverage?.question_limit ?? 8,
@@ -1083,6 +1074,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               postingId={postingId}
               posting={posting.data ?? null}
               questionCount={query.data.questions.length}
+              targetCount={query.data.target_question_count ?? null}
               rejected={query.data.posting_status === "rejected"}
               pending={sendForReview.isPending}
               error={submitError}
@@ -1328,27 +1320,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
               />
             )}
           </section>
-
-          {showBackToTop && query.data.questions.length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              className="fixed right-4 bottom-4 z-20 min-h-11 rounded-full bg-background px-4 shadow-sm sm:right-8 sm:bottom-8"
-              aria-label={t("backToTop")}
-              onClick={() => {
-                const reducedMotion = window.matchMedia(
-                  "(prefers-reduced-motion: reduce)",
-                ).matches;
-                pageTitle.current?.focus({ preventScroll: true });
-                bankTop.current?.scrollIntoView({
-                  behavior: reducedMotion ? "auto" : "smooth",
-                });
-              }}
-            >
-              <ArrowUp className="size-4" aria-hidden />
-              {t("backToTop")}
-            </Button>
-          )}
 
           <DeleteQuestionDialog
             question={deleting}

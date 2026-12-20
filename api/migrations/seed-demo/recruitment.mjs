@@ -343,8 +343,14 @@ function finalDecisionExtras(add, time, plan, applicant, interviewId, session) {
     // The analyzer could not read this recording.
     analysis = { status: "failed", failure: "recording", attempts: 1 };
   }
+  if (!analysis && applicant.recordStatus === "ready" && specification.suffix?.includes("Capacity full") && applicant.position === 0) {
+    analysis = { status: "running" };
+  } else if (!analysis && applicant.recordStatus === "ready" && specification.suffix?.includes("Capacity full") && applicant.position === 1) {
+    analysis = { status: "queued" };
+  }
   if (analysis) {
-    const requested = time(-3 * hour);
+    const requested = time(analysis.status === "queued" || analysis.status === "running" ? -5 * 60_000 : -3 * hour);
+    const open = analysis.status === "queued" || analysis.status === "running";
     const succeeded = analysis.status === "succeeded";
     add("application_video_analyses", {
       application_id: applicant.application,
@@ -352,7 +358,7 @@ function finalDecisionExtras(add, time, plan, applicant, interviewId, session) {
       status: analysis.status,
       requested_by: recruiter.id,
       attempts: analysis.attempts ?? 1,
-      operation_url: null,
+      operation_url: analysis.status === "running" ? "demo://operations/video-analysis" : null,
       summary: analysis.summary ?? null,
       events: JSON.stringify(analysis.events ?? []),
       usage: succeeded
@@ -360,9 +366,9 @@ function finalDecisionExtras(add, time, plan, applicant, interviewId, session) {
         : null,
       failure_reason: analysis.failure ?? null,
       requested_at: requested,
-      started_at: new Date(requested.getTime() + 20_000),
-      finished_at: new Date(requested.getTime() + 6 * 60_000),
-      updated_at: new Date(requested.getTime() + 6 * 60_000),
+      started_at: analysis.status === "queued" ? null : new Date(requested.getTime() + 20_000),
+      finished_at: open ? null : new Date(requested.getTime() + 6 * 60_000),
+      updated_at: new Date(requested.getTime() + (open ? 30_000 : 6 * 60_000)),
     });
     if (succeeded) {
       add("recruiter_access_audit", {
