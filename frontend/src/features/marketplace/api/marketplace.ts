@@ -8,6 +8,7 @@ import {
   eligibleSchema,
   envelope,
   expectedVersionSchema,
+  submitListingSchema,
   listingFormSchema,
   pageSchema,
   previewSourceSchema,
@@ -138,10 +139,17 @@ export async function sellerAction(
   id: string,
   action: "submit" | "delist",
   version: string,
+  // Submit only: the seller's answer to the image-sharing consent. Anything but true is refused here and by the API.
+  imageSharingConsent = false,
 ) {
   const result = await apiClient.post<unknown>(
     `/marketplace/my-listings/${segment(id)}/${action}`,
-    expectedVersionSchema.parse({ expected_updated_at: version }),
+    action === "submit"
+      ? submitListingSchema.parse({
+          expected_updated_at: version,
+          image_sharing_consent: imageSharingConsent,
+        })
+      : expectedVersionSchema.parse({ expected_updated_at: version }),
   );
   return envelope(sellerListingSchema).parse(result.data).data;
 }

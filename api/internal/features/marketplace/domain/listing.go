@@ -122,6 +122,11 @@ func (p Payload) NormalizeWithin(minPrice, maxPrice int32) (Payload, error) {
 func NormalizeReason(reason string) (string, error) { return requiredText("reason", reason, MaxText) }
 
 // Listing is a seller's or Admin's view of one listing. It never carries the model key.
+// ImageSharingConsentVersion names the wording of the consent a seller gives when submitting a listing:
+// "I agree to share the personal image in this avatar, including my face, with other users on the
+// Marketplace." Change it whenever that wording changes, so each listing records what its seller agreed to.
+const ImageSharingConsentVersion = "2026-12-20"
+
 type Listing struct {
 	ID          uuid.UUID
 	SellerID    uuid.UUID
@@ -133,8 +138,12 @@ type Listing struct {
 	ReviewedBy *uuid.UUID
 	ReviewedAt *time.Time
 	ReviewNote *string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	// When the seller last agreed to share the avatar's personal image, and to which wording. Nil for a
+	// listing that has not been submitted since the consent was introduced.
+	ImageSharingConsentAt      *time.Time
+	ImageSharingConsentVersion *string
+	CreatedAt                  time.Time
+	UpdatedAt                  time.Time
 }
 
 // CatalogItem is the buyer's view of an active listing.
