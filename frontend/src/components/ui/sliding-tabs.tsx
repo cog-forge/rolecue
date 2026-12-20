@@ -77,6 +77,7 @@ export function SlidingTabs({
   triggerClassName,
   panelClassName,
   children,
+  actions,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
 }: {
@@ -91,6 +92,9 @@ export function SlidingTabs({
   panelClassName?: string;
   // The panel of whichever tab is active, for tabs that do not carry their own content.
   children?: React.ReactNode;
+  // Controls that share the tab row (line variant), such as export or refresh. On a narrow row they
+  // move above the tabs; the row's bottom border runs under both.
+  actions?: React.ReactNode;
   "aria-label"?: string;
   "aria-describedby"?: string;
 }) {
@@ -131,48 +135,54 @@ export function SlidingTabs({
       className={cn("gap-4", className)}
     >
       <LayoutGroup id={baseId}>
-        <TabsList
-          variant={pill ? "default" : "line"}
-          aria-label={ariaLabel}
-          aria-describedby={ariaDescribedBy}
-          className={cn(
-            "group-data-horizontal/tabs:h-auto",
-            pill
-              ? "h-auto"
-              : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
-            listClassName,
-          )}
-        >
-          {tabs.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              disabled={tab.disabled}
-              id={triggerId(tab.value)}
-              aria-controls={hasPanel ? panelId(tab.value) : undefined}
-              className={cn(
-                pill
-                  ? "isolate data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
-                  : "h-auto min-h-12 flex-1 justify-start rounded-none px-3 py-2.5 text-left after:hidden sm:flex-none sm:px-5",
-                triggerClassName,
-              )}
-            >
-              {tab.label}
-              {tab.value === current.value && (
-                <motion.span
-                  aria-hidden="true"
-                  layoutId="sliding-tab-indicator"
-                  transition={reducedMotion ? { duration: 0 } : indicatorSpring}
-                  className={
-                    pill
-                      ? "pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
-                      : "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
-                  }
-                />
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {/* A div, not a fragment, so the row can lay out the tabs and the actions side by side. */}
+        <TabRow actions={actions}>
+          <TabsList
+            variant={pill ? "default" : "line"}
+            aria-label={ariaLabel}
+            aria-describedby={ariaDescribedBy}
+            className={cn(
+              "group-data-horizontal/tabs:h-auto",
+              pill
+                ? "h-auto"
+                : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
+              actions != null && !pill && "border-b-0 @6xl:w-auto @6xl:flex-1",
+              listClassName,
+            )}
+          >
+            {tabs.map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                disabled={tab.disabled}
+                id={triggerId(tab.value)}
+                aria-controls={hasPanel ? panelId(tab.value) : undefined}
+                className={cn(
+                  pill
+                    ? "isolate data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
+                    : "h-auto min-h-12 flex-1 justify-start rounded-none px-3 py-2.5 text-left after:hidden sm:flex-none sm:px-5",
+                  triggerClassName,
+                )}
+              >
+                {tab.label}
+                {tab.value === current.value && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="sliding-tab-indicator"
+                    transition={
+                      reducedMotion ? { duration: 0 } : indicatorSpring
+                    }
+                    className={
+                      pill
+                        ? "pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                        : "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
+                    }
+                  />
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </TabRow>
       </LayoutGroup>
 
       {hasPanel && (
@@ -205,5 +215,25 @@ export function SlidingTabs({
         </div>
       )}
     </Tabs>
+  );
+}
+
+function TabRow({
+  actions,
+  children,
+}: {
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  if (actions == null) return children;
+  return (
+    <div className="@container">
+      <div className="flex flex-col-reverse gap-3 border-b @6xl:flex-row @6xl:items-end @6xl:justify-between">
+        {children}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @6xl:pb-2">
+          {actions}
+        </div>
+      </div>
+    </div>
   );
 }

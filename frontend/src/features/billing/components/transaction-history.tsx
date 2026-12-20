@@ -132,58 +132,58 @@ export function TransactionHistory({
 
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        {/* The page heading already says "Transaction history"; this one only names the region. */}
-        <h2 id={`${id}-heading`} className="sr-only">
-          {t("title")}
-        </h2>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
-          {hasMultiplePages && (
-            <span className="tabular-nums">
-              {t("pageSummary", {
-                page,
-                pages: totalPages,
-                total: fmt.number(total),
-              })}
-            </span>
-          )}
-          {hasMultiplePages && activeTab !== "all" && (
-            <Badge
-              variant="secondary"
-              className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
-            >
-              {t("currentPageOnly")}
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          {exportAction}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onRefresh}
-            disabled={busy}
-            aria-busy={busy}
-            aria-label={busy ? undefined : t("refreshAria")}
-            className="h-11 min-w-28 gap-2 bg-card px-3"
-          >
-            {busy ? (
-              <LiquidDots />
-            ) : (
-              <RefreshCw
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-            )}
-            <span>{busy ? t("refreshing") : t("refresh")}</span>
-          </Button>
-        </div>
-      </header>
+      {/* The page heading already says "Transaction history"; this one only names the region. */}
+      <h2 id={`${id}-heading`} className="sr-only">
+        {t("title")}
+      </h2>
 
       <SlidingTabs
         variant="line"
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as FilterTab)}
+        actions={
+          <>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden text-xs leading-relaxed text-muted-foreground">
+              {hasMultiplePages && (
+                <span className="tabular-nums">
+                  {t("pageSummary", {
+                    page,
+                    pages: totalPages,
+                    total: fmt.number(total),
+                  })}
+                </span>
+              )}
+              {hasMultiplePages && activeTab !== "all" && (
+                <Badge
+                  variant="secondary"
+                  className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
+                >
+                  {t("currentPageOnly")}
+                </Badge>
+              )}
+            </div>
+            {exportAction}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRefresh}
+              disabled={busy}
+              aria-busy={busy}
+              aria-label={busy ? undefined : t("refreshAria")}
+              className="h-11 min-w-28 gap-2 bg-card px-3"
+            >
+              {busy ? (
+                <LiquidDots />
+              ) : (
+                <RefreshCw
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{busy ? t("refreshing") : t("refresh")}</span>
+            </Button>
+          </>
+        }
         aria-label={t("filterLabel")}
         tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
         listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
