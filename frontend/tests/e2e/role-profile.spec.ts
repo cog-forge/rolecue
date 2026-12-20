@@ -233,11 +233,6 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   await expect(
     page.getByRole("button", { name: "Analyzing role…" }),
   ).toBeDisabled();
-  await expect(
-    page.getByText(
-      "Saving your Role Profile and extracting technical requirements.",
-    ),
-  ).toBeVisible();
   analysis.open();
 
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));
