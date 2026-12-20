@@ -618,9 +618,11 @@ test("recruitment: start from the Application with the company's interviewer, fo
     })
     .check();
   await start.click();
-  await expect(panel.getByRole("alert")).toContainText(
-    "All interview slots for this posting are taken.",
-  );
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "All interview slots for this posting are taken." }),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Back to application" }).first(),
   ).toBeVisible();
