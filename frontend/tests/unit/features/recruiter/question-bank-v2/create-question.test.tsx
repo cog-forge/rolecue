@@ -525,7 +525,9 @@ describe("duplicating a question", () => {
     mocks.search = new URLSearchParams({ from: "QB-27" });
     mocks.getQuestion.mockResolvedValue(original);
     await renderForm();
-    await screen.findByText(/You are duplicating QB-27/);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Question")).toHaveValue(original.content),
+    );
   }
 
   it("starts from a copy of the original and asks for different text", async () => {

@@ -362,7 +362,6 @@
     "classifyHint": "Giúp bạn tìm, lọc và dùng lại câu hỏi này sau này.",
     "progress": "Xong {done}/{total}",
     "duplicate": {
-      "banner": "Bạn đang nhân bản {key}. Hãy đổi nội dung câu hỏi trước khi lưu: hai câu hỏi không được trùng nội dung.",
       "sameText": "Hãy đổi nội dung câu hỏi. Nội dung vẫn trùng với {key}, mà hai câu hỏi không được trùng nội dung.",
       "exists": "Đã có câu hỏi trùng nội dung này trong ngân hàng của bạn. Hãy đổi nội dung để lưu bản nhân bản.",
       "loadFailed": "Không tải được câu hỏi cần nhân bản."
@@ -844,8 +843,8 @@
   },
   "delete": {
     "title": "{count, plural, other {Xóa # câu hỏi?}}",
-    "descriptionOne": "{key} sẽ bị xóa vĩnh viễn cùng lịch sử, nhãn và liên kết. Câu hỏi phỏng vấn đã sao chép vào tin tuyển dụng vẫn giữ bản của chúng. Không thể hoàn tác.",
-    "descriptionMany": "{count} câu hỏi sẽ bị xóa vĩnh viễn cùng lịch sử, nhãn và liên kết. Câu hỏi phỏng vấn đã sao chép vào tin tuyển dụng vẫn giữ bản của chúng. Không thể hoàn tác.",
+    "descriptionOne": "{key} sẽ bị xóa vĩnh viễn, không thể hoàn tác.",
+    "descriptionMany": "{count} câu hỏi sẽ bị xóa vĩnh viễn, không thể hoàn tác.",
     "confirm": "Xóa",
     "deletedToast": "{count, plural, other {Đã xóa # câu hỏi}}",
     "someFailed": "{count, plural, other {# câu hỏi không xóa được.}}",

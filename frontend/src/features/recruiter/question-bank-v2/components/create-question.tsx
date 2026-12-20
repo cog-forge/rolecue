@@ -369,14 +369,6 @@ export function CreateQuestion() {
         description={t("description")}
       />
       <UsageBanner />
-      {duplicateOf && source.data && (
-        <p
-          role="status"
-          className="rounded-lg border border-brand-primary/30 bg-brand-primary/10 px-4 py-3 text-sm"
-        >
-          {t("duplicate.banner", { key: source.data.key })}
-        </p>
-      )}
       {duplicateOf && source.isError && (
         <p role="alert" className="text-sm text-destructive">
           {t("duplicate.loadFailed")}
