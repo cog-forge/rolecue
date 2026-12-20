@@ -76,7 +76,7 @@
     },
     "practiceLoop": {
       "ariaLabel": "Nhìn gần hơn vào vòng luyện tập của RoleCue.",
-      "titleStart": "Nhìn <flip/>",
+      "titleStart": "Nhìn <flip></flip>",
       "titleEnd": " vào vòng luyện tập của RoleCue.",
       "flipWords": {
         "first": "gần hơn",

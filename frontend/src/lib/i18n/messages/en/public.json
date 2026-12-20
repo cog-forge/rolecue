@@ -76,7 +76,7 @@
     },
     "practiceLoop": {
       "ariaLabel": "A closer look at the RoleCue loop.",
-      "titleStart": "A <flip/> look",
+      "titleStart": "A <flip></flip> look",
       "titleEnd": " at the RoleCue loop.",
       "flipWords": {
         "first": "closer",
