@@ -213,6 +213,7 @@ type ListFilter struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
+	Withdrawn       *bool
 	// Sort is one of ListSorts; empty means updated_desc.
 	Sort   string
 	Limit  int32

@@ -56,6 +56,7 @@ import { useEmploymentType } from "@/lib/i18n/employment-type";
 const statusOptions: ListStatus[] = [
   "all",
   "draft",
+  "withdrawn",
   "rejected",
   "pending",
   "approved",
@@ -149,6 +150,8 @@ export function JobPostingList() {
           <CreateButton
             href={routes.recruiter.jobPostingNew}
             label={t("create")}
+            size="lg"
+            className="min-h-11 px-5 text-sm font-semibold"
           />
         }
       />

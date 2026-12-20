@@ -66,7 +66,7 @@ describe("list filters", () => {
     });
   });
 
-  it.each(["approved", "draft"])(
+  it.each(["approved", "draft", "withdrawn"])(
     "preserves the %s stage in links and shared URLs",
     (status) => {
       const filters = parseListFilters({ status, q: " Go ", page: "2" });
@@ -96,8 +96,18 @@ describe("list filters", () => {
   it.each([
     ["approved", { status: "open", funded: "false" }],
     ["open", { status: "open", funded: "true" }],
-    ["draft", { status: "pending", review_submitted: "false" }],
-    ["preparing", { status: "pending", review_submitted: "false" }],
+    [
+      "draft",
+      { status: "pending", review_submitted: "false", withdrawn: "false" },
+    ],
+    [
+      "withdrawn",
+      { status: "pending", review_submitted: "false", withdrawn: "true" },
+    ],
+    [
+      "preparing",
+      { status: "pending", review_submitted: "false", withdrawn: "false" },
+    ],
     ["pending", { status: "pending", review_submitted: "true" }],
   ] as const)(
     "filters the whole dataset for the %s stage",

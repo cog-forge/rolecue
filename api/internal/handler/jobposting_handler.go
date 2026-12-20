@@ -214,7 +214,7 @@ func jobPostingFilter(c *gin.Context) (domain.ListFilter, bool) {
 		name  string
 		value **bool
 	}{
-		{"funded", &filter.Funded}, {"review_submitted", &filter.ReviewSubmitted},
+		{"funded", &filter.Funded}, {"review_submitted", &filter.ReviewSubmitted}, {"withdrawn", &filter.Withdrawn},
 	} {
 		if raw, exists, once := single(param.name); exists {
 			if !once || (raw != "true" && raw != "false") {
@@ -329,6 +329,7 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 // @Param search query string false "Case-insensitive title search"
 // @Param funded query boolean false "Filter by funded interview capacity"
 // @Param review_submitted query boolean false "Filter by explicit review submission"
+// @Param withdrawn query boolean false "Filter by withdrawn review submission"
 // @Param sort query string false "Order" Enums(updated_desc, updated_asc, created_desc, created_asc, title_asc, title_desc) default(updated_desc)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.Summary]}
 // @Failure 400 {object} response.Envelope

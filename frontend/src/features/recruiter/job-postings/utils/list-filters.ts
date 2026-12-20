@@ -18,7 +18,12 @@ export const postingSorts = [
 ] as const;
 export type PostingSort = (typeof postingSorts)[number];
 export const DEFAULT_SORT: PostingSort = "updated_desc";
-export type ListStatus = PostingStatus | "all" | "approved" | "draft";
+export type ListStatus =
+  | PostingStatus
+  | "all"
+  | "approved"
+  | "draft"
+  | "withdrawn";
 export type ListFilters = Readonly<{
   status: ListStatus;
   search: string;
@@ -49,6 +54,7 @@ export function parseListFilters(params: SearchParams): ListFilters {
     status:
       normalizedStatus === "approved" ||
       normalizedStatus === "draft" ||
+      normalizedStatus === "withdrawn" ||
       postingStatuses.includes(normalizedStatus as PostingStatus)
         ? (normalizedStatus as ListStatus)
         : "all",
@@ -81,9 +87,16 @@ export function listApiParams(filters: ListFilters) {
     params.status = "open";
     params.funded = filters.status === "open" ? "true" : "false";
   }
-  if (filters.status === "draft" || filters.status === "pending") {
+  if (
+    filters.status === "draft" ||
+    filters.status === "withdrawn" ||
+    filters.status === "pending"
+  ) {
     params.status = "pending";
     params.review_submitted = filters.status === "pending" ? "true" : "false";
+    if (filters.status !== "pending") {
+      params.withdrawn = filters.status === "withdrawn" ? "true" : "false";
+    }
   }
   if (filters.search) params.search = filters.search;
   if (filters.sort !== DEFAULT_SORT) params.sort = filters.sort;
