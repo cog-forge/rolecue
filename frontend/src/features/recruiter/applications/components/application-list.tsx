@@ -390,7 +390,7 @@ function PostingFilter({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            aria-label={`${t("facts.jobPosting")}: ${label}`}
+            aria-label={t("facts.jobPosting")}
             title={label}
             className={cn(
               "h-9 w-full cursor-pointer justify-start gap-1.5 rounded-lg bg-background px-3 text-xs font-normal shadow-none transition-colors",
