@@ -40,7 +40,7 @@ const (
 // EndReason is how a session ended. Every ending goes through the one end path (the repository's End):
 // EndCompleted when every core question was answered, EndLeft when the Candidate ended it early,
 // EndAbandoned when the System Handler ended it after the inactivity timeout, and EndTimedOut when a
-// recruitment session used up its posting's interview time limit, and EndStoppedEarly when EarlyStopRun core
+// recruitment session used up its posting's interview time limit, and EndStoppedEarly when a configured run of core
 // questions in a row were weak or off focus (KAN-392). A session ended before the reason was recorded has
 // none.
 type EndReason string

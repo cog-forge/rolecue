@@ -47,19 +47,23 @@ func SettleSignal(s Signal, followUps int) Signal {
 	return s
 }
 
-// EarlyStopRun is how many poor core questions in a row end a session early.
-const EarlyStopRun = 3
+// DefaultEarlyStopRun is how many poor core questions in a row end a session early when the configuration
+// sets no other run (INTERVIEW_EARLY_STOP_RUN).
+const DefaultEarlyStopRun = 3
 
 // StopsEarly decides the early stop after a core question ended. signals holds the signal of every ended core
-// question in question order (SignalNone where there is none). The session stops when the last EarlyStopRun
-// of them are all poor: a missing signal breaks the run, so a system failure never moves a Candidate toward a
+// question in question order (SignalNone where there is none). The session stops when the last run of them
+// are all poor (a run below 1 uses DefaultEarlyStopRun): a missing signal breaks the run, so a system failure never moves a Candidate toward a
 // stop. A session whose last core question just ended is complete, never stopped: questionCount is the number
 // of core questions the session has.
-func StopsEarly(signals []Signal, questionCount int32) bool {
-	if int32(len(signals)) >= questionCount || len(signals) < EarlyStopRun {
+func StopsEarly(signals []Signal, questionCount int32, run int) bool {
+	if run < 1 {
+		run = DefaultEarlyStopRun
+	}
+	if int32(len(signals)) >= questionCount || len(signals) < run {
 		return false
 	}
-	for _, s := range signals[len(signals)-EarlyStopRun:] {
+	for _, s := range signals[len(signals)-run:] {
 		if !s.Poor() {
 			return false
 		}
