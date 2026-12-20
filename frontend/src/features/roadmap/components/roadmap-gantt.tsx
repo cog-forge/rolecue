@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  ArrowDownRight,
   ArrowRight,
   Check,
   Circle,
@@ -160,10 +159,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
               );
             })}
           </ol>
-          <div className="flex items-start gap-2 border-t px-5 py-4 text-xs leading-relaxed text-muted-foreground sm:px-6">
-            <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
-            {t("unlocked")}
-          </div>
         </div>
         <aside
           aria-label={t("topicDetails")}
