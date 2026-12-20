@@ -13,6 +13,19 @@ export const rubricKeys = {
 };
 const PAGE = 20;
 
+async function listScope(
+  scope: "system" | "own",
+  status: string,
+  offset: number,
+  signal?: AbortSignal,
+) {
+  const res = await apiClient.get<unknown>("/rubrics", {
+    params: { scope, status, limit: PAGE, offset },
+    signal,
+  });
+  return rubricPageEnvelopeSchema.parse(res.data).data;
+}
+
 // "all" is the system templates followed by the Recruiter's own rubrics. The API lists one scope at a time,
 // so both are read and paged here; the library is small enough for that.
 export async function listRubrics(
@@ -20,14 +33,14 @@ export async function listRubrics(
   status: string,
   offset: number,
   signal?: AbortSignal,
-) {
+): Promise<Awaited<ReturnType<typeof listScope>>> {
   if (scope === "all") {
     const both = await Promise.all(
       (["system", "own"] as const).map(async (one) => {
         const items = [];
         let at = 0;
         for (;;) {
-          const page = await listRubrics(one, status, at, signal);
+          const page = await listScope(one, status, at, signal);
           const rows = page.items ?? [];
           items.push(...rows);
           at += rows.length;
@@ -44,11 +57,7 @@ export async function listRubrics(
       pagination: { total: items.length },
     };
   }
-  const res = await apiClient.get<unknown>("/rubrics", {
-    params: { scope, status, limit: PAGE, offset },
-    signal,
-  });
-  return rubricPageEnvelopeSchema.parse(res.data).data;
+  return listScope(scope, status, offset, signal);
 }
 export async function getRubric(id: string, signal?: AbortSignal) {
   const res = await apiClient.get<unknown>(

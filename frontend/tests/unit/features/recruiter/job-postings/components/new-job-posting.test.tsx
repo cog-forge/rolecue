@@ -198,9 +198,10 @@ describe("NewJobPosting", () => {
   it("guides draft entry with examples and leaves slot funding until after approval", async () => {
     mount();
 
-    expect(
-      screen.getByRole("textbox", { name: "Title" }),
-    ).toHaveAttribute("placeholder", "e.g. Senior Backend Engineer");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveAttribute(
+      "placeholder",
+      "e.g. Senior Backend Engineer",
+    );
     expect(screen.getByRole("combobox", { name: "Location" })).toHaveAttribute(
       "placeholder",
       "e.g. Ho Chi Minh City or Remote",
@@ -263,9 +264,7 @@ describe("NewJobPosting", () => {
       expect(mocks.post).toHaveBeenCalledWith("/job-postings/extract", {
         raw_text: jdText,
       });
-      expect(screen.getByLabelText("Title")).toHaveValue(
-        "Backend Engineer",
-      );
+      expect(screen.getByLabelText("Title")).toHaveValue("Backend Engineer");
       expect(
         screen.getByRole("combobox", { name: "Seniority" }),
       ).toHaveTextContent("Senior");
