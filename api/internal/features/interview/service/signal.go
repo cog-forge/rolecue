@@ -158,7 +158,7 @@ func (s *Service) stopEarlyIfDue(ctx context.Context, candidateID, id uuid.UUID)
 		return err
 	}
 	ended := min(int(session.AnsweredCount), len(signals))
-	if !domain.StopsEarly(signals[:ended], session.QuestionCount) {
+	if !domain.StopsEarly(signals[:ended], session.QuestionCount, s.settings.EarlyStopRun) {
 		return nil
 	}
 	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndEarlyStop})

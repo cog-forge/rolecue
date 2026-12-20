@@ -488,7 +488,14 @@
       "searchInputLabel": "Search by name or email",
       "searchPlaceholder": "Search name or email",
       "searchTooLong": "Keep the search to {max} characters or fewer.",
-      "clearSearch": "Clear search"
+      "clearSearch": "Clear search",
+      "postingSearchPlaceholder": "Search job postings…",
+      "postingsEmpty": "No job postings match.",
+      "postingsLoading": "Loading job postings…",
+      "clearPosting": "Show all job postings",
+      "postingsMore": "Showing {shown} of {total}. Type to find the rest.",
+      "postingsError": "We couldn't load your job postings.",
+      "postingsRetry": "Try again"
     },
     "list": {
       "loading": "Loading applications…",

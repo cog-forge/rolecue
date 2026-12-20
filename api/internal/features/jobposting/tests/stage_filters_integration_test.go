@@ -22,10 +22,10 @@ func TestStageFiltersApplyBeforePagination(t *testing.T) {
 		filter domain.ListFilter
 		title  string
 	}{
-		{"preparing", domain.ListFilter{Status: ptr(domain.StatusPending), ReviewSubmitted: ptr(false), Limit: 1}, "Preparing"},
-		{"review", domain.ListFilter{Status: ptr(domain.StatusPending), ReviewSubmitted: ptr(true), Limit: 1}, "Submitted"},
-		{"funding", domain.ListFilter{Status: ptr(domain.StatusOpen), Funded: ptr(false), Limit: 1}, "Awaiting funding"},
-		{"live", domain.ListFilter{Status: ptr(domain.StatusOpen), Funded: ptr(true), Limit: 1}, "Live"},
+		{"preparing", domain.ListFilter{Statuses: []domain.Status{domain.StatusPending}, ReviewSubmitted: ptr(false), Limit: 1}, "Preparing"},
+		{"review", domain.ListFilter{Statuses: []domain.Status{domain.StatusPending}, ReviewSubmitted: ptr(true), Limit: 1}, "Submitted"},
+		{"funding", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen}, Funded: ptr(false), Limit: 1}, "Awaiting funding"},
+		{"live", domain.ListFilter{Statuses: []domain.Status{domain.StatusOpen}, Funded: ptr(true), Limit: 1}, "Live"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			items, total, err := f.repo.List(ctx, f.recruiter, tt.filter)

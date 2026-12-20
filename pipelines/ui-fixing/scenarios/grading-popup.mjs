@@ -7,7 +7,7 @@ export default {
   viewport: { width: 1280, height: 1300 },
   api: apiFor(() => bank),
   async prepare(page) {
-    await page.getByRole("button", { name: "Scoring setup for question 2" }).click();
+    await page.getByRole("button", { name: "Review grading for question 2" }).click();
     await page.getByLabel("Reference answer").waitFor();
     await page.waitForTimeout(900);
   },

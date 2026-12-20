@@ -351,6 +351,9 @@ jobs:
 
       # Order matters: auth first (api reaches it through Service Connect), then api, then the frontend.
       - name: Roll services
+        env:
+          # Optional GitHub Actions variable; when set it replaces the api's INTERVIEW_EARLY_STOP_RUN in the new revision.
+          INTERVIEW_EARLY_STOP_RUN: ${{ vars.INTERVIEW_EARLY_STOP_RUN }}
         run: |
           set -euo pipefail
 
@@ -359,12 +362,26 @@ jobs:
 
           describe() { aws ecs describe-services --cluster "$CLUSTER" --services "$1" --output json; }
 
+          api_env_filter=.
+          if [ -n "${INTERVIEW_EARLY_STOP_RUN:-}" ]; then
+            if ! [[ "$INTERVIEW_EARLY_STOP_RUN" =~ ^[0-9]+$ ]] || [ "$INTERVIEW_EARLY_STOP_RUN" -lt 1 ] || [ "$INTERVIEW_EARLY_STOP_RUN" -gt 20 ]; then
+              echo "::error::vars.INTERVIEW_EARLY_STOP_RUN must be a whole number from 1 to 20."
+              exit 1
+            fi
+            api_env_filter='(.containerDefinitions[] | select(.name == "api") | .environment) |=
+              ((. // []) | map(select(.name != "INTERVIEW_EARLY_STOP_RUN"))
+                + [{name: "INTERVIEW_EARLY_STOP_RUN", value: "'"$INTERVIEW_EARLY_STOP_RUN"'"}])'
+            echo "api: INTERVIEW_EARLY_STOP_RUN=$INTERVIEW_EARLY_STOP_RUN"
+          fi
+
           printf '#### Services\n\n| Service | Previous | New | Desired |\n|---|---|---|---|\n' >>"$GITHUB_STEP_SUMMARY"
           for svc in auth api frontend; do
             before="$(describe "$svc")"
             prev="$(jq -r '.services[0].taskDefinition' <<<"$before")"
             desired="$(jq -r '.services[0].desiredCount' <<<"$before")"
-            new_arn="$(new_revision "rolecue-prod-$svc" "$svc" "$REGISTRY/rolecue-$svc:$IMAGE_TAG")"
+            filter=.
+            [ "$svc" = api ] && filter="$api_env_filter"
+            new_arn="$(new_revision "rolecue-prod-$svc" "$svc" "$REGISTRY/rolecue-$svc:$IMAGE_TAG" "$filter")"
             echo "$svc: ${prev##*/} -> ${new_arn##*/} (desired count $desired)"
 
             aws ecs update-service --cluster "$CLUSTER" --service "$svc" --task-definition "$new_arn" \
