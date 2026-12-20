@@ -152,8 +152,10 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 }
 
 func validateFilter(f domain.ListFilter) (domain.ListFilter, error) {
-	if f.Status != nil && !f.Status.Valid() {
-		return f, invalid("invalid status filter")
+	for _, status := range f.Statuses {
+		if !status.Valid() {
+			return f, invalid("invalid status filter")
+		}
 	}
 	if !domain.ValidSort(f.Sort) {
 		return f, invalid("invalid sort")

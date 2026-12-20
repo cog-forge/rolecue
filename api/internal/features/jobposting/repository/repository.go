@@ -180,18 +180,18 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 }
 
 func (r *Repository) List(ctx context.Context, recruiterID uuid.UUID, filter domain.ListFilter) ([]domain.Summary, int64, error) {
-	var status *string
-	if filter.Status != nil {
-		s := string(*filter.Status)
-		status = &s
+	// nil, not an empty array, so the query reads it as "every status".
+	var statuses []string
+	for _, status := range filter.Statuses {
+		statuses = append(statuses, string(status))
 	}
 	rows, err := r.queries.ListOwnedPostings(ctx, ListOwnedPostingsParams{
-		RecruiterID: recruiterID, Status: status, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Sort: filter.Sort, PageLimit: filter.Limit, PageOffset: filter.Offset,
+		RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Sort: filter.Sort, PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}
-	total, err := r.queries.CountOwnedPostings(ctx, CountOwnedPostingsParams{RecruiterID: recruiterID, Status: status, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted})
+	total, err := r.queries.CountOwnedPostings(ctx, CountOwnedPostingsParams{RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}

@@ -74,7 +74,7 @@ const countOwnedPostings = `-- name: CountOwnedPostings :one
 SELECT count(*)
 FROM public.job_postings jp
 WHERE jp.recruiter_id = $1
-  AND ($2::text IS NULL OR jp.status::text = $2::text)
+  AND ($2::text[] IS NULL OR jp.status::text = ANY($2::text[]))
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
@@ -82,7 +82,7 @@ WHERE jp.recruiter_id = $1
 
 type CountOwnedPostingsParams struct {
 	RecruiterID     uuid.UUID
-	Status          *string
+	Statuses        []string
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
@@ -91,7 +91,7 @@ type CountOwnedPostingsParams struct {
 func (q *Queries) CountOwnedPostings(ctx context.Context, arg CountOwnedPostingsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countOwnedPostings,
 		arg.RecruiterID,
-		arg.Status,
+		arg.Statuses,
 		arg.Search,
 		arg.Funded,
 		arg.ReviewSubmitted,
@@ -452,7 +452,7 @@ SELECT jp.id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count
 FROM public.job_postings jp
 WHERE jp.recruiter_id = $1
-  AND ($2::text IS NULL OR jp.status::text = $2::text)
+  AND ($2::text[] IS NULL OR jp.status::text = ANY($2::text[]))
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
@@ -468,7 +468,7 @@ LIMIT $8 OFFSET $7
 
 type ListOwnedPostingsParams struct {
 	RecruiterID     uuid.UUID
-	Status          *string
+	Statuses        []string
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
@@ -497,7 +497,7 @@ type ListOwnedPostingsRow struct {
 func (q *Queries) ListOwnedPostings(ctx context.Context, arg ListOwnedPostingsParams) ([]ListOwnedPostingsRow, error) {
 	rows, err := q.db.Query(ctx, listOwnedPostings,
 		arg.RecruiterID,
-		arg.Status,
+		arg.Statuses,
 		arg.Search,
 		arg.Funded,
 		arg.ReviewSubmitted,

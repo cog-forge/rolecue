@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"testing"
 
@@ -30,6 +31,25 @@ func TestPostingFundingAndSubmissionFilters(t *testing.T) {
 		c.Request = httptest.NewRequest("GET", "/job-postings?"+query, nil)
 		if _, ok := jobPostingFilter(c); ok {
 			t.Errorf("accepted invalid filter %s", query)
+		}
+	}
+}
+
+func TestPostingStatusFilterRepeats(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("GET", "/job-postings?status=open&status=intake_closed&status=closed", nil)
+	filter, ok := jobPostingFilter(c)
+	if !ok {
+		t.Fatal("repeated status filter rejected")
+	}
+	if got := fmt.Sprint(filter.Statuses); got != "[open intake_closed closed]" {
+		t.Fatalf("statuses = %s", got)
+	}
+	for _, query := range []string{"status=archived", "status=open&status=archived", "status="} {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest("GET", "/job-postings?"+query, nil)
+		if _, ok := jobPostingFilter(c); ok {
+			t.Errorf("accepted invalid status filter %s", query)
 		}
 	}
 }
